@@ -32,20 +32,26 @@ updates:
       semver-major-days: 7
     # The langium toolchain must move in lockstep: langium-cli generates code
     # (src/generated/ast.ts) against the langium *runtime* type definitions, and
-    # the runtime is capped at 4.2.x by typir-langium@0.3.3 (peer `langium ~4.2.0`).
-    # A lone langium-cli 4.3.x bump emits `optional: true` into the AST metadata,
-    # which the 4.2.x `PropertyMetaData` type rejects -> the build breaks.
-    # The same applies to the langium runtime itself: typir-langium@0.3.3 pins
-    # `langium ~4.2.0`, so a lone langium 4.3.x bump installs two langium copies
-    # with incompatible `AstNode` types (#143 did exactly that and broke the
-    # build). Block minor/major bumps of both until typir-langium supports
-    # langium 4.3.x; remove these once the whole toolchain can move together.
+    # the runtime is capped by typir-langium (0.3.4 depends on `langium ~4.4.0`).
+    # A lone langium or langium-cli minor bump outside that range installs two
+    # langium copies with incompatible `AstNode` types, or generates AST metadata
+    # the runtime rejects (#143 did exactly that and broke the build). Block
+    # minor/major bumps of both; move the whole toolchain by hand once typir-langium
+    # supports the next langium minor (4.2 -> 4.4 was done that way on 2026-12-02).
     ignore:
       - dependency-name: "langium"
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
       - dependency-name: "langium-cli"
+        update-types:
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
+      # vscode-languageserver must be the version langium depends on (langium 4.4.2:
+      # `vscode-languageserver ~10.1.0`): the extension's language server hands its
+      # connection to langium, and another minor/major installs a second copy (11.0.2
+      # did on 2026-12-02). Move it with the langium toolchain, by hand.
+      - dependency-name: "vscode-languageserver"
         update-types:
           - "version-update:semver-minor"
           - "version-update:semver-major"
