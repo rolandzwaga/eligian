@@ -15,6 +15,7 @@ import { Effect } from 'effect';
 import type { LangiumDocument } from 'langium';
 import { type Diagnostic, DiagnosticSeverity } from 'vscode-languageserver-protocol';
 import type { ParseError, SourceLocation, ValidationError } from '../../errors/index.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 /**
  * Per-call message/hint customization for {@link extractDocumentErrors}.
@@ -91,6 +92,14 @@ const isFiniteNumber = (value: number | undefined): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
 /**
+ * A real token offset. Chevrotain marks virtual tokens (EOF, tokens inserted by error
+ * recovery) with `-1` (Chevrotain 13, Langium 4.4) or `NaN` (Chevrotain 12): both mean "no
+ * position", as in Langium's `isValidTokenRange`.
+ */
+const isRealOffset = (value: number | undefined): value is number =>
+  isFiniteNumber(value) && value >= 0;
+
+/**
  * 1-based location of the end of the document (used when a parser error has no
  * real token at all, e.g. an unexpected end of input with only hidden tokens).
  */
@@ -107,7 +116,7 @@ const endOfDocument = (document: LangiumDocument): SourceLocation => {
  * Location of a Chevrotain parser error.
  *
  * For an unexpected end of input, Chevrotain reports a virtual EOF token whose
- * positions are all `NaN` (and `NaN ?? 1` stays `NaN`). Like Langium's
+ * positions are all `-1` (Chevrotain 13) or `NaN` (Chevrotain 12; `NaN ?? 1` stays `NaN`). Like Langium's
  * DefaultDocumentValidator, point just after the `previousToken` instead, and
  * fall back to the end of the document when that is unusable too.
  */
@@ -116,7 +125,7 @@ const parserErrorLocation = (
   document: LangiumDocument
 ): SourceLocation => {
   const { token } = error;
-  if (isFiniteNumber(token.startOffset)) {
+  if (isRealOffset(token.startOffset)) {
     // Chevrotain's endOffset is inclusive.
     const length = isFiniteNumber(token.endOffset) ? token.endOffset - token.startOffset + 1 : 0;
     return {
@@ -129,9 +138,11 @@ const parserErrorLocation = (
   const previous = error.previousToken;
   if (
     previous &&
-    isFiniteNumber(previous.startOffset) &&
+    isRealOffset(previous.startOffset) &&
     isFiniteNumber(previous.endLine) &&
-    isFiniteNumber(previous.endColumn)
+    previous.endLine >= 1 &&
+    isFiniteNumber(previous.endColumn) &&
+    previous.endColumn >= 1
   ) {
     // endColumn is the 1-based column of the token's last character, so the
     // position right after the token is endColumn + 1.
@@ -164,7 +175,7 @@ export const extractDocumentWarnings = (
     .filter(diagnostic => !isErrorDiagnostic(diagnostic))
     .map(diagnostic => ({
       severity: severityLabel(diagnostic.severity),
-      message: diagnostic.message,
+      message: messageText(diagnostic.message),
       location: toSourceLocation(diagnostic, document?.textDocument),
     }));
 
@@ -219,7 +230,7 @@ export const extractDocumentErrors = (
       return yield* Effect.fail({
         _tag: 'ValidationError' as const,
         kind: 'SemanticValidation' as const,
-        message: error.message,
+        message: messageText(error.message),
         location: located(toSourceLocation(error, document.textDocument)),
         hint: hints.diagnosticHint,
       });

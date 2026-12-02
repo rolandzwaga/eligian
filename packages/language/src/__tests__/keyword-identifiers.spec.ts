@@ -15,6 +15,7 @@ import { expectCompletion } from 'langium/test';
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { CompletionList } from 'vscode-languageserver-protocol';
 import { transformAST } from '../compiler/ast-transformer.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -179,7 +180,9 @@ describe('Keywords as names', () => {
         }
       `);
       expect(
-        errors.filter(e => e.severity === DiagnosticSeverity.Error && /parse/i.test(e.message))
+        errors.filter(
+          e => e.severity === DiagnosticSeverity.Error && /parse/i.test(messageText(e.message))
+        )
       ).toEqual([]);
       const timeline = ast.statements.find(s => s.$type === 'Timeline');
       expect(timeline).toMatchObject({

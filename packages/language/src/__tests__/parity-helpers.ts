@@ -11,6 +11,7 @@ import { EmptyFileSystem, type LangiumDocument, URI } from 'langium';
 import { getOrCreateServices } from '../compiler/pipeline.js';
 import { createEligianServices } from '../eligian-module.js';
 import type { Program } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 
 /**
  * Normalized validation result for cross-environment comparison
@@ -109,7 +110,7 @@ export async function getIDEValidationErrors(
 
   // Normalize to ValidationResult format
   return diagnostics.map(diagnostic => ({
-    message: diagnostic.message,
+    message: messageText(diagnostic.message),
     severity: diagnostic.severity === 1 ? 'error' : diagnostic.severity === 2 ? 'warning' : 'info',
     location: {
       file: documentUri,
@@ -189,7 +190,7 @@ export async function getCompilerValidationErrors(
 
   // Normalize to ValidationResult format (same as IDE path)
   return diagnostics.map(diagnostic => ({
-    message: diagnostic.message,
+    message: messageText(diagnostic.message),
     severity: diagnostic.severity === 1 ? 'error' : diagnostic.severity === 2 ? 'warning' : 'info',
     location: {
       file: documentUri,

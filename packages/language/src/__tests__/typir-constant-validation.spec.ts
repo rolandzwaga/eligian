@@ -7,6 +7,7 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('US2: Reserved Keyword Validation (Integration)', () => {
@@ -83,7 +84,9 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     // Filter out non-related errors (e.g., timeline validation)
-    const reservedKeywordErrors = validationErrors.filter(e => e.message.includes('reserved'));
+    const reservedKeywordErrors = validationErrors.filter(e =>
+      messageText(e.message).includes('reserved')
+    );
     expect(reservedKeywordErrors.length).toBe(0);
   });
 
@@ -97,7 +100,9 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     // Filter out non-related errors
-    const reservedKeywordErrors = validationErrors.filter(e => e.message.includes('reserved'));
+    const reservedKeywordErrors = validationErrors.filter(e =>
+      messageText(e.message).includes('reserved')
+    );
     expect(reservedKeywordErrors.length).toBe(0);
   });
 });

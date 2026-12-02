@@ -11,6 +11,7 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('US5: Timeline Configuration Validation (Integration)', () => {
@@ -49,7 +50,7 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const sourceErrors = validationErrors.filter(
-      e => e.message.includes('source') || e.message.includes('Video')
+      e => messageText(e.message).includes('source') || messageText(e.message).includes('Video')
     );
     expect(sourceErrors.length).toBeGreaterThan(0);
   });
@@ -68,7 +69,10 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
     const { validationWarnings } = await parseAndValidate(code);
 
     const sourceWarnings = validationWarnings.filter(
-      w => w.message.includes('source') || w.message.includes('RAF') || w.message.includes('raf')
+      w =>
+        messageText(w.message).includes('source') ||
+        messageText(w.message).includes('RAF') ||
+        messageText(w.message).includes('raf')
     );
     expect(sourceWarnings.length).toBeGreaterThan(0);
   });
@@ -87,7 +91,7 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const selectorErrors = validationErrors.filter(
-      e => e.message.includes('selector') || e.message.includes('CSS')
+      e => messageText(e.message).includes('selector') || messageText(e.message).includes('CSS')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
   });
@@ -124,9 +128,9 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
 
     const emptyWarnings = validationWarnings.filter(
       w =>
-        w.message.includes('empty') ||
-        w.message.includes('no events') ||
-        w.message.includes('event')
+        messageText(w.message).includes('empty') ||
+        messageText(w.message).includes('no events') ||
+        messageText(w.message).includes('event')
     );
     expect(emptyWarnings.length).toBeGreaterThan(0);
   });
@@ -150,15 +154,15 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
 
     // No diagnostic should be an internal crash leaking through.
     const crashDiagnostics = diagnostics.filter(d =>
-      d.message.includes('Cannot read properties of undefined')
+      messageText(d.message).includes('Cannot read properties of undefined')
     );
     expect(crashDiagnostics).toHaveLength(0);
 
     // No spurious CSS-selector diagnostic should be reported for the absent selector.
     const selectorDiagnostics = diagnostics.filter(
       d =>
-        d.message.includes('Invalid CSS selector') ||
-        d.message.includes('selector syntax') ||
+        messageText(d.message).includes('Invalid CSS selector') ||
+        messageText(d.message).includes('selector syntax') ||
         (typeof d.data === 'object' &&
           d.data !== null &&
           (d.data as { code?: string }).code === 'invalid_css_selector_syntax')

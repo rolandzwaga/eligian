@@ -3,9 +3,9 @@
  * shown in a diagnostic collection of their own ('eligius-lint'), so the
  * server's validations do not replace them while typing.
  */
-import { ELIGIUS_LINT_NOTIFICATION, type EligiusLintParams } from '@eligian/language';
+import { ELIGIUS_LINT_NOTIFICATION, type EligiusLintParams, messageText } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 
 /** A finding as the server sends it (an LSP diagnostic) */
 type Diagnostic = EligiusLintParams['files'][number]['diagnostics'][number];
@@ -50,7 +50,7 @@ function toVscode(diagnostic: Diagnostic): vscode.Diagnostic {
   const { start, end } = diagnostic.range;
   const result = new vscode.Diagnostic(
     new vscode.Range(start.line, start.character, end.line, end.character),
-    diagnostic.message,
+    messageText(diagnostic.message),
     diagnostic.severity === 1 ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning
   );
   result.source = diagnostic.source;

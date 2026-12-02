@@ -30,6 +30,7 @@ import {
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { END_BLOCK_RUNTIME_CONST_CODE } from '../validators/expression-validator.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
@@ -56,7 +57,9 @@ function boundValue(ref: VariableReference): unknown {
 
 function unresolvedErrors(document: LangiumDocument, name: string) {
   return (document.diagnostics ?? []).filter(d =>
-    d.message.includes(`Could not resolve reference to VariableDeclaration named '${name}'`)
+    messageText(d.message).includes(
+      `Could not resolve reference to VariableDeclaration named '${name}'`
+    )
   );
 }
 

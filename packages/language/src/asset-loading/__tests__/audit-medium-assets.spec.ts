@@ -14,6 +14,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { parseCSS } from '../../css/css-parser.js';
 import type { Program } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { resolveImportPathToUri } from '../../utils/path-utils.js';
 import { createAssetValidationService, loadProgramAssets } from '../compiler-integration.js';
 import type { IAssetLoader } from '../interfaces.js';
@@ -58,7 +59,9 @@ describe('audit #32: CssParseError matches the import path', () => {
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
 
     const cssErrors = (document.diagnostics ?? []).filter(
-      d => d.severity === DiagnosticSeverity.Error && d.message.includes('CSS validation error')
+      d =>
+        d.severity === DiagnosticSeverity.Error &&
+        messageText(d.message).includes('CSS validation error')
     );
     expect(cssErrors.length).toBeGreaterThan(0);
     // Anchored on the import's path string, not on the whole program
@@ -81,7 +84,8 @@ describe('audit #32: CssParseError matches the import path', () => {
       const cssSyntaxErrors = (document.diagnostics ?? []).filter(
         d =>
           d.severity === DiagnosticSeverity.Error &&
-          (d.message.includes('CSS validation error') || d.message.includes('has syntax errors'))
+          (messageText(d.message).includes('CSS validation error') ||
+            messageText(d.message).includes('has syntax errors'))
       );
       expect(cssSyntaxErrors).toHaveLength(1);
       expect(cssSyntaxErrors[0].range.start).toEqual({ line: 0, character: 'styles '.length });

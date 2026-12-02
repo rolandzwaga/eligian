@@ -100,6 +100,7 @@ export { extractLocaleMetadata } from './type-system-typir/utils/locale-metadata
 export { isDefaultImport } from './utils/ast-helpers.js';
 // AST navigation exports (for JSDoc generation)
 export { findActionBelow } from './utils/ast-navigation.js';
+export { messageText } from './utils/diagnostic-message.js';
 // Path resolution utilities (shared import-path resolution - D4)
 export {
   resolveImportPathToUri,

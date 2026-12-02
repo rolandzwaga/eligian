@@ -7,6 +7,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   CSS_FIXTURES,
   createTestContext,
@@ -46,7 +47,7 @@ describe('Locales import requires languages block (Feature 037/045)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('Locales import requires a languages block')
+        messageText(d.message).includes('Locales import requires a languages block')
     );
 
     expect(errors.length).toBeGreaterThan(0);
@@ -76,7 +77,7 @@ describe('Locales import requires languages block (Feature 037/045)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('Locales import requires a languages block')
+        messageText(d.message).includes('Locales import requires a languages block')
     );
 
     expect(errors).toHaveLength(0);
@@ -101,7 +102,7 @@ describe('Locales import requires languages block (Feature 037/045)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('Locales import requires a languages block')
+        messageText(d.message).includes('Locales import requires a languages block')
     );
 
     expect(errors).toHaveLength(0);
@@ -128,7 +129,7 @@ describe('Locales import requires languages block (Feature 037/045)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('Locales import requires a languages block')
+        messageText(d.message).includes('Locales import requires a languages block')
     );
 
     expect(errors.length).toBe(2); // One error per locales import

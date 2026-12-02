@@ -10,6 +10,7 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { Hover, HoverParams } from 'vscode-languageserver';
 import { EligianHoverProvider } from '../eligian-hover-provider.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('US1: Import Statement Type Checking (Integration)', () => {
@@ -91,7 +92,10 @@ describe('US1: Import Statement Type Checking (Integration)', () => {
 
     expect(validationErrors.length).toBeGreaterThan(0);
     expect(
-      validationErrors.some(e => e.message.includes('Duplicate') && e.message.includes('layout'))
+      validationErrors.some(
+        e =>
+          messageText(e.message).includes('Duplicate') && messageText(e.message).includes('layout')
+      )
     ).toBe(true);
   });
 
@@ -114,9 +118,9 @@ describe('US1: Import Statement Type Checking (Integration)', () => {
     expect(
       validationWarnings.some(
         e =>
-          e.message.includes('conflicts') &&
-          e.message.includes('media') &&
-          e.message.includes('html')
+          messageText(e.message).includes('conflicts') &&
+          messageText(e.message).includes('media') &&
+          messageText(e.message).includes('html')
       )
     ).toBe(true);
   });

@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import type { TestContext } from './test-helpers.js';
 import {
   createTestContext,
@@ -174,7 +175,9 @@ describe('Operation Validation', () => {
 
       const errors = diagnostics.filter(d => d.severity === 1);
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('thisOperationDoesNotExist'))).toBe(true);
+      expect(errors.some(e => messageText(e.message).includes('thisOperationDoesNotExist'))).toBe(
+        true
+      );
     });
 
     test('should validate operations in library files same as regular files', async () => {
@@ -260,7 +263,9 @@ describe('Operation Validation', () => {
 
       // Filter out asset validation errors - we're testing action resolution, not asset validation
       const errors = allErrors.filter(
-        err => !err.message.includes('Asset file not found') && !err.message.includes('Unknown CSS')
+        err =>
+          !messageText(err.message).includes('Asset file not found') &&
+          !messageText(err.message).includes('Unknown CSS')
       );
 
       // Debug: show all errors
@@ -331,7 +336,9 @@ describe('Operation Validation', () => {
 
       // Filter out asset validation errors - we're testing action resolution, not asset validation
       const errors = allErrors.filter(
-        err => !err.message.includes('Asset file not found') && !err.message.includes('Unknown CSS')
+        err =>
+          !messageText(err.message).includes('Asset file not found') &&
+          !messageText(err.message).includes('Unknown CSS')
       );
 
       expect(errors).toHaveLength(0);
@@ -391,7 +398,9 @@ describe('Operation Validation', () => {
 
       // Filter out asset validation errors - we're testing action resolution, not asset validation
       const errors = allErrors.filter(
-        err => !err.message.includes('Asset file not found') && !err.message.includes('Unknown CSS')
+        err =>
+          !messageText(err.message).includes('Asset file not found') &&
+          !messageText(err.message).includes('Unknown CSS')
       );
 
       expect(errors).toHaveLength(0);
@@ -419,7 +428,7 @@ describe('Operation Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
 
       // Check that at least one error mentions "fadein" (the typo)
-      const hasTypoError = errors.some(e => e.message.includes('fadein'));
+      const hasTypoError = errors.some(e => messageText(e.message).includes('fadein'));
       expect(hasTypoError).toBe(true);
     });
   });

@@ -7,6 +7,7 @@
  */
 import type { LangiumDocument } from 'langium';
 import { type CodeAction, CodeActionKind, type Diagnostic } from 'vscode-languageserver-protocol';
+import { messageText } from '../utils/diagnostic-message.js';
 
 const CODES = new Set([
   'unknown_css_class',
@@ -24,8 +25,9 @@ export function didYouMeanCodeActions(
   for (const diagnostic of diagnostics) {
     const code = (diagnostic.data as { code?: string } | undefined)?.code;
     if (!code || !CODES.has(code)) continue;
-    const unknown = /'([^']+)'/.exec(diagnostic.message)?.[1];
-    const suggestions = /Did you mean: ([^?]+)\?/.exec(diagnostic.message)?.[1]?.split(', ') ?? [];
+    const message = messageText(diagnostic.message);
+    const unknown = /'([^']+)'/.exec(message)?.[1];
+    const suggestions = /Did you mean: ([^?]+)\?/.exec(message)?.[1]?.split(', ') ?? [];
     if (!unknown || suggestions.length === 0) continue;
 
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)

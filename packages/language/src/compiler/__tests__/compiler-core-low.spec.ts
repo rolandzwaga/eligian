@@ -10,6 +10,7 @@ import * as path from 'node:path';
 import { Effect, Exit } from 'effect';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { formatError } from '../error-reporter.js';
 import { getOperationSignature, hasOperation } from '../operations/index.js';
 import { getOrCreateServices } from '../pipeline/services.js';
@@ -291,7 +292,7 @@ timeline "t" in ".test-container" using ${provider} from "${source}" {
   ] []
 }`;
           const { diagnostics } = await ctx.parseAndValidate(code);
-          const messages = diagnostics.map(d => d.message);
+          const messages = diagnostics.map(d => messageText(d.message));
 
           expect(messages.filter(m => m.includes('An error occurred during validation'))).toEqual(
             []

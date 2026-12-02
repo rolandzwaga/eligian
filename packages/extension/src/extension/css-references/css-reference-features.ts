@@ -12,7 +12,7 @@ import {
   type CssReferencesParams,
 } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 import { identifierInCss, identifierInHtml } from './css-identifier.js';
 
 type Client = Pick<LanguageClient, 'sendRequest' | 'protocol2CodeConverter'>;

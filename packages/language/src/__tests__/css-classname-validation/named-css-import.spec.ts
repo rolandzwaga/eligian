@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -24,7 +25,9 @@ describe('CSS className validation - named CSS imports', () => {
     // Document URI is file:///1.eligian, so "./theme.css" resolves to file:///theme.css
     const { errors } = await ctx.parseAndValidate(code, 'file:///unrelated.css');
     return errors.filter(
-      e => e.message.includes('Unknown CSS class') && e.message.includes("'dark'")
+      e =>
+        messageText(e.message).includes('Unknown CSS class') &&
+        messageText(e.message).includes("'dark'")
     );
   };
 

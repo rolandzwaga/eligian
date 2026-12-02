@@ -23,6 +23,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { transformAST } from '../ast-transformer.js';
 import { syntheticNavActionName } from '../transformers/navigate-operations.js';
 
@@ -131,8 +132,8 @@ describe('navigate sugar — target validation', () => {
     ctx = createTestContext();
   });
 
-  const hasNavTargetError = (errors: { message: string }[]) =>
-    errors.some(e => e.message.includes('Unknown navigate target'));
+  const hasNavTargetError = (errors: { message: Parameters<typeof messageText>[0] }[]) =>
+    errors.some(e => messageText(e.message).includes('Unknown navigate target'));
 
   test('hard-errors when the navigate target names no timeline', async () => {
     const source = `languages { * "en-US" "English" }

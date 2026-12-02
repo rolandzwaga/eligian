@@ -6,6 +6,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -38,7 +39,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type mismatch'));
+    const typeErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('type mismatch')
+    );
 
     expect(typeErrors).toHaveLength(0);
   });
@@ -51,7 +54,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type mismatch'));
+    const typeErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('type mismatch')
+    );
 
     expect(typeErrors).toHaveLength(0);
   });
@@ -66,7 +71,7 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type'));
+    const typeErrors = errors.filter(e => messageText(e.message).toLowerCase().includes('type'));
 
     expect(typeErrors).toHaveLength(0);
   });
@@ -83,10 +88,10 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     expect(errors.length).toBeGreaterThan(0);
     const typeError = errors.find(
       e =>
-        e.message.includes('index') &&
-        e.message.toLowerCase().includes('type mismatch') &&
-        e.message.includes('string') &&
-        e.message.includes('number')
+        messageText(e.message).includes('index') &&
+        messageText(e.message).toLowerCase().includes('type mismatch') &&
+        messageText(e.message).includes('string') &&
+        messageText(e.message).includes('number')
     );
     expect(typeError).toBeDefined();
   });
@@ -101,7 +106,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type mismatch'));
+    const typeErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('type mismatch')
+    );
 
     // Should have 3 type errors (one for each parameter)
     expect(typeErrors.length).toBeGreaterThanOrEqual(3);
@@ -117,7 +124,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type mismatch'));
+    const typeErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('type mismatch')
+    );
 
     // Should have no errors (index matches, others not validated)
     expect(typeErrors).toHaveLength(0);
@@ -133,7 +142,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
 
     const unnecessaryTypeWarning = warnings.find(
-      w => w.message.includes('extraParam') && w.message.toLowerCase().includes('unnecessary')
+      w =>
+        messageText(w.message).includes('extraParam') &&
+        messageText(w.message).toLowerCase().includes('unnecessary')
     );
     expect(unnecessaryTypeWarning).toBeDefined();
   });
@@ -149,11 +160,13 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     // Should have error from US1 (unknown event name)
-    const unknownEventError = errors.find(e => e.message.includes('unknown-event'));
+    const unknownEventError = errors.find(e => messageText(e.message).includes('unknown-event'));
     expect(unknownEventError).toBeDefined();
 
     // Should NOT have type mismatch errors (validation skipped)
-    const typeErrors = errors.filter(e => e.message.toLowerCase().includes('type mismatch'));
+    const typeErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('type mismatch')
+    );
     expect(typeErrors).toHaveLength(0);
   });
 
@@ -167,7 +180,9 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     const typeError = errors.find(
-      e => e.message.includes('payload') && e.message.toLowerCase().includes('type mismatch')
+      e =>
+        messageText(e.message).includes('payload') &&
+        messageText(e.message).toLowerCase().includes('type mismatch')
     );
     expect(typeError).toBeDefined();
   });
@@ -181,7 +196,8 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const { diagnostics } = await ctx.parseAndValidate(code);
     const typeErrors = diagnostics.filter(
       d =>
-        d.severity === DiagnosticSeverity.Error && d.message.toLowerCase().includes('type mismatch')
+        d.severity === DiagnosticSeverity.Error &&
+        messageText(d.message).toLowerCase().includes('type mismatch')
     );
 
     expect(typeErrors).toHaveLength(0);
@@ -194,7 +210,8 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const typeError = diagnostics.find(
-      d => d.severity === DiagnosticSeverity.Error && d.message.includes('Type mismatch')
+      d =>
+        d.severity === DiagnosticSeverity.Error && messageText(d.message).includes('Type mismatch')
     );
 
     expect(typeError).toBeDefined();
@@ -211,7 +228,8 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const { diagnostics } = await ctx.parseAndValidate(code);
     const typeErrors = diagnostics.filter(
       d =>
-        d.severity === DiagnosticSeverity.Error && d.message.toLowerCase().includes('type mismatch')
+        d.severity === DiagnosticSeverity.Error &&
+        messageText(d.message).toLowerCase().includes('type mismatch')
     );
 
     expect(typeErrors).toHaveLength(0);
@@ -227,8 +245,8 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     const typeError = diagnostics.find(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('callback') &&
-        d.message.includes('Type mismatch')
+        messageText(d.message).includes('callback') &&
+        messageText(d.message).includes('Type mismatch')
     );
 
     expect(typeError).toBeDefined();

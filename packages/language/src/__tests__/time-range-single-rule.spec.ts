@@ -12,6 +12,7 @@
  * zero-length range is an error, reported once.
  */
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 const TIME_RANGE_MESSAGE = /start time|end time/i;
@@ -32,7 +33,7 @@ describe('Timeline event time ranges use a single rule', () => {
     `);
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
     const timeDiagnostics = (document.diagnostics ?? []).filter(d =>
-      TIME_RANGE_MESSAGE.test(d.message)
+      TIME_RANGE_MESSAGE.test(messageText(d.message))
     );
     return { document, timeDiagnostics };
   }

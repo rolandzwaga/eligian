@@ -15,6 +15,7 @@ import { parseHelper } from 'langium/test';
 import { describe, expect, it } from 'vitest';
 import { createEligianServices } from '../../../eligian-module.js';
 import type { Program } from '../../../generated/ast.js';
+import { messageText } from '../../../utils/diagnostic-message.js';
 
 describe('Import Validation Rules (Unit)', () => {
   const services = createEligianServices(EmptyFileSystem).Eligian;
@@ -53,7 +54,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { errors } = await parseAndValidate(code);
 
-      const duplicateErrors = errors.filter(e => e.message.includes("Duplicate 'layout'"));
+      const duplicateErrors = errors.filter(e =>
+        messageText(e.message).includes("Duplicate 'layout'")
+      );
       expect(duplicateErrors.length).toBeGreaterThan(0);
     });
 
@@ -64,7 +67,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { errors } = await parseAndValidate(code);
 
-      const duplicateErrors = errors.filter(e => e.message.includes("Duplicate 'styles'"));
+      const duplicateErrors = errors.filter(e =>
+        messageText(e.message).includes("Duplicate 'styles'")
+      );
       expect(duplicateErrors.length).toBeGreaterThan(0);
     });
 
@@ -75,7 +80,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { errors } = await parseAndValidate(code);
 
-      const duplicateErrors = errors.filter(e => e.message.includes("Duplicate 'provider'"));
+      const duplicateErrors = errors.filter(e =>
+        messageText(e.message).includes("Duplicate 'provider'")
+      );
       expect(duplicateErrors.length).toBeGreaterThan(0);
     });
 
@@ -88,7 +95,7 @@ describe('Import Validation Rules (Unit)', () => {
       const { errors } = await parseAndValidate(code);
 
       // Filter to only duplicate-related errors
-      const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+      const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
       expect(duplicateErrors.length).toBe(0);
     });
 
@@ -102,7 +109,7 @@ describe('Import Validation Rules (Unit)', () => {
       const { errors } = await parseAndValidate(code);
 
       // Named imports should not produce duplicate errors
-      const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+      const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
       expect(duplicateErrors.length).toBe(0);
     });
   });
@@ -118,7 +125,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       const mismatchWarnings = warnings.filter(
-        w => w.message.includes('conflicts with inferred type') && w.message.includes('media')
+        w =>
+          messageText(w.message).includes('conflicts with inferred type') &&
+          messageText(w.message).includes('media')
       );
       expect(mismatchWarnings.length).toBeGreaterThan(0);
     });
@@ -130,7 +139,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       const mismatchWarnings = warnings.filter(
-        w => w.message.includes('conflicts with inferred type') && w.message.includes('css')
+        w =>
+          messageText(w.message).includes('conflicts with inferred type') &&
+          messageText(w.message).includes('css')
       );
       expect(mismatchWarnings.length).toBeGreaterThan(0);
     });
@@ -142,7 +153,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       const mismatchWarnings = warnings.filter(
-        w => w.message.includes('conflicts with inferred type') && w.message.includes('html')
+        w =>
+          messageText(w.message).includes('conflicts with inferred type') &&
+          messageText(w.message).includes('html')
       );
       expect(mismatchWarnings.length).toBeGreaterThan(0);
     });
@@ -154,7 +167,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       // No mismatch warnings should appear
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings.length).toBe(0);
     });
 
@@ -164,7 +179,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { warnings } = await parseAndValidate(code);
 
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings.length).toBe(0);
     });
 
@@ -174,7 +191,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { warnings } = await parseAndValidate(code);
 
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings.length).toBe(0);
     });
 
@@ -187,7 +206,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       // No mismatch warnings when no explicit 'as' clause
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings.length).toBe(0);
     });
   });
@@ -200,7 +221,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { errors } = await parseAndValidate(code);
 
-      const duplicateErrors = errors.filter(e => e.message.includes("Duplicate 'locales'"));
+      const duplicateErrors = errors.filter(e =>
+        messageText(e.message).includes("Duplicate 'locales'")
+      );
       expect(duplicateErrors.length).toBeGreaterThan(0);
     });
 
@@ -213,7 +236,7 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { errors } = await parseAndValidate(code);
 
-      const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+      const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
       expect(duplicateErrors.length).toBe(0);
     });
 
@@ -228,7 +251,9 @@ describe('Import Validation Rules (Unit)', () => {
       `);
       const { warnings } = await parseAndValidate(code);
 
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings).toEqual([]);
     });
 
@@ -240,7 +265,9 @@ describe('Import Validation Rules (Unit)', () => {
       const { warnings } = await parseAndValidate(code);
 
       // Should not warn because unknown extensions have no inferred type
-      const mismatchWarnings = warnings.filter(w => w.message.includes('conflicts with inferred'));
+      const mismatchWarnings = warnings.filter(w =>
+        messageText(w.message).includes('conflicts with inferred')
+      );
       expect(mismatchWarnings.length).toBe(0);
     });
   });

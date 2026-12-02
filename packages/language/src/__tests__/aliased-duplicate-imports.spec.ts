@@ -16,6 +16,7 @@
 import { AstUtils, type LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import {
   createLibraryDocument,
@@ -29,7 +30,7 @@ const LIBRARY_URI = 'file:///dup-alias/b.eligian';
 /** Errors other than CSS validation (these programs import no stylesheet). */
 function errorsOf(document: LangiumDocument) {
   return (document.diagnostics ?? []).filter(
-    d => d.severity === DiagnosticSeverity.Error && !d.message.includes('CSS')
+    d => d.severity === DiagnosticSeverity.Error && !messageText(d.message).includes('CSS')
   );
 }
 

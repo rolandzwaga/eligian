@@ -8,6 +8,7 @@
  * explicit arg for every parameter, rejecting the idiomatic `with revealCard()`).
  */
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, setupCSSRegistry, type TestContext } from './test-helpers.js';
 
 describe('Stagger action-call arity', () => {
@@ -24,8 +25,12 @@ describe('Stagger action-call arity', () => {
     });
   });
 
-  const arityErrors = (errors: { message: string }[], name: string) =>
-    errors.filter(e => e.message.includes(name) && /argument|parameter|operand/i.test(e.message));
+  const arityErrors = (errors: { message: Parameters<typeof messageText>[0] }[], name: string) =>
+    errors.filter(
+      e =>
+        messageText(e.message).includes(name) &&
+        /argument|parameter|operand/i.test(messageText(e.message))
+    );
 
   test('accepts `with action()` for a 1-parameter action (item fills the first param)', async () => {
     const code = `

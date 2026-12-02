@@ -19,7 +19,7 @@
 import * as path from 'node:path';
 import { resolveImportPathToUri } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 import { debounce } from './debounce-util.js';
 
 /**

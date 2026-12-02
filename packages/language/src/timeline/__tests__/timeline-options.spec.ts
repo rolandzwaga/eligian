@@ -11,6 +11,7 @@ import {
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../../compiler/ast-transformer.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   RELATIVE_DURATION_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
@@ -30,7 +31,7 @@ describe('timeline header options (Feature 049)', () => {
     expect(document.parseResult.parserErrors).toHaveLength(0);
     const result = await Effect.runPromise(Effect.result(transformAST(program)));
     const of = (severity: DiagnosticSeverity) =>
-      diagnostics.filter(d => d.severity === severity).map(d => d.message);
+      diagnostics.filter(d => d.severity === severity).map(d => messageText(d.message));
     return {
       errors: of(DiagnosticSeverity.Error),
       warnings: of(DiagnosticSeverity.Warning),

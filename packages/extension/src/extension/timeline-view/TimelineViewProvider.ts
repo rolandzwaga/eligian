@@ -15,7 +15,7 @@ import {
   type TimelineGanttParams,
 } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 import { onPreviewPlayhead, type PreviewPlayhead } from '../preview/playhead-events.js';
 
 export const TIMELINE_VIEW_ID = 'eligian.timelineView';

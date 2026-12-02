@@ -14,6 +14,7 @@ import { parseHelper } from 'langium/test';
 import { describe, expect, test } from 'vitest';
 import { createEligianServices } from '../../../eligian-module.js';
 import type { Program } from '../../../generated/ast.js';
+import { messageText } from '../../../utils/diagnostic-message.js';
 
 describe('Control Flow Validation (Unit Tests)', () => {
   const services = createEligianServices(EmptyFileSystem).Eligian;
@@ -40,7 +41,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const conditionWarnings = warnings.filter(w => w.message.includes('boolean'));
+      const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBeGreaterThan(0);
     });
 
@@ -53,7 +54,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const conditionWarnings = warnings.filter(w => w.message.includes('boolean'));
+      const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBeGreaterThan(0);
     });
 
@@ -66,7 +67,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const conditionWarnings = warnings.filter(w => w.message.includes('boolean'));
+      const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBe(0);
     });
 
@@ -80,7 +81,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const conditionWarnings = warnings.filter(w => w.message.includes('boolean'));
+      const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBe(0);
     });
 
@@ -92,7 +93,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const emptyWarnings = warnings.filter(w => w.message.includes('empty'));
+      const emptyWarnings = warnings.filter(w => messageText(w.message).includes('empty'));
       expect(emptyWarnings.length).toBeGreaterThan(0);
     });
 
@@ -112,7 +113,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { errors } = await parseAndValidate(code);
-      const collectionErrors = errors.filter(e => e.message.includes('array'));
+      const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBeGreaterThan(0);
     });
 
@@ -125,7 +126,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { errors } = await parseAndValidate(code);
-      const collectionErrors = errors.filter(e => e.message.includes('array'));
+      const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBeGreaterThan(0);
     });
 
@@ -138,7 +139,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { errors } = await parseAndValidate(code);
-      const collectionErrors = errors.filter(e => e.message.includes('array'));
+      const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBe(0);
     });
 
@@ -151,7 +152,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { errors } = await parseAndValidate(code);
-      const collectionErrors = errors.filter(e => e.message.includes('array'));
+      const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBe(0);
     });
 
@@ -163,7 +164,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
         ]
       `;
       const { warnings } = await parseAndValidate(code);
-      const emptyWarnings = warnings.filter(w => w.message.includes('empty'));
+      const emptyWarnings = warnings.filter(w => messageText(w.message).includes('empty'));
       expect(emptyWarnings.length).toBeGreaterThan(0);
     });
   });

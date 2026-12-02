@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -27,7 +28,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('selector') || e.message.toLowerCase().includes('class')
+      e =>
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class')
     );
     expect(selectorErrors.length).toBe(0);
   });
@@ -54,9 +57,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
       e =>
-        e.message.toLowerCase().includes('selector') ||
-        e.message.toLowerCase().includes('class') ||
-        e.message.toLowerCase().includes('id')
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class') ||
+        messageText(e.message).toLowerCase().includes('id')
     );
     expect(selectorErrors.length).toBe(0);
   });
@@ -74,7 +77,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('selector') || e.message.toLowerCase().includes('class')
+      e =>
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class')
     );
     expect(selectorErrors.length).toBe(0);
   });
@@ -92,7 +97,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('selector') || e.message.toLowerCase().includes('class')
+      e =>
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class')
     );
     expect(selectorErrors.length).toBe(0);
   });
@@ -106,7 +113,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('selector') || e.message.toLowerCase().includes('class')
+      e =>
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class')
     );
     // Should have at least 2 errors: selectElement(".any-class-name") and timeline container ".container"
     expect(selectorErrors.length).toBeGreaterThanOrEqual(2);
@@ -125,7 +134,9 @@ describe('CSS Selector Validation - Valid Selectors', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('selector') || e.message.toLowerCase().includes('class')
+      e =>
+        messageText(e.message).toLowerCase().includes('selector') ||
+        messageText(e.message).toLowerCase().includes('class')
     );
     expect(selectorErrors.length).toBe(0);
   });

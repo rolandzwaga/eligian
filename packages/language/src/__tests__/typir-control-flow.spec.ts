@@ -9,6 +9,7 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('US4: Control Flow Type Checking (Integration)', () => {
@@ -47,7 +48,8 @@ describe('US4: Control Flow Type Checking (Integration)', () => {
     const { validationWarnings } = await parseAndValidate(code);
 
     const conditionWarnings = validationWarnings.filter(
-      w => w.message.includes('boolean') || w.message.includes('condition')
+      w =>
+        messageText(w.message).includes('boolean') || messageText(w.message).includes('condition')
     );
     expect(conditionWarnings.length).toBeGreaterThan(0);
   });
@@ -66,7 +68,7 @@ describe('US4: Control Flow Type Checking (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const collectionErrors = validationErrors.filter(
-      e => e.message.includes('array') || e.message.includes('collection')
+      e => messageText(e.message).includes('array') || messageText(e.message).includes('collection')
     );
     expect(collectionErrors.length).toBeGreaterThan(0);
   });
@@ -87,7 +89,7 @@ describe('US4: Control Flow Type Checking (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const collectionErrors = validationErrors.filter(
-      e => e.message.includes('array') || e.message.includes('collection')
+      e => messageText(e.message).includes('array') || messageText(e.message).includes('collection')
     );
     expect(collectionErrors.length).toBe(0);
   });
@@ -106,7 +108,8 @@ describe('US4: Control Flow Type Checking (Integration)', () => {
     const { validationWarnings } = await parseAndValidate(code);
 
     const conditionWarnings = validationWarnings.filter(
-      w => w.message.includes('boolean') || w.message.includes('condition')
+      w =>
+        messageText(w.message).includes('boolean') || messageText(w.message).includes('condition')
     );
     expect(conditionWarnings.length).toBe(0);
   });
@@ -124,7 +127,7 @@ describe('US4: Control Flow Type Checking (Integration)', () => {
     const { validationWarnings } = await parseAndValidate(code);
 
     const emptyWarnings = validationWarnings.filter(
-      w => w.message.includes('empty') || w.message.includes('branch')
+      w => messageText(w.message).includes('empty') || messageText(w.message).includes('branch')
     );
     expect(emptyWarnings.length).toBeGreaterThan(0);
   });

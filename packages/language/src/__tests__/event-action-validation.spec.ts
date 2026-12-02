@@ -10,6 +10,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -51,7 +52,7 @@ describe('Event Action Validation - Event Name (T026)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('string literal'))).toBe(true);
+    expect(errors.some(e => messageText(e.message).includes('string literal'))).toBe(true);
   });
 
   test('should accept string literal as event name', async () => {
@@ -96,7 +97,7 @@ describe('Event Action Validation - Event Name (T026)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('100 character'))).toBe(true);
+    expect(errors.some(e => messageText(e.message).includes('100 character'))).toBe(true);
   });
 });
 
@@ -131,7 +132,7 @@ describe('Event Action Validation - Empty Body (T027)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('at least one operation'))).toBe(true);
+    expect(errors.some(e => messageText(e.message).includes('at least one operation'))).toBe(true);
   });
 });
 
@@ -175,9 +176,9 @@ describe('Event Action Validation - Reserved Keyword Parameters (T028)', () => {
 
     // A parse error that says why: keywords cannot be names
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('is a keyword and cannot be used as a name'))).toBe(
-      true
-    );
+    expect(
+      errors.some(e => messageText(e.message).includes('is a keyword and cannot be used as a name'))
+    ).toBe(true);
   });
 
   test('should reject "for" as parameter name (parse error)', async () => {
@@ -200,9 +201,9 @@ describe('Event Action Validation - Reserved Keyword Parameters (T028)', () => {
 
     // A parse error that says why: keywords cannot be names
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('is a keyword and cannot be used as a name'))).toBe(
-      true
-    );
+    expect(
+      errors.some(e => messageText(e.message).includes('is a keyword and cannot be used as a name'))
+    ).toBe(true);
   });
 
   test('should reject "break" as parameter name (parse error)', async () => {
@@ -225,9 +226,9 @@ describe('Event Action Validation - Reserved Keyword Parameters (T028)', () => {
 
     // A parse error that says why: keywords cannot be names
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('is a keyword and cannot be used as a name'))).toBe(
-      true
-    );
+    expect(
+      errors.some(e => messageText(e.message).includes('is a keyword and cannot be used as a name'))
+    ).toBe(true);
   });
 
   test('should accept valid parameter name', async () => {
@@ -285,7 +286,7 @@ describe('Event Action Validation - Duplicate Parameters (T029)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('Duplicate parameter'))).toBe(true);
+    expect(errors.some(e => messageText(e.message).includes('Duplicate parameter'))).toBe(true);
   });
 });
 
@@ -326,7 +327,7 @@ describe('Event Action Validation - Duplicate Event/Topic Combinations (T030)', 
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
 
     expect(warnings.length).toBeGreaterThan(0);
-    expect(warnings.some(w => w.message.includes('Multiple handlers'))).toBe(true);
+    expect(warnings.some(w => messageText(w.message).includes('Multiple handlers'))).toBe(true);
   });
 
   test('should warn about duplicate event name + topic combinations', async () => {
@@ -352,7 +353,7 @@ describe('Event Action Validation - Duplicate Event/Topic Combinations (T030)', 
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
 
     expect(warnings.length).toBeGreaterThan(0);
-    expect(warnings.some(w => w.message.includes('Multiple handlers'))).toBe(true);
+    expect(warnings.some(w => messageText(w.message).includes('Multiple handlers'))).toBe(true);
   });
 
   test('should not warn about different event names', async () => {
@@ -378,7 +379,8 @@ describe('Event Action Validation - Duplicate Event/Topic Combinations (T030)', 
     const warnings = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Warning &&
-        (d.message.includes('duplicate') || d.message.includes('multiple handlers'))
+        (messageText(d.message).includes('duplicate') ||
+          messageText(d.message).includes('multiple handlers'))
     );
 
     expect(warnings).toHaveLength(0);
@@ -418,9 +420,9 @@ describe('Event Action Validation - Empty Topic Strings (T042)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some(e => e.message.includes('Event topic cannot be an empty string'))).toBe(
-      true
-    );
+    expect(
+      errors.some(e => messageText(e.message).includes('Event topic cannot be an empty string'))
+    ).toBe(true);
   });
 
   test('should accept non-empty topic string', async () => {

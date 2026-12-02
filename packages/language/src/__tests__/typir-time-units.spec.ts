@@ -12,6 +12,7 @@
  * yield exactly one diagnostic.
  */
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 const TIME_MESSAGE = /start time|end time|duration|delay/i;
@@ -34,8 +35,10 @@ describe('Timeline time validation is unit-aware', () => {
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
     expect(document.parseResult.parserErrors).toEqual([]);
     return (document.diagnostics ?? [])
-      .filter(d => d.severity === DiagnosticSeverity.Error && TIME_MESSAGE.test(d.message))
-      .map(d => d.message);
+      .filter(
+        d => d.severity === DiagnosticSeverity.Error && TIME_MESSAGE.test(messageText(d.message))
+      )
+      .map(d => messageText(d.message));
   }
 
   const timed = (range: string) => `at ${range} [ selectElement("#box") ] [ ]`;

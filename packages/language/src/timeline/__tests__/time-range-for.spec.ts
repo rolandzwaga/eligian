@@ -14,6 +14,7 @@ import {
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../../compiler/ast-transformer.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { RELATIVE_DURATION_MESSAGE } from '../../utils/time-units.js';
 
 describe('at <start> for <duration> (Feature 048)', () => {
@@ -40,7 +41,7 @@ describe('at <start> for <duration> (Feature 048)', () => {
     const { diagnostics, program: ast } = await ctx.parseAndValidate(program(events));
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
     const result = await Effect.runPromise(Effect.result(transformAST(ast)));
-    return { errors: errors.map(e => e.message), result };
+    return { errors: errors.map(e => messageText(e.message)), result };
   }
 
   describe('compiled times', () => {

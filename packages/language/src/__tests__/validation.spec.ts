@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('Eligian Grammar - Validation', () => {
@@ -61,7 +62,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('timeline declaration is required'))).toBe(true);
+      expect(
+        errors.some(e => messageText(e.message).includes('timeline declaration is required'))
+      ).toBe(true);
     });
 
     test('should accept multiple timeline declarations', async () => {
@@ -70,7 +73,7 @@ describe('Eligian Grammar - Validation', () => {
 
       // Multiple timelines are now allowed for complex scenarios (e.g., synchronized video+audio)
       const multiTimelineErrors = errors.filter(e =>
-        e.message.includes('Only one timeline declaration is allowed')
+        messageText(e.message).includes('Only one timeline declaration is allowed')
       );
       expect(multiTimelineErrors.length).toBe(0);
     });
@@ -88,7 +91,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Should not have provider-related errors
-      const providerErrors = errors.filter(e => e.message.includes('Invalid timeline provider'));
+      const providerErrors = errors.filter(e =>
+        messageText(e.message).includes('Invalid timeline provider')
+      );
       expect(providerErrors.length).toBe(0);
     });
 
@@ -97,7 +102,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('Invalid timeline provider'))).toBe(true);
+      expect(errors.some(e => messageText(e.message).includes('Invalid timeline provider'))).toBe(
+        true
+      );
     });
 
     test('should require source for video provider', async () => {
@@ -105,7 +112,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('requires a source file'))).toBe(true);
+      expect(errors.some(e => messageText(e.message).includes('requires a source file'))).toBe(
+        true
+      );
     });
 
     test('should require source for audio provider', async () => {
@@ -115,7 +124,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('requires a source file'))).toBe(true);
+      expect(errors.some(e => messageText(e.message).includes('requires a source file'))).toBe(
+        true
+      );
     });
 
     test('should not require source for raf provider', async () => {
@@ -125,7 +136,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Should not have source-related errors
-      const sourceErrors = errors.filter(e => e.message.includes('requires a source'));
+      const sourceErrors = errors.filter(e => messageText(e.message).includes('requires a source'));
       expect(sourceErrors.length).toBe(0);
     });
   });
@@ -151,7 +162,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Timeline events don't have IDs in new grammar, so no duplicate ID errors
-      const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+      const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
       expect(duplicateErrors.length).toBe(0);
     });
 
@@ -161,7 +172,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Exactly one rule (Typir TimedEvent validation) reports an inverted range
       const timeRangeErrors = errors.filter(
-        e => e.message.includes('end time') && e.message.includes('must be greater than')
+        e =>
+          messageText(e.message).includes('end time') &&
+          messageText(e.message).includes('must be greater than')
       );
       expect(timeRangeErrors).toHaveLength(1);
       expect(timeRangeErrors[0].message).toContain('(5s)');
@@ -185,7 +198,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should not have time range errors
       const timeRangeErrors = errors.filter(
-        e => e.message.includes('start time') || e.message.includes('end time')
+        e =>
+          messageText(e.message).includes('start time') ||
+          messageText(e.message).includes('end time')
       );
       expect(timeRangeErrors.length).toBe(0);
     });
@@ -222,7 +237,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Should not have negative time errors
-      const negativeErrors = errors.filter(e => e.message.includes('cannot be negative'));
+      const negativeErrors = errors.filter(e =>
+        messageText(e.message).includes('cannot be negative')
+      );
       expect(negativeErrors.length).toBe(0);
     });
   });
@@ -332,7 +349,7 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should have timeline missing error
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes('timeline'))).toBe(true);
+      expect(errors.some(e => messageText(e.message).includes('timeline'))).toBe(true);
     });
   });
 
@@ -349,7 +366,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should not have erased property errors
       const erasedErrors = errors.filter(
-        e => e.message.includes('not available') || e.message.includes('erased')
+        e =>
+          messageText(e.message).includes('not available') ||
+          messageText(e.message).includes('erased')
       );
       expect(erasedErrors.length).toBe(0);
     });
@@ -367,7 +386,7 @@ describe('Eligian Grammar - Validation', () => {
 
       // selectElement outputs 'selectedElement' which is used by addClass and removeClass
       // Should not have missing dependency errors
-      const depErrors = errors.filter(e => e.message.includes('not available'));
+      const depErrors = errors.filter(e => messageText(e.message).includes('not available'));
       expect(depErrors.length).toBe(0);
     });
 
@@ -386,9 +405,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(
         errors.some(
           e =>
-            e.message.includes('selectedElement') &&
-            e.message.includes('not available') &&
-            e.message.includes('ensure it is created')
+            messageText(e.message).includes('selectedElement') &&
+            messageText(e.message).includes('not available') &&
+            messageText(e.message).includes('ensure it is created')
         )
       ).toBe(true);
     });
@@ -406,7 +425,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // All operations use selectedElement which is available after selectElement
-      const depErrors = errors.filter(e => e.message.includes('not available'));
+      const depErrors = errors.filter(e => messageText(e.message).includes('not available'));
       expect(depErrors.length).toBe(0);
     });
 
@@ -425,7 +444,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // selectedElement should be available in both branches
-      const depErrors = errors.filter(e => e.message.includes('not available'));
+      const depErrors = errors.filter(e => messageText(e.message).includes('not available'));
       expect(depErrors.length).toBe(0);
     });
 
@@ -442,7 +461,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Each iteration creates selectedElement before addClass uses it
-      const depErrors = errors.filter(e => e.message.includes('not available'));
+      const depErrors = errors.filter(e => messageText(e.message).includes('not available'));
       expect(depErrors.length).toBe(0);
     });
 
@@ -459,7 +478,7 @@ describe('Eligian Grammar - Validation', () => {
 
       // Start ops: selectedElement available for addClass
       // End ops: empty, so no validation errors
-      const depErrors = errors.filter(e => e.message.includes('not available'));
+      const depErrors = errors.filter(e => messageText(e.message).includes('not available'));
       expect(depErrors.length).toBe(0);
     });
 
@@ -479,7 +498,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('selectedElement') && e.message.includes('not available')
+          e =>
+            messageText(e.message).includes('selectedElement') &&
+            messageText(e.message).includes('not available')
         )
       ).toBe(true);
     });
@@ -502,7 +523,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('selectedElement') && e.message.includes('not available')
+          e =>
+            messageText(e.message).includes('selectedElement') &&
+            messageText(e.message).includes('not available')
         )
       ).toBe(true);
     });
@@ -519,9 +542,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => e.message.includes("'break' can only be used inside a loop"))).toBe(
-        true
-      );
+      expect(
+        errors.some(e => messageText(e.message).includes("'break' can only be used inside a loop"))
+      ).toBe(true);
     });
 
     test('should error when continue is outside a loop', async () => {
@@ -535,7 +558,9 @@ describe('Eligian Grammar - Validation', () => {
 
       expect(errors.length).toBeGreaterThan(0);
       expect(
-        errors.some(e => e.message.includes("'continue' can only be used inside a loop"))
+        errors.some(e =>
+          messageText(e.message).includes("'continue' can only be used inside a loop")
+        )
       ).toBe(true);
     });
 
@@ -551,7 +576,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       const breakErrors = errors.filter(e =>
-        e.message.includes("'break' can only be used inside a loop")
+        messageText(e.message).includes("'break' can only be used inside a loop")
       );
       expect(breakErrors.length).toBe(0);
     });
@@ -568,7 +593,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       const continueErrors = errors.filter(e =>
-        e.message.includes("'continue' can only be used inside a loop")
+        messageText(e.message).includes("'continue' can only be used inside a loop")
       );
       expect(continueErrors.length).toBe(0);
     });
@@ -591,8 +616,8 @@ describe('Eligian Grammar - Validation', () => {
 
       const loopErrors = errors.filter(
         e =>
-          e.message.includes("'break' can only be used inside a loop") ||
-          e.message.includes("'continue' can only be used inside a loop")
+          messageText(e.message).includes("'break' can only be used inside a loop") ||
+          messageText(e.message).includes("'continue' can only be used inside a loop")
       );
       expect(loopErrors.length).toBe(0);
     });
@@ -611,8 +636,8 @@ describe('Eligian Grammar - Validation', () => {
 
       const loopErrors = errors.filter(
         e =>
-          e.message.includes("'break' can only be used inside a loop") ||
-          e.message.includes("'continue' can only be used inside a loop")
+          messageText(e.message).includes("'break' can only be used inside a loop") ||
+          messageText(e.message).includes("'continue' can only be used inside a loop")
       );
       expect(loopErrors.length).toBe(0);
     });
@@ -648,7 +673,9 @@ describe('Eligian Grammar - Validation', () => {
       // Should error - action not defined
       // Note: This test will fail until validation logic is implemented
       const undefinedErrors = errors.filter(
-        e => e.message.includes('Unknown action') || e.message.includes('undefined')
+        e =>
+          messageText(e.message).includes('Unknown action') ||
+          messageText(e.message).includes('undefined')
       );
       expect(undefinedErrors.length).toBeGreaterThan(0);
     });
@@ -671,7 +698,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should error - action name collides with operation
       const collisionErrors = errors.filter(
-        e => e.message.includes('conflicts') || e.message.includes('collision')
+        e =>
+          messageText(e.message).includes('conflicts') ||
+          messageText(e.message).includes('collision')
       );
       expect(collisionErrors.length).toBeGreaterThan(0);
       expect(collisionErrors[0].message).toContain('selectElement');
@@ -696,7 +725,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should error - duplicate action definition
       const duplicateErrors = errors.filter(
-        e => e.message.includes('duplicate') || e.message.includes('already defined')
+        e =>
+          messageText(e.message).includes('duplicate') ||
+          messageText(e.message).includes('already defined')
       );
       expect(duplicateErrors.length).toBeGreaterThan(0);
     });
@@ -737,7 +768,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should error - duplicate constant declarations
       const duplicateErrors = errors.filter(
-        e => e.message.includes('duplicate') || e.message.includes('already defined')
+        e =>
+          messageText(e.message).includes('duplicate') ||
+          messageText(e.message).includes('already defined')
       );
       expect(duplicateErrors.length).toBeGreaterThan(0);
       expect(duplicateErrors.length).toBe(2); // Two duplicates (second and third declarations)
@@ -755,7 +788,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       const duplicateErrors = errors.filter(
-        e => e.message.includes('duplicate') || e.message.includes('already defined')
+        e =>
+          messageText(e.message).includes('duplicate') ||
+          messageText(e.message).includes('already defined')
       );
       expect(duplicateErrors.length).toBe(1); // One duplicate (second declaration)
     });
@@ -774,7 +809,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should have no errors - all names are unique
       const duplicateErrors = errors.filter(
-        e => e.message.includes('duplicate') || e.message.includes('already defined')
+        e =>
+          messageText(e.message).includes('duplicate') ||
+          messageText(e.message).includes('already defined')
       );
       expect(duplicateErrors.length).toBe(0);
     });
@@ -841,7 +878,9 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should error - action not defined
       const undefinedErrors = errors.filter(
-        e => e.message.includes('Unknown action') || e.message.includes('undefined')
+        e =>
+          messageText(e.message).includes('Unknown action') ||
+          messageText(e.message).includes('undefined')
       );
       expect(undefinedErrors.length).toBeGreaterThan(0);
     });
@@ -911,7 +950,8 @@ describe('Eligian Grammar - Validation', () => {
 
       // Should error - undefinedAction is neither a defined action nor an operation
       const undefinedErrors = errors.filter(
-        e => e.message.includes('Unknown') || e.message.includes('not found')
+        e =>
+          messageText(e.message).includes('Unknown') || messageText(e.message).includes('not found')
       );
       expect(undefinedErrors.length).toBeGreaterThan(0);
     });
@@ -931,7 +971,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should have error about recursive call
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
         expect(recursionErrors[0].message).toContain('fadeIn');
@@ -950,7 +992,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -967,7 +1011,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -984,7 +1030,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -1001,7 +1049,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -1024,7 +1074,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should detect cycle in both actions
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -1048,7 +1100,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -1073,7 +1127,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBeGreaterThan(0);
       });
@@ -1096,7 +1152,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should have NO recursion errors
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1120,7 +1178,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1136,7 +1196,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1160,7 +1222,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1177,7 +1241,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should have no recursion errors (empty action can't be recursive)
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1194,7 +1260,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const recursionErrors = errors.filter(
-          e => e.message.includes('Recursive') || e.message.includes('infinite loop')
+          e =>
+            messageText(e.message).includes('Recursive') ||
+            messageText(e.message).includes('infinite loop')
         );
         expect(recursionErrors.length).toBe(0);
       });
@@ -1213,7 +1281,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('relative') && e.message.includes('portable'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('relative') &&
+              messageText(e.message).includes('portable')
+          )
         ).toBe(true);
       });
 
@@ -1223,7 +1295,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('relative') && e.message.includes('portable'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('relative') &&
+              messageText(e.message).includes('portable')
+          )
         ).toBe(true);
       });
 
@@ -1233,7 +1309,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('relative') && e.message.includes('portable'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('relative') &&
+              messageText(e.message).includes('portable')
+          )
         ).toBe(true);
       });
 
@@ -1241,7 +1321,7 @@ describe('Eligian Grammar - Validation', () => {
         const code = "layout './layout.html'";
         const { errors } = await ctx.parseAndValidate(code);
 
-        const pathErrors = errors.filter(e => e.message.includes('relative'));
+        const pathErrors = errors.filter(e => messageText(e.message).includes('relative'));
         expect(pathErrors.length).toBe(0);
       });
 
@@ -1249,7 +1329,7 @@ describe('Eligian Grammar - Validation', () => {
         const code = "layout '../shared/layout.html'";
         const { errors } = await ctx.parseAndValidate(code);
 
-        const pathErrors = errors.filter(e => e.message.includes('relative'));
+        const pathErrors = errors.filter(e => messageText(e.message).includes('relative'));
         expect(pathErrors.length).toBe(0);
       });
 
@@ -1259,7 +1339,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('relative') && e.message.includes('portable'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('relative') &&
+              messageText(e.message).includes('portable')
+          )
         ).toBe(true);
       });
     });
@@ -1274,7 +1358,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Duplicate') && e.message.includes('layout'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Duplicate') &&
+              messageText(e.message).includes('layout')
+          )
         ).toBe(true);
       });
 
@@ -1282,7 +1370,7 @@ describe('Eligian Grammar - Validation', () => {
         const code = "layout './layout.html'";
         const { errors } = await ctx.parseAndValidate(code);
 
-        const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+        const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
         expect(duplicateErrors.length).toBe(0);
       });
 
@@ -1294,7 +1382,7 @@ describe('Eligian Grammar - Validation', () => {
         `;
         const { errors } = await ctx.parseAndValidate(code);
 
-        const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+        const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
         expect(duplicateErrors.length).toBe(0);
       });
     });
@@ -1309,7 +1397,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Duplicate') && e.message.includes('styles'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Duplicate') &&
+              messageText(e.message).includes('styles')
+          )
         ).toBe(true);
       });
 
@@ -1322,7 +1414,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Duplicate') && e.message.includes('provider'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Duplicate') &&
+              messageText(e.message).includes('provider')
+          )
         ).toBe(true);
       });
 
@@ -1334,7 +1430,7 @@ describe('Eligian Grammar - Validation', () => {
         `;
         const { errors } = await ctx.parseAndValidate(code);
 
-        const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+        const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
         expect(duplicateErrors.length).toBe(0);
       });
 
@@ -1349,7 +1445,7 @@ describe('Eligian Grammar - Validation', () => {
         `;
         const { errors } = await ctx.parseAndValidate(code);
 
-        const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+        const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
         expect(duplicateErrors.length).toBe(3); // One error for each type
       });
     });
@@ -1361,7 +1457,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('absolute') || e.message.includes('relative'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('absolute') ||
+              messageText(e.message).includes('relative')
+          )
         ).toBe(true);
       });
 
@@ -1374,7 +1474,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Duplicate') && e.message.includes('locales'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Duplicate') &&
+              messageText(e.message).includes('locales')
+          )
         ).toBe(true);
       });
 
@@ -1382,7 +1486,7 @@ describe('Eligian Grammar - Validation', () => {
         const code = "locales './locales.json'";
         const { errors } = await ctx.parseAndValidate(code);
 
-        const duplicateErrors = errors.filter(e => e.message.includes('Duplicate'));
+        const duplicateErrors = errors.filter(e => messageText(e.message).includes('Duplicate'));
         expect(duplicateErrors.length).toBe(0);
       });
     });
@@ -1397,7 +1501,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Duplicate') && e.message.includes('tooltip'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Duplicate') &&
+              messageText(e.message).includes('tooltip')
+          )
         ).toBe(true);
       });
 
@@ -1423,7 +1531,11 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('operation') && e.message.includes('selectElement'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('operation') &&
+              messageText(e.message).includes('selectElement')
+          )
         ).toBe(true);
       });
 
@@ -1436,7 +1548,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const nameErrors = errors.filter(
-          e => e.message.includes('Duplicate') || e.message.includes('reserved')
+          e =>
+            messageText(e.message).includes('Duplicate') ||
+            messageText(e.message).includes('reserved')
         );
         expect(nameErrors.length).toBe(0);
       });
@@ -1456,11 +1570,18 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         expect(errors.length).toBeGreaterThan(0);
-        expect(errors.some(e => e.message.includes('Unknown') && e.message.includes('.tmpl'))).toBe(
-          true
-        );
         expect(
-          errors.some(e => e.message.includes('as html') || e.message.includes('as css'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Unknown') && messageText(e.message).includes('.tmpl')
+          )
+        ).toBe(true);
+        expect(
+          errors.some(
+            e =>
+              messageText(e.message).includes('as html') ||
+              messageText(e.message).includes('as css')
+          )
         ).toBe(true);
       });
 
@@ -1470,9 +1591,13 @@ describe('Eligian Grammar - Validation', () => {
 
         expect(errors.length).toBeGreaterThan(0);
         expect(
-          errors.some(e => e.message.includes('Ambiguous') && e.message.includes('.ogg'))
+          errors.some(
+            e =>
+              messageText(e.message).includes('Ambiguous') &&
+              messageText(e.message).includes('.ogg')
+          )
         ).toBe(true);
-        expect(errors.some(e => e.message.includes('as media'))).toBe(true);
+        expect(errors.some(e => messageText(e.message).includes('as media'))).toBe(true);
       });
 
       test('T062: should accept unknown extension with explicit as type', async () => {
@@ -1485,7 +1610,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should have no type inference errors
         const typeErrors = errors.filter(
-          e => e.message.includes('Unknown') || e.message.includes('Ambiguous')
+          e =>
+            messageText(e.message).includes('Unknown') ||
+            messageText(e.message).includes('Ambiguous')
         );
         expect(typeErrors.length).toBe(0);
       });
@@ -1501,7 +1628,9 @@ describe('Eligian Grammar - Validation', () => {
 
         // Should have no type inference errors
         const typeErrors = errors.filter(
-          e => e.message.includes('Unknown') || e.message.includes('Ambiguous')
+          e =>
+            messageText(e.message).includes('Unknown') ||
+            messageText(e.message).includes('Ambiguous')
         );
         expect(typeErrors.length).toBe(0);
       });
@@ -1512,7 +1641,9 @@ describe('Eligian Grammar - Validation', () => {
         const { errors } = await ctx.parseAndValidate(code);
 
         const typeErrors = errors.filter(
-          e => e.message.includes('Unknown') || e.message.includes('Ambiguous')
+          e =>
+            messageText(e.message).includes('Unknown') ||
+            messageText(e.message).includes('Ambiguous')
         );
         expect(typeErrors.length).toBe(0);
       });
@@ -1527,9 +1658,9 @@ describe('Eligian Grammar - Validation', () => {
 
         const typeErrors = errors.filter(
           e =>
-            e.message.includes('Unknown') ||
-            e.message.includes('Ambiguous') ||
-            e.message.includes('specify type')
+            messageText(e.message).includes('Unknown') ||
+            messageText(e.message).includes('Ambiguous') ||
+            messageText(e.message).includes('specify type')
         );
         expect(typeErrors.length).toBe(3);
       });
@@ -1553,9 +1684,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(
         errors.some(
           e =>
-            e.message.includes('Multiple languages') &&
-            e.message.includes('exactly one') &&
-            e.message.includes('*')
+            messageText(e.message).includes('Multiple languages') &&
+            messageText(e.message).includes('exactly one') &&
+            messageText(e.message).includes('*')
         )
       ).toBe(true);
     });
@@ -1573,7 +1704,11 @@ describe('Eligian Grammar - Validation', () => {
 
       expect(errors.length).toBeGreaterThan(0);
       expect(
-        errors.some(e => e.message.includes('Only one') && e.message.includes('default'))
+        errors.some(
+          e =>
+            messageText(e.message).includes('Only one') &&
+            messageText(e.message).includes('default')
+        )
       ).toBe(true);
     });
 
@@ -1588,7 +1723,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // No errors - single language doesn't need * marker
-      const defaultMarkerErrors = errors.filter(e => e.message.includes('*'));
+      const defaultMarkerErrors = errors.filter(e => messageText(e.message).includes('*'));
       expect(defaultMarkerErrors.length).toBe(0);
     });
 
@@ -1605,7 +1740,7 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // No errors - exactly one * marker
-      const defaultMarkerErrors = errors.filter(e => e.message.includes('*'));
+      const defaultMarkerErrors = errors.filter(e => messageText(e.message).includes('*'));
       expect(defaultMarkerErrors.length).toBe(0);
     });
   });
@@ -1625,7 +1760,9 @@ describe('Eligian Grammar - Validation', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // No language code format errors
-      const formatErrors = errors.filter(e => e.message.includes('Invalid language code'));
+      const formatErrors = errors.filter(e =>
+        messageText(e.message).includes('Invalid language code')
+      );
       expect(formatErrors.length).toBe(0);
     });
 
@@ -1642,7 +1779,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('Invalid language code format') && e.message.includes('xx-XX')
+          e =>
+            messageText(e.message).includes('Invalid language code format') &&
+            messageText(e.message).includes('xx-XX')
         )
       ).toBe(true);
     });
@@ -1660,7 +1799,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('Invalid language code format') && e.message.includes('xx-XX')
+          e =>
+            messageText(e.message).includes('Invalid language code format') &&
+            messageText(e.message).includes('xx-XX')
         )
       ).toBe(true);
     });
@@ -1678,7 +1819,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('Invalid language code format') && e.message.includes('xx-XX')
+          e =>
+            messageText(e.message).includes('Invalid language code format') &&
+            messageText(e.message).includes('xx-XX')
         )
       ).toBe(true);
     });
@@ -1697,7 +1840,9 @@ describe('Eligian Grammar - Validation', () => {
       expect(errors.length).toBeGreaterThan(0);
       expect(
         errors.some(
-          e => e.message.includes('Duplicate language code') && e.message.includes('en-US')
+          e =>
+            messageText(e.message).includes('Duplicate language code') &&
+            messageText(e.message).includes('en-US')
         )
       ).toBe(true);
     });

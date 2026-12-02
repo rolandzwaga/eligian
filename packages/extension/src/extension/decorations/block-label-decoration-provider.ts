@@ -8,7 +8,7 @@
 
 import { BLOCK_LABELS_REQUEST, type BlockLabel, type BlockLabelsParams } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 
 /**
  * Manages decorations for block labels in Eligian files

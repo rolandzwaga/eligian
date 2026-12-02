@@ -8,6 +8,7 @@
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver-protocol';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   CSS_FIXTURES,
   createTestContext,
@@ -200,7 +201,9 @@ describe('action/event validators: low audit findings', () => {
         ${TIMELINE}
       `);
       expect(withCode(diagnostics, 'missing_default_marker')).toHaveLength(0);
-      expect(diagnostics.some(d => d.message.includes('exactly one * marker'))).toBe(false);
+      expect(diagnostics.some(d => messageText(d.message).includes('exactly one * marker'))).toBe(
+        false
+      );
     });
 
     test('multiple languages without a default marker still error', async () => {
@@ -223,13 +226,15 @@ describe('action/event validators: low audit findings', () => {
       `);
       const nameDiagnostics = diagnostics.filter(
         d =>
-          d.message.toLowerCase().includes('event name') ||
+          messageText(d.message).toLowerCase().includes('event name') ||
           codeOf(d) === 'empty_event_name' ||
           codeOf(d) === 'event_name_must_be_literal'
       );
       expect(nameDiagnostics).toHaveLength(1);
       expect(codeOf(nameDiagnostics[0])).toBe('event_name_must_be_literal');
-      expect(diagnostics.some(d => d.message.includes('variable reference'))).toBe(false);
+      expect(diagnostics.some(d => messageText(d.message).includes('variable reference'))).toBe(
+        false
+      );
       expect(diagnostics.some(d => d.message === 'Event name cannot be empty')).toBe(false);
     });
 
@@ -241,7 +246,9 @@ describe('action/event validators: low audit findings', () => {
         ${TIMELINE}
       `);
       expect(withCode(diagnostics, 'empty_event_name')).toHaveLength(1);
-      expect(diagnostics.some(d => d.message.includes('variable reference'))).toBe(false);
+      expect(diagnostics.some(d => messageText(d.message).includes('variable reference'))).toBe(
+        false
+      );
     });
 
     test('over-long event name still reports the length error', async () => {
@@ -263,8 +270,10 @@ describe('action/event validators: low audit findings', () => {
           ] []
         }
       `);
-      expect(diagnostics.some(d => d.message.includes("'undefined'"))).toBe(false);
-      expect(diagnostics.some(d => d.message.includes('Unknown navigate target'))).toBe(false);
+      expect(diagnostics.some(d => messageText(d.message).includes("'undefined'"))).toBe(false);
+      expect(
+        diagnostics.some(d => messageText(d.message).includes('Unknown navigate target'))
+      ).toBe(false);
     });
 
     test('navigate to an unknown timeline is still an error', async () => {
@@ -275,9 +284,9 @@ describe('action/event validators: low audit findings', () => {
           ] []
         }
       `);
-      expect(diagnostics.some(d => d.message.includes("Unknown navigate target: 'nope'"))).toBe(
-        true
-      );
+      expect(
+        diagnostics.some(d => messageText(d.message).includes("Unknown navigate target: 'nope'"))
+      ).toBe(true);
     });
   });
 });

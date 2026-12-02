@@ -6,6 +6,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -38,7 +39,7 @@ describe('Argument Count Validation (US2)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
-    const countWarnings = warnings.filter(w => w.message.includes('provides'));
+    const countWarnings = warnings.filter(w => messageText(w.message).includes('provides'));
 
     expect(countWarnings).toHaveLength(0);
   });
@@ -49,7 +50,7 @@ describe('Argument Count Validation (US2)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
-    const countWarnings = warnings.filter(w => w.message.includes('provides'));
+    const countWarnings = warnings.filter(w => messageText(w.message).includes('provides'));
 
     expect(countWarnings).toHaveLength(0);
   });
@@ -60,7 +61,7 @@ describe('Argument Count Validation (US2)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
-    const countWarnings = warnings.filter(w => w.message.includes('provides'));
+    const countWarnings = warnings.filter(w => messageText(w.message).includes('provides'));
 
     expect(countWarnings).toHaveLength(0);
   });
@@ -76,7 +77,7 @@ describe('Argument Count Validation (US2)', () => {
     const countWarnings = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Warning &&
-        (d.code === 'event_argument_count_mismatch' || d.message.includes('provides'))
+        (d.code === 'event_argument_count_mismatch' || messageText(d.message).includes('provides'))
     );
 
     expect(countWarnings).toHaveLength(0);
@@ -88,7 +89,7 @@ describe('Argument Count Validation (US2)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const countWarnings = diagnostics.filter(
-      d => d.severity === DiagnosticSeverity.Warning && d.message.includes('provides')
+      d => d.severity === DiagnosticSeverity.Warning && messageText(d.message).includes('provides')
     );
 
     expect(countWarnings).toHaveLength(0);
@@ -106,10 +107,10 @@ describe('Argument Count Validation (US2)', () => {
     expect(warnings.length).toBeGreaterThan(0);
     const countWarning = warnings.find(
       w =>
-        w.message.includes('timeline-complete') &&
-        w.message.includes('provides 0') &&
-        w.message.includes('declares 1') &&
-        w.message.includes('extraParam')
+        messageText(w.message).includes('timeline-complete') &&
+        messageText(w.message).includes('provides 0') &&
+        messageText(w.message).includes('declares 1') &&
+        messageText(w.message).includes('extraParam')
     );
     expect(countWarning).toBeDefined();
     expect(countWarning?.message).toMatch(/extraParam.*will be undefined at runtime/i);
@@ -130,9 +131,9 @@ describe('Argument Count Validation (US2)', () => {
     expect(warnings.length).toBeGreaterThan(0);
     const countWarning = warnings.find(
       w =>
-        w.message.includes('timeline-complete') &&
-        w.message.includes('provides 0') &&
-        w.message.includes('declares 3')
+        messageText(w.message).includes('timeline-complete') &&
+        messageText(w.message).includes('provides 0') &&
+        messageText(w.message).includes('declares 3')
     );
     expect(countWarning).toBeDefined();
     expect(countWarning?.message).toContain("Parameters 'a', 'b', 'c' will be undefined");
@@ -148,7 +149,8 @@ describe('Argument Count Validation (US2)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const countWarning = diagnostics.find(
-      d => d.severity === DiagnosticSeverity.Warning && d.message.includes('provides 1')
+      d =>
+        d.severity === DiagnosticSeverity.Warning && messageText(d.message).includes('provides 1')
     );
     expect(countWarning).toBeDefined();
     expect(countWarning?.message).toContain("Parameters 'extraA', 'extraB' will be undefined");
@@ -168,12 +170,15 @@ describe('Argument Count Validation (US2)', () => {
     const warnings = diagnostics.filter(d => d.severity === DiagnosticSeverity.Warning);
 
     // Should have error from US1 (unknown event name)
-    const unknownEventError = errors.find(e => e.message.includes('unknown-event-name'));
+    const unknownEventError = errors.find(e =>
+      messageText(e.message).includes('unknown-event-name')
+    );
     expect(unknownEventError).toBeDefined();
 
     // Should NOT have argument count warning (validation skipped)
     const countWarning = warnings.find(
-      w => w.message.includes('provides') && w.message.includes('declares')
+      w =>
+        messageText(w.message).includes('provides') && messageText(w.message).includes('declares')
     );
     expect(countWarning).toBeUndefined();
   });
@@ -191,8 +196,10 @@ describe('Argument Count Validation (US2)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     // Should have no warnings or errors (count matches, names don't matter)
-    const countWarnings = warnings.filter(w => w.message.includes('provides'));
-    const nameErrors = errors.filter(e => e.message.toLowerCase().includes('parameter name'));
+    const countWarnings = warnings.filter(w => messageText(w.message).includes('provides'));
+    const nameErrors = errors.filter(e =>
+      messageText(e.message).toLowerCase().includes('parameter name')
+    );
 
     expect(countWarnings).toHaveLength(0);
     expect(nameErrors).toHaveLength(0);
