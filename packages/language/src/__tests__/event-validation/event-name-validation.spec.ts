@@ -6,6 +6,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -66,7 +67,7 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.includes('dom-mutaton'));
+    const eventError = errors.find(e => messageText(e.message).includes('dom-mutaton'));
     expect(eventError).toBeDefined();
     expect(eventError?.message).toMatch(/did you mean.*dom-mutation/i);
   });
@@ -79,7 +80,9 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.includes('before-request-vidio-url'));
+    const eventError = errors.find(e =>
+      messageText(e.message).includes('before-request-vidio-url')
+    );
     expect(eventError).toBeDefined();
     expect(eventError?.message).toMatch(/did you mean.*before-request-video-url/i);
   });
@@ -92,7 +95,9 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.includes('completely-invalid-event'));
+    const eventError = errors.find(e =>
+      messageText(e.message).includes('completely-invalid-event')
+    );
     expect(eventError).toBeDefined();
     expect(eventError?.message).not.toMatch(/did you mean/i);
   });
@@ -105,7 +110,7 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.toLowerCase().includes('empty'));
+    const eventError = errors.find(e => messageText(e.message).toLowerCase().includes('empty'));
     expect(eventError).toBeDefined();
   });
 
@@ -117,7 +122,7 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.includes('befre-reqest-vdeo-url'));
+    const eventError = errors.find(e => messageText(e.message).includes('befre-reqest-vdeo-url'));
     expect(eventError).toBeDefined();
     // Should still provide suggestion if within threshold for any known event
   });
@@ -130,7 +135,7 @@ describe('Event Name Validation (US1)', () => {
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e => e.message.includes('Dom-Mutation'));
+    const eventError = errors.find(e => messageText(e.message).includes('Dom-Mutation'));
     expect(eventError).toBeDefined();
   });
 
@@ -154,7 +159,7 @@ describe('Event Name Validation (US1)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const eventError = errors.find(e => e.message.includes('tour-ping'));
+    const eventError = errors.find(e => messageText(e.message).includes('tour-ping'));
     expect(eventError).toBeUndefined();
   });
 
@@ -173,7 +178,7 @@ describe('Event Name Validation (US1)', () => {
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
-    const eventError = errors.find(e => e.message.includes('tour-ping'));
+    const eventError = errors.find(e => messageText(e.message).includes('tour-ping'));
     expect(eventError).toBeDefined();
     expect(eventError?.message).toMatch(/unknown event name/i);
   });

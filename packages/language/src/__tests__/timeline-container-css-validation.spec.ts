@@ -11,6 +11,7 @@
  */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('Timeline Container CSS Validation (Integration)', () => {
@@ -191,11 +192,11 @@ describe('Timeline Container CSS Validation (Integration)', () => {
     expect(cssErrors.length).toBeGreaterThanOrEqual(2);
 
     // Check timeline container error
-    const timelineError = cssErrors.find(e => e.message.includes('container'));
+    const timelineError = cssErrors.find(e => messageText(e.message).includes('container'));
     expect(timelineError).toBeDefined();
 
     // Check operation selector error
-    const operationError = cssErrors.find(e => e.message.includes('box'));
+    const operationError = cssErrors.find(e => messageText(e.message).includes('box'));
     expect(operationError).toBeDefined();
   });
 });

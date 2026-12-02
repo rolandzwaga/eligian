@@ -18,6 +18,7 @@
 import { AstUtils, type LangiumDocument, URI } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import {
   createLibraryDocument,
@@ -123,7 +124,7 @@ describe('Library action scoping (IDE)', () => {
     `);
 
     expect(callNamed(doc, 'fadeIn').operationName.ref).toBeUndefined();
-    expect(errorsOf(doc).some(e => e.message.includes('fadeIn'))).toBe(true);
+    expect(errorsOf(doc).some(e => messageText(e.message).includes('fadeIn'))).toBe(true);
   });
 
   test('parameter counts are validated for actions a library imports', async () => {
@@ -139,7 +140,11 @@ describe('Library action scoping (IDE)', () => {
 
     const errors = errorsOf(doc);
     expect(
-      errors.some(e => e.message.includes('fadeIn') && /argument|parameter/i.test(e.message))
+      errors.some(
+        e =>
+          messageText(e.message).includes('fadeIn') &&
+          /argument|parameter/i.test(messageText(e.message))
+      )
     ).toBe(true);
   });
 
@@ -155,7 +160,7 @@ describe('Library action scoping (IDE)', () => {
     `);
 
     expect(callNamed(doc, 'prep').operationName.ref).toBeUndefined();
-    expect(errorsOf(doc).some(e => e.message.includes('prep'))).toBe(true);
+    expect(errorsOf(doc).some(e => messageText(e.message).includes('prep'))).toBe(true);
   });
 
   test('a library private helper still resolves inside its own library', async () => {
@@ -182,7 +187,7 @@ describe('Library action scoping (IDE)', () => {
     `);
 
     expect(callNamed(doc, 'prep').operationName.ref).toBeUndefined();
-    expect(errorsOf(doc).some(e => e.message.includes('prep'))).toBe(true);
+    expect(errorsOf(doc).some(e => messageText(e.message).includes('prep'))).toBe(true);
   });
 
   test('a program cannot call actions its imported library imports (not re-exported)', async () => {
@@ -215,7 +220,7 @@ describe('Library action scoping (IDE)', () => {
 
     expect(callNamed(doc, 'fadeIn').operationName.ref).toBeUndefined();
     expect(callNamed(doc, 'slideAndFade').operationName.ref?.name).toBe('slideAndFade');
-    expect(errorsOf(doc).some(e => e.message.includes('fadeIn'))).toBe(true);
+    expect(errorsOf(doc).some(e => messageText(e.message).includes('fadeIn'))).toBe(true);
   });
 
   test('a program cannot call an aliased import by its original name', async () => {
@@ -234,7 +239,7 @@ describe('Library action scoping (IDE)', () => {
 
     expect(callNamed(doc, 'fadeIn').operationName.ref).toBeUndefined();
     expect(callNamed(doc, 'fi').operationName.ref?.name).toBe('fadeIn');
-    expect(errorsOf(doc).some(e => e.message.includes('fadeIn'))).toBe(true);
+    expect(errorsOf(doc).some(e => messageText(e.message).includes('fadeIn'))).toBe(true);
   });
 
   // Audit regression: a library that defines AND imports the same name used to

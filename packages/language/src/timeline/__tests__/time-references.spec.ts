@@ -13,6 +13,7 @@ import {
 import { transformAST } from '../../compiler/ast-transformer.js';
 import { resolveTimelineTimes } from '../../compiler/transformers/time-resolver.js';
 import { isTimeline } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   laterEventMessage,
   TIME_VALUE_PLACEMENT_MESSAGE,
@@ -32,13 +33,13 @@ describe('time constants, event labels and stagger anchors (audit idea #10)', ()
     const errors = diagnostics
       .filter(d => d.severity === DiagnosticSeverity.Error)
       // No stylesheet is imported in these programs
-      .filter(d => !d.message.startsWith('Unknown CSS'));
+      .filter(d => !messageText(d.message).startsWith('Unknown CSS'));
     return { errors, program };
   }
 
   async function compile(code: string) {
     const { errors, program } = await check(code);
-    expect(errors.map(e => e.message)).toEqual([]);
+    expect(errors.map(e => messageText(e.message))).toEqual([]);
     const ir = await Effect.runPromise(transformAST(program));
     const timeline = ir.config.timelines[0];
     return {
@@ -117,7 +118,7 @@ timeline "t" in "#stage" using raf {
         'invalid_time_constant',
       ])
     );
-    const messages = errors.map(e => e.message);
+    const messages = errors.map(e => messageText(e.message));
     expect(messages).toContain(timeConstantMisuseMessage('beat'));
     expect(messages).toContain(TIME_VALUE_PLACEMENT_MESSAGE);
     expect(messages).toContain(laterEventMessage('later'));
@@ -129,7 +130,7 @@ timeline "t" in "#stage" using raf {
     const { errors } = await check(`timeline "t" in "#stage" using raf {
   at 0s..intro.start + 1s as intro [ selectElement("#a") ]
 }`);
-    expect(errors.map(e => e.message)).toContain(laterEventMessage('intro'));
+    expect(errors.map(e => messageText(e.message))).toContain(laterEventMessage('intro'));
   });
 
   test('the compiler rejects the same mistakes with located errors (no crash)', async () => {

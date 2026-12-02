@@ -18,6 +18,7 @@ import {
   DiagnosticSeverity,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('Typir inference for timeline action call arguments', () => {
   let ctx: TestContext;
@@ -29,7 +30,7 @@ describe('Typir inference for timeline action call arguments', () => {
   /** Typir call-mismatch diagnostics ("The given operands for the call of 'x' don't match"). */
   async function callMismatchErrors(code: string) {
     const { errors } = await ctx.parseAndValidate(code);
-    return errors.filter(e => e.message.includes("don't match"));
+    return errors.filter(e => messageText(e.message).includes("don't match"));
   }
 
   // Action function types of documents parsed earlier in the shared test workspace stay
@@ -140,7 +141,9 @@ describe('Typir inference for timeline action call arguments', () => {
           at 0s..3s a1()
         }
       `);
-      expect(errors.filter(e => e.message.includes('For loop collection'))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes('For loop collection'))).toEqual(
+        []
+      );
     });
 
     test('if condition on a property chain reference is not warned', async () => {
@@ -155,7 +158,7 @@ describe('Typir inference for timeline action call arguments', () => {
           at 0s..3s a1()
         }
       `);
-      expect(warnings.filter(w => w.message.includes('If condition'))).toEqual([]);
+      expect(warnings.filter(w => messageText(w.message).includes('If condition'))).toEqual([]);
     });
 
     test('if condition on a comparison is not warned', async () => {
@@ -170,7 +173,7 @@ describe('Typir inference for timeline action call arguments', () => {
           at 0s..3s a1()
         }
       `);
-      expect(warnings.filter(w => w.message.includes('If condition'))).toEqual([]);
+      expect(warnings.filter(w => messageText(w.message).includes('If condition'))).toEqual([]);
     });
   });
 });

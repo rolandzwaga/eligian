@@ -16,6 +16,7 @@ import { transformAST } from '../../compiler/ast-transformer.js';
 import { resolveTimelineTimes } from '../../compiler/transformers/time-resolver.js';
 import { isTimeline } from '../../generated/ast.js';
 import type { EligianInlayHintProvider } from '../../lsp/eligian-inlay-hint-provider.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { laterEventMessage } from '../../utils/time-constants.js';
 
 describe('sequence items with inline blocks, each / then and labels (audit idea #11)', () => {
@@ -33,7 +34,7 @@ describe('sequence items with inline blocks, each / then and labels (audit idea 
     expect(document.parseResult.parserErrors).toHaveLength(0);
     const errors = diagnostics
       .filter(d => d.severity === DiagnosticSeverity.Error)
-      .filter(d => !d.message.startsWith('Unknown CSS'));
+      .filter(d => !messageText(d.message).startsWith('Unknown CSS'));
     return { errors, program, document };
   }
 
@@ -50,7 +51,7 @@ timeline "t" in "#stage" using raf {
 
   test('compile with the prelude before and the postlude after every item', async () => {
     const { errors, program } = await check(PROGRAM);
-    expect(errors.map(e => e.message)).toEqual([]);
+    expect(errors.map(e => messageText(e.message))).toEqual([]);
     const ir = await Effect.runPromise(transformAST(program));
     const actions = ir.config.timelines[0].timelineActions.map(a => ({
       name: a.name,
@@ -144,7 +145,7 @@ timeline "t" in "#stage" using raf {
     for 1s [ selectElement("#a") ]
   }
 }`);
-    const messages = errors.map(e => e.message);
+    const messages = errors.map(e => messageText(e.message));
     // Nothing is selected before the prelude's operation: one finding, not one per item
     expect(messages).toHaveLength(1);
     expect(messages.some(m => m.includes('cannot be used directly'))).toBe(false);
@@ -158,7 +159,7 @@ timeline "t" in "#stage" using raf {
   }
   at 0s..1s as second [ selectElement("#a") ]
 }`);
-    const messages = errors.map(e => e.message);
+    const messages = errors.map(e => messageText(e.message));
     expect(messages).toContain(laterEventMessage('second'));
     expect(messages).toContain("Duplicate event label 'second' in this timeline");
   });

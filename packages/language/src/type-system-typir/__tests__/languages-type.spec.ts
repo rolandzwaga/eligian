@@ -16,6 +16,7 @@ import {
   setupCSSRegistry,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
   let ctx: TestContext;
@@ -106,7 +107,9 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Should have format validation error (from Langium validator, not Typir)
-      const formatErrors = errors.filter(e => e.message.includes('Invalid language code format'));
+      const formatErrors = errors.filter(e =>
+        messageText(e.message).includes('Invalid language code format')
+      );
       expect(formatErrors.length).toBeGreaterThan(0);
     });
 
@@ -128,7 +131,9 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
       const { errors } = await ctx.parseAndValidate(code);
 
       // Should have duplicate code error (from Langium validator, not Typir)
-      const dupErrors = errors.filter(e => e.message.includes('Duplicate language code'));
+      const dupErrors = errors.filter(e =>
+        messageText(e.message).includes('Duplicate language code')
+      );
       expect(dupErrors.length).toBeGreaterThan(0);
     });
 
@@ -151,7 +156,9 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
 
       // Should have missing default marker error (from Langium validator, not Typir)
       const markerErrors = errors.filter(
-        e => e.message.includes('Multiple languages') && e.message.includes('default')
+        e =>
+          messageText(e.message).includes('Multiple languages') &&
+          messageText(e.message).includes('default')
       );
       expect(markerErrors.length).toBeGreaterThan(0);
     });

@@ -10,6 +10,7 @@
 
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import * as compilerIntegration from '../../asset-loading/compiler-integration.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   CSS_FIXTURES,
   createLibraryDocument,
@@ -176,7 +177,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes("Action 'fadeIn' expects 2 argument(s) but got 1")
+        messageText(d.message).includes("Action 'fadeIn' expects 2 argument(s) but got 1")
     );
 
     expect(errors).toHaveLength(1);
@@ -198,7 +199,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes("Action 'fadeOut' expects 2 argument(s) but got 3")
+        messageText(d.message).includes("Action 'fadeOut' expects 2 argument(s) but got 3")
     );
 
     expect(errors).toHaveLength(1);
@@ -219,7 +220,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes("Action 'noParams' expects 0 argument(s) but got 1")
+        messageText(d.message).includes("Action 'noParams' expects 0 argument(s) but got 1")
     );
 
     expect(errors).toHaveLength(1);
@@ -258,8 +259,8 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        (d.message.includes("Action 'fadeIn' expects 2 argument(s) but got 1") ||
-          d.message.includes("Action 'oneParam' expects 1 argument(s) but got 0"))
+        (messageText(d.message).includes("Action 'fadeIn' expects 2 argument(s) but got 1") ||
+          messageText(d.message).includes("Action 'oneParam' expects 1 argument(s) but got 0"))
     );
 
     expect(errors).toHaveLength(2);
@@ -315,7 +316,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes('expects 2 argument(s) but got 1')
+        messageText(d.message).includes('expects 2 argument(s) but got 1')
     );
 
     expect(errors).toHaveLength(1);
@@ -363,7 +364,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
     const errors = diagnostics.filter(
       d =>
         d.severity === DiagnosticSeverity.Error &&
-        d.message.includes("Action 'fadeIn' expects 2 argument(s) but got 1")
+        messageText(d.message).includes("Action 'fadeIn' expects 2 argument(s) but got 1")
     );
 
     expect(errors).toHaveLength(1);

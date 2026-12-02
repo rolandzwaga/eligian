@@ -18,6 +18,7 @@
 import { AstUtils, type LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import {
   createLibraryDocument,
@@ -40,7 +41,7 @@ function callNamed(document: LangiumDocument, name: string): OperationCall {
 function errorsOf(document: LangiumDocument): string[] {
   return (document.diagnostics ?? [])
     .filter(d => d.severity === DiagnosticSeverity.Error)
-    .map(d => d.message);
+    .map(d => messageText(d.message));
 }
 
 describe('Transitive library imports are not visible to the importer', () => {

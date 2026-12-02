@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { createTestContext, setupCSSRegistry, type TestContext } from '../test-helpers.js';
 
 /**
@@ -132,7 +133,9 @@ describe('CSS Hot-Reload - Registry Update Validation', () => {
     // First validation: should have error for 'primary' in selector
     const { document, diagnostics: errors1 } = await ctx.parseAndValidate(code);
     const unknownClassErrors1 = errors1.filter(
-      e => e.message.includes('Unknown CSS class in selector') && e.message.includes('primary')
+      e =>
+        messageText(e.message).includes('Unknown CSS class in selector') &&
+        messageText(e.message).includes('primary')
     );
     expect(unknownClassErrors1.length).toBeGreaterThan(0);
 
@@ -152,7 +155,7 @@ describe('CSS Hot-Reload - Registry Update Validation', () => {
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
     const errors2 = document.diagnostics ?? [];
     const unknownClassErrors2 = errors2.filter(e =>
-      e.message.includes('Unknown CSS class in selector')
+      messageText(e.message).includes('Unknown CSS class in selector')
     );
 
     // Error should disappear

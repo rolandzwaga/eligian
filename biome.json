@@ -59,7 +59,8 @@
       "!!**/out",
       "!!**/dist",
       "!!**/generated",
-      "!!**/.eligian"
+      "!!**/.eligian",
+      "!!**/.vitest"
     ],
     "ignoreUnknown": true
   },

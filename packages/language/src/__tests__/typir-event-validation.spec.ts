@@ -11,6 +11,7 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('US3: Timeline Event Validation (Integration)', () => {
@@ -52,7 +53,8 @@ describe('US3: Timeline Event Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const timeErrors = validationErrors.filter(
-      e => e.message.includes('negative') || e.message.includes('start time')
+      e =>
+        messageText(e.message).includes('negative') || messageText(e.message).includes('start time')
     );
     expect(timeErrors.length).toBeGreaterThan(0);
   });
@@ -71,7 +73,9 @@ describe('US3: Timeline Event Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const timeErrors = validationErrors.filter(
-      e => e.message.includes('end time') || e.message.includes('greater than')
+      e =>
+        messageText(e.message).includes('end time') ||
+        messageText(e.message).includes('greater than')
     );
     expect(timeErrors.length).toBeGreaterThan(0);
   });
@@ -88,7 +92,8 @@ describe('US3: Timeline Event Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const durationErrors = validationErrors.filter(
-      e => e.message.includes('duration') || e.message.includes('positive')
+      e =>
+        messageText(e.message).includes('duration') || messageText(e.message).includes('positive')
     );
     expect(durationErrors.length).toBeGreaterThan(0);
   });
@@ -105,7 +110,8 @@ describe('US3: Timeline Event Validation (Integration)', () => {
     const { validationErrors } = await parseAndValidate(code);
 
     const delayErrors = validationErrors.filter(
-      e => e.message.includes('delay') || e.message.includes('greater than')
+      e =>
+        messageText(e.message).includes('delay') || messageText(e.message).includes('greater than')
     );
     expect(delayErrors.length).toBeGreaterThan(0);
   });

@@ -21,6 +21,7 @@ import {
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import type { Program } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   extractLibraryImports,
   extractLibraryImportsFromLibrary,
@@ -306,7 +307,7 @@ describe('Library Loading (T006-T010)', () => {
 
       // Should not have errors related to missing import
       const errors = document.diagnostics?.filter(d => d.severity === 1) ?? [];
-      const importErrors = errors.filter(e => e.message.includes('fadeIn'));
+      const importErrors = errors.filter(e => messageText(e.message).includes('fadeIn'));
       expect(importErrors).toHaveLength(0);
     });
   });

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('Action Call Type Validation', () => {
@@ -34,11 +35,11 @@ describe('Action Call Type Validation', () => {
     // Filter for type-related errors (excluding CSS validation errors)
     const typeErrors = diagnostics.filter(
       d =>
-        (d.message.includes('type') ||
-          d.message.includes('number') ||
-          d.message.includes('string') ||
-          d.message.includes('match')) &&
-        !d.message.includes('CSS')
+        (messageText(d.message).includes('type') ||
+          messageText(d.message).includes('number') ||
+          messageText(d.message).includes('string') ||
+          messageText(d.message).includes('match')) &&
+        !messageText(d.message).includes('CSS')
     );
 
     // We expect at least one type error for test(123) - parameter type mismatch

@@ -12,6 +12,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../../compiler/ast-transformer.js';
 import { emitJSON, optimize, typeCheck } from '../../compiler/pipeline.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { duplicateLifecycleMessage } from '../../utils/timeline-lifecycle.js';
 
 describe('timeline lifecycle blocks (audit idea #6)', () => {
@@ -25,7 +26,7 @@ describe('timeline lifecycle blocks (audit idea #6)', () => {
     const { diagnostics, program, document } = await ctx.parseAndValidate(code);
     expect(document.parseResult.parserErrors).toHaveLength(0);
     const of = (severity: DiagnosticSeverity) =>
-      diagnostics.filter(d => d.severity === severity).map(d => d.message);
+      diagnostics.filter(d => d.severity === severity).map(d => messageText(d.message));
     return {
       errors: of(DiagnosticSeverity.Error),
       warnings: of(DiagnosticSeverity.Warning),

@@ -27,6 +27,7 @@ import {
   type OperationCall,
   type OperationStatement,
 } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 const DEPENDENCY_CODES = new Set(['missing-dependency', 'missing-action-dependency']);
@@ -104,7 +105,7 @@ export function selectElementFix(
 ): SelectElementFix | undefined {
   if (
     !DEPENDENCY_CODES.has(String(diagnostic.code)) ||
-    !diagnostic.message.includes("'selectedElement'")
+    !messageText(diagnostic.message).includes("'selectedElement'")
   ) {
     return undefined;
   }

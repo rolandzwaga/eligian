@@ -6,6 +6,7 @@
  * error is reported.
  */
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
 describe('scopes of a partially parsed document', () => {
@@ -30,7 +31,7 @@ timeline "t" in "#s" using raf { at 0s..1s ok() at 1s..2s [ log(@x) ] [] }`);
     expect(document.parseResult.parserErrors).toHaveLength(2);
     // The calls of the parsed action still resolve
     const unresolved = diagnostics.filter(
-      d => d.severity === DiagnosticSeverity.Error && d.message.includes("named 'ok'")
+      d => d.severity === DiagnosticSeverity.Error && messageText(d.message).includes("named 'ok'")
     );
     expect(unresolved).toEqual([]);
   });

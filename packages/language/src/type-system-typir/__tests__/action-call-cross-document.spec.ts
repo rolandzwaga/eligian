@@ -17,6 +17,7 @@ import {
   DiagnosticSeverity,
   setupDocuments,
 } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 const LIB_URI = 'file:///test/lib.eligian';
 const OTHER_URI = 'file:///test/other.eligian';
@@ -36,7 +37,7 @@ async function mainCallMismatchErrors(documents: Array<{ uri: string; content: s
   const docs = await setupDocuments(ctx, documents);
   const main = docs.get(MAIN_URI)!;
   return (main.diagnostics ?? []).filter(
-    d => d.severity === DiagnosticSeverity.Error && d.message.includes("don't match")
+    d => d.severity === DiagnosticSeverity.Error && messageText(d.message).includes("don't match")
   );
 }
 
@@ -96,7 +97,7 @@ describe('Typir action call matching across documents', () => {
     const docs = await setupDocuments(ctx, [otherDoc, mainDoc]);
     const other = docs.get(OTHER_URI)!;
     const errors = (other.diagnostics ?? []).filter(
-      d => d.severity === DiagnosticSeverity.Error && d.message.includes("don't match")
+      d => d.severity === DiagnosticSeverity.Error && messageText(d.message).includes("don't match")
     );
     expect(errors).toEqual([]);
   });

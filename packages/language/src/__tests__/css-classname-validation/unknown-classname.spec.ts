@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -29,7 +30,9 @@ describe('CSS className validation - Unknown className with suggestions', () => 
     const { errors: validationErrors } = await ctx.parseAndValidate(code, cssFileUri);
 
     const classNameErrors = validationErrors.filter(
-      e => e.message.includes('Unknown CSS class') && e.message.includes('Did you mean')
+      e =>
+        messageText(e.message).includes('Unknown CSS class') &&
+        messageText(e.message).includes('Did you mean')
     );
     expect(classNameErrors.length).toBeGreaterThan(0);
   });
@@ -47,11 +50,15 @@ describe('CSS className validation - Unknown className with suggestions', () => 
     });
     const { errors: validationErrors } = await ctx.parseAndValidate(code, cssFileUri);
 
-    const classNameErrors = validationErrors.filter(e => e.message.includes('Unknown CSS class'));
+    const classNameErrors = validationErrors.filter(e =>
+      messageText(e.message).includes('Unknown CSS class')
+    );
     expect(classNameErrors.length).toBeGreaterThan(0);
 
     // Should include "Did you mean" with suggestions
-    const hasSuggestions = classNameErrors.some(e => e.message.includes('Did you mean'));
+    const hasSuggestions = classNameErrors.some(e =>
+      messageText(e.message).includes('Did you mean')
+    );
     expect(hasSuggestions).toBe(true);
   });
 
@@ -68,11 +75,15 @@ describe('CSS className validation - Unknown className with suggestions', () => 
     });
     const { errors: validationErrors } = await ctx.parseAndValidate(code, cssFileUri);
 
-    const classNameErrors = validationErrors.filter(e => e.message.includes('Unknown CSS class'));
+    const classNameErrors = validationErrors.filter(e =>
+      messageText(e.message).includes('Unknown CSS class')
+    );
     expect(classNameErrors.length).toBeGreaterThan(0);
 
     // Should NOT include "Did you mean" (no similar classes)
-    const hasSuggestions = classNameErrors.some(e => e.message.includes('Did you mean'));
+    const hasSuggestions = classNameErrors.some(e =>
+      messageText(e.message).includes('Did you mean')
+    );
     expect(hasSuggestions).toBe(false);
   });
 });

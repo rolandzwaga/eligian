@@ -31,6 +31,7 @@ import {
   isOperationCall,
   type Program,
 } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { DIAGNOSTIC_CODES } from '../validators/codes.js';
 import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
 
@@ -134,7 +135,9 @@ describe('EligianDocumentValidator codes', () => {
         at 0s..1s [ wait(1) ] [ wait(1) ]
       }
     `);
-    const duplicate = rule.diagnostics.filter(d => d.message.includes("Duplicate 'styles' import"));
+    const duplicate = rule.diagnostics.filter(d =>
+      messageText(d.message).includes("Duplicate 'styles' import")
+    );
     expect(duplicate).toHaveLength(1);
     expect(duplicate[0].message).not.toMatch(TYPIR_PREFIX);
     expect(duplicate[0].message).toMatch(/^Duplicate 'styles' import\./);
@@ -155,7 +158,7 @@ describe('EligianDocumentValidator codes', () => {
       }
     `);
     const mismatch = core.diagnostics.filter(d =>
-      d.message.includes("the call of 'typedCoreMismatch' don't match")
+      messageText(d.message).includes("the call of 'typedCoreMismatch' don't match")
     );
     expect(mismatch).toHaveLength(1);
     expect(mismatch[0].message).not.toMatch(TYPIR_PREFIX);
@@ -189,7 +192,7 @@ describe('EligianDocumentValidator codes', () => {
       const diagnostics =
         await services.Eligian.validation.DocumentValidator.validateDocument(document);
       const exception = diagnostics.filter(d =>
-        d.message.startsWith('An error occurred during validation: boom')
+        messageText(d.message).startsWith('An error occurred during validation: boom')
       );
       expect(exception).toHaveLength(1);
       expect(exception[0].code).toBe('validation-exception');

@@ -8,8 +8,8 @@ import {
   type LabelsImportsDiscoveredParams,
 } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node.js';
-import { LanguageClient, TransportKind } from 'vscode-languageclient/node.js';
+import type { LanguageClientOptions, ServerOptions } from 'vscode-languageclient/node';
+import { LanguageClient, TransportKind } from 'vscode-languageclient/node';
 import { disposeCompilerOutputChannel, registerCompileCommand } from './commands/compile.js';
 import { registerGenerateJSDocCommand, registerJSDocAutoCompletion } from './commands/jsdoc.js';
 import { registerOpenLocaleEditorCommand } from './commands/locale.js';

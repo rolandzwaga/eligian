@@ -30,7 +30,7 @@
     "animation"
   ],
   "engines": {
-    "vscode": "^1.145.0"
+    "vscode": "^1.146.0"
   },
   "categories": [
     "Programming Languages"
@@ -317,15 +317,15 @@
     "jquery": "4.1.0",
     "lottie-web": "5.13.0",
     "semver": "7.8.6",
-    "vscode-languageclient": "9.0.1",
-    "vscode-languageserver": "9.0.1"
+    "vscode-languageclient": "12.0.0",
+    "vscode-languageserver": "10.1.2"
   },
   "devDependencies": {
     "@types/jquery": "4.0.1",
     "@types/semver": "7.8.0",
-    "@types/vscode": "1.145.0",
-    "@vitest/ui": "5.1.0",
-    "@vscode/vsce": "4.1.0",
+    "@types/vscode": "1.146.0",
+    "@vitest/ui": "5.1.2",
+    "@vscode/vsce": "4.1.1",
     "concurrently": "10.0.7",
     "esbuild-wasm": "0.28.2",
     "jsdom": "31.0.1"

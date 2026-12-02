@@ -10,7 +10,7 @@
  */
 
 import { CSS_UPDATED_NOTIFICATION } from '@eligian/language';
-import type { LanguageClient } from 'vscode-languageclient/node.js';
+import type { LanguageClient } from 'vscode-languageclient/node';
 import { type FileChangeCallback, FileImportWatcherManager } from './base-watcher-manager.js';
 
 /**

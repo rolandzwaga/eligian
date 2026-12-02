@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -27,7 +28,7 @@ describe('CSS Selector Validation - Invalid Syntax', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const syntaxErrors = validationErrors.filter(e =>
-      e.message.includes('Invalid CSS selector syntax')
+      messageText(e.message).includes('Invalid CSS selector syntax')
     );
     expect(syntaxErrors.length).toBeGreaterThan(0);
   });
@@ -45,7 +46,7 @@ describe('CSS Selector Validation - Invalid Syntax', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const syntaxErrors = validationErrors.filter(e =>
-      e.message.includes('Invalid CSS selector syntax')
+      messageText(e.message).includes('Invalid CSS selector syntax')
     );
     expect(syntaxErrors.length).toBeGreaterThan(0);
   });
@@ -63,7 +64,7 @@ describe('CSS Selector Validation - Invalid Syntax', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const syntaxErrors = validationErrors.filter(e =>
-      e.message.includes('Invalid CSS selector syntax')
+      messageText(e.message).includes('Invalid CSS selector syntax')
     );
     expect(syntaxErrors.length).toBeGreaterThan(0);
   });

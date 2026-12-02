@@ -10,6 +10,7 @@ import {
   setupCSSRegistry,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { selectElementCodeActions, selectElementFix } from '../select-element-fix.js';
 
 const BLOCK = 'timeline "t" in "#stage" using raf { at 0s..1s [ ] [ addClass("x") ] }';
@@ -33,7 +34,7 @@ describe('selectElementFix', () => {
 
   function selectedElementDiagnostic(diagnostics: readonly Diagnostic[]): Diagnostic {
     const diagnostic = diagnostics.find(
-      d => d.code === 'missing-dependency' && d.message.includes("'selectedElement'")
+      d => d.code === 'missing-dependency' && messageText(d.message).includes("'selectedElement'")
     );
     expect(diagnostic).toBeDefined();
     return diagnostic!;
@@ -50,7 +51,7 @@ describe('selectElementFix', () => {
 
   it('target branch', async () => {
     const { document, diagnostics } = await load(TARGET);
-    const diagnostic = diagnostics.find(d => d.message.includes("'selectedElement'"));
+    const diagnostic = diagnostics.find(d => messageText(d.message).includes("'selectedElement'"));
     expect(diagnostic).toBeDefined();
     const fix = selectElementFix(document, diagnostic!);
     expect(fix).toBeDefined();

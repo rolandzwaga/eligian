@@ -9,6 +9,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { createTestContext, type TestContext } from '../test-helpers.js';
 
 describe('Invalid CSS File Handling (T025)', () => {
@@ -229,7 +230,7 @@ describe('Invalid CSS File Handling (T025)', () => {
 
     // Should NOT have unknown class error for valid-class
     const unknownClassErrors = validationErrors.filter(
-      e => e.data?.code === 'unknown_css_class' && e.message.includes('valid-class')
+      e => e.data?.code === 'unknown_css_class' && messageText(e.message).includes('valid-class')
     );
     expect(unknownClassErrors.length).toBe(0);
   });
@@ -289,8 +290,8 @@ describe('Invalid CSS File Handling (T025)', () => {
     expect(cssFileErrors.length).toBe(2);
 
     // Check both errors are present
-    const broken1Error = cssFileErrors.find(e => e.message.includes('broken1.css'));
-    const broken2Error = cssFileErrors.find(e => e.message.includes('broken2.css'));
+    const broken1Error = cssFileErrors.find(e => messageText(e.message).includes('broken1.css'));
+    const broken2Error = cssFileErrors.find(e => messageText(e.message).includes('broken2.css'));
     expect(broken1Error).toBeDefined();
     expect(broken2Error).toBeDefined();
   });

@@ -22,6 +22,7 @@ import {
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import { isOperationCall } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('Typir low-severity audit findings', () => {
   let ctx: TestContext;
@@ -54,9 +55,13 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(@a)
         }
       `);
-      expect(diagnostics.filter(d => d.message.includes(GENERIC_VALIDATION_ERROR))).toEqual([]);
+      expect(
+        diagnostics.filter(d => messageText(d.message).includes(GENERIC_VALIDATION_ERROR))
+      ).toEqual([]);
       const cycleErrors = diagnostics.filter(
-        d => d.severity === DiagnosticSeverity.Error && d.message.includes('refers to itself')
+        d =>
+          d.severity === DiagnosticSeverity.Error &&
+          messageText(d.message).includes('refers to itself')
       );
       expect(cycleErrors.length).toBeGreaterThan(0);
     });
@@ -74,7 +79,7 @@ describe('Typir low-severity audit findings', () => {
         }
       `);
       // Typir prefixes its diagnostics with "While validating the AstNode ..., this error is found:"
-      const messages = errors.map(e => e.message);
+      const messages = errors.map(e => messageText(e.message));
       const reported = (text: string) => messages.some(m => m.endsWith(text));
       expect(reported("Constant 'a' refers to itself (a -> b -> a)")).toBe(true);
       expect(reported("Constant 'b' refers to itself (b -> a -> b)")).toBe(true);
@@ -92,12 +97,14 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(@c)
         }
       `);
-      expect(diagnostics.filter(d => d.message.includes(GENERIC_VALIDATION_ERROR))).toEqual([]);
-      const cycleErrors = errors.filter(e => e.message.includes('refers to itself'));
+      expect(
+        diagnostics.filter(d => messageText(d.message).includes(GENERIC_VALIDATION_ERROR))
+      ).toEqual([]);
+      const cycleErrors = errors.filter(e => messageText(e.message).includes('refers to itself'));
       expect(cycleErrors).toHaveLength(1);
       expect(cycleErrors[0].message).toContain("Constant 'a' refers to itself (a -> a)");
       // no type: the call is not reported as a mismatch on top of the cycle error
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
     });
 
     test('a cyclic const used inside an action body does not crash validation', async () => {
@@ -111,7 +118,9 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}()
         }
       `);
-      expect(diagnostics.filter(d => d.message.includes(GENERIC_VALIDATION_ERROR))).toEqual([]);
+      expect(
+        diagnostics.filter(d => messageText(d.message).includes(GENERIC_VALIDATION_ERROR))
+      ).toEqual([]);
     });
 
     test('a cyclic const used as a for-loop collection does not crash validation', async () => {
@@ -127,8 +136,10 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}()
         }
       `);
-      expect(diagnostics.filter(d => d.message.includes(GENERIC_VALIDATION_ERROR))).toEqual([]);
-      expect(diagnostics.filter(d => d.message.includes("got 'any'"))).toEqual([]);
+      expect(
+        diagnostics.filter(d => messageText(d.message).includes(GENERIC_VALIDATION_ERROR))
+      ).toEqual([]);
+      expect(diagnostics.filter(d => messageText(d.message).includes("got 'any'"))).toEqual([]);
     });
 
     test('an acyclic const chain is not reported and still type-checks', async () => {
@@ -143,9 +154,11 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(@a)
         }
       `);
-      expect(errors.filter(e => e.message.includes('refers to itself'))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes('refers to itself'))).toEqual([]);
       // number const passed to a string parameter: still a type mismatch
-      expect(errors.filter(e => e.message.includes("don't match")).length).toBeGreaterThan(0);
+      expect(
+        errors.filter(e => messageText(e.message).includes("don't match")).length
+      ).toBeGreaterThan(0);
     });
   });
 
@@ -160,10 +173,12 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(1)
         }
       `);
-      const arity = errors.filter(e => e.message.includes('expects 2 argument(s) but got 1'));
+      const arity = errors.filter(e =>
+        messageText(e.message).includes('expects 2 argument(s) but got 1')
+      );
       expect(arity).toHaveLength(1);
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
-      expect(errors.filter(e => e.message.includes('any'))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes('any'))).toEqual([]);
     });
 
     test('too many arguments: only the ParameterValidator error', async () => {
@@ -177,9 +192,9 @@ describe('Typir low-severity audit findings', () => {
         }
       `);
       expect(
-        errors.filter(e => e.message.includes('expects 1 argument(s) but got 2'))
+        errors.filter(e => messageText(e.message).includes('expects 1 argument(s) but got 2'))
       ).toHaveLength(1);
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
     });
 
     test('correct arity with a wrong type is still reported by Typir', async () => {
@@ -192,7 +207,9 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(1, 2)
         }
       `);
-      expect(errors.filter(e => e.message.includes("don't match")).length).toBeGreaterThan(0);
+      expect(
+        errors.filter(e => messageText(e.message).includes("don't match")).length
+      ).toBeGreaterThan(0);
     });
   });
 
@@ -210,8 +227,10 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}()
         }
       `);
-      expect(diagnostics.filter(d => d.message.includes('For loop collection'))).toEqual([]);
-      expect(diagnostics.filter(d => d.message.includes("'any'"))).toEqual([]);
+      expect(
+        diagnostics.filter(d => messageText(d.message).includes('For loop collection'))
+      ).toEqual([]);
+      expect(diagnostics.filter(d => messageText(d.message).includes("'any'"))).toEqual([]);
     });
 
     test('unresolved reference as an argument to a typed action parameter', async () => {
@@ -227,7 +246,7 @@ describe('Typir low-severity audit findings', () => {
       // the linking error is still there ...
       expect(errors.length).toBeGreaterThan(0);
       // ... but no Typir call mismatch on top of it
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
     });
 
     test('if condition on an unresolved reference adds no warning', async () => {
@@ -243,7 +262,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}()
         }
       `);
-      expect(warnings.filter(w => w.message.includes('If condition'))).toEqual([]);
+      expect(warnings.filter(w => messageText(w.message).includes('If condition'))).toEqual([]);
     });
   });
 
@@ -258,7 +277,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s [ ${name}(123) ] [ ]
         }
       `);
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
     });
 
     test('a call inside an action body is not type-checked by Typir', async () => {
@@ -275,7 +294,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${caller}()
         }
       `);
-      expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
     });
 
     test('a timeline call with a wrongly typed literal is reported', async () => {
@@ -288,7 +307,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(123)
         }
       `);
-      const mismatch = errors.filter(e => e.message.includes("don't match"));
+      const mismatch = errors.filter(e => messageText(e.message).includes("don't match"));
       expect(mismatch.length).toBeGreaterThan(0);
       expect(mismatch[0].severity).toBe(DiagnosticSeverity.Error);
     });
@@ -315,7 +334,7 @@ describe('Typir low-severity audit findings', () => {
             at 0s..3s ${name}()
           }
         `);
-        expect(errors.filter(e => e.message.includes("don't match"))).toEqual([]);
+        expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
       } finally {
         inference.inferType = original;
       }

@@ -19,6 +19,7 @@ import { parseHelper } from 'langium/test';
 import { describe, expect, test } from 'vitest';
 import { createEligianServices } from '../eligian-module.js';
 import { isOperationCall, type OperationCall, type Program } from '../generated/ast.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { createMockFileSystem } from './mock-file-system.js';
 import { DiagnosticSeverity } from './test-helpers.js';
@@ -49,7 +50,7 @@ function setup(loadImportedLibraries?: boolean) {
 function errorsOf(document: LangiumDocument): string[] {
   return (document.diagnostics ?? [])
     .filter(d => d.severity === DiagnosticSeverity.Error)
-    .map(d => d.message)
+    .map(d => messageText(d.message))
     .filter(message => !message.startsWith('Unknown CSS'));
 }
 

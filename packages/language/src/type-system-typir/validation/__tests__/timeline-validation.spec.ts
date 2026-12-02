@@ -14,6 +14,7 @@ import {
   setupCSSRegistry,
   type TestContext,
 } from '../../../__tests__/test-helpers.js';
+import { messageText } from '../../../utils/diagnostic-message.js';
 
 describe('Timeline container selector syntax', () => {
   let ctx: TestContext;
@@ -42,7 +43,7 @@ describe('Timeline container selector syntax', () => {
         at 0s..1s testAction()
       }
     `);
-    return errors.filter(e => e.message.includes('selector'));
+    return errors.filter(e => messageText(e.message).includes('selector'));
   }
 
   test.each([

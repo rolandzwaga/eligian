@@ -7,6 +7,7 @@
 
 import type { Diagnostic, TextEdit, WorkspaceEdit } from 'vscode-languageserver-protocol';
 import { TextEdit as TextEditCreator } from 'vscode-languageserver-protocol';
+import { messageText } from '../utils/diagnostic-message.js';
 
 /**
  * Diagnostic codes related to CSS validation
@@ -34,7 +35,7 @@ export const CSS_RELATED_CODES = [
  * @returns Class name (without dot prefix) or undefined
  */
 export function extractClassNameFromDiagnostic(diagnostic: Diagnostic): string | undefined {
-  const message = diagnostic.message;
+  const message = messageText(diagnostic.message);
 
   // Match patterns like:
   // - "Unknown CSS class: 'button'"
@@ -57,7 +58,7 @@ export function extractClassNameFromDiagnostic(diagnostic: Diagnostic): string |
  * @returns ID name (without hash prefix) or undefined
  */
 export function extractIDNameFromDiagnostic(diagnostic: Diagnostic): string | undefined {
-  const message = diagnostic.message;
+  const message = messageText(diagnostic.message);
 
   // Match patterns like:
   // - "Unknown CSS ID: 'header'"

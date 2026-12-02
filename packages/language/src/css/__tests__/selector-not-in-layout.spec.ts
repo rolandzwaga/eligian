@@ -9,6 +9,7 @@ import {
   setupCSSRegistry,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 
 const LAYOUT = '<div id="stage"><div id="a" class="on"></div></div>';
@@ -50,7 +51,7 @@ describe('selectorNotInLayout (audit idea #18)', () => {
     expect(diagnostics.filter(d => d.severity === DiagnosticSeverity.Error)).toEqual([]);
     return diagnostics
       .filter(d => d.code === 'selector_not_in_layout')
-      .map(d => `${d.range.start.line}: ${/'([^']+)'/.exec(d.message)?.[1]}`);
+      .map(d => `${d.range.start.line}: ${/'([^']+)'/.exec(messageText(d.message))?.[1]}`);
   }
 
   test('off by default', async () => {

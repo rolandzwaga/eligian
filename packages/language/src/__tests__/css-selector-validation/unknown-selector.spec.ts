@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -27,7 +28,7 @@ describe('CSS Selector Validation - Unknown Classes and IDs', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(e =>
-      e.message.includes('Unknown CSS class in selector')
+      messageText(e.message).includes('Unknown CSS class in selector')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
     expect(selectorErrors[0].message).toContain('primary');
@@ -46,7 +47,7 @@ describe('CSS Selector Validation - Unknown Classes and IDs', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(e =>
-      e.message.includes('Unknown CSS ID in selector')
+      messageText(e.message).includes('Unknown CSS ID in selector')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
     expect(selectorErrors[0].message).toContain('footer');
@@ -65,13 +66,13 @@ describe('CSS Selector Validation - Unknown Classes and IDs', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(e =>
-      e.message.includes('Unknown CSS class in selector')
+      messageText(e.message).includes('Unknown CSS class in selector')
     );
     // Should have 2 errors: 'primary' and 'large'
     expect(selectorErrors.length).toBe(2);
 
     const classNames = selectorErrors.map(e => {
-      const match = e.message.match(/'([^']+)'/);
+      const match = messageText(e.message).match(/'([^']+)'/);
       return match ? match[1] : null;
     });
     expect(classNames).toContain('primary');
@@ -91,7 +92,9 @@ describe('CSS Selector Validation - Unknown Classes and IDs', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(
-      e => e.message.includes('Unknown CSS class in selector') && e.message.includes('Did you mean')
+      e =>
+        messageText(e.message).includes('Unknown CSS class in selector') &&
+        messageText(e.message).includes('Did you mean')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
     expect(selectorErrors[0].message).toContain('primry');
@@ -111,7 +114,7 @@ describe('CSS Selector Validation - Unknown Classes and IDs', () => {
 
     const { diagnostics: validationErrors } = await ctx.parseAndValidate(code);
     const selectorErrors = validationErrors.filter(e =>
-      e.message.includes('Unknown CSS class in selector')
+      messageText(e.message).includes('Unknown CSS class in selector')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
     expect(selectorErrors[0].message).toContain('child');

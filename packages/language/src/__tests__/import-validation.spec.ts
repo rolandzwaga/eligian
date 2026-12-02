@@ -10,6 +10,7 @@
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   createLibraryDocument,
   createTestContextWithMockFS,
@@ -162,7 +163,7 @@ describe('Import Validation', () => {
     expect(importError).toBeDefined();
     expect(importError?.message).toContain('fadIn');
     // Should suggest 'fadeIn' as similar name
-    expect(importError?.message.toLowerCase()).toContain('did you mean');
+    expect(messageText(importError?.message ?? '').toLowerCase()).toContain('did you mean');
   });
 
   test('rejects import when multiple actions do not exist', async () => {
@@ -203,7 +204,7 @@ describe('Import Validation', () => {
     const collisionError = errors.find(e => e.code === 'import_name_collision');
     expect(collisionError).toBeDefined();
     expect(collisionError?.message).toContain('fadeIn');
-    expect(collisionError?.message.toLowerCase()).toContain('conflict');
+    expect(messageText(collisionError?.message ?? '').toLowerCase()).toContain('conflict');
   });
 
   test('rejects multiple imports that conflict with local actions', async () => {

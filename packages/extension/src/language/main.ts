@@ -35,7 +35,7 @@ import {
 import { DocumentState } from 'langium';
 import { startLanguageServer } from 'langium/lsp';
 import { NodeFileSystem } from 'langium/node';
-import { createConnection, ProposedFeatures } from 'vscode-languageserver/node.js';
+import { createConnection, ProposedFeatures } from 'vscode-languageserver/node';
 import { URI } from 'vscode-uri';
 import { createAssetUpdateHandlers } from './asset-update-handlers.js';
 import { registerEligiusLint } from './eligius-lint.js';

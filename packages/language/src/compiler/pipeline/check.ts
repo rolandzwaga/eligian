@@ -17,6 +17,7 @@ import { type Diagnostic, DiagnosticSeverity } from 'vscode-languageserver-proto
 import type { EligianServices } from '../../eligian-module.js';
 import { isLibrary, isProgram, type Library, type Program } from '../../generated/ast.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { type DiagnosticCode, diagnosticCode } from '../../validators/codes.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 import { type CompileError, compile } from '../pipeline.js';
@@ -280,7 +281,7 @@ function validateFiles(
           target.push({
             file,
             severity: SEVERITY[diagnostic.severity ?? DiagnosticSeverity.Error] ?? 'error',
-            message: diagnostic.message,
+            message: messageText(diagnostic.message),
             line: diagnostic.range.start.line + 1,
             column: diagnostic.range.start.character + 1,
             endLine: diagnostic.range.end.line + 1,

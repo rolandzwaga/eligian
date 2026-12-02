@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { messageText } from '../../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -29,7 +30,9 @@ describe('CSS className validation - Valid className parameters', () => {
 
     // Should have no className-related errors
     const classNameErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('class') && e.message.toLowerCase().includes('unknown')
+      e =>
+        messageText(e.message).toLowerCase().includes('class') &&
+        messageText(e.message).toLowerCase().includes('unknown')
     );
     expect(classNameErrors.length).toBe(0);
   });
@@ -44,7 +47,9 @@ describe('CSS className validation - Valid className parameters', () => {
 
     // No CSS imports = all classes invalid = errors expected
     const classNameErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('class') && e.message.toLowerCase().includes('unknown')
+      e =>
+        messageText(e.message).toLowerCase().includes('class') &&
+        messageText(e.message).toLowerCase().includes('unknown')
     );
     // Should have at least 2 errors: addClass("any-class-name") and timeline container ".container"
     expect(classNameErrors.length).toBeGreaterThanOrEqual(2);
@@ -76,7 +81,9 @@ describe('CSS className validation - Valid className parameters', () => {
     const { errors: validationErrors } = await ctx.parseAndValidate(code);
 
     const classNameErrors = validationErrors.filter(
-      e => e.message.toLowerCase().includes('class') && e.message.toLowerCase().includes('unknown')
+      e =>
+        messageText(e.message).toLowerCase().includes('class') &&
+        messageText(e.message).toLowerCase().includes('unknown')
     );
     expect(classNameErrors.length).toBe(0);
   });

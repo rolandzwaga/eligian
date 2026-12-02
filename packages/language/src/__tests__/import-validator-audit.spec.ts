@@ -8,6 +8,7 @@ import type { LangiumDocument } from 'langium';
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { URI } from 'vscode-uri';
 import { parseSource } from '../compiler/pipeline/parser.js';
+import { messageText } from '../utils/diagnostic-message.js';
 import { isSyntheticDocumentUri } from '../validators/program/asset-import-validator.js';
 import {
   createTestContextWithMockFS,
@@ -56,7 +57,9 @@ timeline "T" in "#app" using raf {
       expect(document.parseResult.parserErrors.length).toBeGreaterThan(0);
       // ...and no validator or linker throws on the undefined path.
       const crashes = (document.diagnostics ?? []).filter(d =>
-        /An error occurred (during validation|while resolving reference)/.test(d.message)
+        /An error occurred (during validation|while resolving reference)/.test(
+          messageText(d.message)
+        )
       );
       expect(crashes.map(d => d.message)).toEqual([]);
     });
@@ -76,7 +79,9 @@ action fadeIn() [
       ]);
       const document = docs.get(`${dir}/lib.eligian`)!;
       const crashes = (document.diagnostics ?? []).filter(d =>
-        /An error occurred (during validation|while resolving reference)/.test(d.message)
+        /An error occurred (during validation|while resolving reference)/.test(
+          messageText(d.message)
+        )
       );
       expect(crashes.map(d => d.message)).toEqual([]);
     });

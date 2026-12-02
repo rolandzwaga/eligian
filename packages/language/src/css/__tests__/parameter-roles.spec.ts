@@ -13,6 +13,7 @@ import {
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import { isActionDefinition, type Program } from '../../generated/ast.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { parameterRoles } from '../parameter-roles.js';
 
 const LAYOUT =
@@ -43,7 +44,9 @@ ${code}`);
     }
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
     const errors = (document.diagnostics ?? []).filter(
-      d => d.severity === DiagnosticSeverity.Error && !d.message.startsWith('Recursive action call')
+      d =>
+        d.severity === DiagnosticSeverity.Error &&
+        !messageText(d.message).startsWith('Recursive action call')
     );
     return { document, errors, program: document.parseResult.value as Program };
   }
@@ -96,7 +99,9 @@ timeline "t" in "#stage" using raf {
   test("offers 'Change to …' for a suggestion", async () => {
     const { document, errors } = await validate(`${LIBRARY_ACTIONS}
 timeline "t" in "#stage" using raf { at 0s..1s spotlight("#tok-timelin") }`);
-    const diagnostic = errors.find(e => e.message.includes('tok-timelin')) as Diagnostic;
+    const diagnostic = errors.find(e =>
+      messageText(e.message).includes('tok-timelin')
+    ) as Diagnostic;
     const actions = (await ctx.services.Eligian.lsp.CodeActionProvider!.getCodeActions(
       document as LangiumDocument,
       {

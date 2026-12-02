@@ -58,7 +58,7 @@ vi.mock('vscode', () => ({
   },
 }));
 
-vi.mock('vscode-languageclient/node.js', () => ({
+vi.mock('vscode-languageclient/node', () => ({
   TransportKind: { ipc: 1 },
   LanguageClient: class {
     constructor(...args: unknown[]) {

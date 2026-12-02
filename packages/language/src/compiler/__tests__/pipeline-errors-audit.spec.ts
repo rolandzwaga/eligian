@@ -19,6 +19,7 @@ import { type LangiumDocument, URI } from 'langium';
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createTestContext, getErrors, type TestContext } from '../../__tests__/test-helpers.js';
 import type { SourceLocation } from '../../errors/index.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 import { formatError } from '../error-reporter.js';
 import { type DocumentErrorHints, extractDocumentErrors } from '../pipeline/document-errors.js';
 import { type CompileError, compile } from '../pipeline.js';
@@ -80,6 +81,33 @@ describe('#2 parse errors at end of input have a finite location', () => {
             message: 'Expecting something but found ``.',
             token: { startOffset: nan, startLine: nan, startColumn: nan, endOffset: nan },
             previousToken: { startOffset: nan, endLine: nan, endColumn: nan },
+          },
+        ],
+        value: {},
+      },
+      textDocument: {
+        getText: () => 'line one\nline two',
+        positionAt: (offset: number) =>
+          offset >= 9 ? { line: 1, character: offset - 9 } : { line: 0, character: offset },
+        offsetAt: () => 0,
+      },
+      diagnostics: [],
+    } as unknown as LangiumDocument;
+
+    const error = failureOf(await Effect.runPromiseExit(extractDocumentErrors(doc, hints)));
+
+    expect(error.location).toEqual({ line: 2, column: 9, length: 0 });
+  });
+
+  test('Chevrotain 13 virtual tokens (-1 positions) count as no position, like NaN', async () => {
+    const doc = {
+      parseResult: {
+        lexerErrors: [],
+        parserErrors: [
+          {
+            message: "Expected ')' here, but found the end of the file.",
+            token: { startOffset: -1, startLine: -1, startColumn: -1, endOffset: -1 },
+            previousToken: { startOffset: -1, endLine: -1, endColumn: -1 },
           },
         ],
         value: {},
@@ -374,7 +402,7 @@ timeline "T" in ".container" using raf {
     const validate = async (code: string, uri: string) => {
       const doc = await ctx.parse(code, { documentUri: uri });
       await ctx.services.shared.workspace.DocumentBuilder.build([doc], { validation: true });
-      return getErrors(doc).filter(d => d.message.includes('missing.html'));
+      return getErrors(doc).filter(d => messageText(d.message).includes('missing.html'));
     };
 
     test.each([

@@ -14,6 +14,7 @@
 import { URI } from 'langium';
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver-protocol';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   CSS_FIXTURES,
   createTestContext,
@@ -218,8 +219,12 @@ describe('ActionValidator audit regressions', () => {
           lineOf(code, 'actionA()', lineOf(code, 'action actionB')),
         ].sort()
       );
-      expect(rec.some(d => d.message.includes('actionA → actionB → actionA'))).toBe(true);
-      expect(rec.some(d => d.message.includes('actionB → actionA → actionB'))).toBe(true);
+      expect(rec.some(d => messageText(d.message).includes('actionA → actionB → actionA'))).toBe(
+        true
+      );
+      expect(rec.some(d => messageText(d.message).includes('actionB → actionA → actionB'))).toBe(
+        true
+      );
     });
 
     test('an action that only calls into a cycle is not itself reported', async () => {
@@ -395,9 +400,9 @@ describe('ActionValidator recursion detection across files', () => {
     );
     const aDoc = workspace.LangiumDocuments.getDocument(URI.parse(aUri))!;
     const bDoc = workspace.LangiumDocuments.getDocument(URI.parse(bUri))!;
-    expect((aDoc.diagnostics ?? []).filter(d => d.message.includes('Could not resolve'))).toEqual(
-      []
-    );
+    expect(
+      (aDoc.diagnostics ?? []).filter(d => messageText(d.message).includes('Could not resolve'))
+    ).toEqual([]);
 
     const aRec = errorsWithCode(aDoc.diagnostics, 'recursive_action_call');
     const bRec = errorsWithCode(bDoc.diagnostics, 'recursive_action_call');

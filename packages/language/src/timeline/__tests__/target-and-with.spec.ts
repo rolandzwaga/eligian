@@ -15,6 +15,7 @@ import {
 import { transformAST } from '../../compiler/ast-transformer.js';
 import type { Program } from '../../generated/ast.js';
 import { formatSource } from '../../lsp/format-source.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('target-scoped events and with blocks (audit idea #17)', () => {
   let ctx: TestContext;
@@ -56,7 +57,7 @@ timeline "t" in "#stage" using raf {
   at 6s..7s target "#box" [ addClass("on") ]
 }`);
     // addClass/removeClass get their selectedElement from the target: no dataflow errors
-    expect(errors.map(e => e.message)).toEqual([]);
+    expect(errors.map(e => messageText(e.message))).toEqual([]);
 
     const ir = await compiled(program);
     const [first, second, third] = ir.config.timelines[0].timelineActions;
@@ -84,7 +85,7 @@ timeline "t" in "#stage" using raf {
 ]
 action reveal(sel) [ with "#" + sel { addClass("visible") } ]
 timeline "t" in "#stage" using raf { at 0s..1s clearSpots() }`);
-    expect(errors.map(e => e.message)).toEqual([]);
+    expect(errors.map(e => messageText(e.message))).toEqual([]);
 
     const ir = await compiled(program);
     const clear = ir.config.actions.find(a => a.name === 'clearSpots')!;
@@ -104,7 +105,7 @@ timeline "t" in "#stage" using raf { at 0s..1s clearSpots() }`);
   test('target and with selectors are checked against the imported CSS', async () => {
     const { errors } = await check(`action a() [ with ".nope" { addClass("on") } ]
 timeline "t" in "#stage" using raf { at 0s..1s target "#missing" [ addClass("on") ] }`);
-    const messages = errors.map(e => e.message);
+    const messages = errors.map(e => messageText(e.message));
     expect(messages).toContain("Unknown CSS ID in selector: 'missing'.");
     expect(messages.some(m => m.startsWith("Unknown CSS class in selector: 'nope'"))).toBe(true);
   });
@@ -113,7 +114,7 @@ timeline "t" in "#stage" using raf { at 0s..1s target "#missing" [ addClass("on"
     async function fixes(code: string) {
       const { document } = await check(code);
       const diagnostics = (document.diagnostics ?? []).filter(d =>
-        d.message.includes("'selectedElement'")
+        messageText(d.message).includes("'selectedElement'")
       ) as Diagnostic[];
       expect(diagnostics.length).toBeGreaterThan(0);
       const actions = (await ctx.services.Eligian.lsp.CodeActionProvider!.getCodeActions(

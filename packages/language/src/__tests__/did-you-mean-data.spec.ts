@@ -9,6 +9,7 @@
 
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver-types';
+import { messageText } from '../utils/diagnostic-message.js';
 import {
   createTestContext,
   minimalProgram,
@@ -54,7 +55,7 @@ describe('suggestions as data', () => {
     const list: { code: string; message: string }[] = [];
     for (const { code, actionBody } of CASES) {
       const diagnostic = await diagnosticFor(code, actionBody);
-      list.push({ code, message: diagnostic.message });
+      list.push({ code, message: messageText(diagnostic.message) });
     }
     await expect(JSON.stringify(list, null, 2)).toMatchFileSnapshot(
       './__snapshots__/did-you-mean-messages.json.snap'
@@ -64,7 +65,7 @@ describe('suggestions as data', () => {
   it("data.suggestions equals the message's list", async () => {
     for (const { code, actionBody } of CASES) {
       const diagnostic = await diagnosticFor(code, actionBody);
-      const names = suggestionsInMessage(diagnostic.message);
+      const names = suggestionsInMessage(messageText(diagnostic.message));
       expect(names.length, `${code} message suggestions`).toBeGreaterThan(0);
       expect((diagnostic.data as { suggestions?: unknown } | undefined)?.suggestions).toEqual(
         names
