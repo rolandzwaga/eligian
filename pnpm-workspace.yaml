@@ -45,6 +45,8 @@ minimumReleaseAgeExclude:
   - '@effect/tsgo'
   - '@effect/tsgo-*'
   - eligius
+  - typir-langium@0.3.4
+  - typir@0.3.4
 
 # jsonschema (used by langium-cli to validate langium-config.json) resolves $refs
 # against the opaque base URL 'thismessage::/'. Node >= 24.20 parses URLs per
