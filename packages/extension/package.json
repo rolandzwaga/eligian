@@ -326,7 +326,7 @@
     "@types/vscode": "1.146.0",
     "@vitest/ui": "5.1.2",
     "@vscode/vsce": "4.1.1",
-    "concurrently": "10.0.7",
+    "concurrently": "10.1.0",
     "esbuild-wasm": "0.28.2",
     "jsdom": "31.0.1"
   },

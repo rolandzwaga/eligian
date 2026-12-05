@@ -1,1 +1,9 @@
-pnpm-*
+# pnpm
+/mcpdo
+/pnpm-typegraph-mcp-code-exploration
+/pnpm-typegraph-mcp-deep-survey
+/pnpm-typegraph-mcp-dependency-audit
+/pnpm-typegraph-mcp-impact-analysis
+/pnpm-typegraph-mcp-refactor-safety
+/pnpm-typegraph-mcp-tool-selection
+# pnpm end

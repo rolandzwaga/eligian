@@ -116,7 +116,7 @@ describe('controllers', () => {
 describe('events', () => {
   test('eventName is the first line', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(names).toHaveLength(46);
+    expect(names).toHaveLength(42);
     for (const name of names) expect(name).not.toContain('\n');
     expect(names).toContain('before-request-timeline-uri');
   });

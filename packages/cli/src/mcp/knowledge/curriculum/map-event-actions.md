@@ -29,7 +29,7 @@ no end operations.
 - **What it starts with.** Only `eventArgs`. A parameter receives the event argument at its
   position: the first parameter compiles to `$operationData.eventArgs.0`, the second to
   `.eventArgs.1`. Select the element you need inside the event action.
-- **Which events.** One of the Eligius events (the `events` chunk lists the 46 with their
+- **Which events.** One of the Eligius events (the `events` chunk lists the 42 with their
   arguments), or an event the program broadcasts itself with a literal name. Anything else is
   `unknown_event_name`.
 - **Topics.** With `topic "<t>"` the handler runs only for broadcasts that carry the same topic;

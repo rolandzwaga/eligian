@@ -2,7 +2,7 @@
 /// <reference lib="dom" />
 // jsdom: the operations are executed with the real `eligius` runtime, which needs a window/document.
 import { Effect } from 'effect';
-import type { IOperationScope, TOperationData } from 'eligius';
+import type { IEngineServices, IOperationScope, TOperationData } from 'eligius';
 import * as eligius from 'eligius';
 import $ from 'jquery';
 import { EmptyFileSystem } from 'langium';
@@ -60,16 +60,23 @@ timeline "t" in ".c" using raf {}`);
     return result.failure;
   }
 
-  /** An operation scope whose event bus answers selectElement's engine-root request. */
+  /** An operation scope whose engine services give selectElement its engine root (Eligius 4.3). */
   function makeScope(): IOperationScope {
-    const eventbus = {
-      request: (name: string) => (name === 'request-engine-root' ? $(document.body) : undefined),
+    const unused = (what: string) => () => {
+      throw new Error(`runtime-concatenation test: unexpected ${what}`);
+    };
+    const services: IEngineServices = {
+      getAction: unused('getAction'),
+      getImport: unused('getImport'),
+      createInstance: unused('createInstance'),
+      getEngineRoot: () => $(document.body),
     };
     return {
       variables: {},
       operations: [],
       currentIndex: 0,
-      eventbus,
+      eventbus: new eligius.Eventbus(),
+      services,
     } as unknown as IOperationScope;
   }
 
