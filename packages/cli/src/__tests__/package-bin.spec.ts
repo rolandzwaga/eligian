@@ -66,7 +66,10 @@ function packedFiles(): string[] {
     encoding: 'utf-8',
     shell: process.platform === 'win32',
   });
-  const [packed] = JSON.parse(output) as Array<{ files: Array<{ path: string }> }>;
+  // npm 11 prints an array of packages, npm 12 an object keyed by package name
+  type Packed = { files: Array<{ path: string }> };
+  const parsed = JSON.parse(output) as Packed[] | Record<string, Packed>;
+  const [packed] = Array.isArray(parsed) ? parsed : Object.values(parsed);
   return packed.files.map(file => file.path).sort();
 }
 

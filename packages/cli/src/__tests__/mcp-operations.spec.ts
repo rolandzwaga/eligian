@@ -122,9 +122,9 @@ describe('eligian_operations', () => {
     }
   });
 
-  it('kind event: 46', async () => {
+  it('kind event: 42', async () => {
     const result = await run({ kind: 'event' });
-    expect(result.entries).toHaveLength(46);
+    expect(result.entries).toHaveLength(42);
     expect(result.entries?.map(entry => entry.name)).toContain('before-request-timeline-uri');
     for (const entry of result.entries ?? []) expect(entry.name).not.toContain('\n');
   });

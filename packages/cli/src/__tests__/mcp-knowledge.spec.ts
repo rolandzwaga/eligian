@@ -199,9 +199,9 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 46 timeline events', () => {
+  it('names the 42 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(46);
+    expect(new Set(names).size).toBe(42);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });

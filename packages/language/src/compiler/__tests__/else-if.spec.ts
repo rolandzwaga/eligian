@@ -3,7 +3,7 @@
 // jsdom: the compiled operations are executed with the real `eligius` runtime, which needs a
 // window/document.
 import { Effect } from 'effect';
-import type { TOperation } from 'eligius';
+import type { IEngineServices, TOperation } from 'eligius';
 import * as eligius from 'eligius';
 import $ from 'jquery';
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
@@ -181,10 +181,18 @@ timeline "t" in "#box" using raf {
       for (const op of operations) {
         expect(op.instance, `eligius operation ${op.systemName}`).toBeTypeOf('function');
       }
-      const eventbus = {
-        request: (name: string) => (name === 'request-engine-root' ? $(document.body) : undefined),
+      // Eligius 4.3: the engine root comes from the engine services, not an eventbus request.
+      const unused = (what: string) => () => {
+        throw new Error(`else-if runtime test: unexpected ${what}`);
       };
-      const action = new eligius.Action('showMode', operations as any, eventbus as any);
+      const services: IEngineServices = {
+        getAction: unused('getAction'),
+        getImport: unused('getImport'),
+        createInstance: unused('createInstance'),
+        getEngineRoot: () => $(document.body),
+      };
+      const eventbus = new eligius.Eventbus();
+      const action = new eligius.Action('showMode', operations as any, eventbus, services);
       await action.start({ mode });
     }
 

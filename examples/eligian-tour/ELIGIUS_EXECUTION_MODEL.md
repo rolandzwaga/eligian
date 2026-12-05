@@ -42,7 +42,7 @@ A run starts from the data passed to `start()` / `end()`, or `{}`. (not probed, 
 ## 2. `selectedElement` and the dependency model
 
 - `selectElement` (`src/operation/select-element.ts`) finds the element below the
-  engine root (`eventbus.request("request-engine-root")` + `.find(selector)`) and
+  engine root (`this.services.getEngineRoot()` + `.find(selector)`; Eligius 4.3) and
   writes `operationData.selectedElement`. (not probed, Phase 0)
 - `addClass` and the other DOM operations **read** `operationData.selectedElement`;
   they never select on their own. (not probed, Phase 0)
@@ -154,7 +154,7 @@ The scope holds `currentIndex`, `newIndex` (set to jump), the loop fields
 
 A DSL action call compiles to `requestAction` + `startAction`:
 - `requestAction(systemName)` sets `operationData.actionInstance`
-  (`eventbus.request("request-action", …)`, `src/operation/request-action.ts`). (not probed, Phase 0)
+  (`this.services.getAction(…)`, `src/operation/request-action.ts`). (not probed, Phase 0)
 - `startAction(actionInstance, actionOperationData)` (`src/operation/start-action.ts`)
   starts the callee on **its own copy** of the caller's current operationData,
   merged with `actionOperationData` (the call's arguments, keyed by parameter name).
@@ -178,7 +178,7 @@ controller's metadata (`LANGUAGE_SPEC.md` "Controllers") and compiles to
   `addControllerToElement { eventName: "click", actions: ["ch5BroadcastPing"] }`;
   `addController("LabelController", "hub.title")` → `{ translationKey: "hub.title" }`.
 - `getControllerInstance(systemName)` sets `controllerInstance`
-  (`eventbus.request("request-instance", …)`, `src/operation/get-controller-instance.ts`). (not probed, Phase 0)
+  (`this.services.createInstance(…)`, `src/operation/get-controller-instance.ts`). (not probed, Phase 0)
 - `addControllerToElement` needs `selectedElement` **and** `controllerInstance`, calls
   `controllerInstance.init(operationData)` (the **whole** operationData, so the
   controller's parameters ride along in it) and `attach(eventbus)`, and registers the
