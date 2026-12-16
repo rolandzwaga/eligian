@@ -56,7 +56,7 @@
     "ajv": "8.20.0",
     "htmlparser2": "12.0.0",
     "langium": "4.4.2",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "postcss-selector-parser": "7.2.1",
     "typir": "0.3.4",
     "typir-langium": "0.3.4"
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@types/jsdom": "30.0.0",
     "jquery": "4.1.0",
-    "jsdom": "31.0.1",
+    "jsdom": "31.2.0",
     "langium-cli": "4.4.1"
   }
 }
