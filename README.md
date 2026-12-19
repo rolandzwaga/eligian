@@ -10,7 +10,7 @@ For a full current spec of the language check [this](./LANGUAGE_SPEC.md)
 
 > **📝 File Extension**: Eligian programs use the **`.eligian`** file extension (e.g., `my-timeline.eligian`).
 
-**NOTE:** This is very much a work in progress still, so the language is in flux, half-ready and far from suitable for anything production level.
+**Status:** Eligian is production ready. The CLI is published on [npm](https://www.npmjs.com/package/eligian) as `eligian` and the editor support on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian). Every change passes CI: type checks, lint, the full test suite with coverage thresholds, and `eligian check`, `smoke` and `fmt` on the examples.
 
 ## 🎯 What is Eligius?
 
