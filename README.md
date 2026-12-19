@@ -437,6 +437,28 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 - Edit imported CSS files - styles hot-reload in preview
 - Compilation errors shown in preview panel with source locations
 
+## 🤖 Coding Agents (MCP)
+
+`eligian mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for coding agents. It interviews you about a new presentation before anything is written, and lets the agent read the Eligian docs, look up operations, and check, compile, format and play what it writes.
+
+First add the CLI to your presentation project:
+
+```bash
+npm install -D eligian
+```
+
+Then register the server with your agent:
+
+| Agent | Setup |
+|---|---|
+| **VS Code (Copilot agent mode)** | Nothing to do: the Eligian VS Code extension registers the server for every folder that has `eligian` installed. |
+| **Cursor** | Nothing to do with the Eligian extension installed. Without it: `npx eligian agents setup --client cursor` |
+| **Claude Code** | `npx eligian agents setup` (writes `.mcp.json` and `CLAUDE.md`), or the plugin: `/plugin marketplace add rolandzwaga/eligian`, then `/plugin install eligian@eligian` |
+| **Codex** | `npx eligian agents setup --client codex` (writes `.codex/config.toml`) |
+| **Any other MCP client** | `npx eligian mcp --print-config claude` prints a stdio server entry (`mcpServers` JSON) to paste into its config |
+
+`eligian agents setup` also writes an `AGENTS.md` with the Eligian instructions, and merges into existing files without touching other servers. For the tools, the files per client, setup by hand and the MCP registry entry, see [Use with coding agents](packages/cli/README.md#use-with-coding-agents-eligian-mcp) in the CLI README.
+
 ## 🧪 Development
 
 ### Setup

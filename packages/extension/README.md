@@ -333,6 +333,18 @@ The extension registers the Eligian MCP server for Copilot agent mode automatica
 
 **Cursor.** In Cursor the extension registers the same server through Cursor's own MCP extension API instead. Cursor gives a registered server no working directory, so the server works from absolute paths and the MCP roots the client sends rather than from the folder it was started in.
 
+### Other agents
+
+The extension registers the server only for Copilot and Cursor. For any other agent, register the `eligian` CLI in the project yourself (after `npm install -D eligian`):
+
+| Agent | Setup |
+|---|---|
+| **Claude Code** | `npx eligian agents setup` (writes `.mcp.json` and `CLAUDE.md`), or the plugin: `/plugin marketplace add rolandzwaga/eligian`, then `/plugin install eligian@eligian` |
+| **Codex** | `npx eligian agents setup --client codex` (writes `.codex/config.toml`) |
+| **Any other MCP client** | `npx eligian mcp --print-config claude` prints a stdio server entry (`mcpServers` JSON) to paste into its config |
+
+`eligian agents setup` also writes an `AGENTS.md` with the Eligian instructions, and merges into existing files without touching other servers. Setup by hand, the files per client and the MCP registry entry are in [Use with coding agents](https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#use-with-coding-agents-eligian-mcp) in the CLI README.
+
 ## Configuration
 
 The extension works out of the box. The MCP registration (see [Coding agents (MCP)](#coding-agents-mcp)) has two settings:
