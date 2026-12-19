@@ -25,9 +25,17 @@
 }
 
 /* ---- Stage: holds stacked views (hub + chapters) ---------------------- */
+/* The stage fills the screen exactly: no page margin, no page scroll. */
+body {
+  margin: 0;
+  background: var(--bg);
+}
 #stage {
   position: relative;
   height: 100vh;
+  /* on phones, the height between the browser's bars */
+  height: 100dvh;
+  overflow: hidden;
   box-sizing: border-box;
   background: var(--bg);
   color: var(--ink);
@@ -142,6 +150,9 @@
 .code-pane,
 .effect-pane {
   min-height: 0;
+  /* every block keeps its full height; without this a pane short of room
+     shrinks its rows to the blocks' min-height and the blocks overlap */
+  grid-auto-rows: max-content;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #30363d transparent;
@@ -1462,5 +1473,153 @@
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+/* ---- Small screens ------------------------------------------------------ */
+/* Declared last so they override the desktop rules above; none of them touches
+   a state class. */
+
+/* Narrow (phones held upright, small tablets): one column. The hub shows two
+   cards per row and scrolls; a chapter stacks code above effect, each pane
+   scrolling on its own, and a code block scrolls sideways rather than wrapping
+   the code. */
+@media (max-width: 760px) {
+  .view {
+    padding: 0.75rem;
+  }
+
+  #hub {
+    overflow-y: auto;
+  }
+  #hub-inner {
+    padding: 1rem 0;
+  }
+  #hub-title {
+    font-size: 1.9rem;
+  }
+  #hub-tagline {
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+  }
+  #hub-cards {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem;
+  }
+  .card {
+    padding: 0.85rem;
+  }
+  .card-name {
+    font-size: 0.95rem;
+  }
+
+  .chapter {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "chrome"
+      "code"
+      "effect";
+    gap: 0.6rem;
+    padding-bottom: 7.6rem; /* the narration wraps to up to four lines here */
+  }
+  .chrome {
+    gap: 0.6rem;
+  }
+  .progress-rail {
+    gap: 0.3rem;
+  }
+  .chapter-label {
+    font-size: 0.75rem;
+    text-align: right;
+  }
+
+  .code {
+    padding: 0.75rem 0.9rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #30363d transparent;
+  }
+  .fx {
+    min-height: 6rem;
+    padding: 0.75rem;
+  }
+
+  .callout {
+    left: 0.75rem;
+    max-width: min(18rem, calc(100% - 1.5rem));
+    font-size: 0.75rem;
+  }
+
+  #narration {
+    bottom: 1.4rem;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.4rem 0.8rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  #progress {
+    left: 0.75rem;
+    right: 0.75rem;
+    bottom: 0.7rem;
+  }
+}
+
+/* Short (phones held sideways): keep the two columns, tighten every margin so
+   the panes keep most of the height. */
+@media (max-height: 520px) and (min-width: 761px) {
+  .view {
+    padding: 0.75rem 1rem;
+  }
+
+  #hub {
+    overflow-y: auto;
+  }
+  #hub-title {
+    font-size: 1.6rem;
+  }
+  #hub-tagline {
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+  }
+  #hub-hint {
+    margin-top: 0.75rem;
+  }
+  #hub-cards {
+    gap: 0.6rem;
+  }
+  .card {
+    padding: 0.7rem 0.85rem;
+  }
+  .card-name {
+    font-size: 0.95rem;
+  }
+
+  .chapter {
+    gap: 0.5rem 1rem;
+    padding-bottom: 4.4rem; /* up to two lines of narration */
+  }
+  .code {
+    padding: 0.75rem 1rem;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .fx {
+    min-height: 5rem;
+    padding: 0.75rem;
+  }
+
+  #narration {
+    bottom: 1.1rem;
+    padding: 0.3rem 0.9rem;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+  #progress {
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.55rem;
   }
 }
