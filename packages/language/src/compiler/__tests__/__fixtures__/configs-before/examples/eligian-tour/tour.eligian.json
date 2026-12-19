@@ -1016,7 +1016,7 @@
             "properties": {
               "strings": [
                 "$operationdata.view",
-                " .in"
+                " *"
               ]
             }
           }
@@ -1049,57 +1049,9 @@
         },
         {
           "id": "<id>",
-          "systemName": "setOperationData",
-          "operationData": {
-            "properties": {
-              "strings": [
-                "$operationdata.view",
-                " .active"
-              ]
-            }
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "concatenateStrings",
-          "operationData": {}
-        },
-        {
-          "id": "<id>",
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "$operationdata.result"
-          }
-        },
-        {
-          "id": "<id>",
           "systemName": "removeClass",
           "operationData": {
             "className": "active"
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "setOperationData",
-          "operationData": {
-            "properties": {
-              "strings": [
-                "$operationdata.view",
-                " .show"
-              ]
-            }
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "concatenateStrings",
-          "operationData": {}
-        },
-        {
-          "id": "<id>",
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "$operationdata.result"
           }
         },
         {
@@ -1111,30 +1063,6 @@
         },
         {
           "id": "<id>",
-          "systemName": "setOperationData",
-          "operationData": {
-            "properties": {
-              "strings": [
-                "$operationdata.view",
-                " .spot"
-              ]
-            }
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "concatenateStrings",
-          "operationData": {}
-        },
-        {
-          "id": "<id>",
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "$operationdata.result"
-          }
-        },
-        {
-          "id": "<id>",
           "systemName": "removeClass",
           "operationData": {
             "className": "spot"
@@ -1142,57 +1070,9 @@
         },
         {
           "id": "<id>",
-          "systemName": "setOperationData",
-          "operationData": {
-            "properties": {
-              "strings": [
-                "$operationdata.view",
-                " .lit"
-              ]
-            }
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "concatenateStrings",
-          "operationData": {}
-        },
-        {
-          "id": "<id>",
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "$operationdata.result"
-          }
-        },
-        {
-          "id": "<id>",
           "systemName": "removeClass",
           "operationData": {
             "className": "lit"
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "setOperationData",
-          "operationData": {
-            "properties": {
-              "strings": [
-                "$operationdata.view",
-                " .muted"
-              ]
-            }
-          }
-        },
-        {
-          "id": "<id>",
-          "systemName": "concatenateStrings",
-          "operationData": {}
-        },
-        {
-          "id": "<id>",
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "$operationdata.result"
           }
         },
         {
