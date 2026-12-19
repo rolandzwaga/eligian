@@ -1,8 +1,8 @@
 # Eligian: DSL & Compiler for Eligius Story Telling Engine
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-20.x-green.svg)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-blue.svg)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-22.x-green.svg)](https://nodejs.org/)
 
 **Eligian** is a domain-specific language (DSL) and compiler for the [Eligius Story Telling Engine](https://github.com/rolandzwaga/eligius). It dramatically reduces the verbosity of Eligius JSON configurations by 70-80% while providing type safety, IDE support, and a more intuitive syntax for creating timeline-based interactive presentations.
 
@@ -39,7 +39,7 @@ Eligius is configured entirely through JSON, which becomes unwieldy for complex 
         {
           "systemName": "selectElement",
           "operationData": {
-            "selector": "parameter:selector"
+            "selector": "$operationdata.selector"
           }
         },
         {
@@ -48,7 +48,7 @@ Eligius is configured entirely through JSON, which becomes unwieldy for complex 
             "animationProperties": {
               "opacity": 1
             },
-            "animationDuration": "parameter:duration"
+            "animationDuration": "$operationdata.duration"
           }
         }
       ],
@@ -72,7 +72,7 @@ action fadeIn(selector, duration) [
 
 ### 🎨 Concise, Readable Syntax
 - **Action definitions**: Define reusable operations with parameters and JSDoc documentation
-- **Timeline operations**: 45+ built-in operations from Eligius (DOM, animation, data, events, etc.)
+- **Timeline operations**: 75+ built-in operations from Eligius (DOM, animation, data, events, etc.)
 - **Custom actions**: Call your own defined actions alongside built-in operations
 - **Control flow**: `if/else` conditionals, `for` loops, `break/continue` statements
 - **Variable references**: Access loop variables (`@@item`), system properties (`@@currentItem`, `@@loopIndex`)
@@ -90,7 +90,7 @@ action fadeIn(selector, duration) [
 - **Code completion**:
   - ✅ Operation names with descriptions and parameter info
   - ✅ Custom action names with signatures
-  - ✅ Event action skeleton generation (43 Eligius events)
+  - ✅ Event action skeleton generation (for every Eligius timeline event)
   - ✅ Loop variables and system properties
   - ✅ JSDoc template auto-generation (`/**` + Enter)
   - Context-aware filtering (only valid items at cursor position)
@@ -100,14 +100,14 @@ action fadeIn(selector, duration) [
 - **Hover documentation**: View JSDoc, CSS rule locations, and type information
 
 ### ⚡ Powerful Compiler
-- Built with **Langium** (language workbench) and **TypeScript**
+- Built with **Langium** (language workbench), **TypeScript** and **Effect**
 - **Multi-stage pipeline**: Parse → Validate → Type Check → Transform → Optimize → Emit
-- **Metadata generation**: Auto-generates operation registry from Eligius source
+- **Metadata generation**: Auto-generates the operation registry from the operation metadata of the `eligius` package
 - **Optimization**: Constant folding, dead code elimination
-- **Source maps**: Track DSL locations through to JSON output
+- **Eligian map**: Maps compiled actions and operations back to their `.eligian` source locations (`--eligian-map`), so runtime errors point at the source
 
 ### 🧪 Comprehensive Testing
-- **1,758 tests passing** across all packages
+- Vitest suites across all packages
 - Grammar parsing tests
 - Semantic validation tests
 - Type system tests (Typir integration)
@@ -115,11 +115,11 @@ action fadeIn(selector, duration) [
 - Code completion tests
 - CSS validation tests
 - JSDoc documentation tests
-- 81.72% code coverage
+- Coverage thresholds enforced in CI
 
 ## 📦 Project Structure
 
-Eligian is organized as a **monorepo** with three packages:
+Eligian is organized as a **monorepo** with four packages:
 
 ```
 packages/
@@ -129,24 +129,31 @@ packages/
 │   │   ├── eligian-validator.ts     # Semantic validation rules
 │   │   ├── eligian-completion-provider.ts  # Code completion
 │   │   ├── type-system-typir/       # Typir-based type system
-│   │   ├── compiler/                # AST → JSON transformer
+│   │   ├── compiler/                # Effect-based compiler (AST → Eligius JSON)
 │   │   ├── completion/              # Completion modules
 │   │   ├── css/                     # CSS validation and hover
 │   │   ├── jsdoc/                   # JSDoc parsing and generation
 │   │   └── __tests__/               # Comprehensive test suites
 │   └── package.json
 │
-├── cli/                      # Command-line compiler
+├── cli/                      # Command-line compiler (`eligian` on npm)
 │   ├── src/
-│   │   └── main.ts
+│   │   ├── main.ts
+│   │   ├── bundler/                 # Standalone bundles (--bundle)
+│   │   ├── check/ dev/ smoke/       # check, dev and smoke commands
+│   │   └── mcp/                     # MCP server for coding agents
 │   └── package.json
 │
-└── extension/                # VS Code extension
+├── extension/                # VS Code extension
+│   ├── src/
+│   │   ├── extension/               # Extension entry point
+│   │   │   ├── preview/             # Live preview manager
+│   │   │   └── commands/            # Extension commands
+│   │   └── language/                # Language server entry point
+│   └── package.json
+│
+└── shared-utils/             # Shared helpers (errors, file loading, path resolution)
     ├── src/
-    │   ├── extension/               # Extension entry point
-    │   │   ├── preview/             # Live preview manager
-    │   │   └── commands/            # Extension commands
-    │   └── language/                # Language server entry point
     └── package.json
 ```
 
@@ -154,10 +161,12 @@ packages/
 
 ### Technology Stack
 
-- **Language**: TypeScript (compiled to JavaScript for Node.js runtime)
-- **Grammar Framework**: [Langium](https://langium.org/) - TypeScript-based language workbench
-- **Build Tools**: esbuild (fast bundling), Vitest (testing), Biome (linting/formatting)
-- **Target Platform**: Node.js 20+ (CLI), VS Code 1.80+ (extension)
+- **Language**: TypeScript 7 (compiled to JavaScript for Node.js runtime)
+- **Grammar Framework**: [Langium](https://langium.org/) 4 - TypeScript-based language workbench
+- **Compiler Runtime**: [Effect](https://effect.website/) 4 (typed errors, services and layers)
+- **Type System**: [Typir](https://github.com/TypeFox/typir) (with `typir-langium`)
+- **Build Tools**: esbuild (fast bundling), Vitest (testing), Biome 2 (linting/formatting), pnpm (workspaces)
+- **Target Platform**: Node.js 22.12+ (CLI), VS Code 1.146+ (extension)
 
 ### Compilation Pipeline
 
@@ -186,18 +195,18 @@ Each stage has comprehensive error handling with source location tracking.
 Following our [project constitution](.specify/memory/constitution.md):
 
 1. **Simplicity First**: Clear, well-documented code over clever abstractions
-2. **Comprehensive Testing**: 379 tests covering all components
+2. **Comprehensive Testing**: Unit and integration tests covering all components
 3. **Functional Programming**: Immutable external API, internal mutation allowed for performance
-4. **Type Safety**: Leverage TypeScript's type system
+4. **Type Safety**: Leverage TypeScript's type system; side effects and errors typed with Effect
 5. **Developer Experience**: Clear error messages with source locations and actionable hints
 
 ## 🚀 Quick Start
 
 ### Prerequisites
 
-- **Node.js**: v20 or later (LTS recommended)
-- **pnpm**: v8 or later (package manager)
-- **VS Code**: v1.80 or later (for extension)
+- **Node.js**: v22.12 or later (LTS recommended)
+- **pnpm**: v12 (pinned via `packageManager` in `package.json`)
+- **VS Code**: v1.146 or later (for extension)
 
 ### Installation
 
@@ -221,7 +230,8 @@ pnpm test
 Create `example.eligian`:
 
 ```eligian
-// Import CSS styles
+// Import CSS styles (the ids and classes used below are validated against it,
+// so styles.css must define #app, #title, #item1, #item2 and #item3)
 styles "./styles.css"
 
 // Define a reusable fade-in action
@@ -244,13 +254,18 @@ timeline "My First Timeline" in "#app" using raf {
   // Event at 2 seconds: show multiple items with a loop
   at 2s..5s for (item in ["#item1", "#item2", "#item3"]) {
     fadeIn(@@item, 500)
-    wait(200)
   }
 
   // Event at 5 seconds: conditional logic
-  at 5s..5s if (true) {
-    log("Timeline complete!")
+  at 5s..6s if (true) {
+    fadeIn("#title", 200)
   }
+
+  // Event at 6 seconds: operations in an inline block
+  at 6s..7s [
+    wait(200)
+    log("Timeline complete!")
+  ]
 }
 ```
 
@@ -260,16 +275,33 @@ The easiest way to see your Eligian program in action:
 
 ```bash
 # 1. Open example.eligian in VS Code
-# 2. Press Ctrl+Shift+P → "Eligian: Start Preview"
+# 2. Press Ctrl+Shift+P → "Eligian: Preview Timeline" (or Ctrl+K V)
 # 3. Edit your file - preview updates in real-time
 ```
 
 ### Compile to Eligius JSON (CLI)
 
+The CLI is published on npm as [`eligian`](https://www.npmjs.com/package/eligian) (`npm install -D eligian`, or run it with `npx`):
+
 ```bash
-# CLI is in development - for now, use the VS Code extension preview
-# The compiled JSON is generated automatically when you use the preview
+# Compile to Eligius JSON (writes example.json; -o picks the file, "-o -" writes to stdout)
+npx eligian example.eligian
+npx eligian example.eligian -o dist/config.json
+
+# Report all errors and warnings without writing output
+npx eligian check "src/**/*.eligian"
+
+# Build a standalone bundle (index.html + bundle.js) instead of JSON
+npx eligian example.eligian --bundle
+
+# Serve the presentation in the browser and rebuild it on change
+npx eligian dev example.eligian --open
+
+# Create a starter project (templates: blank, chapters, video, library)
+npx eligian init my-presentation --template chapters
 ```
+
+`eligian <file>` is short for `eligian compile <file>`. Run `npx eligian --help` for all commands (also `fmt`, `smoke` and `mcp`) and `npx eligian <command> --help` for their options.
 
 ## 📚 DSL Syntax Overview
 
@@ -283,7 +315,7 @@ action fadeIn(selector, duration) [
   animate({opacity: 1}, duration)
 ]
 
-// Call the action
+// Call the action (from a timeline event or another action)
 fadeIn("#title", 500)
 ```
 
@@ -305,10 +337,11 @@ Types are **optional** - the compiler infers types from operation usage if not s
 **If/Else Conditionals**:
 ```eligian
 action processItem(item) [
-  if (@@loopIndex === 0) {
-    selectElement(item)
+  selectElement(item)
+  if (@@loopIndex == 0) {
+    addClass("first")
   } else {
-    animate(item, {opacity: 0.5})
+    animate({opacity: 0.5}, 200)
   }
 ]
 ```
@@ -346,32 +379,34 @@ Access system properties with `@@` prefix:
 
 ### Built-in Operations
 
-45+ operations from Eligius, including:
+75+ operations from Eligius, including:
 
 **DOM Operations**:
 ```eligian
 selectElement(selector)
-createElement(tagName, attributes)
-removeElement(selector)
+createElement(elementName, text, attributes)
+removeElement()             // removes the selected element
+addClass(className)
 ```
 
-**Animation**:
+**Animation & Style**:
 ```eligian
 animate(properties, duration)
-setStyle(selector, property, value)
+setStyle(properties)
 ```
 
 **Data Management**:
 ```eligian
-setData(key, value)
-getData(key)
-mergeData(key, value)
+setData(properties)
+setOperationData(properties)
+setGlobalData(propertyNames)
 ```
 
-**Control Flow**:
+**Utility**:
 ```eligian
-runAction(actionName, ...args)
-delay(milliseconds)
+wait(milliseconds)
+log(value)
+broadcastEvent(eventArgs, eventName)
 ```
 
 See the [complete list of Eligius operations](https://github.com/rolandzwaga/eligius/tree/main/src/operation#operations) in the Eligius repository.
@@ -391,9 +426,9 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 
 - ✅ **Syntax Highlighting**: Keywords, identifiers, literals
 - ✅ **Code Completion**:
-  - Operation names (45+ operations) with descriptions
+  - Operation names (75+ operations) with descriptions
   - Custom action names with parameter signatures and JSDoc
-  - Event action skeletons (43 Eligius events with auto-generated handlers)
+  - Event action skeletons (every Eligius timeline event, with auto-generated handlers)
   - JSDoc template generation (`/**` + Enter above actions)
   - Loop variables (`@@item`, `@@currentItem`, etc.)
   - Smart sorting (most relevant items first)
@@ -407,7 +442,11 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
   - Import CSS files with `styles "./file.css"`
   - Real-time class name validation with "Did you mean?" suggestions
   - Hot-reload CSS changes without restarting timeline
-- ⏳ **Quick Fixes**: Automatic corrections (planned)
+- ✅ **Quick Fixes**: Create a missing CSS class or id, insert a missing `selectElement` (or add a `target`), create a missing locales file or label entry
+
+### Installation
+
+Install **Eligian** (`rolandzwaga.eligian`) from the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian), or from the Extensions view (search for "Eligian").
 
 ### Installation (Development)
 
@@ -421,7 +460,7 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 **Trigger Code Completion**:
 - Type operation name: `sel` → suggests `selectElement`
 - Type custom action: Start typing action name → suggests defined actions with JSDoc
-- Type `on event ` → triggers event action skeleton completion (43 Eligius events)
+- Type `on event ` → triggers event action skeleton completion (Eligius timeline events)
 - Type `/**` above an action + Enter → generates JSDoc template
 - Type `@@` → suggests loop variables and system properties
 - Press `Ctrl+Space` to manually trigger
@@ -432,7 +471,7 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 - Typo in class name? → Get "Did you mean?" suggestions with Levenshtein distance
 
 **Compile & Preview**:
-- Press `Ctrl+Shift+P` → "Eligian: Start Preview"
+- Press `Ctrl+Shift+P` → "Eligian: Preview Timeline" (or `Ctrl+K V`)
 - Edit your `.eligian` file - preview updates in real-time
 - Edit imported CSS files - styles hot-reload in preview
 - Compilation errors shown in preview panel with source locations
@@ -473,7 +512,7 @@ pnpm run build
 # Run tests
 pnpm test
 
-# Watch mode (rebuild on changes)
+# Watch mode (incremental tsc build on changes)
 pnpm run watch
 ```
 
@@ -483,10 +522,11 @@ pnpm run watch
 pnpm run build                    # Build all packages
 pnpm run clean                    # Remove build artifacts
 pnpm test                         # Run all tests
+pnpm run typecheck                # Type-check all packages (tsc -b)
 pnpm run check                    # Biome format & lint
 pnpm run langium:generate         # Generate Langium AST types
-pnpm run generate:metadata        # Generate operation metadata
-pnpm run generate:registry        # Generate operation registry
+pnpm -C packages/language run generate:metadata   # Generate completion metadata
+pnpm -C packages/language run generate:registry   # Generate operation registry
 ```
 
 ### Testing
@@ -502,10 +542,10 @@ cd packages/language && pnpm test
 cd packages/language && pnpm test completion.spec.ts
 
 # Watch mode
-pnpm test -- --watch
+cd packages/language && pnpm exec vitest
 
-# Coverage report
-pnpm test -- --coverage
+# Coverage report (with the CI thresholds)
+pnpm run test:coverage:ci
 ```
 
 ### Code Quality
@@ -538,11 +578,13 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 
 ### Recent Feature Specs
 
-- **[JSDoc Documentation](specs/020-jsdoc-style-comments/)**: JSDoc template generation and hover (complete)
-- **[Typir Type System](specs/021-type-system-typir/)**: Typir-based type checking (complete)
-- **[CSS Validation](specs/013-css-class-and/)**: CSS class validation with hot-reload (complete)
-- **[CSS Live Reload](specs/011-preview-css-support/)**: CSS hot-reload in preview (complete)
-- **[Event Actions](specs/028-event-actions-the/)**: Runtime event handlers (complete)
+- **[Presentation Assistant](specs/059-presentation-assistant/roadmap.md)**: The brief interview of the MCP server
+- **[MCP Server](specs/058-mcp-server/roadmap.md)**: `eligian mcp` for coding agents
+- **[Interactions](specs/057-interactions/spec.md)**: `on click "<sel>" navigate / play / pause / seek …` and key presses (complete)
+- **[Selectors Through Actions](specs/056-selectors-through-actions/spec.md)**: Selector and class name validation through action parameters (complete)
+- **[target / with](specs/055-target-and-with/spec.md)**: `target` and `with`, and the *Insert selectElement* quick fix (complete)
+- **[Formatter](specs/054-formatter/spec.md)**: Formatter and `eligian fmt` (complete)
+- **[Eligian Map](specs/053-runtime-source-map/spec.md)**: Runtime errors located in the source, live playhead (complete)
 
 ## 🗺️ Project Status
 
@@ -557,19 +599,20 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 - ✅ **Live Preview**: Real-time compilation and preview with CSS hot-reload
 - ✅ **CSS Support**: Import CSS files, class validation, hot-reload
 - ✅ **JSDoc**: Template auto-generation and hover documentation
-- ✅ **Event Actions**: Runtime event handlers with validation (43 events)
+- ✅ **Event Actions**: Runtime event handlers with validation (Eligius timeline events)
 - ✅ **Library Imports**: Import actions from `.eligian` library files
 - ✅ **Asset Loading**: CSS and HTML file imports with validation
 - ✅ **Metadata Generation**: Auto-generated operation registry from Eligius source
 - ✅ **CLI Compiler**: `eligian` on npm (compile, check, fmt, smoke, dev, bundle, MCP server)
 - ✅ **Package Publishing**: the CLI on [npm](https://www.npmjs.com/package/eligian), the extension on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian)
+- ✅ **Eligian Map**: Compiled actions and operations mapped to their source locations (`compileWithMap`, CLI `--eligian-map`); runtime errors in the preview shown at their source
 
 ### Planned ⏳
 
-- ⏳ **Source Maps**: Debug support with source locations
+- ⏳ **Breakpoints**: Gutter breakpoints that pause the preview when an event starts (the rest of spec 053, the Eligian map, is done)
 - ⏳ **Performance Profiling**: Optimize compilation and validation performance
 
-**Test Coverage**: 1,758 tests passing (81.72% coverage)
+**Test Coverage**: Vitest suites in every package; coverage thresholds enforced in CI
 
 ## 🎯 Architecture Highlights
 
@@ -588,7 +631,7 @@ for (item in items) {
 }
 ```
 
-See [examples/break-continue-demo.eligian](examples/break-continue-demo.eligian) for usage examples.
+See the break / continue example in [examples/eligian-tour/tour.eligian](examples/eligian-tour/tour.eligian).
 
 ### Type System
 
@@ -608,7 +651,7 @@ action fadeIn(selector, duration) [
 ]
 ```
 
-See [Type System README](packages/language/src/type-system/README.md) for details.
+See [Type System README](packages/language/src/type-system-typir/README.md) for details.
 
 ### Code Completion
 
@@ -620,10 +663,9 @@ Smart, context-aware completions with intelligent sorting:
 4. **Literals last**: `true`, `false`, `null`
 
 Operations show full documentation including:
-- Description from JSDoc
-- Parameter names and types
-- Dependencies and outputs
-- Usage examples
+- Description from the Eligius operation metadata
+- Parameter names and types (required or optional)
+- Outputs
 
 See [Code Completion Spec](specs/002-code-completion-i/) for implementation details.
 

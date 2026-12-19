@@ -15,7 +15,7 @@ VS Code extension for the Eligian DSL - providing language support for `.eligian
 - **CSS / HTML navigation**: Go to Definition (Ctrl+Click, F12) on a class or id in a selector or class-name string (`addClass("on")`, `selectElement(".card.on")`, an action argument, `target`, `with`, `on click`, the timeline container) opens its CSS rule and its elements in the layout HTML; *Eligian: Find Eligian References* (context menu in CSS and HTML files) lists the .eligian strings that use the class or id under the cursor; CSS rules show "N Eligian references" (setting `eligian.codeLens.cssReferences`)
 - **Insert selectElement**: when an operation needs a selected element and none is selected, a quick fix inserts `selectElement("…")` (or adds `target "…"` to an `at` event calling an action)
 - **Timeline names as symbols**: Go to Definition, Find References and Rename between a timeline and the `navigate "<name>"` targets that switch to it; timeline-name completion after `navigate`; *Change to "…"* / *Create timeline "…"* quick fixes for an unknown target
-- **New Presentation**: *Eligian: New Presentation…* (Command Palette) writes a starter project (blank, chapters, video or library) into a folder you pick and opens it with the preview; the same starters as `eligian init`
+- **New Presentation**: *Eligian: New Presentation…* (Command Palette) writes a starter project (blank, chapters, video or library) into a folder you pick and opens it with the preview (except the video starter, whose video you add first); the same starters as `eligian init`
 - **Interactions**: `on <event> "<sel>" navigate | play | pause | toggle | stop | seek <time> | run <action>(…)` and `on key "ArrowRight" <verb>`, with DOM event and key completion (an unknown event is a warning with suggestions, an unknown key an error) and label support in `seek intro.end`
 - **Format Document**: whitespace-only formatting (indentation of multi-line `[ ]` / `{ }` blocks, `] [`, spacing around operators, keywords and commas, `5s`); comments are kept. The same rules as `eligian fmt`
 - **Runtime errors in the source**: an error the Eligius engine reports while the preview runs is shown on the failing operation (Problems view, source `eligius-runtime`) with a *Go to Source* notification, also inside called actions and imported libraries
@@ -104,22 +104,27 @@ Errors and warnings appear in:
 Create a file `example.eligian`:
 
 ```eligian
-timeline raf {
-  0..5: {
+styles "./styles.css" // defines #stage, #title, #content and .visible
+
+timeline "main" in "#stage" using raf {
+  at 0s..5s [
     selectElement("#title")
     addClass("visible")
-  }
+  ] [
+    selectElement("#title")
+    removeClass("visible")
+  ]
 
-  5..10: {
+  at 5s..10s [
     selectElement("#content")
-    fadeIn(1000)
-  }
+    animate({ opacity: 1 }, 1000)
+  ]
 }
 ```
 
 The extension will:
 - Highlight syntax
-- Validate operations (`selectElement`, `addClass`, `fadeIn`)
+- Validate operations (`selectElement`, `addClass`, `animate`)
 - Check parameter types
 - Show errors if any
 
@@ -129,29 +134,31 @@ Import CSS files to style your Eligius presentations. Changes to CSS files are a
 
 ### Importing CSS
 
-Use the `styles` keyword to import CSS files:
+Use the `styles` keyword to import a CSS file (one `styles` import per file); further CSS files are named imports:
 
 ```eligian
-// Import single CSS file
+// Import a CSS file
 styles "./styles/main.css"
 
-// Import multiple CSS files (loaded in order)
-styles "./styles/base.css"
-styles "./styles/theme.css"
-styles "./styles/animations.css"
+// More CSS files (loaded in order, after the styles import)
+import theme from "./styles/theme.css"
+import animations from "./styles/animations.css"
 
-timeline raf {
-  0..5: {
+timeline "main" in "#stage" using raf {
+  at 0s..5s [
     selectElement("#title")
     addClass("fade-in")  // CSS class from animations.css
-  }
+  ] [
+    selectElement("#title")
+    removeClass("fade-in")
+  ]
 }
 ```
 
 ### Hot-Reload
 
 When you save changes to imported CSS files:
-- ✅ CSS reloads instantly (< 300ms)
+- ✅ CSS reloads right after the save (changes are debounced for 300 ms)
 - ✅ Timeline continues playing (no restart)
 - ✅ Element states preserved
 - ✅ Works with multiple CSS files
@@ -174,6 +181,10 @@ When you save changes to imported CSS files:
 
 Create `styles/main.css`:
 ```css
+#stage {
+  position: relative;
+}
+
 #title {
   font-size: 48px;
   color: dimgray;
@@ -193,11 +204,14 @@ Create `presentation.eligian`:
 ```eligian
 styles "./styles/main.css"
 
-timeline raf {
-  0..5: {
+timeline "main" in "#stage" using raf {
+  at 0s..5s [
     selectElement("#title")
     addClass("fade-in")
-  }
+  ] [
+    selectElement("#title")
+    removeClass("fade-in")
+  ]
 }
 ```
 
@@ -209,9 +223,9 @@ The extension includes a visual editor for managing translation locale files use
 
 ### Opening the Editor
 
-1. Create or open a locale JSON file (e.g., `locales.json`)
-2. Right-click the file and select **"Open with Locale Editor"**
-3. Or use the command palette: **"Eligian: Open Locale Editor"**
+1. Create or open a locale JSON file whose name contains `locale` (e.g., `locales.json`)
+2. Right-click the file, select **"Open With…"** and pick **"Locale Editor"**
+3. Or, in a `.eligian` file, Ctrl+Click the path of a `locales "./locales.json"` import, or put the cursor on that line and run **"Eligian: Edit Locales"** (Command Palette or editor context menu)
 
 ### Editor Features
 
@@ -223,17 +237,15 @@ The extension includes a visual editor for managing translation locale files use
 **Multi-Locale Support**:
 - Each locale (e.g., `en-US`, `nl-NL`) displayed as a column
 - Inline editing for translations
-- Add new locales with the "Add Language" button
+- Add new locales with the "+ Locale" button
 
 **Key Management**:
-- Add new translation keys with dot-notation (e.g., `nav.contact`)
-- Rename keys while preserving all translations
-- Delete keys with usage tracking warnings
+- Add new translation keys with dot-notation (e.g., `nav.contact`) with the "+ Key" button
+- In the legacy format, delete label groups with usage tracking warnings
 
 **Usage Tracking**:
-- See which `.eligian` files reference each translation key
-- Usage count displayed as badges next to keys
-- Hover for detailed file list
+- Deleting a label group (legacy format) first looks up which `.eligian` files reference it
+- A confirmation dialog lists those files before the group is deleted
 
 ### Supported Formats
 
@@ -283,16 +295,22 @@ Real-time validation for:
 Import locale files in your `.eligian` code:
 
 ```eligian
+languages {
+  * "en-US" "English"
+    "nl-NL" "Nederlands"
+}
 locales "./locales.json"
+styles "./styles.css"
 
-timeline raf {
-  0..5: {
-    addController("LabelController", "nav.home", { selector: "#title" })
-  }
+timeline "main" in "#stage" using raf {
+  at 0s..5s [
+    selectElement("#title")
+    addController("LabelController", "nav.home")
+  ]
 }
 ```
 
-The `LabelController` will display the translation for the user's locale.
+A `locales` import needs a `languages` block. The `LabelController` renders the translation in the selected element for the current language, and renders it again when the language changes.
 
 ## Compilation Output
 
@@ -399,8 +417,8 @@ This runs the production build (minified, no source maps) and writes `eligian-<v
 
 ### Debugging
 
-1. Open the extension project in VS Code
-2. Press F5 to launch Extension Development Host
+1. Open the repository root in VS Code and build it (`pnpm build`)
+2. Press F5 (launch configuration **Run Extension** in `.vscode/launch.json`) to launch Extension Development Host
 3. Open a `.eligian` file in the new window
 4. Use Debug Console to see logs
 

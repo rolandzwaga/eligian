@@ -1,6 +1,6 @@
 # CSS Module
 
-Unified CSS operations for the Eligian language package. Provides parsing, loading, and URL rewriting for CSS files used in both compile-time validation (language server) and runtime injection (VS Code extension).
+Unified CSS operations for the Eligian language package. Provides parsing, loading, and URL rewriting for CSS files used in both compile-time validation (language server) and runtime injection (VS Code extension), plus the helpers behind CSS class/selector validation, completion, hover and quick fixes.
 
 ## Overview
 
@@ -11,18 +11,25 @@ This module consolidates all CSS-related functionality into a single source of t
 ```
 packages/language/src/css/
 ├── css-service.ts          # Unified CSS operations (Feature 017)
-├── css-parser.ts           # PostCSS-based parsing
+├── css-parser.ts           # PostCSS-based parsing (follows @import)
 ├── css-registry.ts         # Centralized CSS metadata
-├── selector-parser.ts      # CSS selector extraction
+├── css-import-paths.ts     # Which imports are stylesheets (styles / named .css imports)
+├── css-operations.ts       # className / selector operation sets (from the operation registry)
+├── selector-parser.ts      # CSS selector extraction (postcss-selector-parser)
+├── selector-validation.ts  # Shared "unknown class/ID in selector" check
+├── selector-sources.ts     # Selector names: imported CSS ∪ layout HTML; selectorNotInLayout
+├── parameter-roles.ts      # selector / className roles of action parameters
 ├── levenshtein.ts          # Edit distance for suggestions
 ├── css-completion.ts       # IDE autocompletion
 ├── css-hover.ts            # IDE hover information
-├── css-code-actions.ts     # IDE quick fixes
+├── css-code-actions.ts     # IDE quick fixes (create missing class / ID)
+├── did-you-mean-fix.ts     # IDE quick fix (change to a suggested name)
 ├── context-detection.ts    # CSS usage context detection
 ├── code-action-helpers.ts  # Code action utilities
-├── hover-detection.ts      # Hover target detection
-└── index.ts                # Barrel exports
+└── hover-detection.ts      # Hover target detection
 ```
+
+There is no barrel file: the package root (`src/index.ts`) re-exports `css-parser`, `css-registry`, `css-service`, `levenshtein`, `selector-parser` and `isCssImport`.
 
 ## CSS Service API (Feature 017)
 
@@ -44,7 +51,7 @@ console.log(id); // 'a3f5b2c8d9e1f4b7'
 
 ### `rewriteUrls(css: string, cssFilePath: string, converter: WebviewUriConverter): string`
 
-Rewrites CSS `url()` paths to webview-compatible URIs for images, fonts, and other assets.
+Rewrites CSS `url()` paths and bare-string `@import` targets to webview-compatible URIs for images, fonts, imported stylesheets and other assets.
 
 **Example**:
 ```typescript
@@ -70,9 +77,10 @@ const rewritten = rewriteUrls(css, cssPath, converter);
 **Use Case**: Making CSS assets load correctly in webview context.
 
 **Features**:
-- Skips absolute URLs (http://, https://, data:)
+- Skips URLs with a scheme (http:, https:, data:, blob:, ...), protocol-relative (`//host`) and fragment-only (`#id`) references
 - Normalizes Windows backslashes to forward slashes
-- Resolves relative paths (./image.png, ../fonts/font.woff)
+- Resolves relative paths (./image.png, ../fonts/font.woff), percent-decoded for the lookup
+- Keeps `?query` / `#fragment` suffixes
 
 ### `loadCSS(filePath: string, converter: WebviewUriConverter): Promise<LoadedCSS>`
 
@@ -97,7 +105,7 @@ interface LoadedCSS {
 }
 ```
 
-**Throws**: Error with typed error information if file cannot be read (FileNotFoundError, PermissionError, ReadError).
+**Throws**: a plain `Error` (`Failed to load CSS file: <path> (<_tag>)`) if the file cannot be read; the tag is the `@eligian/shared-utils` `loadFileAsync` error (FileNotFoundError, PermissionError, ReadError).
 
 ## Platform-Agnostic Design
 
@@ -146,71 +154,78 @@ This design allows the language package to remain free of VS Code dependencies w
 
 ## CSS Parser
 
-PostCSS-based parser for extracting CSS metadata (classes, IDs, rules, locations).
+PostCSS-based parser for extracting CSS metadata (classes, IDs, rules, locations). Class and ID names come from `postcss-selector-parser`; `@import` rules are followed by default and the imported classes/IDs merged in.
 
 **Example**:
 ```typescript
-import { parseCSS } from '@eligian/language/css-parser';
+import { parseCSS } from '@eligian/language';
 
 const result = parseCSS('.button { color: red; }', '/workspace/styles.css');
 
-console.log(result.classes);  // ['button']
-console.log(result.ids);      // []
+console.log(result.classes);  // Set { 'button' }
+console.log(result.ids);      // Set {}
 console.log(result.errors);   // []
 ```
+
+**Signature**: `parseCSS(cssContent: string, filePath: string, options?: ParseCSSOptions)`, where `ParseCSSOptions` is `{ followImports?: boolean /* default true */; readFile?: (absolutePath: string) => string }`.
 
 **Returns**:
 ```typescript
 interface CSSParseResult {
-  classes: string[];              // All CSS class names
-  ids: string[];                  // All CSS IDs
-  locations: Map<string, CSSSourceLocation>;  // Source locations
-  rules: string[];                // All CSS rules
-  errors: CSSParseError[];        // Syntax errors
+  classes: Set<string>;                            // All CSS class names
+  ids: Set<string>;                                // All CSS IDs
+  classLocations: Map<string, CSSSourceLocation>;  // Source location per class
+  idLocations: Map<string, CSSSourceLocation>;     // Source location per ID
+  classRules: Map<string, string>;                 // Rule text per class
+  idRules: Map<string, string>;                    // Rule text per ID
+  errors: CSSParseError[];                         // Syntax errors
+  scrollableClasses?: Set<string>;                 // Made scrollable by overflow(-y) (scroll timelines)
+  scrollableIds?: Set<string>;
+  importedFiles?: string[];                        // Stylesheets pulled in through @import
 }
 ```
 
 ## CSS Registry
 
-Centralized CSS metadata tracking for language server features (validation, completion, hover).
+Centralized CSS metadata tracking for language server features (validation, completion, hover). In the language server it is the Langium service `services.css.CSSRegistry` (registered in `eligian-module.ts`).
 
 **Example**:
 ```typescript
-import { CSSRegistryService } from '@eligian/language';
+import { CSSRegistryService, parseCSS } from '@eligian/language';
 
 const registry = new CSSRegistryService();
 
-// Update CSS file metadata
-registry.updateCSSFile(fileUri, {
-  classes: ['button', 'header'],
-  ids: ['main', 'sidebar'],
-  // ... other metadata
-});
+// Update CSS file metadata (a CSSParseResult)
+registry.updateCSSFile(fileUri, parseCSS(cssContent, cssFilePath));
 
 // Register document imports
 registry.registerImports(documentUri, [cssFileUri]);
 
 // Query available classes for a document
 const classes = registry.getClassesForDocument(documentUri);
-console.log(classes); // Set { 'button', 'header' }
+console.log(classes); // e.g. Set { 'button', 'header' }
 ```
 
 ## CSS Validation (Feature 013)
 
-Real-time validation of CSS class names and selectors used in operation calls.
+Real-time validation of CSS class names and selectors used in operation calls. The checks live in the validators (`validators/operation-call/css-parameter-validator.ts`, `validators/navigate-validator.ts`, `validators/timeline-validator.ts`) and use this module's helpers.
 
 **Features**:
-- Validates `className` parameters (addClass, removeClass, toggleClass, hasClass)
-- Validates `selector` parameters (selectElement, selectAll)
-- Provides "Did you mean?" suggestions using Levenshtein distance
+- Validates `className` parameters (addClass, removeClass, toggleClass, animateWithClass: every operation whose registry parameter type is `ParameterType:className`, `css-operations.ts`)
+- Validates `selector` parameters (selectElement, reparentElement: `ParameterType:selector`)
+- Validates string literals passed to action parameters with a `selector` / `className` role (`parameter-roles.ts`: roles are inferred from how the action uses the parameter, through nested and library action calls), e.g. `spotlight("#tok-timelin")`
+- Validates the selectors of `with "<sel>" { }`, `at … target "<sel>"`, `on <event> "<sel>"` interactions and the timeline container
+- Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. Optional warning for a selector name the CSS defines but the layout does not contain (`eligian.validation.selectorNotInLayout` / `eligian check --selector-not-in-layout`, off by default)
+- Provides "Did you mean?" suggestions using Levenshtein distance (`findSimilarClasses`)
 - Validates CSS file syntax errors
 - Hot-reloads validation when CSS files change
 
 **Example Errors**:
 ```
-Unknown CSS class: 'buttom' (Did you mean: 'button'?)
-Unknown CSS class in selector: 'buton' (Did you mean: 'button'?)
-Invalid CSS selector syntax: Unclosed attribute selector
+Unknown CSS class: 'buttom'. Did you mean: button?
+Unknown CSS class in selector: 'buton'. Did you mean: button?
+Unknown CSS ID in selector: 'tok-timelin'. Did you mean: tok-timeline?
+Invalid CSS selector syntax: Expected a closing square bracket.
 CSS file './styles.css' has syntax errors (line 5, column 10): Unclosed block
 ```
 
@@ -219,9 +234,9 @@ CSS file './styles.css' has syntax errors (line 5, column 10): Unclosed block
 ### CSS Completion
 
 Autocompletion for CSS class names and IDs in:
-- `className` parameters: `addClass("btn|")`
-- `selector` parameters: `selectElement(".btn|")`
-- String literals: `"button primary|"`
+- `className` parameters: `addClass("btn|")` (also between the parentheses: `addClass(|)`)
+- `selector` parameters, after `.` or `#`: `selectElement(".btn|")`; selectors also complete the classes / IDs of the layout HTML
+- Arguments for action parameters with a `selector` / `className` role (`parameter-roles.ts`): `spotlight("#|")`
 
 ### CSS Hover
 
@@ -233,9 +248,13 @@ Hover information showing:
 ### CSS Code Actions
 
 Quick fixes for:
-- Adding missing CSS classes to files
-- Creating CSS rules for undefined classes
-- Fixing typos in class names
+- Creating a missing CSS class or ID rule in an imported CSS file (`css-code-actions.ts`)
+- Fixing typos: *Change to '<suggestion>'* for unknown classes / IDs with a "Did you mean" suggestion (`did-you-mean-fix.ts`)
+
+### CSS Navigation (`lsp/css-navigation.ts`)
+
+- Go to Definition on a class / ID in a className or selector string: its CSS rule (imported stylesheets) and its element(s) in the layout HTML
+- The reverse, `eligian/cssReferences` and `eligian/cssReferenceLenses` LSP requests: every use in the `.eligian` documents that import a stylesheet or layout (the extension's *Find Eligian References* and the CSS CodeLens)
 
 ## Error Types
 
@@ -253,25 +272,31 @@ These are discriminated unions with `_tag` field:
 
 ```typescript
 type FileOperationError =
-  | { _tag: 'FileNotFoundError'; path: string; }
-  | { _tag: 'PermissionError'; path: string; }
-  | { _tag: 'ReadError'; path: string; message: string; };
+  | { _tag: 'FileNotFoundError'; path: string; message: string; hint?: string }
+  | { _tag: 'PermissionError'; path: string; message: string; hint?: string }
+  | { _tag: 'ReadError'; path: string; message: string; cause?: unknown; hint?: string }
+  | { _tag: 'SecurityError'; path: string; projectRoot: string; message: string; hint?: string };
 ```
 
 ## Testing
 
-**Unit Tests** (130 tests):
-- `css-parser.spec.ts` - 44 tests (PostCSS parsing)
-- `levenshtein.spec.ts` - 42 tests (edit distance)
-- `css-registry.spec.ts` - 34 tests (metadata tracking)
-- `selector-parser.spec.ts` - 42 tests (selector parsing)
-- `css-service.spec.ts` - 7 tests (CSS service API)
+**Unit Tests** (`css/__tests__/`):
+- `css-parser.spec.ts`, `css-parser-import.spec.ts`, `css-parser-recovery.spec.ts` (PostCSS parsing, `@import`, error recovery)
+- `levenshtein.spec.ts` (edit distance)
+- `css-registry.spec.ts` (metadata tracking)
+- `selector-parser.spec.ts` (selector parsing)
+- `css-service.spec.ts`, `css-service-url-rewrite.spec.ts`, `css-service-url-rewrite-extra.spec.ts` (CSS service API, URL rewriting)
+- `css-operations.spec.ts` (className / selector operation sets)
+- `parameter-roles.spec.ts` (action parameter roles)
+- `selector-not-in-layout.spec.ts` (selectorNotInLayout warning)
 
-**Integration Tests** (22 tests):
-- CSS class validation tests
-- CSS selector validation tests
-- CSS hot-reload tests
-- CSS file error handling tests
+**Integration Tests** (`src/__tests__/`):
+- `css-classname-validation/` - CSS class validation tests
+- `css-selector-validation/` - CSS selector validation tests
+- `css-hot-reload/` - CSS hot-reload tests
+- `css-invalid-file/` - CSS file error handling tests
+- `css-ide-features/` - completion, hover, code actions
+- `css-state-isolation.spec.ts`, `timeline-container-css-validation.spec.ts`
 
 **Run Tests**:
 ```bash
@@ -346,6 +371,8 @@ export async function loadCSSFile(filePath: string): Promise<string> {
 - **Feature 013**: CSS Class and Selector Validation
 - **Feature 016**: Shared Utilities Package (file loading)
 - **Feature 017**: Phase 2 - CSS Consolidation (this module)
+- **Spec 056** (idea #18): Selectors through action parameters (`parameter-roles.ts`, `selector-sources.ts`)
+- **Idea #22**: CSS / HTML navigation (`lsp/css-navigation.ts`)
 
 ## References
 

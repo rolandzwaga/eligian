@@ -76,6 +76,27 @@ Check syntax without generating output:
 eligian input.eligian --check
 ```
 
+### Standalone Bundle (`--bundle`)
+
+```bash
+eligian presentation.eligian --bundle                            # writes presentation.bundle/
+eligian presentation.eligian --bundle -o site --force --minify
+```
+
+Writes a directory that runs the presentation on its own: `index.html` (the layout, with the
+CSS embedded), `bundle.js` (the Eligius engine with the operations, providers and controllers
+the configuration uses, plus the host module of an `extensions` block) and `assets/` for the
+referenced files that are not inlined.
+
+- `-o <dir>` is the output directory (default `<input>.bundle` next to the input). An existing
+  directory is an error (exit 1) unless you pass `--force`, which replaces the bundler's own
+  files (`index.html`, `bundle.js`, `assets/`) and leaves anything else.
+- `--inline-threshold <bytes>` (default 51200): smaller images are inlined as data URIs, larger
+  ones copied to `assets/`; `0` inlines none.
+- `--minify` minifies the bundle's JS and CSS; `--sourcemap` adds an inline source map to
+  `bundle.js`.
+- `--bundle` cannot be combined with `--check` or `--eligian-map`.
+
 ### Check Many Files (`eligian check`)
 
 Report **every** error and warning in a set of files, with their severities.
@@ -134,7 +155,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--warnings-as-errors` | Fail on any warning (same as `--max-warnings 0`). |
 | `--no-lint` | Skip the Eligius lint of the compiled programs. |
 | `--no-review` | Skip the review pass. |
-| `--selector-not-in-layout off|ids|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
+| `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
 warnings, **2** nothing matched or an invalid option.
@@ -530,7 +551,7 @@ written anyway, from the same block.
 Cursor, `.cursor/mcp.json`: the same `mcpServers` shape as above.
 
 VS Code (Copilot agent mode): the Eligian VS Code extension registers the server
-automatically for every workspace folder that has `eligian` 1.1 or later in its own
+automatically for every folder of a trusted workspace that has `eligian` 1.1 or later in its own
 `node_modules`, so no file is needed (it asks to install the package when it is missing). A
 `.vscode/mcp.json` is the manual alternative, written by `eligian agents setup --client vscode`;
 when it names an Eligian server, the extension registers none of its own for that folder:
@@ -692,8 +713,9 @@ chunk (and `brief-questions` for every question) to see how the agent is told to
 - **Adoption.** A presentation built without a brief can get one when you ask for it
   (`scope: 'adopt'`): what the code settles (views, navigation, providers, languages, assets,
   host module, keys, controls) is read as facts, and only the rest is asked. Where the code and
-  an answer disagree, the reply says so and you decide. Until the adopted brief is approved the
-  program stays existing work.
+  an answer disagree, the reply says so and you decide. Confirming an adopted brief while a
+  `STORYBOARD.md` exists also approves it (signed `existing-storyboard`). Until the adopted brief
+  is approved the program stays existing work.
 - **The CLI warning.** `eligian check`, `compile`, `smoke`, `fmt` and `dev` print one line on
   stderr for a program whose brief is not approved, or that is not in the record, for example
   `eligian: main.eligian — BRIEF.md is open; the open questions: eligian_brief {"action":"status","directory":"."}`.
@@ -750,31 +772,40 @@ Usage: eligian [compile] [options] <input>
                     [--client <client>]... [--no-agents]
        eligian agents setup [dir] [--client <client>]...
        eligian mcp [--print-config <claude|cursor|vscode|codex>]
+       eligian brief gate             (the Claude Code plugin hook's command; reads stdin)
 
 Eligian DSL compiler - compile .eligian files to Eligius JSON
 
 Arguments:
-  input                input .eligian file
+  input                       input .eligian file
 
 Options:
-  -V, --version        output the version number
-  -o, --output <file>  output file (default: <input>.json, use "-" for stdout)
-  --check              syntax check only (do not generate output)
-  --minify             minify JSON output (no whitespace)
-  --no-optimize        disable optimization passes
-  --eligian-map        also write <output>.eligian-map.json: every compiled action and
-                       operation with its .eligian source location (for tools that
-                       report Eligius runtime errors against the source)
-  -v, --verbose        verbose logging
-  -q, --quiet          suppress success messages
-  -h, --help           display help for command
+  -V, --version               output the version number
+  -o, --output <file>         output file (default: <input>.json, use "-" for stdout);
+                              with --bundle, the output directory (default: <input>.bundle)
+  --check                     syntax check only (do not generate output)
+  --minify                    minify JSON output (no whitespace); with --bundle, minify
+                              the bundle JS and CSS
+  --no-optimize               disable optimization passes
+  -v, --verbose               verbose logging
+  -q, --quiet                 suppress success messages
+  --bundle                    create standalone bundle instead of JSON
+  --inline-threshold <bytes>  image inlining threshold in bytes (default: 51200)
+  --sourcemap                 generate source maps in bundle
+  --eligian-map               also write <output>.eligian-map.json: every compiled action and
+                              operation with its .eligian source location (for tools that
+                              report Eligius runtime errors against the source)
+  --force                     overwrite existing output directory
+  -h, --help                  display help for command
 ```
 
 ## Exit Codes
 
 - **0**: Compilation successful
-- **1**: Compilation error (syntax error, validation error, type error)
-- **3**: I/O error (file not found, permission denied)
+- **1**: Compilation error (syntax error, validation error, type error, asset error), a failed
+  bundle (for example an existing output directory without `--force`) or an invalid option
+  combination
+- **3**: I/O error (file not found, permission denied, an output path that is the input file)
 
 ## Examples
 
@@ -855,23 +886,25 @@ Validation Error: Unknown CSS class: 'visble'. Did you mean: visible?
   4 |   at 0s..5s [
   5 |     selectElement("#title")
 > 6 |     addClass("visble")
-                    ^^^^^^^^
+                   ^^^^^^^^
   7 |   ] []
   8 | }
 ```
 
 ## Development
 
+In the repository (pnpm only), from the root:
+
 ### Build
 
 ```bash
-npm run build
+pnpm build
 ```
 
 ### Test
 
 ```bash
-npm test
+pnpm -C packages/cli test
 ```
 
 ## Related Packages

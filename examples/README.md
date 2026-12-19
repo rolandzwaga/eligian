@@ -1,6 +1,7 @@
 # Eligian Examples
 
-This directory contains a comprehensive demonstration of all Eligian language features.
+This directory contains the Eligian Tour, a feature demo with its libraries, and library-import test
+cases.
 
 ## The Eligian Tour
 
@@ -19,17 +20,19 @@ with every string copied from the real tools.
   library), `layout.html`, `tour.css`, `locales.json`, `hint.html`, `host.js` (a host module);
   `storyboards/` holds one storyboard per chapter and `ELIGIUS_EXECUTION_MODEL.md` the runtime model the
   tour relies on.
-- Like every example, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples` and
+- Like every example except the error cases under `libraries/`, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples` and
   `pnpm run fmt:examples`.
 
 ## Files
 
 ### Main Demo
 - **[demo.eligian](demo.eligian)** - feature inventory, not idiom: a presentation that exercises
-  every language feature, not a model of how to write one. It is excluded from the MCP example
+  many language features, not a model of how to write one (sequences, interactions, `on enter` /
+  `on leave`, event labels (`as intro`) and host modules are in the tour instead). It is excluded from the MCP example
   corpus and the evals, and it does not pass `check --selector-not-in-layout ids --max-warnings 0`
-  (13 warnings); it passes `check:examples`, `smoke:examples` and `fmt:examples`. Features covered:
-  - Asset imports (CSS, HTML, libraries)
+  (17 warnings, 13 of them `selector_not_in_layout`); it passes `check:examples` (which checks it
+  with `--selector-not-in-layout off`), `smoke:examples` and `fmt:examples`. Features covered:
+  - Asset imports (CSS, HTML, locales, libraries) and a `languages` block
   - Constants (all Eligius types: string, number, boolean, array, object)
   - Custom actions with JSDoc documentation
   - Type annotations and type inference
@@ -37,11 +40,14 @@ with every string copied from the real tools.
   - Timeline events with operations
   - Library imports and action calls
   - Stagger animations
-  - Private actions
+  - Private actions (in the imported libraries)
+  - Event actions (`on event`), with topics
 
 ### Supporting Assets
 - **[demo-styles.css](demo-styles.css)** - CSS styles for the demo
 - **[demo-layout.html](demo-layout.html)** - HTML layout structure
+- **[demo-labels.json](demo-labels.json)** - translations (en-US, nl-NL, fr-FR) for the demo's
+  `locales` import
 
 ### Library Files
 Located in `libraries/`:
@@ -58,6 +64,18 @@ Located in `libraries/`:
   - `batchAddClass()`, `batchRemoveClass()` - Batch operations on multiple elements
   - Private helper `debugLog()`
 
+- **[nested/](libraries/nested/)** - Library import chains:
+  - `chain-test.eligian` imports `a.eligian`, which imports `b.eligian`, which imports `c.eligian`
+    (`chain-test.json` is a compiled output of it from November 2025, not regenerated since;
+    `test-styles.css` its styles)
+  - `cycle-test.eligian` imports `cycle-a.eligian` and `cycle-b.eligian`, which import each other:
+    a circular-import error on purpose (left out of `check:examples` and `smoke:examples`)
+
+- **[errors/](libraries/errors/)** - Library import errors on purpose (left out of every examples
+  script):
+  - `broken.eligian` - a syntactically broken library; `broken-import.eligian` imports it
+  - `missing-import.eligian` - imports a library file that does not exist
+
 ## Running the Demo
 
 1. Open `demo.eligian` in VS Code with the Eligian extension installed
@@ -68,23 +86,24 @@ Located in `libraries/`:
 
 | Feature | Location in demo.eligian |
 |---------|--------------------------|
-| **Asset Imports** | Lines 17-23 |
-| **Constants** | Lines 30-37 |
-| **Type Annotations** | All action definitions (lines 49+) |
+| **Asset Imports** | Lines 28-33 |
+| **Constants** | Lines 39-47 |
+| **Type Annotations** | Action definitions (lines 58+) |
 | **JSDoc Comments** | All actions (preceding definitions) |
-| **If/Else** | `validateInput()`, `showItems()` actions |
+| **If/Else** | `validateInput()`, `checkValue()` actions |
 | **For Loops** | `showItems()`, `searchItems()` actions |
-| **Break/Continue** | `searchItems()`, timeline line 227 |
-| **Private Actions** | `resetAll()` (line 146) |
-| **Library Imports** | Lines 22-23, used throughout timeline |
-| **Timeline Events** | Lines 156-270 |
-| **Stagger Animations** | Timeline line 180 |
-| **Type Inference** | All actions (params without explicit types) |
+| **Break/Continue** | `searchItems()`, timeline line 244 |
+| **Private Actions** | None in demo.eligian (`private` is only allowed in library files): `resetTransforms()` in `libraries/animations.eligian`, `debugLog()` in `libraries/utils.eligian` |
+| **Library Imports** | Lines 32-33, used throughout timeline |
+| **Timeline Events** | Lines 162-266 |
+| **Stagger Animations** | Timeline line 201 |
+| **Event Actions** | Lines 287-410 (topics at lines 328 and 339) |
+| **Type Inference** | `logMessage()`, `HandleDOMMutation()` (params without explicit types) |
 
 ## Best Practices Shown
 
 1. **Modular Design**: Reusable actions in separate library files
-2. **Type Safety**: All parameters typed for compile-time validation
+2. **Type Safety**: Parameters typed for compile-time validation (apart from the type-inference examples)
 3. **Documentation**: JSDoc comments on all public actions
 4. **Valid Operations**: All examples use only valid Eligius operations
 5. **Encapsulation**: Private actions for internal helpers
@@ -93,4 +112,4 @@ Located in `libraries/`:
 
 ## Previous Examples (Removed)
 
-The examples directory previously contained 35+ individual test files. These have been consolidated into the single comprehensive demo to reduce clutter while maintaining coverage of all language features.
+The examples directory previously contained 35+ individual test files. These have been consolidated into the demo to reduce clutter.

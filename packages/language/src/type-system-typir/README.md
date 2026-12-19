@@ -34,20 +34,28 @@ type-system-typir/
 ├── types/                  # Custom type factories
 │   ├── import-type.ts      # ImportType factory (US1)
 │   ├── timeline-event-type.ts  # TimelineEventType factory (US3)
-│   └── timeline-type.ts    # TimelineType factory (US5)
+│   ├── timeline-type.ts    # TimelineType factory (US5)
+│   ├── languages-type.ts   # LanguagesType factory (Feature 037)
+│   └── typir-types.ts      # Shared type definitions (AssetType, RESERVED_KEYWORDS, ...)
 ├── inference/              # Type inference rules
 │   ├── import-inference.ts # Import statement inference (US1)
 │   ├── event-inference.ts  # Timeline event inference (US3)
-│   └── timeline-inference.ts # Timeline inference (US5)
+│   ├── timeline-inference.ts # Timeline inference (US5)
+│   └── languages-inference.ts # Languages block inference (Feature 037)
 ├── validation/             # Validation rules
 │   ├── import-validation.ts    # Import validation (US1)
 │   ├── constant-validation.ts  # Constant validation (US2)
 │   ├── event-validation.ts     # Event validation (US3)
 │   ├── control-flow-validation.ts # Control flow validation (US4)
-│   └── timeline-validation.ts  # Timeline validation (US5)
+│   ├── timeline-validation.ts  # Timeline validation (US5)
+│   ├── languages-validation.ts # Languages block validation (Feature 037)
+│   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
 └── utils/                  # Utility functions
     ├── time-expression.ts  # Parse time-literal AST nodes (0s, 100ms)
-    └── asset-type-inferrer.ts # Infer asset types from extensions
+    ├── asset-type-inferrer.ts # Infer asset types from extensions
+    ├── const-cycles.ts     # Detect self-referencing constants
+    ├── label-registry.ts   # LabelRegistryService (translation keys per document)
+    └── locale-metadata-extractor.ts # Extract locale metadata for the label registry
 ```
 
 ### Type System Evolution
@@ -72,6 +80,8 @@ type-system-typir/
 | `array` | `ArrayLiteral` | `[1, 2, 3]` |
 | `unknown` | Top type | Untyped parameters |
 
+Also: a time with a unit (`TimeValue`, `7s`) is a `number`; `-x` is a `number`, `!x` and comparisons a `boolean`; `+` is a `string` when either side is one. Values only known at runtime (`null`, `$operationdata.x`, `$globaldata.x`, `@@currentItem`) get a bottom ("dynamic") type that never causes a mismatch.
+
 ### Custom Domain Types (Feature 021)
 
 | Type | Description | Hover Display | User Story |
@@ -79,6 +89,9 @@ type-system-typir/
 | `ImportType` | Asset import type information | `Import<css>` | US1 |
 | `TimelineEventType` | Timeline event timing information | `TimedEvent: 0s → 5s` | US3 |
 | `TimelineType` | Timeline configuration | `Timeline<video>` | US5 |
+| `LanguagesType` | `languages { ... }` block | `Languages: 3 languages, default: en-US` | Feature 037 |
+
+`TimelineEventType` also covers sequences (`SequenceEvent: 2s duration`) and staggers (`StaggerEvent: 200ms delay, 1s duration`).
 
 ### Operation Type Checking
 
@@ -104,12 +117,14 @@ action fadeIn(selector: string, duration: number) [
   animate({opacity: 1}, $operationdata.duration)
 ]
 
-// Type-checked at call site (future US4):
+// Type-checked at timeline call sites (US4: onNewAstNode creates a function type per action):
 timeline "test" in "#app" using raf {
-  at 0s..1s { fadeIn("#box", 500) }    // ✅ Correct
-  at 1s..2s { fadeIn(123, "slow") }    // ❌ Both args wrong type
+  at 0s..1s fadeIn("#box", 500)    // ✅ Correct
+  at 1s..2s fadeIn(123, "slow")    // ❌ Both args wrong type
 }
 ```
+
+Only action calls in a timeline are checked this way (an `at` event, also inside its `for` / `if`, and `sequence` items); calls inside action bodies, inline `[ ... ]` blocks, `on enter` / `on leave` and `stagger … with` are not. A mismatch is reported only when the argument count matches and every argument has an inferred type.
 
 ### Gradual Typing
 
@@ -138,28 +153,30 @@ action demo(selector, duration) [
 
 **Enhanced Typir Integration** (Feature 021):
 - [x] **US1**: Import statement type checking and hover (`Import<css>`)
-  - Import type inference (default: layout/styles/provider, named: from extension)
+  - Import type inference (default: layout/styles/provider/locales, named: from extension or `as <type>`)
   - Duplicate default import validation
   - Asset type mismatch warnings
 - [x] **US2**: Reserved keyword validation for constants
   - Prevent use of reserved keywords as constant names
-  - 13 keywords validated ('if', 'else', 'for', 'in', 'break', 'continue', etc.)
+  - 13 keywords validated ('if', 'else', 'for', 'break', 'continue', 'const', 'action', etc.; `RESERVED_KEYWORDS` in `types/typir-types.ts`)
+  - Self-referencing constants (`const a = @a`, `const a = @b` + `const b = @a`) are reported (`utils/const-cycles.ts`)
 - [x] **US3**: Timeline event validation and hover
-  - Time range validation (startTime ≥ 0, endTime > startTime)
-  - Sequence duration validation (duration > 0)
-  - Stagger delay validation (delay > 0)
+  - Time range validation (startTime ≥ 0, endTime > startTime, `for` duration > 0)
+  - Sequence item duration validation (duration > 0)
+  - Stagger delay and duration validation (> 0)
   - Hover shows timing information (`TimedEvent: 0s → 5s`)
 - [x] **US4**: Control flow type checking
-  - If statement condition type checking (boolean expected)
-  - For loop collection type checking (array expected)
-  - Empty branch warnings
+  - If statement condition type checking (boolean expected, warning)
+  - For loop collection type checking (array expected, error)
+  - Empty then-branch / empty loop body warnings
 - [x] **US5**: Timeline configuration validation
-  - Provider-source consistency (video/audio require source)
-  - Empty timeline warnings
+  - Empty timeline warnings (a timeline with only `on enter` / `on leave` is not empty)
+  - (Provider-source consistency, video/audio require a source, is checked by the Langium timeline validator, `checkSourceRequired`, not Typir)
   - (Container selector syntax is validated by the Langium timeline validator's PostCSS parser, not Typir)
   - Hover shows timeline type (`Timeline<video>`)
+- [x] **Feature 037**: Languages block type (`Languages: 3 languages, default: en-US`), duplicate language codes, exactly one `*` default when several languages are declared
 
-**Test Coverage**:
+**Test Coverage** (at the completion of Feature 021):
 - 1462 tests passing (1323+ existing + 139 new)
 - 81.72% overall coverage
 - 100% backward compatibility maintained
@@ -172,12 +189,19 @@ action demo(selector, duration) [
 
 ```typescript
 import { createTypirLangiumServices, initializeLangiumTypirServices } from 'typir-langium';
-import { EligianTypeSystem } from './type-system-typir/eligian-type-system.js';
+import { type EligianSpecifics, EligianTypeSystem } from './type-system-typir/index.js';
 
-// Add Typir service
-typir: () => createTypirLangiumServices(shared, reflection, new EligianTypeSystem(), {})
+// Add Typir service (EligianModule)
+typir: services =>
+  createTypirLangiumServices(
+    services.shared,
+    new EligianAstReflection(),
+    new EligianTypeSystem(),
+    {}
+  ),
 
-// Initialize after service creation
+// Initialize after service creation (createEligianServices); this also registers
+// the Typir validation checks with Langium, so do not register them again
 initializeLangiumTypirServices(Eligian, Eligian.typir);
 ```
 
@@ -197,9 +221,12 @@ initializeLangiumTypirServices(Eligian, Eligian.typir);
 The local Typir repository contains documentation, examples, and API reference for understanding Typir internals.
 
 **Key Resources**:
-- `typir/README.md` - Overview and getting started
-- `typir/docs/` - Detailed documentation
-- `typir-langium/` - Langium integration examples
+- `README.md` - Overview and getting started
+- `documentation/` - Detailed documentation
+- `packages/typir/`, `packages/typir-langium/` - Sources, incl. the Langium integration
+- `examples/` - Example languages
+
+Read-only reference: import from the installed `typir` / `typir-langium` packages (0.3.4), never from this path.
 
 ---
 
@@ -207,16 +234,16 @@ The local Typir repository contains documentation, examples, and API reference f
 
 ### Unit Tests
 
-Type system logic tested in isolation (future):
-- Primitive type inference
-- Operation type mappings
-- Validation rules
+Type system logic tested in isolation, next to the code:
+- `type-system-typir/__tests__/` - action call argument inference, cross-document action calls, languages type
+- `types/__tests__/`, `inference/__tests__/`, `validation/__tests__/`, `utils/__tests__/` - type factories, inference and validation rules, time expressions, asset type inference
 
 ### Integration Tests
 
-Full type checking in Eligian programs:
-- `packages/language/src/__tests__/validation.spec.ts` - Type validation integration
-- Examples: `examples/type-checking-manual-test.eligian`
+Full type checking in Eligian programs (`packages/language/src/__tests__/`):
+- `validation.spec.ts` - Type validation integration
+- `action-type-validation.spec.ts` - Typed action parameters at call sites
+- `typir-constant-validation.spec.ts`, `typir-control-flow.spec.ts`, `typir-event-validation.spec.ts`, `typir-import-validation.spec.ts`, `typir-time-units.spec.ts`, `typir-timeline-config.spec.ts` - One per rule set
 
 ### Manual Testing
 
@@ -237,7 +264,7 @@ VS Code extension testing:
 - Removed custom constraint collection/unification logic
 - Removed custom type environment tracking
 - Removed custom validation methods from `eligian-validator.ts`
-- Typir handles all type inference and validation
+- Typir handles type inference and the type rules above (built-in operation arguments are checked by the Langium operation-call validator)
 
 **Benefits**:
 - More robust type inference (constraint solver)
@@ -274,4 +301,4 @@ VS Code extension testing:
 - [Typir GitHub](https://github.com/TypeFox/typir)
 - [Typir-Langium GitHub](https://github.com/TypeFox/typir-langium)
 - [Local Typir Docs](f:/projects/typir/)
-- [Eligian Language Spec](../../../LANGUAGE_SPEC.md)
+- [Eligian Language Spec](../../../../LANGUAGE_SPEC.md)
