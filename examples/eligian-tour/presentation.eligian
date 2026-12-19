@@ -130,15 +130,21 @@ action enterChapter(view: string) [
 /**
  * Undo everything a chapter's beats did to its own view, so re-entering or
  * replaying it starts like the first visit. Runs in on leave and in replayChapter.
+ * Selects every element of the view, not one selection per state class: a
+ * chapter left before its beats added a class (or one that never uses .lit or
+ * .muted) would make that selection match nothing, which the engine reports.
  * @param {string} view CSS selector of the chapter view (#ch3)
  */
 action resetChapter(view: string) [
-  with view + " .in" { removeClass("in") removeClass("typing") }
-  with view + " .active" { removeClass("active") }
-  with view + " .show" { removeClass("show") }
-  with view + " .spot" { removeClass("spot") }
-  with view + " .lit" { removeClass("lit") }
-  with view + " .muted" { removeClass("muted") }
+  with view + " *" {
+    removeClass("in")
+    removeClass("typing")
+    removeClass("active")
+    removeClass("show")
+    removeClass("spot")
+    removeClass("lit")
+    removeClass("muted")
+  }
 ]
 
 /**

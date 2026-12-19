@@ -460,7 +460,7 @@ body {
     top: calc(anchor(bottom) + 8px);
     left: anchor(left);
     position-try-fallbacks: flip-block;
-    position-visibility: anchors-visible;
+    position-visibility: anchor-visible;
     container-type: anchored;
   }
   .callout::before {
