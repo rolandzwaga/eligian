@@ -1481,9 +1481,9 @@ body {
    a state class. */
 
 /* Narrow (phones held upright, small tablets): one column. The hub shows two
-   cards per row and scrolls; a chapter stacks code above effect, each pane
-   scrolling on its own, and a code block scrolls sideways rather than wrapping
-   the code. */
+   cards per row and scrolls. A chapter merges its two panes into one scrolling
+   column in which every effect follows the code block of its beat (the beat
+   map below), and a code block scrolls sideways rather than wrapping the code. */
 @media (max-width: 760px) {
   .view {
     padding: 0.75rem;
@@ -1513,18 +1513,45 @@ body {
     font-size: 0.95rem;
   }
 
+  /* The chapter view is the one scroll container; the panes generate no box,
+     so their blocks are the view's grid items, placed by `order`. */
   .chapter {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "chrome"
-      "code"
-      "effect";
+    grid-template-rows: none;
+    grid-template-areas: none;
+    grid-auto-rows: max-content;
+    align-content: start;
     gap: 0.6rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #30363d transparent;
+    padding-top: 0;
     padding-bottom: 7.6rem; /* the narration wraps to up to four lines here */
+    /* revealBlock / demo scroll a new block into view: keep it clear of the
+       pinned chrome above and the narration plate below */
+    scroll-padding: 3.5rem 0 7.6rem;
   }
+  .code-pane,
+  .effect-pane {
+    display: contents;
+  }
+  /* A block's beat (the map below) orders it: the code of beat n, then the
+     effects of beat n, then the code of beat n + 1. */
+  .code {
+    order: calc(var(--beat) * 2);
+  }
+  .fx {
+    order: calc(var(--beat) * 2 + 1);
+  }
+  /* the chrome stays pinned while the column scrolls under it */
   .chrome {
+    grid-area: auto;
+    position: sticky;
+    top: 0;
+    z-index: 3;
     gap: 0.6rem;
+    padding: 0.75rem 0 0.6rem;
+    background: var(--bg);
   }
   .progress-rail {
     gap: 0.3rem;
@@ -1623,3 +1650,93 @@ body {
     bottom: 0.55rem;
   }
 }
+
+/* ---- Beat map (narrow screens) ------------------------------------------ */
+/* The beat (1, 2, …) in which each chapter's timeline in tour.eligian first
+   reveals a code block (revealBlock) or an effect (demo): an effect belongs to
+   the beat of the revealBlock before it. On a narrow screen the chapter's single
+   column orders its blocks by beat, so each effect sits under its own code.
+   One line per beat, the timelines in source order; tour-beat-map.spec.ts (CLI
+   tests) derives the same map from tour.eligian and fails when they differ, so
+   a new or moved beat updates its line here. */
+/* Timeline & Time */
+#code-ch1, #fx-stage { --beat: 1; }
+#c1-code-providers, #fx-providers { --beat: 2; }
+#code-at, #fx-hero { --beat: 3; }
+#code-units, #fx-ruler { --beat: 4; }
+#code-arith, #fx-chain { --beat: 5; }
+#c1-code-labels, #c1-fx-labels { --beat: 6; }
+#c1-code-target, #c1-fx-target { --beat: 7; }
+#code-full, #fx-endcard { --beat: 8; }
+/* Actions */
+#c2-code-def, #c2-fx-chain { --beat: 1; }
+#c2-code-params, #c2-fx-fade { --beat: 2; }
+#c2-code-call, #c2-fx-call { --beat: 3; }
+#c2-code-byname, #c2-fx-slot { --beat: 4; }
+#c2-code-endable, #c2-fx-toggle { --beat: 5; }
+#c2-code-contract, #c2-fx-contract { --beat: 6; }
+#c2-code-erased, #c2-fx-erased { --beat: 7; }
+#c2-code-lib, #c2-fx-lib { --beat: 8; }
+/* Logic */
+#c3-code-const, #c3-fx-scopes { --beat: 1; }
+#c3-code-literals, #c3-fx-literals { --beat: 2; }
+#c3-code-expr, #c3-fx-eval { --beat: 3; }
+#c3-code-if, #c3-fx-if { --beat: 4; }
+#c3-code-for, #c3-fx-list { --beat: 5; }
+#c3-code-loopctl, #c3-fx-loopctl { --beat: 6; }
+#c3-code-with, #c3-fx-with { --beat: 7; }
+#c3-code-sigils, #c3-fx-sigils { --beat: 8; }
+/* Timeline Power Tools */
+#c4-code-manual, #c4-fx-ruler { --beat: 1; }
+#c4-code-sequence, #c4-fx-seq { --beat: 2; }
+#c4-code-stagger, #c4-fx-row { --beat: 3; }
+#c4-code-items, #c4-fx-items { --beat: 4; }
+#c4-code-inline, #c4-fx-cascade { --beat: 5; }
+#c4-code-recap, #c4-fx-done { --beat: 6; }
+/* Files & Imports */
+#cf-code-files, #cf-fx-files { --beat: 1; }
+#cf-code-languages, #cf-fx-languages { --beat: 2; }
+#cf-code-defaults, #cf-fx-defaults { --beat: 3; }
+#cf-code-named, #cf-fx-hint { --beat: 4; }
+#cf-code-lib, #cf-fx-lib { --beat: 5; }
+#cf-code-ext, #cf-fx-ext { --beat: 6; }
+#cf-code-doc, #cf-fx-doc { --beat: 7; }
+#cf-code-keywords, #cf-fx-done { --beat: 8; }
+/* Engine Reach */
+#c5-code-overview, #c5-fx-doors { --beat: 1; }
+#c5-code-eventbus, #c5-fx-bus { --beat: 2; }
+#c5-code-onevent { --beat: 3; }
+#c5-code-interact, #c5-fx-interact { --beat: 4; }
+#c5-code-keys, #c5-fx-keys { --beat: 5; }
+#c5-code-controller, #c5-fx-ctrl { --beat: 6; }
+#c5-code-label, #c5-fx-label { --beat: 7; }
+#c5-code-host, #c5-fx-host { --beat: 8; }
+#c5-code-recap, #c5-fx-done { --beat: 9; }
+/* The Editor */
+#c6-code-why, #c6-fx-editor { --beat: 1; }
+#c6-code-syntax, #c6-fx-problems { --beat: 2; }
+#c6-code-css, #c6-fx-css { --beat: 3; }
+#c6-code-dataflow, #c6-fx-dataflow { --beat: 4; }
+#c6-code-complete, #c6-fx-complete { --beat: 5; }
+#c6-code-hints, #c6-fx-hints { --beat: 6; }
+#c6-code-jsdoc, #c6-fx-hover { --beat: 7; }
+#c6-code-nav, #c6-fx-nav { --beat: 8; }
+#c6-code-outline, #c6-fx-outline { --beat: 9; }
+#c6-code-format, #c6-fx-format { --beat: 10; }
+#c6-code-preview, #c6-fx-preview { --beat: 11; }
+#c6-code-runtime, #c6-fx-runtime { --beat: 12; }
+#c6-code-gantt, #c6-fx-gantt { --beat: 13; }
+#c6-code-locales, #c6-fx-locale { --beat: 14; }
+#c6-code-recap, #c6-fx-done { --beat: 15; }
+/* The Command Line */
+#cc-code-install, #cc-fx-install { --beat: 1; }
+#cc-code-init, #cc-fx-init { --beat: 2; }
+#cc-code-compile, #cc-fx-compile { --beat: 3; }
+#cc-code-bundle, #cc-fx-bundle { --beat: 4; }
+#cc-code-map, #cc-fx-map { --beat: 5; }
+#cc-code-check, #cc-fx-check { --beat: 6; }
+#cc-code-formats, #cc-fx-formats { --beat: 7; }
+#cc-code-smoke, #cc-fx-smoke { --beat: 8; }
+#cc-code-dev, #cc-fx-dev { --beat: 9; }
+#cc-code-fmt, #cc-fx-fmt { --beat: 10; }
+#cc-code-exit, #cc-fx-exit, #cc-fx-done { --beat: 11; }
