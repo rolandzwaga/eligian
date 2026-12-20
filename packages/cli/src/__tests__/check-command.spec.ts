@@ -418,7 +418,7 @@ describe('withCompiledChecks', () => {
       write('s.css', '#stage {}\n#a {}\n');
       write(
         'lib.eligian',
-        'library helpers\naction jump() [\n  selectElement("#a")\n  scrollToElement(200, "nowhere")\n]\n'
+        'library helpers\naction jump() [\n  selectElement("#a")\n  log($operationdata.constructor)\n]\n'
       );
       const program = write(
         'uses-lib.eligian',
@@ -434,7 +434,7 @@ describe('withCompiledChecks', () => {
         ['lib.eligian', 1],
       ]);
       expect(results[1]!.diagnostics).toEqual([
-        expect.objectContaining({ code: 'eligius-E120', line: 4, column: 3 }),
+        expect.objectContaining({ code: 'eligius-E140', line: 4, column: 3 }),
       ]);
       expect(results[1]!.diagnostics[0]!.file).toBe(results[1]!.file);
     } finally {

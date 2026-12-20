@@ -129,42 +129,36 @@ export class LabelParameterValidator extends BaseValidator {
       return;
     }
 
-    // Feature 035 US2: Validate label ID parameters for LabelController
-    if (controllerName === 'LabelController' && this.services) {
-      const labelRegistry = this.services.labels.LabelRegistry;
+    // Feature 035 US2 / spec 060 FR-009: validate every label-ID parameter of the controller
+    const labelIndices = controller.parameters.flatMap((p, i) =>
+      p.type === 'ParameterType:labelId' ? [i] : []
+    );
+    if (labelIndices.length === 0 || !this.services) return;
 
-      // Find the root Program node
-      const programNode = this.getProgram(operation);
-      const documentUri = programNode?.$document?.uri?.toString();
-      if (!programNode || !documentUri) return;
+    const labelRegistry = this.services.labels.LabelRegistry;
 
-      // CRITICAL: Ensure labels are registered before validation
-      this.ensureLabelsImportsRegistered(programNode, documentUri);
+    // Find the root Program node
+    const programNode = this.getProgram(operation);
+    const documentUri = programNode?.$document?.uri?.toString();
+    if (!programNode || !documentUri) return;
 
-      // Feature 041: Get labels file URI and language codes for extended diagnostic data
-      const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
-      const languageCodes = extractLanguageCodes(programNode);
+    // CRITICAL: Ensure labels are registered before validation
+    this.ensureLabelsImportsRegistered(programNode, documentUri);
 
-      // Validate labelId parameter (first parameter after controller name)
-      if (paramArgs.length > 0) {
-        const labelIdArg = paramArgs[0];
+    // Feature 041: Get labels file URI and language codes for extended diagnostic data
+    const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
+    const languageCodes = extractLanguageCodes(programNode);
 
-        // Only validate if it's a string literal (not a variable)
-        if (labelIdArg.$type === 'StringLiteral') {
-          const labelId = labelIdArg.value;
+    for (const index of labelIndices) {
+      const labelIdArg = paramArgs[index];
 
-          const error = validateLabelID(documentUri, labelId, labelRegistry);
-          if (error) {
-            this.reportLabelIDError(
-              labelIdArg,
-              error,
-              labelId,
-              labelsFileUri,
-              languageCodes,
-              accept
-            );
-          }
-        }
+      // Only validate string literals (not variables or expressions)
+      if (labelIdArg?.$type !== 'StringLiteral') continue;
+
+      const labelId = labelIdArg.value;
+      const error = validateLabelID(documentUri, labelId, labelRegistry);
+      if (error) {
+        this.reportLabelIDError(labelIdArg, error, labelId, labelsFileUri, languageCodes, accept);
       }
     }
   }

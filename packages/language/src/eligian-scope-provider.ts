@@ -48,6 +48,7 @@ import {
   getCallableActions,
   type LibraryResolver,
 } from './utils/action-scope.js';
+import { type DeclaredTargets, declaredParameterTargets } from './utils/parameter-targets.js';
 import { isHtmlImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
 
@@ -71,10 +72,18 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   private readonly callableActionsCache: WorkspaceCache<string, readonly CallableAction[]>;
 
+  /**
+   * Memoizes {@link getDeclaredParameterTargets} per document URI (spec 060
+   * FR-017). A `WorkspaceCache` for the same reason as `callableActionsCache`:
+   * the set includes the targets of the imported libraries.
+   */
+  private readonly parameterTargetsCache: WorkspaceCache<string, DeclaredTargets>;
+
   constructor(services: EligianServices) {
     super(services);
     this.eligianServices = services;
     this.callableActionsCache = new WorkspaceCache(services.shared);
+    this.parameterTargetsCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -153,6 +162,24 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     }
     return this.callableActionsCache.get(cacheKey, () =>
       getCallableActions(root, this.resolveLibrary)
+    );
+  }
+
+  /**
+   * The declared parameter targets of the Program or Library containing
+   * `node`, its imported libraries included (spec 060 FR-013, FR-017).
+   */
+  public getDeclaredParameterTargets(node: AstNode): DeclaredTargets {
+    const root = getActionScopeRoot(node);
+    if (!root) {
+      return { names: [], open: false };
+    }
+    const cacheKey = AstUtils.getDocument(root).uri?.toString();
+    if (!cacheKey) {
+      return declaredParameterTargets(root, this.resolveLibrary);
+    }
+    return this.parameterTargetsCache.get(cacheKey, () =>
+      declaredParameterTargets(root, this.resolveLibrary)
     );
   }
 

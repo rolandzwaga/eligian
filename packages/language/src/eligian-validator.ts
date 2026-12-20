@@ -176,6 +176,9 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkActionCallCssArguments, // Idea #18: selectors/classes through action parameters
       v.operationCall.checkLabelIDParameter, // Feature 034: Validate label ID parameters
       v.operationCall.checkSetDataTargets, // setData keys must be $operationdata./$globaldata./$scope. targets
+      v.operationCall.checkParameterTarget, // spec 060 FR-015
+      v.operationCall.checkAnimateParameterPlacement, // spec 060 FR-010
+      v.operationCall.checkPinnedLabelAnchor, // spec 060 FR-007
     ],
   };
   registry.register(operationCallChecks, v.operationCall);

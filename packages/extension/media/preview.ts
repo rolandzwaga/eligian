@@ -243,6 +243,10 @@ function bindEngineListeners(current: IEligiusEngine): void {
         },
       });
     }),
+    // 4.4.0 pauses exactly; the throttled 'time' before it may not have been posted
+    current.on('pause', () => reportPlayhead(current, current.position, true)),
+    // The duration is reported once more before the end; post it unthrottled too
+    current.on('timelineComplete', () => reportPlayhead(current, current.position, true)),
   ];
 }
 

@@ -1,0 +1,14 @@
+// smoke-canvas.spec.ts (spec 060 FR-019): the host module's controller X, added in on enter.
+// The fixture has no layout (the selection is empty): the test looks only at which X attaches.
+// No on leave removes X (controller-imbalance): with nothing selected there is nothing to remove.
+extensions "./host.ts" {
+  controller X()
+}
+
+timeline "main" in "body" using raf {
+  on enter [
+    selectElement("body")
+    addController("X")
+  ]
+  at 0s..1s [ selectElement("body") ] []
+}

@@ -143,6 +143,13 @@ const SOURCES = {
   // Validator codes added in Phase 2
   'unknown-listener-action': 'validator',
 
+  // Validator codes added in spec 060 phase 1
+  'invalid-pinned-label-anchor': 'validator',
+  'animate-parameter-placement': 'validator',
+  'animate-parameter-open-range': 'validator',
+  'animate-parameter-in-end': 'validator',
+  'unknown-parameter-target': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

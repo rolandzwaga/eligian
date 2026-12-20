@@ -26,7 +26,7 @@
     },
     {
       "code": "controller-imbalance",
-      "count": 19
+      "count": 20
     },
     {
       "code": "timeline-empty",
@@ -97,7 +97,7 @@
       "count": 2
     },
     {
-      "code": "eligius-E120",
+      "code": "eligius-E140",
       "count": 2
     },
     {
@@ -217,6 +217,10 @@
       "count": 1
     },
     {
+      "code": "parameter_type",
+      "count": 1
+    },
+    {
       "code": "scroll_container_not_scrollable",
       "count": 1
     },
@@ -284,7 +288,7 @@
     "circular_library_import",
     "parameter_count",
     "constant-cycle",
-    "eligius-E120",
+    "eligius-E140",
     "host-operation-in-block-without-select",
     "media-from-duplicate"
   ]

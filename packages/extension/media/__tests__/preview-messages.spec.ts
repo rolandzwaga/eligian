@@ -13,7 +13,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   posted: [] as Array<{ type: string; payload?: any }>,
@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
   /** Listeners on the current fake engine, by event name */
   engineListeners: new Map<string, (...args: any[]) => void>(),
   /** State of the next fake engine */
-  engineState: { duration: 60, currentTimelineUri: 'intro' },
+  engineState: { duration: 60, currentTimelineUri: 'intro', position: 0 },
 }));
 
 vi.mock('eligius', () => {
@@ -44,7 +44,6 @@ vi.mock('eligius', () => {
     createEngine() {
       return {
         engine: {
-          position: 0,
           playState: 'stopped',
           ...h.engineState,
           init: async () => {
@@ -358,5 +357,51 @@ describe('preview.ts runtime errors and the playhead (audit idea #14)', () => {
       }),
     });
     expect(byId('playhead-status').textContent).toContain('Runtime error: nested');
+  });
+});
+
+describe('preview.ts exact playhead on pause and timelineComplete (spec 060 FR-021)', () => {
+  const playheads = () => h.posted.filter(m => m.type === 'playhead');
+  const fire = (event: string, ...args: unknown[]) => h.engineListeners.get(event)?.(...args);
+
+  async function initialize(position: number): Promise<void> {
+    h.engineState.position = position;
+    const inits = h.initCalls;
+    send({ type: 'initialize', payload: { config: { id: 'c', timelines: [{ uri: 'intro' }] } } });
+    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+    await vi.waitFor(() =>
+      expect(h.posted.some(m => m.type === 'initialized' && m.payload.success)).toBe(true)
+    );
+  }
+
+  afterEach(() => {
+    h.engineState.position = 0;
+  });
+
+  test('pause posts the exact position at once', async () => {
+    await initialize(3.1234);
+
+    fire('seekComplete', 0);
+    const n = playheads().length;
+    // Control: right after the seek, the throttled 'time' posts nothing
+    fire('time', 3.1234);
+    expect(playheads().length).toBe(n);
+
+    fire('pause');
+    expect(playheads().length).toBe(n + 1);
+    expect(playheads()[n].payload.position).toBe(3.1234);
+  });
+
+  test('timelineComplete posts the position at once', async () => {
+    await initialize(60);
+
+    fire('seekComplete', 0);
+    const n = playheads().length;
+    fire('time', 60);
+    expect(playheads().length).toBe(n);
+
+    fire('timelineComplete');
+    expect(playheads().length).toBe(n + 1);
+    expect(playheads()[n].payload.position).toBe(60);
   });
 });

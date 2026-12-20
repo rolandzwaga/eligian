@@ -82,3 +82,32 @@ export function isOffsetInStringLiteral(text: string, offset: number): boolean {
   }
   return false;
 }
+
+/**
+ * Whether `fragment` (an argument's text up to the cursor) ends inside a string literal,
+ * closed later or not.
+ *
+ * A `"` or `'` opens a string, the same quote closes it, and a `\` inside a string skips
+ * the next character. Unlike {@link isOffsetInStringLiteral}, an unterminated string
+ * counts: the fragment stops at the cursor, so what follows it does not matter.
+ *
+ * @example
+ * ```typescript
+ * endsInOpenString(' "ease'); // true
+ * endsInOpenString(' ""');    // false (the cursor is after the closing quote)
+ * ```
+ */
+export function endsInOpenString(fragment: string): boolean {
+  let quote: string | undefined;
+  for (let i = 0; i < fragment.length; i++) {
+    const char = fragment[i];
+    if (quote === undefined) {
+      if (char === '"' || char === "'") quote = char;
+    } else if (char === '\\') {
+      i++; // skip the escaped character
+    } else if (char === quote) {
+      quote = undefined;
+    }
+  }
+  return quote !== undefined;
+}

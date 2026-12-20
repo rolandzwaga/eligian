@@ -12,12 +12,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { LINT_DELAY, registerEligiusLint } from '../eligius-lint.js';
 
 const CSS = '#stage {}\n#a {}\n';
-/** scrollToElement's block 'nowhere' is not one of its allowed values (line 5) */
+/**
+ * A property chain with a forbidden segment (line 5): Eligian accepts it, Eligius' lint (E140)
+ * does not (a literal outside an allowed-values list, the old E120 case, is Eligian's
+ * parameter_type since spec 060, so such a program has errors and is not linted)
+ */
 const BAD = `styles "./s.css"
 timeline "t" in "#stage" using raf {
   at 0s..1s [
     selectElement("#a")
-    scrollToElement(200, "nowhere")
+    log($operationdata.constructor)
   ]
 }`;
 
@@ -86,11 +90,11 @@ describe('registerEligiusLint (the language server)', () => {
               {
                 severity: 1,
                 source: 'Eligius lint',
-                code: 'E120',
-                // The whole call: scrollToElement(200, "nowhere")
+                code: 'E140',
+                // The whole call: log($operationdata.constructor)
                 range: { start: { line: 4, character: 4 }, end: { line: 4, character: 35 } },
                 message: expect.stringMatching(
-                  /^scrollToElement: 'block' must be one of .* \(at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.block in the compiled JSON\)$/
+                  /^setOperationData: property chain .\$operationdata\.constructor. contains forbidden segment .constructor.\. .* \(at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.properties\.logValue in the compiled JSON\)$/
                 ),
               },
             ],
@@ -107,7 +111,7 @@ describe('registerEligiusLint (the language server)', () => {
       `library helpers
 action jump() [
   selectElement("#a")
-  scrollToElement(200, "nowhere")
+  log($operationdata.constructor)
 ]`
     );
     const program = add(
@@ -129,7 +133,7 @@ timeline "t" in "#stage" using raf {
             uri: uriOf('lib.eligian'),
             diagnostics: [
               expect.objectContaining({
-                code: 'E120',
+                code: 'E140',
                 range: expect.objectContaining({ start: { line: 3, character: 2 } }),
               }),
             ],

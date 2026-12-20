@@ -87,6 +87,12 @@ const NEW_CODES: readonly string[] = [
   'timeline-required',
   'validation-exception',
   'unknown-listener-action', // Phase 2 (FR-055)
+  // spec 060 phase 1
+  'invalid-pinned-label-anchor',
+  'animate-parameter-placement',
+  'animate-parameter-open-range',
+  'animate-parameter-in-end',
+  'unknown-parameter-target',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

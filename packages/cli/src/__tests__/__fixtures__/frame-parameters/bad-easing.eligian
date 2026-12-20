@@ -1,0 +1,17 @@
+// Spec 060 phase 1 (SC-003 CLI part; frame-parameters-fixture.spec.ts): a misspelt easing is
+// exactly one parameter_type error from Eligian, and Eligius' lint (eligius-E120) adds nothing.
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "main" in "#stage" using raf {
+  on enter [
+    selectElement("#intro")
+    setOperationData({ json: { v: "5.7.4", fr: 30, ip: 0, op: 60, w: 100, h: 100, layers: [] } })
+    addController("LottieController", "./intro.json", "t")
+  ]
+  on leave [
+    selectElement("#intro")
+    removeControllerFromElement("LottieController")
+  ]
+  at 0s..1s [ animateParameter("t", "p", 0, 1, "easeInOutCubik") ] []
+}

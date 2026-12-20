@@ -33,5 +33,16 @@ timeline "main" in "#stage" using raf {
 - Write it directly in the start block of an `at` event. Inside an `action` it throws "animateParameter:
   only works in the start operations of a timeline action", also when a timed event calls that
   action (a call starts the action as an action of its own), and so it does in an event action.
+  `eligian check` reports it there as the error `animate-parameter-placement` (an `action`, an
+  endable action or an event action; a call from a timed event does not help).
+- In `on enter` it is the warning `animate-parameter-open-range`: the ramp runs over the whole
+  timeline, and on a timeline without a finite duration the value stays at `from`.
+- In an end block (`at` end block, a sequence item's end block, `then [ … ]`, a stagger end block)
+  or in `on leave` it is the warning `animate-parameter-in-end`: it acts at most once there; use
+  `setParameter` to set the final value.
+- A `target` that no `CanvasController` or `LottieController` in the program declares is the
+  warning `unknown-parameter-target`. A host controller can register targets too: when the program
+  (or a library it imports) adds one with `addController`, the warning is off. A target that a
+  host operation registers still gets it.
 - The binding is released when the event ends; the end block does not need to undo it.
 - All arguments are erased: they are gone from the operationData after the call.

@@ -29,6 +29,10 @@ import {
   type CompletionParams,
 } from 'vscode-languageserver';
 import { type CallableActionSource, getActionCompletions } from './completion/actions.js';
+import {
+  argumentValueCompletions,
+  parameterTargetItemsAt,
+} from './completion/argument-value-completion.js';
 import { detectContext } from './completion/context.js';
 import { resolveStringLiteralCompletion } from './completion/controller-completion-handler.js';
 import { handleCssCompletion } from './completion/css-completion-handler.js';
@@ -135,8 +139,24 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
       return stringLiteralCompletion;
     }
 
-    // Otherwise, fallback to default Langium completion
-    return super.getCompletion(document, params, cancelToken);
+    // Constant-list values (an easing, an insertion type) replace the default list (spec 060 FR-002)
+    const offset = document.textDocument.offsetAt(params.position);
+    const argumentValues = argumentValueCompletions(document, offset, this.services);
+    if (argumentValues !== null) {
+      return argumentValues;
+    }
+
+    // Otherwise, the default Langium completion
+    const defaults = await super.getCompletion(document, params, cancelToken);
+    const targets = parameterTargetItemsAt(document, offset, this.services);
+    if (targets.length === 0) {
+      return defaults;
+    }
+    // FR-014 ahead of FR-003: the default items (action parameters, constants: non-literal targets) stay
+    return {
+      isIncomplete: defaults?.isIncomplete ?? false,
+      items: [...targets, ...(defaults?.items ?? [])],
+    };
   }
 
   /**

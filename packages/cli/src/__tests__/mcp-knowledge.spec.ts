@@ -1458,24 +1458,22 @@ describe('verification ladder', () => {
   });
 });
 
-// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)): the Lottie limit is documented, not fixed
+// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)), corrected by spec 060 phase 1 (FR-018, FR-031): lottie-web loads; relative loadJson urls do not
 describe('Lottie D-L3', () => {
   const README = path.join(HERE, '..', '..', 'README.md');
   const OVERLAY = path.join(CURRICULUM, 'controllers', 'LottieController.md');
   /** The text with every run of whitespace as one space (the prose wraps anywhere). */
   const flat = (text: string): string => text.replace(/\s+/g, ' ');
-  const D_L3_PHRASES = [
-    "`lottie-web` fails at import under smoke's jsdom (no canvas)",
-    'Eligius reports it as a missing peer dependency',
-  ];
+  const D_L3_PHRASES = ['loads `lottie-web` under its jsdom', 'smoke serves no fetch'];
 
-  it('the LottieController overlay and the README state D-L3', () => {
+  it('the LottieController overlay and the README state the corrected D-L3 (spec 060 FR-031)', () => {
     const overlay = readText(OVERLAY);
     for (const [name, text] of [
       ['LottieController.md', overlay],
       ['README.md', readText(README)],
     ] as const) {
       for (const phrase of D_L3_PHRASES) expect(flat(text), name).toContain(phrase);
+      expect(flat(text), name).not.toContain('no canvas');
     }
 
     // The status stays constrained

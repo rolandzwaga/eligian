@@ -52,11 +52,15 @@ Decided by the user on 2026-12-20. Only D2 departs from the recommendation.
 | D6 | `animateParameter` outside a timeline action's start operations | Error (it throws at runtime): in any `action` body (also one called from a timed event), an event action, `init`; `on enter`/`on leave` decided in the phase 1 spec (see phase 1, item 3) | Warning |
 | D7 | `CanvasController` attached in a timeline event | Warning with a quick fix *Move to init* | Warning only; no check |
 
+**D6 amendment (user ruling 2026-12-20, spec 060 phase 1 FR-012 / FR-028):** `animateParameter` in an end list of a timeline action (`at` end block, a sequence item's end block, `sequence … then [ … ]`, a stagger end block) and in `on leave` is a warning `animate-parameter-in-end` ("use `setParameter`"), not an error; in `on enter` it is a warning `animate-parameter-open-range`. Elsewhere outside a timeline action's start operations it stays an error (`animate-parameter-placement`).
+
 ## 4. Phases
 
 Each phase runs through a phase workflow (`.claude/workflows/canvas-rendering-phase.js`, cloned from `mcp-server-phase.js`): specify, plan, build. Artifacts in `specs/060-canvas-rendering/phase-N-<slug>/`.
 
 ### Phase 1: operations and controllers in the DSL (no grammar change)
+
+**Status: ✅ COMPLETE (2026-12-20)** — see specs/060-canvas-rendering/phase-1-operations-controllers/compliance.md
 
 Everything here comes through the regenerated metadata; the work is checks, completions and the runtimes.
 
@@ -126,3 +130,7 @@ The hand-off's list, mapped to phases: parser keywords (P2, P3, P4), H4(a) / (b)
 - **Keyword growth** (`init`, `renderer`, `shader`): every new keyword can break existing programs that use it as a name. The keyword-as-identifier rules and the regression tests in each phase cover it; run `check:examples` on the tour after each grammar change.
 - **Preview trust model**: a renderer is host code. It runs only in trusted workspaces, like host controllers.
 - **MCP knowledge budgets**: the AGENTS.md block (8192 bytes, 6 left) and the `controllers` chunk (6000 words) are both near their caps; see phase 0.
+
+## 7. Eligius follow-ups
+
+- **A released binding writes to an unregistered target** (found in phase 1, T024, 2026-12-20). `animateParameter`'s binding is released when its action ends and written once more on the next frame (`src/util/parameter-registry.ts`, `_write` at about :394-400). When the target was unregistered in between (a `removeControllerFromElement` in `on leave`, which runs on `stop`), it warns "ParameterRegistry: no parameter target named '<t>' is registered yet; its animated parameters are applied once it is." For a released binding that is wrong: nothing will be applied later. Proposed fix in Eligius: drop a released binding without a warning when its target is gone (or drop the target's released bindings in `unregister`). Eligian works around it in smoke (phase 1 FR-032: one animation frame after every step); a browser shows the warning in the console when the user stops while a ramp to the end is still being written.

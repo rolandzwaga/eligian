@@ -403,12 +403,11 @@ it plays each timeline three more times, so pass `--timeline` for a subset of a 
   check` warns when the entry timeline is such a timeline without a start control,
   `media-timeline-first-without-start-gesture`). Verify playback in a
   browser with `eligian dev`.
-- **Lottie**: a program that attaches a `LottieController` does not smoke clean.
-  `lottie-web` fails at import under smoke's jsdom (no canvas), and Eligius reports it as a
-  missing peer dependency ("LottieController requires the optional peer dependency
-  'lottie-web'") even when the package is installed: a `smoke-engine-error` on the attach, so the
-  run exits 1. This is a known limit of smoke, not a defect of the program; verify Lottie
-  in a browser with `eligian dev`.
+- **Lottie**: `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins), so a
+  `LottieController` whose animation is in the operation data smokes clean. One loaded with
+  `loadJson` from a relative url does not: smoke serves no fetch, so `loadJson` fails with a
+  `smoke-engine-error` and the run exits 1. This is a known limit of smoke, not a defect of the
+  program; verify it in a browser with `eligian dev`.
 
 ### Optimization & Minification
 
