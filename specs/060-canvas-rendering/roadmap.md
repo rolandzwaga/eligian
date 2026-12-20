@@ -40,17 +40,17 @@ A new example `examples/canvas-globe/` (a canvas 2D renderer, so it runs under j
 
 ## 3. Decisions
 
-Recommended answer first. These are the questions for the user before phase 1 is specified.
+Decided by the user on 2026-12-20. Only D2 departs from the recommendation.
 
-| # | Question | Recommendation | Alternative |
+| # | Question | Decision | Rejected |
 |---|---|---|---|
 | D1 | Where do canvases get attached? | A program-level `init [ ... ]` block, compiled into one more init action after `init-globaldata` (H3a) | Only a timeline action from 0s (no grammar change; recreates the canvas and WebGL context on every loop and backward seek) |
-| D2 | Does `init` take end operations (`init [ start ] [ end ]`)? | No: one list. The engine's destroy detaches controllers already; end operations of init actions add nothing a presentation needs | Endable, like `at` events |
+| D2 | Does `init` take end operations (`init [ start ] [ end ]`)? | **Endable**, like `at` events: `init [ start ] [ end ]`, the end list optional; the end operations run when the engine is destroyed | One list only |
 | D3 | The `template:` name of a shader import | The project-relative path with forward slashes, `shader/<path>` (unique in a bundle, survives library imports, readable in the JSON) | The import name (collides across documents) |
 | D4 | Plain `eligian compile` (no `--bundle`) of a program with shader imports | Write a sidecar `<out>.templates.json` (`{name: source}`) next to the JSON and say so on stderr; `eligian_compile` returns it as `templates` | A warning that the host must register the templates itself |
 | D5 | Who reports an undeclared renderer? | Validator H4(a) at the source; `E320` added to `LINT_RULES_CHECKED_BY_ELIGIAN` | Both (duplicate diagnostic) |
-| D6 | `animateParameter` outside a timeline action's start operations | Error (it throws at runtime): in an event action, `init`, an end list, `on enter`/`on leave` checked separately (see 4.1) | Warning |
-| D7 | `CanvasController` attached in a timeline event | Warning with a quick fix *Move to init* | No check |
+| D6 | `animateParameter` outside a timeline action's start operations | Error (it throws at runtime): in any `action` body (also one called from a timed event), an event action, `init`; `on enter`/`on leave` decided in the phase 1 spec (see phase 1, item 3) | Warning |
+| D7 | `CanvasController` attached in a timeline event | Warning with a quick fix *Move to init* | Warning only; no check |
 
 ## 4. Phases
 
@@ -77,8 +77,8 @@ Exit: `pnpm run ci`, `pnpm test`, the example gates and `effect:check` green; a 
 
 ### Phase 2: the `init` block (D1, D2)
 
-1. **Grammar**: `InitBlock: 'init' '[' operations ']'` at program level, at most one per program (validator); `init` stays usable as an identifier (keyword-as-identifier lists, `RESERVED_KEYWORDS` ×2, `NAME_RULES`, parser regression test). Not allowed in `library` files.
-2. **Transformer**: one init action named `init`, after `init-globaldata`, with the block's operations as start operations, compiled with the same rules as an action body (action calls, `with`, `for`, `if`, erased parameters). `origin: 'init'` for `explain`.
+1. **Grammar**: `InitBlock: 'init' '[' start operations ']' ('[' end operations ']')?` (D2) at program level, at most one per program (validator); `init` stays usable as an identifier (keyword-as-identifier lists, `RESERVED_KEYWORDS` ×2, `NAME_RULES`, parser regression test). Not allowed in `library` files.
+2. **Transformer**: one init action named `init`, after `init-globaldata`, with the first list as start operations and the optional second list as end operations (run on engine destroy; check in Eligius which teardown order applies to controllers attached in the start list), compiled with the same rules as an action body (action calls, `with`, `for`, `if`, erased parameters). `origin: 'init'` for `explain`.
 3. **IDE**: outline entry, formatter rule, completion of the keyword at program level, hover, the TextMate grammar.
 4. **Map and errors**: `eligian-map.ts` already maps `initActions`; check that a runtime error in an init operation is located (preview, smoke, dev).
 5. **D7**: the `CanvasController`-in-a-timeline warning and the *Move to init* quick fix (or in phase 3, once renderers exist).
