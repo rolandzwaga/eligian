@@ -191,8 +191,8 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 9 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(9);
+  it('names the 11 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(11);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
@@ -1160,8 +1160,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('9 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(9);
+  it('11 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(11);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1188,12 +1188,14 @@ describe('phase 2 knowledge', () => {
       expect(body, name).toContain(`addController("${name}"`);
     }
     expect(statuses).toEqual({
+      CanvasController: 'do-not-use',
       DOMEventListenerController: 'recommended',
       KeyboardController: 'recommended',
       LabelController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
       NavigationController: 'recommended',
+      PinnedLabelController: 'do-not-use',
       ProgressbarController: 'recommended',
       RoutingController: 'do-not-use',
       SubtitlesController: 'recommended',

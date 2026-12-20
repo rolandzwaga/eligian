@@ -171,8 +171,8 @@ export function chunkFile(entry: Pick<IndexEntry, 'id' | 'kind'>): string {
   return entry.kind === 'reference' ? `generated/${entry.id}.md` : `curriculum/${entry.id}.md`;
 }
 
-const DOCS_POINTER = `The Eligian docs live on disk in \`node_modules/eligian/dist/docs/\`; the paths below are relative
-to it (\`index.json\` lists every chunk with its card; the \`eligian_docs\` tool serves the same files).`;
+const DOCS_POINTER = `Docs on disk: \`node_modules/eligian/dist/docs/\`, the root of the paths below (\`index.json\`
+lists every chunk with its card; \`eligian_docs\` serves the same files).`;
 
 /** The kinds the index lists by name only, after their path pattern (FR-066). */
 const BY_NAME: ReadonlySet<string> = new Set(['operation', 'example']);

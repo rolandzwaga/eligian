@@ -88,7 +88,7 @@ describe('controllers', () => {
     // FR-074: the overlay statuses are the single source; the render table is gone
     expect(render).not.toHaveProperty('CONTROLLER_STATUS');
     expect(render).not.toHaveProperty('STATUS_REASON');
-    expect(CONTROLLERS).toHaveLength(9);
+    expect(CONTROLLERS).toHaveLength(11);
     for (const controller of CONTROLLERS) {
       // no overlay: no status line
       expect(controllerCard(controller)).not.toContain('STATUS:');
@@ -136,7 +136,7 @@ describe('events', () => {
 });
 
 describe('ELIGIUS_LINT_RULES', () => {
-  test('is the 14 curated rules', () => {
+  test('is the 15 curated rules', () => {
     expect(ELIGIUS_LINT_RULES).toEqual([
       'E001',
       'E101',
@@ -148,6 +148,7 @@ describe('ELIGIUS_LINT_RULES', () => {
       'E141',
       'E160',
       'E310',
+      'E320',
       'W110',
       'W150',
       'W151',

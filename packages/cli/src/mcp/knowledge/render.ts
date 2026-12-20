@@ -100,7 +100,9 @@ export function operationCard(
 
 /**
  * A controller card: the status line first and the overlay card last when the controller
- * has an overlay, its single status source (FR-074).
+ * has an overlay, its single status source (FR-074). A `do-not-use` controller leaves out
+ * Eligius' own description: its overlay card says why and what to use instead, and the
+ * descriptions of the canvas controllers alone would exceed the chunk's word limit.
  */
 export function controllerCard(metadata: ControllerMetadata, overlay?: ControllerOverlay): string {
   const parameters = metadata.parameters.map((parameter, index) => {
@@ -121,8 +123,7 @@ export function controllerCard(metadata: ControllerMetadata, overlay?: Controlle
     `NEEDS: ${metadata.dependencies.length === 0 ? 'none' : metadata.dependencies.join(', ')}`,
     ...parameterLines(parameters),
     `CALL: addController(${args.join(', ')})`,
-    '',
-    metadata.description,
+    ...(overlay?.status === 'do-not-use' ? [] : ['', metadata.description]),
     ...overlayLines(overlay),
   ].join('\n');
 }

@@ -18,17 +18,19 @@ describe('Controller Metadata Generation', () => {
     expect(typeof ctrlmetadata).toBe('object');
   });
 
-  test('All 9 controllers generated', () => {
-    expect(CONTROLLERS).toHaveLength(9);
+  test('All 11 controllers generated', () => {
+    expect(CONTROLLERS).toHaveLength(11);
 
     // Verify all expected controllers are present
     const expectedControllers = [
+      'CanvasController',
       'DOMEventListenerController',
       'KeyboardController',
       'LabelController',
       'LottieController',
       'MutationObserverController',
       'NavigationController',
+      'PinnedLabelController',
       'ProgressbarController',
       'RoutingController',
       'SubtitlesController',
@@ -38,13 +40,13 @@ describe('Controller Metadata Generation', () => {
     expect(actualNames).toEqual(expectedControllers.sort());
   });
 
-  test('LabelController has translationKey parameter with type ParameterType:string', () => {
+  test('LabelController has translationKey parameter with type ParameterType:labelId (Eligius 4.4)', () => {
     const labelController = CONTROLLERS.find(c => c.name === 'LabelController');
     expect(labelController).toBeDefined();
 
     const translationKeyParam = labelController!.parameters.find(p => p.name === 'translationKey');
     expect(translationKeyParam).toBeDefined();
-    expect(translationKeyParam!.type).toBe('ParameterType:string');
+    expect(translationKeyParam!.type).toBe('ParameterType:labelId');
     expect(translationKeyParam!.required).toBe(true);
   });
 

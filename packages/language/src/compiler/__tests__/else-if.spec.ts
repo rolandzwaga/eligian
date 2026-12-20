@@ -189,6 +189,9 @@ timeline "t" in "#box" using raf {
         getAction: unused('getAction'),
         getImport: unused('getImport'),
         createInstance: unused('createInstance'),
+        onFrame: unused('onFrame'),
+        requestFrame: unused('requestFrame'),
+        getParameterRegistry: unused('getParameterRegistry'),
         getEngineRoot: () => $(document.body),
       };
       const eventbus = new eligius.Eventbus();

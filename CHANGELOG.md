@@ -4,6 +4,14 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Changed
+
+- **Eligius 4.4.0.** The operations `setParameter` and `animateParameter` and the controllers `CanvasController` and `PinnedLabelController` come in with the generated metadata, and `LottieController` takes a third argument, `target`. They compile, but a `CanvasController` cannot work from Eligian yet: it needs a renderer class that an `extensions` block cannot declare (spec 060, `specs/060-canvas-rendering/roadmap.md`), so `eligian_operations` marks both canvas controllers `do-not-use`. A `LabelController`'s `translationKey` is now typed as a label id in the metadata.
+- **Controllers no longer pass their arguments on** (Eligius 4.4.0): after `addController` attached a built-in controller, its own arguments are removed from the block's operationData, and every controller keeps a copy of the data it was given. A second `addController` in the same block that left out an argument and relied on the first one's value now gets the default (a second `LottieController` without `target`, a second `LabelController` without `attributeName`): repeat the argument. Values an earlier operation produced, such as the `json` of `loadJson`, still reach every controller after it. The compiler cannot tell such a reliance from a deliberate omission, so there is no warning.
+- **Pause is exact** (Eligius 4.4.0): a paused raf or video timeline stays at the exact time of the pause instead of the last 100 ms tick, and a video timeline reports its duration once more before it ends.
+
 ## CLI 1.2.0 and extension 1.1.0 (2026-11-23)
 
 CLI 1.1.0 was not published; 1.2.0 is the first release with the `mcp` command.

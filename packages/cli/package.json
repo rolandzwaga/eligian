@@ -60,7 +60,7 @@
     "chalk": "6.0.1",
     "commander": "15.1.0",
     "effect": "4.2.1",
-    "eligius": "4.3.0",
+    "eligius": "4.4.0",
     "esbuild": "0.28.2",
     "jquery": "4.1.0",
     "tinyglobby": "0.2.17",
