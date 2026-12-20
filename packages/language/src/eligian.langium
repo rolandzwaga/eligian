@@ -76,7 +76,17 @@ ProgramStatement:
     ImportStatement | ProgramElement;
 
 ProgramElement:
-    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration;
+    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration | InitBlock;
+
+/**
+ * Init Block - `init [ start ops ] [ end ops ]?` (spec 060 D1, D2): the start
+ * list runs once at `engine.init()`, the optional end list once at `destroy()`.
+ * `init` is a contextual keyword: it stays a valid action, parameter, const,
+ * for-item and import name (ActionName, Identifier).
+ */
+InitBlock:
+    'init' '[' (startOperations += OperationStatement)* ']'
+    ('[' (endOperations += OperationStatement)* ']')?;
 
 // ============================================================================
 // Languages Declaration (Feature 037)
@@ -492,7 +502,7 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -981,8 +991,9 @@ ArrayLiteral:
  *
  * Besides plain IDs it accepts the grammar's *contextual* keywords, which only
  * have meaning in one fixed position (`event`, `from`, `at`, `in`, `html`,
- * `string`, the time units `s`/`m`/`h`/`ms`, ...), so `action f(event)`,
- * `const s = 5` and `for (from in items)` parse.
+ * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
+ * statement only before `[`, ...), so `action f(event)`, `const s = 5`,
+ * `const init = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
  * accepted here: action, break, const, continue, else, endable, false, for,
@@ -1006,7 +1017,7 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

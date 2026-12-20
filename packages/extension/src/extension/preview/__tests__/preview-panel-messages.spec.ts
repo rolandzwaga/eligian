@@ -44,6 +44,8 @@ const h = vi.hoisted(() => ({
   diagnostics: new Map<string, unknown[]>(),
   diagnosticDeletes: [] as string[],
   errorMessages: [] as string[],
+  // The action buttons offered with each error notification (same order as errorMessages)
+  errorItems: [] as string[][],
 }));
 
 vi.mock('vscode', async () => {
@@ -101,8 +103,9 @@ vi.mock('vscode', async () => {
         };
       },
       showWarningMessage: () => Promise.resolve(undefined),
-      showErrorMessage: (message: string) => {
+      showErrorMessage: (message: string, ...items: string[]) => {
         h.errorMessages.push(message);
+        h.errorItems.push(items);
         return Promise.resolve(undefined);
       },
     },
@@ -229,6 +232,7 @@ beforeEach(() => {
   h.diagnostics.clear();
   h.diagnosticDeletes.length = 0;
   h.errorMessages.length = 0;
+  h.errorItems.length = 0;
   PreviewPanel.initializeDiagnostics();
 });
 
@@ -567,5 +571,132 @@ describe('PreviewPanel runtime errors (audit idea #14)', () => {
     expect(h.errorMessages).toEqual([
       'Eligian Preview Runtime Error: no controller (story.eligian:2:5)',
     ]);
+  });
+});
+
+describe('PreviewPanel init failures (spec 060)', () => {
+  type RuntimeDiagnostic = {
+    message: string;
+    source?: string;
+    range: { startLine: number; startCharacter: number };
+  };
+  const runtimeDiagnostics = () => (h.diagnostics.get(documentPath) ?? []) as RuntimeDiagnostic[];
+  const op = (systemName: string, line: number) => ({
+    systemName,
+    location: { line, column: 3, length: 6 },
+  });
+  /** `init [ selectElement(..) boom() ] [ <end> ]`: the start list on lines 2-3, the end list on 5. */
+  const initMap = (end: unknown[] = [op('boom', 5)]) => ({
+    version: 1,
+    actions: {
+      i1: {
+        name: 'init',
+        kind: 'init',
+        location: { line: 1, column: 1, length: 4 },
+        start: [op('selectElement', 2), op('boom', 3)],
+        end,
+      },
+    },
+  });
+  const compiled = (map: unknown): CompileResult =>
+    ({ success: true, config: { id: 'cfg' }, map, errors: [], timestamp: 0 }) as CompileResult;
+  const startFailure = {
+    message: 'boom',
+    phase: 'start',
+    operationSystemName: 'boom',
+    operationIndex: 1,
+    operationPath: [{ systemName: 'boom', index: 1 }],
+  };
+  const endFailure = {
+    ...startFailure,
+    phase: 'end',
+    operationIndex: 0,
+    operationPath: [{ systemName: 'boom', index: 0 }],
+  };
+  const generic = () => h.errorMessages.filter(m => m.startsWith('Eligian Preview: '));
+  const clearNotifications = () => {
+    h.errorMessages.length = 0;
+    h.errorItems.length = 0;
+  };
+
+  async function opened(map: unknown): Promise<void> {
+    h.compileResults.push(compiled(map));
+    openPanel();
+    await vi.waitFor(() => expect(count('initialize')).toBe(1));
+    clearNotifications();
+  }
+
+  /** Open the panel on `first`, then recompile (retry) on `second`. */
+  async function recompiled(first: unknown, second: unknown): Promise<void> {
+    h.compileResults.push(compiled(first), compiled(second));
+    openPanel();
+    await vi.waitFor(() => expect(count('initialize')).toBe(1));
+    h.receive?.({ type: 'retry' });
+    await vi.waitFor(() => expect(count('initialize')).toBe(2));
+    clearNotifications();
+  }
+
+  test('located start failure: one diagnostic, Go to Source only', async () => {
+    await opened(initMap());
+
+    h.receive?.({ type: 'initFailure', payload: startFailure });
+
+    await vi.waitFor(() => expect(runtimeDiagnostics()).toHaveLength(1));
+    const [diagnostic] = runtimeDiagnostics();
+    expect(diagnostic.source).toBe('eligius-runtime');
+    expect([diagnostic.range.startLine, diagnostic.range.startCharacter]).toEqual([2, 2]);
+    expect(h.errorMessages).toHaveLength(1);
+    expect(h.errorItems).toEqual([['Go to Source']]);
+    expect(h.errorMessages[0]).toContain('story.eligian:3:3');
+    expect(generic()).toEqual([]);
+  });
+
+  test('unlocated: the generic notification only', async () => {
+    await opened({
+      version: 1,
+      actions: {
+        a1: {
+          name: 'timeline-action-0-5',
+          kind: 'timeline',
+          start: [op('selectElement', 2), op('boom', 3)],
+          end: [],
+          timelineUri: 't',
+          duration: { start: 0, end: 5 },
+        },
+      },
+    });
+
+    h.receive?.({ type: 'initFailure', payload: startFailure });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(runtimeDiagnostics()).toEqual([]);
+    expect(h.errorMessages).toEqual(['Eligian Preview: boom']);
+  });
+
+  test('end failure after a recompile: located against the current map', async () => {
+    await recompiled(initMap(), initMap());
+
+    h.receive?.({ type: 'initFailure', payload: endFailure });
+
+    await vi.waitFor(() => expect(runtimeDiagnostics()).toHaveLength(1));
+    // Not cleared by the recompile that is still finishing
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(runtimeDiagnostics()).toHaveLength(1);
+    const [diagnostic] = runtimeDiagnostics();
+    expect(diagnostic.source).toBe('eligius-runtime');
+    expect([diagnostic.range.startLine, diagnostic.range.startCharacter]).toEqual([4, 2]);
+    expect(h.errorMessages).toHaveLength(1);
+    expect(h.errorItems).toEqual([['Go to Source']]);
+    expect(generic()).toEqual([]);
+  });
+
+  test('end failure whose operation changed: generic only', async () => {
+    await recompiled(initMap(), initMap([op('addClass', 5)]));
+
+    h.receive?.({ type: 'initFailure', payload: endFailure });
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(runtimeDiagnostics()).toEqual([]);
+    expect(h.errorMessages).toEqual(['Eligian Preview: boom']);
   });
 });

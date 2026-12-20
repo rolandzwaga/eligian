@@ -19,6 +19,10 @@ const h = vi.hoisted(() => ({
   posted: [] as Array<{ type: string; payload?: any }>,
   destroyCalls: 0,
   initCalls: 0,
+  /** When set, the fake engine's init() rejects with it */
+  initError: undefined as unknown,
+  /** When set, the factory result's destroy() rejects with it */
+  destroyError: undefined as unknown,
   broadcasts: [] as Array<[string, unknown[]]>,
   /** Calls on the current fake engine: ['seek', 3], ['switchTimeline', 'b', 0], ['start'] */
   engineCalls: [] as unknown[][],
@@ -48,6 +52,7 @@ vi.mock('eligius', () => {
           ...h.engineState,
           init: async () => {
             h.initCalls++;
+            if (h.initError !== undefined) throw h.initError;
           },
           on(event: string, handler: (...args: any[]) => void) {
             h.engineListeners.set(event, handler);
@@ -66,6 +71,7 @@ vi.mock('eligius', () => {
         },
         destroy: async () => {
           h.destroyCalls++;
+          if (h.destroyError !== undefined) throw h.destroyError;
         },
       };
     }
@@ -112,6 +118,8 @@ beforeEach(() => {
   h.posted.length = 0;
   h.broadcasts.length = 0;
   h.engineCalls.length = 0;
+  h.initError = undefined;
+  h.destroyError = undefined;
 });
 
 describe('preview.ts showError (#64, #60)', () => {
@@ -403,5 +411,77 @@ describe('preview.ts exact playhead on pause and timelineComplete (spec 060 FR-0
     fire('timelineComplete');
     expect(playheads().length).toBe(n + 1);
     expect(playheads()[n].payload.position).toBe(60);
+  });
+});
+
+describe('preview.ts init failures (spec 060 FR-021)', () => {
+  const failure = Object.assign(new Error('boom'), {
+    operationSystemName: 'boom',
+    operationIndex: 1,
+    operationPath: [{ systemName: 'boom', index: 1 }],
+  });
+  /** The operation context every posted initFailure must carry (SC-016 a, b, c). */
+  const failureContext = {
+    message: 'boom',
+    operationSystemName: 'boom',
+    operationIndex: 1,
+    operationPath: [{ systemName: 'boom', index: 1 }],
+  };
+  const config = { id: 'c', timelines: [{ uri: 'intro' }] };
+  const ofType = (type: string) => h.posted.filter(m => m.type === type);
+  const initializedWith = (success: boolean) =>
+    h.posted.some(m => m.type === 'initialized' && m.payload.success === success);
+
+  async function initializeClean(): Promise<void> {
+    const inits = h.initCalls;
+    send({ type: 'initialize', payload: { config } });
+    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+    await vi.waitFor(() => expect(initializedWith(true)).toBe(true));
+    h.posted.length = 0;
+  }
+
+  test('(a) start rejection posts initFailure', async () => {
+    h.initError = failure;
+    send({ type: 'initialize', payload: { config } });
+
+    await vi.waitFor(() => expect(initializedWith(false)).toBe(true));
+    expect(ofType('initFailure')).toHaveLength(1);
+    expect(ofType('initFailure')[0].payload).toMatchObject({ phase: 'start', ...failureContext });
+    expect(ofType('error')).toEqual([]);
+  });
+
+  test('(b) a rejected destroy does not abort the reload', async () => {
+    await initializeClean();
+    const inits = h.initCalls;
+
+    h.destroyError = failure;
+    send({ type: 'initialize', payload: { config } });
+
+    await vi.waitFor(() => expect(initializedWith(true)).toBe(true));
+    expect(h.initCalls).toBe(inits + 1);
+    expect(ofType('initFailure')).toHaveLength(1);
+    expect(ofType('initFailure')[0].payload).toMatchObject({ phase: 'end', ...failureContext });
+    expect(ofType('error')).toEqual([]);
+  });
+
+  test('(c) a rejected destroy on the destroy command posts initFailure and drops the engine', async () => {
+    await initializeClean();
+
+    h.destroyError = failure;
+    const destroys = h.destroyCalls;
+    send({ type: 'destroy' });
+
+    await vi.waitFor(() => expect(ofType('initFailure')).toHaveLength(1));
+    expect(h.destroyCalls).toBe(destroys + 1);
+    expect(ofType('initFailure')[0].payload).toMatchObject({ phase: 'end', ...failureContext });
+    expect(ofType('error')).toEqual([]);
+    expect(ofType('destroyed')).toEqual([]);
+
+    h.destroyError = undefined;
+    const inits = h.initCalls;
+    send({ type: 'initialize', payload: { config } });
+    await vi.waitFor(() => expect(initializedWith(true)).toBe(true));
+    expect(h.destroyCalls).toBe(destroys + 1);
+    expect(h.initCalls).toBe(inits + 1);
   });
 });

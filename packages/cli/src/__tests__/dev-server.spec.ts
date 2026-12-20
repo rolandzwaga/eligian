@@ -1123,3 +1123,94 @@ describe('eligian dev runtime reports', () => {
     }
   }, 60000);
 });
+
+/**
+ * Spec 060 FR-022 (SC-017): a rejected engine.init() arrives as an `engine-error` without an
+ * `actionId`; the server locates it in the map's init actions, prints it at its source and
+ * stores it under the init action's name.
+ */
+describe('eligian dev init failures (spec 060 FR-022)', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'dev-init-error');
+  let dir: string;
+  let server: DevServer;
+  let origin: string;
+  let buildId: string;
+  let boomAt: { line: number; column: number };
+  const lines: string[] = [];
+
+  const get = (url: string) =>
+    new Promise<string>((resolve, reject) => {
+      http
+        .get(url, response => {
+          let body = '';
+          response.on('data', chunk => {
+            body += chunk;
+          });
+          response.on('end', () => resolve(body));
+        })
+        .on('error', reject);
+    });
+  const buildIdOf = async () => /data-build-id="([^"]+)"/.exec(await get(server.url))?.[1] ?? '';
+  const initError = (systemName: string, index: number) => ({
+    kind: 'engine-error',
+    buildId,
+    message: 'boom',
+    phase: 'start',
+    operationSystemName: systemName,
+    operationIndex: index,
+    operationPath: [{ systemName, index }],
+  });
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-init-'));
+    fs.cpSync(fixture, dir, { recursive: true });
+    const entry = path.join(dir, 'main.eligian');
+    const source = fs.readFileSync(entry, 'utf8');
+    // The call in the init block, not the `extensions` declaration
+    const call = source.indexOf('boom()', source.indexOf('init ['));
+    const before = source.slice(0, call).split('\n');
+    boomAt = { line: before.length, column: before[before.length - 1].length + 1 };
+
+    server = await startDevServer(entry, {
+      port: 0,
+      debounceMs: 50,
+      log: line => lines.push(line),
+    });
+    origin = server.url.replace(/\/$/, '');
+    buildId = await buildIdOf();
+  }, 60000);
+
+  afterAll(async () => {
+    await server?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('an init failure is printed and stored at its source', async () => {
+    const from = lines.length;
+    expect(await postRuntime(server.url, initError('boom', 1), { origin })).toBe(204);
+    const added = lines.slice(from);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toContain('runtime error: ');
+    expect(added[0]).toContain(`main.eligian:${boomAt.line}:${boomAt.column}`);
+    await server.idle();
+    const stored = readDevErrors(dir).errors.filter(e => e.kind === 'engine-error');
+    expect(stored).toContainEqual(
+      expect.objectContaining({
+        kind: 'engine-error',
+        action: 'init',
+        file: path.join(dir, 'main.eligian'),
+        line: boomAt.line,
+        column: boomAt.column,
+      })
+    );
+  });
+
+  it('an init-globaldata failure is stored as init-globaldata', async () => {
+    expect(await postRuntime(server.url, initError('setData', 0), { origin })).toBe(204);
+    await server.idle();
+    const stored = readDevErrors(dir).errors.filter(e => e.kind === 'engine-error');
+    expect(stored).toContainEqual(
+      expect.objectContaining({ kind: 'engine-error', action: 'init-globaldata' })
+    );
+  });
+});

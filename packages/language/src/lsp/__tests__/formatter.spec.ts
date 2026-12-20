@@ -183,6 +183,21 @@ describe('formatter (audit idea #15)', () => {
     );
   });
 
+  test('init block: blank line before, lists as blocks', async () => {
+    const source = 'const a = 1\ninit [selectElement("#a")\naddClass("b")]  [removeClass("b")]';
+    expect((await formatSource(source)).text).toBe(
+      'const a = 1\n\ninit [\n  selectElement("#a")\n  addClass("b")\n] [ removeClass("b") ]'
+    );
+  });
+
+  test('init block: idempotent', async () => {
+    const formatted =
+      'const a = 1\n\ninit [\n  selectElement("#a")\n  addClass("b")\n] [ removeClass("b") ]';
+    const result = await formatSource(formatted);
+    expect(result.changed).toBe(false);
+    expect(result.text).toBe(formatted);
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

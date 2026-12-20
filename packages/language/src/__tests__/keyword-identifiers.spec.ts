@@ -10,11 +10,15 @@
  * where a name is expected.
  */
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
 import { Effect } from 'effect';
 import { expectCompletion } from 'langium/test';
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { CompletionList } from 'vscode-languageserver-protocol';
 import { transformAST } from '../compiler/ast-transformer.js';
+import { compile } from '../compiler/pipeline.js';
 import { messageText } from '../utils/diagnostic-message.js';
 import {
   createTestContext,
@@ -119,6 +123,57 @@ describe('Keywords as names', () => {
     test('import video from a media file parses', async () => {
       const { program: ast } = await parseOk("import video from './intro.mp4'");
       expect(ast.statements[0]).toMatchObject({ $type: 'NamedImport', name: 'video' });
+    });
+  });
+
+  describe('init as a name', () => {
+    test.each([
+      [
+        'action init called from a timeline',
+        `styles "./styles.css"
+    action init [ selectElement("#a") ]
+    timeline "t" in "#root" using raf { at 0s..1s init() }`,
+      ],
+      ['a parameter', program('action f(init) [ selectElement(init) ]')],
+      [
+        'a const',
+        program('const init = 1\naction f [ selectElement("#a") setOperationData({"v": @init}) ]'),
+      ],
+      [
+        'a for item',
+        program(
+          'action f [ for (init in [1, 2]) { selectElement("#a") setOperationData({"v": @@init}) } ]'
+        ),
+      ],
+      ['an object key', program('action f [ selectElement("#a") setOperationData({ init: 1 }) ]')],
+      ['a chain segment', program('action f [ selectElement("#a") log($operationdata.init) ]')],
+    ])('%s', async (_name, source) => {
+      const result = await compiled(source);
+      expect(result.config).toBeDefined();
+    });
+
+    test('a named import validates and compiles', async () => {
+      // The HTML import is read from disk relative to the source file, so the
+      // compile runs on a real directory holding ./a.html.
+      const source = program(
+        'import init from \'./a.html\'\naction f [ selectElement("#a") setElementContent(@init) ]'
+      );
+      const { program: ast, errors } = await parseOk(source);
+      expect(errors.map(e => e.message)).toEqual([]);
+      const namedImport = ast.statements.find(statement => statement.$type === 'NamedImport');
+      expect(namedImport).toMatchObject({ $type: 'NamedImport', name: 'init' });
+
+      const dir = mkdtempSync(path.join(tmpdir(), 'eligian-init-import-'));
+      try {
+        writeFileSync(path.join(dir, 'a.html'), '<p>init import</p>');
+        writeFileSync(path.join(dir, 'styles.css'), '#a {} #root {}');
+        const sourceUri = path.join(dir, 'main.eligian');
+        writeFileSync(sourceUri, source);
+        const config = await Effect.runPromise(compile(source, { sourceUri }));
+        expect(JSON.stringify(config.actions)).toContain('<p>init import</p>');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
   });
 

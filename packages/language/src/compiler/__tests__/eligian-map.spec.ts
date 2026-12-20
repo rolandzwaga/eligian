@@ -27,6 +27,7 @@ import {
   type EligianMap,
   locateConfigPath,
   locateEngineError,
+  locateInitFailure,
 } from '../eligian-map.js';
 import { compileWithMap, emitJSON, optimize, typeCheck } from '../pipeline.js';
 
@@ -324,5 +325,160 @@ timeline "t" in "#stage" using raf {
     const located = locateEngineError(map as EligianMap, error);
     expect(located?.operation?.systemName).toBe(error.operationSystemName);
     expect(located?.location?.line).toBe(5);
+  });
+});
+
+/** 1-based column of the first `text` on 1-based `line` of `source` */
+const columnOf = (source: string, line: number, text: string) =>
+  source.split('\n')[line - 1].indexOf(text) + 1;
+
+const INIT_TIMELINE =
+  'timeline "t" in "#stage" using raf { at 0s..1s [ selectElement("#stage") ] }';
+
+// Spec 060 phase 2 (FR-010, SC-010): the init block is one `kind: 'init'` action named init.
+// The SC-007 program with a selectElement in its end list too: each list starts from empty
+// operation data (FR-011), so the transform rejects a bare removeClass there.
+describe('init block in the map', () => {
+  test('one kind init action named init', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'eligian-map-init-'));
+    try {
+      writeFileSync(path.join(dir, 's.css'), '#stage { color: red; } .ready { color: blue; }');
+      const sourceUri = path.join(dir, 'p.eligian');
+      const source = `styles "./s.css"
+init [ selectElement("#stage") addClass("ready") ] [ selectElement("#stage") removeClass("ready") ]
+${INIT_TIMELINE}`;
+      writeFileSync(sourceUri, source);
+      const { map } = await Effect.runPromise(compileWithMap(source, { sourceUri }));
+      const init = Object.values(map.actions).filter(a => a.kind === 'init' && a.name === 'init');
+
+      expect(init).toHaveLength(1);
+      expect(init[0].location?.line).toBe(2);
+      expect(init[0].start[1].systemName).toBe('addClass');
+      expect(init[0].start[1].location).toMatchObject({
+        line: 2,
+        column: columnOf(source, 2, 'addClass'),
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+// Spec 060 phase 2 (FR-019, SC-018): an init action's failure has no actionId
+describe('locateInitFailure', () => {
+  test('exact for a start path', async () => {
+    const source = `init [ selectElement("#stage") addClass("ready") ] [ selectElement("#stage") removeClass("ready") ]
+${INIT_TIMELINE}`;
+    const { map } = await compiled(source);
+
+    expect(
+      locateInitFailure(map, {
+        phase: 'start',
+        operationSystemName: 'addClass',
+        operationIndex: 1,
+        operationPath: [{ systemName: 'addClass', index: 1 }],
+      })
+    ).toMatchObject({
+      action: { kind: 'init', name: 'init' },
+      operation: { systemName: 'addClass' },
+      exact: true,
+      via: [],
+      location: { line: 1, column: columnOf(source, 1, 'addClass') },
+      alternatives: [],
+    });
+  });
+
+  test('through a called action', async () => {
+    const source = `action show(sel) [
+  selectElement(sel)
+  addClass("on")
+]
+init [ show("#stage") ]
+${INIT_TIMELINE}`;
+    const { map } = await compiled(source);
+
+    expect(
+      locateInitFailure(map, {
+        phase: 'start',
+        operationSystemName: 'addClass',
+        operationIndex: 1,
+        operationPath: [
+          { systemName: 'startAction', index: 1 },
+          { systemName: 'addClass', index: 1 },
+        ],
+      })
+    ).toMatchObject({
+      action: { name: 'init' },
+      operation: { systemName: 'addClass' },
+      exact: true,
+      via: ['show'],
+      location: { line: 3, column: columnOf(source, 3, 'addClass') },
+      alternatives: [],
+    });
+  });
+
+  const SET_DATA = `const g = $globaldata.x
+init [ setData({ "$globaldata.y": 1 }) selectElement("#stage") ] [ setData({ "$globaldata.y": 2 }) ]
+${INIT_TIMELINE}`;
+  const setData0 = [{ systemName: 'setData', index: 0 }];
+
+  test('setData ambiguity: init-globaldata first, one alternative', async () => {
+    const { map } = await compiled(SET_DATA);
+    const located = locateInitFailure(map, {
+      phase: 'start',
+      operationSystemName: 'setData',
+      operationIndex: 0,
+      operationPath: setData0,
+    });
+
+    expect(located).toMatchObject({
+      action: { kind: 'init', name: 'init-globaldata' },
+      exact: false,
+      location: { line: 1, column: 1 },
+    });
+    expect(located?.alternatives).toHaveLength(1);
+    expect(located?.alternatives[0].operation.location).toMatchObject({
+      line: 2,
+      column: columnOf(SET_DATA, 2, 'setData'),
+    });
+  });
+
+  test('end phase searches end lists only', async () => {
+    const { map } = await compiled(SET_DATA);
+    const located = locateInitFailure(map, {
+      phase: 'end',
+      operationSystemName: 'setData',
+      operationIndex: 0,
+      operationPath: setData0,
+    });
+
+    expect(located).toMatchObject({
+      action: { name: 'init' },
+      exact: true,
+      alternatives: [],
+      location: { line: 2, column: SET_DATA.split('\n')[1].lastIndexOf('setData') + 1 },
+    });
+  });
+
+  test('without a path: the name and index as a one-entry path', async () => {
+    const { map } = await compiled(SET_DATA);
+
+    expect(
+      locateInitFailure(map, { phase: 'end', operationSystemName: 'setData', operationIndex: 0 })
+    ).toMatchObject({ action: { name: 'init' }, exact: true });
+  });
+
+  test('unknown path: undefined', async () => {
+    const { map } = await compiled(SET_DATA);
+
+    expect(
+      locateInitFailure(map, {
+        phase: 'start',
+        operationSystemName: 'log',
+        operationIndex: 4,
+        operationPath: [{ systemName: 'log', index: 4 }],
+      })
+    ).toBeUndefined();
+    expect(locateInitFailure(map, { phase: 'start' })).toBeUndefined();
   });
 });

@@ -9,6 +9,8 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import type { DocumentSymbol, Range } from 'vscode-languageserver';
 import { SymbolKind } from 'vscode-languageserver';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
+import { isInitBlock, type Program } from '../../generated/ast.js';
+import { eventSummary } from '../eligian-document-symbol-provider.js';
 
 /** name — detail, indented per level */
 function outline(symbols: DocumentSymbol[] | undefined, depth = 0): string[] {
@@ -88,6 +90,26 @@ timeline "Main" in "#stage" using raf {
     expect(action.kind).toBe(SymbolKind.Function);
     expect(timeline.kind).toBe(SymbolKind.Module);
     expect(timeline.children?.[0].kind).toBe(SymbolKind.Event);
+  });
+
+  test('lists the init block in source order', async () => {
+    const document = await ctx.parse(`const a = 1
+init [ selectElement("#a") addClass("b") ]
+action f [ selectElement("#a") ]
+timeline "t" in "#s" using raf { at 0s..1s f() }`);
+    const symbols = await symbolsOf(document);
+    expect(symbols.map(s => s.name)).toEqual(['a', 'init', 'f', 'timeline "t"']);
+    const init = symbols[1];
+    const root = document.parseResult.value as Program;
+    const block = root.statements.find(isInitBlock);
+    expect(block).toBeDefined();
+    expect(init.kind).toBe(SymbolKind.Event);
+    expect(init.detail).toBe(eventSummary(block!.startOperations));
+    expect(init.detail).toBe('selectElement, addClass');
+    expect(init.selectionRange).toEqual({
+      start: { line: 1, character: 0 },
+      end: { line: 1, character: 4 },
+    });
   });
 
   test('a library lists its actions', async () => {

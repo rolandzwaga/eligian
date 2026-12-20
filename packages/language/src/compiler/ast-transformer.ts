@@ -50,6 +50,7 @@ import {
   transformLanguagesBlock,
 } from './transformers/config-builder.js';
 import { transformExpression } from './transformers/expression-transformer.js';
+import { transformInitBlock } from './transformers/init-transformer.js';
 import { resolveActionScopes, resolveCompilerAction } from './transformers/library-imports.js';
 import {
   buildNavTargetAction,
@@ -243,6 +244,10 @@ export const transformAST = (
       );
       eventActions.push(eventAction);
     }
+
+    // Spec 060 phase 2 (D1, D2): the program's init block, after init-globaldata
+    const initBlock = yield* transformInitBlock(program, programScope, constantMap);
+    if (initBlock) initActions.push(initBlock);
 
     // Build TimelineConfigIR from all timeline nodes
     const timelines: TimelineConfigIR[] = [];

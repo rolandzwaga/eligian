@@ -22,7 +22,7 @@ export interface EngineErrorReport {
   readonly kind: 'engine-error';
   readonly buildId: string;
   readonly message: string;
-  readonly actionId: string;
+  readonly actionId?: string;
   readonly actionName?: string;
   readonly phase: 'start' | 'end';
   readonly operationSystemName?: string;
@@ -154,7 +154,7 @@ export function parseRuntimeReport(body: unknown): RuntimeReport | undefined {
     if (body.phase !== 'start' && body.phase !== 'end') return undefined;
     return build<EngineErrorReport>({
       ...common,
-      actionId: str(body.actionId),
+      actionId: optStr(body.actionId),
       actionName: optStr(body.actionName),
       phase: body.phase,
       operationSystemName: optStr(body.operationSystemName),

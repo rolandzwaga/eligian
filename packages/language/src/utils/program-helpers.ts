@@ -13,6 +13,7 @@ import type {
   ActionDefinition,
   EventActionDefinition,
   ImportStatement,
+  InitBlock,
   InteractionStatement,
   LibraryImport,
   NamedImport,
@@ -21,7 +22,12 @@ import type {
   Timeline,
   VariableDeclaration,
 } from '../generated/ast.js';
-import { isInteractionStatement, isTimeline, isVariableDeclaration } from '../generated/ast.js';
+import {
+  isInitBlock,
+  isInteractionStatement,
+  isTimeline,
+  isVariableDeclaration,
+} from '../generated/ast.js';
 import { inferAssetType } from './asset-type-inference.js';
 import {
   isActionDefinition,
@@ -61,6 +67,21 @@ export function getElements(program: Program): ProgramElement[] {
 export function getTimelines(program: Program): Timeline[] {
   return getElements(program).filter(isTimeline);
 }
+
+/**
+ * Every `init` block of a program, in source order (spec 060 phase 2; at most one is valid,
+ * FR-003).
+ *
+ * @param program - Program AST node
+ * @returns Array of init block nodes
+ */
+export function getInitBlocks(program: Program): InitBlock[] {
+  return getElements(program).filter(isInitBlock);
+}
+
+/** FR-003: shared by the validator and the transformer, like `duplicateLifecycleMessage`. */
+export const DUPLICATE_INIT_BLOCK_MESSAGE =
+  "A program has at most one 'init' block; merge the operations into the first one";
 
 /**
  * Get all action definitions from a program

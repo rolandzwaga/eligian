@@ -117,9 +117,15 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
     // Clean up previous engine if exists (Eligius 2.0.0: use factoryResult.destroy())
     removeEngineListeners();
     if (factoryResult) {
-      await factoryResult.destroy();
-      factoryResult = null;
-      engine = null;
+      // Spec 060 FR-021: a failing init end list is reported; the reload goes on
+      try {
+        await factoryResult.destroy();
+      } catch (error) {
+        postInitFailures('end', error);
+      } finally {
+        factoryResult = null;
+        engine = null;
+      }
     }
 
     // Timeline containers are created by Eligius via layoutTemplate
@@ -177,14 +183,8 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
   } catch (error) {
     console.error('[Webview] ✗ Engine initialization failed:', error);
 
-    // Notify extension of initialization failure
-    vscode.postMessage({
-      type: 'error',
-      payload: {
-        message: error instanceof Error ? error.message : String(error),
-        error,
-      },
-    });
+    // Notify extension of initialization failure (spec 060: located when it is an init operation)
+    postInitFailures('start', error);
 
     // Also notify as failed initialization
     vscode.postMessage({
@@ -330,20 +330,66 @@ async function destroyEngine(): Promise<void> {
   if (factoryResult) {
     try {
       await factoryResult.destroy();
+      vscode.postMessage({ type: 'destroyed' });
+    } catch (error) {
+      postInitFailures('end', error);
+    } finally {
+      // Spec 060 (A-4): a rejected destroy() drops the engine too, so it is not destroyed twice
       factoryResult = null;
       engine = null;
       factory = null;
-
-      vscode.postMessage({ type: 'destroyed' });
-    } catch (error) {
-      vscode.postMessage({
-        type: 'error',
-        payload: {
-          message: error instanceof Error ? error.message : String(error),
-          error,
-        },
-      });
     }
+  }
+}
+
+/**
+ * The inner errors of an aggregate error (destroy() throws one for several), else the error
+ * itself. Structural: the aggregate error class is ES2021 and the repo lib is ES2020.
+ */
+function innerErrors(error: unknown): unknown[] {
+  const errors = error instanceof Error ? (error as { errors?: unknown }).errors : undefined;
+  return Array.isArray(errors) ? errors : [error];
+}
+
+/** The operation context Eligius puts on an error thrown by an operation. */
+interface OperationContext {
+  readonly operationSystemName?: unknown;
+  readonly operationIndex?: unknown;
+  readonly operationPath?: unknown;
+}
+
+/**
+ * Spec 060 FR-021: report an engine.init() (start) or destroy() (end) failure. An inner error
+ * with an operation context goes to the extension as 'initFailure', to be located in the init
+ * block; one without it as the generic 'error'.
+ */
+function postInitFailures(phase: 'start' | 'end', error: unknown): void {
+  for (const inner of innerErrors(error)) {
+    const message = inner instanceof Error ? inner.message : String(inner);
+    const context = (typeof inner === 'object' && inner !== null ? inner : {}) as OperationContext;
+    const path = Array.isArray(context.operationPath) ? context.operationPath : undefined;
+    const name =
+      typeof context.operationSystemName === 'string' ? context.operationSystemName : undefined;
+    if (path === undefined && name === undefined) {
+      vscode.postMessage({ type: 'error', payload: { message } });
+      continue;
+    }
+    vscode.postMessage({
+      type: 'initFailure',
+      payload: {
+        message,
+        phase,
+        operationSystemName: name,
+        operationIndex:
+          typeof context.operationIndex === 'number' ? context.operationIndex : undefined,
+        operationPath: path?.map(
+          ({ systemName, index }: { systemName: string; index: number }) => ({
+            systemName,
+            index,
+          })
+        ),
+      },
+    });
   }
 }
 

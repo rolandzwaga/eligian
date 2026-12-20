@@ -16,7 +16,10 @@
  * FR-039), at most 50 per page load and then one notice:
  * - `engine-error`: an engine `error` event, through a `window.__eligianDevHooks`
  *   hook the bundle runs before `engine.init()`; printed here once, because
- *   subscribing stops Eligius' own logging of it.
+ *   subscribing stops Eligius' own logging of it. The same hook wraps
+ *   `engine.init()`: a rejection (an init operation failed, spec 060 FR-022) is
+ *   posted once as an `engine-error` without `actionId`, and is not posted again
+ *   as a `console-error` or `unhandled-rejection`.
  * - `console-error` / `console-warn`: every `console.error` / `console.warn`
  *   call (still passed through); Eligius' selector warning as `selector-miss`.
  * - `window-error` / `unhandled-rejection`: `window` `error` and
@@ -59,9 +62,13 @@ export const DEV_CLIENT_SCRIPT = `(() => {
     }
   }
 
+  // Errors already posted as an engine-error (a rejected engine.init()) are not posted again
+  const reported = new WeakSet();
+  const isReported = value => !!value && typeof value === 'object' && reported.has(value);
+
   const original = { error: console.error, warn: console.warn };
   console.error = (...args) => {
-    post({ kind: 'console-error', message: args.map(describe).join(' ') });
+    if (!args.some(isReported)) post({ kind: 'console-error', message: args.map(describe).join(' ') });
     return original.error.apply(console, args);
   };
   console.warn = (...args) => {
@@ -77,27 +84,46 @@ export const DEV_CLIENT_SCRIPT = `(() => {
     line: event.lineno,
     column: event.colno,
   }));
-  window.addEventListener('unhandledrejection', event => post({
-    kind: 'unhandled-rejection',
-    message: describe(event.reason),
-  }));
-  (window.__eligianDevHooks = window.__eligianDevHooks || []).push(engine => engine.on('error', error => {
-    // Subscribing stops Eligius' own logging, so the error is printed here (not posted again)
-    original.error.call(console, '[eligian dev] ' + error.message, error.cause);
-    const cause = error.cause;
-    post({
-      kind: 'engine-error',
-      message: (cause instanceof Error ? cause.message : String(cause ?? '')) || error.message,
-      actionId: error.actionId,
-      actionName: error.actionName,
-      phase: error.phase,
-      operationSystemName: error.operationSystemName,
-      operationIndex: error.operationIndex,
-      operationPath: error.operationPath,
-      timelineUri: engine.currentTimelineUri,
-      position: engine.position,
+  window.addEventListener('unhandledrejection', event => {
+    if (isReported(event.reason)) return;
+    post({ kind: 'unhandled-rejection', message: describe(event.reason) });
+  });
+  (window.__eligianDevHooks = window.__eligianDevHooks || []).push(engine => {
+    // A failing init operation (the init block, spec 060) rejects engine.init() instead of
+    // emitting 'error': posted here once, without an actionId (the server locates it)
+    const init = typeof engine.init === 'function' ? engine.init.bind(engine) : undefined;
+    if (init) engine.init = () => init().catch(error => {
+      if (error && typeof error === 'object') reported.add(error);
+      post({
+        kind: 'engine-error',
+        message: describe(error),
+        phase: 'start',
+        operationSystemName: error?.operationSystemName,
+        operationIndex: error?.operationIndex,
+        operationPath: error?.operationPath,
+        timelineUri: engine.currentTimelineUri,
+        position: engine.position,
+      });
+      throw error;
     });
-  }));
+    engine.on('error', error => {
+      // Subscribing stops Eligius' own logging, so the error is printed here (not posted again)
+      original.error.call(console, '[eligian dev] ' + error.message, error.cause);
+      const cause = error.cause;
+      post({
+        kind: 'engine-error',
+        message: (cause instanceof Error ? cause.message : String(cause ?? '')) || error.message,
+        actionId: error.actionId,
+        actionName: error.actionName,
+        phase: error.phase,
+        operationSystemName: error.operationSystemName,
+        operationIndex: error.operationIndex,
+        operationPath: error.operationPath,
+        timelineUri: engine.currentTimelineUri,
+        position: engine.position,
+      });
+    });
+  });
 
   function showError(message) {
     let overlay = document.getElementById(OVERLAY);

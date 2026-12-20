@@ -1,0 +1,60 @@
+{
+  "actions": {},
+  "timelines": {
+    "Intro": {
+      "type": "animation",
+      "duration": 2,
+      "timelineActions": [
+        {
+          "name": "timeline-action-0-2",
+          "duration": {
+            "start": 0,
+            "end": 2
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            }
+          ],
+          "endOperations": []
+        }
+      ]
+    }
+  },
+  "initActions": [
+    {
+      "name": "init",
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#stage"
+          }
+        },
+        {
+          "systemName": "addClass",
+          "operationData": {
+            "className": "active"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#stage"
+          }
+        },
+        {
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "active"
+          }
+        }
+      ]
+    }
+  ]
+}

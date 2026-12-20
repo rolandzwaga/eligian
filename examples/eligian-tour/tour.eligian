@@ -648,7 +648,7 @@ timeline "Files & Imports" in "#stage" using raf {
       narrate("An .eligian file is a program — timelines, actions, imports — or a library that starts with library and holds only actions.")
       revealBlock("#cf-code-files")
       spotlight("#cf-tok-library")
-      callout("#cf-cl-files", "a library may import other libraries; no timelines, consts or assets; it cannot be compiled on its own")
+      callout("#cf-cl-files", "a library may import other libraries; no timelines, consts, init or assets; it cannot be compiled on its own")
       demo("#cf-fx-files")
     ]
 

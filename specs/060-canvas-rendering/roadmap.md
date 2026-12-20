@@ -81,6 +81,8 @@ Exit: `pnpm run ci`, `pnpm test`, the example gates and `effect:check` green; a 
 
 ### Phase 2: the `init` block (D1, D2)
 
+**Status: ✅ COMPLETE (2026-12-20)** — see specs/060-canvas-rendering/phase-2-init-block/compliance.md
+
 1. **Grammar**: `InitBlock: 'init' '[' start operations ']' ('[' end operations ']')?` (D2) at program level, at most one per program (validator); `init` stays usable as an identifier (keyword-as-identifier lists, `RESERVED_KEYWORDS` ×2, `NAME_RULES`, parser regression test). Not allowed in `library` files.
 2. **Transformer**: one init action named `init`, after `init-globaldata`, with the first list as start operations and the optional second list as end operations (run on engine destroy; check in Eligius which teardown order applies to controllers attached in the start list), compiled with the same rules as an action body (action calls, `with`, `for`, `if`, erased parameters). `origin: 'init'` for `explain`.
 3. **IDE**: outline entry, formatter rule, completion of the keyword at program level, hover, the TextMate grammar.

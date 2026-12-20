@@ -14,7 +14,7 @@
 
 import { type AstNode, AstUtils, CstUtils, type LangiumDocument } from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
-import type { Hover, HoverParams } from 'vscode-languageserver';
+import { type Hover, type HoverParams, MarkupKind } from 'vscode-languageserver';
 import { getOperationSignature } from './compiler/operations/index.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
@@ -27,6 +27,7 @@ import {
   isDefaultImport,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isInitBlock,
   isLanguagesBlock,
   isNamedImport,
   isOperationCall,
@@ -47,6 +48,19 @@ import type { LabelRegistryService } from './type-system-typir/utils/label-regis
 import { createMarkdownHover } from './utils/hover-utils.js';
 import { getOperationCallName } from './utils/operation-call-utils.js';
 import { createDataflow } from './validators/dataflow-validator.js';
+
+/** Hover on the `init` keyword of an `init [ … ] [ … ]?` block (spec 060 phase 2). */
+const INIT_HOVER = [
+  '### init',
+  '',
+  'The **start list** runs once when the engine initialises: `engine.init()` waits for it, ' +
+    "also for a canvas renderer's `setup`.",
+  '',
+  'The optional **end list** runs once when the engine is destroyed (`destroy()`), ' +
+    'not on stop, loop, seek or timeline switch.',
+  '',
+  'Compiled to the init action `init`, after `init-globaldata`.',
+].join('\n');
 
 /**
  * Idea #18: the parameters that end up as a CSS selector or class name, which
@@ -127,6 +141,11 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
           if (hover) return hover;
         }
       }
+    }
+
+    // 2.3. The `init` keyword of an init block (spec 060 phase 2)
+    if (isInitBlock(cstNode.astNode) && cstNode.text === 'init') {
+      return { contents: { kind: MarkupKind.Markdown, value: INIT_HOVER } };
     }
 
     // 2.4. Timeline header: provider, effective duration, loop (Feature 049)

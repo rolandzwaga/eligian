@@ -7,8 +7,8 @@
  * text without whitespace, and check that formatting twice changes nothing):
  *
  * - top-level statements one per line; existing blank lines are kept (at most
- *   one), and an action, event action, timeline or languages block gets one
- *   blank line before it
+ *   one), and an action, event action, timeline, languages block or init block
+ *   gets one blank line before it
  * - blocks `[ … ]` and `{ … }` written over several lines: one statement per
  *   line, indented 2 spaces, closing bracket on its own line; blocks written on
  *   one line stay on one line with single spaces (`[ selectElement("#a") ]`)
@@ -27,6 +27,7 @@ import {
   isBinaryTimeExpression,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isInitBlock,
   isLanguagesBlock,
   isLibrary,
   isObjectLiteral,
@@ -225,7 +226,8 @@ function formatTopLevel(node: AstNode, formatter: NodeFormatter<AstNode>): void 
         isEndableActionDefinition(statement) ||
         isEventActionDefinition(statement) ||
         isTimeline(statement) ||
-        isLanguagesBlock(statement));
+        isLanguagesBlock(statement) ||
+        isInitBlock(statement));
     formatter
       .node(statement)
       .prepend(

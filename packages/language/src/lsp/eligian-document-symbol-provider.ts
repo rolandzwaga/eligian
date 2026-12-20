@@ -13,8 +13,8 @@
  *         7s..12s                          revealCard
  *       stagger 22s..23.9s ×3              revealCard
  *
- * Next to the timelines: actions (with their parameters), event actions,
- * constants and named imports. A library lists its actions.
+ * Next to the timelines: the `init` block, actions (with their parameters),
+ * event actions, constants and named imports. A library lists its actions.
  */
 import { type AstNode, AstUtils, type CstNode, GrammarUtils, type LangiumDocument } from 'langium';
 import type { DocumentSymbolProvider } from 'langium/lsp';
@@ -27,9 +27,11 @@ import type { TimeSpan } from '../compiler/transformers/time-schedule.js';
 import {
   type ActionDefinition,
   type EventActionDefinition,
+  type InitBlock,
   isActionDefinition,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isInitBlock,
   isInlineEndableAction,
   isInteractionStatement,
   isLibrary,
@@ -80,6 +82,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
       else if (isEventActionDefinition(statement)) symbols.push(...this.eventAction(statement));
       else if (isVariableDeclaration(statement)) symbols.push(...this.constant(statement));
       else if (isNamedImport(statement)) symbols.push(...this.namedImport(statement));
+      else if (isInitBlock(statement)) symbols.push(...this.initBlock(statement));
     }
     return symbols;
   }
@@ -103,6 +106,13 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return symbol(block, `on ${block.kind}`, SymbolKind.Event, {
       detail: eventSummary(block.operations),
       selection: property(block, 'kind'),
+    });
+  }
+
+  private initBlock(block: InitBlock): DocumentSymbol[] {
+    return symbol(block, 'init', SymbolKind.Event, {
+      detail: eventSummary(block.startOperations),
+      selection: GrammarUtils.findNodeForKeyword(block.$cstNode, 'init'),
     });
   }
 

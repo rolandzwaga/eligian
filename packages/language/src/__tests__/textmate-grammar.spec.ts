@@ -145,6 +145,12 @@ describe('TextMate grammar', () => {
     }
   });
 
+  test('init is a keyword before [ but not before (', () => {
+    expect(scopeOf('init [', 'init')).toMatch(/\.eligian$/);
+    // A call `init()` of an action named init is scoped as a call, like any other call.
+    expect(scopeOf('init()', 'init')).toBe('entity.name.function.eligian');
+  });
+
   test('keywords are not matched inside longer identifiers or after a dot', () => {
     expect(scopeOf('format', 'format')).toBeUndefined();
     expect(scopeOf('iffy', 'iffy')).toBeUndefined();

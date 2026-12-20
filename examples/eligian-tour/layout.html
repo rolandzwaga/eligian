@@ -427,6 +427,7 @@
       <pre id="cf-code-files" class="code"><code><span class="tok com">// tour.eligian — a program</span>
 <span class="tok kw">languages</span> { <span class="tok op">*</span> <span class="tok str">"en-US"</span> <span class="tok str">"English"</span> }
 <span class="tok kw">layout</span> <span class="tok str">"./layout.html"</span>
+<span class="tok kw">init</span> [ <span class="tok fn">selectElement</span>(<span class="tok str">"#stage"</span>) … ]
 <span class="tok kw">timeline</span> <span class="tok str">"Hub"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> { … }
 
 <span class="tok com">// presentation.eligian — a library</span>

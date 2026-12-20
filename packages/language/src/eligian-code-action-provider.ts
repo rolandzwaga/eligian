@@ -22,6 +22,7 @@ import type { EligianServices } from './eligian-module.js';
 import { MISSING_LABELS_FILE_CODE } from './eligian-validator.js';
 import type { Program } from './generated/ast.js';
 import { LanguageBlockCodeActionProvider } from './labels/language-block-code-actions.js';
+import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
 import { selectElementCodeActions } from './lsp/select-element-fix.js';
 import { navigateTargetCodeActions } from './lsp/timeline-symbols.js';
 import { createTimeRangeActions } from './timeline/time-range-actions.js';
@@ -123,6 +124,9 @@ export class EligianCodeActionProvider implements CodeActionProvider {
 
       // Idea #17: 'Insert selectElement(…)' when nothing is selected yet
       actions.push(...selectElementCodeActions(document, params.context.diagnostics));
+
+      // Spec 060 FR-025: 'Move to init' for a CanvasController attached in a timeline event
+      actions.push(...moveToInitCodeActions(document, params.context.diagnostics));
 
       // Future: Add more code action providers here
       // - Refactoring actions (extract action, inline action, etc.)

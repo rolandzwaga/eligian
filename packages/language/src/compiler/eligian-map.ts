@@ -178,12 +178,7 @@ export function locateEngineError(
 ): LocatedEngineError | undefined {
   const action = map.actions[error.actionId];
   if (!action) return undefined;
-  const byName = new Map<string, EligianMapAction>();
-  for (const candidate of Object.values(map.actions)) {
-    if (candidate.kind === 'action' && !byName.has(candidate.name)) {
-      byName.set(candidate.name, candidate);
-    }
-  }
+  const byName = callableActions(map);
 
   const phaseOps = error.phase === 'end' ? action.end : action.start;
   const exact = followOperationPath(phaseOps, error.operationPath, byName);
@@ -232,6 +227,59 @@ export function locateEngineError(
     location: found?.operation.location ?? action.location,
     alternatives,
   };
+}
+
+/** An init action's failure: a rejected engine.init() (start) or destroy() (end); no actionId. */
+export type InitFailureInfo = Omit<EngineErrorInfo, 'actionId'>;
+
+/**
+ * Spec 060 FR-019: the source of a failure of an init action, following its operation path
+ * through the start (init) or end (destroy) lists of the map's `kind: 'init'` actions.
+ * Without a path, the reported name and index are the one-entry path.
+ * One fitting action: exact; several: the first (config order), the others as alternatives;
+ * none: undefined.
+ */
+export function locateInitFailure(
+  map: EligianMap,
+  failure: InitFailureInfo
+): LocatedEngineError | undefined {
+  const { operationPath, operationSystemName: systemName, operationIndex: index } = failure;
+  const path =
+    Array.isArray(operationPath) && operationPath.length > 0
+      ? operationPath
+      : systemName !== undefined && index !== undefined
+        ? [{ systemName, index }]
+        : undefined;
+  if (!path) return undefined;
+  const byName = callableActions(map);
+  const fits: { action: EligianMapAction; candidate: EngineErrorCandidate }[] = [];
+  for (const action of Object.values(map.actions)) {
+    if (action.kind !== 'init') continue;
+    const phaseOps = failure.phase === 'end' ? action.end : action.start;
+    const candidate = followOperationPath(phaseOps, path, byName);
+    if (candidate) fits.push({ action, candidate });
+  }
+  const [first, ...rest] = fits;
+  if (!first) return undefined;
+  return {
+    action: first.action,
+    operation: first.candidate.operation,
+    via: first.candidate.via,
+    exact: fits.length === 1,
+    location: first.candidate.operation.location ?? first.action.location,
+    alternatives: rest.map(fit => fit.candidate),
+  };
+}
+
+/** The named actions an operation path can start, by name (the first of each name). */
+function callableActions(map: EligianMap): Map<string, EligianMapAction> {
+  const byName = new Map<string, EligianMapAction>();
+  for (const candidate of Object.values(map.actions)) {
+    if (candidate.kind === 'action' && !byName.has(candidate.name)) {
+      byName.set(candidate.name, candidate);
+    }
+  }
+  return byName;
 }
 
 /**

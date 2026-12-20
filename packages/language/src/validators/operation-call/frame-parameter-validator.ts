@@ -9,8 +9,6 @@ import {
   isArrayLiteral,
   isBinaryExpression,
   isBooleanLiteral,
-  isForStatement,
-  isIfStatement,
   isNullLiteral,
   isNumberLiteral,
   isObjectLiteral,
@@ -22,7 +20,6 @@ import {
   isTimeValue,
   isUnaryExpression,
   isVariableReference,
-  isWithStatement,
   type OperationCall,
   RegularActionDefinition,
   SequenceBlock,
@@ -31,6 +28,7 @@ import {
   TimedEvent,
 } from '../../generated/ast.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { operationListOwner } from '../../utils/operation-list-owner.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 
@@ -71,32 +69,19 @@ const PLACEMENT_BY_OWNER: ReadonlyMap<string, AnimateParameterPlacement> = new M
   [`${EndableActionDefinition.$type}.${EndableActionDefinition.endOperations}`, 'action-body'],
 ]);
 
-/** The statement lists of `for`, `if` / `else` and `with`, which do not change the owner. */
-const NESTING_PROPERTIES: ReadonlySet<string> = new Set(['body', 'thenOps', 'elseOps']);
-
 /**
  * Classifies where `call` sits by its nearest enclosing operation list, looking
  * through `for`, `if` / `else` and `with` statements (FR-010–FR-012).
  */
 export function animateParameterPlacement(call: AstNode): AnimateParameterPlacement {
-  let property = call.$containerProperty;
-  let owner = call.$container;
-  while (
-    owner &&
-    (isForStatement(owner) || isIfStatement(owner) || isWithStatement(owner)) &&
-    property !== undefined &&
-    NESTING_PROPERTIES.has(property)
-  ) {
-    property = owner.$containerProperty;
-    owner = owner.$container;
-  }
-  if (!owner || property === undefined) return 'other';
-  if (isTimelineLifecycle(owner) && property === 'operations') {
-    if (owner.kind === 'enter') return 'open-range';
-    if (owner.kind === 'leave') return 'in-end';
+  const at = operationListOwner(call);
+  if (!at) return 'other';
+  if (isTimelineLifecycle(at.owner) && at.property === 'operations') {
+    if (at.owner.kind === 'enter') return 'open-range';
+    if (at.owner.kind === 'leave') return 'in-end';
     return 'other';
   }
-  return PLACEMENT_BY_OWNER.get(`${owner.$type}.${property}`) ?? 'other';
+  return PLACEMENT_BY_OWNER.get(`${at.owner.$type}.${at.property}`) ?? 'other';
 }
 
 /** A number literal, optionally negated (`-1.5`). */

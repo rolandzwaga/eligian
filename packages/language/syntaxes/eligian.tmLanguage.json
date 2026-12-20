@@ -124,7 +124,7 @@
         },
         {
           "name": "storage.type.declaration.eligian",
-          "match": "(?<![\\w.])(?:operation|controller|function)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:operation|controller|function|init)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "storage.type.primitive.eligian",

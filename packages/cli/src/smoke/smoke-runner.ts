@@ -37,6 +37,7 @@ import { type HostRegistrations, loadHostModule } from '../dev/host-module.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import { injectStyles, loadEligius, smokeWindow } from './dom-environment.js';
 import { engineErrorText, inFile, SELECTOR_MISS, selectorLocation } from './engine-error-format.js';
+import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure.js';
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
 import { isTeardownReport } from './teardown.js';
@@ -306,7 +307,10 @@ export async function smokeConfig(
 
     if (walked.length > 0) {
       const engine = createEngine(runnable);
-      await step('init', () => engine.init());
+      await step(
+        'init',
+        initPhase('start', () => engine.init())
+      );
       for (const [index, timeline] of walked.entries()) {
         const name = timeline.uri;
         Object.assign(context, { timeline: name, time: 0 });
@@ -321,7 +325,10 @@ export async function smokeConfig(
       }
       // The last timeline's on leave
       await step('stop', () => engine.stop());
-      await step('destroy', () => engine.destroy());
+      await step(
+        'destroy',
+        initPhase('end', () => engine.destroy())
+      );
     }
 
     // FR-034: the scenario, on a fresh engine after the walk (I-10)
@@ -350,7 +357,10 @@ export async function smokeConfig(
           },
         });
         await step('scenario stop', () => engine.stop());
-        await step('scenario destroy', () => engine.destroy());
+        await step(
+          'scenario destroy',
+          initPhase('end', () => engine.destroy())
+        );
       } catch (error) {
         // A started engine keeps playing until it is destroyed
         engine.destroy().catch(() => {});
@@ -391,11 +401,17 @@ export async function smokeConfig(
       });
     }
   } catch (error) {
-    report({
-      code: error instanceof StepTimeoutError ? 'smoke-step-timeout' : 'smoke-run-failed',
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error),
-    });
+    if (error instanceof InitPhaseFailure) {
+      // Spec 060 FR-020 (C-6): an init failure is not in the walk's last timeline
+      context = {};
+      for (const problem of initFailureProblems(error, map)) report(problem);
+    } else {
+      report({
+        code: error instanceof StepTimeoutError ? 'smoke-step-timeout' : 'smoke-run-failed',
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   } finally {
     restore();
     restoreClock();

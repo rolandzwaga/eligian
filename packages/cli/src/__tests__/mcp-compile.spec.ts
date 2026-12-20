@@ -46,6 +46,7 @@ const EXPLAIN = path.join(FIXTURES, 'explain');
 const EXPLAIN_TARGET = path.join(EXPLAIN, 'target');
 const EXPLAIN_CALL = path.join(EXPLAIN, 'call');
 const EXPLAIN_ERRORS = path.join(EXPLAIN, 'errors');
+const EXPLAIN_INIT = path.join(EXPLAIN, 'init');
 /** The generated docs the build writes (`generate-knowledge`, run by esbuild.mjs). */
 const DIST_DOCS = path.resolve(HERE, '..', '..', 'dist', 'docs');
 
@@ -494,6 +495,18 @@ describe('eligian_compile', () => {
         ['startAction', 'call'],
       ]);
       expect(result.explain!.rules).toEqual({ call: ORIGIN_RULES.call });
+    });
+
+    it('explain marks init-block operations (spec 060 FR-009)', async () => {
+      const result = await compile(EXPLAIN_INIT, {
+        path: 'main.eligian',
+        select: { line: 3 },
+        explain: true,
+      });
+      expect(result.ok).toBe(true);
+      const addClass = result.explain!.operations!.find(op => op.systemName === 'addClass');
+      expect(addClass?.origin).toBe('init');
+      expect(result.explain!.rules.init).toEqual(ORIGIN_RULES.init);
     });
 
     it('rules list exactly the present origins', async () => {

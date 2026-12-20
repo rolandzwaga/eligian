@@ -15,7 +15,9 @@ import {
   type EligianMap,
   type EngineErrorCandidate,
   type HostModule,
+  type LocatedEngineError,
   locateEngineError,
+  locateInitFailure,
   type SourceLocation,
 } from '@eligian/language';
 import * as vscode from 'vscode';
@@ -48,6 +50,12 @@ interface RuntimeErrorPayload {
   readonly timelineUri?: string;
   readonly position?: number;
 }
+
+/** Spec 060 FR-021: what the webview reports about a rejected `init()` / `destroy()`. */
+type InitFailurePayload = Pick<
+  RuntimeErrorPayload,
+  'message' | 'operationSystemName' | 'operationIndex' | 'operationPath'
+> & { readonly phase: 'start' | 'end' };
 
 /**
  * Manages the lifecycle of a single preview webview panel.
@@ -461,6 +469,12 @@ export class PreviewPanel {
           PreviewPanel.diagnostics.set(this.documentUri, []);
         }
 
+        // Idea #14: a new engine runs, so earlier runtime errors are stale. Spec 060 (C-3):
+        // replaced before `initialize` is posted, so a failure the webview reports for it
+        // (or for the previous engine's destroy) is located against this map, after the clear
+        this.eligianMap = result.map;
+        this.clearRuntimeErrors();
+
         // Initialize Eligius engine with the compiled config
         console.log('[Preview] Initializing Eligius engine');
         await this.engineService.initialize(
@@ -480,10 +494,6 @@ export class PreviewPanel {
 
         // Map compiled timeline uris to the resolved ones, then send a waiting
         // "Preview from here" (the webview applies it once the engine is up)
-        // Idea #14: a new engine runs, so earlier runtime errors are stale
-        this.eligianMap = result.map;
-        this.clearRuntimeErrors();
-
         const resolvedTimelines = resolvedConfig.timelines ?? [];
         this.timelineUris = new Map(
           (result.config.timelines ?? []).map((timeline, index) => [
@@ -657,6 +667,12 @@ export class PreviewPanel {
         this.reportRuntimeError(message.payload ?? {});
         break;
 
+      case 'initFailure':
+        // Spec 060 FR-021: a rejected init() (start) or destroy() (end), located in the init block
+        console.error('[Preview] Init failure from Eligius:', message.payload?.message);
+        this.reportInitFailure(message.payload ?? {});
+        break;
+
       case 'playhead':
         // Idea #14: mark the events running at the playhead in the editor
         this.playheadDecorator ??= new PlayheadDecorator(this.documentUri);
@@ -761,6 +777,29 @@ export class PreviewPanel {
             operationPath: payload.operationPath,
           })
         : undefined;
+    this.reportLocated(payload, located);
+  }
+
+  /**
+   * Spec 060 FR-021: a rejected `init()` (phase start) or `destroy()` (phase end), located in
+   * the current map's init actions. Located: reported as a runtime error (the 'Go to Source'
+   * notification and the diagnostic). Unlocated, or located on another operation than the
+   * failing one (the end list was edited since that engine started): the generic notification.
+   */
+  private reportInitFailure(payload: InitFailurePayload): void {
+    const located = this.eligianMap ? locateInitFailure(this.eligianMap, payload) : undefined;
+    if (!located?.location || located.operation?.systemName !== payload.operationSystemName) {
+      vscode.window.showErrorMessage(`Eligian Preview: ${payload.message}`);
+      return;
+    }
+    this.reportLocated(payload, located);
+  }
+
+  /** The notification (with 'Go to Source' when located) and the runtime diagnostic. */
+  private reportLocated(
+    payload: RuntimeErrorPayload,
+    located: LocatedEngineError | undefined
+  ): void {
     const location = located?.location;
     const uri = location?.file ? vscode.Uri.file(location.file) : this.documentUri;
     const alternatives = located?.alternatives ?? [];

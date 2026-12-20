@@ -55,6 +55,18 @@ describe('parseRuntimeReport', () => {
     expect(parseRuntimeReport(body)).toEqual(body);
   });
 
+  it('engine-error without actionId parses', () => {
+    const body = { kind: 'engine-error', buildId: 'b1', message: 'x', phase: 'start' };
+    expect(parseRuntimeReport(body)).toEqual(body);
+  });
+
+  it('an engine-error with an actionId parses as before', () => {
+    const body = { kind: 'engine-error', buildId: 'b1', message: 'x', actionId: 'a', phase: 'end' };
+    const report = parseRuntimeReport(body);
+    expect(report).toEqual(body);
+    expect(report!.kind === 'engine-error' && report!.actionId).toBe('a');
+  });
+
   it.each(['console-error', 'console-warn', 'window-error', 'unhandled-rejection'] as const)(
     'accepts a %s with and without a source position',
     kind => {
@@ -79,8 +91,8 @@ describe('parseRuntimeReport', () => {
     ['a missing buildId', { kind: 'console-error', message: 'x' }],
     ['an unknown kind', { kind: 'nope', buildId: 'b1', message: 'x' }],
     [
-      'an engine-error without actionId',
-      { kind: 'engine-error', buildId: 'b1', message: 'x', phase: 'start' },
+      'an engine-error without phase',
+      { kind: 'engine-error', buildId: 'b1', message: 'x', actionId: 'a' },
     ],
     [
       "phase: 'middle'",

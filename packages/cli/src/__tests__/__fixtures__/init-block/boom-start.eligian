@@ -1,0 +1,13 @@
+// SC-015: the init start list fails at boom().
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation boom()
+}
+
+init [ selectElement("#stage") boom() ]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") ] []
+}

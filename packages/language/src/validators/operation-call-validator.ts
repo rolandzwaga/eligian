@@ -2,6 +2,7 @@ import type { ValidationAcceptor } from 'langium';
 import type { EligianServices } from '../eligian-module.js';
 import type { OperationCall } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
+import { CanvasPlacementValidator } from './operation-call/canvas-placement-validator.js';
 import { CssParameterValidator } from './operation-call/css-parameter-validator.js';
 import { FrameParameterValidator } from './operation-call/frame-parameter-validator.js';
 import { LabelParameterValidator } from './operation-call/label-parameter-validator.js';
@@ -29,6 +30,7 @@ export class OperationCallValidator extends BaseValidator {
   private readonly listeners: ListenerActionValidator;
   private readonly setData: SetDataValidator;
   private readonly frameParameters: FrameParameterValidator;
+  private readonly canvasPlacement: CanvasPlacementValidator;
 
   constructor(services: EligianServices) {
     super(services);
@@ -39,6 +41,7 @@ export class OperationCallValidator extends BaseValidator {
     this.listeners = new ListenerActionValidator(services);
     this.setData = new SetDataValidator(services);
     this.frameParameters = new FrameParameterValidator(services);
+    this.canvasPlacement = new CanvasPlacementValidator(services);
   }
 
   checkSetDataTargets(operation: OperationCall, accept: ValidationAcceptor): void {
@@ -100,5 +103,10 @@ export class OperationCallValidator extends BaseValidator {
   /** Spec 060 FR-015: the target of setParameter / animateParameter is declared. */
   checkParameterTarget(operation: OperationCall, accept: ValidationAcceptor): void {
     this.frameParameters.checkParameterTarget(operation, accept);
+  }
+
+  /** Spec 060 FR-024: a CanvasController attached by a timeline event is a warning. */
+  checkCanvasControllerPlacement(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.canvasPlacement.checkCanvasControllerPlacement(operation, accept);
   }
 }

@@ -150,6 +150,10 @@ const SOURCES = {
   'animate-parameter-in-end': 'validator',
   'unknown-parameter-target': 'validator',
 
+  // Validator codes added in spec 060 phase 2
+  'duplicate-init-block': 'validator',
+  'canvas-controller-in-timeline': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

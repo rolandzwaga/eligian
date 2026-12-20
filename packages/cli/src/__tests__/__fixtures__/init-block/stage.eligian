@@ -1,0 +1,9 @@
+// SC-014: the init block adds `ready` once; it stays through a loop wrap.
+layout "./layout.html"
+styles "./styles.css"
+
+init [ selectElement("#stage") addClass("ready") ]
+
+timeline "t" in "#stage" using raf loop duration 2s {
+  at 0s..1s [ selectElement("#a") ] []
+}

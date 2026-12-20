@@ -21,6 +21,7 @@ import type { EligianMap, SourceLocation } from '@eligian/language';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
 import { injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
+import { initPhase } from './init-failure.js';
 import { elementSnapshot } from './scenario.js';
 import { boundaries, type SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
@@ -104,7 +105,10 @@ export async function pathStates(
   const engine = env.createEngine();
   const states = new Map<number, LayoutState>();
   try {
-    await step(`determinism (${kind}) init`, () => engine.init());
+    await step(
+      `determinism (${kind}) init`,
+      initPhase('start', () => engine.init())
+    );
     await step(`determinism (${kind}) switch to '${name}'`, () =>
       engine.switchTimeline(timeline.uri, 0)
     );
@@ -117,7 +121,10 @@ export async function pathStates(
       if (wanted.includes(t)) states.set(t, await quiescentState(env));
     }
     await step(`determinism (${kind}) stop`, () => engine.stop());
-    await step(`determinism (${kind}) destroy`, () => engine.destroy());
+    await step(
+      `determinism (${kind}) destroy`,
+      initPhase('end', () => engine.destroy())
+    );
   } catch (error) {
     // A started engine keeps playing until it is destroyed
     engine.destroy().catch(() => {});

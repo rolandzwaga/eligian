@@ -33,9 +33,11 @@ export {
   type EligianMapOperation,
   type EngineErrorCandidate,
   type EngineErrorInfo,
+  type InitFailureInfo,
   type LocatedEngineError,
   locateConfigPath,
   locateEngineError,
+  locateInitFailure,
 } from './eligian-map.js';
 // Error formatting exports
 export { formatErrors } from './error-reporter.js';

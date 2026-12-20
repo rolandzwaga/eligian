@@ -1,0 +1,10 @@
+// FR-023: a selector in the init block that matches nothing at runtime. styles.css has a
+// #missing rule so it compiles; layout.html has no such element.
+layout "./layout.html"
+styles "./styles.css"
+
+init [ selectElement("#missing") ]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") ] []
+}

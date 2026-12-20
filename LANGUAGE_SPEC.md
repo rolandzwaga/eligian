@@ -77,6 +77,7 @@
 2. [Lexical Structure](#2-lexical-structure)
 3. [Program Structure](#3-program-structure)
    - 3.3 [Languages Declaration](#33-languages-declaration-feature-037)
+   - 3.5 [The init Block](#35-the-init-block)
 4. [Actions](#4-actions)
 5. [Event Actions](#5-event-actions)
    - 5.10 [Event Name Validation](#510-event-name-validation-feature-029)
@@ -196,6 +197,7 @@ import      layout      styles      provider    locales
 true        false       on          event       topic
 endable     library     private     sequence    stagger
 in          using       with        const       null
+init
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -214,7 +216,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 - **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`
 - **Event keywords**: `on`, `event`, `topic`
-- **Declaration keywords**: `const`
+- **Declaration keywords**: `const`, `init` (contextual, program level)
 - **Literals**: `true`, `false`, `null`
 
 ### 2.5 Time Units
@@ -817,7 +819,7 @@ import { fadeIn as animate } from "./animations.eligian"
 ### 3.4 Execution Model
 
 1. **Imports** are resolved and assets are loaded
-2. **Global variables** are evaluated and added to `$globaldata` scope
+2. **Global variables** are evaluated and added to `$globaldata` scope. **Init actions** run once at `engine.init()`: the program-level globals (`init-globaldata`), then the `init` block's start list (see [3.5](#35-the-init-block))
 3. **Actions** are registered (not executed until called)
 4. **Timelines** define event schedules (executed by Eligius runtime)
 
@@ -933,6 +935,79 @@ If no `languages` block is present, the compiler defaults to:
   ]
 }
 ```
+
+---
+
+### 3.5 The `init` Block
+
+The `init` block holds operations that run once for the life of the engine, not on every
+pass of a timeline.
+
+**Syntax**:
+```eligian
+init [
+  <operation>*
+] [
+  <operation>*
+]
+```
+
+The first list holds the **start operations**; the second list is optional and holds the
+**end operations**.
+
+**Example**:
+```eligian
+styles "./styles.css"
+layout "./layout.html"
+
+init [
+  selectElement("#stage")
+  addClass("ready")
+] [
+  selectElement("#stage")
+  removeClass("ready")
+]
+
+timeline "Intro" in "#stage" using raf {
+  at 0s..2s [ selectElement("#box") ]
+}
+```
+
+**Rules**:
+- **At most one per program.** A second block is an error (`duplicate-init-block`): "A program
+  has at most one 'init' block; merge the operations into the first one".
+- **Programs only.** A library file cannot contain an `init` block (a syntax error).
+- `init` is a contextual keyword: it stays usable as an action, parameter, `const`, `for`-item
+  and import name.
+- Both lists follow the rules of an action body: action and operation calls, `with`, `for`,
+  `if`, `const` and interactions; operation-data dependencies are checked as in any other
+  operation list.
+- `animateParameter` is an error in an `init` block: it works only in the start operations of
+  a timeline action.
+
+**When the lists run**:
+- The **start list** runs once at `engine.init()`, which waits for it, so the first timeline
+  starts after it has finished.
+- The **end list** runs once at `destroy()`, after the active timeline actions' end operations.
+  It does not run on stop, on a loop, on a seek or on a timeline switch. Controllers attached in
+  the start list and not removed in the end list are detached by `destroy()`.
+
+**Compilation**: the block compiles to one init action named `init`, placed after the
+`init-globaldata` action that holds the program-level globals:
+
+```json
+"initActions": [
+  { "name": "init-globaldata", "startOperations": [ ... ], "endOperations": [] },
+  { "name": "init", "startOperations": [ ... ], "endOperations": [ ... ] }
+]
+```
+
+Without program-level globals there is no `init-globaldata`, and `init` is the only init action.
+
+**Setup belongs in `init`**: a `CanvasController` attached in a timeline event (`at`,
+`sequence`, `stagger`) is a warning (`canvas-controller-in-timeline`), because a timeline action
+runs again on every loop wrap and backward seek. The quick fix *Move to init* moves the call into
+the `init` block.
 
 ---
 

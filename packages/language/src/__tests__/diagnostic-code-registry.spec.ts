@@ -93,6 +93,9 @@ const NEW_CODES: readonly string[] = [
   'animate-parameter-open-range',
   'animate-parameter-in-end',
   'unknown-parameter-target',
+  // spec 060 phase 2
+  'duplicate-init-block',
+  'canvas-controller-in-timeline',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

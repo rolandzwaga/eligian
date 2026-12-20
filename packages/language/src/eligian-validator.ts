@@ -111,6 +111,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.program.checkDuplicateEventActions, // T033: Duplicate event/topic combinations
       v.program.checkDuplicateTimelines, // Duplicate timeline names (navigate targets)
       v.program.checkEventActionNames, // Duplicate event action names / action + built-in clashes
+      v.program.checkSingleInitBlock, // spec 060 FR-003
       // validator.checkDefaultImports, // DISABLED: Now handled by Typir validation (US1)
       v.program.checkNamedImportNames, // T048-T051: US2 - Named import name validation
       v.program.checkAssetLoading, // Feature 010: Asset loading and validation
@@ -179,6 +180,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkParameterTarget, // spec 060 FR-015
       v.operationCall.checkAnimateParameterPlacement, // spec 060 FR-010
       v.operationCall.checkPinnedLabelAnchor, // spec 060 FR-007
+      v.operationCall.checkCanvasControllerPlacement, // spec 060 FR-024
     ],
   };
   registry.register(operationCallChecks, v.operationCall);
@@ -206,6 +208,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkControlFlowPairingInInlineEnd,
     ],
     TimelineLifecycle: v.action.checkControlFlowPairingInLifecycle, // Audit idea #6
+    InitBlock: v.action.checkControlFlowPairingInInit, // spec 060 FR-005
     SequenceBlock: v.action.checkControlFlowPairingInSequence, // Audit idea #11
     SequenceItem: v.action.checkControlFlowPairingInSequenceItem, // Audit idea #11
   };

@@ -127,6 +127,29 @@ describe('origin', () => {
     ]);
   });
 
+  it('init block operations are origin init; with and call keep theirs', () => {
+    expect(OPERATION_ORIGINS).toContain('init');
+
+    const { map } = origins.get('init-block.eligian')!;
+    const init = Object.values(map.actions).filter(
+      action => action.kind === 'init' && action.name === 'init'
+    );
+
+    expect(init).toHaveLength(1);
+    expect(init[0].start.map(op => [op.systemName, op.origin])).toEqual([
+      ['selectElement', 'init'],
+      ['addClass', 'init'],
+      ['selectElement', 'with'],
+      ['addClass', 'init'],
+      ['requestAction', 'call'],
+      ['startAction', 'call'],
+    ]);
+    expect(init[0].end.map(op => [op.systemName, op.origin])).toEqual([
+      ['selectElement', 'init'],
+      ['removeClass', 'init'],
+    ]);
+  });
+
   it('the origin never reaches the compiled config', () => {
     for (const { config } of origins.values()) {
       expect(JSON.stringify(config)).not.toContain('"origin"');

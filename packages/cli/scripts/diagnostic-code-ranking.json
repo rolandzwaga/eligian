@@ -22,7 +22,7 @@
     },
     {
       "code": "selector_not_in_layout",
-      "count": 23
+      "count": 24
     },
     {
       "code": "controller-imbalance",
@@ -38,7 +38,11 @@
     },
     {
       "code": "entry-timeline-without-enter",
-      "count": 9
+      "count": 10
+    },
+    {
+      "code": "host-operation-in-block-without-select",
+      "count": 8
     },
     {
       "code": "media-file-missing",
@@ -98,10 +102,6 @@
     },
     {
       "code": "eligius-E140",
-      "count": 2
-    },
-    {
-      "code": "host-operation-in-block-without-select",
       "count": 2
     },
     {
@@ -274,6 +274,7 @@
     "timeline-empty",
     "missing-dependency",
     "entry-timeline-without-enter",
+    "host-operation-in-block-without-select",
     "media-file-missing",
     "timeline-provider-invalid",
     "timeline-required",
@@ -289,7 +290,6 @@
     "parameter_count",
     "constant-cycle",
     "eligius-E140",
-    "host-operation-in-block-without-select",
     "media-from-duplicate"
   ]
 }

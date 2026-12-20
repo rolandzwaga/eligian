@@ -8,7 +8,7 @@
 import { EmptyFileSystem } from 'langium';
 import { expectCompletion } from 'langium/test';
 import { describe, expect, it } from 'vitest';
-import type { CompletionList } from 'vscode-languageserver-protocol';
+import { CompletionItemKind, type CompletionList } from 'vscode-languageserver-protocol';
 import { createEligianServices } from '../eligian-module.js';
 
 const services = createEligianServices(EmptyFileSystem).Eligian;
@@ -364,6 +364,77 @@ describe('Eligian Completion Provider', () => {
 
           expect(breakKeyword).toBeUndefined();
           expect(continueKeyword).toBeUndefined();
+        },
+      });
+    });
+  });
+
+  describe('init keyword (spec 060 phase 2)', () => {
+    const initKeywordItems = (completions: CompletionList) =>
+      completions.items.filter(
+        item => item.kind === CompletionItemKind.Keyword && item.label === 'init'
+      );
+
+    it('offered between top-level statements', async () => {
+      // A string constant: after a number literal (`const a = 1`) completion offers
+      // only the time units (`1s`), whatever follows.
+      await completion({
+        text: `
+          const a = "x"
+          <|>
+          timeline "t" in "#stage" using raf {
+            at 0s..1s [ selectElement("#a") ]
+          }
+        `,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          expect(initKeywordItems(completions)).toHaveLength(1);
+        },
+      });
+    });
+
+    it('offered right after a closed init block', async () => {
+      await completion({
+        text: `
+          init [ selectElement("#a") ]
+          <|>
+        `,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          expect(initKeywordItems(completions)).toHaveLength(1);
+        },
+      });
+    });
+
+    it('inside init [ ]: operations and actions, no keyword', async () => {
+      await completion({
+        text: `
+          action show [ selectElement("#a") ]
+          init [
+            <|>
+          ]
+        `,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          const labels = completions.items.map(item => item.label);
+          expect(labels).toContain('selectElement (operation)');
+          expect(labels).toContain('show (action)');
+          expect(initKeywordItems(completions)).toHaveLength(0);
+        },
+      });
+    });
+
+    it('inside an action body: no keyword', async () => {
+      await completion({
+        text: `
+          action show [
+            selectElement("#a")
+            <|>
+          ]
+        `,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          expect(initKeywordItems(completions)).toHaveLength(0);
         },
       });
     });

@@ -1,0 +1,14 @@
+// SC-015: two init end operations fail; destroy() rejects with an aggregate.
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation boom()
+  operation boom2()
+}
+
+init [ ] [ boom() boom2() ]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") ] []
+}
