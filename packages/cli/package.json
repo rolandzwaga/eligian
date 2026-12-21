@@ -69,8 +69,8 @@
   "devDependencies": {
     "@eligian/language": "workspace:*",
     "@eligian/shared-utils": "workspace:*",
-    "@modelcontextprotocol/inspector": "2.17.0",
+    "@modelcontextprotocol/inspector": "2.19.0",
     "@types/jsdom": "30.0.0",
-    "tsx": "4.23.15"
+    "tsx": "4.23.16"
   }
 }
