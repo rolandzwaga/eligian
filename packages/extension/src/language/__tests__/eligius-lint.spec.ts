@@ -12,12 +12,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { LINT_DELAY, registerEligiusLint } from '../eligius-lint.js';
 
 const CSS = '#stage {}\n#a {}\n';
-/** scrollToElement's block 'nowhere' is not one of its allowed values (line 5) */
+/**
+ * A property chain with a forbidden segment (line 5): Eligian accepts it, Eligius' lint (E140)
+ * does not (a literal outside an allowed-values list, the old E120 case, is Eligian's
+ * parameter_type since spec 060, so such a program has errors and is not linted)
+ */
 const BAD = `styles "./s.css"
 timeline "t" in "#stage" using raf {
   at 0s..1s [
     selectElement("#a")
-    scrollToElement(200, "nowhere")
+    log($operationdata.constructor)
   ]
 }`;
 
@@ -57,6 +61,12 @@ describe('registerEligiusLint (the language server)', () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligius-lint-'));
     // The compile loads the program's assets from disk
     fs.writeFileSync(path.join(tmp, 's.css'), CSS);
+    // Spec 060 phase 4: a shader and the host module of its renderer
+    fs.writeFileSync(path.join(tmp, 'globe.frag'), '// globe.frag\nvoid main() {}\n');
+    fs.writeFileSync(
+      path.join(tmp, 'host.ts'),
+      'class Globe {}\nexport const renderers = { Globe };\n'
+    );
     // Only the debounce: Langium's builds yield with setImmediate
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
@@ -86,11 +96,11 @@ describe('registerEligiusLint (the language server)', () => {
               {
                 severity: 1,
                 source: 'Eligius lint',
-                code: 'E120',
-                // The whole call: scrollToElement(200, "nowhere")
+                code: 'E140',
+                // The whole call: log($operationdata.constructor)
                 range: { start: { line: 4, character: 4 }, end: { line: 4, character: 35 } },
                 message: expect.stringMatching(
-                  /^scrollToElement: 'block' must be one of .* \(at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.block in the compiled JSON\)$/
+                  /^setOperationData: property chain .\$operationdata\.constructor. contains forbidden segment .constructor.\. .* \(at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.properties\.logValue in the compiled JSON\)$/
                 ),
               },
             ],
@@ -107,7 +117,7 @@ describe('registerEligiusLint (the language server)', () => {
       `library helpers
 action jump() [
   selectElement("#a")
-  scrollToElement(200, "nowhere")
+  log($operationdata.constructor)
 ]`
     );
     const program = add(
@@ -129,7 +139,7 @@ timeline "t" in "#stage" using raf {
             uri: uriOf('lib.eligian'),
             diagnostics: [
               expect.objectContaining({
-                code: 'E120',
+                code: 'E140',
                 range: expect.objectContaining({ start: { line: 3, character: 2 } }),
               }),
             ],
@@ -170,5 +180,42 @@ timeline "t" in "#stage" using raf {
     await build([add('other.eligian', BAD)]);
     await vi.advanceTimersByTimeAsync(LINT_DELAY);
     expect(sent).toHaveLength(1);
+  });
+
+  describe('template names (spec 060 phase 4)', () => {
+    /** A program on a CanvasController of the renderer Globe, with the given renderer options */
+    const program = (options: string) => `styles "./s.css"
+extensions "./host.ts" { renderer Globe }
+import f from "./globe.frag"
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "g", ${options})
+]
+timeline "t" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#a")
+  ]
+}`;
+
+    /** The rules of the findings sent for the program, after its lint ran */
+    async function lintRules(options: string): Promise<string[]> {
+      const { sent, add, build } = setup();
+      const document = add('main.eligian', program(options));
+      await build([document]);
+      expect((document.diagnostics ?? []).filter(d => d.severity === 1)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(LINT_DELAY);
+      expect(sent).toHaveLength(1);
+      return sent[0].files.flatMap(file => file.diagnostics.map(d => String(d.code)));
+    }
+
+    test('a misspelt template literal is E001', async () => {
+      const rules = await lintRules('{ a: @f, b: "template:shader/glob.frag" }');
+      expect(rules.filter(rule => rule === 'E001')).toHaveLength(1);
+    });
+
+    test('@f alone: no E001', async () => {
+      const rules = await lintRules('{ a: @f }');
+      expect(rules.filter(rule => rule === 'E001')).toHaveLength(0);
+    });
   });
 });

@@ -25,11 +25,19 @@ import {
   type VariableDeclaration,
 } from '../../generated/ast.js';
 import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
-import { isEventEdge, timeConstantValue } from '../../utils/time-constants.js';
+import {
+  isEventEdge,
+  isOpenEvent,
+  isOpenTimeRange,
+  timeConstantValue,
+} from '../../utils/time-constants.js';
 import { convertTimeToSeconds } from '../../utils/time-units.js';
 import {
+  type EventSpan,
   inferredDuration,
   nextBase,
+  openEventSpan,
+  openStaggerSpans,
   roundTime,
   sequenceSpans,
   staggerSpans,
@@ -39,8 +47,8 @@ import {
 } from './time-schedule.js';
 
 export interface ResolvedTimes {
-  /** Spans of each resolved event (one per sequence/stagger item). */
-  readonly events: ReadonlyMap<TimelineEvent, readonly TimeSpan[]>;
+  /** Spans of each resolved event (one per sequence/stagger item); open ranges have no end. */
+  readonly events: ReadonlyMap<TimelineEvent, readonly EventSpan[]>;
   readonly sequenceItems: ReadonlyMap<SequenceItem, TimeSpan>;
   /** The explicit duration, else the inferred one when every event resolved. */
   readonly duration: number | undefined;
@@ -59,7 +67,7 @@ export interface ResolveOptions {
 export function evaluateTimeAt(
   expr: TimeExpression | undefined,
   base: number | undefined,
-  labels: ReadonlyMap<LabeledEvent, TimeSpan> = new Map()
+  labels: ReadonlyMap<LabeledEvent, EventSpan> = new Map()
 ): number | undefined {
   if (!expr) return undefined;
   switch (expr.$type) {
@@ -72,6 +80,7 @@ export function evaluateTimeAt(
       return timeConstantValue(expr).seconds;
     case 'EventTimeReference': {
       // Idea #10: `intro.end`, a labeled event resolved earlier in this timeline
+      // (an open range has no end)
       const event = expr.event?.ref;
       const span = event ? labels.get(event) : undefined;
       return span && isEventEdge(expr.edge) ? span[expr.edge] : undefined;
@@ -118,15 +127,21 @@ export function resolveTimelineTimes(
   options: ResolveOptions = {}
 ): ResolvedTimes {
   const itemCount = options.itemCount ?? (stagger => literalItemCount(stagger.items));
-  const events = new Map<TimelineEvent, readonly TimeSpan[]>();
+  const events = new Map<TimelineEvent, readonly EventSpan[]>();
   const sequenceItems = new Map<SequenceItem, TimeSpan>();
-  const labels = new Map<LabeledEvent, TimeSpan>();
+  const labels = new Map<LabeledEvent, EventSpan>();
   let base: number | undefined = 0;
   let allResolved = true;
 
   for (const event of timeline.events) {
     const spans = resolveEvent(event, base, itemCount, sequenceItems, labels);
-    if (spans) {
+    if (isOpenEvent(event)) {
+      // An open range is not counted in the duration and leaves the base alone
+      if (spans) {
+        events.set(event, spans);
+        if (isTimedEvent(event) && event.name) labels.set(event, spans[0]);
+      }
+    } else if (spans) {
       events.set(event, spans);
       if (isTimedEvent(event) && event.name) labels.set(event, spans[0]);
       base = nextBase(base ?? 0, spans);
@@ -153,8 +168,8 @@ function resolveEvent(
   base: number | undefined,
   itemCount: (stagger: StaggerBlock) => number | undefined,
   sequenceItems: Map<SequenceItem, TimeSpan>,
-  labels: Map<LabeledEvent, TimeSpan>
-): TimeSpan[] | undefined {
+  labels: Map<LabeledEvent, EventSpan>
+): EventSpan[] | undefined {
   if (isSequenceBlock(event)) {
     if (base === undefined) return undefined;
     const spans: TimeSpan[] = [];
@@ -177,10 +192,12 @@ function resolveEvent(
     // count from the base); an absolute anchor resolves even without a base
     const start = event.anchor ? evaluateTimeAt(event.anchor, base, labels) : base;
     const delay = evaluateTimeAt(event.delay, base, labels);
-    const duration = evaluateTimeAt(event.duration, base, labels);
     const count = itemCount(event);
-    if (start === undefined || delay === undefined || duration === undefined) return undefined;
-    if (count === undefined) return undefined;
+    if (start === undefined || delay === undefined || count === undefined) return undefined;
+    // Open items (`at <anchor>.. [ … ]`): no duration, no end
+    if (event.open) return openStaggerSpans(start, delay, count);
+    const duration = evaluateTimeAt(event.duration, base, labels);
+    if (duration === undefined) return undefined;
     return staggerSpans(start, delay, duration, count);
   }
 
@@ -193,6 +210,7 @@ function resolveEvent(
     const duration = evaluateTimeAt(range.duration, 0, labels);
     return duration === undefined ? undefined : [timedEventSpanFor(start, duration)];
   }
+  if (isOpenTimeRange(range)) return [openEventSpan(start)];
   const end = evaluateTimeAt(range.end, base, labels);
   return end === undefined ? undefined : [timedEventSpan(start, end)];
 }

@@ -6,7 +6,7 @@
 > **erased parameters** (save / restore, selectors checked through parameters), and **libraries / imports**
 > (public vs private, `as` aliases).
 > **Self-demonstration:** every beat is driven by actions imported from `presentation.eligian`: this chapter *is* a
-> composition of the very library it explains, and its `narrate` is the one-name-forwarding case Beat 4 shows.
+> composition of the very library it explains, and its `callout` is the one-name-forwarding case Beat 4 shows.
 
 ---
 
@@ -39,10 +39,11 @@ No new machinery, which is itself the point of this chapter.
 
 The beats play on the raf clock; `space` pauses and resumes, `r` replays the chapter (`replayChapter`: reset the
 view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap + code block + spotlight +
-callout + effect panel. The chapter is one sequence of labelled items:
+callout + effect panel. The chapter is one sequence of labelled items, the last beat as an open range, and each
+beat's code block and effect as open ranges after it:
 
 ```eligian
-timeline "Actions" in "#stage" using raf {
+timeline "Actions" in "#stage" using raf duration b8.start + 8s {
   on enter [
     enterChapter("#ch2")
     on click "#c2-to-hub" navigate "Hub"
@@ -57,13 +58,23 @@ timeline "Actions" in "#stage" using raf {
     for 7s as b2 [ … ]
     for 8s as b3 [ … ]
     …
-    for 8s as b8 [ … ]   // beat 8
+    for 8s as b7 [ … ]   // beat 7
   }
+
+  at b7.end.. as b8 [ … ] [ clearSpots() ]   // beat 8: open, its line stays after the chapter ends
+
+  at b1.start.. revealBlock("#c2-code-def")
+  at b1.start.. demo("#c2-fx-chain")
+  …
+  at b8.start.. demo("#c2-fx-lib")
 }
 ```
 
-7 + 7 + 8 + 8 + 8 + 8 + 8 + 8 = **62 s**, the timeline's duration, which the ProgressbarController reads. The
-`each [ clearSpots() ]` prelude runs before every item, so no beat clears the previous spotlight itself.
+7 + 7 + 8 + 8 + 8 + 8 + 8 + 8 = **62 s**, the timeline's duration, which the ProgressbarController reads. Open ranges
+do not count toward it, so the header states it: `duration b8.start + 8s` (54 s + 8 s). The `each [ clearSpots() ]`
+prelude runs before every item, so no item clears the previous spotlight itself; beat 8, outside the sequence, calls
+`clearSpots()` first. The reveals are open ranges of the endable `revealBlock` / `demo`: each block stays from its
+beat's start until the chapter is left, and a seek back before that start hides it again.
 
 ### Beat 1 — "Name a sequence of operations" (0–7 s, `as b1`)
 
@@ -78,7 +89,8 @@ timeline "Actions" in "#stage" using raf {
   ```
 - **Spot / callout:** `#c2-tok-action`; `#c2-cl-action` "declares a reusable action; its body runs top-to-bottom".
 - **Effect pane** `#c2-fx-chain`: three op chips `selectElement` `addClass` `addClass` (illustrative).
-- **Self-demo note:** `revealBlock` is what just revealed this very block.
+- **Self-demo note:** `revealBlock` is what just revealed this very block (the library's is longer: an
+  `endable action` that also scrolls the block into view, and whose end part hides it again).
 
 ### Beat 2 — "Parameters & (optional) types" (7–14 s, `as b2`)
 
@@ -120,7 +132,10 @@ timeline "Actions" in "#stage" using raf {
 - **Effect pane** `#c2-fx-slot`: chips `template → setElementContent` and `text → setOperationData → template`.
 - **Verified:** `narrate` compiles to `selectElement, setElementContent`; `say` to `selectElement`,
   `setOperationData { properties: { template: "$operationdata.text" } }`, `setElementContent` (spec 046). The
-  library's `narrate` and `callout` keep the name `template` so they need no extra operation.
+  library's `callout` keeps the name `template` so it needs no extra operation; its `narrate(line)` wraps the text,
+  `setElementContent("<span class=\"line\">" + line + "</span>")`, which compiles to
+  `setOperationData { properties: { strings: […] } }`, `concatenateStrings`,
+  `setOperationData { properties: { template: "$operationdata.result" } }`, `setElementContent`.
 
 ### Beat 5 — "endable actions: start *and* end" (30–38 s, `as b5`)
 
@@ -192,7 +207,7 @@ timeline "Actions" in "#stage" using raf {
 ## 2. Acceptance
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Actions': 9 positions ok` (eight sequence items plus the lifecycle action), and the
+   `smoke` reports `timeline 'Actions': 9 positions ok` (the beat boundaries 0–54 s and the end, 62 s), and the
    compiled timeline's duration is 62 s.
 2. The message in `#c2-fx-contract` equals the `eligian check` output for the contract snippet pasted into a
    scratch program.
@@ -214,7 +229,7 @@ timeline "Actions" in "#stage" using raf {
 
 ```
 examples/eligian-tour/
-├── tour.eligian           # the "Actions" timeline (eight labelled sequence items)
+├── tour.eligian           # the "Actions" timeline (seven labelled sequence items, the open last beat, open reveals)
 ├── presentation.eligian   # the library the chapter is built from (unchanged machinery)
 ├── layout.html            # #ch2: chrome, code blocks, effect panels, callout chips
 └── tour.css               # anchors, fallback rows, the shared mock-UI .diagnostic / .squiggle

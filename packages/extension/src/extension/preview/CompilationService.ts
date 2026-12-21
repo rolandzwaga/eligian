@@ -45,6 +45,8 @@ interface CompilationResult {
   map?: EligianMap;
   /** Idea #24: the extensions module (path as written) and its declared names */
   host?: HostModule;
+  /** Spec 060 FR-014: the shader templates of the compile */
+  templates?: Readonly<Record<string, string>>;
   errors: CompilationError[];
   timestamp: number;
 }
@@ -141,7 +143,7 @@ export class CompilationService {
   ): Promise<Omit<CompilationResult, 'timestamp'>> {
     try {
       // Use the Eligian compiler with sourceUri for asset resolution (Feature 010)
-      const { config, map, host } = await Effect.runPromise(
+      const { config, map, host, templates } = await Effect.runPromise(
         compileWithMap(source, {
           sourceUri: documentUri.fsPath,
         })
@@ -152,6 +154,7 @@ export class CompilationService {
         config,
         map,
         ...(host ? { host } : {}),
+        ...(templates ? { templates } : {}),
         errors: [],
       };
     } catch (error) {

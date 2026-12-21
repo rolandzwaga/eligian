@@ -46,6 +46,8 @@ export interface CodeFacts {
   readonly keys: readonly { key: string; action: string }[];
   /** H1: the declared host names; absent when there is no `extensions` block. */
   readonly host?: readonly string[];
+  /** H1: the declared renderers; absent when there are none. */
+  readonly renderers?: readonly string[];
   /** V3 (media), V6 (reactions), V5 (seconds: the compiled duration; absent when not compiled). */
   readonly perView: ReadonlyMap<
     string,
@@ -226,7 +228,10 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     keys,
     ...(host === undefined
       ? {}
-      : { host: [...host.operations, ...host.controllers, ...host.functions] }),
+      : {
+          host: [...host.operations, ...host.controllers, ...host.functions, ...host.renderers],
+          ...(host.renderers.length > 0 ? { renderers: host.renderers } : {}),
+        }),
     perView,
     entryImports,
     badNames: views.filter(name => !isViewName(name)),
@@ -295,6 +300,29 @@ function durationCell(seconds: number | undefined): string | undefined {
   return /^\d+(\.\d+)?$/.test(cell) && Number(cell) > 0 ? cell : undefined;
 }
 
+/**
+ * H1's rows for a program with an extensions block (spec 060 FR-021): a `canvas` row with the
+ * renderers first, then an `other` row with the other host names, or with `the extensions block`
+ * when there are neither names nor renderers.
+ */
+function hostRows(
+  host: readonly string[],
+  renderers: readonly string[] | undefined
+): { need: string; detail: string }[] {
+  const others = host.filter(name => !renderers?.includes(name));
+  return [
+    ...(renderers === undefined ? [] : [{ need: 'canvas', detail: renderers.join(', ') }]),
+    ...(others.length > 0 || renderers === undefined
+      ? [
+          {
+            need: 'other',
+            detail: others.length > 0 ? others.join(', ') : 'the extensions block',
+          },
+        ]
+      : []),
+  ];
+}
+
 /** The facts as `by: code` answers (FR-042), each with `round`. */
 export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] {
   const answers: Answer[] = [];
@@ -325,17 +353,7 @@ export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] 
       'I2',
       facts.keys.map(row => ({ ...row }))
     );
-  add(
-    'H1',
-    facts.host === undefined
-      ? 'none'
-      : [
-          {
-            need: 'other',
-            detail: facts.host.length > 0 ? facts.host.join(', ') : 'the extensions block',
-          },
-        ]
-  );
+  add('H1', facts.host === undefined ? 'none' : hostRows(facts.host, facts.renderers));
   add('R3', facts.program);
 
   facts.views.forEach((view, index) => {

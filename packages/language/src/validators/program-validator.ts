@@ -57,6 +57,10 @@ export class ProgramValidator extends BaseValidator {
     this.duplicates.checkEventActionNames(program, accept);
   }
 
+  checkSingleInitBlock(program: Program, accept: ValidationAcceptor): void {
+    this.duplicates.checkSingleInitBlock(program, accept);
+  }
+
   checkNamedImportNames(program: Program, accept: ValidationAcceptor): void {
     this.importNames.checkNamedImportNames(program, accept);
   }

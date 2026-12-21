@@ -14,7 +14,7 @@ import {
   createReadError,
   createSecurityError,
 } from '@eligian/shared-utils';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import {
   createCssImportError,
   createCssParseError,
@@ -23,6 +23,7 @@ import {
   createMediaImportError,
   createOptimizationError,
   createParseError,
+  createShaderImportError,
   createTransformError,
   createTypeError,
   createValidationError,
@@ -41,6 +42,7 @@ import {
   isPermissionError,
   isReadError,
   isSecurityError,
+  isShaderImportError,
   isTransformError,
   isTypeError,
   isValidationError,
@@ -522,6 +524,18 @@ describe('Asset Type Guards', () => {
         location: { line: 3, column: 1 },
       });
       expect(isAssetError(error)).toBe(true);
+    });
+
+    it('isShaderImportError / isAssetError', () => {
+      const error = createShaderImportError({
+        filePath: './missing.frag',
+        absolutePath: '/x/missing.frag',
+        message: 'Asset file not found: ./missing.frag',
+        location: { line: 1, column: 1, length: 1 },
+      });
+      expect(isShaderImportError(error)).toBe(true);
+      expect(isAssetError(error)).toBe(true);
+      expect(isMediaImportError(error)).toBe(false);
     });
 
     test('returns false for non-AssetError', () => {

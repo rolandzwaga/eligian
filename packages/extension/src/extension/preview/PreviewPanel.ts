@@ -15,7 +15,9 @@ import {
   type EligianMap,
   type EngineErrorCandidate,
   type HostModule,
+  type LocatedEngineError,
   locateEngineError,
+  locateInitFailure,
   type SourceLocation,
 } from '@eligian/language';
 import * as vscode from 'vscode';
@@ -48,6 +50,12 @@ interface RuntimeErrorPayload {
   readonly timelineUri?: string;
   readonly position?: number;
 }
+
+/** Spec 060 FR-021: what the webview reports about a rejected `init()` / `destroy()`. */
+type InitFailurePayload = Pick<
+  RuntimeErrorPayload,
+  'message' | 'operationSystemName' | 'operationIndex' | 'operationPath'
+> & { readonly phase: 'start' | 'end' };
 
 /**
  * Manages the lifecycle of a single preview webview panel.
@@ -109,6 +117,8 @@ export class PreviewPanel {
   /** Idea #24: bundles the host module (created on first use) and the one being watched */
   private hostBundler: HostBundler | undefined;
   private watchedHost: vscode.Uri | undefined;
+  /** Spec 060 FR-014: the shader files of the latest successful compile, by absolute path */
+  private watchedShaders = new Map<string, vscode.Uri>();
   private static untrustedHostNoticeShown = false;
 
   /** Idea #14: marks the running events in the editor; created on the first playhead */
@@ -335,8 +345,9 @@ export class PreviewPanel {
     // Destroy Eligius engine
     this.engineService.destroy();
 
-    // Stop watching file
+    // Stop watching file (and the shader files, spec 060 FR-014)
     this.fileWatcher.dispose();
+    this.watchedShaders.clear();
 
     // Stop watching CSS files (Feature 011 - US2)
     this.cssWatcher.dispose();
@@ -440,6 +451,7 @@ export class PreviewPanel {
         if (host?.file) {
           referencedFiles.add(host.file);
         }
+        this.watchShaders(result.templates);
 
         // Must happen before anything below is posted (it may reload the webview)
         this.ensureResourceRoots(referencedFiles);
@@ -461,6 +473,12 @@ export class PreviewPanel {
           PreviewPanel.diagnostics.set(this.documentUri, []);
         }
 
+        // Idea #14: a new engine runs, so earlier runtime errors are stale. Spec 060 (C-3):
+        // replaced before `initialize` is posted, so a failure the webview reports for it
+        // (or for the previous engine's destroy) is located against this map, after the clear
+        this.eligianMap = result.map;
+        this.clearRuntimeErrors();
+
         // Initialize Eligius engine with the compiled config
         console.log('[Preview] Initializing Eligius engine');
         await this.engineService.initialize(
@@ -472,7 +490,8 @@ export class PreviewPanel {
                   ? { url: this.panel.webview.asWebviewUri(vscode.Uri.file(host.file)).toString() }
                   : {}),
               }
-            : undefined
+            : undefined,
+          result.templates
         );
         if (isStale()) {
           return;
@@ -480,10 +499,6 @@ export class PreviewPanel {
 
         // Map compiled timeline uris to the resolved ones, then send a waiting
         // "Preview from here" (the webview applies it once the engine is up)
-        // Idea #14: a new engine runs, so earlier runtime errors are stale
-        this.eligianMap = result.map;
-        this.clearRuntimeErrors();
-
         const resolvedTimelines = resolvedConfig.timelines ?? [];
         this.timelineUris = new Map(
           (result.config.timelines ?? []).map((timeline, index) => [
@@ -657,6 +672,12 @@ export class PreviewPanel {
         this.reportRuntimeError(message.payload ?? {});
         break;
 
+      case 'initFailure':
+        // Spec 060 FR-021: a rejected init() (start) or destroy() (end), located in the init block
+        console.error('[Preview] Init failure from Eligius:', message.payload?.message);
+        this.reportInitFailure(message.payload ?? {});
+        break;
+
       case 'playhead':
         // Idea #14: mark the events running at the playhead in the editor
         this.playheadDecorator ??= new PlayheadDecorator(this.documentUri);
@@ -696,6 +717,28 @@ export class PreviewPanel {
     return resolved;
   }
 
+  /** Spec 060 FR-014: watch the shader files of the latest successful compile; saving one recompiles. */
+  private watchShaders(templates: Readonly<Record<string, string>> | undefined): void {
+    const documentDir = path.dirname(this.documentUri.fsPath);
+    const wanted = new Set(
+      Object.keys(templates ?? {}).map(name =>
+        path.resolve(documentDir, name.slice('shader/'.length))
+      )
+    );
+    for (const [watched, uri] of this.watchedShaders) {
+      if (!wanted.has(watched)) {
+        this.fileWatcher.unwatch(uri);
+        this.watchedShaders.delete(watched);
+      }
+    }
+    for (const absolute of wanted) {
+      if (this.watchedShaders.has(absolute)) continue;
+      const uri = vscode.Uri.file(absolute);
+      this.watchedShaders.set(absolute, uri);
+      this.fileWatcher.watch(uri, () => this.compileAndUpdate());
+    }
+  }
+
   /**
    * Idea #24: the program's host module for the preview. In a trusted workspace
    * it is bundled (esbuild-wasm, in a worker) into a file the webview imports;
@@ -719,12 +762,13 @@ export class PreviewPanel {
       operations: host.operations,
       controllers: host.controllers,
       functions: host.functions,
+      renderers: host.renderers,
     };
     if (!vscode.workspace.isTrusted) {
       if (!PreviewPanel.untrustedHostNoticeShown) {
         PreviewPanel.untrustedHostNoticeShown = true;
         void vscode.window.showWarningMessage(
-          `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations do nothing). Trust the workspace to run it.`
+          `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations, controllers and renderers do nothing). Trust the workspace to run it.`
         );
       }
       return { payload: { ...payload, stub: true } };
@@ -761,6 +805,29 @@ export class PreviewPanel {
             operationPath: payload.operationPath,
           })
         : undefined;
+    this.reportLocated(payload, located);
+  }
+
+  /**
+   * Spec 060 FR-021: a rejected `init()` (phase start) or `destroy()` (phase end), located in
+   * the current map's init actions. Located: reported as a runtime error (the 'Go to Source'
+   * notification and the diagnostic). Unlocated, or located on another operation than the
+   * failing one (the end list was edited since that engine started): the generic notification.
+   */
+  private reportInitFailure(payload: InitFailurePayload): void {
+    const located = this.eligianMap ? locateInitFailure(this.eligianMap, payload) : undefined;
+    if (!located?.location || located.operation?.systemName !== payload.operationSystemName) {
+      vscode.window.showErrorMessage(`Eligian Preview: ${payload.message}`);
+      return;
+    }
+    this.reportLocated(payload, located);
+  }
+
+  /** The notification (with 'Go to Source' when located) and the runtime diagnostic. */
+  private reportLocated(
+    payload: RuntimeErrorPayload,
+    located: LocatedEngineError | undefined
+  ): void {
     const location = located?.location;
     const uri = location?.file ? vscode.Uri.file(location.file) : this.documentUri;
     const alternatives = located?.alternatives ?? [];

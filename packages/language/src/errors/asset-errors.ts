@@ -131,6 +131,25 @@ export type LocalesImportError = FileImportErrorBase & {
 };
 
 // ============================================================================
+// Shader Import Errors
+// ============================================================================
+
+/**
+ * Shader import error - a GLSL shader file is missing, a directory or unreadable
+ *
+ * Occurs for a named import that is a shader (`.frag`, `.vert`, `.glsl`, or
+ * `as shader`) whose file cannot be loaded. Spec 060 phase 4, FR-018.
+ *
+ * @example
+ * ```eligian
+ * import globeFrag from "./missing.frag"  // ShaderImportError: Asset file not found
+ * ```
+ */
+export type ShaderImportError = FileImportErrorBase & {
+  readonly _tag: 'ShaderImportError';
+};
+
+// ============================================================================
 // Asset Error Union
 // ============================================================================
 
@@ -138,14 +157,15 @@ export type LocalesImportError = FileImportErrorBase & {
  * Union of all asset validation errors
  *
  * These errors occur when validating imported assets (HTML layouts, CSS stylesheets,
- * media files, locales JSON).
+ * media files, locales JSON, shader sources).
  */
 export type AssetError =
   | HtmlImportError
   | CssImportError
   | CssParseError
   | MediaImportError
-  | LocalesImportError;
+  | LocalesImportError
+  | ShaderImportError;
 
 // ============================================================================
 // Constructor Functions (Feature 018 - US1)
@@ -157,7 +177,8 @@ export type AssetError =
  * Single source of truth for the three structurally identical import-error
  * constructors; each public constructor below is a thin, typed wrapper.
  *
- * @param tag - Discriminator (`HtmlImportError` / `CssImportError` / `MediaImportError`)
+ * @param tag - Discriminator (`HtmlImportError` / `CssImportError` / `MediaImportError` /
+ *   `LocalesImportError` / `ShaderImportError`)
  * @param params - Error fields (extends {@link FileImportErrorBase})
  * @returns The tagged error object
  */
@@ -260,4 +281,20 @@ export function createLocalesImportError(params: {
   hint?: string;
 }): LocalesImportError {
   return makeImportError('LocalesImportError', params);
+}
+
+/**
+ * Create a ShaderImportError
+ *
+ * @param params - Error parameters
+ * @returns ShaderImportError object
+ */
+export function createShaderImportError(params: {
+  filePath: string;
+  absolutePath: string;
+  message: string;
+  location: SourceLocation;
+  hint?: string;
+}): ShaderImportError {
+  return makeImportError('ShaderImportError', params);
 }

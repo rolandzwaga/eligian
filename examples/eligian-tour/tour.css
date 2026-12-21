@@ -355,6 +355,8 @@ body {
 #c5-tok-ctrl { anchor-name: --c5-cl-ctrl; }
 #c5-tok-loc { anchor-name: --c5-cl-loc; }
 #c5-tok-host { anchor-name: --c5-cl-host; }
+#c5-tok-canvas { anchor-name: --c5-cl-canvas; }
+#c5-tok-param { anchor-name: --c5-cl-param; }
 #c6-tok-why { anchor-name: --c6-cl-e1; }
 #c6-tok-syntax { anchor-name: --c6-cl-e2; }
 #c6-tok-css { anchor-name: --c6-cl-e3; }
@@ -426,6 +428,8 @@ body {
 #c5-cl-ctrl { position-anchor: --c5-cl-ctrl; }
 #c5-cl-loc { position-anchor: --c5-cl-loc; }
 #c5-cl-host { position-anchor: --c5-cl-host; }
+#c5-cl-canvas { position-anchor: --c5-cl-canvas; }
+#c5-cl-param { position-anchor: --c5-cl-param; }
 #c6-cl-e1 { position-anchor: --c6-cl-e1; }
 #c6-cl-e2 { position-anchor: --c6-cl-e2; }
 #c6-cl-e3 { position-anchor: --c6-cl-e3; }
@@ -577,10 +581,12 @@ body {
   #cc-cl-t8 {
     top: 24rem;
   }
+  #c5-cl-canvas,
   #c6-cl-e9,
   #cc-cl-t9 {
     top: 27rem;
   }
+  #c5-cl-param,
   #c6-cl-e10,
   #cc-cl-t10 {
     top: 30rem;
@@ -741,8 +747,9 @@ body {
   opacity: 0.2;
   filter: grayscale(1);
 }
-/* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot the
-   sequence's then toggles at every beat boundary): lit whenever it is. */
+/* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot: the
+   sequence's each unlights it and its then lights it, so it stays dark through
+   the beats and lights when the sequence ends): lit whenever it is. */
 #c4-fx-items .pulse-dot {
   display: inline-block;
   margin-left: 0.4rem;
@@ -837,6 +844,25 @@ body {
   grid-column: 1 / -1;
   font-size: 1.1rem;
   color: var(--ink);
+}
+/* Chapter 6 — the canvas host: the CanvasController prepends a canvas that
+   fills it, so it needs its size from CSS. The pinned label inside it is moved
+   by the controller's transform; its offset goes in the margin. */
+#c5-fx-orbit {
+  position: relative;
+  width: 12rem;
+  height: 12rem;
+}
+#c5-fx-pin {
+  position: absolute;
+  margin-top: -1.4em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(88, 166, 255, 0.18);
+  color: var(--ink);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 /* ---- Mock IDE (Chapter 7 · The Editor) -------------------------------- */
@@ -1363,14 +1389,25 @@ body {
   opacity: 1;
   visibility: visible;
 }
-/* A new line: narrate adds .fresh (hidden, lowered, accent, no transition) and
-   removes it a moment later, so each beat's line fades in, rises into place
-   and settles from the accent to the normal ink color. */
-#narration.fresh {
-  opacity: 0;
-  transform: translateY(6px);
-  color: var(--accent);
-  transition: none;
+/* A new line: narrate writes each beat's text as a new span.line, whose
+   animations run once when it is inserted: it fades in, rises into place and
+   settles from the accent to the normal ink color. */
+#narration > .line {
+  display: inline-block;
+  animation:
+    narration-line-rise 0.45s var(--ease) both,
+    narration-line-ink 1.5s var(--ease) both;
+}
+@keyframes narration-line-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes narration-line-ink {
+  from {
+    color: var(--accent);
+  }
 }
 /* "Now speaking" marker */
 #narration::before {
@@ -1399,8 +1436,8 @@ body {
   #narration::before {
     animation: none;
   }
-  #narration.fresh {
-    transform: none;
+  #narration > .line {
+    animation: narration-line-ink 1.5s var(--ease) both;
   }
 }
 
@@ -1456,7 +1493,7 @@ body {
 .active {
   opacity: 1;
 }
-/* lit for the duration of a beat (a target block, loop chips, wave chips) */
+/* lit while its range is active (a target block, loop chips, wave chips) */
 .lit {
   box-shadow: 0 0 0 3px var(--accent);
   opacity: 1;
@@ -1711,7 +1748,9 @@ body {
 #c5-code-controller, #c5-fx-ctrl { --beat: 6; }
 #c5-code-label, #c5-fx-label { --beat: 7; }
 #c5-code-host, #c5-fx-host { --beat: 8; }
-#c5-code-recap, #c5-fx-done { --beat: 9; }
+#c5-code-canvas, #c5-fx-canvas { --beat: 9; }
+#c5-code-param { --beat: 10; }
+#c5-code-recap, #c5-fx-done { --beat: 11; }
 /* The Editor */
 #c6-code-why, #c6-fx-editor { --beat: 1; }
 #c6-code-syntax, #c6-fx-problems { --beat: 2; }

@@ -11,6 +11,7 @@ import {
   eventEdgeMessage,
   isEventEdge,
   laterEventMessage,
+  openRangeEndMessage,
   timeConstantValue,
 } from '../../utils/time-constants.js';
 import { convertTimeToSeconds } from '../../utils/time-units.js';
@@ -27,10 +28,13 @@ export function propertyChainTimeMessage(chain: { scope: string; properties: str
   return `Property references are not supported in time expressions: ${name}. Use a literal time (e.g. 2s) or a constant expression.`;
 }
 
-/** Start and end (seconds) of the labeled events compiled so far (`at … as intro`, idea #10). */
+/**
+ * Start and end (seconds) of the labeled events compiled so far (`at … as intro`,
+ * idea #10); an open range (`at 5s.. as keep`) has no end.
+ */
 export type EventLabelTimes = ReadonlyMap<
   LabeledEvent,
-  { readonly start: number; readonly end: number }
+  { readonly start: number; readonly end?: number }
 >;
 
 /**
@@ -108,7 +112,17 @@ export const transformTimeExpression = (
             location: getSourceLocation(expr),
           });
         }
-        return { kind: 'literal' as const, value: times[expr.edge] };
+        const value = times[expr.edge];
+        if (value === undefined) {
+          // `keep.end` of an open range (validated; never compiled)
+          return yield* Effect.fail({
+            _tag: 'TransformError' as const,
+            kind: 'InvalidExpression' as const,
+            message: openRangeEndMessage(expr.event?.$refText ?? '?'),
+            location: getSourceLocation(expr),
+          });
+        }
+        return { kind: 'literal' as const, value };
       }
       case 'BinaryTimeExpression': {
         const left = yield* transformTimeExpression(expr.left, previousEventEndTime, labels);

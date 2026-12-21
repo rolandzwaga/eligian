@@ -143,6 +143,29 @@ const SOURCES = {
   // Validator codes added in Phase 2
   'unknown-listener-action': 'validator',
 
+  // Validator codes added in spec 060 phase 1
+  'invalid-pinned-label-anchor': 'validator',
+  'animate-parameter-placement': 'validator',
+  'animate-parameter-open-range': 'validator',
+  // Open time ranges: `keep.end` of `at 5s.. as keep`
+  'event-label-open-end': 'validator',
+  'animate-parameter-in-end': 'validator',
+  'unknown-parameter-target': 'validator',
+
+  // Validator codes added in spec 060 phase 2
+  'duplicate-init-block': 'validator',
+  'canvas-controller-in-timeline': 'validator',
+
+  // Validator codes added in spec 060 phase 3
+  'unknown-renderer': 'validator',
+  'renderer-not-literal': 'validator',
+  'host-name-clash': 'validator',
+
+  // Validator codes added in spec 060 phase 4
+  'shader-import-error': 'validator',
+  'shader-outside-renderer-options': 'validator',
+  'shader-file-as-html': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

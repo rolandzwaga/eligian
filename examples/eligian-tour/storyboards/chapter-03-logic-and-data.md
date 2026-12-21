@@ -83,10 +83,11 @@ Each branch of `ch3Badge` clears the other state, so the three calls leave the b
 
 The beats play on the raf clock; `space` pauses and resumes, `r` replays the chapter (`replayChapter`: reset the
 view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap + code block + spotlight +
-callout + effect panel. The chapter is one sequence of labelled items plus two sub-step events:
+callout + effect panel. The chapter is one sequence of labelled items, the last beat as an open range, each beat's
+reveals as open ranges, and the badge and the two loops as ranges of their own:
 
 ```eligian
-timeline "Logic" in "#stage" using raf {
+timeline "Logic" in "#stage" using raf duration b8.start + 7s {
   on enter [
     enterChapter("#ch3")
     on click "#c3-to-hub" navigate "Hub"
@@ -100,20 +101,31 @@ timeline "Logic" in "#stage" using raf {
     for 8s as b1 [ … ]   // beat 1
     for 7s as b2 [ … ]
     for 9s as b3 [ … ]
-    for 9s as b4 [ … ch3Badge(2) ]
-    for 9s as b5 [ … ch3RevealBullets() ]
-    for 8s as b6 [ … ch3LoopControl() ]
+    for 9s as b4 [ … ]
+    for 9s as b5 [ … ]
+    for 8s as b6 [ … ]
     for 7s as b7 [ … ]
-    for 7s as b8 [ … ]   // beat 8
   }
 
-  at b4.start + 4s for 1s [ ch3Badge(0) ]
-  at b4.start + 6s for 1s [ ch3Badge(-1) ]
+  at b7.end.. as b8 [ … ] [ clearSpots() ]   // beat 8: open, its line stays after the chapter ends
+
+  at b1.start.. revealBlock("#c3-code-const")   // each beat's code block and effect
+  at b1.start.. demo("#c3-fx-scopes")
+  …
+  at b8.start.. demo("#c3-fx-sigils")
+
+  at b4.start for 4s [ ch3Badge(2) ] [ ch3Badge(-1) ]
+  at b4.start + 4s for 2s [ ch3Badge(0) ] [ ch3Badge(-1) ]
+
+  at b5.start.. [ ch3RevealBullets() ] [ with ".bullet" { removeClass("in") } ]
+  at b6.start.. [ ch3LoopControl() ] [ with "#c3-fx-loopctl .fx-chip" { removeClass("lit") } ]
 }
 ```
 
-8 + 7 + 9 + 9 + 9 + 8 + 7 + 7 = **64 s**, the timeline's duration, which the ProgressbarController reads. The two
-`at` events refer to `b4`, an earlier event, so they follow the sequence in the source.
+8 + 7 + 9 + 9 + 9 + 8 + 7 + 7 = **64 s**, the timeline's duration, which the ProgressbarController reads. Open ranges
+do not count toward it, so the header states it: `duration b8.start + 7s` (57 s + 7 s). The `at` events refer to
+labels of earlier events, so they follow the sequence in the source. Every one has an end that undoes it (an end
+block, or the end part of the endable `revealBlock` / `demo`), so a seek lands on the same page as playing to it.
 
 ### Beat 1 — `const`: folded or a scope variable (0–8 s, `as b1`)
 
@@ -191,8 +203,10 @@ timeline "Logic" in "#stage" using raf {
   ```
 - **Spot / callout:** `#c3-tok-if` (on `else if`); `#c3-cl-if` "else if = else { if … }: a when nested in the otherwise".
 - **Effect pane** `#c3-fx-if` > `#c3-badge`.
-- **Real code:** `ch3Badge(2)` at the beat (24 s: active, full opacity), `at b4.start + 4s for 1s [ ch3Badge(0) ]`
-  (28 s: muted, dimmer and grey) and `at b4.start + 6s for 1s [ ch3Badge(-1) ]` (30 s: plain). `ch3Badge` compiles to
+- **Real code:** `at b4.start for 4s [ ch3Badge(2) ] [ ch3Badge(-1) ]` (24–28 s: active, full opacity) and
+  `at b4.start + 4s for 2s [ ch3Badge(0) ] [ ch3Badge(-1) ]` (28–30 s: muted, dimmer and grey); from 30 s the second
+  range's end has run the `else` branch (plain). Each range's end runs `ch3Badge(-1)`, so a seek lands on the same
+  badge however the playhead got there. `ch3Badge` compiles to
   `selectElement`, `when`, …, `otherwise`, `when`, …, `otherwise`, …, `endWhen`, `endWhen`. The id rule
   `#c3-badge { opacity: 0.35 }` beats the one-class `.active` / `.muted`, so tour.css declares `#c3-badge.active`
   and `#c3-badge.muted` itself.
@@ -210,7 +224,9 @@ timeline "Logic" in "#stage" using raf {
   ```
 - **Spot / callout:** `#c3-tok-for`; `#c3-cl-for` "@@p is the loop item (= @@currentItem); @@loopIndex / @@loopLength count".
 - **Effect pane** `#c3-fx-list`: three pre-authored, hidden bullets `#c3-b1` … `#c3-b3`.
-- **Real code:** `ch3RevealBullets()`, compiled to `forEach { collection: ["#c3-b1", "#c3-b2", "#c3-b3"], itemName: "p" }`,
+- **Real code:** `at b5.start.. [ ch3RevealBullets() ] [ with ".bullet" { removeClass("in") } ]`: the loop runs once,
+  at the beat's start, and the bullets stay until a seek goes back before it. `ch3RevealBullets` compiles to
+  `forEach { collection: ["#c3-b1", "#c3-b2", "#c3-b3"], itemName: "p" }`,
   `selectElement { selector: "$scope.currentItem" }`, `addClass`, `endForEach`. The list you read *is* the demo.
 - **Why reveal-by-selector:** a style choice, not a workaround. `setElementContent(@@p)` would work too: runtime
   values in operation arguments are materialized by `setOperationData` (spec 046). Revealing pre-authored bullets
@@ -230,7 +246,9 @@ timeline "Logic" in "#stage" using raf {
   ```
 - **Spot / callout:** `#c3-tok-break`; `#c3-cl-loopctl` "continue → continueForEach · break → breakForEach · outside a for: compile error".
 - **Effect pane** `#c3-fx-loopctl`: chips `span#c3-n-0`, `#c3-n-3`, `#c3-n-7`, `#c3-n-12`; `.lit` = highlighted.
-- **Real code:** `ch3LoopControl()`: chips 3 and 7 light, 0 is skipped, the loop stops at 12. It compiles to
+- **Real code:** `at b6.start.. [ ch3LoopControl() ] [ with "#c3-fx-loopctl .fx-chip" { removeClass("lit") } ]`:
+  chips 3 and 7 light, 0 is skipped, the loop stops at 12; the end block unlights them on a seek back. `ch3LoopControl`
+  compiles to
   `forEach`, `when` / `continueForEach` / `endWhen`, `when` / `breakForEach` / `endWhen`,
   `setOperationData { strings: ["#c3-n-", "$scope.currentItem"] }`, `concatenateStrings`,
   `selectElement { selector: "$operationdata.result" }`, `addClass`, `endForEach`. A `break` outside a loop reports
@@ -247,7 +265,7 @@ timeline "Logic" in "#stage" using raf {
 - **Spot / callout:** `#c3-tok-with`; `#c3-cl-with` "the selection stays after the block — there is nothing to restore".
 - **Effect pane** `#c3-fx-with`: chips `selectElement(".tok") →` `removeClass("spot")`.
 - **Real code:** the sequence's `each [ clearSpots() ]` prelude, which ran just before this beat:
-  `clearSpots` is `with ".tok" { removeClass("spot") }` and `with ".callout" { removeClass("show") }`; the library's
+  `clearSpots` is `with ".tok" { removeClass("spot") }` and `with ".callout" { removeClass("show") setElementContent("") }`; the library's
   `resetChapter` is six `with view + " .<class>" { … }` blocks. `with "#" + id` compiles to the same
   `setOperationData` / `concatenateStrings` / `selectElement` as Beat 6.
 
@@ -271,16 +289,17 @@ timeline "Logic" in "#stage" using raf {
 ## 2. Acceptance
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Logic': 13 positions ok` (every distinct start and end: the eight beat
-   boundaries 0–57 s, the end at 64 s, and 28, 29, 30, 31 s of the two badge sub-steps), and the compiled timeline's duration is 64 s.
+   `smoke` reports `timeline 'Logic': 11 positions ok` (every distinct start and end: the eight beat
+   boundaries 0–57 s, the end at 64 s, and 28 and 30 s of the badge's ranges), and the compiled timeline's duration is
+   64 s. `eligian smoke --determinism` passes.
 2. Every displayed snippet passes `eligian check` in a scratch program (the `…` elisions filled in; `#greeting`,
    `#hero`, `#c3-badge`, `#c3-b1`–`#c3-b3`, `#c3-n-*` in the scratch layout; `.in`, `.active`, `.muted`, `.lit`,
    `.tok`, `.spot` in the scratch CSS). The literals of Beat 2 and the sigils of Beat 8 are checked one by one in
    positions where they are valid (as const values and operation arguments).
 3. Beats 4–7 are driven by genuine `when` / `forEach` / `continueForEach` / `breakForEach` / `concatenateStrings`
    operations in the compiled JSON, not faked.
-4. In the browser at 42–50 s chips 3 and 7 light and 0 and 12 do not; at 24–33 s the badge goes active (full) →
-   muted (dim, grey) → plain.
+4. In the browser from 42 s chips 3 and 7 light and 0 and 12 do not; the badge is active (full) at 24–28 s, muted (dim,
+   grey) at 28–30 s and plain from 30 s.
 5. Leaving and re-entering, or pressing `r`, starts the chapter like the first visit.
 
 ## 3. Verification notes and resolved decisions
@@ -297,7 +316,8 @@ timeline "Logic" in "#stage" using raf {
 
 ```
 examples/eligian-tour/
-├── tour.eligian    # ch3Badge, ch3RevealBullets, ch3LoopControl; the "Logic" timeline (eight labelled items + two sub-steps)
+├── tour.eligian    # ch3Badge, ch3RevealBullets, ch3LoopControl; the "Logic" timeline (seven labelled items, the open
+│                   #   last beat, the open reveals, the badge's two ranges, the two open loop ranges)
 ├── layout.html     # #ch3: chrome, code blocks, effect panels (badge, bullets #c3-b1–3, chips #c3-n-0/3/7/12), callout chips
 └── tour.css        # anchors, fallback rows, .bullet, #c3-badge / #c3-badge.active / #c3-badge.muted
 ```

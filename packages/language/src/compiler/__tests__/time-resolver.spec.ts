@@ -20,11 +20,11 @@ import { resolveTimelineTimes } from '../transformers/time-resolver.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const examples = path.resolve(here, '../../../../../examples');
 
-/** Resolved [start, end] per compiled timeline action, in order. */
-function resolvedSpans(timeline: Timeline): Array<[number, number]> {
+/** Resolved [start, end] per compiled timeline action, in order (no end: an open range). */
+function resolvedSpans(timeline: Timeline): Array<[number, number | undefined]> {
   const { events } = resolveTimelineTimes(timeline);
   return timeline.events.flatMap(event =>
-    (events.get(event) ?? []).map(span => [span.start, span.end] as [number, number])
+    (events.get(event) ?? []).map(span => [span.start, span.end] as [number, number | undefined])
   );
 }
 
@@ -61,7 +61,7 @@ describe('resolveTimelineTimes matches the compiler', () => {
     expect(resolveTimelineTimes(timeline).duration).toBe(config.timelines[0].duration);
   });
 
-  test.each([['demo.eligian'], ['eligian-tour/tour.eligian']])(
+  test.each([['canvas-globe/main.eligian'], ['eligian-tour/tour.eligian']])(
     'every timeline of examples/%s',
     async file => {
       const sourceUri = path.join(examples, file);
@@ -72,10 +72,11 @@ describe('resolveTimelineTimes matches the compiler', () => {
 
       expect(timelines.length).toBe(ir.config.timelines.length);
       timelines.forEach((timeline, index) => {
-        // The open-ended `on enter` / `on leave` action (idea #6, no end) is not an event
+        // The open-ended `on enter` / `on leave` action (idea #6, named
+        // timeline-lifecycle) is not an event; an open range (`at 5s..`) is, with no end
         const compiled = ir.config.timelines[index].timelineActions
-          .filter(a => a.duration.end !== undefined)
-          .map(a => [a.duration.start, a.duration.end] as [number, number]);
+          .filter(a => a.name !== 'timeline-lifecycle')
+          .map(a => [a.duration.start, a.duration.end]);
         expect(resolvedSpans(timeline)).toEqual(compiled);
         expect(resolveTimelineTimes(timeline).duration).toBe(ir.config.timelines[index].duration);
       });

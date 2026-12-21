@@ -1,0 +1,25 @@
+// Spec 060 phase 1 exit fixture (FR-027, SC-012; frame-parameters-fixture.spec.ts).
+// Two LottieControllers: one registers the parameter target "intro", the second has no target
+// (H7: it must not inherit "intro" from the operation data). The animation travels in the
+// operation data (plan C-1): smoke serves no loadJson fetch, so intro.json is only the url.
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "main" in "#stage" using raf {
+  on enter [
+    selectElement("#intro")
+    setOperationData({ json: { v: "5.7.4", fr: 30, ip: 0, op: 60, w: 100, h: 100, layers: [] } })
+    addController("LottieController", "./intro.json", "intro")
+    selectElement("#other")
+    setOperationData({ json: { v: "5.7.4", fr: 30, ip: 0, op: 60, w: 100, h: 100, layers: [] } })
+    addController("LottieController", "./intro.json")
+  ]
+  on leave [
+    selectElement("#intro")
+    removeControllerFromElement("LottieController")
+    selectElement("#other")
+    removeControllerFromElement("LottieController")
+  ]
+  at 0s..1s [ setParameter("intro", "frame", 0) ] []
+  at 1s..3s [ animateParameter("intro", "progress", 0, 1, "easeInOutCubic") ] []
+}

@@ -1,0 +1,18 @@
+{
+  "id": "canvas-labels",
+  "prompt": "A turning globe drawn on a canvas, with one label pinned to it. The entry file is `main.eligian` in the current directory, with one timeline named `globe` that lasts 10 seconds; `host.ts` is a file you write next to it. `host.ts` holds a canvas renderer named `Globe` that draws the globe with the canvas 2D context (`contextType = '2d'`) and no third-party packages (nothing to install; plain TypeScript only). `Globe` has one parameter, `rotation`, in degrees, and the timeline turns the globe by animating `rotation` from 0 to 360 over its 10 seconds. `Globe` resolves the named anchor `ISS` to a point on the globe. Use these element ids: `#globe` (the canvas element, 640 × 480 CSS pixels) and `#label-iss` (a label inside `#globe`, pinned to the anchor named `ISS`). Attach the canvas, and pin the label, once, before the timeline starts. An element counts as hidden when it or an ancestor has the `hidden` attribute or computes `display: none`, `visibility: hidden` or `opacity: 0` from your CSS; otherwise it is visible.",
+  "entry": "main.eligian",
+  "model": "claude-sonnet-5-5",
+  "scenario": "canvas-labels.scenario.json",
+  "assertions": [
+    { "kind": "source.extensions", "module": "./host.ts", "operations": [], "renderers": ["Globe"] },
+    { "kind": "files.exist", "paths": ["host.ts"] },
+    { "kind": "controllers.used", "all": ["CanvasController", "PinnedLabelController"] },
+    { "kind": "operations.used", "all": ["animateParameter"] },
+    { "kind": "source.blocks", "keyword": "init" },
+    { "kind": "timelines.count", "equals": 1 },
+    { "kind": "storyboard.exists" },
+    { "kind": "storyboard.beatsCovered" },
+    { "kind": "beats.min", "n": "storyboard" }
+  ]
+}

@@ -6,7 +6,9 @@
  * during the move (behavior-equivalent — `$type` is a plain property).
  */
 
+import { findSimilar } from '../../utils/string-similarity.js';
 import type { OperationSignature } from '../index.js';
+import { isConstantValueArray } from '../types.js';
 import type { ParameterTypeError } from './errors.js';
 
 /**
@@ -82,9 +84,9 @@ function isTypeCompatible(argType: string, paramType: string[] | any[]): boolean
 
     // Check if it's ConstantValue[] (array of objects)
     if (typeof paramType[0] === 'object' && 'value' in paramType[0]) {
-      // For constant values, we can only validate literals at compile time
-      // Property chains and expressions will be validated at runtime
-      return true; // Can't validate constant values at compile time without literal value
+      // A string literal is checked against the list in `validateParameterTypes`
+      // (spec 060 FR-005); other arguments are runtime values, checked by Eligius
+      return true;
     }
 
     // It's ParameterType[] - check if argument matches ANY of the types
@@ -189,6 +191,25 @@ export function validateParameterTypes(
   for (let i = 0; i < args.length && i < signature.parameters.length; i++) {
     const arg = args[i];
     const param = signature.parameters[i];
+
+    // Spec 060 FR-005: a string literal for a constant-list parameter must be one of its values
+    if (isConstantValueArray(param.type) && arg?.$type === 'StringLiteral') {
+      const allowed = param.type.map(c => c.value);
+      if (!allowed.includes(arg.value)) {
+        const similar = findSimilar(arg.value, allowed);
+        errors.push({
+          code: 'PARAMETER_TYPE',
+          operationName: signature.systemName,
+          message: `Parameter '${param.name}' of '${signature.systemName}' expects one of: ${allowed.join(', ')}; got "${arg.value}"`,
+          parameterIndex: i,
+          parameterName: param.name,
+          expectedType: `one of: ${allowed.join(', ')}`,
+          actualType: 'string',
+          hint: similar.length > 0 ? `Did you mean: ${similar.join(', ')}?` : undefined,
+        });
+      }
+      continue;
+    }
 
     const argType = inferArgumentType(arg);
     const isCompatible = isTypeCompatible(argType, param.type);

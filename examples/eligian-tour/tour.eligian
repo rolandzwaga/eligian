@@ -42,8 +42,18 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
+  renderer Orbit
 }
 // @mcp-end
+
+// Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
+// so the canvas is not recreated on every loop or backward seek.
+init [
+  selectElement("#c5-fx-orbit")
+  addController("CanvasController", "Orbit", "orbit")
+  selectElement("#c5-fx-pin")
+  addController("PinnedLabelController", "orbit", "moon")
+]
 
 // Chapter 03 helpers: the executed code mirrors the taught snippets.
 // House rule: const lives in actions (or at program level), not in timeline
@@ -206,7 +216,7 @@ const beat = 6s // Chapter 1's basic beat (a time constant)
 const long = @beat + 2s // 8s
 // @mcp-end
 
-timeline "Timeline & Time" in "#stage" using raf {
+timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -226,63 +236,64 @@ timeline "Timeline & Time" in "#stage" using raf {
   // @mcp-example labelled-events Labelled at events chained with label.end
   // Beat 1 — open on the canvas (0–6 s)
   at 0s for @beat as open [
+    clearSpots()
     narrate("An Eligian presentation is one or more timelines. Here's the one you're watching.")
-    revealBlock("#code-ch1")
     spotlight("#tok-timeline")
     callout("#cl-name", "its name — also what navigate and the engine's uri use")
-    demo("#fx-stage")
   ]
+  at open.start.. revealBlock("#code-ch1")
+  at open.start.. demo("#fx-stage")
 
   // Beat 2 — pick a driver (provider) and the header options (6–12 s)
   at open.end for @beat as providers [
     clearSpots()
     narrate("What advances the timeline? Its provider — and the header can loop it or fix its duration.")
-    revealBlock("#c1-code-providers")
     spotlight("#tok-raf")
     callout("#cl-provider", "raf = animation clock · video / audio drive from media · scroll = the scroll position · custom")
-    demo("#fx-providers")
   ]
+  at providers.start.. revealBlock("#c1-code-providers")
+  at providers.start.. demo("#fx-providers")
   // @mcp-end
 
   // Beat 3 — make something happen over a range (12–20 s)
   at providers.end for @long as ranges [
     clearSpots()
     narrate("Inside a timeline, at schedules work over a time range: start to end, or start for a duration.")
-    revealBlock("#code-at")
     spotlight("#tok-at")
     callout("#cl-range", "a time range: start .. end — or start for duration")
-    demo("#fx-hero")
   ]
+  at ranges.start.. revealBlock("#code-at")
+  at ranges.start.. demo("#fx-hero")
 
   // Beat 4 — time speaks four units (20–27 s)
   at ranges.end for 7s as units [
     clearSpots()
     narrate("Times take units. No unit means seconds — and in arithmetic a bare number is a factor.")
-    revealBlock("#code-units")
     callout("#cl-units", "42 = 42s · 500ms · 2s · 1.5m · 0.5h")
-    demo("#fx-ruler")
   ]
+  at units.start.. revealBlock("#code-units")
+  at units.start.. demo("#fx-ruler")
 
   // Beat 5 — arithmetic and relative time (27–35 s)
   at units.end for @long as arith [
     clearSpots()
     narrate("Ranges can compute — and chain off the previous event with a +.")
-    revealBlock("#code-arith")
     spotlight("#tok-plus")
     callout("#cl-relative", "relative time — anchored to the previous event's end")
-    demo("#fx-chain")
   ]
+  at arith.start.. revealBlock("#code-arith")
+  at arith.start.. demo("#fx-chain")
 
   // Beat 6 — time constants and labels (35–43 s): this event starts relative
   // to beat 5's end, and every other beat is timed off @beat / @long and labels
   at +0s for @long as constants [
     clearSpots()
     narrate("Name a time once with const, label an event with as, and later times refer to them. This chapter is timed exactly that way.")
-    revealBlock("#c1-code-labels")
     spotlight("#c1-tok-label")
     callout("#c1-cl-label", "@beat is a compile-time constant · open.end refers to an earlier event of this timeline")
-    demo("#c1-fx-labels")
   ]
+  at constants.start.. revealBlock("#c1-code-labels")
+  at constants.start.. demo("#c1-fx-labels")
 
   // @mcp-example target-end-block A target event with an end block
   // Beat 7 — target (43–50 s): REAL — the box lights at the start, and the end
@@ -291,24 +302,26 @@ timeline "Timeline & Time" in "#stage" using raf {
     addClass("lit")
     clearSpots()
     narrate("target selects an element for a block's start and its end — and an inline end block is optional.")
-    revealBlock("#c1-code-target")
     spotlight("#c1-tok-target")
     callout("#c1-cl-target", "selectElement at the head of both blocks; nothing carries from start to end")
-    demo("#c1-fx-target")
   ] [
     removeClass("lit")
   ]
+  at targets.start.. revealBlock("#c1-code-target")
+  at targets.start.. demo("#c1-fx-target")
   // @mcp-end
 
   // Beat 8 — recap: this timeline's own header and lifecycle blocks (50–58 s)
-  at targets.end for @long as recap [
+  at targets.end.. as recap [
     clearSpots()
     narrate("That whole chapter? One timeline: on enter shows it, on leave cleans up, neither counts toward its 58 seconds, and its beats are timed with a constant and labels. Hub, space pauses, r replays.")
-    revealBlock("#code-full")
     spotlight("#c1-tok-enter")
     callout("#c1-cl-lifecycle", "one open-ended action { start: 0 }, not counted in the duration · on leave runs on navigate / stop, not when the content ends")
-    demo("#fx-endcard")
+  ] [
+    clearSpots()
   ]
+  at recap.start.. revealBlock("#code-full")
+  at recap.start.. demo("#fx-endcard")
 }
 
 // ===========================================================================
@@ -317,7 +330,7 @@ timeline "Timeline & Time" in "#stage" using raf {
 // parameters reach operations, endable actions, the dataflow contract the
 // compiler infers, erased-parameter save / restore, and libraries.
 // ===========================================================================
-timeline "Actions" in "#stage" using raf {
+timeline "Actions" in "#stage" using raf duration b8.start + 8s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -336,73 +349,81 @@ timeline "Actions" in "#stage" using raf {
     // Beat 1 — an action is a named list of operations (0–7 s)
     for 7s as b1 [
       narrate("An action is a named list of operations. Define once, call anywhere.")
-      revealBlock("#c2-code-def")
       spotlight("#c2-tok-action")
       callout("#c2-cl-action", "declares a reusable action; its body runs top-to-bottom")
-      demo("#c2-fx-chain")
     ]
 
     // Beat 2 — parameters and optional types (7–14 s)
     for 7s as b2 [
       narrate("Actions take parameters. Annotate types when you want the compiler's help — or leave the type off.")
-      revealBlock("#c2-code-params")
       spotlight("#c2-tok-param")
       callout("#c2-cl-param", "optional type — string · number · boolean · object · array; no annotation = unchecked")
-      demo("#c2-fx-fade")
     ]
 
     // Beat 3 — unified call syntax; a bare operation is not a timeline event (14–22 s)
     for 8s as b3 [
       narrate("Inside a block, calling your action looks exactly like calling a built-in operation.")
-      revealBlock("#c2-code-call")
       spotlight("#c2-tok-call")
       callout("#c2-cl-call", "one syntax: action first, then built-in op; a bare operation is not a timeline event")
-      demo("#c2-fx-call")
     ]
 
     // Beat 4 — parameters reach operations by name, or through setOperationData (22–30 s)
     for 8s as b4 [
       narrate("Parameters flow into operations by name — and when the names differ, the compiler bridges them.")
-      revealBlock("#c2-code-byname")
       spotlight("#c2-tok-template")
       callout("#c2-cl-name", "same name → passed straight through · other name → a setOperationData before the operation")
-      demo("#c2-fx-slot")
     ]
 
     // Beat 5 — endable actions: start and end are independent (30–38 s)
     for 8s as b5 [
       narrate("An endable action has two blocks: set up, then tear down — independently.")
-      revealBlock("#c2-code-endable")
       spotlight("#c2-tok-endable")
       callout("#c2-cl-endable", "start & end run separately — re-select in each, or use target")
-      demo("#c2-fx-toggle")
     ]
 
     // Beat 6 — dataflow contracts: what a block carries (38–46 s)
     for 8s as b6 [
       narrate("The compiler knows what each block carries. Call an action that needs a selected element where there is none, and it tells you.")
-      revealBlock("#c2-code-contract")
       spotlight("#c2-tok-contract")
       callout("#c2-cl-contract", "an inferred contract — the hover says Requires from the caller")
-      demo("#c2-fx-contract")
     ]
 
     // Beat 7 — erased parameters are saved and restored (46–54 s)
     for 8s as b7 [
       narrate("selectElement consumes its selector. Your parameter survives anyway: the compiler saves and restores it.")
-      revealBlock("#c2-code-erased")
       spotlight("#c2-tok-erased")
       callout("#c2-cl-erased", "saved as __eligian_param_selector around the operation; found by eligian smoke · a parameter that reaches a selector is checked at every call (spec 056)")
-      demo("#c2-fx-erased")
-    ]
-
-    // Beat 8 — libraries, imports and aliases (54–62 s)
-    for 8s as b8 [
-      narrate("Group actions into a library and import what you need — renamed if you like. Chapter 05 goes deeper. Hub.")
-      revealBlock("#c2-code-lib")
-      demo("#c2-fx-lib")
     ]
   }
+
+  // Beat 8 — libraries, imports and aliases (54–62 s)
+  at b7.end.. as b8 [
+    clearSpots()
+    narrate("Group actions into a library and import what you need — renamed if you like. Chapter 05 goes deeper. Hub.")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at b1.start.. revealBlock("#c2-code-def")
+  at b1.start.. demo("#c2-fx-chain")
+  at b2.start.. revealBlock("#c2-code-params")
+  at b2.start.. demo("#c2-fx-fade")
+  at b3.start.. revealBlock("#c2-code-call")
+  at b3.start.. demo("#c2-fx-call")
+  at b4.start.. revealBlock("#c2-code-byname")
+  at b4.start.. demo("#c2-fx-slot")
+  at b5.start.. revealBlock("#c2-code-endable")
+  at b5.start.. demo("#c2-fx-toggle")
+  at b6.start.. revealBlock("#c2-code-contract")
+  at b6.start.. demo("#c2-fx-contract")
+  at b7.start.. revealBlock("#c2-code-erased")
+  at b7.start.. demo("#c2-fx-erased")
+  at b8.start.. revealBlock("#c2-code-lib")
+  at b8.start.. demo("#c2-fx-lib")
 }
 
 // ===========================================================================
@@ -412,7 +433,7 @@ timeline "Actions" in "#stage" using raf {
 // if / else if / else, the bullet list (beat 5) and the number chips (beat 6)
 // are revealed by real for loops, and beat 7's with is the prelude itself.
 // ===========================================================================
-timeline "Logic" in "#stage" using raf {
+timeline "Logic" in "#stage" using raf duration b8.start + 7s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -431,82 +452,94 @@ timeline "Logic" in "#stage" using raf {
     // Beat 1 — const: folded when known, a scope variable when not (0–8 s)
     for 8s as b1 [
       narrate("const names a value. Known at compile time it is inlined wherever you write @name; a runtime value becomes a scope variable.")
-      revealBlock("#c3-code-const")
       spotlight("#c3-tok-const")
       callout("#c3-cl-const", "@name reads a const · literal → folded in · runtime value → scope variable")
-      demo("#c3-fx-scopes")
     ]
 
     // Beat 2 — literals (8–15 s)
     for 7s as b2 [
       narrate("Values are literals: strings in either quote, numbers, booleans, null, objects and arrays.")
-      revealBlock("#c3-code-literals")
       spotlight("#c3-tok-literal")
       callout("#c3-cl-literal", "no negative literals: -2 is unary minus applied to 2")
-      demo("#c3-fx-literals")
     ]
 
     // Beat 3 — operators fold at compile time (15–24 s)
     for 9s as b3 [
       narrate("Operators fold at compile time. On runtime values they belong in if conditions — except string +, which joins at runtime.")
-      revealBlock("#c3-code-expr")
       spotlight("#c3-tok-expr")
       callout("#c3-cl-expr", "** · unary - ! · * / % · + - · < <= > >= · == != · && · ||")
-      demo("#c3-fx-eval")
     ]
 
     // Beat 4 — if / else if / else: REAL, the badge goes active here, then
     // muted and plain in the two sub-steps after the sequence (24–33 s)
     for 9s as b4 [
       narrate("if / else if / else runs operations conditionally — when, otherwise, endWhen, nested.")
-      revealBlock("#c3-code-if")
       spotlight("#c3-tok-if")
       callout("#c3-cl-if", "else if = else { if … }: a when nested in the otherwise")
-      demo("#c3-fx-if")
-      ch3Badge(2)
     ]
 
     // Beat 5 — for: REAL, a forEach reveals the bullet list ⭐ (33–42 s)
     for 9s as b5 [
       narrate("for iterates a collection — and this list is being revealed by one right now.")
-      revealBlock("#c3-code-for")
       spotlight("#c3-tok-for")
       callout("#c3-cl-for", "@@p is the loop item (= @@currentItem); @@loopIndex / @@loopLength count")
-      demo("#c3-fx-list")
-      ch3RevealBullets()
     ]
 
     // Beat 6 — break / continue: REAL, 0 is skipped, 3 and 7 light, 12 stops it (42–50 s)
     for 8s as b6 [
       narrate("continue skips an item, break leaves the loop — only inside a for. Watch 0 skipped and the run stop at 12.")
-      revealBlock("#c3-code-loopctl")
       spotlight("#c3-tok-break")
       callout("#c3-cl-loopctl", "continue → continueForEach · break → breakForEach · outside a for: compile error")
-      demo("#c3-fx-loopctl")
-      ch3LoopControl()
     ]
 
     // Beat 7 — with: REAL, the each prelude (clearSpots) is two with blocks (50–57 s)
     for 7s as b7 [
       narrate("with selects an element for a block, in any action or event — this tour's clearSpots is two with blocks.")
-      revealBlock("#c3-code-with")
       spotlight("#c3-tok-with")
       callout("#c3-cl-with", "the selection stays after the block — there is nothing to restore")
-      demo("#c3-fx-with")
-    ]
-
-    // Beat 8 — where data lives: the sigils and their short forms (57–64 s)
-    for 7s as b8 [
-      narrate("Where data lives: $operationdata, $globaldata, $scope — and the short forms you have been reading. Hub.")
-      revealBlock("#c3-code-sigils")
-      spotlight("#c3-tok-sigil")
-      demo("#c3-fx-sigils")
     ]
   }
 
-  // Beat 4's sub-steps: the same if, with 0 (else if → muted) and -1 (else → plain)
-  at b4.start + 4s for 1s [ ch3Badge(0) ]
-  at b4.start + 6s for 1s [ ch3Badge(-1) ]
+  // Beat 8 — where data lives: the sigils and their short forms (57–64 s)
+  at b7.end.. as b8 [
+    clearSpots()
+    narrate("Where data lives: $operationdata, $globaldata, $scope — and the short forms you have been reading. Hub.")
+    spotlight("#c3-tok-sigil")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at b1.start.. revealBlock("#c3-code-const")
+  at b1.start.. demo("#c3-fx-scopes")
+  at b2.start.. revealBlock("#c3-code-literals")
+  at b2.start.. demo("#c3-fx-literals")
+  at b3.start.. revealBlock("#c3-code-expr")
+  at b3.start.. demo("#c3-fx-eval")
+  at b4.start.. revealBlock("#c3-code-if")
+  at b4.start.. demo("#c3-fx-if")
+  at b5.start.. revealBlock("#c3-code-for")
+  at b5.start.. demo("#c3-fx-list")
+  at b6.start.. revealBlock("#c3-code-loopctl")
+  at b6.start.. demo("#c3-fx-loopctl")
+  at b7.start.. revealBlock("#c3-code-with")
+  at b7.start.. demo("#c3-fx-with")
+  at b8.start.. revealBlock("#c3-code-sigils")
+  at b8.start.. demo("#c3-fx-sigils")
+
+  // Beat 4's badge: the same if with 2 (active), then 0 (else if → muted) at
+  // +4 s, plain (-1, else) from +6 s on. Each range's end runs the else branch,
+  // so a seek lands on the same badge however the playhead got there.
+  at b4.start for 4s [ ch3Badge(2) ] [ ch3Badge(-1) ]
+  at b4.start + 4s for 2s [ ch3Badge(0) ] [ ch3Badge(-1) ]
+
+  // Beats 5 and 6: the loops run once, at the beat's start, and their marks
+  // stay until a seek goes back before it (open ranges)
+  at b5.start.. [ ch3RevealBullets() ] [ with ".bullet" { removeClass("in") } ]
+  at b6.start.. [ ch3LoopControl() ] [ with "#c3-fx-loopctl .fx-chip" { removeClass("lit") } ]
 }
 
 // ===========================================================================
@@ -517,7 +550,7 @@ timeline "Logic" in "#stage" using raf {
 // #c4-pulse at every beat boundary, and two REAL staggers after it reveal the
 // card row (beat 4) and light the wave chips (beat 6).
 // ===========================================================================
-timeline "Timeline Power Tools" in "#stage" using raf {
+timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -533,24 +566,23 @@ timeline "Timeline Power Tools" in "#stage" using raf {
   ]
 
   // each runs before every item's start operations; then after every item's
-  // end operations, in the same instant as the next item's each, so a lit /
-  // unlit pair would cancel out: then toggles the chrome dot instead.
-  sequence each [ clearSpots() ] then [ with "#c4-pulse" { toggleClass("lit") } ] {
+  // end operations, in the same instant as the next item's each. So each
+  // unlights the chrome dot and then lights it: between items the two cancel
+  // out, and the dot lights when the last item ends. (A toggle would show the
+  // beats too, but a seek runs no then of the items it skips, so the dot would
+  // depend on how the playhead got there.)
+  sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ] then [ with "#c4-pulse" { addClass("lit") } ] {
     // Beat 1 — timing by hand is brittle (0–7 s)
     for 7s as b1 [
       narrate("Scheduling a chain of events by hand means recomputing every time you tweak one.")
-      revealBlock("#c4-code-manual")
       callout("#c4-cl-manual", "change one length and every later time is re-done by hand")
-      demo("#c4-fx-ruler")
     ]
 
     // Beat 2 — sequence: auto consecutive timing (7–15 s)
     for 8s as b2 [
       narrate("'sequence' lays events back-to-back automatically — each runs 'for' a duration.")
-      revealBlock("#c4-code-sequence")
       spotlight("#c4-tok-seq")
       callout("#c4-cl-seq", "start = previous end → 0s..5s · 5s..15s · 15s..18s")
-      demo("#c4-fx-seq")
     ]
 
     // Beat 3 — edit one, the rest follow (15–22 s); labelled: the first
@@ -558,51 +590,63 @@ timeline "Timeline Power Tools" in "#stage" using raf {
     for 7s as editBeat [
       narrate("Because starts are computed, changing one duration shifts everything after it.")
       callout("#c4-cl-edit", "shorten 'main' and 'outro' slides left — no re-numbering")
-      demo("#c4-fx-seq")
     ]
 
     // Beat 4 ⭐ — stagger; the card row is revealed by REAL stagger 1 below (22–31 s)
     for 9s as b4 [
       narrate("'stagger' fans one effect across a collection — each item starts a little after the last.")
-      revealBlock("#c4-code-stagger")
       spotlight("#c4-tok-stagger")
       callout("#c4-cl-stagger", "200ms between starts · the item is the action's first argument · at editBeat.end anchors the first item")
-      demo("#c4-fx-row")
     ]
 
     // Beat 5 — sequence items: inline blocks, labels, each / then; REAL: this
     // sequence's own each and then (31–40 s)
     for 9s as b5 [
-      narrate("A sequence item can be an inline block, labelled with as; each runs before every item, then after it. each clears the spotlights; then flips this dot at the end of every beat.")
-      revealBlock("#c4-code-items")
+      narrate("A sequence item can be an inline block, labelled with as; each runs before every item, then after it. each clears the spotlights and unlights this dot, then lights it: between items they cancel out, so it lights when the last item ends.")
       spotlight("#c4-tok-each")
       callout("#c4-cl-items", "each → before every item's start ops · then → after every item's end ops, in the same instant as the next each · editBeat.end usable later")
-      demo("#c4-fx-items")
     ]
 
     // Beat 6 ⭐ — the inline stagger, anchored on this beat; the wave chips are
     // lit by REAL stagger 2 below (40–49 s)
     for 9s as waveBeat [
       narrate("The inline stagger form has its own start and end blocks, and at anchors the first item on a time instead of the previous event. Watch the wave.")
-      revealBlock("#c4-code-inline")
       spotlight("#c4-tok-anchor")
       callout("#c4-cl-inline", "every block starts empty: selectElement(@@item) first · at +2s would count from the previous event")
-      demo("#c4-fx-cascade")
-    ]
-
-    // Beat 7 — which tool? recap + the end card (49–57 s)
-    for 8s as b7 [
-      narrate("sequence for distinct back-to-back steps; stagger for one effect across many items. Hub.")
-      revealBlock("#c4-code-recap")
-      spotlight("#c4-tok-recap")
-      demo("#c4-fx-done")
     ]
   }
 
+  // Beat 7 — which tool? recap + the end card (49–57 s)
+  at waveBeat.end.. as b7 [
+    clearSpots()
+    narrate("sequence for distinct back-to-back steps; stagger for one effect across many items. Hub.")
+    spotlight("#c4-tok-recap")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at b1.start.. revealBlock("#c4-code-manual")
+  at b1.start.. demo("#c4-fx-ruler")
+  at b2.start.. revealBlock("#c4-code-sequence")
+  at b2.start.. demo("#c4-fx-seq")
+  at b4.start.. revealBlock("#c4-code-stagger")
+  at b4.start.. demo("#c4-fx-row")
+  at b5.start.. revealBlock("#c4-code-items")
+  at b5.start.. demo("#c4-fx-items")
+  at waveBeat.start.. revealBlock("#c4-code-inline")
+  at waveBeat.start.. demo("#c4-fx-cascade")
+  at b7.start.. revealBlock("#c4-code-recap")
+  at b7.start.. demo("#c4-fx-done")
+
   // @mcp-example stagger-action Stagger an action across selectors
   // REAL stagger 1 (beat 4): the cards reveal from editBeat.end = 22 s, 200ms
-  // apart (22 s, 22.2 s, 22.4 s), 1.5 s each
-  stagger 200ms ["#c4-card-1", "#c4-card-2", "#c4-card-3"] at editBeat.end with revealCard() for 1.5s
+  // apart (22 s, 22.2 s, 22.4 s), and stay: open items (at … ..), each one undone
+  // by revealCard's end part when a seek goes back before its start
+  stagger 200ms ["#c4-card-1", "#c4-card-2", "#c4-card-3"] at editBeat.end.. with revealCard()
   // @mcp-end
 
   // @mcp-example stagger-inline An inline stagger with start and end blocks
@@ -627,7 +671,7 @@ timeline "Timeline Power Tools" in "#stage" using raf {
 // library import, `import hint` (placed by cfPlaceHint in beat 4) and the
 // extensions declaration.
 // ===========================================================================
-timeline "Files & Imports" in "#stage" using raf {
+timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -646,92 +690,105 @@ timeline "Files & Imports" in "#stage" using raf {
     // Beat 1 — two kinds of file: a program and a library (0–7 s)
     for 7s as b1 [
       narrate("An .eligian file is a program — timelines, actions, imports — or a library that starts with library and holds only actions.")
-      revealBlock("#cf-code-files")
       spotlight("#cf-tok-library")
-      callout("#cf-cl-files", "a library may import other libraries; no timelines, consts or assets; it cannot be compiled on its own")
-      demo("#cf-fx-files")
+      callout("#cf-cl-files", "a library may import other libraries; no timelines, consts, init or assets; it cannot be compiled on its own")
     ]
 
     // Beat 2 — languages: this file's own block (7–14 s)
     for 7s as b2 [
       narrate("languages comes first: the codes, their labels, and a star on the default. One entry is its own default.")
-      revealBlock("#cf-code-languages")
       spotlight("#cf-tok-star")
       callout("#cf-cl-languages", "xx-XX codes, unique; compiles to language + availableLanguages")
-      demo("#cf-fx-languages")
     ]
 
     // Beat 3 — default imports: this file's layout, styles and locales (14–22 s)
     for 8s as b3 [
       narrate("Four default imports, one of each: layout, styles, provider, locales. Paths are relative to the file.")
-      revealBlock("#cf-code-defaults")
       spotlight("#cf-tok-styles")
       callout("#cf-cl-defaults", "one of each per file; ./ or ../ only — no absolute paths or URLs")
-      demo("#cf-fx-defaults")
     ]
 
     // Beat 4 — named imports: REAL, cfPlaceHint places @hint (22–30 s)
     for 8s as b4 [
       narrate("A named import gives an asset a name. An HTML file becomes a string you can place with @name.")
-      revealBlock("#cf-code-named")
       spotlight("#cf-tok-import")
       callout("#cf-cl-named", "names are unique per file; contextual keywords allowed as names")
-      cfPlaceHint()
-      demo("#cf-fx-hint")
     ]
 
     // Beat 5 — library imports, aliases and private actions (30–38 s)
     for 8s as b5 [
       narrate("import { … } from a library: public actions by name, renamed with as. private keeps a helper at home.")
-      revealBlock("#cf-code-lib")
       spotlight("#cf-tok-private")
       callout("#cf-cl-lib", "errors: private import, missing action, name clash with an operation or a local action, circular libraries")
-      demo("#cf-fx-lib")
     ]
 
     // Beat 6 — extensions: the host module this file declares (38–46 s)
     for 8s as b6 [
       narrate("extensions declares your own JavaScript: operations, controllers and functions the module exports. The compiler trusts the declaration; the bundle carries the module.")
-      revealBlock("#cf-code-ext")
       spotlight("#cf-tok-ext")
       callout("#cf-cl-ext", "one per program; .js .mjs .ts .mts .jsx .tsx; no Eligius names; params name, name?, name: type")
-      demo("#cf-fx-ext")
     ]
 
     // Beat 7 — comments and JSDoc (46–53 s)
     for 7s as b7 [
       narrate("Comments: // and /* */. A /** doc */ with @param above an action becomes hover documentation.")
-      revealBlock("#cf-code-doc")
       spotlight("#cf-tok-jsdoc")
       callout("#cf-cl-doc", "typing /** + Enter above an action fills the template (Chapter 07)")
-      demo("#cf-fx-doc")
-    ]
-
-    // Beat 8 — keywords: reserved vs contextual (53–60 s)
-    for 7s as b8 [
-      narrate("Sixteen reserved words can't be names. Every other keyword is contextual — fine as a parameter or const; action names are stricter. Hub.")
-      revealBlock("#cf-code-keywords")
-      spotlight("#cf-tok-reserved")
-      callout("#cf-cl-keywords", "reserved: action break const continue else endable false for if import null on sequence stagger timeline true · action names accept fewer: plain names and the verbs (play, toggle, run, key, …), so action loop() fails (Chapter 07)")
-      demo("#cf-fx-done")
     ]
   }
+
+  // Beat 8 — keywords: reserved vs contextual (53–60 s)
+  at b7.end.. as b8 [
+    clearSpots()
+    narrate("Sixteen reserved words can't be names. Every other keyword is contextual — fine as a parameter or const; action names are stricter. Hub.")
+    spotlight("#cf-tok-reserved")
+    callout("#cf-cl-keywords", "reserved: action break const continue else endable false for if import null on sequence stagger timeline true · action names accept fewer: plain names and the verbs (play, toggle, run, key, …), so action loop() fails (Chapter 07)")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at b1.start.. revealBlock("#cf-code-files")
+  at b1.start.. demo("#cf-fx-files")
+  at b2.start.. revealBlock("#cf-code-languages")
+  at b2.start.. demo("#cf-fx-languages")
+  at b3.start.. revealBlock("#cf-code-defaults")
+  at b3.start.. demo("#cf-fx-defaults")
+  at b4.start.. revealBlock("#cf-code-named")
+  at b4.start.. demo("#cf-fx-hint")
+  at b5.start.. revealBlock("#cf-code-lib")
+  at b5.start.. demo("#cf-fx-lib")
+  at b6.start.. revealBlock("#cf-code-ext")
+  at b6.start.. demo("#cf-fx-ext")
+  at b7.start.. revealBlock("#cf-code-doc")
+  at b7.start.. demo("#cf-fx-doc")
+  at b8.start.. revealBlock("#cf-code-keywords")
+  at b8.start.. demo("#cf-fx-done")
+
+  // Beat 4's named import: placed at the beat's start, emptied again when a seek
+  // goes back before it (an open range)
+  at b4.start.. [ cfPlaceHint() ] [ with "#cf-fx-hint" { setElementContent("") } ]
 }
 
 // ===========================================================================
 // Chapter 06 — Engine Reach (#ch5). Reaching past the timeline clock into the
 // engine's runtime: the eventbus (broadcastEvent), event-driven `on event`
-// actions, interactions and `on key`, controllers (nine of them), locales with
-// a LabelController, and a host operation. REAL: the ping button (wired in
-// on enter with `run`, beat 3), the chapter's own interactions and keys (beats
-// 4–5), the greeting label and its two language buttons (beat 7) and the clock
-// host.js stamps (beat 8). Everything on enter attaches, on leave removes —
-// and switches the language back to en-US, which would persist otherwise.
+// actions, interactions and `on key`, controllers (eleven of them), locales with
+// a LabelController, a host operation and a host renderer. REAL: the ping button
+// (wired in on enter with `run`, beat 3), the chapter's own interactions and keys
+// (beats 4–5), the greeting label and its two language buttons (beat 7), the clock
+// host.js stamps (beat 8) and the orbit canvas host.js draws (beats 9–10).
+// Everything on enter attaches, on leave removes — and switches the language back
+// to en-US, which would persist otherwise. The canvas and its pinned label are
+// attached once, in the program's init block, and stay.
 // ===========================================================================
-timeline "Engine Reach" in "#stage" using raf {
+timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
-  // space and r, the ping button, the two language buttons and the greeting's
+  // space and r, the ping button, the two language buttons, the clock and the greeting's
   // LabelController. On leave: back to en-US, unwire the chapter's own
   // controllers, then hide, reset the view and unwire the skeleton.
   // @mcp-example interaction-run Click interactions that run actions, unwired on leave
@@ -744,6 +801,7 @@ timeline "Engine Reach" in "#stage" using raf {
     on click "#c5-fx-ping" run ch5BroadcastPing() // the live button, wired once per visit
     on click "#c5-fx-lang-nl" run ch5Dutch() // live language switch
     on click "#c5-fx-lang-en" run ch5English()
+    on click "#c5-fx-clock" run ch5Stamp() // the host operation, on a click: a stamped time differs on every run
     selectElement("#c5-fx-label-text") // the span, not the panel: LabelController replaces its element's content
     addController("LabelController", "tour.greeting") // real locales
   ]
@@ -752,6 +810,7 @@ timeline "Engine Reach" in "#stage" using raf {
     with "#c5-fx-ping" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-lang-nl" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-lang-en" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-clock" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-label-text" { removeControllerFromElement("LabelController") }
     leaveChapter("#ch5", "#c5-to-hub")
   ]
@@ -761,84 +820,108 @@ timeline "Engine Reach" in "#stage" using raf {
     // Beat 1 — five doors past the clock (0–7 s)
     for 7s as b1 [
       narrate("Everything so far fired on the clock. A presentation also reacts — to clicks, keys, events, and to your own code. That's engine reach.")
-      revealBlock("#c5-code-overview")
       callout("#c5-cl-over", "five doors past the clock")
-      demo("#c5-fx-doors")
     ]
 
     // Beat 2 — the eventbus: one bus, many listeners (7–15 s)
     for 8s as b2 [
       narrate("broadcastEvent puts a message on the engine's bus. Whoever listens for that name reacts: your on event handlers, controllers — and the engine itself.")
-      revealBlock("#c5-code-eventbus")
       spotlight("#c5-tok-bcast")
       callout("#c5-cl-bus", "one bus, many listeners; request-timeline-uri is a broadcast the engine answers by switching")
-      demo("#c5-fx-bus")
     ]
 
     // Beat 3 ⭐ — on event: REAL, the button is live since on enter (15–24 s)
     for 9s as b3 [
       narrate("An on event action runs when its event fires, not at a time. Click the button: it broadcasts tour-ping, and this handler reveals the panel.")
-      revealBlock("#c5-code-onevent")
       spotlight("#c5-tok-onevent")
       callout("#c5-cl-on", 'params map to eventArgs by position · topic "x" namespaces · parentheses optional with no params')
-      demo("#c5-fx-bus")
     ]
 
     // Beat 4 — interactions: this chapter's own on enter (24–32 s)
     for 8s as b4 [
       // &lt; &gt;: narrate writes HTML, so a literal <event> would be a tag
       narrate("on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an action. The hub cards and this button are written that way.")
-      revealBlock("#c5-code-interact")
       spotlight("#c5-tok-run")
       callout("#c5-cl-interact", "any DOM event name; run arguments must be compile-time values; the action starts with eventTarget, eventKey and its arguments — nothing from the surrounding block")
-      demo("#c5-fx-interact")
     ]
 
     // Beat 5 — keys: this chapter's own on key lines (32–40 s)
     for 8s as b5 [
       narrate("on key binds keyboard shortcuts — Escape takes you to the hub, space pauses, r replays, in every chapter.")
-      revealBlock("#c5-code-keys")
       spotlight("#c5-tok-key")
       callout("#c5-cl-keys", "a KeyboardController; unknown names are errors; input fields are ignored")
-      demo("#c5-fx-keys")
     ]
 
     // Beat 6 — controllers: what both forms desugar to (40–48 s)
     for 8s as b6 [
-      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of nine.")
-      revealBlock("#c5-code-controller")
+      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of eleven.")
       spotlight("#c5-tok-ctrl")
-      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles")
-      demo("#c5-fx-ctrl")
+      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
     ]
 
     // Beat 7 ⭐ — locales: REAL, the LabelController on enter attached (48–57 s)
     for 9s as b7 [
       narrate("locales make text translatable: a LabelController renders a key in the active language. This label — and the hub title — are real ones: click nl-NL and it switches.")
-      revealBlock("#c5-code-label")
       spotlight("#c5-tok-loc")
       callout("#c5-cl-loc", "completion and did-you-mean on the key; Chapter 07 has the editor")
-      demo("#c5-fx-label")
     ]
 
-    // Beat 8 — host code: REAL, ch5Stamp calls host.js (57–65 s)
+    // Beat 8 — host code: REAL, a click on the clock runs ch5Stamp, which calls host.js (57–65 s)
     for 8s as b8 [
-      narrate("Your own JavaScript reaches in too: a host operation is called like a built-in. This clock was stamped by host.js just now.")
-      revealBlock("#c5-code-host")
+      narrate("Your own JavaScript reaches in too: a host operation is called like a built-in. Click the clock: host.js stamps it.")
       spotlight("#c5-tok-host")
       callout("#c5-cl-host", "bundled by --bundle, dev, smoke and the preview (trusted workspaces)")
-      ch5Stamp()
-      demo("#c5-fx-host")
     ]
 
-    // Beat 9 — recap: the hub was built from these (65–73 s)
+    // Beat 9 — canvas: a host renderer attached in init (65–73 s)
     for 8s as b9 [
-      narrate("Eventbus, on event, interactions, controllers, locales, host code — the hub, its title and every click you made were built from these. Hub.")
-      revealBlock("#c5-code-recap")
-      spotlight("#c5-tok-recap")
-      demo("#c5-fx-done")
+      narrate("A canvas, drawn by your own code: a renderer declared in extensions, exported by host.js, attached once in init — drawn by host.js right now.")
+      spotlight("#c5-tok-canvas")
+      callout("#c5-cl-canvas", "a CanvasController creates the canvas; init attaches it once, so loops and seeks never recreate it")
+    ]
+
+    // Beat 10 — frame parameters and a pinned label (73–81 s)
+    for 8s as b10 [
+      narrate("The timeline drives the renderer: animateParameter in this beat drives angle; the moon label follows the point the renderer projects.")
+      spotlight("#c5-tok-param")
+      callout("#c5-cl-param", "setParameter sets once, animateParameter tweens over the event; a PinnedLabelController pins an element to an anchor")
+      animateParameter("orbit", "angle", 0, 360, "easeInOutSine")
     ]
   }
+
+  // Beat 11 — recap: the hub was built from these (81–89 s)
+  at b10.end.. as b11 [
+    clearSpots()
+    narrate("Eventbus, on event, interactions, controllers, locales, host code, a canvas — the hub, its title and every click you made were built from these. Hub.")
+    spotlight("#c5-tok-recap")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at b1.start.. revealBlock("#c5-code-overview")
+  at b1.start.. demo("#c5-fx-doors")
+  at b2.start.. revealBlock("#c5-code-eventbus")
+  at b2.start.. demo("#c5-fx-bus")
+  at b3.start.. revealBlock("#c5-code-onevent")
+  at b4.start.. revealBlock("#c5-code-interact")
+  at b4.start.. demo("#c5-fx-interact")
+  at b5.start.. revealBlock("#c5-code-keys")
+  at b5.start.. demo("#c5-fx-keys")
+  at b6.start.. revealBlock("#c5-code-controller")
+  at b6.start.. demo("#c5-fx-ctrl")
+  at b7.start.. revealBlock("#c5-code-label")
+  at b7.start.. demo("#c5-fx-label")
+  at b8.start.. revealBlock("#c5-code-host")
+  at b8.start.. demo("#c5-fx-host")
+  at b9.start.. revealBlock("#c5-code-canvas")
+  at b9.start.. demo("#c5-fx-canvas")
+  at b10.start.. revealBlock("#c5-code-param")
+  at b11.start.. revealBlock("#c5-code-recap")
+  at b11.start.. demo("#c5-fx-done")
 }
 
 // ===========================================================================
@@ -854,7 +937,7 @@ timeline "Engine Reach" in "#stage" using raf {
 // beat are timed `at eK.start + Ns` events after the sequence. The one live
 // tie-in: opened in the extension's preview, beat 11 shows what you look at.
 // ===========================================================================
-timeline "The Editor" in "#stage" using raf {
+timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -873,171 +956,180 @@ timeline "The Editor" in "#stage" using raf {
     // Beat 1 — install: the editor is the other half (0–8 s)
     for 8s as e1 [
       narrate("The other half of Eligian is the editor. Install the extension and every .eligian file gets highlighting, checking, completion, hover, a preview — all of which wrote this tour. What follows is a mock-up with the real texts.")
-      revealBlock("#c6-code-why")
       spotlight("#c6-tok-why")
       callout("#c6-cl-e1", "one extension: highlighting, diagnostics, completion, hovers, preview, Timeline view, Locale Editor")
-      demo("#c6-fx-editor")
     ]
 
     // Beat 2 — validation + Problems (8–15 s)
     for 7s as e2 [
       narrate("Syntax errors speak plainly, and every semantic rule — imports, names, arguments, events, timelines — lands in Problems while you type.")
-      revealBlock("#c6-code-syntax")
       spotlight("#c6-tok-syntax")
       callout("#c6-cl-e2", "one line per syntax error: a keyword used as a name is explained, expected tokens read as words")
-      demo("#c6-fx-problems")
     ]
 
     // Beat 3 ⭐ — CSS & selectors (15–22 s)
     for 7s as e3 [
       narrate("Every class and selector is checked against your CSS and your layout — even when it travels through an action parameter. Typo one: a squiggle, a suggestion, a one-click fix.")
-      revealBlock("#c6-code-css")
       spotlight("#c6-tok-css")
       callout("#c6-cl-e3", "CSS ∪ layout for selectors; CSS only for class names · eligian.validation.selectorNotInLayout")
-      demo("#c6-fx-css")
     ]
 
     // Beat 4 — dataflow + quick fix (22–29 s)
     for 7s as e4 [
       narrate("The dataflow check knows what each block carries. A missing selected element gets a fix: Insert selectElement, or Add target.")
-      revealBlock("#c6-code-dataflow")
       spotlight("#c6-tok-dataflow")
       callout("#c6-cl-e4", "an action's hover lists what it needs from the caller")
-      demo("#c6-fx-dataflow")
     ]
 
     // Beat 5 — completion (29–36 s)
     for 7s as e5 [
       narrate("Type and the editor knows what fits: operations, your actions, controllers, CSS classes and ids, DOM events, keys, timeline names, label keys, even whole event skeletons.")
-      revealBlock("#c6-code-complete")
       spotlight("#c6-tok-complete")
       callout("#c6-cl-e5", "the list depends on the place: a call, a navigate target, a key, a controller name")
-      demo("#c6-fx-complete")
     ]
 
     // Beat 6 — signature help + inlay hints (36–43 s)
     for 7s as e6 [
       narrate("Inside a call the signature follows your cursor; resolved times and parameter names sit in the code as inlay hints.")
-      revealBlock("#c6-code-hints")
       spotlight("#c6-tok-hints")
       callout("#c6-cl-e6", "settings: eligian.inlayHints.*")
-      demo("#c6-fx-hints")
     ]
 
     // Beat 7 — hover + JSDoc (43–50 s)
     for 7s as e7 [
       narrate("Hover anything: an operation's docs from Eligius, your action's JSDoc, the CSS rule behind a class. Type /** above an action and the template writes itself.")
-      revealBlock("#c6-code-jsdoc")
       spotlight("#c6-tok-jsdoc")
       callout("#c6-cl-e7", "call: the JSDoc · definition: what call sites are checked for · timeline: its header")
-      demo("#c6-fx-hover")
     ]
 
     // Beat 8 — navigation (50–57 s)
     for 7s as e8 [
       narrate("F12 jumps from navigate to the timeline, from a selector to the CSS rule or the layout element. Shift+F12 finds references across .eligian, CSS and HTML; F2 renames a timeline everywhere.")
-      revealBlock("#c6-code-nav")
       spotlight("#c6-tok-nav")
       callout("#c6-cl-e8", "eligian.codeLens.cssReferences · Find Eligian References in CSS and HTML files")
-      demo("#c6-fx-nav")
     ]
 
     // Beat 9 — outline (57–64 s)
     for 7s as e9 [
       narrate("The Outline lists timelines with their lifecycle blocks and events at their resolved times — Ctrl+Shift+O jumps to any beat.")
-      revealBlock("#c6-code-outline")
       spotlight("#c6-tok-outline")
       callout("#c6-cl-e9", "also the breadcrumbs and Go to Symbol")
-      demo("#c6-fx-outline")
     ]
 
     // Beat 10 — snippets, format, block labels (64–71 s)
     for 7s as e10 [
       narrate("Snippets scaffold an action, a timeline, a chapter. Format Document tidies whitespace only. And every start and end block is labelled in the margin; a range rewrites itself as start for duration in one click.")
-      revealBlock("#c6-code-format")
       spotlight("#c6-tok-format")
       callout("#c6-cl-e10", "the same rules as eligian fmt")
-      demo("#c6-fx-format")
     ]
 
     // Beat 11 — preview (71–78 s); hot reload is told, not shown
     for 7s as e11 [
       narrate("Ctrl+K V opens the preview: the real engine in a webview, recompiled on every save and keeping its place; CSS, layout, locale and host-module edits reload live. Scrub, pick a timeline or a language, or start from a line.")
-      revealBlock("#c6-code-preview")
       spotlight("#c6-tok-preview")
       callout("#c6-cl-e11", "eligian.preview.highlightActiveEvents · eligian.codeLens.preview")
-      demo("#c6-fx-preview")
     ]
 
     // Beat 12 — runtime errors + lint (78–85 s)
     for 7s as e12 [
       narrate("An engine error during preview becomes a diagnostic on the operation that failed, with Go to Source; a compile error shows in the preview, with Retry Compilation. And Eligius' own lint runs 200 ms after you stop typing.")
-      revealBlock("#c6-code-runtime")
       spotlight("#c6-tok-runtime")
       callout("#c6-cl-e12", "source 'eligius-runtime' / 'Eligius lint'; setting eligian.validation.eligiusLint")
-      demo("#c6-fx-runtime")
     ]
 
     // Beat 13 — timeline view (85–92 s)
     for 7s as e13 [
       narrate("The Eligian panel draws each timeline as a Gantt chart: a bar per event at its resolved time, the preview's playhead moving through. Click a bar to jump to its source; double-click to preview from there.")
-      revealBlock("#c6-code-gantt")
       spotlight("#c6-tok-gantt")
       callout("#c6-cl-e13", "bars named by their labels; stagger rows by their item")
-      demo("#c6-fx-gantt")
     ]
 
     // Beat 14 — locales, new presentation, compile (92–99 s)
     for 7s as e14 [
       narrate("Edit translations in the Locale Editor — Ctrl+Click the locales path, or Open With. New Presentation writes a starter project; Compile Current File writes the JSON beside your file.")
-      revealBlock("#c6-code-locales")
       spotlight("#c6-tok-locales")
       // &lt; &gt;: callout writes HTML, so a literal <key> would be a tag
       callout("#c6-cl-e14", "label quick fixes: Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'")
-      demo("#c6-fx-locale")
-    ]
-
-    // Beat 15 — settings + recap (99–106 s)
-    for 7s as e15 [
-      narrate("Ten settings tune it: lint, selector checks, playhead highlights, CodeLenses, inlay hints. Concise, checked, live — that's Eligian in the editor. Hub.")
-      revealBlock("#c6-code-recap")
-      spotlight("#c6-tok-recap")
-      callout("#c6-cl-e15", "Settings › Extensions › Eligian")
-      demo("#c6-fx-done")
     ]
   }
 
+  // Beat 15 — settings + recap (99–106 s)
+  at e14.end.. as e15 [
+    clearSpots()
+    narrate("Ten settings tune it: lint, selector checks, playhead highlights, CodeLenses, inlay hints. Concise, checked, live — that's Eligian in the editor. Hub.")
+    spotlight("#c6-tok-recap")
+    callout("#c6-cl-e15", "Settings › Extensions › Eligian")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at e1.start.. revealBlock("#c6-code-why")
+  at e1.start.. demo("#c6-fx-editor")
+  at e2.start.. revealBlock("#c6-code-syntax")
+  at e2.start.. demo("#c6-fx-problems")
+  at e3.start.. revealBlock("#c6-code-css")
+  at e3.start.. demo("#c6-fx-css")
+  at e4.start.. revealBlock("#c6-code-dataflow")
+  at e4.start.. demo("#c6-fx-dataflow")
+  at e5.start.. revealBlock("#c6-code-complete")
+  at e5.start.. demo("#c6-fx-complete")
+  at e6.start.. revealBlock("#c6-code-hints")
+  at e6.start.. demo("#c6-fx-hints")
+  at e7.start.. revealBlock("#c6-code-jsdoc")
+  at e7.start.. demo("#c6-fx-hover")
+  at e8.start.. revealBlock("#c6-code-nav")
+  at e8.start.. demo("#c6-fx-nav")
+  at e9.start.. revealBlock("#c6-code-outline")
+  at e9.start.. demo("#c6-fx-outline")
+  at e10.start.. revealBlock("#c6-code-format")
+  at e10.start.. demo("#c6-fx-format")
+  at e11.start.. revealBlock("#c6-code-preview")
+  at e11.start.. demo("#c6-fx-preview")
+  at e12.start.. revealBlock("#c6-code-runtime")
+  at e12.start.. demo("#c6-fx-runtime")
+  at e13.start.. revealBlock("#c6-code-gantt")
+  at e13.start.. demo("#c6-fx-gantt")
+  at e14.start.. revealBlock("#c6-code-locales")
+  at e14.start.. demo("#c6-fx-locale")
+  at e15.start.. revealBlock("#c6-code-recap")
+  at e15.start.. demo("#c6-fx-done")
+
   // Sub-steps: the popups and panels inside a beat's frame appear one after
-  // the other (revealCard adds .in; resetChapter removes it on leave and replay).
-  at e2.start + 2s for 5s [ revealCard("#c6-pop-problems") ]
-  at e3.start + 2s for 5s [ revealCard("#c6-pop-css-diag") ]
-  at e3.start + 4s for 3s [ revealCard("#c6-pop-css-fix") ]
-  at e4.start + 2s for 5s [ revealCard("#c6-pop-df-hover") ]
-  at e4.start + 4s for 3s [ revealCard("#c6-pop-df-fix") ]
-  at e5.start + 2s for 5s [ revealCard("#c6-pop-complete-nav") ]
-  at e5.start + 4s for 3s [ revealCard("#c6-pop-complete-more") ]
-  at e6.start + 2s for 5s [ revealCard("#c6-pop-sig") ]
-  at e6.start + 4s for 3s [ revealCard("#c6-fx-hints .ide-inlay") ]
-  at e7.start + 1.5s for 5.5s [ revealCard("#c6-pop-hover-def") ]
-  at e7.start + 3s for 4s [ revealCard("#c6-pop-hover-tl") ]
-  at e7.start + 4.5s for 2.5s [ revealCard("#c6-pop-jsdoc") ]
-  at e8.start + 2s for 5s [ revealCard("#c6-pop-nav-lens") ]
-  at e8.start + 4s for 3s [ revealCard("#c6-pop-nav-peek") ]
-  at e8.start + 5.5s for 1.5s [ revealCard("#c6-pop-nav-fix") ]
-  at e9.start + 2s for 5s [ revealCard("#c6-fx-outline .ide-pop") ]
-  at e10.start + 2s for 5s [ revealCard("#c6-pop-snippets") ]
-  at e10.start + 4s for 3s [ revealCard("#c6-fx-format .ide-blocklabel") ]
-  at e10.start + 5.5s for 1.5s [ revealCard("#c6-pop-refactor") ]
-  at e11.start + 2s for 5s [ revealCard("#c6-pop-lens") ]
-  at e11.start + 4s for 3s [ revealCard("#c6-pop-playhead") ]
-  at e11.start + 5.5s for 1.5s [ revealCard("#c6-pop-debug") ]
-  at e12.start + 2s for 5s [ revealCard("#c6-pop-toast") ]
-  at e12.start + 4s for 3s [ revealCard("#c6-pop-lint") ]
-  at e12.start + 5.5s for 1.5s [ revealCard("#c6-pop-compile") ]
-  at e13.start + 2s for 5s [ revealCard("#c6-gantt-playhead") ]
-  at e14.start + 2s for 5s [ revealCard("#c6-pop-locale-table") ]
-  at e14.start + 4s for 3s [ revealCard("#c6-pop-starters") ]
-  at e14.start + 5.5s for 1.5s [ revealCard("#c6-pop-langblock") ]
+  // the other and stay (open ranges: revealCard adds .in, its end part removes
+  // it when a seek goes back before the start; resetChapter on leave and replay).
+  at e2.start + 2s.. revealCard("#c6-pop-problems")
+  at e3.start + 2s.. revealCard("#c6-pop-css-diag")
+  at e3.start + 4s.. revealCard("#c6-pop-css-fix")
+  at e4.start + 2s.. revealCard("#c6-pop-df-hover")
+  at e4.start + 4s.. revealCard("#c6-pop-df-fix")
+  at e5.start + 2s.. revealCard("#c6-pop-complete-nav")
+  at e5.start + 4s.. revealCard("#c6-pop-complete-more")
+  at e6.start + 2s.. revealCard("#c6-pop-sig")
+  at e6.start + 4s.. revealCard("#c6-fx-hints .ide-inlay")
+  at e7.start + 1.5s.. revealCard("#c6-pop-hover-def")
+  at e7.start + 3s.. revealCard("#c6-pop-hover-tl")
+  at e7.start + 4.5s.. revealCard("#c6-pop-jsdoc")
+  at e8.start + 2s.. revealCard("#c6-pop-nav-lens")
+  at e8.start + 4s.. revealCard("#c6-pop-nav-peek")
+  at e8.start + 5.5s.. revealCard("#c6-pop-nav-fix")
+  at e9.start + 2s.. revealCard("#c6-fx-outline .ide-pop")
+  at e10.start + 2s.. revealCard("#c6-pop-snippets")
+  at e10.start + 4s.. revealCard("#c6-fx-format .ide-blocklabel")
+  at e10.start + 5.5s.. revealCard("#c6-pop-refactor")
+  at e11.start + 2s.. revealCard("#c6-pop-lens")
+  at e11.start + 4s.. revealCard("#c6-pop-playhead")
+  at e11.start + 5.5s.. revealCard("#c6-pop-debug")
+  at e12.start + 2s.. revealCard("#c6-pop-toast")
+  at e12.start + 4s.. revealCard("#c6-pop-lint")
+  at e12.start + 5.5s.. revealCard("#c6-pop-compile")
+  at e13.start + 2s.. revealCard("#c6-gantt-playhead")
+  at e14.start + 2s.. revealCard("#c6-pop-locale-table")
+  at e14.start + 4s.. revealCard("#c6-pop-starters")
+  at e14.start + 5.5s.. revealCard("#c6-pop-langblock")
 }
 
 // ===========================================================================
@@ -1051,7 +1143,7 @@ timeline "The Editor" in "#stage" using raf {
 // tool at work in the CLI chapter); the end blocks are left out, resetChapter
 // clears .in on leave and replay.
 // ===========================================================================
-timeline "The Command Line" in "#stage" using raf {
+timeline "The Command Line" in "#stage" using raf duration t11.start + 7s {
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
@@ -1070,106 +1162,115 @@ timeline "The Command Line" in "#stage" using raf {
     // Beat 1 — install: npm, the two bins, version and help (0–7 s)
     for 7s as t1 [
       narrate("The compiler is also a command: eligian on npm, Node 22.12 or later. Install it, or run it once with npx.")
-      revealBlock("#cc-code-install")
       spotlight("#cc-tok-install")
       callout("#cc-cl-t1", "two bins: eligian and eligian-cli · -V / --version · -h / --help · help [command]")
-      demo("#cc-fx-install")
     ]
 
     // Beat 2 — init: a starter project, and the refusal to overwrite one (7–15 s)
     for 8s as t2 [
       narrate("eligian init writes a starter that already checks clean: blank, chapters, video or library, with layout, styles, locales, a package.json and a README.")
-      revealBlock("#cc-code-init")
       spotlight("#cc-tok-init")
       callout("#cc-cl-t2", "-t / --template · --title (default: from the directory name) · --force overwrites")
-      demo("#cc-fx-init")
     ]
 
     // Beat 3 — compile: the default command, --check, and a parse error (15–23 s)
     for 8s as t3 [
       narrate("eligian file.eligian compiles to Eligius JSON next to the file. Dash o picks the output, dash for stdout; --check only validates; --minify, --no-optimize, -q and -v adjust the rest.")
-      revealBlock("#cc-code-compile")
       spotlight("#cc-tok-compile")
       callout("#cc-cl-t3", "-o - writes the JSON to stdout · eligian file is short for eligian compile file")
-      demo("#cc-fx-compile")
     ]
 
     // Beat 4 — bundle: a standalone presentation directory (23–31 s)
     for 8s as t4 [
       narrate("--bundle writes a standalone presentation: index.html, bundle.js, your assets, small images inlined, only the Eligius pieces you use. --force overwrites, --sourcemap and --inline-threshold tune it.")
-      revealBlock("#cc-code-bundle")
       spotlight("#cc-tok-bundle")
       callout("#cc-cl-t4", "next to the input as tour.bundle/, or -o a directory · --inline-threshold in bytes (51200 by default)")
-      demo("#cc-fx-bundle")
     ]
 
     // Beat 5 — the eligian map: compiled ids back to source lines (31–38 s)
     for 7s as t5 [
       narrate("--eligian-map also writes the map from every compiled action and operation back to its source line — the same map the preview and smoke build in memory to point at the failing operation, written to a file for your own tools.")
-      revealBlock("#cc-code-map")
       spotlight("#cc-tok-map")
       callout("#cc-cl-t5", "compiled actions and operations → .eligian source locations")
-      demo("#cc-fx-map")
     ]
 
     // Beat 6 — check: every error and warning of many files (38–47 s)
     for 9s as t6 [
       narrate("eligian check reports every error and warning of many files — globs, directories, exclusions — and fails on warnings when you tell it to.")
-      revealBlock("#cc-code-check")
       spotlight("#cc-tok-check")
       callout("#cc-cl-t6", "patterns: files, directories, globs, !excludes; node_modules skipped")
-      demo("#cc-fx-check")
     ]
 
     // Beat 7 — check formats and Eligius lint (47–55 s)
     for 8s as t7 [
       narrate("Four output formats: pretty, json, sarif for code scanning, github for pull-request annotations. Eligius' own configuration lint runs too unless --no-lint; --selector-not-in-layout adds the layout check.")
-      revealBlock("#cc-code-formats")
       spotlight("#cc-tok-formats")
       callout("#cc-cl-t7", "sarif 2.1.0 · github workflow commands")
-      demo("#cc-fx-formats")
     ]
 
     // Beat 8 — smoke: every timeline played headlessly on the real engine (55–64 s)
     for 9s as t8 [
       narrate("eligian smoke plays every timeline headlessly on the real engine: enter, every start and end, leave — and reports what fails at its source line. --strict also flags selectors that match nothing.")
-      revealBlock("#cc-code-smoke")
       spotlight("#cc-tok-smoke")
       callout("#cc-cl-t8", "--strict: selectElement selectors that match no element · --format pretty, github or json")
-      demo("#cc-fx-smoke")
     ]
 
     // Beat 9 — dev: the bundle in the browser, rebuilt on change (64–72 s)
     for 8s as t9 [
       narrate("eligian dev serves the bundle and rebuilds on every change: a CSS edit swaps styles in place, anything else reloads and resumes at the same position. Build errors show as an overlay.")
-      revealBlock("#cc-code-dev")
       spotlight("#cc-tok-dev")
       callout("#cc-cl-t9", "only files under the entry's directory are watched · a taken --port moves to the next free one")
-      demo("#cc-fx-dev")
     ]
 
     // Beat 10 — fmt: whitespace only, --check by default (72–80 s)
     for 8s as t10 [
       narrate("eligian fmt checks formatting — whitespace only, the editor's Format Document rules — and --write applies it. CI runs it on every example.")
-      revealBlock("#cc-code-fmt")
       spotlight("#cc-tok-fmt")
       callout("#cc-cl-t10", "--format text or github · a file with syntax errors is left alone (exit 2)")
-      demo("#cc-fx-fmt")
-    ]
-
-    // Beat 11 — exit codes (80–87 s)
-    for 7s as t11 [
-      narrate("Exit codes you can script on: 0 clean, 1 findings or a failed compile, 2 usage errors of check, smoke, fmt, dev and init, 3 I/O. The repo's CI checks, plays and format-checks every example this way. Hub.")
-      revealBlock("#cc-code-exit")
-      spotlight("#cc-tok-exit")
-      callout("#cc-cl-t11", "commander's own usage errors (a missing argument, an unknown option) exit 1")
-      demo("#cc-fx-exit")
     ]
   }
 
+  // Beat 11 — exit codes (80–87 s)
+  at t10.end.. as t11 [
+    clearSpots()
+    narrate("Exit codes you can script on: 0 clean, 1 findings or a failed compile, 2 usage errors of check, smoke, fmt, dev and init, 3 I/O. The repo's CI checks, plays and format-checks every example this way. Hub.")
+    spotlight("#cc-tok-exit")
+    callout("#cc-cl-t11", "commander's own usage errors (a missing argument, an unknown option) exit 1")
+  ] [
+    clearSpots()
+  ]
+
+  // Reveals: each beat's code block and effect stay in from the beat's start
+  // until the chapter is left. Open ranges: a seek back before a start runs the
+  // end part of the endable action, so every position looks the same however
+  // the playhead got there (eligian smoke --determinism).
+  at t1.start.. revealBlock("#cc-code-install")
+  at t1.start.. demo("#cc-fx-install")
+  at t2.start.. revealBlock("#cc-code-init")
+  at t2.start.. demo("#cc-fx-init")
+  at t3.start.. revealBlock("#cc-code-compile")
+  at t3.start.. demo("#cc-fx-compile")
+  at t4.start.. revealBlock("#cc-code-bundle")
+  at t4.start.. demo("#cc-fx-bundle")
+  at t5.start.. revealBlock("#cc-code-map")
+  at t5.start.. demo("#cc-fx-map")
+  at t6.start.. revealBlock("#cc-code-check")
+  at t6.start.. demo("#cc-fx-check")
+  at t7.start.. revealBlock("#cc-code-formats")
+  at t7.start.. demo("#cc-fx-formats")
+  at t8.start.. revealBlock("#cc-code-smoke")
+  at t8.start.. demo("#cc-fx-smoke")
+  at t9.start.. revealBlock("#cc-code-dev")
+  at t9.start.. demo("#cc-fx-dev")
+  at t10.start.. revealBlock("#cc-code-fmt")
+  at t10.start.. demo("#cc-fx-fmt")
+  at t11.start.. revealBlock("#cc-code-exit")
+  at t11.start.. demo("#cc-fx-exit")
+
   // The terminal output: one REAL stagger per beat over its output lines and
   // later commands, in display order (a second command types after the first
-  // one's output). Each event ends by its beat's end.
+  // one's output). The items are open (at … ..): each line stays, and the end
+  // block hides it again when a seek goes back before its start.
   // beat 1 (install): 12 lines from t1.start + 1.5s, 250ms apart
   stagger 250ms [
     "#cc-out-install-1",
@@ -1184,9 +1285,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-install-8",
     "#cc-out-install-9",
     "#cc-cmd-install-4"
-  ] at t1.start + 1.5s for 2.5s [
+  ] at t1.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 2 (init): 10 lines from t2.start + 1.5s, 250ms apart
@@ -1201,9 +1305,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-init-7",
     "#cc-out-init-8",
     "#cc-cmd-init-3"
-  ] at t2.start + 1.5s for 4s [
+  ] at t2.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 3 (compile): 20 lines from t3.start + 1.5s, 250ms apart
@@ -1228,9 +1335,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-compile-16",
     "#cc-out-compile-17",
     "#cc-cmd-compile-4"
-  ] at t3.start + 1.5s for 1.5s [
+  ] at t3.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 4 (bundle): 10 lines from t4.start + 1.5s, 250ms apart
@@ -1245,9 +1355,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-cmd-bundle-3",
     "#cc-out-bundle-7",
     "#cc-cmd-bundle-4"
-  ] at t4.start + 1.5s for 4s [
+  ] at t4.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 5 (map): 7 lines from t5.start + 1.5s, 250ms apart
@@ -1259,9 +1372,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-cmd-map-3",
     "#cc-out-map-4",
     "#cc-cmd-map-4"
-  ] at t5.start + 1.5s for 4s [
+  ] at t5.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 6 (check): 8 lines from t6.start + 1.5s, 250ms apart
@@ -1274,9 +1390,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-cmd-check-2",
     "#cc-out-check-6",
     "#cc-cmd-check-3"
-  ] at t6.start + 1.5s for 5.5s [
+  ] at t6.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 7 (formats): 20 lines from t7.start + 1.5s, 250ms apart
@@ -1301,9 +1420,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-formats-16",
     "#cc-out-formats-17",
     "#cc-cmd-formats-4"
-  ] at t7.start + 1.5s for 1.5s [
+  ] at t7.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 8 (smoke): 19 lines from t8.start + 1.5s, 250ms apart
@@ -1327,9 +1449,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-smoke-16",
     "#cc-out-smoke-17",
     "#cc-cmd-smoke-3"
-  ] at t8.start + 1.5s for 3s [
+  ] at t8.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 9 (dev): 11 lines from t9.start + 1.5s, 250ms apart
@@ -1345,9 +1470,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-out-dev-9",
     "#cc-out-dev-10",
     "#cc-cmd-dev-2"
-  ] at t9.start + 1.5s for 4s [
+  ] at t9.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 10 (fmt): 19 lines from t10.start + 1.5s, 250ms apart
@@ -1371,9 +1499,12 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-cmd-fmt-3",
     "#cc-out-fmt-16",
     "#cc-cmd-fmt-4"
-  ] at t10.start + 1.5s for 2s [
+  ] at t10.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // beat 11 (exit): 12 lines from t11.start + 1.5s, 250ms apart
@@ -1390,11 +1521,14 @@ timeline "The Command Line" in "#stage" using raf {
     "#cc-cmd-exit-6",
     "#cc-out-exit-6",
     "#cc-cmd-exit-7"
-  ] at t11.start + 1.5s for 2.5s [
+  ] at t11.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
 
   // the end card, after the exit codes
-  at t11.start + 5s for 2s [ demo("#cc-fx-done") ]
+  at t11.start + 5s.. demo("#cc-fx-done")
 }

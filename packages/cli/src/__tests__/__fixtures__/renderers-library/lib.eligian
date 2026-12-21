@@ -1,0 +1,6 @@
+library lib
+
+action a [
+  selectElement("#s")
+  addController("CanvasController", "Glob")
+]

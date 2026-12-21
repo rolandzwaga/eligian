@@ -42,6 +42,7 @@ import {
   isEventActionDefinition,
   isForStatement,
   isIfStatement,
+  isInitBlock,
   isInlineEndableAction,
   isInteractionStatement,
   isLibrary,
@@ -190,6 +191,18 @@ export class OperationDataflow {
     for (const statement of root.statements) {
       if (isEventActionDefinition(statement)) {
         this.analyzeEventAction(statement, report);
+      } else if (isInitBlock(statement)) {
+        // spec 060 FR-011: the two lists of one init action, each from empty operation data
+        this.walk(
+          statement.startOperations,
+          new OperationDataTracker(),
+          entryContext('', false, report)
+        );
+        this.walk(
+          statement.endOperations,
+          new OperationDataTracker(),
+          entryContext('', true, report)
+        );
       } else if (isTimeline(statement)) {
         // `on enter` / `on leave` (audit idea #6): the start and end block of one
         // timeline action, each starting with empty operation data like inline blocks

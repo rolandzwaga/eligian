@@ -12,7 +12,7 @@ import { getFileExtension } from './path-utils.js';
 /**
  * Supported asset types for Eligian imports
  */
-type AssetType = 'html' | 'css' | 'media';
+type AssetType = 'html' | 'css' | 'media' | 'shader';
 
 /**
  * File extension to asset type mapping
@@ -28,6 +28,10 @@ const EXTENSION_MAP: Record<string, AssetType> = {
   mp3: 'media',
   wav: 'media',
   // .ogg intentionally excluded - ambiguous (could be audio or video)
+  // GLSL sources, delivered to a renderer as Eligius templates (spec 060 phase 4)
+  frag: 'shader',
+  vert: 'shader',
+  glsl: 'shader',
 };
 
 /**
@@ -48,6 +52,7 @@ const EXTENSION_MAP: Record<string, AssetType> = {
  * inferAssetType('./file.HTML')      // → 'html' (case-insensitive)
  * inferAssetType('./file.css')       // → 'css'
  * inferAssetType('./file.mp4')       // → 'media'
+ * inferAssetType('./globe.frag')     // → 'shader'
  * inferAssetType('./file.xyz')       // → undefined (unknown)
  * inferAssetType('./file.ogg')       // → undefined (ambiguous)
  * inferAssetType('./file.min.html')  // → 'html' (uses final extension)

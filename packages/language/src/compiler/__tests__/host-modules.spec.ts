@@ -16,7 +16,7 @@ import {
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
 import { transformAST } from '../ast-transformer.js';
-import { hostModuleOf } from '../operations/host-operations.js';
+import { findHostRenderer, hostModuleOf, hostRenderers } from '../operations/host-operations.js';
 
 const EXTENSIONS = `extensions "./host.ts" {
   operation trackEvent(eventName: string, data?: object)
@@ -161,6 +161,34 @@ timeline "t" in "#a" using raf {
       operations: ['trackEvent', 'note'],
       controllers: ['Confetti'],
       functions: ['formatPrice'],
+      renderers: [],
     });
+  });
+
+  const RENDERERS = `extensions "./h.ts" { operation a() renderer Globe renderer Moon }
+timeline "t" in "#s" using raf { at 0s..1s [ selectElement("#s") ] }`;
+  const RENDERERS_MODULE = {
+    path: './h.ts',
+    operations: ['a'],
+    controllers: [],
+    functions: [],
+    renderers: ['Globe', 'Moon'],
+  };
+
+  test('hostModuleOf lists renderers', async () => {
+    const program = (await parse(RENDERERS)).parseResult.value;
+    expect(hostModuleOf(program)).toEqual(RENDERERS_MODULE);
+  });
+
+  test('hostRenderers and findHostRenderer', async () => {
+    const program = (await parse(RENDERERS)).parseResult.value;
+    expect(hostRenderers(program).map(r => r.name)).toEqual(['Globe', 'Moon']);
+    expect(findHostRenderer('Moon', program)?.name).toBe('Moon');
+    expect(findHostRenderer('Sun', program)).toBeUndefined();
+  });
+
+  test('the IR carries renderers', async () => {
+    const program = (await parse(RENDERERS)).parseResult.value;
+    expect((await Effect.runPromise(transformAST(program))).host).toEqual(RENDERERS_MODULE);
   });
 });

@@ -6,11 +6,13 @@ import type { Hover } from 'vscode-languageserver';
 import { isTimedEvent, type Timeline } from '../generated/ast.js';
 import { extractTimeValue, parseTimeRange } from '../type-system-typir/utils/time-expression.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
+import { isOpenTimeRange } from '../utils/time-constants.js';
 
 /**
  * The timeline's duration as the compiler will emit it, when statically known:
  * the explicit `duration` option, or else the end of the last event when every
- * event is an `at` event with an absolute end.
+ * event is an `at` event with an absolute end. Open ranges (`at 5s..`) have
+ * no end and are not counted.
  */
 export function effectiveDuration(
   timeline: Timeline
@@ -22,6 +24,7 @@ export function effectiveDuration(
   let max = 0;
   for (const event of timeline.events) {
     if (!isTimedEvent(event)) return undefined;
+    if (isOpenTimeRange(event.timeRange)) continue;
     const { end } = parseTimeRange(event.timeRange);
     if (end === undefined) return undefined;
     max = Math.max(max, end);

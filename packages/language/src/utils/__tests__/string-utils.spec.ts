@@ -1,5 +1,20 @@
 import { describe, expect, test } from 'vitest';
-import { isOffsetInStringLiteral } from '../string-utils.js';
+import { endsInOpenString, isOffsetInStringLiteral } from '../string-utils.js';
+
+describe('endsInOpenString', () => {
+  test.each([
+    ['"ease', true],
+    [' "', true],
+    [' ""', false],
+    [' ', false],
+    [' [0, "a', true],
+    ['"a\\"b', true],
+    ["'x", true],
+    ["'x'", false],
+  ])('%j → %s', (fragment, expected) => {
+    expect(endsInOpenString(fragment)).toBe(expected);
+  });
+});
 
 describe('String Utilities', () => {
   describe('isOffsetInStringLiteral', () => {

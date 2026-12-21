@@ -15,14 +15,14 @@
  * ranges, plus the inferred timeline duration. Settings
  * `eligian.inlayHints.sequenceTimes`, `staggerTimes`, `computedTimes`, `timelineDuration`.
  */
-import { type AstNode, AstUtils, type CommentProvider, GrammarUtils } from 'langium';
+import { type AstNode, AstUtils, type CommentProvider, type CstNode, GrammarUtils } from 'langium';
 import { AbstractInlayHintProvider, type InlayHintAcceptor } from 'langium/lsp';
 import { InlayHintKind } from 'vscode-languageserver';
 import {
   type ResolvedTimes,
   resolveTimelineTimes,
 } from '../compiler/transformers/time-resolver.js';
-import type { TimeSpan } from '../compiler/transformers/time-schedule.js';
+import { type EventSpan, isOpenSpan } from '../compiler/transformers/time-schedule.js';
 import type { EligianServices } from '../eligian-module.js';
 import {
   type Expression,
@@ -52,7 +52,11 @@ export interface TimeHintSettings {
 
 /** `5s`, `23.9s` */
 const seconds = (n: number) => `${Math.round(n * 1e6) / 1e6}s`;
-const range = (span: TimeSpan) => `‹${seconds(span.start)}..${seconds(span.end)}›`;
+/** `‹2s..5s›`; an open range (`at +2s..`) is `‹7s..›`. */
+const range = (span: EventSpan) =>
+  isOpenSpan(span)
+    ? `‹${seconds(span.start)}..›`
+    : `‹${seconds(span.start)}..${seconds(span.end)}›`;
 
 const MODES: readonly ParameterNameHints[] = ['none', 'literals', 'all'];
 
@@ -163,8 +167,7 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
       this.times.set(timeline, times);
     }
     const textDocument = AstUtils.getDocument(timeline).textDocument;
-    const after = (node: AstNode | undefined, label: string) => {
-      const cst = node?.$cstNode;
+    const afterCst = (cst: CstNode | undefined, label: string) => {
       if (!cst) return;
       acceptor({
         position: textDocument.positionAt(cst.end),
@@ -173,6 +176,7 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
         paddingLeft: true,
       });
     };
+    const after = (node: AstNode | undefined, label: string) => afterCst(node?.$cstNode, label);
 
     if (this.timeHints.timelineDuration && !timeline.duration && times.duration !== undefined) {
       const brace = timeline.$cstNode && GrammarUtils.findNodeForKeyword(timeline.$cstNode, '{');
@@ -201,13 +205,22 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
         if (!this.timeHints.staggerTimes) continue;
         const first = spans[0];
         const last = spans[spans.length - 1];
-        after(event.duration, `‹${seconds(first.start)}..${seconds(last.end)} ×${spans.length}›`);
+        if (isOpenSpan(last)) {
+          // Open items (`at <anchor>.. [ … ]`): after the `..`, the first and last start
+          const dots = event.$cstNode && GrammarUtils.findNodeForKeyword(event.$cstNode, '..');
+          afterCst(
+            dots,
+            `‹starts ${seconds(first.start)}..${seconds(last.start)} ×${spans.length}›`
+          );
+        } else {
+          after(event.duration, `‹${seconds(first.start)}..${seconds(last.end)} ×${spans.length}›`);
+        }
       } else if (isTimedEvent(event) && this.timeHints.computedTimes) {
         const timeRange = event.timeRange;
-        // Plain `at 2s..5s` already shows its times
+        // Plain `at 2s..5s` (and an open `at 2s..`) already shows its times
         const plain =
           timeRange?.start?.$type === 'TimeLiteral' &&
-          timeRange.end?.$type === 'TimeLiteral' &&
+          (timeRange.end?.$type === 'TimeLiteral' || isOpenSpan(spans[0])) &&
           !timeRange.duration;
         if (!plain) after(timeRange, range(spans[0]));
       }

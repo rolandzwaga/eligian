@@ -66,6 +66,8 @@ export interface CompileResult {
   warnings: CompileWarning[];
   /** Idea #24: the program's extensions module (absolute path) and its declared names */
   host?: HostModule;
+  /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports */
+  templates?: Readonly<Record<string, string>>;
   /** The parsed program the configuration was compiled from */
   readonly program: Program;
 }
@@ -328,7 +330,7 @@ export async function compileFile(
       }))
     );
   }
-  const { config, map } = compileExit.value;
+  const { config, map, templates } = compileExit.value;
 
   // Generate output JSON
   const json = minify ? JSON.stringify(config) : JSON.stringify(config, null, 2);
@@ -345,6 +347,7 @@ export async function compileFile(
     assetCount,
     warnings,
     ...(host ? { host } : {}),
+    ...(templates ? { templates } : {}),
     program,
   };
 }

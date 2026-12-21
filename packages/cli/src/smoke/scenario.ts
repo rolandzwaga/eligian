@@ -8,6 +8,7 @@ import { scanLayoutElements } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import type { IEligiusEngine, IEngineConfiguration } from 'eligius';
 import type { ComparedState, LayoutState } from './determinism.js';
+import { initPhase } from './init-failure.js';
 import type { SmokeProblem } from './smoke-runner.js';
 
 /** A non-negative number: seconds for `seek`, milliseconds for `wait`. */
@@ -329,7 +330,10 @@ export async function runScenario(
     // snapshot: no action; the label is recorded with the result
   };
 
-  await step('scenario init', () => engine.init());
+  await step(
+    'scenario init',
+    initPhase('start', () => engine.init())
+  );
   await step('scenario start', () => engine.start());
   const results: ScenarioStepResult[] = [];
   for (const [index, current] of scenario.steps.entries()) {

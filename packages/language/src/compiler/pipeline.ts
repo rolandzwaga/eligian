@@ -266,14 +266,25 @@ export const compileWithMap = (
   source: string,
   options: CompileOptions = {}
 ): Effect.Effect<
-  { config: IEngineConfiguration; map: EligianMap; host?: HostModule },
+  {
+    config: IEngineConfiguration;
+    map: EligianMap;
+    host?: HostModule;
+    /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
+    templates?: Readonly<Record<string, string>>;
+  },
   CompileError
 > =>
   Effect.gen(function* () {
     const ir = yield* compileToIR(source, options);
     const config = yield* emitJSON(ir);
     // Idea #24: the extensions module, for the preview and the bundler
-    return { config, map: buildEligianMap(ir), ...(ir.host ? { host: ir.host } : {}) };
+    return {
+      config,
+      map: buildEligianMap(ir),
+      ...(ir.host ? { host: ir.host } : {}),
+      ...(ir.templates ? { templates: ir.templates } : {}),
+    };
   });
 
 /**
@@ -287,7 +298,13 @@ export const compileProgramWithMap = (
   program: Program,
   sourcePath: string
 ): Effect.Effect<
-  { config: IEngineConfiguration; map: EligianMap; host?: HostModule },
+  {
+    config: IEngineConfiguration;
+    map: EligianMap;
+    host?: HostModule;
+    /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
+    templates?: Readonly<Record<string, string>>;
+  },
   CompileError
 > =>
   Effect.gen(function* () {
@@ -296,7 +313,12 @@ export const compileProgramWithMap = (
       yield* typeCheck(yield* transformAST(loaded.program, loaded.assets))
     );
     const config = yield* emitJSON(ir);
-    return { config, map: buildEligianMap(ir), ...(ir.host ? { host: ir.host } : {}) };
+    return {
+      config,
+      map: buildEligianMap(ir),
+      ...(ir.host ? { host: ir.host } : {}),
+      ...(ir.templates ? { templates: ir.templates } : {}),
+    };
   });
 
 /**
@@ -307,7 +329,15 @@ export const compileProgramWithMap = (
 export const tryCompileProgramWithMap = (
   program: Program,
   sourcePath: string
-): { config: IEngineConfiguration; map: EligianMap; host?: HostModule } | undefined => {
+):
+  | {
+      config: IEngineConfiguration;
+      map: EligianMap;
+      host?: HostModule;
+      /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
+      templates?: Readonly<Record<string, string>>;
+    }
+  | undefined => {
   const exit = Effect.runSyncExit(compileProgramWithMap(program, sourcePath));
   return exit._tag === 'Success' ? exit.value : undefined;
 };

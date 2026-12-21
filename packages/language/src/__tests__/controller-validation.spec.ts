@@ -457,3 +457,70 @@ ${minimalProgram({
     expect(labelErrors).toHaveLength(0);
   });
 });
+
+describe('PinnedLabelController translationKey (spec 060 FR-009)', () => {
+  let ctx: TestContext;
+
+  const issLabels: LabelGroupMetadata[] = [
+    { id: 'iss.title', translationCount: 1, languageCodes: ['en-US'] },
+    { id: 'iss.body', translationCount: 1, languageCodes: ['en-US'] },
+  ];
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  beforeEach(() => {
+    setupCSSRegistry(ctx, 'file:///styles.css', {
+      classes: [...(CSS_FIXTURES.common.classes ?? []), 'container'],
+      ids: [...(CSS_FIXTURES.common.ids ?? []), 'header'],
+    });
+  });
+
+  async function validatePinnedLabel(translationKey: string) {
+    const code = `languages {
+  "en-US" "English"
+}
+locales "./labels.json"
+${minimalProgram({
+  cssImport: false,
+  actionBody: `
+        selectElement("#header")
+        addController("PinnedLabelController", "globe", [0, 0, 1], "${translationKey}")
+      `,
+  timelineBody: 'at 0s..1s testAction()',
+})}`;
+
+    const document = await ctx.parse(code);
+    const documentUri = document.uri.toString();
+
+    ctx.services.Eligian.css.CSSRegistry.registerImports(documentUri, ['file:///styles.css']);
+    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
+    labelRegistry.updateLabelsFile('file:///labels.json', issLabels);
+    labelRegistry.registerImports(documentUri, 'file:///labels.json');
+
+    await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
+
+    const labelErrors =
+      document.diagnostics?.filter(
+        d => d.severity === DiagnosticSeverity.Error && d.data?.code === 'unknown_label_id'
+      ) ?? [];
+    return { code, document, labelErrors };
+  }
+
+  test('unknown key: unknown_label_id with did-you-mean', async () => {
+    const { code, document, labelErrors } = await validatePinnedLabel('iss.titel');
+
+    expect(labelErrors).toHaveLength(1);
+    const argumentStart = code.indexOf('"iss.titel"');
+    const argumentEnd = argumentStart + '"iss.titel"'.length;
+    expect(labelErrors[0].range.start).toEqual(document.textDocument.positionAt(argumentStart));
+    expect(labelErrors[0].range.end).toEqual(document.textDocument.positionAt(argumentEnd));
+    expect(labelErrors[0].message).toContain('iss.title');
+  });
+
+  test('known key: none', async () => {
+    const { labelErrors } = await validatePinnedLabel('iss.title');
+    expect(labelErrors).toHaveLength(0);
+  });
+});

@@ -32,6 +32,7 @@ import {
   getTimelines,
   getVariables,
 } from '../utils/program-helpers.js';
+import { buildShaderTemplates } from '../utils/shader-imports.js';
 import { isTimeConstant } from '../utils/time-constants.js';
 import { buildConstantMapWithFailures } from './constant-folder.js';
 import { hostModuleOf } from './operations/host-operations.js';
@@ -50,6 +51,7 @@ import {
   transformLanguagesBlock,
 } from './transformers/config-builder.js';
 import { transformExpression } from './transformers/expression-transformer.js';
+import { transformInitBlock } from './transformers/init-transformer.js';
 import { resolveActionScopes, resolveCompilerAction } from './transformers/library-imports.js';
 import {
   buildNavTargetAction,
@@ -244,6 +246,10 @@ export const transformAST = (
       eventActions.push(eventAction);
     }
 
+    // Spec 060 phase 2 (D1, D2): the program's init block, after init-globaldata
+    const initBlock = yield* transformInitBlock(program, programScope, constantMap);
+    if (initBlock) initActions.push(initBlock);
+
     // Build TimelineConfigIR from all timeline nodes
     const timelines: TimelineConfigIR[] = [];
     for (const timelineNode of timelineNodes) {
@@ -322,10 +328,13 @@ export const transformAST = (
 
     // Return new EligiusIR wrapper (T279)
     const host = hostModuleOf(program);
+    // Spec 060 FR-010: the shader texts of this compile's assets (none without a source path)
+    const templates = assets ? buildShaderTemplates(program, assets.shaderTexts) : undefined;
     const result = {
       config,
       sourceMap,
       ...(host ? { host } : {}),
+      ...(templates ? { templates } : {}),
       metadata: {
         dslVersion: '1.0.0',
         compilerVersion: ELIGIAN_VERSION,

@@ -78,6 +78,7 @@ action fadeIn(selector, duration) [
 - **Variable references**: Access loop variables (`@@item`), system properties (`@@currentItem`, `@@loopIndex`)
 - **Asset imports**: CSS, HTML, and library file imports with validation
 - **Event actions**: Runtime event handlers with compile-time validation
+- **Canvas rendering**: host renderers on a canvas (`renderer` in `extensions`, `CanvasController`), labels pinned to projected points, `setParameter` / `animateParameter` with easings, shader imports as templates, attached once in an `init` block
 
 ### 🔒 Type-Safe Compilation
 - **Compile-time validation**: Catch errors before runtime

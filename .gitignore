@@ -26,6 +26,8 @@ packages/extension/syntaxes/
 # Debug and temporary files (Constitution VIII)
 *.orig
 *.js
+# Bundle entry-point goldens (spec 060 phase 3, T002) are test data, not build output
+!/packages/cli/src/__tests__/bundler/__fixtures__/entry-point/*.golden.js
 *.js.map
 packages/**/*.d.ts
 debug-*.mjs

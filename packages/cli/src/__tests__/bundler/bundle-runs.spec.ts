@@ -14,6 +14,7 @@ import { Effect } from 'effect';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBundle } from '../../bundler/index.js';
+import { installCanvasContexts } from '../../smoke/canvas-contexts.js';
 import { stubMissingBrowserApis } from '../../smoke/dom-environment.js';
 
 const PROGRAM = `layout "./layout.html"
@@ -104,4 +105,152 @@ describe('a built bundle runs (createImporter from eligius/runtime)', () => {
       dom.window.close();
     }
   }, 30000);
+});
+
+/**
+ * Spec 060 phase 3 (FR-014, SC-012): the entry point registers every declared renderer, so a
+ * CanvasController attached in the init block finds its host renderer and sets it up.
+ */
+describe('a declared 2D renderer runs in the bundle (spec 060 phase 3)', () => {
+  const fixture = path.join(__dirname, '..', '__fixtures__', 'renderers');
+  let dir: string;
+  let bundle: string;
+  let html: string;
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-bundle-renderers-'));
+    fs.cpSync(fixture, dir, { recursive: true });
+    const result = await Effect.runPromise(
+      createBundle(path.join(dir, 'main.eligian'), {
+        outputDir: path.join(dir, 'out'),
+        force: true,
+      })
+    );
+    bundle = fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8');
+    html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
+  }, 60000);
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('runs the renderer', async () => {
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+    virtualConsole.on('jsdomError', error => errors.push(error.message));
+    // The page without its script tag: the bundle is evaluated below
+    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: 'http://localhost/',
+      virtualConsole,
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    let engine: { destroy(): Promise<void> } | undefined;
+    try {
+      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
+      // it, so the dispatch below starts exactly one engine
+      if (window.document.readyState === 'loading') {
+        await new Promise(resolve =>
+          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
+        );
+      }
+      stubMissingBrowserApis(window);
+      installCanvasContexts(window);
+      dom.window.eval(bundle);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
+
+      expect((window as unknown as { __dotsSetup?: number }).__dotsSetup).toBe(1);
+      expect(window.document.querySelectorAll('#stage > canvas.eligius-canvas')).toHaveLength(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await engine?.destroy();
+      dom.window.close();
+    }
+  }, 30000);
+});
+
+/**
+ * Spec 060 phase 4 (FR-011, SC-012): the entry point registers the program's shader templates
+ * with createImporter, so the `template:shader/dots.frag` option resolves and the renderer's
+ * setup receives the shader text.
+ */
+describe('a shader reaches the renderer in the bundle (spec 060 phase 4)', () => {
+  const fixture = path.join(__dirname, '..', '__fixtures__', 'shaders-smoke');
+  const dirs: string[] = [];
+
+  /** A temp copy of the fixture, `dots.frag` passed through `rewrite`; returns the copy and the text. */
+  const copyFixture = (rewrite: (text: string) => string = text => text) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-bundle-shaders-'));
+    dirs.push(dir);
+    fs.cpSync(fixture, dir, { recursive: true });
+    const frag = path.join(dir, 'dots.frag');
+    const text = fs.readFileSync(frag, 'utf8');
+    fs.writeFileSync(frag, rewrite(text));
+    return { dir, text };
+  };
+
+  /** Bundles the copy, plays it in jsdom up to `ready`; the renderer's `__dotsFrag` and the errors. */
+  const bundleAndRun = async (dir: string) => {
+    const result = await Effect.runPromise(
+      createBundle(path.join(dir, 'main.eligian'), {
+        outputDir: path.join(dir, 'out'),
+        force: true,
+      })
+    );
+    const bundle = fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8');
+    const html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+    virtualConsole.on('jsdomError', error => errors.push(error.message));
+    // The page without its script tag: the bundle is evaluated below
+    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: 'http://localhost/',
+      virtualConsole,
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    let engine: { destroy(): Promise<void> } | undefined;
+    try {
+      if (window.document.readyState === 'loading') {
+        await new Promise(resolve =>
+          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
+        );
+      }
+      stubMissingBrowserApis(window);
+      installCanvasContexts(window);
+      dom.window.eval(bundle);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
+      return { frag: (window as unknown as { __dotsFrag?: string }).__dotsFrag, errors };
+    } finally {
+      await engine?.destroy();
+      dom.window.close();
+    }
+  };
+
+  afterAll(() => {
+    for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('setup sees the shader text', async () => {
+    const { dir } = copyFixture();
+    const { frag, errors } = await bundleAndRun(dir);
+
+    expect(frag).toBe(fs.readFileSync(path.join(dir, 'dots.frag'), 'utf8'));
+    expect(errors).toEqual([]);
+  }, 60000);
+
+  it('a BOM shader reaches the bundle entry without the BOM', async () => {
+    const { dir, text } = copyFixture(source => `\uFEFF${source}`);
+    const { frag, errors } = await bundleAndRun(dir);
+
+    expect(frag).toBe(text);
+    expect(frag?.charCodeAt(0)).not.toBe(0xfeff);
+    expect(errors).toEqual([]);
+  }, 60000);
 });

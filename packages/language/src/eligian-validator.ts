@@ -111,6 +111,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.program.checkDuplicateEventActions, // T033: Duplicate event/topic combinations
       v.program.checkDuplicateTimelines, // Duplicate timeline names (navigate targets)
       v.program.checkEventActionNames, // Duplicate event action names / action + built-in clashes
+      v.program.checkSingleInitBlock, // spec 060 FR-003
       // validator.checkDefaultImports, // DISABLED: Now handled by Typir validation (US1)
       v.program.checkNamedImportNames, // T048-T051: US2 - Named import name validation
       v.program.checkAssetLoading, // Feature 010: Asset loading and validation
@@ -133,11 +134,16 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkImportedActionsExist, // T042 + T042a: US2 - Validate imported actions exist
       v.imports.checkImportedActionsPublic, // T055: US3 - Validate imported actions are public
       v.imports.checkImportAliasCollision, // T073: US5 - Validate aliases don't conflict with built-ins
+      v.imports.checkLibraryRenderers, // spec 060 FR-027
     ],
-    DefaultImport: v.imports.checkImportPath, // T017: US5 - Path validation for default imports
+    DefaultImport: [
+      v.imports.checkImportPath, // T017: US5 - Path validation for default imports
+      v.imports.checkShaderAsHtml, // spec 060 FR-009
+    ],
     NamedImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for named imports
       v.imports.checkAssetType, // US4: Validates unknown/ambiguous extensions (NOT US1)
+      v.imports.checkShaderAsHtml, // spec 060 FR-009
     ],
   };
   registry.register(importChecks, v.imports);
@@ -156,7 +162,10 @@ export function registerValidationChecks(services: EligianServices) {
     PropertyChainReference: v.timeline.checkPropertyChainInTime,
     // Idea #10: time constants and event labels
     TimeValue: v.timeline.checkTimeValuePlacement,
-    VariableReference: v.timeline.checkTimeConstantReference,
+    VariableReference: [
+      v.timeline.checkTimeConstantReference,
+      v.timeline.checkShaderReference, // spec 060 FR-007
+    ],
     EventTimeReference: v.timeline.checkEventTimeReference,
     // TimelineEvent time ranges are validated by the Typir rules
     // (type-system-typir/validation/event-validation.ts), not here.
@@ -176,6 +185,12 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkActionCallCssArguments, // Idea #18: selectors/classes through action parameters
       v.operationCall.checkLabelIDParameter, // Feature 034: Validate label ID parameters
       v.operationCall.checkSetDataTargets, // setData keys must be $operationdata./$globaldata./$scope. targets
+      v.operationCall.checkParameterTarget, // spec 060 FR-015
+      v.operationCall.checkProjectionTarget, // spec 060 phase 3 FR-029
+      v.operationCall.checkAnimateParameterPlacement, // spec 060 FR-010
+      v.operationCall.checkPinnedLabelAnchor, // spec 060 FR-007
+      v.operationCall.checkCanvasControllerPlacement, // spec 060 FR-024
+      v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
     ],
   };
   registry.register(operationCallChecks, v.operationCall);
@@ -203,6 +218,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkControlFlowPairingInInlineEnd,
     ],
     TimelineLifecycle: v.action.checkControlFlowPairingInLifecycle, // Audit idea #6
+    InitBlock: v.action.checkControlFlowPairingInInit, // spec 060 FR-005
     SequenceBlock: v.action.checkControlFlowPairingInSequence, // Audit idea #11
     SequenceItem: v.action.checkControlFlowPairingInSequenceItem, // Audit idea #11
   };

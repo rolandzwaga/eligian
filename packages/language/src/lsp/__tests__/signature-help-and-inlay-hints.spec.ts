@@ -4,7 +4,9 @@
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { InlayHint, SignatureHelp } from 'vscode-languageserver';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
+import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import type { EligianInlayHintProvider } from '../eligian-inlay-hint-provider.js';
+import { findActiveCall } from '../eligian-signature-help-provider.js';
 
 describe('signature help', () => {
   let ctx: TestContext;
@@ -83,6 +85,39 @@ action b() [ fadeIn("#a", |) ]`);
     expect(await helpAt(inAction('|selectElement("#a")'))).toBeUndefined();
     expect(await helpAt(inAction('noSuchOperation(|)'))).toBeUndefined();
     expect(await helpAt(inAction('toString(|)'))).toBeUndefined();
+  });
+});
+
+describe('findActiveCall argumentStart', () => {
+  let ctx: TestContext;
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  // Each source ends at the cursor (end of file), most of them in an unterminated string
+  test.each([
+    [
+      'addController("PinnedLabelController", "globe", [0, 0, 1], "iss.',
+      'addController',
+      3,
+      ' "iss.',
+    ],
+    ['addController("PinnedLabelController", "globe", [0, 0, 1], "', 'addController', 3, ' "'],
+    ['addController("LabelController", "iss.', 'addController', 1, ' "iss.'],
+    ['animateParameter("intro", "progress", 0, 1, "ease', 'animateParameter', 4, ' "ease'],
+    ['setParameter(', 'setParameter', 0, ''],
+  ])('%s', async (callText, name, activeParameter, argumentText) => {
+    const source = `action testAction() [\n  ${callText}`;
+    const document = await ctx.parse(source);
+    const offset = source.length;
+
+    const active = findActiveCall(document, offset);
+
+    expect(active).toBeDefined();
+    expect(getOperationCallName(active!.call)).toBe(name);
+    expect(active!.activeParameter).toBe(activeParameter);
+    expect(source.slice(active!.argumentStart, offset)).toBe(argumentText);
   });
 });
 

@@ -19,11 +19,14 @@ import type { EligianServices } from '../eligian-module.js';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
 import { type CallSignature, formatSignature, getCallSignature } from './call-signature.js';
 
-/** The call whose parentheses contain `offset`, and the index of the argument there. */
+/**
+ * The call whose parentheses contain `offset`, the index of the argument there, and
+ * where that argument's text starts (just after its comma, or after `(` for the first).
+ */
 export function findActiveCall(
   document: LangiumDocument,
   offset: number
-): { call: OperationCall; activeParameter: number } | undefined {
+): { call: OperationCall; activeParameter: number; argumentStart: number } | undefined {
   const root = document.parseResult.value.$cstNode;
   if (!root) return undefined;
   const leaf =
@@ -37,10 +40,13 @@ export function findActiveCall(
   if (!open || offset < open.end || (close && offset >= close.end)) return undefined;
 
   // Commas of this call only: those inside array/object arguments belong to those literals
-  const activeParameter = GrammarUtils.findNodesForKeyword(cst, ',').filter(
-    comma => comma.end <= offset
-  ).length;
-  return { call, activeParameter };
+  const commas = GrammarUtils.findNodesForKeyword(cst, ',').filter(comma => comma.end <= offset);
+  const lastComma = commas[commas.length - 1];
+  return {
+    call,
+    activeParameter: commas.length,
+    argumentStart: lastComma ? lastComma.end : open.end,
+  };
 }
 
 function markdown(value: string): MarkupContent {

@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEV_CLIENT_SCRIPT } from '../dev/client-runtime.js';
+import { parseRuntimeReport } from '../dev/runtime-reports.js';
 import { SELECTOR_MISS } from '../smoke/engine-error-format.js';
 import { createFakeEventSource } from './fake-event-source.js';
 
@@ -152,21 +153,24 @@ describe('runtime reports', () => {
     originalWarn.mockRestore();
   });
 
-  function hookEngine() {
+  function hookEngineWith(extra: Record<string, unknown> = {}) {
     const handlers: Record<string, (payload: unknown) => void> = {};
-    const engine = {
+    const engine: Record<string, unknown> = {
       on: (event: string, handler: (payload: unknown) => void) => {
         handlers[event] = handler;
         return () => {};
       },
       currentTimelineUri: 'Intro',
       position: 0,
+      ...extra,
     };
     const hooks = win.__eligianDevHooks as Hook[];
     expect(hooks).toHaveLength(1);
     hooks[0](engine);
-    return handlers;
+    return { handlers, engine };
   }
+
+  const hookEngine = () => hookEngineWith().handlers;
 
   const engineError = {
     actionName: 'a',
@@ -206,6 +210,34 @@ describe('runtime reports', () => {
     expect(originalError).toHaveBeenCalledTimes(1);
     expect(String(originalError.mock.calls[0][0]).startsWith('[eligian dev] ')).toBe(true);
     expect(kinds()).not.toContain('console-error');
+  });
+
+  it('an init rejection posts one engine-error with its operation context', async () => {
+    const err = Object.assign(new Error('boom'), {
+      operationSystemName: 'boom',
+      operationIndex: 1,
+      operationPath: [{ systemName: 'boom', index: 1 }],
+    });
+    run();
+    const { engine } = hookEngineWith({ init: () => Promise.reject(err) });
+    // The bundle's path: `window.EligiusBundled.ready.catch(console.error)`
+    await (engine.init as () => Promise<unknown>)().catch(console.error);
+    await flush();
+    expect(posts()).toHaveLength(1);
+    expect(posts()[0]).toMatchObject({
+      kind: 'engine-error',
+      phase: 'start',
+      message: 'boom',
+      operationSystemName: 'boom',
+      operationIndex: 1,
+      operationPath: [{ systemName: 'boom', index: 1 }],
+    });
+    expect(posts()[0]).not.toHaveProperty('actionId');
+    expect(kinds()).not.toContain('console-error');
+    expect(kinds()).not.toContain('unhandled-rejection');
+    expect(parseRuntimeReport({ ...posts()[0], buildId: 'b1' })).toBeDefined();
+    // console.error still calls through
+    expect(originalError).toHaveBeenCalledWith(err);
   });
 
   it('console.error posts and calls through', () => {

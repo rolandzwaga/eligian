@@ -34,9 +34,11 @@ import {
 import {
   eventEdgeMessage,
   isEventEdge,
+  isOpenEvent,
   isTimeConstant,
   labeledEvents,
   laterEventMessage,
+  openRangeEndMessage,
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
   timeConstantValue,
@@ -48,11 +50,19 @@ import {
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../utils/timeline-lifecycle.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { ShaderValidator } from './shader-validator.js';
 
 /**
  * Validations for timelines and timeline events.
  */
 export class TimelineValidator extends BaseValidator {
+  private readonly shaders = new ShaderValidator();
+
+  /** Spec 060 FR-007: a shader import is only allowed inside rendererOptions. */
+  checkShaderReference(node: VariableReference, accept: ValidationAcceptor): void {
+    this.shaders.checkShaderReference(node, accept);
+  }
+
   /**
    * Validate that the timeline provider is one of the supported types.
    *
@@ -440,6 +450,15 @@ export class TimelineValidator extends BaseValidator {
     }
     const target = node.event?.ref;
     if (!target) return; // unresolved: reported by the linker
+    if (node.edge === 'end' && isOpenEvent(target)) {
+      // `keep.end` of an open range (`at 5s.. as keep`): it has no end
+      accept('error', openRangeEndMessage(node.event?.$refText ?? '?'), {
+        node,
+        property: 'edge',
+        code: diagnosticCode('event-label-open-end'),
+      });
+      return;
+    }
     const interaction = AstUtils.getContainerOfType(node, isInteractionStatement);
     if (interaction) {
       // Idea #19: a seek position uses the labels of its own timeline, a

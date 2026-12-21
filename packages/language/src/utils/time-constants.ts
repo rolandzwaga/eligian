@@ -8,12 +8,14 @@
  *   at 15s for @beat as editBeat [ ... ]
  *   stagger 200ms ["#a", "#b"] at editBeat.end with reveal() for 1.5s
  */
+import { type AstNode, GrammarUtils } from 'langium';
 import {
   type EventTimeReference,
   type Expression,
   isBinaryExpression,
   isNumberLiteral,
   isSequenceBlock,
+  isStaggerBlock,
   isTimedEvent,
   isTimeValue,
   isUnaryExpression,
@@ -21,6 +23,7 @@ import {
   isVariableReference,
   type LabeledEvent,
   type Timeline,
+  type TimeRange,
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
@@ -145,6 +148,32 @@ export const eventEdgeMessage = (reference: EventTimeReference): string =>
 /** Message for a reference to the referencing event itself or to a later event. */
 export const laterEventMessage = (label: string): string =>
   `'${label}' is not defined before this time: a time can only refer to events earlier in the timeline`;
+
+/**
+ * Open ranges: `at 5s.. [ … ] [ … ]`, an `..` without an end. The event is
+ * active from its start until the timeline is left (or a seek goes back before
+ * its start): no end in the config, not counted in the timeline's duration,
+ * and not "the previous event" of a relative time.
+ */
+export function isOpenTimeRange(range: TimeRange | undefined): boolean {
+  if (!range || range.end || range.duration) return false;
+  // A range that did not parse as far as its `..` is broken, not open
+  return (
+    range.$cstNode === undefined ||
+    GrammarUtils.findNodeForKeyword(range.$cstNode, '..') !== undefined
+  );
+}
+
+/** An open `at` range, or a stagger of open items (`stagger … at <anchor>.. [ … ]`). */
+export function isOpenEvent(event: AstNode | undefined): boolean {
+  if (isTimedEvent(event)) return isOpenTimeRange(event.timeRange);
+  if (isStaggerBlock(event)) return event.open;
+  return false;
+}
+
+/** Message for `keep.end` when `keep` labels an open range. */
+export const openRangeEndMessage = (label: string): string =>
+  `'${label}' is an open range: it has no end (only '${label}.start')`;
 
 /**
  * The labeled events of `timeline` in order: `at … as x` events and (idea #11)

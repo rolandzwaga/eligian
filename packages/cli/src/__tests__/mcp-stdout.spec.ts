@@ -33,6 +33,8 @@ const NOISE_PROJECT = path.join(FIXTURES, 'noise-project');
 const SMOKE_PROJECT = path.join(FIXTURES, 'smoke-tool');
 /** Spec 059 Phase 2: a program for the refused gated call (copied after the start scan). */
 const GATE_PROGRAM = path.join(FIXTURES, 'brief', 'gate', 'program');
+/** Spec 060 phase 4: a program with one shader import (copied before the server starts). */
+const SHADERS_PROJECT = path.join(HERE, '__fixtures__', 'shaders-smoke');
 const built = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 
 const NOISE_SENTINELS = [
@@ -317,6 +319,47 @@ describe('stdout carries only protocol frames (server runs)', () => {
         const payload = JSON.parse(text) as { files: { timelines: unknown[] }[] };
         const timelines = payload.files.flatMap(file => file.timelines);
         expect(timelines.length, text).toBeGreaterThanOrEqual(1);
+
+        await server.close();
+        await recorded.closed;
+
+        expectOnlyFrames(recorded.stdout());
+      } finally {
+        server.child.kill();
+      }
+    },
+    60_000
+  );
+
+  // Spec 060 phase 4 SC-018: the shader templates travel in the result frame, nowhere else
+  test.skipIf(!built)(
+    'eligian_compile full returns templates in frames only',
+    async () => {
+      const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-shaders-')));
+      tempDirs.push(project);
+      fs.cpSync(SHADERS_PROJECT, project, { recursive: true });
+      const server = spawnServer({ cwd: project });
+      const recorded = recordStdout(server.child);
+      try {
+        const initialize = await server.request('initialize', INITIALIZE);
+        expect(initialize.result).toBeDefined();
+        server.notify('notifications/initialized');
+
+        const compile = await server.request('tools/call', {
+          name: 'eligian_compile',
+          arguments: { path: 'main.eligian', view: 'full' },
+        });
+        expect(compile.error, server.stderr()).toBeUndefined();
+        const result = compile.result as {
+          content: { text: string }[];
+          isError?: boolean;
+          structuredContent?: { templates?: Record<string, string> };
+        };
+        const text = result.content[0].text;
+        expect(result.isError, text).not.toBe(true);
+        const shader = fs.readFileSync(path.join(project, 'dots.frag'), 'utf8');
+        expect(result.structuredContent?.templates).toEqual({ 'shader/dots.frag': shader });
+        expect(JSON.parse(text).templates).toEqual({ 'shader/dots.frag': shader });
 
         await server.close();
         await recorded.closed;

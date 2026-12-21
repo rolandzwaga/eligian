@@ -10,6 +10,7 @@
 import { type CompletionItem, CompletionItemKind, InsertTextFormat } from 'vscode-languageserver';
 import { isTimedEvent, type Timeline } from '../generated/ast.js';
 import { parseTimeRange } from '../type-system-typir/utils/time-expression.js';
+import { isOpenEvent } from '../utils/time-constants.js';
 import { convertTimeToSeconds } from '../utils/time-units.js';
 
 /** Round away floating-point noise (0.30000000000000004 → 0.3). */
@@ -18,13 +19,15 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
 /**
  * End (in seconds) of the last event before `offset`, when statically known:
  * 0 without events; undefined when an earlier event's end depends on runtime
- * values or on blocks this does not resolve (sequence, stagger).
+ * values or on blocks this does not resolve (sequence, stagger). Open ranges
+ * (`at 5s..`) have no end and are skipped, as the compiler does.
  */
 export function previousEventEnd(timeline: Timeline, offset: number): number | undefined {
   let end: number | undefined = 0;
   for (const event of timeline.events) {
     const cst = event.$cstNode;
     if (!cst || cst.end > offset) break;
+    if (isOpenEvent(event)) continue;
     if (!isTimedEvent(event)) {
       end = undefined;
       continue;

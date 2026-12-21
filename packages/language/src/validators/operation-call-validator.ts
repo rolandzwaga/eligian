@@ -2,11 +2,14 @@ import type { ValidationAcceptor } from 'langium';
 import type { EligianServices } from '../eligian-module.js';
 import type { OperationCall } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
+import { CanvasPlacementValidator } from './operation-call/canvas-placement-validator.js';
 import { CssParameterValidator } from './operation-call/css-parameter-validator.js';
+import { FrameParameterValidator } from './operation-call/frame-parameter-validator.js';
 import { LabelParameterValidator } from './operation-call/label-parameter-validator.js';
 import { ListenerActionValidator } from './operation-call/listener-action-validator.js';
 import { OperationExistenceValidator } from './operation-call/operation-existence-validator.js';
 import { ParameterValidator } from './operation-call/parameter-validator.js';
+import { RendererValidator } from './operation-call/renderer-validator.js';
 import { SetDataValidator } from './operation-call/set-data-validator.js';
 
 /**
@@ -27,6 +30,9 @@ export class OperationCallValidator extends BaseValidator {
   private readonly labels: LabelParameterValidator;
   private readonly listeners: ListenerActionValidator;
   private readonly setData: SetDataValidator;
+  private readonly frameParameters: FrameParameterValidator;
+  private readonly canvasPlacement: CanvasPlacementValidator;
+  private readonly renderers: RendererValidator;
 
   constructor(services: EligianServices) {
     super(services);
@@ -36,6 +42,9 @@ export class OperationCallValidator extends BaseValidator {
     this.labels = new LabelParameterValidator(services);
     this.listeners = new ListenerActionValidator(services);
     this.setData = new SetDataValidator(services);
+    this.frameParameters = new FrameParameterValidator(services);
+    this.canvasPlacement = new CanvasPlacementValidator(services);
+    this.renderers = new RendererValidator(services);
   }
 
   checkSetDataTargets(operation: OperationCall, accept: ValidationAcceptor): void {
@@ -82,5 +91,35 @@ export class OperationCallValidator extends BaseValidator {
 
   checkLabelIDParameter(operation: OperationCall, accept: ValidationAcceptor): void {
     this.labels.checkLabelIDParameter(operation, accept);
+  }
+
+  /** Spec 060 FR-007: PinnedLabelController's anchor is a point or a named anchor. */
+  checkPinnedLabelAnchor(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.frameParameters.checkPinnedLabelAnchor(operation, accept);
+  }
+
+  /** Spec 060 FR-010–FR-012: animateParameter sits in a timeline action's start operations. */
+  checkAnimateParameterPlacement(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.frameParameters.checkAnimateParameterPlacement(operation, accept);
+  }
+
+  /** Spec 060 FR-015: the target of setParameter / animateParameter is declared. */
+  checkParameterTarget(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.frameParameters.checkParameterTarget(operation, accept);
+  }
+
+  /** Spec 060 phase 3 FR-029: PinnedLabelController's target is a declared CanvasController target. */
+  checkProjectionTarget(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.frameParameters.checkProjectionTarget(operation, accept);
+  }
+
+  /** Spec 060 FR-024: a CanvasController attached by a timeline event is a warning. */
+  checkCanvasControllerPlacement(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.canvasPlacement.checkCanvasControllerPlacement(operation, accept);
+  }
+
+  /** Spec 060 phase 3 FR-005: a CanvasController's renderer is a declared literal. */
+  checkCanvasRenderer(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.renderers.checkCanvasRenderer(operation, accept);
   }
 }

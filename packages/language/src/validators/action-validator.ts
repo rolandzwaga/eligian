@@ -5,6 +5,7 @@ import type {
   BreakStatement,
   ContinueStatement,
   EndableActionDefinition,
+  InitBlock,
   InlineEndableAction,
   OperationCall,
   OperationStatement,
@@ -313,6 +314,12 @@ export class ActionValidator extends BaseValidator {
   /** Validate control flow pairing in an `on enter` / `on leave` block (audit idea #6). */
   checkControlFlowPairingInLifecycle(block: TimelineLifecycle, accept: ValidationAcceptor): void {
     this.validateControlFlowPairingForOps(block.operations, block, 'operations', accept);
+  }
+
+  /** Spec 060 FR-005: control flow pairing in both lists of the program-level `init` block. */
+  checkControlFlowPairingInInit(block: InitBlock, accept: ValidationAcceptor): void {
+    this.validateControlFlowPairingForOps(block.startOperations, block, 'startOperations', accept);
+    this.validateControlFlowPairingForOps(block.endOperations, block, 'endOperations', accept);
   }
 
   /**

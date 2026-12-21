@@ -91,6 +91,22 @@ describe('smoke --determinism', () => {
     expect(result.problems).toEqual([]);
   });
 
+  it('an open range with an inverse end block → none (a seek back before its start ends it)', async () => {
+    const result = await smoke('open-inverse');
+    expect(result.problems).toEqual([]);
+  });
+
+  it('an open range without an end block → one problem, located at the open range', async () => {
+    const result = await smoke('open-never-removed');
+    expect(result.problems).toHaveLength(1);
+    const [problem] = result.problems;
+    expect(problem).toMatchObject({ code: 'position-nondeterministic', timeline: 'main' });
+    expect(problem.message).toContain("class 'in'");
+    // The difference shows before the range's start (seeking back ends it): still located at it
+    expect(problem.location?.line).toBe(lineOf('open-never-removed', 'at 1s..'));
+    expect(problem.location?.file).toBe(fixture('open-never-removed'));
+  });
+
   it('an addClass in a click handler does not flag the timeline ranges', async () => {
     const result = await smoke('click-handler');
     expect(nondeterministic(result)).toEqual([]);

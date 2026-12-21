@@ -76,4 +76,8 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     rule: 'Program-level variables: one setData in a generated init action named init-globaldata, which runs once when the engine starts and fills $globaldata.',
     docs: 'map-program-and-config',
   },
+  init: {
+    rule: "In the program's init block: the init action named init, after init-globaldata; its start list runs once in engine.init(), its end list once in destroy(), not on stop, loop, seek or a timeline switch.",
+    docs: 'map-program-and-config',
+  },
 };

@@ -21,6 +21,7 @@ import {
   formatOutputType,
   formatParameterType,
 } from '../hover/hover-builders.js';
+import { createTestContext, hoverContentsText, type TestContext } from './test-helpers.js';
 
 /**
  * Free-form dependency/output type names. The formatter prints them verbatim, so these tests
@@ -418,5 +419,95 @@ event test at 0..10 {
 
       expect(markdown).toMatchSnapshot();
     });
+  });
+});
+
+describe('init keyword hover (spec 060 phase 2)', () => {
+  let ctx: TestContext;
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  async function hoverAt(code: string, offset: number): Promise<string> {
+    const { document } = await ctx.parseAndValidate(code);
+    const hover = await ctx.services.Eligian.lsp.HoverProvider?.getHoverContent(document, {
+      textDocument: { uri: document.textDocument.uri },
+      position: document.textDocument.positionAt(offset),
+    });
+    expect(hover).toBeDefined();
+    return hoverContentsText(hover!.contents);
+  }
+
+  it('init keyword hover', async () => {
+    const code = `init [ selectElement("#a") ] [ selectElement("#a") ]
+timeline "t" in "#a" using raf { at 0s..1s [ selectElement("#a") ] [] }`;
+    const text = await hoverAt(code, code.indexOf('init') + 1);
+
+    expect(text).toContain('engine.init()');
+    expect(text).toContain('destroy');
+    expect(text).toContain('init-globaldata');
+  });
+
+  it('an action named init keeps its hover', async () => {
+    const code = `action init [ selectElement("#a") ]
+timeline "t" in "#a" using raf { at 0s..1s init() }`;
+    const text = await hoverAt(code, code.indexOf('init()') + 1);
+
+    expect(text).toContain('`init()`');
+    expect(text).not.toContain('init-globaldata');
+  });
+});
+
+describe('renderer hover (spec 060 phase 3)', () => {
+  let ctx: TestContext;
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  async function hoverAt(code: string, offset: number): Promise<string | undefined> {
+    const { document } = await ctx.parseAndValidate(code);
+    const hover = await ctx.services.Eligian.lsp.HoverProvider?.getHoverContent(document, {
+      textDocument: { uri: document.textDocument.uri },
+      position: document.textDocument.positionAt(offset),
+    });
+    return hover ? hoverContentsText(hover.contents) : undefined;
+  }
+
+  const program = (renderer: string): string =>
+    [
+      'extensions "./host.ts" {',
+      '  renderer Globe',
+      '}',
+      `init [ selectElement("#stage") addController("CanvasController", "${renderer}") ]`,
+      'timeline "t" in "#stage" using raf { at 0s..1s [ selectElement("#stage") ] [] }',
+    ].join('\n');
+
+  it('declared', async () => {
+    const code = program('Globe');
+    const text = await hoverAt(code, code.indexOf('"Globe"') + 2);
+
+    expect(text).toBeDefined();
+    for (const part of ['Globe', './host.ts', 'setup', 'render', 'dispose']) {
+      expect(text).toContain(part);
+    }
+  });
+
+  it('undeclared: no renderer hover', async () => {
+    const code = program('Glob');
+    const text = await hoverAt(code, code.indexOf('"Glob"') + 2);
+
+    if (text !== undefined) {
+      expect(text).not.toContain('Host renderer');
+    }
+  });
+
+  it('controller name keeps its hover', async () => {
+    const code = program('Globe');
+    const text = await hoverAt(code, code.indexOf('"CanvasController"') + 2);
+
+    expect(text).toBeDefined();
+    expect(text).toContain('CanvasController');
   });
 });

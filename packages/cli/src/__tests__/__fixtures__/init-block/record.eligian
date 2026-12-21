@@ -1,0 +1,18 @@
+// SC-013: the init block runs once; its end list runs once, at destroy().
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation record(tag: string)
+  controller Spy()
+}
+
+init [ selectElement("#a") addController("Spy") ] [ record("init-end") ]
+
+timeline "t1" in "#stage" using raf {
+  at 0s..5s [ selectElement("#a") ] [ record("tl-end") ]
+}
+
+timeline "t2" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") ] []
+}

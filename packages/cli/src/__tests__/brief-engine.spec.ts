@@ -242,15 +242,15 @@ describe('frontier and counts', () => {
 
   it('counts of the empty brief', () => {
     const ev = evaluate(TREE, EMPTY_BRIEF, fakeFacts());
-    // 63 template questions; branch V is one template copy of 6 instances (FR-010).
+    // 64 template questions; branch V is one template copy of 6 instances (FR-010).
     expect(ev.counts).toEqual({
       answered: 0,
       delegated: 0,
       open: 14,
-      waiting: 49,
+      waiting: 50,
       notApplicable: 0,
     });
-    expect(ev.instances.filter(i => i.counted)).toHaveLength(63);
+    expect(ev.instances.filter(i => i.counted)).toHaveLength(64);
   });
 });
 
@@ -603,7 +603,8 @@ describe('states (FR-023)', () => {
       delegated: 1,
       open: 0,
       waiting: 0,
-      notApplicable: 21,
+      // 22 with H4 (spec 060): H1 is none.
+      notApplicable: 22,
     });
     expect(ev.delegated).toEqual([
       {
@@ -1848,19 +1849,28 @@ const confirmedWith = (b: BriefState, signed: readonly Answer[]): BriefState => 
 const SIGNED = fakeFacts({ signer: SIGNER });
 
 describe('tree versions (FR-018)', () => {
+  /** A brief recorded under tree version 1, whatever the current version is (spec 060 A-5). */
+  const v1 = (answers: readonly Answer[]): BriefState => ({
+    treeVersion: 1,
+    answers,
+    additions: [],
+  });
+  const COMPLETE_V1 = withBasis(v1(COMPLETE_ANSWERS));
+  const NEXT = TREE_VERSION + 1;
+
   it('a brief confirmed under version 1 stays confirmed under TREE_V2 and P6 is not applicable', () => {
-    expect(COMPLETE.treeVersion).toBe(1);
-    const confirmed = confirmedWith(COMPLETE, COMPLETE.answers);
+    expect(COMPLETE_V1.treeVersion).toBe(1);
+    const confirmed = confirmedWith(COMPLETE_V1, COMPLETE_V1.answers);
     const ev = evaluate(TREE_V2, confirmed, SIGNED);
     expect(ev.state).toBe('confirmed');
     expect(instance(ev, 'P6').status).toBe('not-applicable');
     expect(instance(ev, 'P6').dormant).toBe(false);
     expect(ev.frontier).toEqual([]);
-    expect(ev.digest).toBe(digest(COMPLETE.answers));
+    expect(ev.digest).toBe(digest(COMPLETE_V1.answers));
   });
 
   it('an unconfirmed version-1 brief is evaluated against TREE_V2: P6 is on the frontier', () => {
-    const ev = evaluate(TREE_V2, COMPLETE, fakeFacts());
+    const ev = evaluate(TREE_V2, COMPLETE_V1, fakeFacts());
     expect(instance(ev, 'P6').status).toBe('open');
     expect(frontierIds(ev)).toEqual(['P6']);
     expect(ev.state).toBe('open');
@@ -1868,14 +1878,14 @@ describe('tree versions (FR-018)', () => {
   });
 
   it('a confirmed brief whose HMAC no longer verifies is evaluated against the full tree (pass 2)', () => {
-    const stale = evaluate(TREE_V2, confirmedWith(COMPLETE, []), SIGNED);
+    const stale = evaluate(TREE_V2, confirmedWith(COMPLETE_V1, []), SIGNED);
     expect(instance(stale, 'P6').status).toBe('open');
     expect(frontierIds(stale)).toEqual(['P6']);
     expect(stale.state).toBe('open');
 
     // Confirmed under TREE_V2 with P6 answered, the version line still 1: pass 1 leaves P6 out of
     // the canonical answers, so the HMAC does not verify; pass 2 counts P6 and verifies.
-    const withP6 = brief(...COMPLETE.answers, a('P6', 'Sign up.'));
+    const withP6 = v1([...COMPLETE_V1.answers, a('P6', 'Sign up.')]);
     const confirmed = confirmedWith(withP6, withP6.answers);
     expect(confirmed.treeVersion).toBe(1);
     const ev = evaluate(TREE_V2, confirmed, SIGNED);
@@ -1885,19 +1895,33 @@ describe('tree versions (FR-018)', () => {
   });
 
   it('the next write of an unconfirmed version-1 brief records the current version', () => {
-    expect(COMPLETE.treeVersion).toBe(1);
-    expect(recordedTreeVersion(TREE_V2, COMPLETE, fakeFacts(), 2)).toBe(2);
-    expect(recordedTreeVersion(TREE_V2, EMPTY_BRIEF, fakeFacts(), 2)).toBe(2);
+    expect(COMPLETE_V1.treeVersion).toBe(1);
+    expect(recordedTreeVersion(TREE_V2, COMPLETE_V1, fakeFacts(), NEXT)).toBe(NEXT);
+    expect(recordedTreeVersion(TREE_V2, EMPTY_BRIEF, fakeFacts(), NEXT)).toBe(NEXT);
   });
 
   it('a brief confirmed under version 1 keeps version 1; a confirmation that no longer matches does not', () => {
-    const confirmed = confirmedWith(COMPLETE, COMPLETE.answers);
-    expect(recordedTreeVersion(TREE_V2, confirmed, SIGNED, 2)).toBe(1);
-    const mismatched = confirmedWith(COMPLETE, []);
-    expect(recordedTreeVersion(TREE_V2, mismatched, SIGNED, 2)).toBe(2);
-    // Confirmed against the full version-2 tree (pass 2): it records version 2.
-    const withP6 = brief(...COMPLETE.answers, a('P6', 'Sign up.'));
-    expect(recordedTreeVersion(TREE_V2, confirmedWith(withP6, withP6.answers), SIGNED, 2)).toBe(2);
+    const confirmed = confirmedWith(COMPLETE_V1, COMPLETE_V1.answers);
+    expect(recordedTreeVersion(TREE_V2, confirmed, SIGNED, NEXT)).toBe(1);
+    const mismatched = confirmedWith(COMPLETE_V1, []);
+    expect(recordedTreeVersion(TREE_V2, mismatched, SIGNED, NEXT)).toBe(NEXT);
+    // Confirmed against the full tree after the current one (pass 2): it records that version.
+    const withP6 = v1([...COMPLETE_V1.answers, a('P6', 'Sign up.')]);
+    expect(recordedTreeVersion(TREE_V2, confirmedWith(withP6, withP6.answers), SIGNED, NEXT)).toBe(
+      NEXT
+    );
+  });
+});
+
+describe('tree version 2 (real TREE)', () => {
+  it('a confirmed version-1 brief stays confirmed at version 1', () => {
+    // H1 is `none`: no canvas row, so H4 (since 2) would not apply even under the full tree.
+    const v1 = withBasis({ treeVersion: 1, answers: COMPLETE_ANSWERS, additions: [] });
+    const confirmed = confirmedWith(v1, v1.answers);
+    const ev = evaluate(TREE, confirmed, SIGNED);
+    expect(ev.state).toBe('confirmed');
+    expect(instance(ev, 'H4').status).toBe('not-applicable');
+    expect(recordedTreeVersion(TREE, confirmed, SIGNED, TREE_VERSION)).toBe(1);
   });
 });
 

@@ -32,13 +32,15 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
-import type { IEngineConfiguration } from 'eligius';
+import type { IEligiusResourceRegistrations, IEngineConfiguration } from 'eligius';
 import { type HostRegistrations, loadHostModule } from '../dev/host-module.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import { injectStyles, loadEligius, smokeWindow } from './dom-environment.js';
 import { engineErrorText, inFile, SELECTOR_MISS, selectorLocation } from './engine-error-format.js';
+import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure.js';
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
+import { isTeardownReport } from './teardown.js';
 
 /** The code of every smoke problem (spec 058 FR-032; plan C1). */
 export const SMOKE_CODES = [
@@ -104,6 +106,8 @@ export interface SmokeOptions {
   readonly strict?: boolean;
   /** Idea #24: the program's host module, registered with the engine */
   readonly host?: HostModule;
+  /** Spec 060 FR-013: the program's shader templates (compileFile's `templates`), registered with the engine */
+  readonly templates?: Readonly<Record<string, string>>;
   /** Longest a single step (init, seek, switch) may take (default 10 s) */
   readonly stepTimeoutMs?: number;
   /** Source names by config timeline index (timelineNames) */
@@ -127,6 +131,12 @@ export interface SmokeOptions {
    * and scenario engines do not count
    */
   readonly onReferenceEngine?: () => void;
+  /**
+   * Test-only (spec 060 FR-019, R-5): resources merged into the engine's registrations, map by
+   * map, after the host module's (a name in both: this one). smoke-command, eligian_smoke and
+   * the CLI never set it.
+   */
+  readonly registrations?: Partial<IEligiusResourceRegistrations>;
 }
 
 type TimelineConfig = IEngineConfiguration['timelines'][number];
@@ -136,6 +146,9 @@ const ROOT_ID = 'eligian-smoke-root';
 
 /** Time for the operations a step started (most are synchronous) to finish. */
 const SETTLE_MS = 5;
+
+/** The longest a step waits for its animation frame (spec 060 FR-032). */
+const FRAME_FALLBACK_MS = 100;
 
 /** A step that did not finish in time (smoke-step-timeout). */
 class StepTimeoutError extends Error {}
@@ -232,12 +245,18 @@ export async function smokeConfig(
         });
       }
     }
+    const resources = mergeRegistrations(
+      { ...registrations, ...(options.templates ? { templates: options.templates } : {}) },
+      options.registrations
+    );
     const createEngine = (configuration: IEngineConfiguration) => {
-      const { engine } = new EngineFactory(new EligiusResourceImporter(registrations), window, {
+      const { engine } = new EngineFactory(new EligiusResourceImporter(resources), window, {
         input: { playToggle: false, resize: false },
       }).createEngine(configuration);
       engine.on('error', error => {
         const info = error as unknown as EngineErrorInfo & { message: string; cause?: unknown };
+        // Spec 060 FR-020: a detach during renderer setup is a teardown, not a problem
+        if (isTeardownReport(info.message)) return;
         const located = locateEngineError(map, info);
         const timelineUri = located?.action.timelineUri;
         report({
@@ -252,9 +271,26 @@ export async function smokeConfig(
       return engine;
     };
 
+    // Spec 060 FR-020: a step rejected by a detach during renderer setup counts as settled
+    const settleTeardown = (error: unknown) => {
+      if (isTeardownReport(describe(error))) return undefined;
+      throw error;
+    };
+    // Spec 060 FR-032: one animation frame after the settle, for the writes Eligius makes on the
+    // next frame (a released animateParameter binding), so `stop` cannot run `on leave` first;
+    // raced against a timeout so a window without frames cannot hang a step
+    const nextFrame = () =>
+      new Promise<void>(resolve => {
+        const fallback = setTimeout(resolve, FRAME_FALLBACK_MS);
+        window.requestAnimationFrame(() => {
+          clearTimeout(fallback);
+          resolve();
+        });
+      });
     const step = async (what: string, run: () => unknown) => {
-      await withTimeout(Promise.resolve(run()), timeout, what);
+      await withTimeout(Promise.resolve(run()).catch(settleTeardown), timeout, what);
       await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
+      await nextFrame();
     };
 
     // The reference engines of determinism and domEquals: fresh ones over `configuration`
@@ -276,7 +312,10 @@ export async function smokeConfig(
 
     if (walked.length > 0) {
       const engine = createEngine(runnable);
-      await step('init', () => engine.init());
+      await step(
+        'init',
+        initPhase('start', () => engine.init())
+      );
       for (const [index, timeline] of walked.entries()) {
         const name = timeline.uri;
         Object.assign(context, { timeline: name, time: 0 });
@@ -291,7 +330,10 @@ export async function smokeConfig(
       }
       // The last timeline's on leave
       await step('stop', () => engine.stop());
-      await step('destroy', () => engine.destroy());
+      await step(
+        'destroy',
+        initPhase('end', () => engine.destroy())
+      );
     }
 
     // FR-034: the scenario, on a fresh engine after the walk (I-10)
@@ -320,7 +362,10 @@ export async function smokeConfig(
           },
         });
         await step('scenario stop', () => engine.stop());
-        await step('scenario destroy', () => engine.destroy());
+        await step(
+          'scenario destroy',
+          initPhase('end', () => engine.destroy())
+        );
       } catch (error) {
         // A started engine keeps playing until it is destroyed
         engine.destroy().catch(() => {});
@@ -361,16 +406,49 @@ export async function smokeConfig(
       });
     }
   } catch (error) {
-    report({
-      code: error instanceof StepTimeoutError ? 'smoke-step-timeout' : 'smoke-run-failed',
-      severity: 'error',
-      message: error instanceof Error ? error.message : String(error),
-    });
+    if (error instanceof InitPhaseFailure) {
+      // Spec 060 FR-020 (C-6): an init failure is not in the walk's last timeline
+      context = {};
+      for (const problem of initFailureProblems(error, map)) report(problem);
+    } else {
+      report({
+        code: error instanceof StepTimeoutError ? 'smoke-step-timeout' : 'smoke-run-failed',
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
   } finally {
     restore();
     restoreClock();
   }
   return steps ? { timelines, problems, steps } : { timelines, problems };
+}
+
+/** The resource map kinds `mergeRegistrations` combines. */
+const RESOURCE_KINDS = [
+  'operations',
+  'controllers',
+  'functions',
+  'renderers',
+  'templates',
+  'json',
+] as const;
+
+/**
+ * The host module's registrations with the test-only ones over them (spec 060 FR-019), map by
+ * map; a kind empty in both is left out.
+ */
+function mergeRegistrations(
+  host: Partial<HostRegistrations> & Pick<IEligiusResourceRegistrations, 'templates'>,
+  test: Partial<IEligiusResourceRegistrations> = {}
+): IEligiusResourceRegistrations {
+  const merged: Record<string, Record<string, unknown>> = {};
+  const sources = [host as Partial<IEligiusResourceRegistrations>, test];
+  for (const kind of RESOURCE_KINDS) {
+    const map: Record<string, unknown> = Object.assign({}, ...sources.map(source => source[kind]));
+    if (Object.keys(map).length > 0) merged[kind] = map;
+  }
+  return merged as IEligiusResourceRegistrations;
 }
 
 /** The texts of the config's CSS files, read relative to the program's directory (FR-034 item 2). */
@@ -410,6 +488,8 @@ function captureRuntime(
     const text = args.map(describe).join(' ');
     // Node's own runtime warnings (`(node:1234) TimeoutNegativeWarning: …`) are not the presentation's
     if (/^\(node:\d+\)/.test(text)) return;
+    // Spec 060 FR-020: a detach during renderer setup (the line stays swallowed)
+    if (isTeardownReport(text)) return;
     report({ code: 'smoke-console-error', severity: 'error', message: text });
   };
   console.warn = (...args: unknown[]) => {
@@ -429,6 +509,8 @@ function captureRuntime(
     report({ code: 'smoke-console-warn', severity: 'warning', message: text });
   };
   const onRejection = (reason: unknown) => {
+    // Spec 060 FR-020: a detach during renderer setup
+    if (isTeardownReport(describe(reason))) return;
     report({
       code: 'smoke-unhandled-rejection',
       severity: 'error',

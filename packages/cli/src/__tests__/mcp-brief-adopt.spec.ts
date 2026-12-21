@@ -6,7 +6,7 @@
  * locales and host module included); the two adopt fixtures are read in place (nothing writes).
  *
  * T034 adds `scope: 'adopt'` through the in-memory server (FR-041 to FR-049, SC-009): each
- * describe adopts its own temp copy (the tour, `examples/demo.eligian` with its layout, styles,
+ * describe adopts its own temp copy (the tour, the demo fixture `__fixtures__/demo/` with its layout, styles,
  * labels and libraries, or an adopt fixture) with a client that announces elicitation and accepts
  * every dialog, so no signed line is written by hand.
  */
@@ -41,6 +41,8 @@ import {
 const HERE = import.meta.dirname;
 const EXAMPLES = path.resolve(HERE, '..', '..', '..', '..', 'examples');
 const TOUR = path.join(EXAMPLES, 'eligian-tour');
+/** The former examples/demo.eligian (a feature inventory), kept as a fixture */
+const DEMO = path.join(HERE, '__fixtures__', 'demo');
 const DOCS = path.join(HERE, '__fixtures__', 'mcp', 'docs-mini');
 const ADOPT = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'adopt');
 const ACTION_NAV = path.join(ADOPT, 'action-nav');
@@ -270,6 +272,55 @@ describe('factAnswers', () => {
   });
 });
 
+/** Spec 060 phase 3 (FR-021, SC-018): the facts of a program with `declarations` in its extensions block. */
+async function hostFacts(name: string, declarations: readonly string[]): Promise<CodeFacts> {
+  const dir = path.join(tmp, name);
+  fs.mkdirSync(dir);
+  const file = path.join(dir, 'main.eligian');
+  fs.writeFileSync(
+    file,
+    [
+      'extensions "./host.ts" {',
+      ...declarations.map(declaration => `  ${declaration}`),
+      '}',
+      'timeline "main" in "body" using raf {',
+      '  at 0s..1s selectElement("h1")',
+      '}',
+      '',
+    ].join('\n')
+  );
+  return (await read(file, dir)).facts;
+}
+
+describe('renderers (spec 060 phase 3, FR-021)', () => {
+  it(
+    'renderers become a canvas row',
+    async () => {
+      const facts = await hostFacts('renderer', ['operation track()', 'renderer Globe']);
+      expect(facts.host).toContain('track');
+      expect(facts.host).toContain('Globe');
+      expect(facts.renderers).toEqual(['Globe']);
+      expect(factAnswers(facts, 1).find(a => a.id === 'H1')?.value).toEqual([
+        { need: 'canvas', detail: 'Globe' },
+        { need: 'other', detail: 'track' },
+      ]);
+    },
+    SLOW
+  );
+
+  it(
+    'no renderer: no renderers key, H1 unchanged',
+    async () => {
+      const facts = await hostFacts('no-renderer', ['operation track()', 'function fmt']);
+      expect('renderers' in facts).toBe(false);
+      expect(factAnswers(facts, 1).find(a => a.id === 'H1')?.value).toEqual([
+        { need: 'other', detail: 'track, fmt' },
+      ]);
+    },
+    SLOW
+  );
+});
+
 const FACTS: Facts = { briefDir: '.', exists: () => true, inside: () => true };
 
 const user = (id: string, value: Answer['value']): Answer => ({ id, value, by: 'user', round: 1 });
@@ -378,7 +429,7 @@ function tourCopy(): string {
   return root;
 }
 
-/** A temp copy of `examples/demo.eligian` with its layout, styles, labels and libraries. */
+/** A temp copy of the demo fixture (`__fixtures__/demo/`) with its layout, styles, labels and libraries. */
 function demoCopy(): string {
   const root = path.join(tmp, `demo-${++copies}`);
   for (const name of [
@@ -390,7 +441,7 @@ function demoCopy(): string {
     path.join('libraries', 'utils.eligian'),
   ]) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
-    fs.copyFileSync(path.join(EXAMPLES, name), path.join(root, name));
+    fs.copyFileSync(path.join(DEMO, name), path.join(root, name));
   }
   return root;
 }
@@ -477,6 +528,7 @@ function fixedValue(id: string, views: readonly string[], languages: readonly st
     L4: 'none',
     A3: 'none',
     A6: 'project',
+    H4: 'An orbit; the timeline animates its angle; the moon carries a label.',
     X1: 'best-effort',
     X2: true,
     X3: { focus: 'yes', announce: 'yes' },
@@ -533,7 +585,7 @@ describe('tour', () => {
   it('status with scope adopt: BRIEF.md has - scope: adopt; S2 9 names in order, S6 9 raf, L1 en-US default + nl-NL, S3 Hub, I2 has Escape and space, H1 not none, R3 tour.eligian, all by: code', () => {
     expect(adopted.refused).toBeUndefined();
     const text = briefText(project.root);
-    expect(text).toMatch(/^- tree: 1\n- scope: adopt$/m);
+    expect(text).toMatch(new RegExp(`^- tree: ${TREE_VERSION}\\n- scope: adopt$`, 'm'));
     expect(parseBrief(text).brief.scope).toBe('adopt');
     const answers = answersOf(project.root);
     const names = tourTimelines();

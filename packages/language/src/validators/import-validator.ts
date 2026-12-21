@@ -3,6 +3,7 @@ import { hasOperation } from '../compiler/index.js';
 import { libraryPathKey } from '../compiler/pipeline/library-loader.js';
 import { resolveLibraryPath } from '../compiler/pipeline.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
+import type { EligianServices } from '../eligian-module.js';
 import type { DefaultImport, Library, LibraryImport, NamedImport } from '../generated/ast.js';
 import { isLibrary, isLibraryImport } from '../generated/ast.js';
 import { getLibraryImportsOf } from '../utils/action-scope.js';
@@ -11,12 +12,32 @@ import { validateAssetType } from './asset-type-validator.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { validateImportPath } from './import-path-validator.js';
+import { RendererValidator } from './operation-call/renderer-validator.js';
 import { reportImportNameCollisions } from './program/import-name-collision-validator.js';
+import { ShaderValidator } from './shader-validator.js';
 
 /**
  * Validations for library imports and import statements (Feature 009/023).
  */
 export class ImportValidator extends BaseValidator {
+  private readonly renderers: RendererValidator;
+  private readonly shaders = new ShaderValidator();
+
+  constructor(services: EligianServices) {
+    super(services);
+    this.renderers = new RendererValidator(services);
+  }
+
+  /** Spec 060 FR-027: the renderers of the library actions an import reaches. */
+  checkLibraryRenderers(libraryImport: LibraryImport, accept: ValidationAcceptor): void {
+    this.renderers.checkLibraryRenderers(libraryImport, accept);
+  }
+
+  /** Spec 060 FR-009: a shader file used as HTML (`layout` or `as html`). */
+  checkShaderAsHtml(node: DefaultImport | NamedImport, accept: ValidationAcceptor): void {
+    this.shaders.checkShaderAsHtml(node, accept);
+  }
+
   /**
    * T021-T024: US1 - Validate library content constraints
    *

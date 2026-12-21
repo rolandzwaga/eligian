@@ -1,10 +1,11 @@
-// A literal outside the operation's allowed values: Eligian accepts it, Eligius' lint does not
+// A property chain with a forbidden segment: Eligian accepts it, Eligius' lint (E140) does not
+// (a literal outside an allowed-values list, the old E120 case, is Eligian's parameter_type since spec 060)
 layout "./layout.html"
 styles "./styles.css"
 
 timeline "main" in "#stage" using raf {
   at 0s..1s [
     selectElement("#box")
-    scrollToElement(200, "nowhere")
+    log($operationdata.constructor)
   ]
 }

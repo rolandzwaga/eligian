@@ -7,7 +7,7 @@
  *   (only when the presentation then has more than one view), D5 (a record) and A1–A6 (Phase 1's
  *   rules over the addition's own assets: its V3 and S6);
  * - a language `<code>`: L2 (a record: `supplier`, `when`), L3, L4, L5;
- * - a host module: H1 (not `none`), H2, H3.
+ * - a host module: H1 (not `none`), H2, H3, H4.
  *
  * Prerequisites outside the scope are dropped (they are settled in the main brief or by the code).
  * An applies-when rule that reads an id outside the scope reads it from the `ScopeContext` (the
@@ -66,7 +66,7 @@ const SCOPE_IDS: Readonly<Record<AdditionKind, readonly string[]>> = {
     'A6',
   ],
   language: ['L2', 'L3', 'L4', 'L5'],
-  'host-module': ['H1', 'H2', 'H3'],
+  'host-module': ['H1', 'H2', 'H3', 'H4'],
 };
 
 /** The section heading of an addition in `BRIEF.md` and its HMAC section (FR-035, FR-038). */

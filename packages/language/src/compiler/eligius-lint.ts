@@ -19,8 +19,13 @@ import { type EligianMap, locateConfigPath } from './eligian-map.js';
 import type { HostModule } from './operations/host-operations.js';
 import type { SourceLocation } from './types/common.js';
 
-/** Lint rules Eligian checks on the source already. */
-export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111'];
+/**
+ * Lint rules Eligian checks on the source already. E320 (a CanvasController
+ * renderer outside `customRenderers`) is reported by the validator at its
+ * source, an undeclared renderer argument (spec 060 D5, FR-005 / FR-027);
+ * `customRenderers` is still passed so a renderer used as an operation is E001.
+ */
+export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111', 'E320'];
 
 export interface EligiusLintFinding {
   readonly severity: 'error' | 'warning';
@@ -33,16 +38,26 @@ export interface EligiusLintFinding {
   readonly location?: SourceLocation;
 }
 
-/** The Eligius lint findings of a compiled configuration, at their source. */
+/**
+ * The Eligius lint findings of a compiled configuration, at their source.
+ *
+ * `templates` are the names `template:` placeholders may name (spec 060
+ * FR-017: the compile result's `templates` keys, `shader/<path>`). An empty
+ * or missing list makes every `template:` literal an `E001`, as the compiled
+ * program has no other templates.
+ */
 export function lintCompiledConfig(
   config: IEngineConfiguration,
   map: EligianMap,
-  host?: HostModule
+  host?: HostModule,
+  templates?: readonly string[]
 ): EligiusLintFinding[] {
   return lintConfiguration(config, {
     customOperations: host?.operations ?? [],
     customControllers: host?.controllers ?? [],
     customFunctions: host?.functions ?? [],
+    customRenderers: host?.renderers ?? [],
+    templates: templates ?? [],
   })
     .filter(finding => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(finding.code))
     .map(finding => ({

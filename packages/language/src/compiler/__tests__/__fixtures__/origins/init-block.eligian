@@ -1,0 +1,21 @@
+// Origin `init`: the operations of the program's init block; with and a call keep theirs
+styles "./styles.css"
+
+action show(sel) [
+  selectElement(sel)
+  addClass("on")
+]
+
+init [
+  selectElement("#box")
+  addClass("on")
+  with "#a" { addClass("on") }
+  show("#b")
+] [
+  selectElement("#box")
+  removeClass("on")
+]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s target "#a" [ addClass("on") ] [ removeClass("on") ]
+}

@@ -198,7 +198,7 @@ export function interactionActionName(
  */
 export function interactionLabelTimes(statement: InteractionStatement): EventLabelTimes {
   const timeline = labelTimeline(statement);
-  const times = new Map<LabeledEvent, { start: number; end: number }>();
+  const times = new Map<LabeledEvent, { start: number; end?: number }>();
   if (!timeline) return times;
   const resolved = resolveTimelineTimes(timeline);
   for (const label of labeledEvents(timeline)) {

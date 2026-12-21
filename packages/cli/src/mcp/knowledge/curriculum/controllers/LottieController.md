@@ -1,7 +1,7 @@
 ---
 controller: LottieController
 status: constrained
-card: "Plays a lottie-web animation in the selected element. Constrained: install lottie-web in the project (check warns lottie-web-not-installed until it resolves); load the animation with loadJson first (the controller needs the JSON, not a url); a local relative url such as ./anim.json travels with --bundle and dev; smoke cannot play it (lottie-web needs a canvas jsdom lacks)."
+card: "Plays a lottie-web animation in the selected element. Constrained: install lottie-web in the project (check warns lottie-web-not-installed until it resolves); load the animation with loadJson first (the controller needs the JSON, not a url); a local relative url such as ./anim.json travels with --bundle and dev; smoke plays it when the animation is in the operation data, but not one loaded with loadJson from a relative url (smoke serves no fetch)."
 ---
 
 ## Call
@@ -48,9 +48,9 @@ timeline "Animation" in "#stage" using raf {
   `compile --bundle` copies the file into the bundle and rewrites the url to it, and `eligian dev`
   serves it. An `http(s):`, `data:` or `/`-rooted url is left as it is and must be reachable
   where the presentation runs.
-- `eligian smoke` cannot play it (a known limit, not a defect of the program): `lottie-web` fails
-  at import under smoke's jsdom (no canvas), and Eligius reports it as a missing peer dependency
-  ("LottieController requires the optional peer dependency 'lottie-web'") even when the package
-  is installed. Expect a `smoke-engine-error` on the attach (an error: smoke exits 1 for a
-  Lottie program); verify Lottie in a browser (`dev`).
+- `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins) and plays a
+  `LottieController` whose animation is in the operation data. It cannot play one loaded with
+  `loadJson` from a relative url: smoke serves no fetch, so `loadJson` fails
+  (`loadJson: ./anim.json failed: Failed to parse URL …`), a `smoke-engine-error` (smoke exits 1).
+  This is a known limit of smoke, not a defect of the program; verify it in a browser (`dev`).
 - Remove it in `on leave` like any controller.

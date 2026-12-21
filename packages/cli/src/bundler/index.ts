@@ -251,6 +251,7 @@ export function createBundle(
             eligiusConfig: bundleConfig,
             usedOperations: extractUsedOperations(bundleConfig),
             host: compileResult.host,
+            templates: compileResult.templates,
             minify: resolvedOptions.minify,
             sourcemap: resolvedOptions.sourcemap,
             tempDir,

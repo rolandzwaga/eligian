@@ -100,10 +100,8 @@ jobs:
           eligian --version
           # The published manifest keeps mcpName, which the MCP registry checks
           test "$(node -p "require('$(npm root -g)/eligian/package.json').mcpName")" = io.github.rolandzwaga/eligian
-          # As pnpm run check:examples: the error examples are left out, the
-          # demo is checked on its own
-          eligian check "examples/**/*.eligian" "!examples/libraries/errors/**" "!examples/libraries/nested/cycle-*.eligian" "!examples/demo.eligian" --max-warnings 0
-          eligian check examples/demo.eligian --selector-not-in-layout off
+          # As pnpm run check:examples: the error examples are left out
+          eligian check "examples/**/*.eligian" "!examples/libraries/errors/**" "!examples/libraries/nested/cycle-*.eligian" --max-warnings 0
           eligian smoke "examples/eligian-tour/*.eligian"
           # The MCP server answers eligian_docs with the docs index (the
           # inspector through npx: the global install has no devDependencies)

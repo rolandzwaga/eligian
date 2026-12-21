@@ -54,7 +54,7 @@ const programs = listEligianFiles(EXAMPLES_DIR)
 describe('shipped example programs compile', () => {
   test('finds the main examples', () => {
     expect(programs.map(p => p.relative)).toEqual(
-      expect.arrayContaining(['demo.eligian', 'eligian-tour/tour.eligian'])
+      expect.arrayContaining(['canvas-globe/main.eligian', 'eligian-tour/tour.eligian'])
     );
   });
 

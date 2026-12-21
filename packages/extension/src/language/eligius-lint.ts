@@ -46,7 +46,12 @@ export function lintDocument(
   const documents = services.shared.workspace.LangiumDocuments;
   return lintFindingsToParams(
     programUri,
-    lintCompiledConfig(compiled.config, compiled.map, compiled.host),
+    lintCompiledConfig(
+      compiled.config,
+      compiled.map,
+      compiled.host,
+      Object.keys(compiled.templates ?? {})
+    ),
     file => URI.file(file).toString(),
     uri => documents.getDocument(URI.parse(uri))?.textDocument
   );

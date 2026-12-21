@@ -96,6 +96,16 @@ describe('inferAssetType() - T054-T056', () => {
     });
   });
 
+  describe('spec 060 phase 4: shader files', () => {
+    test('shader extensions', () => {
+      expect(inferAssetType('./globe.frag')).toBe('shader');
+      expect(inferAssetType('./sky.vert')).toBe('shader');
+      expect(inferAssetType('./a.min.glsl')).toBe('shader');
+      expect(inferAssetType('./Globe.FRAG')).toBe('shader');
+      expect(inferAssetType('./a.fragment')).toBeUndefined();
+    });
+  });
+
   describe('Edge cases', () => {
     test('should handle paths with directories', () => {
       expect(inferAssetType('../../shared/template.html')).toBe('html');

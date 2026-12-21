@@ -5,8 +5,9 @@
  * from Eligian program ASTs.
  */
 
-import { unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EmptyFileSystem } from 'langium';
 import { parseHelper } from 'langium/test';
@@ -18,6 +19,7 @@ import {
   hasImports,
   loadProgramAssets,
 } from '../compiler-integration.js';
+import type { IAssetLoader } from '../interfaces.js';
 
 // Get current file's directory (ESM equivalent of __dirname)
 const __filename = fileURLToPath(import.meta.url);
@@ -562,6 +564,58 @@ describe('Compiler Integration', () => {
         expect(error.location.line).toBeGreaterThanOrEqual(0);
         expect(error.location.column).toBeGreaterThanOrEqual(0);
       }
+    });
+
+    it('a shader that cannot be loaded is a ShaderImportError', async () => {
+      // The validation service sees the real fixture file; the loader then fails to read it.
+      const program = await parseProgram(`
+        import globeFrag from './globe.frag'
+      `);
+      const sourcePath = resolve(
+        __dirname,
+        '../../__tests__/__fixtures__/shader-assets/main.eligian'
+      );
+      const loader: IAssetLoader = {
+        fileExists: () => true,
+        loadFile: () => {
+          throw new Error('EACCES');
+        },
+        resolvePath: (source, relative) => resolve(dirname(source), relative),
+      };
+
+      const result = loadProgramAssets(program, sourcePath, undefined, loader);
+
+      expect(result.errors).toHaveLength(1);
+      expect(result.errors[0]._tag).toBe('ShaderImportError');
+      expect(result.errors[0].message).toContain('Failed to load asset');
+    });
+
+    // Spec 060 FR-010: the shader texts, keyed by the import's path string
+    it('a shader import records its text under its path', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'eligian-shader-texts-'));
+      try {
+        const text = '// globe.frag\r\nvoid main() {}\n';
+        writeFileSync(join(dir, 'globe.frag'), text);
+        const program = await parseProgram(`import f from "./globe.frag"`);
+
+        const result = loadProgramAssets(program, join(dir, 'main.eligian'));
+
+        expect(result.errors).toEqual([]);
+        expect(result.shaderTexts).toEqual({ './globe.frag': text });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('no shader import: no shaderTexts key', async () => {
+      const program = await parseProgram(`
+        layout './valid.html'
+      `);
+
+      const result = loadProgramAssets(program, resolve(__fixtures__, 'test.eligian'));
+
+      expect(result.errors).toEqual([]);
+      expect('shaderTexts' in result).toBe(false);
     });
   });
 });

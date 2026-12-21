@@ -20,6 +20,7 @@ import {
   TREE,
   TREE_VERSION,
 } from '../mcp/brief/tree.js';
+import { validateValue } from '../mcp/brief/values.js';
 import type { IndexEntry } from '../mcp/knowledge/types.js';
 
 const byId = new Map(TREE.map(q => [q.id, q]));
@@ -129,6 +130,7 @@ const SHAPES: [string, ExpectedShape][] = [
   ['H1', { kind: 'table', columns: ['need', 'detail'], none: true }],
   ['H2', { kind: 'text' }],
   ['H3', { kind: 'text' }],
+  ['H4', { kind: 'text' }],
   ['X1', { kind: 'choice', options: ['wcag-2.2-aa', 'best-effort', 'none'] }],
   ['X2', { kind: 'yes-no' }],
   ['X3', { kind: 'record', columns: ['focus', 'announce'] }],
@@ -144,8 +146,8 @@ const SHAPES: [string, ExpectedShape][] = [
 ];
 
 describe('the tree', () => {
-  it('has 63 questions in P C S V I D L A H X R W of sizes 5 5 8 6 5 8 5 6 3 5 4 3', () => {
-    expect(TREE.length).toBe(63);
+  it('has 64 questions in P C S V I D L A H X R W of sizes 5 5 8 6 5 8 5 6 4 5 4 3', () => {
+    expect(TREE.length).toBe(64);
     const sequence: string[] = [];
     const sizes: number[] = [];
     for (const q of TREE) {
@@ -156,7 +158,7 @@ describe('the tree', () => {
       sizes[sizes.length - 1] += 1;
     }
     expect(sequence.join(' ')).toBe('P C S V I D L A H X R W');
-    expect(sizes).toEqual([5, 5, 8, 6, 5, 8, 5, 6, 3, 5, 4, 3]);
+    expect(sizes).toEqual([5, 5, 8, 6, 5, 8, 5, 6, 4, 5, 4, 3]);
     expect(BRANCHES.map(b => b.id).join(' ')).toBe('P C S V I D L A H X R W');
     expect(BRANCHES.map(b => b.name)).toEqual([
       'Purpose',
@@ -172,7 +174,7 @@ describe('the tree', () => {
       'Delivery',
       'Working agreement',
     ]);
-    expect(TREE_VERSION).toBe(1);
+    expect(TREE_VERSION).toBe(2);
   });
 
   it('ids are unique', () => {
@@ -232,11 +234,15 @@ describe('the tree', () => {
     expect(backEdges).toEqual([]);
   });
 
-  it('every since ≤ TREE_VERSION', () => {
+  it('H4 is since 2, every other since 1', () => {
     for (const q of TREE) {
-      expect(q.since).toBeLessThanOrEqual(TREE_VERSION);
-      expect(q.since).toBe(1);
+      expect(q.since, q.id).toBeLessThanOrEqual(TREE_VERSION);
+      expect(q.since, q.id).toBe(q.id === 'H4' ? 2 : 1);
     }
+  });
+
+  it('H1 offers canvas', () => {
+    expect(validateValue(question('H1'), [{ need: 'canvas', detail: 'Globe' }]).ok).toBe(true);
   });
 
   it('S2 says timeline name and case-sensitive', () => {
@@ -305,6 +311,7 @@ describe('the tree', () => {
       L3: ['L1'],
       H2: ['H1'],
       H3: ['H1'],
+      H4: ['H1'],
       X4: ['S6'],
       X5: ['S5'],
     };
@@ -325,7 +332,7 @@ describe('the tree', () => {
     }).toEqual(expected);
   });
 
-  it('the shape table covers all 63 questions', () => {
+  it('the shape table covers all 64 questions', () => {
     expect(SHAPES.map(([id]) => id)).toEqual(TREE.map(q => q.id));
   });
 
@@ -437,6 +444,8 @@ const RULE_CASES: RuleCase[] = [
   ['H2', 'H1 none', { H1: 'none' }, [], false],
   ['H3', 'H1 has analytics', { H1: [{ need: 'analytics', detail: 'views' }] }, [], true],
   ['H3', 'H1 has charts only', { H1: [{ need: 'charts', detail: 'a bar chart' }] }, [], false],
+  ['H4', 'H1 has canvas', { H1: [{ need: 'canvas', detail: 'Globe' }] }, [], true],
+  ['H4', 'H1 has analytics only', { H1: [{ need: 'analytics', detail: 'x' }] }, [], false],
   ['X4', 'a video view', { S6: s6Video }, [], true],
   ['X4', 'raf views only', { S6: s6Raf }, [], false],
   ['X5', 'an S5 row advance', { S5: [{ view: 'intro', end: 'advance' }] }, [], true],
@@ -460,8 +469,16 @@ describe('applies-when (FR-008)', () => {
     for (const q of TREE) {
       if (!ruled.has(q.id)) expect(q.appliesWhen, q.id).toBe(ALWAYS);
     }
-    // FR-008: S3 S4 I4 X3, S7, V6, I1, I2, I5, D8, L2–L5, A1–A6, H2, H3, X4, X5.
-    expect(ruled.size).toBe(24);
+    // FR-008: S3 S4 I4 X3, S7, V6, I1, I2, I5, D8, L2–L5, A1–A6, H2, H3, X4, X5; spec 060: H4.
+    expect(ruled.size).toBe(25);
+  });
+
+  it('H4 applies only when H1 lists canvas', () => {
+    const h4 = question('H4');
+    const canvas = restrictedView(h4, { H1: [{ need: 'canvas', detail: 'Globe' }] });
+    const analytics = restrictedView(h4, { H1: [{ need: 'analytics', detail: 'x' }] });
+    expect(h4.appliesWhen(canvas, [])).toBe(true);
+    expect(h4.appliesWhen(analytics, [])).toBe(false);
   });
 
   it.each(TREE.filter(q => q.appliesWhen === ALWAYS).map(q => q.id))(
@@ -491,6 +508,9 @@ describe('docs and facts (FR-004)', () => {
     ['S6', 'provider-choice'],
     ['H1', 'assets-and-host-modules'],
     ['H1', 'not-eligian'],
+    ['H4', 'map-canvas-rendering'],
+    ['H4', 'map-pinned-labels'],
+    ['V4', 'map-timeline-and-providers'],
     ...['S2', 'S5', 'S8'].map((id): [string, string] => [id, 'presentation-patterns']),
     ...['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'].map((id): [string, string] => [
       id,
@@ -576,12 +596,13 @@ describe('the first frontier', () => {
       'C5',
       'P3',
     ]);
+    // H4 (spec 060) is a dependent of H1's ancestors C1, P5, C4 and C3.
     expect(rankFrontier(TREE, ev).slice(0, 7)).toEqual([
-      { id: 'C1', dependents: 39 },
-      { id: 'P5', dependents: 37 },
-      { id: 'C4', dependents: 24 },
+      { id: 'C1', dependents: 40 },
+      { id: 'P5', dependents: 38 },
+      { id: 'C4', dependents: 25 },
       { id: 'P4', dependents: 13 },
-      { id: 'C3', dependents: 11 },
+      { id: 'C3', dependents: 12 },
       { id: 'C5', dependents: 9 },
       { id: 'P3', dependents: 6 },
     ]);

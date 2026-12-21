@@ -12,7 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type EligianMapAction, getCompilerVersion, locateConfigPath } from '@eligian/language';
-import { Effect } from 'effect';
+import { Effect, Schema } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkPaths } from '../check/check-command.js';
 import { compileFile } from '../compile-file.js';
@@ -29,6 +29,7 @@ import {
   KEYWORDS,
   NAME,
   Parameters,
+  Success,
   summarizeArgs,
   type ToolContext,
 } from '../mcp/tools/compile.js';
@@ -46,6 +47,9 @@ const EXPLAIN = path.join(FIXTURES, 'explain');
 const EXPLAIN_TARGET = path.join(EXPLAIN, 'target');
 const EXPLAIN_CALL = path.join(EXPLAIN, 'call');
 const EXPLAIN_ERRORS = path.join(EXPLAIN, 'errors');
+const EXPLAIN_INIT = path.join(EXPLAIN, 'init');
+/** Spec 060 phase 4: a program with one shader import (`dots.frag`) */
+const SHADERS_SMOKE = path.join(HERE, '__fixtures__', 'shaders-smoke');
 /** The generated docs the build writes (`generate-knowledge`, run by esbuild.mjs). */
 const DIST_DOCS = path.resolve(HERE, '..', '..', 'dist', 'docs');
 
@@ -496,6 +500,18 @@ describe('eligian_compile', () => {
       expect(result.explain!.rules).toEqual({ call: ORIGIN_RULES.call });
     });
 
+    it('explain marks init-block operations (spec 060 FR-009)', async () => {
+      const result = await compile(EXPLAIN_INIT, {
+        path: 'main.eligian',
+        select: { line: 3 },
+        explain: true,
+      });
+      expect(result.ok).toBe(true);
+      const addClass = result.explain!.operations!.find(op => op.systemName === 'addClass');
+      expect(addClass?.origin).toBe('init');
+      expect(result.explain!.rules.init).toEqual(ORIGIN_RULES.init);
+    });
+
     it('rules list exactly the present origins', async () => {
       const cases: readonly (readonly [string, Params])[] = [
         [EXPLAIN_TARGET, { path: 'main.eligian', select: { timeline: 'Intro' } }],
@@ -638,6 +654,68 @@ describe('eligian_compile', () => {
       });
       expect(summarizeArgs({ path: 'main.eligian', explain: false }).explain).toBe(false);
       expect(summarizeArgs({ path: 'main.eligian' })).not.toHaveProperty('explain');
+    });
+  });
+
+  // Spec 060 phase 4 (FR-016, SC-018): the shader templates of the compile
+  describe('templates (spec 060 phase 4)', () => {
+    /** A temp copy of the shaders-smoke fixture, created before the first call scans it. */
+    const shaderProject = (): string => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-compile-shaders-'));
+      tempDirs.push(dir);
+      fs.cpSync(SHADERS_SMOKE, dir, { recursive: true });
+      return dir;
+    };
+    const shaderText = (dir: string): string =>
+      fs.readFileSync(path.join(dir, 'dots.frag'), 'utf8');
+
+    it('full returns the map', async () => {
+      const dir = shaderProject();
+      const result = await compile(dir, { path: 'main.eligian', view: 'full' });
+      expect(result.ok).toBe(true);
+      expect(result.templates).toEqual({ 'shader/dots.frag': shaderText(dir) });
+      expect(() => Schema.decodeUnknownSync(Success)(result)).not.toThrow();
+    });
+
+    it('summary lists the names', async () => {
+      const result = await compile(shaderProject(), { path: 'main.eligian' });
+      expect(result.summary!.templates).toEqual(['shader/dots.frag']);
+      expect('templates' in result).toBe(false);
+    });
+
+    it('fragment returns neither', async () => {
+      const result = await compile(shaderProject(), {
+        path: 'main.eligian',
+        select: { timeline: 'main' },
+      });
+      expect(result.ok).toBe(true);
+      expect(result.view).toBe('fragment');
+      expect(JSON.stringify(result)).not.toContain('"templates"');
+    });
+
+    it('no shader: no key in any view', async () => {
+      const cases: readonly Params[] = [
+        { path: 'main.eligian' },
+        { path: 'main.eligian', select: { timeline: 'intro' } },
+        { path: 'main.eligian', view: 'full' },
+      ];
+      for (const params of cases) {
+        const result = await compile(CLEAN, params);
+        expect(result.ok, JSON.stringify(params)).toBe(true);
+        expect(JSON.stringify(result), JSON.stringify(params)).not.toContain('"templates"');
+      }
+    });
+
+    it("full: a BOM shader's template has no BOM", async () => {
+      const dir = shaderProject();
+      const text = shaderText(dir);
+      fs.writeFileSync(path.join(dir, 'dots.frag'), `\uFEFF${text}`);
+      const result = await compile(dir, { path: 'main.eligian', view: 'full' });
+      expect(result.templates!['shader/dots.frag']).toBe(text);
+    });
+
+    it('DESCRIPTION names templates', () => {
+      expect(DESCRIPTION).toContain('templates');
     });
   });
 });

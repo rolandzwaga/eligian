@@ -1,0 +1,20 @@
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+import globeFrag from "./globe.frag"
+import sky from "./shaders/sky.vert"
+import unused from "./shaders/unused.glsl"
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag, nested: { vertex: [@sky] } })
+]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#stage")
+  ]
+}

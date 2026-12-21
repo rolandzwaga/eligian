@@ -10,6 +10,7 @@
 import { type CustomKind, InferenceRuleNotApplicable } from 'typir';
 import type { TypirLangiumServices } from 'typir-langium';
 import type { SequenceBlock, StaggerBlock, TimedEvent } from '../../generated/ast.js';
+import { isOpenTimeRange } from '../../utils/time-constants.js';
 import type { EligianSpecifics } from '../eligian-specifics.js';
 import type { TimelineEventTypeProperties } from '../types/timeline-event-type.js';
 import { extractTimeValue, parseTimeRange } from '../utils/time-expression.js';
@@ -52,9 +53,10 @@ export function registerEventInference(
      */
     TimedEvent: (node: TimedEvent) => {
       // Times that are not statically known (relative `+2s`, `$globaldata.x`) display as 0
+      // An open range (`at 5s..`) has no end: -1
       const { start, end } = parseTimeRange(node.timeRange);
       const startTime = start ?? 0;
-      const endTime = end ?? 0;
+      const endTime = isOpenTimeRange(node.timeRange) ? -1 : (end ?? 0);
 
       // Create TimelineEventType using the factory and resolve it to a finished Type.
       // create() returns a configuration chain; the inference rule must return a resolved
@@ -125,7 +127,8 @@ export function registerEventInference(
      */
     StaggerBlock: (node: StaggerBlock) => {
       const delay = extractTimeValue(node.delay) ?? 0;
-      const duration = extractTimeValue(node.duration) ?? 0;
+      // Open items (`stagger … at 2s.. [ … ]`) have no duration: -1
+      const duration = node.open ? -1 : (extractTimeValue(node.duration) ?? 0);
 
       // Create TimelineEventType using the factory and resolve it to a finished Type.
       const type = eventFactory

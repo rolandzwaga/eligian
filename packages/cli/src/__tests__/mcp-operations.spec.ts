@@ -91,9 +91,9 @@ describe('eligian_operations', () => {
     );
   });
 
-  it('kind controller: 9 with statuses', async () => {
+  it('kind controller: 11 with statuses', async () => {
     const result = await run({ kind: 'controller' });
-    expect(result.entries).toHaveLength(9);
+    expect(result.entries).toHaveLength(11);
     const description = (name: string) =>
       result.entries?.find(entry => entry.name === name)?.description ?? '';
     expect(description('RoutingController')).toMatch(/^STATUS: do-not-use\n/);

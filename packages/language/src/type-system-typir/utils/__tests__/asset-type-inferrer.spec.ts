@@ -54,6 +54,16 @@ describe('inferAssetTypeFromExtension', () => {
     });
   });
 
+  describe('shader files', () => {
+    it('frag / vert / glsl → shader', () => {
+      expect(inferAssetTypeFromExtension('./a.frag')).toBe('shader');
+      expect(inferAssetTypeFromExtension('./a.vert')).toBe('shader');
+      expect(inferAssetTypeFromExtension('./a.glsl')).toBe('shader');
+      expect(inferAssetTypeFromExtension('./A.FRAG')).toBe('shader');
+      expect(inferAssetTypeFromExtension('./a.xyz')).toBe('html');
+    });
+  });
+
   describe('unknown extensions', () => {
     it('should default to html for unknown extensions', () => {
       expect(inferAssetTypeFromExtension('./file.txt')).toBe('html');

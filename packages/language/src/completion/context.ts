@@ -23,6 +23,7 @@ import {
   isEndableActionDefinition,
   isEventActionDefinition,
   isForStatement,
+  isInitBlock,
   isInlineEndableAction,
   isOperationCall,
   isSequenceBlock,
@@ -172,6 +173,10 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
   const inlineAction = AstUtils.getContainerOfType(astNode, isInlineEndableAction);
   // `on enter [ ... ]` / `on leave [ ... ]` blocks are operation lists too (audit idea #6)
   const lifecycleBlock = AstUtils.getContainerOfType(astNode, isTimelineLifecycle);
+  // `init [ ... ] [ ... ]` lists too (spec 060 phase 2); past the closed block the
+  // cursor is back at the top level, where the next statement goes
+  const initBlock = AstUtils.getContainerOfType(astNode, isInitBlock);
+  const inInit = initBlock !== undefined && !isEventClosedBefore(initBlock, offset);
   // Idea #11: a sequence's `each` / `then` blocks and inline item blocks
   const sequenceOps = inSequenceOperationBlock(astNode, offset);
   const eventAction = AstUtils.getContainerOfType(astNode, isEventActionDefinition);
@@ -187,6 +192,7 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
     endableAction ||
     inlineAction ||
     lifecycleBlock ||
+    inInit ||
     sequenceOps ||
     eventAction ||
     inStaggerOps

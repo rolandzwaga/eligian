@@ -1,0 +1,16 @@
+/* The canvas the CanvasController creates fills #globe */
+#globe {
+  position: relative;
+  width: 640px;
+  height: 480px;
+  background: #0b1a2e;
+}
+
+/* The PinnedLabelController places the label at the projected point; the offset is a margin,
+   because the controller owns the transform */
+#label-iss {
+  position: absolute;
+  margin: -0.5em 0 0 0.5em;
+  font-family: system-ui, sans-serif;
+  color: #f6f7fb;
+}

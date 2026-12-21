@@ -76,7 +76,17 @@ ProgramStatement:
     ImportStatement | ProgramElement;
 
 ProgramElement:
-    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration;
+    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration | InitBlock;
+
+/**
+ * Init Block - `init [ start ops ] [ end ops ]?` (spec 060 D1, D2): the start
+ * list runs once at `engine.init()`, the optional end list once at `destroy()`.
+ * `init` is a contextual keyword: it stays a valid action, parameter, const,
+ * for-item and import name (ActionName, Identifier).
+ */
+InitBlock:
+    'init' '[' (startOperations += OperationStatement)* ']'
+    ('[' (endOperations += OperationStatement)* ']')?;
 
 // ============================================================================
 // Languages Declaration (Feature 037)
@@ -147,26 +157,28 @@ ImportStatement:
 
 /**
  * Extensions Import (audit idea #24) - app-specific JavaScript / TypeScript:
- * custom operations, controllers and functions, declared here so the editor
- * and the compiler know them, and bundled with the presentation.
+ * custom operations, controllers, functions and renderers, declared here so the
+ * editor and the compiler know them, and bundled with the presentation.
  *
  *   extensions "./host.ts" {
  *     operation trackEvent(eventName: string, data?: object)
  *     controller Confetti(count: number)
  *     function formatPrice
+ *     renderer Globe
  *   }
  *
- * The module exports `operations`, `controllers` and `functions` objects with
- * those names (Eligius' resource registrations). A host operation is called
- * like a built-in one (`trackEvent("intro")`), a controller with
- * `addController("Confetti", 5)`, a function with `customFunction("formatPrice")`.
- * One per program.
+ * The module exports `operations`, `controllers`, `functions` and `renderers`
+ * objects with those names (Eligius' resource registrations). A host operation
+ * is called like a built-in one (`trackEvent("intro")`), a controller with
+ * `addController("Confetti", 5)`, a function with `customFunction("formatPrice")`,
+ * a renderer is named by a CanvasController (`addController("CanvasController",
+ * "Globe", ...)`). One per program.
  */
 ExtensionsImport:
     'extensions' path=STRING '{' (declarations += HostDeclaration)* '}';
 
 HostDeclaration:
-    HostOperation | HostController | HostFunction;
+    HostOperation | HostController | HostFunction | HostRenderer;
 
 HostOperation:
     'operation' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')';
@@ -176,6 +188,10 @@ HostController:
 
 HostFunction:
     'function' name=ActionName;
+
+/** A host renderer (spec 060 phase 3, H3): a class exported under `renderers`; no DSL parameters (its configuration is rendererOptions). */
+HostRenderer:
+    'renderer' name=ActionName;
 
 /** A host operation or controller parameter: `name`, `name?` (optional), `name: string`. */
 HostParameter:
@@ -208,6 +224,7 @@ DefaultImport:
  *   import theme from './theme.css'
  *   import video from './intro.mp4'
  *   import data from './template.txt' as html  // explicit type override
+ *   import globeFrag from './globe.frag'
  *
  * Name must be unique within document (validated in eligian-validator.ts).
  * Type is inferred from extension OR explicitly specified via 'as' clause.
@@ -223,9 +240,10 @@ NamedImport:
  *   html  - HTML files (layouts, content snippets)
  *   css   - CSS stylesheets (styling, class definitions)
  *   media - Video/audio files (timeline providers)
+ *   shader - GLSL shader source (.frag, .vert, .glsl), delivered to a renderer as a template
  */
 AssetType returns string:
-    'html' | 'css' | 'media';
+    'html' | 'css' | 'media' | 'shader';
 
 /**
  * Library Import - Import actions from library files (Feature 023)
@@ -492,7 +510,7 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -713,13 +731,27 @@ SequenceItem:
  *   ] [
  *     removeClass("active")
  *   ]
+ *
+ * Open items (no duration): `..` after the `at` anchor; each item stays
+ * active from its start until the timeline is left (or a seek goes back
+ * before its start), like an open `at 5s..` range:
+ *   stagger 250ms items at intro.end.. [ addClass("in") ] [ removeClass("in") ]
+ *   stagger 250ms items at 2s.. with reveal()
  */
 StaggerBlock:
-    'stagger' delay=TimeExpression items=Expression ('at' anchor=TimeExpression)?
+    'stagger' delay=TimeExpression items=Expression
     (
-        'with' actionCall=OperationCall 'for' duration=TimeExpression |
-        'for' duration=TimeExpression '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?
+        'at' anchor=TimeExpression (open?='..' StaggerOpenBody | StaggerClosedBody) |
+        StaggerClosedBody
     );
+
+fragment StaggerClosedBody:
+    'with' actionCall=OperationCall 'for' duration=TimeExpression |
+    'for' duration=TimeExpression '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?;
+
+fragment StaggerOpenBody:
+    'with' actionCall=OperationCall |
+    '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?;
 
 
 /**
@@ -742,9 +774,12 @@ InlineEndableAction:
  *   at 2s..5s     start and end
  *   at 2s for 3s  start and duration (end = start + duration); also with
  *                 relative starts: `at +0s for 3s` (Feature 048)
+ *   at 2s..       open range: active from its start until the timeline is
+ *                 left (or a seek goes back before its start); no end, not
+ *                 counted in the timeline's duration
  */
 TimeRange:
-    start=TimeExpression ('..' end=TimeExpression | 'for' duration=TimeExpression);
+    start=TimeExpression ('..' end=TimeExpression? | 'for' duration=TimeExpression);
 
 TimeExpression:
     AdditiveTime;
@@ -981,8 +1016,11 @@ ArrayLiteral:
  *
  * Besides plain IDs it accepts the grammar's *contextual* keywords, which only
  * have meaning in one fixed position (`event`, `from`, `at`, `in`, `html`,
- * `string`, the time units `s`/`m`/`h`/`ms`, ...), so `action f(event)`,
- * `const s = 5` and `for (from in items)` parse.
+ * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
+ * statement only before `[`, `renderer`, which declares a host renderer only
+ * inside an `extensions` block, `shader`, which names an asset type only after
+ * `as` in a named import, ...), so `action f(event)`, `const s = 5`,
+ * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
  * accepted here: action, break, const, continue, else, endable, false, for,
@@ -1006,7 +1044,7 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

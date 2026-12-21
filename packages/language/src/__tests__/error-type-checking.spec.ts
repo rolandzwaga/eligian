@@ -44,6 +44,7 @@ import {
   isPermissionError,
   isReadError,
   isSecurityError,
+  isShaderImportError,
   isTransformError,
   isTypeError,
   isValidationError,
@@ -103,6 +104,10 @@ function handleCompilerError(error: unknown): string {
 
   if (isLocalesImportError(error)) {
     return `Locales import failed: ${error.filePath} - ${error.message}`;
+  }
+
+  if (isShaderImportError(error)) {
+    return `Shader import failed: ${error.filePath} - ${error.message}`;
   }
 
   if (isFileNotFoundError(error)) {

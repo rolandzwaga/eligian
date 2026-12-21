@@ -145,6 +145,24 @@ describe('TextMate grammar', () => {
     }
   });
 
+  test('init is a keyword before [ but not before (', () => {
+    expect(scopeOf('init [', 'init')).toMatch(/\.eligian$/);
+    // A call `init()` of an action named init is scoped as a call, like any other call.
+    expect(scopeOf('init()', 'init')).toBe('entity.name.function.eligian');
+  });
+
+  test('renderer is a keyword before a name but not before (', () => {
+    expect(scopeOf('renderer Globe', 'renderer')).toBe('storage.type.declaration.eligian');
+    // A call `renderer()` of an action named renderer is scoped as a call, like `init()`.
+    expect(scopeOf('renderer()', 'renderer')).toBe('entity.name.function.eligian');
+  });
+
+  test('shader after as is an asset type', () => {
+    expect(scopeOf('import a from "./a.txt" as shader', 'shader')).toBe(
+      'support.constant.asset-type.eligian'
+    );
+  });
+
   test('keywords are not matched inside longer identifiers or after a dot', () => {
     expect(scopeOf('format', 'format')).toBeUndefined();
     expect(scopeOf('iffy', 'iffy')).toBeUndefined();

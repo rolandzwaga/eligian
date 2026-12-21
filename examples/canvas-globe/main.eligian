@@ -1,0 +1,34 @@
+/**
+ * Canvas globe: a host renderer drawn on a canvas, fed a shader file and animated by the
+ * timeline.
+ *
+ * - `extensions "./host.ts" { renderer Globe }` declares the 2D renderer the host module exports.
+ * - The shader import of `./globe.frag` registers the file as a template; `@globeFrag` in the
+ *   renderer options reaches the renderer's `setup` as the file's text.
+ * - The `init` block attaches the CanvasController to `#stage` and two pinned labels: one at a
+ *   world point `[0, 0, 1]`, one at the named anchor "ISS" the renderer resolves itself.
+ * - The timeline turns the globe by animating its `rotation` parameter.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+import globeFrag from "./globe.frag"
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
+  selectElement("#pin-point")
+  addController("PinnedLabelController", "globe", [0, 0, 1])
+  selectElement("#pin-iss")
+  addController("PinnedLabelController", "globe", "ISS")
+]
+
+timeline "globe" in "#stage" using raf {
+  at 0s..10s [
+    animateParameter("globe", "rotation", 0, 360)
+  ]
+}

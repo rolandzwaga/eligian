@@ -41,6 +41,7 @@ A program needs at least one timeline (`check` reports `timeline-required`).
 | `on click … navigate`, `play`, `seek`, … | a generated entry of `actions` (`__nav__…`, `__on__…`) |
 | `on event "<name>" action …` | one entry of `eventActions` |
 | program-level `const` | folded into every use at compile time (see below) |
+| `init [ … ] [ … ]` | the init action `init`, after `init-globaldata` (`initActions`) |
 | `layout "<file>"` | `layoutTemplate`, the file's HTML |
 | `styles "<file>"` | `cssFiles`, the path as written |
 | `languages`, `locales` | `language`, `availableLanguages`, `locales` (`map-locales-and-languages`) |
@@ -100,11 +101,43 @@ Read the output:
   range `0`–`2`. No `initActions`: every constant folded.
 - `Intro`'s lifecycle action has `{ start: 0 }` and no end; its duration is the last end (2).
 
+## The init block
+
+`init [ start ] [ end ]` at program level holds work done once per engine, outside every
+timeline. The start list runs once in `engine.init()`, which waits for it before the first
+timeline starts; the optional end list runs once in `destroy()`. Neither runs again on stop,
+loop, seek or a timeline switch. A program has at most one (`duplicate-init-block`); a library
+has none. The lists follow the rules of an action body, except that `animateParameter` is an
+error there: nothing advances a frame parameter outside a timeline.
+
+```eligian probe
+styles "./probe.css"
+layout "./probe-layout.html"
+
+init [
+  selectElement("#stage")
+  addClass("active")
+] [
+  selectElement("#stage")
+  removeClass("active")
+]
+
+timeline "Intro" in "#stage" using raf {
+  at 0s..2s [ selectElement("#box") ]
+}
+```
+
+Read the output: `initActions` holds `init` and no `init-globaldata`, since no constant needs
+runtime globals. The end list needs its own `selectElement`: `check` reads each list on its
+own and reports a missing `selectedElement` otherwise.
+
 ## Rules
 
 - Do not edit the compiled JSON. Change the source and compile again; `eligian_compile` shows
   one timeline or action as a fragment like the one above.
 - Declare the entry timeline first: the engine starts `timelines[0]`.
+- Set up once in `init`, not in a timeline from 0s: a timeline action runs again on every loop
+  and backward seek.
 - Keep program-level constants for values you repeat (texts, selectors, times). A constant is not
   a variable: nothing can change it at runtime. For data that changes, use operations that
   write `$globaldata` (`setGlobalData`) or the operation data.

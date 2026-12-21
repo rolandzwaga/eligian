@@ -3,13 +3,22 @@
  * renderers shared by `eligian_operations` and the docs generator, and the
  * curated Eligius lint rule list. Phase 2 (FR-073, FR-074; plan F1): the operation
  * and controller overlays; the controller status comes from the overlay only.
+ * Spec 060 phase 3 (FR-028, SC-026): the canvas controller cards carry the first paragraph
+ * of their description only; every other card equals the golden recorded before the change.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { getOperationSignature, type OperationSignature } from '@eligian/language';
 import { CONTROLLERS, TIMELINE_EVENTS } from '@eligian/language/mcp';
 import { describe, expect, it, test } from 'vitest';
 import { ELIGIUS_LINT_RULES } from '../mcp/knowledge/lint-rules.js';
 import * as render from '../mcp/knowledge/render.js';
 import { controllerCard, eventLine, eventName, operationCard } from '../mcp/knowledge/render.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const CANVAS_CONTROLLERS = ['CanvasController', 'PinnedLabelController'];
+const STATUSES = ['recommended', 'constrained', 'do-not-use'] as const;
 
 function signature(name: string): OperationSignature {
   const found = getOperationSignature(name);
@@ -88,7 +97,7 @@ describe('controllers', () => {
     // FR-074: the overlay statuses are the single source; the render table is gone
     expect(render).not.toHaveProperty('CONTROLLER_STATUS');
     expect(render).not.toHaveProperty('STATUS_REASON');
-    expect(CONTROLLERS).toHaveLength(9);
+    expect(CONTROLLERS).toHaveLength(11);
     for (const controller of CONTROLLERS) {
       // no overlay: no status line
       expect(controllerCard(controller)).not.toContain('STATUS:');
@@ -110,6 +119,48 @@ describe('controllers', () => {
     const card = controllerCard(label);
     expect(card).toContain('NEEDS: selectedElement');
     expect(card).toContain('addController("LabelController", translationKey, attributeName?)');
+  });
+
+  test('canvas cards: first paragraph only', () => {
+    // FR-028: the canvas controllers' long descriptions stop at their first paragraph
+    for (const name of CANVAS_CONTROLLERS) {
+      const controller = CONTROLLERS.find(c => c.name === name);
+      if (!controller) throw new Error(`no ${name}`);
+      const card = controllerCard(controller, { status: 'constrained', card: 'x.' });
+      const [first, ...rest] = controller.description.split(/\n\s*\n/);
+      expect(card).toContain(first);
+      for (const paragraph of rest) {
+        if (paragraph.trim() === '') continue;
+        expect(card).not.toContain(paragraph.trim());
+      }
+    }
+  });
+
+  test('other cards equal the golden', () => {
+    // SC-026: byte-identical to the golden recorded before the change (T003)
+    const golden: Record<string, Record<string, string>> = JSON.parse(
+      readFileSync(path.join(HERE, '__fixtures__', 'controller-cards.golden.json'), 'utf8')
+    );
+    expect(Object.keys(golden).sort()).toEqual(
+      CONTROLLERS.map(c => c.name)
+        .filter(name => !CANVAS_CONTROLLERS.includes(name))
+        .sort()
+    );
+    for (const [name, cards] of Object.entries(golden)) {
+      const controller = CONTROLLERS.find(c => c.name === name);
+      if (!controller) throw new Error(`no ${name}`);
+      expect(Object.keys(cards).sort()).toEqual(['none', ...STATUSES].sort());
+      for (const [status, expected] of Object.entries(cards)) {
+        const card =
+          status === 'none'
+            ? controllerCard(controller)
+            : controllerCard(controller, {
+                status: status as (typeof STATUSES)[number],
+                card: `Overlay card of ${name}.`,
+              });
+        expect(card).toBe(expected);
+      }
+    }
   });
 });
 

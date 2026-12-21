@@ -101,13 +101,17 @@ let scrubbing = false;
  *
  * Timeline container elements are automatically created by Eligius via the layoutTemplate.
  */
-/** What 'initialize' carries: the config, and (idea #24) the host module. */
+/**
+ * What 'initialize' carries: the config, (idea #24) the host module and (spec
+ * 060 FR-014) the shader templates, registered trusted or not.
+ */
 interface EngineInit {
   readonly config: IEngineConfiguration;
   readonly host?: HostPayload;
+  readonly templates?: Readonly<Record<string, string>>;
 }
 
-async function initializeEngine({ config, host }: EngineInit): Promise<void> {
+async function initializeEngine({ config, host, templates }: EngineInit): Promise<void> {
   initializing = true;
   try {
     // Keep the playhead across recompiles (idea #8): read it before teardown
@@ -117,9 +121,15 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
     // Clean up previous engine if exists (Eligius 2.0.0: use factoryResult.destroy())
     removeEngineListeners();
     if (factoryResult) {
-      await factoryResult.destroy();
-      factoryResult = null;
-      engine = null;
+      // Spec 060 FR-021: a failing init end list is reported; the reload goes on
+      try {
+        await factoryResult.destroy();
+      } catch (error) {
+        postInitFailures('end', error);
+      } finally {
+        factoryResult = null;
+        engine = null;
+      }
     }
 
     // Timeline containers are created by Eligius via layoutTemplate
@@ -127,7 +137,10 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
 
     // Create engine factory with shared eventbus
     // Idea #24: the program's host operations, controllers and functions
-    const registrations = await hostRegistrations(host);
+    const registrations = {
+      ...(await hostRegistrations(host)),
+      ...(templates && Object.keys(templates).length > 0 ? { templates } : {}),
+    };
     factory = new EngineFactory(new EligiusResourceImporter(registrations), window, {
       eventbus, // Pass our eventbus so we can control playback
     });
@@ -177,14 +190,8 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
   } catch (error) {
     console.error('[Webview] ✗ Engine initialization failed:', error);
 
-    // Notify extension of initialization failure
-    vscode.postMessage({
-      type: 'error',
-      payload: {
-        message: error instanceof Error ? error.message : String(error),
-        error,
-      },
-    });
+    // Notify extension of initialization failure (spec 060: located when it is an init operation)
+    postInitFailures('start', error);
 
     // Also notify as failed initialization
     vscode.postMessage({
@@ -243,6 +250,10 @@ function bindEngineListeners(current: IEligiusEngine): void {
         },
       });
     }),
+    // 4.4.0 pauses exactly; the throttled 'time' before it may not have been posted
+    current.on('pause', () => reportPlayhead(current, current.position, true)),
+    // The duration is reported once more before the end; post it unthrottled too
+    current.on('timelineComplete', () => reportPlayhead(current, current.position, true)),
   ];
 }
 
@@ -326,20 +337,66 @@ async function destroyEngine(): Promise<void> {
   if (factoryResult) {
     try {
       await factoryResult.destroy();
+      vscode.postMessage({ type: 'destroyed' });
+    } catch (error) {
+      postInitFailures('end', error);
+    } finally {
+      // Spec 060 (A-4): a rejected destroy() drops the engine too, so it is not destroyed twice
       factoryResult = null;
       engine = null;
       factory = null;
-
-      vscode.postMessage({ type: 'destroyed' });
-    } catch (error) {
-      vscode.postMessage({
-        type: 'error',
-        payload: {
-          message: error instanceof Error ? error.message : String(error),
-          error,
-        },
-      });
     }
+  }
+}
+
+/**
+ * The inner errors of an aggregate error (destroy() throws one for several), else the error
+ * itself. Structural: the aggregate error class is ES2021 and the repo lib is ES2020.
+ */
+function innerErrors(error: unknown): unknown[] {
+  const errors = error instanceof Error ? (error as { errors?: unknown }).errors : undefined;
+  return Array.isArray(errors) ? errors : [error];
+}
+
+/** The operation context Eligius puts on an error thrown by an operation. */
+interface OperationContext {
+  readonly operationSystemName?: unknown;
+  readonly operationIndex?: unknown;
+  readonly operationPath?: unknown;
+}
+
+/**
+ * Spec 060 FR-021: report an engine.init() (start) or destroy() (end) failure. An inner error
+ * with an operation context goes to the extension as 'initFailure', to be located in the init
+ * block; one without it as the generic 'error'.
+ */
+function postInitFailures(phase: 'start' | 'end', error: unknown): void {
+  for (const inner of innerErrors(error)) {
+    const message = inner instanceof Error ? inner.message : String(inner);
+    const context = (typeof inner === 'object' && inner !== null ? inner : {}) as OperationContext;
+    const path = Array.isArray(context.operationPath) ? context.operationPath : undefined;
+    const name =
+      typeof context.operationSystemName === 'string' ? context.operationSystemName : undefined;
+    if (path === undefined && name === undefined) {
+      vscode.postMessage({ type: 'error', payload: { message } });
+      continue;
+    }
+    vscode.postMessage({
+      type: 'initFailure',
+      payload: {
+        message,
+        phase,
+        operationSystemName: name,
+        operationIndex:
+          typeof context.operationIndex === 'number' ? context.operationIndex : undefined,
+        operationPath: path?.map(
+          ({ systemName, index }: { systemName: string; index: number }) => ({
+            systemName,
+            index,
+          })
+        ),
+      },
+    });
   }
 }
 
@@ -552,7 +609,11 @@ window.addEventListener('message', async event => {
 
     // Engine commands
     case 'initialize':
-      await engineQueue.initialize({ config: message.payload.config, host: message.payload.host });
+      await engineQueue.initialize({
+        config: message.payload.config,
+        host: message.payload.host,
+        templates: message.payload.templates,
+      });
       break;
 
     // Playback commands broadcast the corresponding timeline request on the

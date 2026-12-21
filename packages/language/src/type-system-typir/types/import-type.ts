@@ -25,8 +25,9 @@ export interface ImportTypeProperties {
    * - 'css': CSS stylesheets, class definitions
    * - 'media': Video/audio files (timeline providers)
    * - 'json': Locale/translation files (locales imports)
+   * - 'shader': GLSL shader source (A-2)
    */
-  assetType: 'html' | 'css' | 'media' | 'json';
+  assetType: 'html' | 'css' | 'media' | 'json' | 'shader';
 
   /**
    * Relative file path to the asset

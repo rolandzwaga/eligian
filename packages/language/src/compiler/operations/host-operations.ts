@@ -1,6 +1,7 @@
 /**
- * Host operations, controllers and functions (audit idea #24): the
- * declarations of a program's `extensions "./host.ts" { … }` import.
+ * Host operations, controllers, functions and renderers (audit idea #24;
+ * renderers: spec 060 phase 3): the declarations of a program's
+ * `extensions "./host.ts" { … }` import.
  *
  * Eligian learns their signatures from the declarations, so a host operation
  * is validated, completed and compiled like a built-in one. The lookups
@@ -18,10 +19,12 @@ import {
   type HostFunction,
   type HostOperation,
   type HostParameter,
+  type HostRenderer,
   isExtensionsImport,
   isHostController,
   isHostFunction,
   isHostOperation,
+  isHostRenderer,
   isProgram,
   type Program,
 } from '../../generated/ast.js';
@@ -47,6 +50,10 @@ export function hostControllers(context: AstNode | undefined): HostController[] 
 
 export function hostFunctions(context: AstNode | undefined): HostFunction[] {
   return (extensionsImportOf(context)?.declarations ?? []).filter(isHostFunction);
+}
+
+export function hostRenderers(context: AstNode | undefined): HostRenderer[] {
+  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostRenderer);
 }
 
 const TYPES: Record<string, ParameterType> = {
@@ -103,6 +110,14 @@ export function findHostController(
   return hostControllers(context).find(controller => controller.name === name);
 }
 
+/** The host renderer called `name` in the program of `context`. */
+export function findHostRenderer(
+  name: string,
+  context: AstNode | undefined
+): HostRenderer | undefined {
+  return hostRenderers(context).find(renderer => renderer.name === name);
+}
+
 /** What the bundler and the preview need: the module and the declared names. */
 export interface HostModule {
   /** The import path as written (relative to the program) */
@@ -110,6 +125,7 @@ export interface HostModule {
   readonly operations: readonly string[];
   readonly controllers: readonly string[];
   readonly functions: readonly string[];
+  readonly renderers: readonly string[];
 }
 
 export function hostModuleOf(program: Program): HostModule | undefined {
@@ -122,6 +138,7 @@ export function hostModuleOf(program: Program): HostModule | undefined {
     operations: names(isHostOperation),
     controllers: names(isHostController),
     functions: names(isHostFunction),
+    renderers: names(isHostRenderer),
   };
 }
 

@@ -14,6 +14,10 @@
  * (read from the Eligian map) and, once per present origin, its rule from `ORIGIN_RULES`; the
  * summary view gets the per-origin counts instead of the operation list.
  *
+ * Spec 060 phase 4 (FR-016): a program with shader imports lists the template names in the
+ * summary (`summary.templates`) and returns the `{ name: source }` map as `templates` in `full`;
+ * the fragment view has neither.
+ *
  * `Tool` is `@stability unstable`; the server is built on it (roadmap §2, decision 1: `effect` is
  * pinned exactly).
  */
@@ -65,7 +69,10 @@ export const DESCRIPTION =
   "`response_format: 'detailed'` adds the config's `cssFiles` and `languages` to the summary. " +
   '`explain: true` adds, per returned operation, its JSON `path` and `origin` (the construct that ' +
   'generated it: source, call, target, erased-save, …) and, once per origin, the rule with the ' +
-  '`eligian_docs` id to read; with `summary` only the operation counts per origin.';
+  '`eligian_docs` id to read; with `summary` only the operation counts per origin. ' +
+  'A program with shader imports lists its template names as `summary.templates`; ' +
+  '`view: "full"` returns the `{ name: source }` map as `templates`, which the host registers as ' +
+  "the importer's `templates`.";
 
 export const KEYWORDS: readonly string[] = ['compile', 'json', 'config', 'eligius', 'map'];
 
@@ -102,6 +109,8 @@ const Summary = Schema.Struct({
   operations: Schema.Record(Schema.String, Schema.Int),
   controllers: Schema.Array(Schema.String),
   chars: Schema.Int,
+  /** Spec 060 FR-016: the shader template names, sorted; absent without shader imports */
+  templates: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
 const ExplainedOperation = Schema.Struct({
@@ -136,6 +145,8 @@ export const Success = Schema.Struct({
   map: Schema.optionalKey(Schema.Unknown),
   diagnostics: Schema.optionalKey(Schema.Array(McpDiagnosticSchema)),
   explain: Schema.optionalKey(Explain),
+  /** Spec 060 FR-016, `full` only: the shader templates (`shader/<path>` → source) */
+  templates: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),
 });
 type CompileSuccess = typeof Success.Type;
 
@@ -222,6 +233,7 @@ const summaryOf = (compiled: CompileResult): typeof Summary.Type => {
     operations: counts,
     controllers: controllersOf(operations),
     chars: compiled.json.length,
+    ...(compiled.templates ? { templates: Object.keys(compiled.templates).sort() } : {}),
   };
 };
 
@@ -528,6 +540,7 @@ export const handle = (
         config: asJson(compiled.config),
         ...(params.includeMap === true ? { map: asJson(compiled.map.actions) } : {}),
         ...(params.explain === true ? { explain: asJson(explainOf(compiled, view)) } : {}),
+        ...(compiled.templates ? { templates: { ...compiled.templates } } : {}),
       };
     }
     if (view === 'summary') {

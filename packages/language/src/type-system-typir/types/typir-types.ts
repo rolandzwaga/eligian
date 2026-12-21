@@ -13,8 +13,9 @@
  * - 'css': CSS stylesheets, class definitions
  * - 'media': Video/audio files (timeline providers)
  * - 'json': Locale/translation files (locales imports)
+ * - 'shader': GLSL shader source (A-2)
  */
-export type AssetType = 'html' | 'css' | 'media' | 'json';
+export type AssetType = 'html' | 'css' | 'media' | 'json' | 'shader';
 
 /**
  * Reserved keywords that cannot be used as constant names

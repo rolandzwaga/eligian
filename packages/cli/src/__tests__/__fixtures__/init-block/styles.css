@@ -1,0 +1,5 @@
+#stage {}
+#a {}
+.ready {}
+/* missing.eligian (FR-023): a rule, so the selector compiles; no element matches it */
+#missing {}

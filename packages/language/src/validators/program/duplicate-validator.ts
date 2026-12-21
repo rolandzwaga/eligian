@@ -9,7 +9,13 @@ import {
   type RegularActionDefinition,
   type VariableDeclaration,
 } from '../../generated/ast.js';
-import { getActions, getElements, getTimelines } from '../../utils/program-helpers.js';
+import {
+  DUPLICATE_INIT_BLOCK_MESSAGE,
+  getActions,
+  getElements,
+  getInitBlocks,
+  getTimelines,
+} from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 
@@ -34,6 +40,21 @@ export class ProgramDuplicateValidator extends BaseValidator {
       'duplicate_timeline',
       accept
     );
+  }
+
+  /**
+   * Report every `init` block after the first one (spec 060 FR-003): a program
+   * compiles to at most one `init` action, so the later blocks are errors at
+   * their `init` keyword.
+   */
+  checkSingleInitBlock(program: Program, accept: ValidationAcceptor): void {
+    for (const block of getInitBlocks(program).slice(1)) {
+      accept('error', DUPLICATE_INIT_BLOCK_MESSAGE, {
+        node: block,
+        keyword: 'init',
+        data: { code: diagnosticCode('duplicate-init-block') },
+      });
+    }
   }
 
   /**

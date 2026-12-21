@@ -13,7 +13,11 @@ export {
   type WalkResult,
   walkOperations,
 } from './compiler/controller-balance.js';
-export { hostControllers, hostFunctions } from './compiler/operations/host-operations.js';
+export {
+  hostControllers,
+  hostFunctions,
+  hostRenderers,
+} from './compiler/operations/host-operations.js';
 export { getOrCreateServices } from './compiler/pipeline/services.js';
 export {
   ASSET_REVIEW_CODES,

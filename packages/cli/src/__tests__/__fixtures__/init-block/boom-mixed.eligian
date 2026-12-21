@@ -1,0 +1,14 @@
+// C-7: destroy() rejects with the init end failure and the Thrower detach failure.
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation boom()
+  controller Thrower()
+}
+
+init [ selectElement("#stage") addController("Thrower") ] [ boom() ]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") ] []
+}

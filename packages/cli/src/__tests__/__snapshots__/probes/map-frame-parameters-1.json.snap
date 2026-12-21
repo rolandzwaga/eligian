@@ -1,0 +1,87 @@
+{
+  "actions": {},
+  "timelines": {
+    "Spin": {
+      "type": "animation",
+      "duration": 4,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "spin",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": []
+        },
+        {
+          "name": "timeline-action-0-4",
+          "duration": {
+            "start": 0,
+            "end": 4
+          },
+          "startOperations": [
+            {
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "spin",
+                "from": 0,
+                "to": 1,
+                "easing": "easeInOutSine"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "spin",
+                "value": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "initActions": [
+    {
+      "name": "init",
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#panel"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "CanvasController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "renderer": "Globe",
+            "target": "globe",
+            "rendererOptions": {
+              "speed": 2
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ]
+}

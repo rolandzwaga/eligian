@@ -33,12 +33,13 @@ export interface TimelineEventTypeProperties {
   startTime: number;
 
   /**
-   * End time in seconds (TimedEvent only, 0 for others)
+   * End time in seconds (TimedEvent only, 0 for others); -1 for an open range (`at 5s..`)
    */
   endTime: number;
 
   /**
-   * Duration in seconds (SequenceBlock/StaggerBlock, 0 for timed events)
+   * Duration in seconds (SequenceBlock/StaggerBlock, 0 for timed events); -1 for
+   * open stagger items (`stagger … at 2s.. [ … ]`)
    */
   duration: number;
 
@@ -75,7 +76,9 @@ export interface TimelineEventTypeProperties {
 function calculateEventTypeName(props: TimelineEventTypeProperties): string {
   switch (props.eventKind) {
     case 'timed':
-      return `TimedEvent: ${props.startTime}s → ${props.endTime}s`;
+      return props.endTime < 0
+        ? `TimedEvent: ${props.startTime}s → open`
+        : `TimedEvent: ${props.startTime}s → ${props.endTime}s`;
     case 'sequence':
       return `SequenceEvent: ${props.duration}s duration`;
     case 'stagger': {
@@ -84,7 +87,9 @@ function calculateEventTypeName(props: TimelineEventTypeProperties): string {
         props.delay !== undefined && props.delay < 1
           ? `${props.delay * 1000}ms`
           : `${props.delay}s`;
-      return `StaggerEvent: ${delayStr} delay, ${props.duration}s duration`;
+      return props.duration < 0
+        ? `StaggerEvent: ${delayStr} delay, open items`
+        : `StaggerEvent: ${delayStr} delay, ${props.duration}s duration`;
     }
     default:
       return 'TimelineEvent';

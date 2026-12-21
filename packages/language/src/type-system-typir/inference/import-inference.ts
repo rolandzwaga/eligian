@@ -12,6 +12,7 @@ import type { TypirLangiumServices } from 'typir-langium';
 import type { DefaultImport, NamedImport } from '../../generated/ast.js';
 import type { EligianSpecifics } from '../eligian-specifics.js';
 import type { ImportTypeProperties } from '../types/import-type.js';
+import type { AssetType } from '../types/typir-types.js';
 import { inferAssetTypeFromExtension } from '../utils/asset-type-inferrer.js';
 
 /**
@@ -34,7 +35,7 @@ import { inferAssetTypeFromExtension } from '../utils/asset-type-inferrer.js';
  */
 export function inferAssetTypeFromKeyword(
   keyword: 'layout' | 'styles' | 'provider' | 'locales'
-): 'html' | 'css' | 'media' | 'json' {
+): AssetType {
   switch (keyword) {
     case 'layout':
       return 'html';

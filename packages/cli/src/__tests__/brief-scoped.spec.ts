@@ -466,9 +466,9 @@ describe('language', () => {
 });
 
 describe('host-module', () => {
-  it('H1 rejects none; H2, H3 present', () => {
+  it('H1 rejects none; H2, H3, H4 present', () => {
     const tree = scopedTree(HOST, context());
-    expect(ids(tree)).toEqual(['H1', 'H2', 'H3']);
+    expect(ids(tree)).toEqual(['H1', 'H2', 'H3', 'H4']);
     const h1 = questionOf(tree, 'H1');
     expect(validateValue(h1, 'none').ok).toBe(false);
     expect(validateValue(h1, []).ok).toBe(false);
@@ -480,6 +480,19 @@ describe('host-module', () => {
     const brief = answered(tree, plain, [{ id: 'H1', value: analytics }]);
     expect(statusIn(tree, brief, 'H2', plain)).toBe('not-applicable');
     expect(statusIn(tree, brief, 'H3', plain)).toBe('open');
+  });
+
+  it('H4 follows a canvas row', () => {
+    const tree = scopedTree(HOST, context());
+    const plain = facts();
+    const canvas = answered(tree, plain, [
+      { id: 'H1', value: [{ need: 'canvas', detail: 'Globe' }] },
+    ]);
+    expect(statusIn(tree, canvas, 'H4', plain)).toBe('open');
+    const analytics = answered(tree, plain, [
+      { id: 'H1', value: [{ need: 'analytics', detail: 'Plausible' }] },
+    ]);
+    expect(statusIn(tree, analytics, 'H4', plain)).toBe('not-applicable');
   });
 });
 

@@ -178,9 +178,19 @@ describe('eligian_check', () => {
 
   it('eligius-<rule> has source eligius-lint', async () => {
     const { diagnostics } = await checkCase('eligius-lint');
-    const diagnostic = only(diagnostics, 'eligius-E120');
+    const diagnostic = only(diagnostics, 'eligius-E140');
     expect(diagnostic.source).toBe('eligius-lint');
     expect(diagnostic.severity).toBe('error');
+  });
+
+  it('eligian_check reports shader-import-error with an overlay', async () => {
+    const dir = tempDir('eligian-check-shaders-missing-');
+    fs.cpSync(path.join(HERE, '__fixtures__', 'shaders-missing'), dir, { recursive: true });
+    const { diagnostics } = await check(dir, { paths: ['missing-shader.eligian'] });
+    const diagnostic = only(diagnostics, 'shader-import-error');
+    expect(diagnostic.severity).toBe('error');
+    expect(diagnostic.docs).toBeDefined();
+    expect(diagnostic.fix).toBeDefined();
   });
 
   it('controller-imbalance and class-never-removed have source review', async () => {

@@ -158,4 +158,17 @@ describe('extension snippets (packages/extension/snippets/eligian.json)', () => 
       expect(document.parseResult.parserErrors).toEqual([]);
     }
   );
+
+  test('the canvas snippets', () => {
+    expect(Object.keys(snippets)).toHaveLength(9);
+    expect(Object.keys(snippets)).toContain('Init block');
+    expect(Object.keys(snippets)).toContain('Canvas');
+    expect(snippets['Init block'].prefix).toBe('init');
+    expect(snippets['Init block'].body.join('\n')).toContain('init [');
+    expect(snippets.Canvas.prefix).toBe('canvas');
+    const canvas = snippets.Canvas.body.join('\n');
+    expect(canvas).toContain('init [');
+    expect(canvas).toContain('addController("CanvasController"');
+    expect(canvas).toContain('addController("PinnedLabelController"');
+  });
 });

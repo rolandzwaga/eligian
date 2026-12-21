@@ -183,11 +183,12 @@ controller's metadata (`LANGUAGE_SPEC.md` "Controllers") and compiles to
   `controllerInstance.init(operationData)` (the **whole** operationData, so the
   controller's parameters ride along in it) and `attach(eventbus)`, and registers the
   controller on the element (`src/operation/add-controller-to-element.ts`). (not probed, Phase 0)
-- That operationData is the block's own object, not a copy: a controller that keeps
-  it (`ProgressbarController`, `NavigationController` and `RoutingController` store it
-  as their `operationData`) sees every key the rest of the block adds after the
-  `addController`. Keep what follows an `addController` free of keys the controller
-  reads, or add the controller last. (probed: "addController hands the controller the block's operationData itself, not a copy")
+- Since eligius 4.4.0 every built-in controller keeps a copy of that operationData
+  (`ProgressbarController`, `NavigationController` and `RoutingController` stored the
+  block's own object until 4.3.0), and after a successful attach `addControllerToElement`
+  deletes the controller's `configurationKeys` that the configuration set, so a later
+  `addController` in the same block does not inherit them. Values an earlier operation
+  produced (`json` from `loadJson`) stay. (probed: "addController gives the controller a copy of the block's operationData and removes the controller's configured keys from it")
   The DOMEventListenerController and the KeyboardController copy their
   `actionOperationData` instead: their listener actions start from that copy (§2). (probed: "a listener action starts with the listener's actionOperationData plus eventTarget, and eventKey for keys")
 
@@ -353,6 +354,10 @@ returns its value synchronously ("first responder wins"). (not probed, Phase 0)
     visit. (not probed, Phase 0)
 13. **A seek re-runs starts but never undoes what earlier blocks did to the DOM**;
     beats without end blocks leave their classes behind. (not probed, Phase 0)
+    So the tour gives every reveal an end: each beat's `revealBlock` / `demo` is an open
+    range of an endable action (`at b1.start.. revealBlock("#x")`), whose end part runs
+    when a seek goes back before its start, so a position looks the same however the
+    playhead reached it (`eligian smoke --determinism`).
     A seek ends only the active actions that no longer cover the position and starts
     those that do. (probed: "a seek ends the active actions that no longer cover the position and starts the inactive ones that do")
     A replay is therefore *reset, then seek* (`replayChapter`: `resetChapter(view)`, then

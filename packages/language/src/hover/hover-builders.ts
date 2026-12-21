@@ -9,6 +9,7 @@
 
 import { type AstNode, AstUtils, type LangiumDocument } from 'langium';
 import type { Hover } from 'vscode-languageserver';
+import { extensionsImportOf, findHostRenderer } from '../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../compiler/operations/types.js';
 import { getController } from '../completion/metadata/controllers.generated.js';
 import type {
@@ -20,9 +21,11 @@ import type {
 import { isDefaultImport, isOperationCall } from '../generated/ast.js';
 import { inferAssetTypeFromKeyword } from '../type-system-typir/inference/import-inference.js';
 import type { LabelRegistryService } from '../type-system-typir/utils/label-registry.js';
+import { inferAssetType } from '../utils/asset-type-inference.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
 import { getFileExtension } from '../utils/path-utils.js';
+import { shaderTemplateName } from '../utils/shader-imports.js';
 
 /**
  * Build markdown documentation for an operation signature
@@ -174,12 +177,19 @@ export function formatOutputType(type: string | string[]): string {
   return `\`${type}\``;
 }
 
+/** What a host renderer must be (spec 060 phase 3, FR-009). */
+const RENDERER_CONTRACT =
+  'A class exported under `renderers` in the host module, with prototype methods ' +
+  '`setup(context)`, `render(frame)` and `dispose()`; it is configured by ' +
+  '`rendererOptions`, which reaches `setup` as `context.options`.';
+
 /**
  * Build hover content for addController() calls
  *
  * Shows controller documentation when hovering over:
  * - Controller name (first parameter)
  * - Label ID (second parameter for LabelController)
+ * - Host renderer (second parameter for CanvasController; spec 060 phase 3)
  *
  * Feature: 035-specialized-controller-syntax
  * User Story: US3
@@ -269,6 +279,23 @@ export function buildControllerHover(
 
       return createMarkdownHover(builder.build());
     }
+
+    if (controllerName === 'CanvasController') {
+      // Undeclared: no hover here, so the provider falls back to addController's
+      const renderer = findHostRenderer(stringValue, operationCall);
+      if (!renderer) {
+        return undefined;
+      }
+
+      const builder = new MarkdownBuilder();
+      builder.heading(3, renderer.name).blank();
+      builder
+        .text(`Host renderer from \`${extensionsImportOf(operationCall)?.path ?? '?'}\``)
+        .blank();
+      builder.text(RENDERER_CONTRACT);
+
+      return createMarkdownHover(builder.build());
+    }
   }
 
   return undefined;
@@ -296,25 +323,8 @@ export function buildImportHover(importNode: DefaultImport | NamedImport): Hover
     if (importNode.assetType) {
       assetType = importNode.assetType;
     } else {
-      // Infer from file extension
-      const ext = getFileExtension(path);
-      if (ext === 'html' || ext === 'htm') {
-        assetType = 'html';
-      } else if (ext === 'css') {
-        assetType = 'css';
-      } else if (
-        ext === 'mp4' ||
-        ext === 'webm' ||
-        ext === 'mp3' ||
-        ext === 'wav' ||
-        ext === 'ogg'
-      ) {
-        assetType = 'media';
-      } else if (ext === 'json') {
-        assetType = 'json';
-      } else {
-        assetType = 'unknown';
-      }
+      // Infer from the file extension: the shared table first (spec 060 FR-021)
+      assetType = inferAssetType(path) ?? fallbackAssetType(getFileExtension(path));
     }
   }
 
@@ -330,6 +340,59 @@ export function buildImportHover(importNode: DefaultImport | NamedImport): Hover
       value: markdown,
     },
   };
+}
+
+/**
+ * The extensions `inferAssetType` does not know but the import hover names
+ * (spec 060 FR-021): `.htm`, the ambiguous `.ogg`, and `.json`.
+ */
+function fallbackAssetType(ext: string): string {
+  switch (ext) {
+    case 'htm':
+      return 'html';
+    case 'ogg':
+      return 'media';
+    case 'json':
+      return 'json';
+    default:
+      return 'unknown';
+  }
+}
+
+/** The first lines of a shader file, as the hover shows them (spec 060 FR-020). */
+export interface ShaderHead {
+  readonly lines: readonly string[];
+  /** The file has more lines than `lines` */
+  readonly more: boolean;
+}
+
+/** How many lines of a shader file the hover shows (spec 060 FR-020). */
+export const SHADER_HOVER_LINES = 10;
+
+/**
+ * "### Import<shader>", File, Template, then the first lines in a ```glsl fence
+ * followed by `…` when the file has more (or "File not found" without a head).
+ * Spec 060 FR-020.
+ */
+export function buildShaderImportHover(
+  importNode: NamedImport,
+  head: ShaderHead | undefined
+): Hover {
+  const parts = [
+    '### Import<shader>',
+    '',
+    `File: \`${importNode.path}\``,
+    '',
+    `Template: \`${shaderTemplateName(importNode.path)}\``,
+    '',
+  ];
+  if (head) {
+    parts.push('```glsl', ...head.lines, '```');
+    if (head.more) parts.push('…');
+  } else {
+    parts.push('File not found');
+  }
+  return createMarkdownHover(parts.join('\n'));
 }
 
 /**

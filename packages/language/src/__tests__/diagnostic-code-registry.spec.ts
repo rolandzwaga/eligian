@@ -87,6 +87,24 @@ const NEW_CODES: readonly string[] = [
   'timeline-required',
   'validation-exception',
   'unknown-listener-action', // Phase 2 (FR-055)
+  // spec 060 phase 1
+  'invalid-pinned-label-anchor',
+  'animate-parameter-placement',
+  'animate-parameter-open-range',
+  'animate-parameter-in-end',
+  'event-label-open-end',
+  'unknown-parameter-target',
+  // spec 060 phase 2
+  'duplicate-init-block',
+  'canvas-controller-in-timeline',
+  // spec 060 phase 3
+  'unknown-renderer',
+  'renderer-not-literal',
+  'host-name-clash',
+  // spec 060 phase 4
+  'shader-import-error',
+  'shader-outside-renderer-options',
+  'shader-file-as-html',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

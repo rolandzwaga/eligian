@@ -950,6 +950,56 @@ describe('source.extensions', () => {
       }).detail
     ).toContain('./other.ts');
   });
+  it('renderers: passes when declared', () => {
+    const dir = tempProject();
+    fs.writeFileSync(
+      path.join(dir, 'main.eligian'),
+      'extensions "./host.ts" {\n  renderer Globe\n}\n'
+    );
+    const result = evaluate(inputOf(configOf({}), { projectDir: dir }), {
+      kind: 'source.extensions',
+      module: './host.ts',
+      operations: [],
+      renderers: ['Globe'],
+    });
+    expect(result.pass).toBe(true);
+    expect(result.detail).toBe('extensions "./host.ts" declares every operation and renderer');
+  });
+  it('renderers: fails naming the renderer', () => {
+    const dir = tempProject();
+    fs.writeFileSync(
+      path.join(dir, 'main.eligian'),
+      'extensions "./host.ts" {\n  function formatPrice\n}\n'
+    );
+    const result = evaluate(inputOf(configOf({}), { projectDir: dir }), {
+      kind: 'source.extensions',
+      module: './host.ts',
+      operations: [],
+      renderers: ['Globe'],
+    });
+    expect(result.pass).toBe(false);
+    expect(result.detail).toContain('extensions "./host.ts" declares no renderer Globe');
+  });
+  it('renderers without operations is refused', () => {
+    expect(
+      parseAssertions([{ kind: 'source.extensions', module: './host.ts', renderers: ['Globe'] }]).ok
+    ).toBe(false);
+  });
+  it('a misspelt renderer key is refused', () => {
+    expect(
+      parseAssertions([
+        { kind: 'source.extensions', module: './host.ts', operations: [], renderer: ['Globe'] },
+      ]).ok
+    ).toBe(false);
+  });
+  it('without renderers the pass message is unchanged', () => {
+    const result = evaluate(inputOf(configOf({}), { projectDir: project() }), {
+      kind: 'source.extensions',
+      module: './host.ts',
+      operations: [{ name: 'score', params: 'answer: string' }],
+    });
+    expect(result.detail).toBe('extensions "./host.ts" declares every operation');
+  });
 });
 
 describe('library.file', () => {

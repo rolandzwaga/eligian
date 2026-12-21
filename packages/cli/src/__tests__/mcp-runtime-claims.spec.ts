@@ -46,7 +46,7 @@ const CLAIMS = [
   "a when condition treats the strings 'false' and '0' as true",
   'an == comparison against a property chain that does not resolve is strict, so it is false even against null',
   '! binds tighter than ==, so !a == b compares (!a) with b',
-  "addController hands the controller the block's operationData itself, not a copy",
+  "addController gives the controller a copy of the block's operationData and removes the controller's configured keys from it",
   'during playback the starts run in position order, whatever the order of the events in the source',
   'a raf timeline advances in 100 ms ticks, so starts less than a tick apart run in the same tick',
   'a custom timeline plays on the same 100 ms ticks as a raf timeline',
@@ -746,22 +746,33 @@ timeline "T" in "#stage" using raf {
 
   test(CLAIMS[22], async () => {
     await probe(
-      `timeline "T" in "#stage" using raf {
+      `action ping [ recordBag("ping", 0) ]
+timeline "T" in "#stage" using raf {
   at 0s..1s [
     selectElement("#a")
     addController("ProgressbarController")
     recordBag("added-later", 0)
     getControllerFromElement("ProgressbarController")
     recordBag("seen", $operationdata.controllerInstance.operationData.label)
-  ] [ selectElement("#a") removeControllerFromElement("ProgressbarController") ]
+    selectElement("#btn")
+    addController("DOMEventListenerController", "click", ["ping"])
+    recordBag("eventName", $operationdata.eventName)
+  ] [
+    selectElement("#a") removeControllerFromElement("ProgressbarController")
+    selectElement("#btn") removeControllerFromElement("DOMEventListenerController")
+  ]
 }
 `,
       async engine => {
         await engine.init();
         await engine.seek(0);
         await settle();
-        // A key the block added after addController is in the controller's operationData
-        expect(entry('seen')?.value).toBe('added-later');
+        // Eligius 4.4: the controller keeps a copy, so a key the block adds later never reaches it
+        expect(entry('seen')).toBeDefined();
+        expect(entry('seen')?.value).toBeUndefined();
+        // and addControllerToElement erased the key the configuration set for the controller
+        expect(entry('eventName')).toBeDefined();
+        expect(entry('eventName')?.value).toBeUndefined();
       }
     );
   });

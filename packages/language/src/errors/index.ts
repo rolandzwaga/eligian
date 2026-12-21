@@ -57,6 +57,7 @@ export type {
   HtmlImportError,
   LocalesImportError,
   MediaImportError,
+  ShaderImportError,
 } from './asset-errors.js';
 
 // Export constructor functions (Feature 018 - US1)
@@ -66,6 +67,7 @@ export {
   createHtmlImportError,
   createLocalesImportError,
   createMediaImportError,
+  createShaderImportError,
 } from './asset-errors.js';
 
 // ============================================================================
@@ -154,6 +156,7 @@ export {
   isPermissionError,
   isReadError,
   isSecurityError,
+  isShaderImportError,
   isTransformError,
   isTypeError,
   isValidationError,

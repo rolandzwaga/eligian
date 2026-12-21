@@ -69,9 +69,10 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
+  renderer Orbit
 }
 
-timeline "Files & Imports" in "#stage" using raf {
+timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
   on enter [
     enterChapter("#chf")
     on click "#cf-to-hub" navigate "Hub"
@@ -85,17 +86,29 @@ timeline "Files & Imports" in "#stage" using raf {
     for 7s as b1 [ … ]         // beat 1
     for 7s as b2 [ … ]
     for 8s as b3 [ … ]
-    for 8s as b4 [ … ]         // … cfPlaceHint() …
+    for 8s as b4 [ … ]
     for 8s as b5 [ … ]
     for 8s as b6 [ … ]
     for 7s as b7 [ … ]
-    for 7s as b8 [ … ]         // beat 8
   }
+
+  at b7.end.. as b8 [ … ] [ clearSpots() ]   // beat 8: open, its line stays after the chapter ends
+
+  // Reveals: each beat's code block and effect, open ranges from the beat's start
+  at b1.start.. revealBlock("#cf-code-files")
+  at b1.start.. demo("#cf-fx-files")
+  …
+  at b8.start.. demo("#cf-fx-done")
+
+  // Beat 4's named import: placed at the beat's start, emptied again when a seek
+  // goes back before it (an open range)
+  at b4.start.. [ cfPlaceHint() ] [ with "#cf-fx-hint" { setElementContent("") } ]
 }
 ```
 
-7 + 7 + 8 + 8 + 8 + 8 + 7 + 7 = **60 s**, the timeline's duration, which the ProgressbarController reads. The labels
-`b1` … `b8` are scoped to this timeline.
+7 + 7 + 8 + 8 + 8 + 8 + 7 + 7 = **60 s**, the timeline's duration, which the ProgressbarController reads. Open ranges
+do not count toward it, so the header states it: `duration b8.start + 7s` (53 s + 7 s). The labels `b1` … `b8` are
+scoped to this timeline.
 
 ### Beat 1 — two kinds of file (0–7 s, `as b1`)
 
@@ -106,11 +119,12 @@ timeline "Files & Imports" in "#stage" using raf {
   // tour.eligian — a program
   languages { * "en-US" "English" }
   layout "./layout.html"
+  init [ selectElement("#stage") … ]
   timeline "Hub" in "#stage" using raf { … }
 
   // presentation.eligian — a library
   library presentation
-  action narrate(template: string) [ … ]
+  action narrate(line: string) [ … ]
   ```
 - **Spot / callout:** `#cf-tok-library`; `#cf-cl-files` "a library may import other libraries; no timelines, consts or
   assets; it cannot be compiled on its own".
@@ -172,10 +186,13 @@ timeline "Files & Imports" in "#stage" using raf {
 - **Spot / callout:** `#cf-tok-import`; `#cf-cl-named` "names are unique per file; contextual keywords allowed as
   names".
 - **Effect pane** `#cf-fx-hint`: an empty `.fx`; the beat fills it.
-- **Real code:** `cfPlaceHint()` (above), then `demo("#cf-fx-hint")`. `@hint` is the content of `hint.html`, inlined
+- **Real code:** `at b4.start.. [ cfPlaceHint() ] [ with "#cf-fx-hint" { setElementContent("") } ]` and
+  `at b4.start.. demo("#cf-fx-hint")`. `@hint` is the content of `hint.html`, inlined
   at compile time: the compiled action is `selectElement { selector: "#cf-fx-hint" }`,
   `setElementContent { template: "<p class=\"hint\">This line lives in hint.html. …</p>\n" }`. The paragraph you read
-  in the panel *is* the import. The beat writes the content each time it starts, so a replay needs no reset for it.
+  in the panel *is* the import. The open range writes the content when the playhead (or a seek) reaches 22 s and its
+  end block empties the panel again when the chapter is left or a seek goes back before 22 s, so the panel is the
+  same at every position however the playhead got there.
 - A second import with the same name reports
   `Duplicate import name 'video', import names must be unique. Choose a different name for this import`
   (`DUPLICATE_IMPORT_NAME`; `video` is a contextual keyword, accepted as a name).
@@ -218,11 +235,12 @@ timeline "Files & Imports" in "#stage" using raf {
 - **Spot / callout:** `#cf-tok-ext`; `#cf-cl-ext` "one per program; .js .mjs .ts .mts .jsx .tsx; no Eligius names;
   params name, name?, name: type".
 - **Effect pane** `#cf-fx-ext`: an `.fx-frame` `host.js: export const operations = { stampTime }`.
-- **Real code:** `tour.eligian` declares `extensions "./host.js" { operation stampTime(selector: string) function shout }`
-  and `host.js` exports both. The `controller Confetti` line is display only and must not be copied into the real
+- **Real code:** `tour.eligian` declares
+  `extensions "./host.js" { operation stampTime(selector: string) function shout renderer Orbit }` and `host.js`
+  exports all three. The `controller Confetti` line is display only and must not be copied into the real
   declaration: `host.js` exports no controller, and `smoke` fails on a declared name the module does not export
   (`the extensions module …\host.js does not export controllers.Confetti`). Engine Reach (Chapter 06) calls
-  `stampTime`.
+  `stampTime` (on a click on its clock) and draws with `Orbit`.
 - **Errors** (re-captured): `A program has one extensions import; declare everything in the first one`
   (`duplicate_extensions_import`), `The extensions module must be a .js, .mjs, .ts, .mts, .jsx or .tsx file`
   (`extensions_path_type`), `'addClass' is an Eligius operation: a host operation needs another name`
@@ -237,9 +255,9 @@ timeline "Files & Imports" in "#stage" using raf {
   /* a block comment */
   /**
    * Swap the narration line.
-   * @param {string} template Subtitle text for this beat
+   * @param {string} line Subtitle text for this beat
    */
-  action narrate(template: string) [ … ]
+  action narrate(line: string) [ … ]
   ```
 - **Spot / callout:** `#cf-tok-jsdoc` (the whole doc comment); `#cf-cl-doc` "typing /** + Enter above an action fills
   the template (Chapter 07)".
@@ -251,7 +269,7 @@ timeline "Files & Imports" in "#stage" using raf {
   Swap the narration line.
 
   **Parameters:**
-  - `template` (`string`) - Subtitle text for this beat
+  - `line` (`string`) - Subtitle text for this beat
   ```
   The `(string)` comes from the JSDoc `{string}`; without braces the hover says `unknown`
   (`jsdoc/jsdoc-formatter.ts`).
@@ -280,7 +298,8 @@ timeline "Files & Imports" in "#stage" using raf {
 ## 2. Acceptance
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Files & Imports': 9 positions ok` (the nine beat boundaries 0–60 s), bundling `host.js`
+   `smoke` reports `timeline 'Files & Imports': 9 positions ok` (the nine beat boundaries 0–60 s; the open ranges start
+   on them and add none), bundling `host.js`
    with esbuild, and the compiled timeline's duration is 60 s.
 2. `@hint` renders: the compiled `cfPlaceHint` carries `hint.html` as `setElementContent`'s `template`, and in the
    browser the paragraph appears in `#cf-fx-hint` at 22 s.
@@ -302,8 +321,8 @@ timeline "Files & Imports" in "#stage" using raf {
 - **`@hint` verified:** a named HTML import is inlined as the `template` of the `setElementContent` that reads it.
 - **An unused named import does not warn:** the `theme` line of `#cf-code-named` passes `check --max-warnings 0` in
   the scratch program although nothing reads `@theme`.
-- **`controller Confetti` is display only** (Beat 6): the real declaration has `operation stampTime` and
-  `function shout`, both exported by `host.js`.
+- **`controller Confetti` is display only** (Beat 6): the real declaration has `operation stampTime`,
+  `function shout` and `renderer Orbit`, all exported by `host.js`.
 - **`provider` today:** the import is checked (relative path, the file exists, one per file), but nothing is
   compiled from it: a `video` / `audio` timeline without `from` still reports
   `Timeline provider 'video' requires a source file. Add: from "<file path>"`, and a config compiled with and
@@ -322,7 +341,7 @@ examples/eligian-tour/
 ├── layout.html     # #chf: chrome, eight code blocks, eight effect panels, eight callout chips; #card-chf
 ├── tour.css        # anchors (#cf-tok-*), fallback rows, #card-chf in the live-card list, the 4-column hub, .hint
 ├── hint.html       # the named asset import (one <p class="hint">)
-├── host.js         # the host module: operations.stampTime, functions.shout (no controllers)
+├── host.js         # the host module: operations.stampTime, functions.shout, renderers.Orbit (no controllers)
 └── locales.json    # en-US / nl-NL (the locales import of Beat 3; hub title and tagline)
 ```
 

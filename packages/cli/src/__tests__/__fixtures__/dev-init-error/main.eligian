@@ -1,0 +1,17 @@
+// The dev-init-error fixture (spec 060 FR-022, SC-017): the init block calls a
+// host operation that throws, so engine.init() rejects. The runtime global `g`
+// gives the program an init-globaldata action as well.
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation boom()
+}
+
+const g = $globaldata.x
+
+init [ selectElement("#a") boom() ]
+
+timeline "Intro" in "#stage" using raf {
+  at 0s..1s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]
+}

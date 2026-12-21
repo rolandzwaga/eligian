@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   compile: undefined as undefined | ((source: string, options: unknown) => unknown),
   readFile: undefined as undefined | ((uri: unknown) => Promise<Uint8Array>),
+  extra: {} as Record<string, unknown>,
 }));
 
 vi.mock('vscode', () => ({
@@ -25,7 +26,7 @@ vi.mock('@eligian/language', () => ({
   // Idea #14: the preview compiles with the Eligian map
   compileWithMap: (source: string, options: unknown) =>
     (h.compile!(source, options) as Effect.Effect<unknown, unknown>).pipe(
-      Effect.map(config => ({ config, map: { version: 1, actions: {} } }))
+      Effect.map(config => ({ config, map: { version: 1, actions: {} }, ...h.extra }))
     ),
 }));
 
@@ -37,6 +38,7 @@ const documentUri = { fsPath: 'F:\\project\\story.eligian' } as unknown as vscod
 beforeEach(() => {
   h.readFile = async () => new TextEncoder().encode('timeline "t" in "#app" using raf {}');
   h.compile = () => Effect.succeed({ id: 'cfg' });
+  h.extra = {};
 });
 
 afterEach(() => {
@@ -147,5 +149,21 @@ describe('CompilationService.compile', () => {
 
     expect(result.success).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // Spec 060 FR-014: the shader templates reach the preview
+  test('carries the templates of compileWithMap', async () => {
+    h.extra = { templates: { 'shader/a.frag': 'x' } };
+
+    const result = await new CompilationService().compile(documentUri);
+
+    expect(result.templates).toEqual({ 'shader/a.frag': 'x' });
+  });
+
+  test('no templates: no templates key', async () => {
+    const result = await new CompilationService().compile(documentUri);
+
+    expect(result.success).toBe(true);
+    expect('templates' in result).toBe(false);
   });
 });

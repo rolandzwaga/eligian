@@ -17,7 +17,12 @@ import { BundleCompileError, BundleError, createBundle } from './bundler/index.j
 import { DEFAULT_INLINE_THRESHOLD } from './bundler/types.js';
 import { parseCheckFormat, parseMaxWarnings, runCheck } from './check/check-command.js';
 import { CHECK_FORMATS } from './check/reporters.js';
-import { eligianMapPath, parseInlineThreshold, validateOptionCombination } from './cli-options.js';
+import {
+  eligianMapPath,
+  parseInlineThreshold,
+  templatesPath,
+  validateOptionCombination,
+} from './cli-options.js';
 import {
   AssetError,
   CompilationError,
@@ -262,6 +267,14 @@ async function compileFileCLI(inputPath: string, options: CLIOptions): Promise<v
     // Write output file (or stdout if output is -)
     if (outputPath === '-') {
       console.log(result.json);
+      const templateCount = result.templates ? Object.keys(result.templates).length : 0;
+      if (templateCount > 0 && !options.quiet) {
+        console.error(
+          chalk.yellow(
+            `${templateCount} shader template(s) not written: '-o -' has no file to write them next to; use -o <file> or --bundle`
+          )
+        );
+      }
     } else {
       await fs.writeFile(outputPath, result.json, 'utf-8');
 
@@ -274,6 +287,22 @@ async function compileFileCLI(inputPath: string, options: CLIOptions): Promise<v
         await fs.writeFile(mapPath, JSON.stringify(result.map, null, 2), 'utf-8');
         if (!options.quiet) {
           console.log(chalk.green(`✓ Eligian map → ${mapPath}`));
+        }
+      }
+
+      // Spec 060 D4: the shader templates go next to the config, never inside it
+      if (result.templates) {
+        const sidecar = templatesPath(outputPath);
+        const text = options.minify
+          ? JSON.stringify(result.templates)
+          : JSON.stringify(result.templates, null, 2);
+        await fs.writeFile(sidecar, text, 'utf-8');
+        if (!options.quiet) {
+          console.error(
+            chalk.green(
+              `✓ Shader templates → ${sidecar} (register them as the importer's templates)`
+            )
+          );
         }
       }
     }

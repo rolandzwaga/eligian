@@ -48,5 +48,22 @@
     "prefix": "library",
     "description": "Library file: actions only, imported by programs",
     "body": ["library ${1:name}", "", "action ${2:helper}(${3}) [", "\t$0", "]"]
+  },
+  "Init block": {
+    "prefix": "init",
+    "description": "Program-level init block: start operations, optional end operations",
+    "body": ["init [", "\t$1", "] [", "\t$0", "]"]
+  },
+  "Canvas": {
+    "prefix": "canvas",
+    "description": "Attach a host renderer and a pinned label in init",
+    "body": [
+      "init [",
+      "\tselectElement(\"${1:#canvas}\")",
+      "\taddController(\"CanvasController\", \"${2:<Renderer>}\", \"${3:target}\", { $4 })",
+      "\tselectElement(\"${5:#label}\")",
+      "\taddController(\"PinnedLabelController\", \"${3:target}\", [0, 0, 0])$0",
+      "]"
+    ]
   }
 }

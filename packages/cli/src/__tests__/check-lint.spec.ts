@@ -20,13 +20,14 @@ describe('eligian check: Eligius lint', () => {
     const write = (file: string, content: string) =>
       fs.writeFileSync(path.join(cwd, file), content);
     write('s.css', '#stage {}\n#a {}\n');
-    // A literal outside the operation's allowed values: Eligian accepts it, the lint does not
+    // A property chain with a forbidden segment: Eligian accepts it, the lint does not (spec 060:
+    // a literal outside an allowed-values list, the old E120 case, is now Eligian's parameter_type)
     write(
       'enum.eligian',
       `${STYLES}timeline "t" in "#stage" using raf {
   at 0s..1s [
     selectElement("#a")
-    scrollToElement(200, "nowhere")
+    log($operationdata.constructor)
   ]
 }
 `
@@ -48,7 +49,7 @@ describe('eligian check: Eligius lint', () => {
       `library helpers
 action jump() [
   selectElement("#a")
-  scrollToElement(200, "nowhere")
+  log($operationdata.constructor)
 ]
 `
     );
@@ -110,11 +111,11 @@ timeline "t" in "#stage" using raf {
     expect(files[0].diagnostics).toEqual([
       expect.objectContaining({
         severity: 'error',
-        code: 'eligius-E120',
+        code: 'eligius-E140',
         line: 5,
         column: 5,
         message: expect.stringMatching(
-          /^scrollToElement: 'block' must be one of .* got 'nowhere'\. \(Eligius lint at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.block\)$/
+          /^setOperationData: property chain .\$operationdata\.constructor. contains forbidden segment .constructor.\. .* \(Eligius lint at timelines\[0\]\.timelineActions\[0\]\.startOperations\[\d+\]\.operationData\.properties\.logValue\)$/
         ),
       }),
     ]);
@@ -133,7 +134,7 @@ timeline "t" in "#stage" using raf {
     const byName = Object.fromEntries(files.map(f => [path.basename(f.file), f.diagnostics]));
     expect(byName['uses-lib.eligian']).toEqual([]);
     expect(byName['lib.eligian']).toEqual([
-      expect.objectContaining({ code: 'eligius-E120', line: 4, column: 3 }),
+      expect.objectContaining({ code: 'eligius-E140', line: 4, column: 3 }),
     ]);
 
     // Not checked itself: the library still gets its own entry, not the program's lines

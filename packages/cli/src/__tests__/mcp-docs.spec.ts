@@ -10,6 +10,7 @@ import { Effect } from 'effect';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
 import { loadKnowledge } from '../mcp/knowledge/load.js';
+import { searchIndex } from '../mcp/knowledge/search.js';
 import type { IndexEntry, Knowledge } from '../mcp/knowledge/types.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle, NAME, type Parameters, type ToolContext } from '../mcp/tools/docs.js';
@@ -205,6 +206,22 @@ describe('eligian_docs', () => {
     expect(payload.notReturned ?? []).toEqual([]);
   });
 
+  // Spec 060 FR-023 / FR-028 (SC-020, SC-026): the whole chunk comes back, not an omission
+  it('controllers body has STATUS: constrained for both', async () => {
+    const payload = await call({ ids: ['controllers'], detail: true });
+
+    expect(payload.notReturned ?? []).toEqual([]);
+    expect(payload.bodies?.map(b => b.id)).toEqual(['controllers']);
+    const lines = (payload.bodies?.[0].body ?? '').split('\n');
+    const headings = lines.map((line, i) => (line.startsWith('## ') ? i : -1)).filter(i => i > -1);
+    for (const name of ['CanvasController', 'PinnedLabelController']) {
+      const start = lines.indexOf(`## ${name}`);
+      expect(start, name).toBeGreaterThan(-1);
+      const end = Math.min(...headings.filter(heading => heading > start), lines.length);
+      expect(lines.slice(start, end), name).toContain('STATUS: constrained');
+    }
+  });
+
   it('query: at most 8 hits, operations-index among them', async () => {
     const payload = await call({ query: 'selectElement' });
     const hits = payload.hits ?? [];
@@ -219,6 +236,29 @@ describe('eligian_docs', () => {
       expect(Object.keys(hit)).not.toContain('body');
     }
     expect(payload.bodies).toBeUndefined();
+  });
+
+  describe('canvas chunks by query (spec 060 phase 5 SC-008)', () => {
+    it.each([
+      ['canvas renderer', 'map-canvas-rendering'],
+      ['pinned label anchor', 'map-pinned-labels'],
+      ['animateParameter easing', 'map-frame-parameters'],
+      ['shader frag template', 'map-shaders'],
+    ])('%s → %s in the first 3', (query, id) => {
+      expect(
+        searchIndex(knowledge, query, 8)
+          .slice(0, 3)
+          .map(hit => hit.id)
+      ).toContain(id);
+    });
+  });
+
+  it('ids map-canvas-rendering, detail: true returns the body', async () => {
+    const payload = await call({ ids: ['map-canvas-rendering'], detail: true });
+    const text = JSON.stringify(payload);
+
+    expect(text).toContain('CanvasController');
+    expect(text).toContain('renderer Globe');
   });
 
   it('unknown ids get the 3 closest', async () => {

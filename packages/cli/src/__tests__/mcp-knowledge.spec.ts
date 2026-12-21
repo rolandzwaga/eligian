@@ -25,6 +25,7 @@ import { LINT_RULES_CHECKED_BY_ELIGIAN } from '@eligian/language/eligius-lint';
 import {
   CONTROLLERS,
   DOM_EVENTS,
+  getController,
   getOrCreateServices,
   HTML_ELEMENT_NAMES,
   KEY_COMPLETIONS,
@@ -191,8 +192,8 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 9 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(9);
+  it('names the 11 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(11);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
@@ -325,12 +326,13 @@ describe('generated docs', () => {
     }
   });
 
-  it('the curated lint rules are lint.mjs literals minus W111', () => {
+  it('the curated lint rules are lint.mjs literals minus LINT_RULES_CHECKED_BY_ELIGIAN', () => {
     const lint = fs.readFileSync(path.join(ELIGIUS_ROOT, 'dist', 'lint.mjs'), 'utf8');
     const literals = [...new Set((lint.match(/"[EW]\d{3}"/g) ?? []).map(l => l.slice(1, -1)))];
     const curated = literals.filter(rule => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(rule)).sort();
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
     expect([...ELIGIUS_LINT_RULES].sort()).toEqual(curated);
+    expect(fs.existsSync(path.join(OVERLAYS_DIR, 'eligius-E320.md'))).toBe(false);
   });
 
   it('using custom compiles silently as animation', async () => {
@@ -426,7 +428,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(63);
+    expect(lines).toHaveLength(64);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -524,6 +526,11 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'verification-ladder': 'workflow',
   // Spec 059 Phase 3 FR-009: the brief interview
   interview: 'workflow',
+  // Spec 060 phase 5 FR-011: canvas rendering
+  'map-canvas-rendering': 'mapping',
+  'map-pinned-labels': 'mapping',
+  'map-frame-parameters': 'mapping',
+  'map-shaders': 'mapping',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -659,7 +666,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 11, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 15, runtime: 5, workflow: 9 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -752,7 +759,7 @@ describe('probes', () => {
     const mapChunks = Object.keys(FR_039_CHUNKS)
       .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
       .sort();
-    expect(mapChunks).toHaveLength(12);
+    expect(mapChunks).toHaveLength(16);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -769,6 +776,107 @@ describe('probes', () => {
       }
     }
   }, 120_000);
+
+  // Spec 060 phase 5 FR-011: a shader import compiles to a template reference
+  it('map-shaders probe compiles to a template reference', async () => {
+    const text = fs.readFileSync(
+      path.join(await generatedDocs(), 'curriculum', 'map-shaders.md'),
+      'utf8'
+    );
+    expect(text).toContain('"template:shader/probe.frag"');
+  }, 120_000);
+});
+
+/** Spec 060 phase 5 FR-011: the terms each canvas chunk teaches (plan "Test plan"). */
+const CANVAS_CHUNK_TERMS: readonly (readonly [string, readonly string[]])[] = [
+  [
+    'map-canvas-rendering',
+    [
+      'renderers',
+      'init',
+      'rendererOptions',
+      'context.options',
+      'stand-in',
+      'eligian dev',
+      'canvas-controller-in-timeline',
+    ],
+  ],
+  [
+    'map-pinned-labels',
+    ['descendant', 'margin', 'translationKey', 'locales', 'invalid-pinned-label-anchor', 'project'],
+  ],
+  [
+    'map-frame-parameters',
+    [
+      'unknown-parameter-target',
+      'animate-parameter-placement',
+      'animate-parameter-in-end',
+      'animate-parameter-open-range',
+      'LottieController',
+    ],
+  ],
+  [
+    'map-shaders',
+    [
+      'template:shader/',
+      'shader-outside-renderer-options',
+      'shader-file-as-html',
+      'shader-import-error',
+      '.templates.json',
+      'eligius-E001',
+    ],
+  ],
+];
+
+describe('canvas chunks (spec 060 phase 5 FR-011)', () => {
+  it.each(CANVAS_CHUNK_TERMS)('%s teaches what FR-011 lists', (id, terms) => {
+    const text = readText(path.join(CURRICULUM, `${id}.md`));
+    for (const term of terms) expect(text, `${id}: ${term}`).toContain(term);
+  });
+});
+
+describe('FR-012 pointers in existing chunks', () => {
+  const chunkText = (id: string): string => readText(path.join(CURRICULUM, `${id}.md`));
+
+  it('each names renderers and map-canvas-rendering', () => {
+    const withRenderer = ['map-imports-and-assets', 'what-is-eligian', 'assets-and-host-modules'];
+    for (const id of withRenderer) expect(chunkText(id), id).toContain('renderer');
+    for (const id of [...withRenderer, 'host-modules-contract']) {
+      expect(chunkText(id), id).toContain('map-canvas-rendering');
+    }
+  });
+
+  it('host-modules-contract Renderers section names the four chunks', () => {
+    const lines = chunkText('host-modules-contract').split('\n');
+    const start = lines.indexOf('## Renderers');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const next = lines.findIndex((line, i) => i > start && line.startsWith('## '));
+    const section = lines.slice(start, next === -1 ? undefined : next).join('\n');
+    for (const id of [
+      'map-canvas-rendering',
+      'map-pinned-labels',
+      'map-frame-parameters',
+      'map-shaders',
+    ]) {
+      expect(section, id).toContain(id);
+    }
+  });
+
+  it('the Yes line names a canvas (a renderer)', () => {
+    const line = chunkText('assets-and-host-modules')
+      .split('\n')
+      .find(l => l.startsWith('- **Yes**:'));
+    expect(line).toBeDefined();
+    expect(line).toContain('canvas');
+    expect(line).toContain('(a renderer)');
+  });
+
+  it('map-imports-and-assets has a shader row', () => {
+    const rows = chunkText('map-imports-and-assets')
+      .split('\n')
+      .filter(line => line.startsWith('|'));
+    expect(rows.some(row => row.includes('.frag') && row.includes('template:'))).toBe(true);
+  });
 });
 
 describe('overlays', () => {
@@ -1125,6 +1233,7 @@ describe('phase 2 knowledge', () => {
     text.split('\n').filter(line => info.test(line)).length;
   const PROBE = /^`{3,}eligian probe\s*$/;
   const COMPILED = /^`{3,}json compiled$/;
+  const CANVAS_CONTROLLERS: readonly string[] = ['CanvasController', 'PinnedLabelController'];
 
   beforeAll(async () => {
     outDir = await generatedDocs();
@@ -1160,8 +1269,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('9 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(9);
+  it('11 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(11);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1186,14 +1295,20 @@ describe('phase 2 knowledge', () => {
       const body = chunkOf(text).body;
       expect(fenceCount(body, PROBE), name).toBeGreaterThanOrEqual(1);
       expect(body, name).toContain(`addController("${name}"`);
+      // Spec 060 FR-023: the canvas probes declare their renderer in the extensions import
+      if (CANVAS_CONTROLLERS.includes(name)) {
+        expect(body, name).toMatch(/extensions "\.\/host\.ts" \{\s*renderer /);
+      }
     }
     expect(statuses).toEqual({
+      CanvasController: 'constrained',
       DOMEventListenerController: 'recommended',
       KeyboardController: 'recommended',
       LabelController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
       NavigationController: 'recommended',
+      PinnedLabelController: 'constrained',
       ProgressbarController: 'recommended',
       RoutingController: 'do-not-use',
       SubtitlesController: 'recommended',
@@ -1210,6 +1325,25 @@ describe('phase 2 knowledge', () => {
       expect(section, name).toContain(`STATUS: ${statuses[name]}`);
       expect(fenceCount(section, COMPILED), name).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  // Spec 060 FR-023 / FR-028 (SC-020, SC-026): the canvas sections stay small without
+  // Eligius' description, and the controllers chunk stays within its cap
+  it('canvas sections ≤ 600 words without the description', () => {
+    const lines = read('generated/controllers.md').split('\n');
+    const names = CONTROLLERS.map(({ name }) => name).sort();
+    const headings = names.map(name => lines.indexOf(`## ${name}`));
+    for (const name of CANVAS_CONTROLLERS) {
+      const start = headings[names.indexOf(name)];
+      expect(start, name).toBeGreaterThan(-1);
+      const end = Math.min(...headings.filter(heading => heading > start), lines.length);
+      const description = new Set(
+        (getController(name)?.description ?? '').split(/\n\s*\n/)[0].split('\n')
+      );
+      const rest = lines.slice(start, end).filter(line => !description.has(line));
+      expect(wordCount(rest.join('\n')), name).toBeLessThanOrEqual(600);
+    }
+    expect(entry('controllers')?.words).toBeLessThanOrEqual(6000);
   });
 
   // Phase 3 SC-005(1) / FR-055: an overlay for every registry operation. getAllOperations()
@@ -1456,24 +1590,22 @@ describe('verification ladder', () => {
   });
 });
 
-// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)): the Lottie limit is documented, not fixed
+// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)), corrected by spec 060 phase 1 (FR-018, FR-031): lottie-web loads; relative loadJson urls do not
 describe('Lottie D-L3', () => {
   const README = path.join(HERE, '..', '..', 'README.md');
   const OVERLAY = path.join(CURRICULUM, 'controllers', 'LottieController.md');
   /** The text with every run of whitespace as one space (the prose wraps anywhere). */
   const flat = (text: string): string => text.replace(/\s+/g, ' ');
-  const D_L3_PHRASES = [
-    "`lottie-web` fails at import under smoke's jsdom (no canvas)",
-    'Eligius reports it as a missing peer dependency',
-  ];
+  const D_L3_PHRASES = ['loads `lottie-web` under its jsdom', 'smoke serves no fetch'];
 
-  it('the LottieController overlay and the README state D-L3', () => {
+  it('the LottieController overlay and the README state the corrected D-L3 (spec 060 FR-031)', () => {
     const overlay = readText(OVERLAY);
     for (const [name, text] of [
       ['LottieController.md', overlay],
       ['README.md', readText(README)],
     ] as const) {
       for (const phrase of D_L3_PHRASES) expect(flat(text), name).toContain(phrase);
+      expect(flat(text), name).not.toContain('no canvas');
     }
 
     // The status stays constrained

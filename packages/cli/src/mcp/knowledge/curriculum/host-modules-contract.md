@@ -22,15 +22,17 @@ extensions "./host.ts" {
   operation stamp(label: string)
   controller Pulse(count: number)
   function formatPrice
+  renderer Globe
 }
 ```
 
-One `extensions` import per program, path relative to the program. Parameters are `name`, `name?` (optional) or `name: string | number | boolean | object | array`; an untyped one accepts any of those types. The module exports three objects, keyed by the declared names:
+One `extensions` import per program, path relative to the program. Parameters are `name`, `name?` (optional) or `name: string | number | boolean | object | array`; an untyped one accepts any of those types. A renderer takes no parameters. The module exports four objects, keyed by the declared names:
 
 ```js
 export const operations = { stamp(operationData) { … } };
 export const controllers = { Pulse: class { … } };
 export const functions = { formatPrice(operationData) { … } };
+export const renderers = { Globe: class { … } };
 ```
 
 The tour's `examples/eligian-tour/host.js` is a complete, working module. A declared name the module does not export is `smoke-host-export-missing` in `eligian smoke`.
@@ -87,8 +89,50 @@ export const controllers = {
 
 `function formatPrice` declares a function the module exports under `functions`; `customFunction("formatPrice")` calls it with the operation data.
 
+## Renderers
+
+`renderer Globe` declares a class the module exports under `renderers`; a `CanvasController` draws it on a canvas it creates in the selected element. Attach it in `init`, where `engine.init()` waits for the renderer:
+
+```eligian
+init [
+  selectElement("#panel")
+  addController("CanvasController", "Globe", "globe", { speed: 2 })
+]
+```
+
+The arguments are the renderer name (a string literal), the target name that `setParameter` and `animateParameter` write to, and `rendererOptions`, which reach `setup` as `context.options`. The renderer contract (`IRenderer`, `import type { IRenderer } from 'eligius'`):
+
+- The controller constructs the class with `new Globe(eventbus)`.
+- `setup(context)`, `render(frame)` and `dispose()` must be **prototype methods** (class methods). Arrow-function fields are rejected at registration.
+- `setup(context)` is awaited and may return a Promise (load shaders, textures). There is no timeout: a Promise that never settles holds `engine.init()`. `context` carries `canvas`, `context`, `size`, `options`, `eventbus` and `signal`.
+- `render(frame)` is synchronous; the frame object is reused, never keep it.
+- `dispose()` releases everything, once for every `setup`.
+
+Optional members:
+
+- `contextType`: `'webgl2'` (the default), `'webgl'`, `'2d'`, or `'none'` for a library (three.js, PixiJS) that creates its own context on `context.canvas`.
+- `continuous: true` renders every frame; by default only frames in which something changed.
+- `setParameter(name, value)` receives `setParameter` / `animateParameter` writes; with `parameterNames`, other names are rejected with a "did you mean".
+- `resize(size)` runs after the canvas size changed, before the next `render`.
+- `project(anchor, out)` places a `PinnedLabelController`'s label: write `out.x`, `out.y` (CSS pixels from the canvas' top-left) and `out.visible`, return `false` for an anchor you cannot resolve; never throw, never allocate.
+
+```js
+export const renderers = {
+  Globe: class {
+    contextType = '2d';
+    constructor(eventbus) { this.spin = 0; }
+    setup({ context, options }) { this.ctx = context; this.speed = options.speed; }
+    setParameter(name, value) { this[name] = value; }
+    render(frame) { this.ctx.clearRect(0, 0, 9999, 9999); }
+    dispose() { this.ctx = undefined; }
+  },
+};
+```
+
+Read next: `map-canvas-rendering`, `map-pinned-labels`, `map-frame-parameters`, `map-shaders`.
+
 ## Checking it
 
-`eligian_check` checks the calls against the declarations (names, argument counts and types) and runs the review pass; `eligian_project` lists the host declarations under `host`; `eligian_smoke` runs the module for real in its child process and reports runtime errors at the calling line. Run smoke after every change to the module: the checker sees the declarations, never the code.
+`eligian_check` checks the calls against the declarations (names, argument counts and types) and runs the review pass; a `CanvasController` whose renderer is not declared is `unknown-renderer`. `eligian_project` lists the host declarations under `host` (`operations`, `controllers`, `functions`, `renderers`). `eligian_smoke` runs the module for real in its child process and reports runtime errors at the calling line; renderers run on stand-in canvas contexts (`2d` and WebGL) that draw nothing. A declared name the module does not export, renderers included, is `smoke-host-export-missing`. Run smoke after every change to the module: the checker sees the declarations, never the code.
 
 see: assets-and-host-modules, map-dataflow, map-controllers

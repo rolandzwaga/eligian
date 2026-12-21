@@ -17,6 +17,7 @@
 import path from 'node:path';
 import type { NamedImport, Program, VariableDeclaration } from '../generated/ast.js';
 import { getElements, getHTMLImports } from '../utils/program-helpers.js';
+import { getShaderImports, shaderTemplateName, TEMPLATE_PREFIX } from '../utils/shader-imports.js';
 import { constantValueType, evaluateExpression } from './expression-evaluator.js';
 import { loadHTMLFile, resolveHTMLPath } from './html-import-utils.js';
 import type { ConstantMap, ConstantValue } from './types/constant-folding.js';
@@ -111,6 +112,19 @@ export function buildConstantMapWithFailures(program: Program): ConstantMapResul
         node: htmlImport,
       });
     }
+  }
+
+  // Spec 060 FR-006: a shader import folds to its `template:` placeholder; the
+  // file is not read here (a reference compiles without the file or a source path)
+  for (const shader of getShaderImports(program)) {
+    if (!shader.name) continue;
+    map.set(shader.name, {
+      name: shader.name,
+      value: TEMPLATE_PREFIX + shaderTemplateName(shader.path),
+      type: 'string',
+      declaration: shader, // resolveConstant matches the linked declaration
+      sourceLocation: extractSourceLocation(shader),
+    });
   }
 
   // Traverse all global declarations (getElements(program))

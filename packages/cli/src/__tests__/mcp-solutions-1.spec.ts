@@ -18,8 +18,8 @@ import {
 const harness = useSolutionsHarness();
 
 describe('the solution set', () => {
-  it('the solution count is 14, the parts name every case exactly once', () => {
-    expect(CASE_IDS).toHaveLength(14);
+  it('the solution count is 15, the parts name every case exactly once', () => {
+    expect(CASE_IDS).toHaveLength(15);
     const solutions = fs
       .readdirSync(SOLUTIONS, { withFileTypes: true })
       .filter(entry => entry.isDirectory())

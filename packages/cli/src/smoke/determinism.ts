@@ -21,6 +21,7 @@ import type { EligianMap, SourceLocation } from '@eligian/language';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
 import { injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
+import { initPhase } from './init-failure.js';
 import { elementSnapshot } from './scenario.js';
 import { boundaries, type SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
@@ -54,6 +55,9 @@ const QUIESCE_INTERVAL_MS = 25;
 const QUIESCE_MAX_MS = 1000;
 
 const OTHER_PATHS = ['fresh', 'end-back'] as const;
+
+/** The name of the timeline's `on enter` / `on leave` action (open from 0, not a range). */
+const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -104,10 +108,18 @@ export async function pathStates(
   const engine = env.createEngine();
   const states = new Map<number, LayoutState>();
   try {
-    await step(`determinism (${kind}) init`, () => engine.init());
-    await step(`determinism (${kind}) switch to '${name}'`, () =>
-      engine.switchTimeline(timeline.uri, 0)
+    await step(
+      `determinism (${kind}) init`,
+      initPhase('start', () => engine.init())
     );
+    // Paused at once (switchTimeline plays unless pause() follows the call): only the
+    // seeks move the playhead, so a clock-driven element (a ProgressbarController's
+    // width) shows the seeked position, not wherever the clock was at the snapshot
+    await step(`determinism (${kind}) switch to '${name}'`, () => {
+      const switched = engine.switchTimeline(timeline.uri, 0);
+      engine.pause();
+      return switched;
+    });
     for (const t of visits) {
       if (kind === 'fresh')
         await step(`determinism (fresh) seek 0s in '${name}'`, () => engine.seek(0));
@@ -117,7 +129,10 @@ export async function pathStates(
       if (wanted.includes(t)) states.set(t, await quiescentState(env));
     }
     await step(`determinism (${kind}) stop`, () => engine.stop());
-    await step(`determinism (${kind}) destroy`, () => engine.destroy());
+    await step(
+      `determinism (${kind}) destroy`,
+      initPhase('end', () => engine.destroy())
+    );
   } catch (error) {
     // A started engine keeps playing until it is destroyed
     engine.destroy().catch(() => {});
@@ -198,7 +213,10 @@ function message(difference: Difference, at: number, recurs: number): string {
 
 /**
  * FR-031 location: among the timeline's ranged actions whose operations touch `#<id>`, the one
- * whose start or end is the latest ≤ t.
+ * whose start or end is the latest ≤ t. An open range (`at 5s..`, no end) counts by its start;
+ * when none qualifies, the open range touching it with the earliest start after t (a seek back
+ * before its start ends it, so a difference there comes from it). The `on enter` / `on leave`
+ * action (open from 0) is not a range.
  */
 function rangeLocation(
   timeline: ITimelineConfiguration,
@@ -209,20 +227,25 @@ function rangeLocation(
 ): SmokeProblem['location'] {
   const actions = new Map((config.actions ?? []).map(action => [action.name, action]));
   let best: { time: number; actionId: string } | undefined;
+  let openAfter: { time: number; actionId: string } | undefined;
   for (const action of timeline.timelineActions) {
     const { start, end } = action.duration;
-    if (end === undefined) continue;
+    if (end === undefined && action.name === LIFECYCLE_ACTION_NAME) continue;
     const touched = new Set([
       ...touchedSelectors(action.startOperations, actions),
       ...touchedSelectors(action.endOperations ?? [], actions),
     ]);
     if (!touched.has(`#${id}`)) continue;
-    const times = [start, end].filter(time => time <= at);
+    if (end === undefined && start > at && (openAfter === undefined || start < openAfter.time)) {
+      openAfter = { time: start, actionId: action.id };
+    }
+    const times = (end === undefined ? [start] : [start, end]).filter(time => time <= at);
     if (times.length === 0) continue;
     const time = Math.max(...times);
     if (best === undefined || time > best.time) best = { time, actionId: action.id };
   }
-  return best ? inFile(map.actions[best.actionId]?.location, map) : undefined;
+  const found = best ?? openAfter;
+  return found ? inFile(map.actions[found.actionId]?.location, map) : undefined;
 }
 
 /**

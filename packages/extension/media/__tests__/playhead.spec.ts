@@ -132,6 +132,21 @@ describe('restorePlayhead', () => {
   });
 });
 
+describe('exact pause (spec 060 FR-022)', () => {
+  // Eligius 4.4.0 pauses at the exact position, off any tick grid: the
+  // playhead keeps it verbatim and seeks back to it unchanged.
+  test('keeps an exact paused position', async () => {
+    const snapshot = capturePlayhead(fakeEngine({ position: 2.347, playState: 'paused' }));
+    expect(snapshot).toEqual({ timelineUri: 'intro', position: 2.347, playing: false });
+
+    const engine = fakeEngine();
+    await restorePlayhead(engine, snapshot!, timelines('intro'));
+
+    expect(engine.seek).toHaveBeenCalledWith(2.347);
+    expect(engine.start).not.toHaveBeenCalled();
+  });
+});
+
 describe('jumpTo (scrubber, timeline picker, Preview from here)', () => {
   test('seeks on the current timeline, also back to 0s, and starts playback', async () => {
     const engine = fakeEngine({ position: 12 });

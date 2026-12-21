@@ -21,7 +21,7 @@ function question(id: string): Question {
   return q;
 }
 
-/** One valid canonical value per FR-006 id (all 63). */
+/** One valid canonical value per FR-006 id (all 64). */
 const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['P1', 'Viewers know the three steps of onboarding.'],
   ['P2', 'none'],
@@ -159,6 +159,10 @@ const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['H1', [{ need: 'analytics', detail: 'count the views' }]],
   ['H2', 'A JSON file from the product API.'],
   ['H3', 'View counts, to our own endpoint; consent is needed.'],
+  [
+    'H4',
+    'A rotating globe; the timeline drives spin from 0 to 1 over the first four seconds; labels on Amsterdam and Tokyo.',
+  ],
   ['X1', 'wcag-2.2-aa'],
   ['X2', true],
   ['X3', { focus: 'yes', announce: 'no' }],

@@ -183,6 +183,40 @@ describe('formatter (audit idea #15)', () => {
     );
   });
 
+  test('init block: blank line before, lists as blocks', async () => {
+    const source = 'const a = 1\ninit [selectElement("#a")\naddClass("b")]  [removeClass("b")]';
+    expect((await formatSource(source)).text).toBe(
+      'const a = 1\n\ninit [\n  selectElement("#a")\n  addClass("b")\n] [ removeClass("b") ]'
+    );
+  });
+
+  test('init block: idempotent', async () => {
+    const formatted =
+      'const a = 1\n\ninit [\n  selectElement("#a")\n  addClass("b")\n] [ removeClass("b") ]';
+    const result = await formatSource(formatted);
+    expect(result.changed).toBe(false);
+    expect(result.text).toBe(formatted);
+  });
+
+  test('renderer declaration: one space', async () => {
+    expect((await formatSource('extensions "./h.ts" {\n  renderer    Globe\n}')).text).toBe(
+      'extensions "./h.ts" {\n  renderer Globe\n}'
+    );
+  });
+
+  test('renderer declaration: idempotent', async () => {
+    const formatted = 'extensions "./h.ts" {\n  renderer Globe\n}';
+    const result = await formatSource(formatted);
+    expect(result.changed).toBe(false);
+    expect(result.text).toBe(formatted);
+  });
+
+  test('as   shader: one space, idempotent', async () => {
+    const formatted = (await formatSource('import a from "./a.txt" as   shader')).text;
+    expect(formatted).toBe('import a from "./a.txt" as shader');
+    expect((await formatSource(formatted)).text).toBe(formatted);
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

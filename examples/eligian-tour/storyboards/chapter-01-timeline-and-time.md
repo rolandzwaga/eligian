@@ -49,13 +49,13 @@ ProgressbarController). The engine runs the leaving timeline's `on leave`, then 
 
 | Action | Purpose | Desugars to (roughly) |
 |---|---|---|
-| `revealBlock(selector)` | fade a code block in and sweep it | selectElement + addClass("in") + addClass("typing") + scrollToElement |
+| `revealBlock(selector)` | fade a code block in and sweep it (endable: the end part hides it again) | selectElement + addClass("in") + addClass("typing") + scrollToElement · end: selectElement + removeClass("typing") + removeClass("in") |
 | `spotlight(selector)` | highlight one token | selectElement + addClass("spot") |
-| `clearSpots()` | clear every spotlight and hide the previous chip | `with ".tok" { removeClass("spot") }` + `with ".callout" { removeClass("show") }` |
+| `clearSpots()` | clear every spotlight, hide and empty the previous chip | `with ".tok" { removeClass("spot") }` + `with ".callout" { removeClass("show") setElementContent("") }` |
 | `callout(selector, template)` | show a chip with literal text on a token | selectElement + setElementContent + addClass("show") |
-| `narrate(template)` | swap the subtitle line (literal text) | selectElement("#narration") + setElementContent + the `.fresh` entry animation |
-| `demo(selector)` | run the effect in the effect pane | selectElement + addClass("active") + scrollToElement + animate |
-| `revealCard(selector)` | reveal one item (Chapter 4's stagger, Chapter 7's sub-steps) | selectElement + addClass("in") |
+| `narrate(line)` | swap the subtitle line (literal text, HTML) | selectElement("#narration") + `setElementContent("<span class=\"line\">" + line + "</span>")`: a new `span.line`, whose CSS entry animation runs once on insertion |
+| `demo(selector)` | run the effect in the effect pane (endable: the end part deactivates it) | selectElement + addClass("active") + scrollToElement (the CSS fades it in: `.fx.active`, `@starting-style`) · end: selectElement + removeClass("active") |
+| `revealCard(selector)` | reveal one item (Chapter 4's stagger, Chapter 7's sub-steps; endable) | selectElement + addClass("in") · end: selectElement + removeClass("in") |
 | `showView(selector)` / `hideView(selector)` | show / hide a top-level view | selectElement + addClass / removeClass("is-active") |
 | `enterChapter(view)` | show the view + narration, attach the ProgressbarController | showView ×2 + selectElement("#progress-fill") + addController("ProgressbarController") |
 | `resetChapter(view)` | undo every state class the beats added inside the view | `with view + " .in" { … }` … one `with` per state class |
@@ -65,19 +65,26 @@ ProgressbarController). The engine runs the leaving timeline's `on leave`, then 
 `callout` and `narrate` take the literal text of the chip / subtitle line; there is no locale routing for the
 narration (the hub title and tagline are the tour's localized lines, Chapter 06).
 
+`revealBlock`, `demo` and `revealCard` are `endable action`s, called as **open ranges** (`at open.start.. revealBlock("#code-ch1")`):
+a block comes in at its beat's start and stays until the chapter is left; a seek back before that start runs the
+end part, which hides it again. So every position looks the same whether it is reached by playing, by a straight
+seek or by a seek back from the end (`eligian smoke --determinism`). `narrate` needs no class or wait for the same
+reason: a new span animates in on insertion whatever path led to it.
+
 ---
 
 ## 1. Segment beats
 
 The beats play on the raf clock at the times below; `space` pauses and resumes, `r` replays the chapter
 (`replayChapter`: reset the view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap +
-code block + spotlight + callout + effect panel. Times are fixed by a program-level time constant and event labels:
+code block + spotlight + callout + effect panel. Times are fixed by a program-level time constant and event labels;
+each beat's code block and effect come in through two open ranges after it, and the last beat is an open range too:
 
 ```eligian
 const beat = 6s          // Chapter 1's basic beat (a time constant)
 const long = @beat + 2s  // 8s
 
-timeline "Timeline & Time" in "#stage" using raf {
+timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   on enter [
     enterChapter("#ch1")
     on click "#c1-to-hub" navigate "Hub"
@@ -88,18 +95,27 @@ timeline "Timeline & Time" in "#stage" using raf {
   on leave [ leaveChapter("#ch1", "#c1-to-hub") ]
 
   at 0s for @beat as open [ … ]                      // beat 1
+  at open.start.. revealBlock("#code-ch1")           // its code block and effect: open ranges
+  at open.start.. demo("#fx-stage")
   at open.end for @beat as providers [ … ]           // beat 2
-  at providers.end for @long as ranges [ … ]         // beat 3
+  at providers.start.. revealBlock("#c1-code-providers")
+  at providers.start.. demo("#fx-providers")
+  at providers.end for @long as ranges [ … ]         // beat 3 (each beat: its two reveals after it)
   at ranges.end for 7s as units [ … ]                // beat 4
   at units.end for @long as arith [ … ]              // beat 5
   at +0s for @long as constants [ … ]                // beat 6: relative, chains off beat 5
   at constants.end for 7s as targets target "#c1-target-box" [ addClass("lit") … ] [ removeClass("lit") ]   // beat 7
-  at targets.end for @long as recap [ … ]            // beat 8
+  at targets.end.. as recap [ … ] [ clearSpots() ]   // beat 8: open, the last line stays on screen
+  at recap.start.. revealBlock("#code-full")
+  at recap.start.. demo("#fx-endcard")
 }
 ```
 
-6 + 6 + 8 + 7 + 8 + 8 + 7 + 8 = **58 s**, the timeline's duration (the lifecycle blocks do not count), which the
-ProgressbarController reads.
+6 + 6 + 8 + 7 + 8 + 8 + 7 + 8 = **58 s**, the timeline's duration, which the ProgressbarController reads. Open ranges
+and the lifecycle blocks do not count toward it, so the header states it: `duration recap.start + @long` (50 s + 8 s).
+Beat 8 has no end of its own: its narration stays after the chapter ends, and its end block clears the spotlight
+when the chapter is left or a seek goes back before 50 s. An open range is not "the previous event" either: beat 6's
+`+0s` still chains off beat 5's end, not off beat 5's reveals.
 
 ### Beat 1 — open on the canvas (0–6 s, `as open`)
 
@@ -195,20 +211,23 @@ ProgressbarController reads.
 - **Effect pane** `#c1-fx-target` > `span#c1-target-box.fx-hero-box` (dim until lit).
 - **Self-demo:** the beat is `at constants.end for 7s as targets target "#c1-target-box" [ addClass("lit") … ] [ removeClass("lit") ]`:
   the compiled start operations begin `selectElement("#c1-target-box")`, `addClass("lit")`, the end operations
-  `selectElement("#c1-target-box")`, `removeClass("lit")`. The box lights at 43 s and unlights at 50 s. Every other
-  beat of this chapter has no end block.
+  `selectElement("#c1-target-box")`, `removeClass("lit")`. The box lights at 43 s and unlights at 50 s. Beats 1–6
+  have no end block (their reveals are the open ranges' endable actions); beat 8's end block is `[ clearSpots() ]`.
 
-### Beat 8 — recap (50–58 s, `as recap`)
+### Beat 8 — recap (50–58 s, `as recap`, an open range)
 
 - **Narration:** "That whole chapter? One timeline: on enter shows it, on leave cleans up, neither counts toward its 58 seconds, and its beats are timed with a constant and labels. Hub, space pauses, r replays."
-- **Code** `#code-full`, this timeline's real header:
+- **Code** `#code-full`, this timeline's real header, its first beat with an open reveal, and its last beat:
   ```eligian
   const beat = 6s
-  timeline "Timeline & Time" in "#stage" using raf {
+  const long = @beat + 2s
+  timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
     on enter [ enterChapter("#ch1") … on key "r" run replayChapter("#ch1") ]
     on leave [ leaveChapter("#ch1", "#c1-to-hub") ]   // on navigate or stop, not when the content ends
     at 0s for @beat as open [ … ]
-    at open.end for @beat as providers [ … ]
+    at open.start.. revealBlock("#code-ch1")   // open: stays until the chapter is left
+    …
+    at targets.end.. as recap [ … ] [ clearSpots() ]
   }
   ```
 - **Spot / callout:** `#c1-tok-enter` (on `on enter`); `#c1-cl-lifecycle` "one open-ended action { start: 0 }, not counted in the duration · on leave runs on navigate / stop, not when the content ends".
@@ -219,8 +238,11 @@ ProgressbarController reads.
 ## 2. Acceptance
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Timeline & Time': 9 positions ok` (eight events plus the lifecycle action).
-2. The chapter is timed with `const beat` / `const long` and labels; the compiled timeline's duration is 58 s.
+   `smoke` reports `timeline 'Timeline & Time': 9 positions ok` (the boundaries 0, 6, 12, 20, 27, 35, 43 and 50 s,
+   and the end, 58 s; the open ranges start on beat boundaries and add none). `eligian smoke --determinism` passes:
+   every position looks the same reached by playing, by a straight seek, or by a seek back from the end.
+2. The chapter is timed with `const beat` / `const long` and labels; the compiled timeline's duration is 58 s
+   (`duration recap.start + @long`).
 3. The `target` beat lights the box at 43 s and unlights it at 50 s (browser).
 4. Every displayed snippet passes `eligian check` when pasted into a scratch program (the `…` elisions filled in;
    `#player`, `#scroller` (scrollable), `#bg`, `#box`, `#hero` present in the scratch layout).
@@ -230,16 +252,20 @@ ProgressbarController reads.
 ## 3. Verification notes and resolved decisions
 
 - **Advance mode:** the beats play on the raf clock; `space` toggles, `r` replays, `Esc` / `← Hub` leave. Replay is
-  `on key "r" run replayChapter("#ch1")`, not `on key "r" seek 0s`: a seek only ends the actions that no longer
-  cover the position and starts those that do, and the beats have no end blocks (except beat 7), so every class
-  earlier beats added would survive it.
+  `on key "r" run replayChapter("#ch1")`: reset the view (`resetChapter`), then seek to 0. A seek only ends the
+  actions that no longer cover the position and starts those that do; with the reveals as open ranges whose end
+  parts undo them, that alone now lands on the same page (what `smoke --determinism` checks), and the reset is the
+  same one `on leave` runs.
+- **Open ranges:** each beat's `revealBlock` / `demo` is an open range at the beat's start
+  (`at open.start.. revealBlock("#code-ch1")`), not a call inside the beat, and beat 8 is one too
+  (`at targets.end.. as recap [ … ] [ clearSpots() ]`). Neither counts toward the duration, so the header states it.
 - **Reveal style:** CSS clip sweep triggered by `addClass("typing")`; no per-character sub-timeline.
 - **Effect-pane fidelity:** beat 7 is a real effect of its own code (the `target` block); the other panels are
   illustrative graphics revealed by `demo`.
 - **Verified with the CLI:** the four provider headers, both range forms, the units (`42` → 42 s, `1.5m` → 90 s,
   `0.5h` → 1800 s, `2s * 3` → 6 s), the arithmetic ranges (`5s + 2s .. 10s` → 7–10 s, `10s / 2 for 1s` → 5–6 s,
   `+0s..+3s` after it → 6–9 s), the labels snippet (`providers.end + 1s..providers.end + 3s` → 13–15 s), both
-  `target` lines, and the recap header all check clean.
+  `target` lines, and the recap snippet (its `…` filled in with beats 2–7) all check clean.
 - **House rule:** `const` lives in actions or at program level (here: `beat`, `long`), never in a timeline block.
 
 ## 4. Files

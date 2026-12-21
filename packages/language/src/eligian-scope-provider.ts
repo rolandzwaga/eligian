@@ -39,6 +39,7 @@ import {
   isVariableDeclaration,
   isVariableReference,
   type NamedImport,
+  type Program,
   type VariableDeclaration,
 } from './generated/ast.js';
 import {
@@ -48,7 +49,13 @@ import {
   getCallableActions,
   type LibraryResolver,
 } from './utils/action-scope.js';
-import { isHtmlImport } from './utils/program-helpers.js';
+import { type LibraryRendererUse, libraryRendererUses } from './utils/library-renderers.js';
+import {
+  type DeclaredTargets,
+  declaredParameterTargets,
+  PROJECTION_DECLARING,
+} from './utils/parameter-targets.js';
+import { isHtmlImport, isShaderImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
 
 export class EligianScopeProvider extends DefaultScopeProvider {
@@ -71,10 +78,33 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   private readonly callableActionsCache: WorkspaceCache<string, readonly CallableAction[]>;
 
+  /**
+   * Memoizes {@link getDeclaredParameterTargets} per document URI (spec 060
+   * FR-017). A `WorkspaceCache` for the same reason as `callableActionsCache`:
+   * the set includes the targets of the imported libraries.
+   */
+  private readonly parameterTargetsCache: WorkspaceCache<string, DeclaredTargets>;
+
+  /**
+   * Memoizes {@link getDeclaredProjectionTargets} per document URI (spec 060
+   * phase 3 FR-029), for the same reason as `parameterTargetsCache`.
+   */
+  private readonly projectionTargetsCache: WorkspaceCache<string, DeclaredTargets>;
+
+  /**
+   * Memoizes {@link getLibraryRendererUses} per program URI (spec 060 FR-027).
+   * A `WorkspaceCache` for the same reason as `callableActionsCache`: the uses
+   * are read from the imported libraries, so a library edit must evict them.
+   */
+  private readonly libraryRenderersCache: WorkspaceCache<string, readonly LibraryRendererUse[]>;
+
   constructor(services: EligianServices) {
     super(services);
     this.eligianServices = services;
     this.callableActionsCache = new WorkspaceCache(services.shared);
+    this.parameterTargetsCache = new WorkspaceCache(services.shared);
+    this.projectionTargetsCache = new WorkspaceCache(services.shared);
+    this.libraryRenderersCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -157,6 +187,57 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   }
 
   /**
+   * The declared parameter targets of the Program or Library containing
+   * `node`, its imported libraries included (spec 060 FR-013, FR-017).
+   */
+  public getDeclaredParameterTargets(node: AstNode): DeclaredTargets {
+    const root = getActionScopeRoot(node);
+    if (!root) {
+      return { names: [], open: false };
+    }
+    const cacheKey = AstUtils.getDocument(root).uri?.toString();
+    if (!cacheKey) {
+      return declaredParameterTargets(root, this.resolveLibrary);
+    }
+    return this.parameterTargetsCache.get(cacheKey, () =>
+      declaredParameterTargets(root, this.resolveLibrary)
+    );
+  }
+
+  /**
+   * The CanvasController targets of the Program or Library containing `node`,
+   * its imported libraries included: the projection targets a
+   * PinnedLabelController may name (spec 060 phase 3 FR-029).
+   */
+  public getDeclaredProjectionTargets(node: AstNode): DeclaredTargets {
+    const root = getActionScopeRoot(node);
+    if (!root) {
+      return { names: [], open: false };
+    }
+    const cacheKey = AstUtils.getDocument(root).uri?.toString();
+    if (!cacheKey) {
+      return declaredParameterTargets(root, this.resolveLibrary, PROJECTION_DECLARING);
+    }
+    return this.projectionTargetsCache.get(cacheKey, () =>
+      declaredParameterTargets(root, this.resolveLibrary, PROJECTION_DECLARING)
+    );
+  }
+
+  /**
+   * The CanvasController renderer literals of the library actions `program`
+   * reaches through its imports (spec 060 FR-027).
+   */
+  public getLibraryRendererUses(program: Program): readonly LibraryRendererUse[] {
+    const cacheKey = AstUtils.getDocument(program).uri?.toString();
+    if (!cacheKey) {
+      return libraryRendererUses(program, this.resolveLibrary);
+    }
+    return this.libraryRenderersCache.get(cacheKey, () =>
+      libraryRendererUses(program, this.resolveLibrary)
+    );
+  }
+
+  /**
    * Find the action called `name` from inside the Program or Library containing
    * `node` (local, library-internal or imported, alias-aware).
    */
@@ -203,6 +284,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    *
    * Variables can be:
    * - HTML imports: NamedImport nodes with .html extension (Feature 015)
+   * - Shader imports: .frag / .vert / .glsl or `as shader` (spec 060 FR-006)
    * - Local: declared within the current action body (with const)
    * - Global: declared at program level (with const)
    *
@@ -214,15 +296,15 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     // Collect all visible variable declarations
     const visibleVariables = this.getVisibleVariables(context.container);
 
-    // Collect HTML imports (Feature 015)
-    const htmlImports = this.getHTMLImports(context.container);
+    // Collect HTML (Feature 015) and shader (spec 060 FR-006) imports
+    const referenceableImports = this.getReferenceableImports(context.container);
 
     // Create descriptions for all nodes
-    // HTML imports are treated as VariableDeclarations for scoping purposes
+    // These imports are treated as VariableDeclarations for scoping purposes
     // A declaration whose name did not parse (`const = 5`) is left out: a scope
     // entry without a name makes the linker throw
     const descriptions = [
-      ...htmlImports
+      ...referenceableImports
         .filter(imp => imp.name)
         .map(imp => this.descriptions.createDescription(imp, imp.name, document)),
       ...visibleVariables
@@ -255,17 +337,16 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   }
 
   /**
-   * Collect all HTML imports from the program (Feature 015).
+   * Collect the HTML and shader imports of the program (Feature 015, spec 060 FR-006).
    *
-   * HTML imports are NamedImport nodes that either:
-   * - Have explicit assetType='html'
-   * - Have .html file extension
+   * They are NamedImport nodes whose effective asset type (explicit `as`, or
+   * the path's extension) is `html` or `shader`.
    *
    * These are treated like constants and can be referenced with @variableName.
    *
-   * Feature 032 US3: Library files may have library imports but not HTML imports.
+   * Feature 032 US3: Library files may have library imports but not named imports.
    */
-  private getHTMLImports(node: AstNode): NamedImport[] {
+  private getReferenceableImports(node: AstNode): NamedImport[] {
     const model = AstUtils.getDocument(node).parseResult.value;
 
     // Library files cannot have HTML imports (only library imports allowed)
@@ -282,8 +363,8 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       // TypeScript doesn't understand that isNamedImport narrows the type, so we use type assertion
       const imports = allStatements.filter(isNamedImport) as unknown as NamedImport[];
 
-      // Filter to only HTML imports (effective asset type, same rule as the constant folder)
-      return imports.filter(isHtmlImport);
+      // HTML and shader imports (effective asset type, same rule as the constant folder)
+      return imports.filter(imp => isHtmlImport(imp) || isShaderImport(imp));
     }
 
     return [];

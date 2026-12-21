@@ -62,6 +62,11 @@ This generates `input.json` in the same directory.
 eligian input.eligian -o output.json
 ```
 
+When the program imports shaders (`import globeFrag from "./globe.frag"`), their text goes into
+a sidecar next to the output file, `<out>.templates.json` (here `output.templates.json`), never
+into the config: register it as the importer's templates (`--bundle` and `eligian dev` do that
+for you). With `-o -` nothing is written: stderr notes how many shader templates were left out.
+
 ### Output to Stdout
 
 ```bash
@@ -403,12 +408,14 @@ it plays each timeline three more times, so pass `--timeline` for a subset of a 
   check` warns when the entry timeline is such a timeline without a start control,
   `media-timeline-first-without-start-gesture`). Verify playback in a
   browser with `eligian dev`.
-- **Lottie**: a program that attaches a `LottieController` does not smoke clean.
-  `lottie-web` fails at import under smoke's jsdom (no canvas), and Eligius reports it as a
-  missing peer dependency ("LottieController requires the optional peer dependency
-  'lottie-web'") even when the package is installed: a `smoke-engine-error` on the attach, so the
-  run exits 1. This is a known limit of smoke, not a defect of the program; verify Lottie
-  in a browser with `eligian dev`.
+- **Lottie**: `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins), so a
+  `LottieController` whose animation is in the operation data smokes clean. One loaded with
+  `loadJson` from a relative url does not: smoke serves no fetch, so `loadJson` fails with a
+  `smoke-engine-error` and the run exits 1. This is a known limit of smoke, not a defect of the
+  program; verify it in a browser with `eligian dev`.
+- **Canvas renderers**: a `CanvasController`'s renderer runs against fake 2D / WebGL contexts
+  under jsdom: its setup, the frame parameters (`setParameter`, `animateParameter`) and the
+  projection behind pinned labels run, but nothing is drawn. Look at the result in `eligian dev`.
 
 ### Optimization & Minification
 

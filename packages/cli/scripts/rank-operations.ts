@@ -1,8 +1,8 @@
 /**
  * The operation overlay selection (spec 058 phase 2, FR-073, Interpretation
  * I-9; plan F3). Counts the source call sites that resolve to registry
- * operations over the `check:examples` corpus (the root package.json globs, so
- * without `examples/demo.eligian`) and the `.eligian` files of the four
+ * operations over the `check:examples` corpus (the root package.json globs) and
+ * the `.eligian` files of the four
  * starters, and writes `operation-ranking.json`:
  *
  * - `counts`: every counted operation with its number of call sites, by count
@@ -54,7 +54,6 @@ const CORPUS = [
   'examples/**/*.eligian',
   '!examples/libraries/errors/**',
   '!examples/libraries/nested/cycle-*.eligian',
-  '!examples/demo.eligian',
 ];
 
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);

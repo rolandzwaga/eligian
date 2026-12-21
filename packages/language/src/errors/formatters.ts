@@ -112,6 +112,7 @@ function formatMessage(error: AllErrors): string {
     case 'CssImportError':
     case 'MediaImportError':
     case 'LocalesImportError':
+    case 'ShaderImportError':
       return `${baseMessage} (${error.filePath})`;
 
     default:

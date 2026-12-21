@@ -1,0 +1,7 @@
+layout "./layout.html"
+styles "./styles.css"
+init [ selectElement("#stage") addClass("ready") ]
+
+timeline "Intro" in "#stage" using raf {
+  at 0s..1s [ selectElement("#stage") ]
+}

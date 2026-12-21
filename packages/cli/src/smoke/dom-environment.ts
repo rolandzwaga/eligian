@@ -6,6 +6,7 @@
  * body).
  */
 import type { JSDOM } from 'jsdom';
+import { installCanvasContexts } from './canvas-contexts.js';
 
 type Eligius = typeof import('eligius');
 
@@ -25,8 +26,11 @@ export async function smokeWindow(): Promise<Window & typeof globalThis> {
       url: 'http://localhost/',
       virtualConsole,
     });
-    stubMissingBrowserApis(created.window as unknown as Window & typeof globalThis);
-    installGlobals(created.window as unknown as Window & typeof globalThis);
+    const window = created.window as unknown as Window & typeof globalThis;
+    stubMissingBrowserApis(window);
+    adoptForeignAbortSignals(window);
+    installCanvasContexts(window);
+    installGlobals(window);
     return created;
   });
   return (await dom).window as unknown as Window & typeof globalThis;
@@ -97,6 +101,36 @@ export function stubMissingBrowserApis(window: Window & typeof globalThis): void
   const globals = window as unknown as Record<string, unknown>;
   globals.ResizeObserver ??= NoopObserver;
   globals.IntersectionObserver ??= NoopObserver;
+}
+
+/**
+ * jsdom's EventTarget rejects an AbortSignal that is not its own; Eligius creates its
+ * AbortControllers from the global (Node's). Accept a foreign signal: add without it,
+ * remove on abort (CanvasController's context-loss listeners, C-2).
+ */
+export function adoptForeignAbortSignals(window: Window & typeof globalThis): void {
+  const prototype = window.EventTarget.prototype;
+  const original = prototype.addEventListener;
+  // Not a type guard: both kinds are typed AbortSignal, so a guard narrows a foreign one to never
+  const isOwn = (signal: AbortSignal): boolean => signal instanceof window.AbortSignal;
+  prototype.addEventListener = function (
+    this: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions
+  ): void {
+    const signal = typeof options === 'object' && options !== null ? options.signal : undefined;
+    if (!signal || isOwn(signal)) {
+      original.call(this, type, listener, options);
+      return;
+    }
+    if (signal.aborted) return;
+    const { signal: _foreign, ...rest } = options as AddEventListenerOptions;
+    original.call(this, type, listener, rest);
+    signal.addEventListener('abort', () => this.removeEventListener(type, listener, rest), {
+      once: true,
+    });
+  };
 }
 
 /**

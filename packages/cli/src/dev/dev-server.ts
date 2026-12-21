@@ -19,7 +19,7 @@ import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { type EligianMap, locateEngineError } from '@eligian/language';
+import { type EligianMap, locateEngineError, locateInitFailure } from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
@@ -457,13 +457,21 @@ function describeReport(
   const at = (location: { file: string; line: number; column: number } | undefined) =>
     location ? ` at ${path.relative(root, location.file)}:${location.line}:${location.column}` : '';
   if (report.kind === 'engine-error') {
-    const located = locateEngineError(build.map, {
-      actionId: report.actionId,
-      phase: report.phase,
-      operationSystemName: report.operationSystemName,
-      operationIndex: report.operationIndex,
-      operationPath: report.operationPath,
-    });
+    const located =
+      report.actionId !== undefined
+        ? locateEngineError(build.map, {
+            actionId: report.actionId,
+            phase: report.phase,
+            operationSystemName: report.operationSystemName,
+            operationIndex: report.operationIndex,
+            operationPath: report.operationPath,
+          })
+        : locateInitFailure(build.map, {
+            phase: report.phase,
+            operationSystemName: report.operationSystemName,
+            operationIndex: report.operationIndex,
+            operationPath: report.operationPath,
+          });
     const location = inFile(located?.location, build.map);
     const message = engineErrorText(
       {

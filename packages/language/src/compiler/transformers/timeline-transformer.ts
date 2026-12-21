@@ -21,6 +21,7 @@ import type {
 } from '../../generated/ast.js';
 import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { isOpenTimeRange } from '../../utils/time-constants.js';
 import {
   RELATIVE_DURATION_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
@@ -47,11 +48,14 @@ import { createRuntimeConcatCollector, lowerNodeOperations } from './runtime-val
 import { createEmptyScope, type ScopeContext } from './scope.js';
 import { getSourceLocation } from './source-location.js';
 import {
+  type EventSpan,
   inferredDuration,
+  isOpenSpan,
+  openEventSpan,
+  openStaggerSpans,
   roundTime,
   sequenceSpans,
   staggerSpans,
-  type TimeSpan,
   timedEventSpan,
   timedEventSpanFor,
 } from './time-schedule.js';
@@ -84,7 +88,7 @@ export const buildTimelineConfig = (
     const timelineActions: TimelineActionIR[] = [];
     let previousEventEndTime = 0;
     // Idea #10: times of labeled events (`at … as intro`), for `intro.start` / `intro.end`
-    const labels = new Map<LabeledEvent, { start: number; end: number }>();
+    const labels = new Map<LabeledEvent, { start: number; end?: number }>();
 
     for (const event of timeline.events) {
       // T190/T192: Check event type (sequence, stagger, or timed)
@@ -120,8 +124,9 @@ export const buildTimelineConfig = (
         );
         timelineActions.push(...staggerActions);
 
-        // Update previousEventEndTime to the end of the last stagger item
-        if (staggerActions.length > 0) {
+        // Update previousEventEndTime to the end of the last stagger item; open
+        // items (`stagger … at <anchor>.. [ … ]`) leave it alone
+        if (staggerActions.length > 0 && !event.open) {
           const lastAction = staggerActions[staggerActions.length - 1];
           previousEventEndTime =
             typeof lastAction.duration.end === 'number'
@@ -140,26 +145,40 @@ export const buildTimelineConfig = (
         );
         timelineActions.push(timelineAction);
         if (event.name) {
-          labels.set(event, {
-            start: timelineAction.duration.start as number,
-            end: timelineAction.duration.end as number,
-          });
+          labels.set(
+            event,
+            timelineAction.open
+              ? { start: timelineAction.duration.start as number }
+              : {
+                  start: timelineAction.duration.start as number,
+                  end: timelineAction.duration.end as number,
+                }
+          );
         }
 
-        // Update previous event end time for next event
-        previousEventEndTime =
-          typeof timelineAction.duration.end === 'number'
-            ? timelineAction.duration.end
-            : evaluateTimeExpression(timelineAction.duration.end);
+        // Update previous event end time for next event; an open range
+        // (`at 5s..`) leaves it alone
+        if (!timelineAction.open) {
+          previousEventEndTime =
+            typeof timelineAction.duration.end === 'number'
+              ? timelineAction.duration.end
+              : evaluateTimeExpression(timelineAction.duration.end);
+        }
       }
     }
 
-    // T188: Calculate total duration from events (duration inference)
+    // T188: Calculate total duration from events (duration inference); open
+    // ranges have no end and are not counted
     const maxDuration = inferredDuration(
-      timelineActions.map(action => ({
-        start: typeof action.duration.start === 'number' ? action.duration.start : 0,
-        end: typeof action.duration.end === 'number' ? action.duration.end : 0,
-      }))
+      timelineActions.map(
+        (action): EventSpan =>
+          action.open
+            ? { start: 0, open: true }
+            : {
+                start: typeof action.duration.start === 'number' ? action.duration.start : 0,
+                end: typeof action.duration.end === 'number' ? action.duration.end : 0,
+              }
+      )
     );
 
     // Audit idea #6: `on enter` / `on leave`, after the inference above (not counted)
@@ -278,6 +297,7 @@ const transformLifecycle = (
       name: 'timeline-lifecycle',
       duration: { start: 0, end: -1 },
       lifecycle: true as const,
+      open: true as const,
       startOperations: startOperations.map(retag),
       endOperations: endOperations.map(retag),
       sourceLocation: getSourceLocation(first),
@@ -312,7 +332,7 @@ const transformSequenceBlock = (
   program: Program,
   allActions: ActionDefinition[],
   programConstants: ConstantMap,
-  labels: Map<LabeledEvent, { start: number; end: number }>
+  labels: Map<LabeledEvent, { start: number; end?: number }>
 ): Effect.Effect<TimelineActionIR[], TransformError> =>
   Effect.gen(function* () {
     const actions: TimelineActionIR[] = [];
@@ -483,13 +503,21 @@ const transformStaggerBlock = (
     const delayExpr = yield* transformTimeExpression(stagger.delay, previousEventEndTime, labels);
     const delay = evaluateTimeExpression(delayExpr);
 
-    // Transform duration expression to milliseconds
-    const durationExpr = yield* transformTimeExpression(
-      stagger.duration,
-      previousEventEndTime,
-      labels
-    );
-    const duration = evaluateTimeExpression(durationExpr);
+    // Transform duration expression to seconds; open items (`at <anchor>.. [ … ]`)
+    // have none (the grammar gives every other stagger one)
+    let duration: number | undefined;
+    if (stagger.duration) {
+      const durationExpr = yield* transformTimeExpression(
+        stagger.duration,
+        previousEventEndTime,
+        labels
+      );
+      duration = evaluateTimeExpression(durationExpr);
+    }
+    const spansFor = (count: number): EventSpan[] =>
+      duration === undefined
+        ? openStaggerSpans(base, delay, count)
+        : staggerSpans(base, delay, duration, count);
 
     // Transform items array
     const itemsValue = yield* transformExpression(
@@ -520,10 +548,10 @@ const transformStaggerBlock = (
       const isEndableAction = actionRef?.$type === 'EndableActionDefinition';
 
       // Generate one timeline action per item
-      const spans = staggerSpans(base, delay, duration, itemsValue.length);
+      const spans = spansFor(itemsValue.length);
       for (let i = 0; i < itemsValue.length; i++) {
         const item = itemsValue[i];
-        const { start: startTime, end: endTime } = spans[i];
+        const span = spans[i];
 
         // Build actionOperationData with the item as first argument
         const concats = createRuntimeConcatCollector();
@@ -581,8 +609,8 @@ const transformStaggerBlock = (
 
         actions.push({
           id: crypto.randomUUID(),
-          name: `stagger-${actionName}-${i}-${startTime}-${endTime}`,
-          duration: { start: startTime, end: endTime },
+          name: `stagger-${actionName}-${i}-${spanName(span)}`,
+          ...spanDuration(span),
           startOperations,
           endOperations,
           sourceLocation: getSourceLocation(stagger),
@@ -591,9 +619,9 @@ const transformStaggerBlock = (
     } else {
       // Form 2: stagger delay items for duration [ startOps ] [ endOps ]
       // Generate one timeline action per item with inline operations
-      const spans = staggerSpans(base, delay, duration, itemsValue.length);
+      const spans = spansFor(itemsValue.length);
       for (let i = 0; i < itemsValue.length; i++) {
-        const { start: startTime, end: endTime } = spans[i];
+        const span = spans[i];
 
         // Transform inline operations with stagger scope
         // Inside stagger blocks, @item resolves to @@currentItem
@@ -642,8 +670,8 @@ const transformStaggerBlock = (
 
         actions.push({
           id: crypto.randomUUID(),
-          name: `stagger-inline-${i}-${startTime}-${endTime}`,
-          duration: { start: startTime, end: endTime },
+          name: `stagger-inline-${i}-${spanName(span)}`,
+          ...spanDuration(span),
           startOperations,
           endOperations,
           sourceLocation: getSourceLocation(stagger),
@@ -771,7 +799,7 @@ const transformTimedEvent = (
     // T189: Pass previousEventEndTime for relative time resolution
     const startExpr = yield* transformTimeExpression(timeRange.start, previousEventEndTime, labels);
     const startTime = evaluateTimeExpression(startExpr);
-    let span: TimeSpan;
+    let span: EventSpan;
     if (timeRange.duration) {
       // `at <start> for <duration>` (Feature 048): end = start + duration
       if (containsRelativeTime(timeRange.duration)) {
@@ -787,6 +815,9 @@ const transformTimedEvent = (
     } else if (timeRange.end) {
       const endExpr = yield* transformTimeExpression(timeRange.end, previousEventEndTime, labels);
       span = timedEventSpan(startTime, evaluateTimeExpression(endExpr));
+    } else if (isOpenTimeRange(timeRange)) {
+      // `at <start>..`: an open range, no end
+      span = openEventSpan(startTime);
     } else {
       return yield* Effect.fail({
         _tag: 'TransformError' as const,
@@ -795,8 +826,6 @@ const transformTimedEvent = (
         location: getSourceLocation(timeRange),
       });
     }
-    const { start, end } = span;
-
     // Transform the action (either named invocation or inline)
     const action = event.action;
     const startOperations: OperationConfigIR[] = [];
@@ -935,13 +964,22 @@ const transformTimedEvent = (
     return {
       // Constitution VII: UUID v4 for globally unique action ID
       id: crypto.randomUUID(),
-      name: `timeline-action-${start}-${end}`, // Generate name from time range
-      duration: {
-        start,
-        end,
-      },
+      name: `timeline-action-${spanName(span)}`, // Generate name from time range
+      ...spanDuration(span),
       startOperations,
       endOperations,
       sourceLocation: getSourceLocation(event),
     };
   });
+
+/** `<start>-<end>` of a span for an action name; `<start>-open` for an open range. */
+const spanName = (span: EventSpan): string =>
+  isOpenSpan(span) ? `${span.start}-open` : `${span.start}-${span.end}`;
+
+/** The IR duration of a span: an open range has end -1 and the `open` flag (emitted without an end). */
+const spanDuration = (
+  span: EventSpan
+): Pick<TimelineActionIR, 'duration'> & { readonly open?: true } =>
+  isOpenSpan(span)
+    ? { duration: { start: span.start, end: -1 }, open: true }
+    : { duration: { start: span.start, end: span.end } };

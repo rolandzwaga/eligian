@@ -51,7 +51,8 @@ every interaction with a frame is a class (`demo` adds `.active` to a frame, `re
 One frame per beat, `div#c6-fx-<beat>.fx.ide`, revealed by `demo()` like any `.fx` panel. Popups and panels inside a
 frame are `.ide-pop` (hidden: `opacity: 0`, lowered 4px) and appear with their own `.ide-pop.in` rule (the state-class
 rule of `tour.css`: a two-class hidden state needs its own reveal rule), added by timed sub-step events after the
-sequence: `at eK.start + Ns for Ms [ revealCard("#c6-pop-…") ]`. The classes live in the `/* ---- Mock IDE ---- */`
+sequence, open ranges: `at eK.start + Ns.. revealCard("#c6-pop-…")` (a popup stays until the chapter is left; a seek
+back before its start runs `revealCard`'s end part, which hides it again). The classes live in the `/* ---- Mock IDE ---- */`
 section of `tour.css` (which replaced the old `.mock-*` / `.complete-*` rules; `.squiggle`, `.diagnostic` and
 `.hover-card` stay in the shared mock-UI section):
 
@@ -80,10 +81,10 @@ section of `tour.css` (which replaced the old `.mock-*` / `.complete-*` rules; `
 The beats play on the raf clock; `space` pauses and resumes, `r` replays the chapter (`replayChapter`: reset the
 view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap + code block + spotlight +
 callout + frame; the sub-steps reveal the frame's popups one after the other. The chapter is one sequence of labelled
-items followed by the sub-step events:
+items, the last beat as an open range, then each beat's reveals and the sub-step events, all open ranges:
 
 ```eligian
-timeline "The Editor" in "#stage" using raf {
+timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
   on enter [
     enterChapter("#ch6")
     on click "#c6-to-hub" navigate "Hub"
@@ -99,18 +100,26 @@ timeline "The Editor" in "#stage" using raf {
     for 8s as e1 [ … ]         // beat 1
     for 7s as e2 [ … ]
     …
-    for 7s as e15 [ … ]        // beat 15
+    for 7s as e14 [ … ]        // beat 14
   }
 
-  at e2.start + 2s for 5s [ revealCard("#c6-pop-problems") ]
-  at e3.start + 2s for 5s [ revealCard("#c6-pop-css-diag") ]
+  at e14.end.. as e15 [ … ] [ clearSpots() ]   // beat 15: open, its line stays after the chapter ends
+
+  at e1.start.. revealBlock("#c6-code-why")
+  at e1.start.. demo("#c6-fx-editor")
   …
-  at e14.start + 5.5s for 1.5s [ revealCard("#c6-pop-langblock") ]
+  at e15.start.. demo("#c6-fx-done")
+
+  at e2.start + 2s.. revealCard("#c6-pop-problems")
+  at e3.start + 2s.. revealCard("#c6-pop-css-diag")
+  …
+  at e14.start + 5.5s.. revealCard("#c6-pop-langblock")
 }
 ```
 
-8 + 14 × 7 = **106 s**, the timeline's duration, which the ProgressbarController reads. The labels `e1` … `e15` are
-scoped to this timeline; the sub-steps follow the sequence because only earlier events' labels can be referenced.
+8 + 14 × 7 = **106 s**, the timeline's duration, which the ProgressbarController reads; open ranges do not count, so
+the header states it (`duration e15.start + 7s`). The labels `e1` … `e15` are scoped to this timeline; the reveals
+and sub-steps follow the sequence because only earlier events' labels can be referenced.
 Every quoted string below was re-captured for this chapter (§3): diagnostics with `node packages/cli/bin/cli.js check`
 on scratch files outside `examples/`, completion / hover / signature help / inlay hints / code actions / symbols /
 Gantt bars / CSS lenses with the real providers (`services.Eligian.lsp.*`, `timelineGantt`, `cssReferenceLenses`) on
@@ -237,13 +246,15 @@ source alone (`eligian`).
 - **Narration:** "Inside a call the signature follows your cursor; resolved times and parameter names sit in the code
   as inlay hints."
 - **Code** `#c6-code-hints` (the tour's own lines): `broadcastEvent(["#c5-fx-panel"], "tour-ping")` / `for 7s as
-  editBeat [ … ]` / `stagger 200ms […] at editBeat.end with revealCard() for 1.5s` / `timeline "Logic" in "#stage"
-  using raf {`.
+  editBeat [ … ]` / `stagger 200ms […] at editBeat.end.. with revealCard()` / `at b4.start + 4s for 2s
+  [ ch3Badge(0) ] [ ch3Badge(-1) ]`.
 - **Spot / callout:** `#c6-tok-hints`; `#c6-cl-e6` "settings: eligian.inlayHints.*".
 - **Frame** `#c6-fx-hints`: +2 s the signature `broadcastEvent(eventArgs: array, eventName: eventName, eventTopic?:
   string)` with `eventName: eventName` bold (the cursor is in the second argument: active parameter 1) and the
   operation's description; +4 s the inlay chips at the provider's positions: `eventArgs:` / `eventName:` before the
-  arguments, `‹15s..22s›` after `for 7s`, `‹22s..23.9s ×3›` after the stagger, `‹64s›` before the Logic header's `{`.
+  arguments, `‹15s..22s›` after `for 7s`, `‹starts 22s..22.4s ×3›` after the open stagger's `..` (open items: the first
+  and the last start), `‹28s..30s›` after `for 2s` and `count:` before both `ch3Badge` arguments. (The Logic header
+  had a `‹64s›` duration hint until it stated `duration b8.start + 7s`: the hint is only for a header without one.)
 - **Source:** `lsp/call-signature.ts:126-139` (`ParameterType:eventName` has no type mapping and reads `eventName`),
   `lsp/eligian-signature-help-provider.ts`, `lsp/eligian-inlay-hint-provider.ts:55,151,182,204`.
 
@@ -309,13 +320,15 @@ source alone (`eligian`).
 
 - **Narration:** "The Outline lists timelines with their lifecycle blocks and events at their resolved times —
   Ctrl+Shift+O jumps to any beat."
-- **Code** `#c6-code-outline`: `timeline "Logic" in "#stage" using raf {` / `  on enter [ … ]` / `  sequence each
-  [ … ] { for 8s as b1 [ … ] … }`.
+- **Code** `#c6-code-outline`: `timeline "Logic" in "#stage" using raf duration b8.start + 7s {` / `  on enter [ … ]` /
+  `  sequence each [ … ] { for 8s as b1 [ … ] … }`.
 - **Spot / callout:** `#c6-tok-outline`; `#c6-cl-e9` "also the breadcrumbs and Go to Symbol".
 - **Frame** `#c6-fx-outline`: the provider's symbols for the tour's Logic timeline: `timeline "Logic"` `raf ·
-  0s..64s`, `on enter` `enterChapter, navigate, toggle, …`, `on leave` `leaveChapter`, `sequence 0s..64s ×8`; +2 s the
-  items `0s..8s as b1` `"const names a value. Known at compile t…" · narrate, revealBlock, spotlight, …` … `24s..33s as
-  b4` …, and the two badge sub-steps `at 28s..29s` / `at 30s..31s` `ch3Badge`.
+  0s..64s`, `on enter` `enterChapter, navigate, toggle, …`, `on leave` `leaveChapter`, `sequence 0s..57s ×7`; +2 s the
+  items `0s..8s as b1` `"const names a value. Known at compile t…" · narrate, spotlight, callout` … `24s..33s as b4` …,
+  the open last beat `at 57s.. as b8` `"Where data lives: $operationdata, $glob…" · clearSpots, narrate, spotlight`,
+  the first open reveal `at 0s..` `revealBlock` …, the badge's two ranges `at 24s..28s` / `at 28s..30s` `ch3Badge` and
+  the open loop `at 33s..` `ch3RevealBullets` (an open range reads `at 24s..`, with nothing after the dots).
 - **Source:** `lsp/eligian-document-symbol-provider.ts:95-156`.
 
 ### Beat 10 — snippets, format, block labels (64–71 s, `as e10`)
@@ -387,13 +400,17 @@ source alone (`eligian`).
 - **Narration:** "The Eligian panel draws each timeline as a Gantt chart: a bar per event at its resolved time, the
   preview's playhead moving through. Click a bar to jump to its source; double-click to preview from there."
 - **Code** `#c6-code-gantt`: `> Eligian: Show Timeline View` / `sequence each [ … ] { for 7s as b1 [ … ]  for 8s as
-  b2 [ … ] … }` / `stagger 200ms […] at editBeat.end with revealCard() for 1.5s`.
+  b2 [ … ] … }` / `stagger 200ms […] at editBeat.end.. with revealCard()`.
 - **Spot / callout:** `#c6-tok-gantt`; `#c6-cl-e13` "bars named by their labels; stagger rows by their item".
 - **Frame** `#c6-fx-gantt`: panel `ELIGIAN › TIMELINE`, file `tour.eligian`, header `timeline "Timeline Power Tools"`
   `raf · 0s..57s · on enter · on leave`, axis ticks every 10 s, four lanes: `b1` `b2` `editBeat` `b4` `b5` `waveBeat`
   `b7` (0–7, 7–15, 15–22, 22–31, 31–40, 40–49, 49–57 s), then `stagger 1/3 "#c4-card-1"` … `stagger 3/3 "#c4-card-3"`
   (22 s, 22.2 s, 22.4 s, 1.5 s each) and `stagger 1/3 "#c4-wave-1"` … `stagger 3/3 "#c4-wave-3"` (41 s, 41.15 s,
   41.3 s, 2 s each); +2 s the playhead moves from 20 s to 24 s (`#c6-gantt-playhead.in`).
+- **Not re-captured yet:** the frame shows the chapter before its reveals, card stagger and last beat became open
+  ranges. `timelineGantt` now returns 25 bars in 17 lanes: the seven beats in lane 0 (`b7` an open `at` bar from
+  49 s), every `revealBlock` / `demo` an open `at` bar from its beat's start to 57 s, the card stagger items open
+  from 22 s, 22.2 s and 22.4 s to 57 s, the wave items as drawn.
 - **Source:** `lsp/timeline-gantt.ts:34-60,119,132` (bars and lanes as captured), `media/timeline-view-render.ts`
   (header meta, `tickStep`, `left` / `width` percentages, lanes of 22px), `timeline-view/TimelineViewProvider.ts`.
 
@@ -531,7 +548,8 @@ shows it.
 
 ```
 examples/eligian-tour/
-├── tour.eligian    # the "The Editor" timeline (skeleton lifecycle, 15 labelled items, 29 sub-step events);
+├── tour.eligian    # the "The Editor" timeline (skeleton lifecycle, 14 labelled items + the open
+│                   #   last beat e15, 30 open reveals, 29 open sub-step events);
 │                   #   hub card #card-ch6 + key 7 navigate "The Editor"
 ├── layout.html     # #ch6: chrome, fifteen code blocks (#c6-code-*), fourteen mock IDE frames (#c6-fx-*.fx.ide)
 │                   #   with their popups (#c6-pop-*, #c6-gantt-playhead) + the done card, fifteen callout chips;

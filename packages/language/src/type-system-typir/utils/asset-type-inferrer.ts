@@ -15,6 +15,7 @@ import type { AssetType } from '../types/typir-types.js';
  * - CSS: .css
  * - HTML: .html, .htm
  * - Media: .mp4, .webm, .ogg (video), .mp3, .wav (audio)
+ * - Shader: .frag, .vert, .glsl (spec 060 phase 4)
  *
  * Unknown extensions default to 'html'.
  *
@@ -47,6 +48,11 @@ export function inferAssetTypeFromExtension(path: string): AssetType {
     case 'mp3':
     case 'wav':
       return 'media';
+
+    case 'frag':
+    case 'vert':
+    case 'glsl':
+      return 'shader';
 
     default:
       // Default to html for unknown extensions

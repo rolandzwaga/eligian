@@ -54,6 +54,30 @@ describe('timeline view rendering', () => {
     expect(document.querySelector<HTMLElement>('.lanes')?.style.height).toBe('44px');
   });
 
+  test('an open range is drawn to the timeline end and marked open', () => {
+    const open: GanttTimeline = {
+      ...MAIN,
+      lanes: 1,
+      bars: [
+        {
+          label: 'keep',
+          detail: '',
+          kind: 'at',
+          start: 4,
+          end: 10,
+          open: true,
+          lane: 0,
+          range: range(2),
+        },
+      ],
+    };
+    document.body.innerHTML = renderTimelines('main.eligian', [open]);
+    const bar = document.querySelector<HTMLElement>('.bar')!;
+    expect([bar.style.left, bar.style.width]).toEqual(['40%', '60%']);
+    expect(bar.className).toBe('bar kind-at open');
+    expect(bar.title).toContain('keep · 4s.. (open: until the timeline is left)');
+  });
+
   test('the axis, and a timeline without timed events', () => {
     document.body.innerHTML = renderTimelines('main.eligian', [MAIN, HUB]);
     expect(Array.from(document.querySelectorAll('.tick')).map(t => t.textContent)).toEqual([

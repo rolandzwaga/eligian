@@ -1,0 +1,17 @@
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Dots
+}
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Dots", "dots")
+]
+
+timeline "main" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#stage")
+  ]
+}

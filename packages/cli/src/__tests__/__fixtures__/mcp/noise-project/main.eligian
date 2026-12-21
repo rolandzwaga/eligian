@@ -1,5 +1,5 @@
 // SC-002 noise run (mcp-stdout.spec.ts): a layout, CSS, a library import, an Eligius lint
-// finding (scrollToElement's position) and a controller added in on enter and never removed
+// finding (a forbidden property chain segment, E140) and a controller added in on enter and never removed
 layout "./layout.html"
 styles "./styles.css"
 
@@ -12,7 +12,7 @@ timeline "main" in "#stage" using raf {
   ]
   at 0s..1s [
     selectElement("#box")
-    scrollToElement(200, "nowhere")
+    log($operationdata.constructor)
   ]
   at 1s..2s [
     highlight("#box")

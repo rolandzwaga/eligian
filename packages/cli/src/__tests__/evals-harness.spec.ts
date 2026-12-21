@@ -36,6 +36,7 @@ import {
 } from '../mcp/evals/harness.js';
 import { computeMetrics, type RunMetrics } from '../mcp/evals/transcript.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
+import { CASE_IDS } from './mcp-solutions-harness.js';
 import { startInMemoryServer } from './mcp-test-client.js';
 
 const DOCS_MINI = path.join(__dirname, '__fixtures__', 'mcp', 'docs-mini');
@@ -112,6 +113,14 @@ describe('parseHarnessArgs', () => {
     expect(parseHarnessArgs(['--arm', 'A2'], KNOWN)).toContain('A2');
     expect(typeof parseHarnessArgs(['--case'], KNOWN)).toBe('string');
     expect(parseHarnessArgs(['--frobnicate'], KNOWN)).toContain('--frobnicate');
+  });
+
+  // Spec 060 phase 5 (SC-015): the harness knows the canvas case by its file
+  it('--case canvas-labels is a known case', () => {
+    const args = parseHarnessArgs(['--case', 'canvas-labels'], CASE_IDS);
+
+    expect(typeof args).toBe('object');
+    expect(args).toMatchObject({ cases: ['canvas-labels'] });
   });
 
   it('--help → help', () => {

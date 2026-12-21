@@ -12,9 +12,10 @@
  * decomposition).
  */
 
+import { dirname } from 'node:path';
 import { type AstNode, AstUtils, CstUtils, type LangiumDocument } from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
-import type { Hover, HoverParams } from 'vscode-languageserver';
+import { type Hover, type HoverParams, MarkupKind } from 'vscode-languageserver';
 import { getOperationSignature } from './compiler/operations/index.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
@@ -27,10 +28,12 @@ import {
   isDefaultImport,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isInitBlock,
   isLanguagesBlock,
   isNamedImport,
   isOperationCall,
   isTimeline,
+  isVariableReference,
   type Timeline,
 } from './generated/ast.js';
 import {
@@ -39,14 +42,31 @@ import {
   buildImportHover,
   buildLanguagesHover,
   buildOperationHoverMarkdown,
+  buildShaderImportHover,
 } from './hover/hover-builders.js';
+import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
 import type { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
 import { createMarkdownHover } from './utils/hover-utils.js';
 import { getOperationCallName } from './utils/operation-call-utils.js';
+import { resolveImportRelativePath } from './utils/path-utils.js';
+import { isShaderImport } from './utils/shader-imports.js';
 import { createDataflow } from './validators/dataflow-validator.js';
+
+/** Hover on the `init` keyword of an `init [ … ] [ … ]?` block (spec 060 phase 2). */
+const INIT_HOVER = [
+  '### init',
+  '',
+  'The **start list** runs once when the engine initialises: `engine.init()` waits for it, ' +
+    "also for a canvas renderer's `setup`.",
+  '',
+  'The optional **end list** runs once when the engine is destroyed (`destroy()`), ' +
+    'not on stop, loop, seek or timeline switch.',
+  '',
+  'Compiled to the init action `init`, after `init-globaldata`.',
+].join('\n');
 
 /**
  * Idea #18: the parameters that end up as a CSS selector or class name, which
@@ -129,6 +149,11 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       }
     }
 
+    // 2.3. The `init` keyword of an init block (spec 060 phase 2)
+    if (isInitBlock(cstNode.astNode) && cstNode.text === 'init') {
+      return { contents: { kind: MarkupKind.Markdown, value: INIT_HOVER } };
+    }
+
     // 2.4. Timeline header: provider, effective duration, loop (Feature 049)
     const headerNode = cstNode.astNode;
     if (
@@ -145,6 +170,19 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
     if (languagesBlock) {
       const hover = buildLanguagesHover(languagesBlock);
       if (hover) return hover;
+    }
+
+    // 2.6. A shader import, or a reference to one (spec 060 FR-020): the template
+    // name and the file's first lines; wins over the addController hover around `@f`
+    const shaderTarget =
+      AstUtils.getContainerOfType(cstNode.astNode, isNamedImport) ??
+      AstUtils.getContainerOfType(cstNode.astNode, isVariableReference)?.variable?.ref;
+    if (isNamedImport(shaderTarget) && isShaderImport(shaderTarget)) {
+      const docDir = dirname(AstUtils.getDocument(shaderTarget).uri.fsPath);
+      return buildShaderImportHover(
+        shaderTarget,
+        await readShaderHead(resolveImportRelativePath(shaderTarget.path, docDir))
+      );
     }
 
     // 3. Check if we're hovering over an import statement
