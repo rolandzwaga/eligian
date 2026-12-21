@@ -39,9 +39,27 @@ jobs:
         with:
           # Don't leave the GITHUB_TOKEN in .git/config; this job never pushes.
           persist-credentials: false
+          # The whole history, so "Did examples/ change" can diff against the base
+          fetch-depth: 0
 
       - name: Setup pnpm, Node.js and dependencies
         uses: ./.github/actions/setup
+
+      # The determinism step below takes ~5 min (the tour): it runs only when examples/ changed.
+      # Pull request: base..merge commit; push: the previous tip..this one (a new branch or an
+      # unknown previous tip counts as changed)
+      - name: Did examples/ change
+        id: examples
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- examples/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Lint and format check (Biome ci)
         run: pnpm run ci
@@ -88,8 +106,9 @@ jobs:
         run: pnpm run smoke:examples --format github
 
       # Every example's DOM must be a function of the position: the same after
-      # linear play, a straight seek and a seek back from the end
+      # linear play, a straight seek and a seek back from the end. Only when examples/ changed
       - name: Examples are seek-deterministic (eligian smoke --determinism)
+        if: steps.examples.outputs.changed == 'true'
         run: pnpm run smoke:examples:determinism --format github
 
       # package-bin.spec.ts times the bundle's startup (spec 058 SC-001, SC-020): it runs on its

@@ -37,6 +37,7 @@ const path = require('node:path');
  * - { skip: reason }: not run here.
  */
 const STEP_POLICY = {
+  'Did examples/ change': { skip: 'decides whether CI runs the determinism step' },
   'Lint and format check (Biome ci)': 'run',
   Build: 'run',
   'Soak test': { skip: '~5 min; run `pnpm -C packages/cli run test:soak` when touching src/mcp' },
@@ -48,7 +49,7 @@ const STEP_POLICY = {
   'Format examples (eligian fmt --check)': 'run',
   'Play examples (eligian smoke)': 'run',
   'Examples are seek-deterministic (eligian smoke --determinism)': {
-    skip: '~5 min (the tour); run `pnpm run smoke:examples:determinism` when touching examples',
+    skip: '~5 min (the tour); CI runs it only when examples/ changed; run `pnpm run smoke:examples:determinism` when touching examples',
   },
   'CLI bin tests (startup timings)': { skip: '~15 s of startup timings; CI runs it' },
   'CLI tests with coverage (shard)': 'tests',
