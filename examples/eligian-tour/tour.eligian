@@ -42,8 +42,18 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
+  renderer Orbit
 }
 // @mcp-end
+
+// Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
+// so the canvas is not recreated on every loop or backward seek.
+init [
+  selectElement("#c5-fx-orbit")
+  addController("CanvasController", "Orbit", "orbit")
+  selectElement("#c5-fx-pin")
+  addController("PinnedLabelController", "orbit", "moon")
+]
 
 // Chapter 03 helpers: the executed code mirrors the taught snippets.
 // House rule: const lives in actions (or at program level), not in timeline
@@ -721,12 +731,14 @@ timeline "Files & Imports" in "#stage" using raf {
 // ===========================================================================
 // Chapter 06 — Engine Reach (#ch5). Reaching past the timeline clock into the
 // engine's runtime: the eventbus (broadcastEvent), event-driven `on event`
-// actions, interactions and `on key`, controllers (nine of them), locales with
-// a LabelController, and a host operation. REAL: the ping button (wired in
-// on enter with `run`, beat 3), the chapter's own interactions and keys (beats
-// 4–5), the greeting label and its two language buttons (beat 7) and the clock
-// host.js stamps (beat 8). Everything on enter attaches, on leave removes —
-// and switches the language back to en-US, which would persist otherwise.
+// actions, interactions and `on key`, controllers (eleven of them), locales with
+// a LabelController, a host operation and a host renderer. REAL: the ping button
+// (wired in on enter with `run`, beat 3), the chapter's own interactions and keys
+// (beats 4–5), the greeting label and its two language buttons (beat 7), the clock
+// host.js stamps (beat 8) and the orbit canvas host.js draws (beats 9–10).
+// Everything on enter attaches, on leave removes — and switches the language back
+// to en-US, which would persist otherwise. The canvas and its pinned label are
+// attached once, in the program's init block, and stay.
 // ===========================================================================
 timeline "Engine Reach" in "#stage" using raf {
 
@@ -805,10 +817,10 @@ timeline "Engine Reach" in "#stage" using raf {
 
     // Beat 6 — controllers: what both forms desugar to (40–48 s)
     for 8s as b6 [
-      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of nine.")
+      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of eleven.")
       revealBlock("#c5-code-controller")
       spotlight("#c5-tok-ctrl")
-      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles")
+      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
       demo("#c5-fx-ctrl")
     ]
 
@@ -831,9 +843,28 @@ timeline "Engine Reach" in "#stage" using raf {
       demo("#c5-fx-host")
     ]
 
-    // Beat 9 — recap: the hub was built from these (65–73 s)
+    // Beat 9 — canvas: a host renderer attached in init (65–73 s)
     for 8s as b9 [
-      narrate("Eventbus, on event, interactions, controllers, locales, host code — the hub, its title and every click you made were built from these. Hub.")
+      narrate("A canvas, drawn by your own code: a renderer declared in extensions, exported by host.js, attached once in init — drawn by host.js right now.")
+      revealBlock("#c5-code-canvas")
+      spotlight("#c5-tok-canvas")
+      callout("#c5-cl-canvas", "a CanvasController creates the canvas; init attaches it once, so loops and seeks never recreate it")
+      demo("#c5-fx-canvas")
+    ]
+
+    // Beat 10 — frame parameters and a pinned label (73–81 s)
+    for 8s as b10 [
+      narrate("The timeline drives the renderer: animateParameter in this beat drives angle; the moon label follows the point the renderer projects.")
+      revealBlock("#c5-code-param")
+      spotlight("#c5-tok-param")
+      callout("#c5-cl-param", "setParameter sets once, animateParameter tweens over the event; a PinnedLabelController pins an element to an anchor")
+      animateParameter("orbit", "angle", 0, 360, "easeInOutSine")
+      demo("#c5-fx-canvas")
+    ]
+
+    // Beat 11 — recap: the hub was built from these (81–89 s)
+    for 8s as b11 [
+      narrate("Eventbus, on event, interactions, controllers, locales, host code, a canvas — the hub, its title and every click you made were built from these. Hub.")
       revealBlock("#c5-code-recap")
       spotlight("#c5-tok-recap")
       demo("#c5-fx-done")

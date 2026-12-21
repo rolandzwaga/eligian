@@ -1,0 +1,21 @@
+{
+  "steps": [
+    { "navigate": "Engine Reach" },
+    { "seek": 69 },
+    { "wait": 100 },
+    { "snapshot": "beat9" },
+    { "seek": 75 },
+    { "wait": 100 },
+    { "snapshot": "beat10" }
+  ],
+  "assertions": [
+    { "after": "beat9", "selector": "#c5-code-canvas", "hasClass": "in" },
+    { "after": "beat9", "selector": "#c5-fx-canvas", "hasClass": "active" },
+    { "after": "beat10", "timeline": "Engine Reach", "position": { "greaterThan": "beat9" } },
+    { "after": "beat10", "selector": "#c5-fx-orbit", "controllers": ["CanvasController"] },
+    { "after": "beat10", "selector": "#c5-fx-pin", "controllers": ["PinnedLabelController"] },
+    { "after": "beat10", "selector": "#c5-code-param", "hasClass": "in" },
+    { "after": "beat10", "selector": "#c5-fx-canvas", "hasClass": "active" },
+    { "after": "beat10", "selector": "#c5-code-recap", "notHasClass": "in" }
+  ]
+}

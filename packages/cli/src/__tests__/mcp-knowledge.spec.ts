@@ -526,6 +526,11 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'verification-ladder': 'workflow',
   // Spec 059 Phase 3 FR-009: the brief interview
   interview: 'workflow',
+  // Spec 060 phase 5 FR-011: canvas rendering
+  'map-canvas-rendering': 'mapping',
+  'map-pinned-labels': 'mapping',
+  'map-frame-parameters': 'mapping',
+  'map-shaders': 'mapping',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -661,7 +666,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 11, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 15, runtime: 5, workflow: 9 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -754,7 +759,7 @@ describe('probes', () => {
     const mapChunks = Object.keys(FR_039_CHUNKS)
       .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
       .sort();
-    expect(mapChunks).toHaveLength(12);
+    expect(mapChunks).toHaveLength(16);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -771,6 +776,107 @@ describe('probes', () => {
       }
     }
   }, 120_000);
+
+  // Spec 060 phase 5 FR-011: a shader import compiles to a template reference
+  it('map-shaders probe compiles to a template reference', async () => {
+    const text = fs.readFileSync(
+      path.join(await generatedDocs(), 'curriculum', 'map-shaders.md'),
+      'utf8'
+    );
+    expect(text).toContain('"template:shader/probe.frag"');
+  }, 120_000);
+});
+
+/** Spec 060 phase 5 FR-011: the terms each canvas chunk teaches (plan "Test plan"). */
+const CANVAS_CHUNK_TERMS: readonly (readonly [string, readonly string[]])[] = [
+  [
+    'map-canvas-rendering',
+    [
+      'renderers',
+      'init',
+      'rendererOptions',
+      'context.options',
+      'stand-in',
+      'eligian dev',
+      'canvas-controller-in-timeline',
+    ],
+  ],
+  [
+    'map-pinned-labels',
+    ['descendant', 'margin', 'translationKey', 'locales', 'invalid-pinned-label-anchor', 'project'],
+  ],
+  [
+    'map-frame-parameters',
+    [
+      'unknown-parameter-target',
+      'animate-parameter-placement',
+      'animate-parameter-in-end',
+      'animate-parameter-open-range',
+      'LottieController',
+    ],
+  ],
+  [
+    'map-shaders',
+    [
+      'template:shader/',
+      'shader-outside-renderer-options',
+      'shader-file-as-html',
+      'shader-import-error',
+      '.templates.json',
+      'eligius-E001',
+    ],
+  ],
+];
+
+describe('canvas chunks (spec 060 phase 5 FR-011)', () => {
+  it.each(CANVAS_CHUNK_TERMS)('%s teaches what FR-011 lists', (id, terms) => {
+    const text = readText(path.join(CURRICULUM, `${id}.md`));
+    for (const term of terms) expect(text, `${id}: ${term}`).toContain(term);
+  });
+});
+
+describe('FR-012 pointers in existing chunks', () => {
+  const chunkText = (id: string): string => readText(path.join(CURRICULUM, `${id}.md`));
+
+  it('each names renderers and map-canvas-rendering', () => {
+    const withRenderer = ['map-imports-and-assets', 'what-is-eligian', 'assets-and-host-modules'];
+    for (const id of withRenderer) expect(chunkText(id), id).toContain('renderer');
+    for (const id of [...withRenderer, 'host-modules-contract']) {
+      expect(chunkText(id), id).toContain('map-canvas-rendering');
+    }
+  });
+
+  it('host-modules-contract Renderers section names the four chunks', () => {
+    const lines = chunkText('host-modules-contract').split('\n');
+    const start = lines.indexOf('## Renderers');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const next = lines.findIndex((line, i) => i > start && line.startsWith('## '));
+    const section = lines.slice(start, next === -1 ? undefined : next).join('\n');
+    for (const id of [
+      'map-canvas-rendering',
+      'map-pinned-labels',
+      'map-frame-parameters',
+      'map-shaders',
+    ]) {
+      expect(section, id).toContain(id);
+    }
+  });
+
+  it('the Yes line names a canvas (a renderer)', () => {
+    const line = chunkText('assets-and-host-modules')
+      .split('\n')
+      .find(l => l.startsWith('- **Yes**:'));
+    expect(line).toBeDefined();
+    expect(line).toContain('canvas');
+    expect(line).toContain('(a renderer)');
+  });
+
+  it('map-imports-and-assets has a shader row', () => {
+    const rows = chunkText('map-imports-and-assets')
+      .split('\n')
+      .filter(line => line.startsWith('|'));
+    expect(rows.some(row => row.includes('.frag') && row.includes('template:'))).toBe(true);
+  });
 });
 
 describe('overlays', () => {

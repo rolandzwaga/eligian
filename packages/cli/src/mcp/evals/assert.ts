@@ -159,6 +159,7 @@ const PARAMETERS: { readonly [K in AssertionKind]: Schema.Struct.Fields } = {
   'source.extensions': {
     module: Str,
     operations: Schema.Array(Schema.Struct({ name: Str, params: opt(Str) })),
+    renderers: opt(Strings),
   },
   'library.file': { dir: Str },
   'library.imports': { dir: Str, names: Strings },
@@ -1193,7 +1194,16 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
           ? [`operation ${name}(${declared[1].trim()}), expected (${operation.params})`]
           : [];
       });
-      return verdict(problems, `extensions "${module}" declares every operation`);
+      const renderers = strs(a, 'renderers') ?? [];
+      const rendererProblems = renderers
+        .filter(name => !new RegExp(`\\brenderer\\s+${escapeRegExp(name)}\\b`).test(block[1]))
+        .map(name => `extensions "${module}" declares no renderer ${name}`);
+      return verdict(
+        [...problems, ...rendererProblems],
+        renderers.length === 0
+          ? `extensions "${module}" declares every operation`
+          : `extensions "${module}" declares every operation and renderer`
+      );
     }),
 
   'library.file': (ctx, a) => {

@@ -62,6 +62,11 @@ This generates `input.json` in the same directory.
 eligian input.eligian -o output.json
 ```
 
+When the program imports shaders (`import globeFrag from "./globe.frag"`), their text goes into
+a sidecar next to the output file, `<out>.templates.json` (here `output.templates.json`), never
+into the config: register it as the importer's templates (`--bundle` and `eligian dev` do that
+for you). With `-o -` nothing is written: stderr notes how many shader templates were left out.
+
 ### Output to Stdout
 
 ```bash
@@ -408,6 +413,9 @@ it plays each timeline three more times, so pass `--timeline` for a subset of a 
   `loadJson` from a relative url does not: smoke serves no fetch, so `loadJson` fails with a
   `smoke-engine-error` and the run exits 1. This is a known limit of smoke, not a defect of the
   program; verify it in a browser with `eligian dev`.
+- **Canvas renderers**: a `CanvasController`'s renderer runs against fake 2D / WebGL contexts
+  under jsdom: its setup, the frame parameters (`setParameter`, `animateParameter`) and the
+  projection behind pinned labels run, but nothing is drawn. Look at the result in `eligian dev`.
 
 ### Optimization & Minification
 

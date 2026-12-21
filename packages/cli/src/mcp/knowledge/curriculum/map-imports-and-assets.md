@@ -27,15 +27,16 @@ an error, `ABSOLUTE_PATH`). A file that cannot be read is an error at the import
 | `import name from "./x.html"` | a compile-time constant: `@name` is replaced by the file's text |
 | `import name from "./x.css"` | its path is added to `cssFiles` |
 | `import name from "./x.mp4"` | a media file; a timeline's media comes from its `from` path |
-| `… as html` / `as css` / `as media` | overrides the type inferred from the extension |
+| `import name from "./x.frag"` | a shader (`.frag`, `.vert`, `.glsl`): `@name` becomes `"template:shader/<path>"`, allowed only in a `CanvasController`'s `rendererOptions` (`map-shaders`) |
+| `… as html` / `as css` / `as media` / `as shader` | overrides the type inferred from the extension |
 
 A second default import of the same kind is `import-duplicate-default`. The CSS and layout
 imports also feed `check`: class names and selectors in your calls are validated against them.
 Media for a `video` or `audio` timeline is attached by `from "<path>"`; `check` warns
 `media-file-missing` when that file does not exist yet.
 
-`extensions "./host.ts" { … }` (one per program) declares host operations, controllers and
-functions; it adds nothing to the JSON, and `--bundle`, `dev` and `smoke` load the module
+`extensions "./host.ts" { … }` (one per program) declares host operations, controllers,
+functions and renderers (`map-canvas-rendering`); it adds nothing to the JSON, and `--bundle`, `dev` and `smoke` load the module
 (`assets-and-host-modules`).
 
 ## Library imports

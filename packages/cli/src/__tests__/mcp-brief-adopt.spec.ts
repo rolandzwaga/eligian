@@ -526,6 +526,7 @@ function fixedValue(id: string, views: readonly string[], languages: readonly st
     L4: 'none',
     A3: 'none',
     A6: 'project',
+    H4: 'An orbit; the timeline animates its angle; the moon carries a label.',
     X1: 'best-effort',
     X2: true,
     X3: { focus: 'yes', announce: 'yes' },

@@ -10,6 +10,7 @@ import { Effect } from 'effect';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
 import { loadKnowledge } from '../mcp/knowledge/load.js';
+import { searchIndex } from '../mcp/knowledge/search.js';
 import type { IndexEntry, Knowledge } from '../mcp/knowledge/types.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle, NAME, type Parameters, type ToolContext } from '../mcp/tools/docs.js';
@@ -235,6 +236,29 @@ describe('eligian_docs', () => {
       expect(Object.keys(hit)).not.toContain('body');
     }
     expect(payload.bodies).toBeUndefined();
+  });
+
+  describe('canvas chunks by query (spec 060 phase 5 SC-008)', () => {
+    it.each([
+      ['canvas renderer', 'map-canvas-rendering'],
+      ['pinned label anchor', 'map-pinned-labels'],
+      ['animateParameter easing', 'map-frame-parameters'],
+      ['shader frag template', 'map-shaders'],
+    ])('%s → %s in the first 3', (query, id) => {
+      expect(
+        searchIndex(knowledge, query, 8)
+          .slice(0, 3)
+          .map(hit => hit.id)
+      ).toContain(id);
+    });
+  });
+
+  it('ids map-canvas-rendering, detail: true returns the body', async () => {
+    const payload = await call({ ids: ['map-canvas-rendering'], detail: true });
+    const text = JSON.stringify(payload);
+
+    expect(text).toContain('CanvasController');
+    expect(text).toContain('renderer Globe');
   });
 
   it('unknown ids get the 3 closest', async () => {

@@ -9,16 +9,20 @@
  * writes the agent files through `setupAgents`, always in the `node` form pointing at
  * `<abs>/node_modules/eligian/bin/cli.js`; `agents: []` (`--no-agents`) writes none.
  */
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { STARTERS, starterFiles } from '@eligian/language';
+import { findStarter, STARTERS, starterFiles } from '@eligian/language';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runCheck } from '../check/check-command.js';
 import { runInit, titleFromDirectory } from '../init.js';
+import { requireFreshBundle } from './fresh-bundle.js';
 
 /** A stand-in for the generated `dist/docs/agents-block.md` (agents.spec.ts uses it too). */
 const DOCS_ROOT = path.join(import.meta.dirname, '__fixtures__', 'agents', 'docs');
+/** The real entry (it imports the bundle `dist/cli.mjs`). */
+const CLI = path.resolve(import.meta.dirname, '..', '..', 'bin', 'cli.js');
 const AGENT_FILES = ['.mcp.json', 'CLAUDE.md', 'AGENTS.md'];
 
 describe('eligian init', () => {
@@ -98,6 +102,17 @@ describe('eligian init', () => {
     expect(outcome.exitCode).toBe(2);
     expect(outcome.output).toContain('blank, chapters, video, library');
   });
+
+  /** Spec 060 phase 5 (FR-015, SC-012): no canvas starter is added. */
+  it('--template canvas is an unknown template (real entry)', () => {
+    requireFreshBundle();
+    const result = spawnSync(process.execPath, [CLI, 'init', cwd, '--template', 'canvas'], {
+      encoding: 'utf8',
+    });
+    expect(result.status, `${result.stdout}${result.stderr}`).toBe(2);
+    expect(`${result.stdout}${result.stderr}`).toContain("Unknown template 'canvas'");
+    expect(findStarter('canvas')).toBeUndefined();
+  }, 30000);
 
   describe('agent files', () => {
     it('writes .mcp.json pointing at <abs>/node_modules/eligian/bin/cli.js without node_modules', async () => {

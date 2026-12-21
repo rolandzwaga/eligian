@@ -55,9 +55,9 @@ A poster before playback is an image in the layout over the player, hidden by a 
 
 ## When to write a host module
 
-A host module (`extensions "./host.ts" { … }`) is JavaScript or TypeScript of your own that the presentation calls like a built-in operation or controller. Write one only when no operation does the job:
+A host module (`extensions "./host.ts" { … }`) is JavaScript or TypeScript of your own that the presentation calls like a built-in operation or controller; it holds operations, controllers, functions and renderers. Write one only when no operation does the job:
 
-- **Yes**: reporting to analytics, fetching or computing data the page shows, formatting a value, wrapping a third-party widget (a chart, a map) in a controller.
+- **Yes**: reporting to analytics, fetching or computing data the page shows, formatting a value, wrapping a third-party widget (a chart, a map) in a controller, a drawn or 3D scene on a canvas (a renderer); see `map-canvas-rendering`.
 - **No**: showing, hiding, moving or animating elements (classes and CSS), changing text (`setElementContent`, `LabelController`), timing (ranges on the timeline), navigation (interactions), anything `operations-index` already lists.
 
 Read `operations-index` first; a host module is user code that the checker cannot see into (`host-modules-contract`).

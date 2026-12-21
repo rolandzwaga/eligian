@@ -2,7 +2,7 @@
   "counts": [
     {
       "name": "selectElement",
-      "count": 74
+      "count": 76
     },
     {
       "name": "removeControllerFromElement",
@@ -18,7 +18,7 @@
     },
     {
       "name": "addController",
-      "count": 11
+      "count": 13
     },
     {
       "name": "animate",
@@ -37,16 +37,16 @@
       "count": 4
     },
     {
+      "name": "animateParameter",
+      "count": 2
+    },
+    {
       "name": "scrollToElement",
       "count": 2
     },
     {
       "name": "toggleClass",
       "count": 2
-    },
-    {
-      "name": "animateParameter",
-      "count": 1
     },
     {
       "name": "log",
@@ -67,9 +67,9 @@
     "setStyle",
     "broadcastEvent",
     "setElementContent",
+    "animateParameter",
     "scrollToElement",
     "toggleClass",
-    "animateParameter",
     "log",
     "wait"
   ]

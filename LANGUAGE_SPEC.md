@@ -1,10 +1,20 @@
 # Eligian Language Specification
 
-**Version**: 1.8.0
-**Last Updated**: 2026-10-31
+**Version**: 1.9.0
+**Last Updated**: 2026-12-21
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.8.0):
+**Recent Changes** (v1.9.0):
+- Canvas rendering (Spec 060, Eligius 4.4): host renderers declared with `renderer Name` in the
+  `extensions` block, and the renderer contract (section 3.2.5)
+- Shader imports (`.frag`, `.vert`, `.glsl`, `as shader`) compile to `template:shader/<path>`
+  placeholders for a renderer's `rendererOptions` (sections 3.2.2 and 3.2.6)
+- The `init` block for once-per-engine setup, such as attaching canvases (section 3.5)
+- `CanvasController` and `PinnedLabelController`, and the frame-parameter operations
+  `setParameter` / `animateParameter` (section 8.1)
+- Keywords `renderer` and `shader` (contextual), grammar summary updated
+
+**Previous Changes** (v1.8.0):
 - Timeline header options `using scroll "<selector>"`, `loop` and `duration <time>` (Feature 049, section 6.1)
 - `at <start> for <duration>` and optional end blocks for inline timeline and stagger blocks
   (Feature 048, sections 6.2 and 6.3)
@@ -198,6 +208,7 @@ true        false       on          event       topic
 endable     library     private     sequence    stagger
 in          using       with        const       null
 init
+renderer    shader
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -214,7 +225,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
 - **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
-- **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`
+- **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Event keywords**: `on`, `event`, `topic`
 - **Declaration keywords**: `const`, `init` (contextual, program level)
 - **Literals**: `true`, `false`, `null`
@@ -417,11 +428,13 @@ import <name> from "<path>" as <type>
 - `html` - HTML content files
 - `css` - CSS stylesheet files
 - `media` - Media files (images, audio, video)
+- `shader` - GLSL shader source, delivered to a renderer as a template (section 3.2.6)
 
 **Type Inference**: The compiler automatically infers the import type from file extensions:
 - `.html`, `.htm` → `html`
 - `.css` → `css`
 - `.jpg`, `.jpeg`, `.png`, `.gif`, `.svg`, `.webp`, `.mp3`, `.wav`, `.ogg`, `.mp4`, `.webm`, `.ogv` → `media`
+- `.frag`, `.vert`, `.glsl` → `shader`
 
 **Examples**:
 
@@ -430,6 +443,7 @@ import <name> from "<path>" as <type>
 import tooltip from "./tooltip.html"       // Inferred as 'html'
 import theme from "./theme.css"            // Inferred as 'css'
 import logo from "./logo.png"              // Inferred as 'media'
+import globeFrag from "./globe.frag"       // Inferred as 'shader'
 
 // Explicit type override (for unknown extensions)
 import template from "./template.tpl" as html
@@ -534,16 +548,18 @@ locales "./missing.json"
 
 **Compilation**: The file content is assigned verbatim to `config.locales` in the compiled Eligius configuration.
 
-#### 3.2.5 Extensions Import: host operations, controllers and functions
+#### 3.2.5 Extensions Import: host operations, controllers, functions and renderers
 
-App-specific JavaScript or TypeScript (a tracking call, a formatter, a custom controller)
-comes from a host module that the presentation declares and that is bundled with it:
+App-specific JavaScript or TypeScript (a tracking call, a formatter, a custom controller, a
+canvas renderer) comes from a host module that the presentation declares and that is bundled
+with it:
 
 ```eligian
 extensions "./host.ts" {
   operation trackEvent(eventName: string, data?: object)
   controller Confetti(count: number)
   function formatPrice
+  renderer Globe
 }
 
 action intro() [
@@ -554,8 +570,8 @@ action intro() [
 ]
 ```
 
-The module exports `operations`, `controllers` and `functions` objects with those names (Eligius'
-resource registrations):
+The module exports `operations`, `controllers`, `functions` and `renderers` objects with those
+names (Eligius' resource registrations):
 
 ```ts
 export const operations = {
@@ -566,7 +582,27 @@ export const operations = {
 };
 export const controllers = { Confetti };              // classes implementing IController
 export const functions = { formatPrice: (value: number) => value.toFixed(2) };
+export const renderers = { Globe };   // classes implementing IRenderer
 ```
+
+**Renderers**: a renderer draws on the canvas of a `CanvasController` (section 8.1.2). It is a
+class implementing `IRenderer`, a type exported by `eligius`:
+- The controller constructs it with `new Renderer(eventbus)`, one instance per attach.
+- `setup(context)` prepares it (compile shaders, upload buffers, load textures). It may return a
+  promise: the attach, and so `engine.init()`, waits for it, with no timeout.
+- `render(frame)` draws one frame; it is synchronous.
+- `dispose()` releases everything.
+- `setup`, `render` and `dispose` are required and must be **class methods**: registration checks
+  the class prototype, so an arrow-function field counts as missing.
+- `contextType` is the context the controller creates: `'webgl2'` (the default), `'webgl'`,
+  `'2d'`, or `'none'` (a library that creates its own context, such as three.js).
+- Optional members: `parameterNames`, `setParameter(name, value)` (frame parameters, section
+  8.1.3), `resize(size)`, `project(anchor, out)` (pinned labels, section 8.1.2), `contextLost()` /
+  `contextRestored(context)`.
+- `context.options` is the `rendererOptions` object of the `CanvasController`, with its
+  `template:` placeholders resolved and **not** sanitised (section 3.2.6).
+- A renderer takes no DSL parameters: `renderer Globe` has no parameter list; its configuration
+  is the `rendererOptions` object.
 
 - **Declarations** give the editor and the compiler the signatures: validation (argument
   count and types), completion and signature help work as for Eligius operations. A parameter
@@ -576,12 +612,64 @@ export const functions = { formatPrice: (value: number) => value.toFixed(2) };
   `.mts`, `.jsx` or `.tsx` file; no name of an Eligius operation or controller (Eligius refuses
   to register one), no duplicates. An action cannot have a host operation's name.
   `customFunction("x")` warns when `x` is not a declared function.
+  Operations, controllers, functions and renderers share one namespace: a
+  name declared under two kinds, or a renderer named like an Eligius operation or controller, is
+  `host-name-clash`. A host controller named like an Eligius controller, `CanvasController` and
+  `PinnedLabelController` included, is `host_controller_builtin`. The renderer argument of
+  `addController("CanvasController", …)` must be a string literal (`renderer-not-literal`) naming
+  a renderer the extensions import declares (`unknown-renderer`, with a "did you mean" hint).
 - **Bundling:** `--bundle`, `eligian dev` and `eligian smoke` bundle the module with esbuild
   (TypeScript and npm imports included) and register the declared names with the engine.
   `smoke` reports a declared name the module does not export.
 - **Preview:** in a trusted workspace the VS Code preview bundles and runs the module too; in an
-  untrusted one the host operations do nothing (the preview says so).
+  untrusted one the host operations do nothing (the preview says so), and each declared renderer
+  is replaced by a stand-in that draws nothing.
 - The declarations must match the module: Eligian does not read the module's code.
+
+#### 3.2.6 Shader imports
+
+A shader import brings GLSL source to a renderer (section 3.2.5). A `.frag`, `.vert` or `.glsl`
+file is inferred as `shader`; `as shader` names the type for another extension.
+
+**Example**:
+```eligian
+import globeFrag from "./globe.frag"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
+]
+```
+
+**Compilation**: `@globeFrag` compiles to the Eligius template placeholder
+`"template:shader/<path>"`, the import path normalised relative to the importing program's
+directory, with a leading `..` kept:
+- `import globeFrag from "./globe.frag"` → `"template:shader/globe.frag"`
+- `import noise from "../shared/noise.glsl"` → `"template:shader/../shared/noise.glsl"`
+
+At runtime the renderer's `setup` receives the file's text in `context.options` (here
+`context.options.fragmentShader`).
+
+**Rules**:
+- A shader import is used only inside the `rendererOptions` object (the third argument) of
+  `addController("CanvasController", …)`, at any depth. Anywhere else it is an error
+  (`shader-outside-renderer-options`): Eligius does not sanitise templates, so a shader must only
+  reach a renderer.
+- A shader file used as `layout` or imported `as html` is an error (`shader-file-as-html`).
+- A shader file that does not exist or cannot be read is an error (`shader-import-error`).
+- A literal `"template:…"` string whose name is not one of the program's templates is reported by
+  the Eligius lint as `eligius-E001` (with the closest name as a suggestion).
+
+**Where the templates go**: the shader text is never inlined in the configuration. Every runtime
+registers the program's templates with the engine: `--bundle`, `eligian dev`, `eligian smoke` and
+the VS Code preview. A plain `eligian compile -o <out>.json` writes them next to the
+configuration as `<out>.templates.json` (`{ "shader/globe.frag": "<source>" }`), for the host to
+pass as the importer's `templates`; the MCP tool `eligian_compile` lists the template names in
+its summary and, with `view: "full"`, returns the same map as `templates`.
 
 ### 3.3 Library Import Statements (Feature 023)
 
@@ -1008,6 +1096,8 @@ Without program-level globals there is no `init-globaldata`, and `init` is the o
 `sequence`, `stagger`) is a warning (`canvas-controller-in-timeline`), because a timeline action
 runs again on every loop wrap and backward seek. The quick fix *Move to init* moves the call into
 the `init` block.
+
+Why canvases go here: §8.1.2, **Attach canvases in `init`**.
 
 ---
 
@@ -2610,12 +2700,14 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 
 | Controller | Positional parameters (* = required) | Needs | Status |
 |------------|--------------------------------------|-------|--------|
+| `CanvasController` | `renderer`* (renderer name), `target` (string), `rendererOptions` (object), `maxPixelRatio` (number), `renderWhenHidden` (boolean) | `selectedElement` | **Constrained**: `renderer` names a renderer declared in an `extensions` block (§3.2.5), so it needs that host module. Attach it in `init` (§8.1.2) |
 | `DOMEventListenerController` | `eventName`* (event name), `actions` (array), `actionOperationData` (object) | `selectedElement` | Also generated by `on <event> "<selector>" <verb>` (§6.1, "Interactions") |
 | `KeyboardController` | `keys`* (string), `actions` (array), `actionOperationData` (object), `scope` (`"document"` or `"element"`) | `selectedElement` | Also generated by `on key "<keys>" <verb>` (§6.1, "Interactions") |
 | `LabelController` | `translationKey`* (string), `attributeName` (string) | `selectedElement` | A literal `translationKey` is checked against the `locales` import |
-| `LottieController` | `url` (url) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
+| `LottieController` | `url` (url), `target` (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
 | `MutationObserverController` | `observeAttributes`, `observeChildList`, `observeCharacterData`, `observeSubtree`, `attributeOldValue`, `characterDataOldValue` (booleans), `attributeFilter` (array) | `selectedElement` | |
 | `NavigationController` | `json`* (object) | `selectedElement` | |
+| `PinnedLabelController` | `target`* (a `CanvasController` target), `anchor`* (array or string), `translationKey` (label id) | `selectedElement` | Keeps the selected element on a point the renderer projects (§8.1.2). A literal `translationKey` is checked against the `locales` import |
 | `ProgressbarController` | none | `selectedElement`, `textElement` | |
 | `RoutingController` | `json`* (object) | | **Do-not-use**: its metadata says "This is a work in progress, do not use this yet please" |
 | `SubtitlesController` | `language` (language code), `subtitleData` (array) | `selectedElement` | |
@@ -2682,8 +2774,328 @@ timeline "main" in "#app" using raf {
   - Dual completion modes:
     - `addController(` → Ctrl+Space → Inserts `"LabelController"` (with quotes)
     - `addController("Lab` → Filters to matching controllers
-- **Label ID autocomplete**: For `LabelController`, the second argument suggests imported label IDs
+- **Label ID autocomplete**: at every label-id parameter, the label IDs of the `locales` import: `LabelController`'s first argument (`translationKey`) and `PinnedLabelController`'s third (`translationKey`)
+- **Renderer name autocomplete**: at `CanvasController`'s first argument, the renderers declared in `extensions`
+- **Target autocomplete**: at `PinnedLabelController`'s first argument, the `CanvasController` targets of the program
 - **Hover documentation**: Hover over controller names to see parameters and descriptions
+
+### 8.1.2 Canvas rendering and pinned labels
+
+A drawn or 3D scene is a **renderer**: a class of the host module, declared with `renderer <Name>`
+in the `extensions` block (§3.2.5). The built-in `CanvasController` creates the canvas, owns it
+(size, pixel ratio, resizes, off-screen frames, context loss, the frame clock, teardown) and
+calls the renderer. A `PinnedLabelController` keeps an ordinary DOM element (a label) on a point
+of that scene.
+
+**Syntax**:
+
+```eligian
+addController("CanvasController", "<renderer>", "<target>"?, <rendererOptions>?, <maxPixelRatio>?, <renderWhenHidden>?)
+addController("PinnedLabelController", "<target>", <anchor>, "<translationKey>"?)
+```
+
+**`CanvasController` arguments** (positional, in this order):
+- `renderer` (required): the name of a renderer declared in `extensions`. A string literal
+  (`renderer-not-literal`); a name no `extensions` block declares is `unknown-renderer`, with
+  "did you mean".
+- `target`: the name `setParameter`, `animateParameter` (§8.1.3) and `PinnedLabelController`
+  address. Unique per engine.
+- `rendererOptions` (object): handed to the renderer's `setup` as `context.options`, with its
+  `template:` placeholders resolved (a shader import, §3.2.6) and **not** sanitised.
+- `maxPixelRatio` (number, default 2): the highest device pixel ratio the backing store uses.
+- `renderWhenHidden` (boolean, default false): keep drawing while the canvas is off screen.
+
+**The element needs a CSS size**: the controller prepends a `<canvas class="eligius-canvas">` to
+the selected element, absolutely positioned to fill its padding box (a `static` element gets an
+inline `position: relative` while attached). The canvas takes its size from the element, never
+the other way round: give the element a width and a height in CSS (or a flex or grid layout that
+sizes it). A canvas whose element has no CSS size draws nothing.
+
+**`PinnedLabelController` arguments**:
+- `target` (required): the `target` of the `CanvasController` whose renderer projects the
+  anchor. A name no `CanvasController` of the program declares is the warning
+  `unknown-parameter-target` (a host may register the target itself).
+- `anchor` (required): a **point anchor**, an array of numbers such as `[x, y, z]`, passed
+  unchanged to the renderer's `project(anchor, out)`; or a **named anchor**, a string such as
+  `"ISS"` that the renderer resolves itself (it may move; the label follows it). `check` accepts
+  a non-empty array of numbers or a non-empty string; anything else (an empty array, a boolean,
+  an object, an element that is not a number) is the error `invalid-pinned-label-anchor`.
+  Whether a name is known is the renderer's business: an unknown name hides the label and is
+  reported once per attachment at runtime.
+- `translationKey`: a key of the `locales` import. The text is translated, rendered again after a
+  language change and sanitised, as `LabelController` does it. A key the locales file does not
+  hold is `unknown_label_id`. Without it the element's content is left alone.
+
+The label is hidden until a projection places it, and again whenever the renderer cannot place
+it (an unknown anchor, a point behind the camera or off the canvas, a missing target).
+
+**Placement**: the label must be a **descendant** of the `CanvasController`'s element, with no
+other positioned element in between (the label and the canvas then share that element's padding
+box). While attached the label is `position: absolute` at `left: 0; top: 0` and is **centred** on
+the projected point with a `transform` only. The controller owns that `transform`: put offsets
+in CSS `margin` (for example `margin-top: -2em` to sit above the point). Detaching restores the
+element's inline `position`, `left`, `top`, `transform` and `visibility`.
+
+**Attach canvases in `init`**: attach every `CanvasController` (and its pinned labels) in the
+program's `init` block (§3.5), not in a timeline event:
+- `engine.init()` waits for the renderer's `setup`, so shader compilation and texture uploads
+  happen before the first timeline starts, never inside a tick.
+- A browser keeps only about 16 live WebGL contexts per page. A timeline action runs again on
+  every loop wrap and backward seek, so a canvas attached there is created again each time.
+
+`check` warns about an `addController("CanvasController", …)` in a timeline event (`at`,
+`sequence`, `stagger`, also inside `for` / `if` / `with`) as `canvas-controller-in-timeline`;
+the quick fix *Move to init* moves the `selectElement` and the `addController` into `init`.
+Destroying the engine detaches the controller, so no `removeControllerFromElement` is needed.
+
+**Example** (`examples/canvas-globe/main.eligian`, next to its `layout.html`, `styles.css`,
+`host.ts` and `globe.frag`): the canvas on `#stage`, a label at a world point and one at the
+named anchor `"ISS"`, the globe turned by the timeline.
+
+```eligian
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+import globeFrag from "./globe.frag"
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
+  selectElement("#pin-point")
+  addController("PinnedLabelController", "globe", [0, 0, 1])
+  selectElement("#pin-iss")
+  addController("PinnedLabelController", "globe", "ISS")
+]
+
+timeline "globe" in "#stage" using raf {
+  at 0s..10s [
+    animateParameter("globe", "rotation", 0, 360)
+  ]
+}
+```
+
+The layout puts both labels inside the canvas element (`<div id="stage"><div id="pin-point"
+class="pin">point</div><div id="pin-iss" class="pin">ISS</div></div>`), and `styles.css` gives
+`#stage` its size (`position: relative; width: 640px; height: 480px;`).
+
+The host module, in outline (`examples/canvas-globe/host.ts`):
+
+```ts
+import type { IFrameInfo, IProjectedPoint, IRendererContext, TParameterValue, TProjectionAnchor } from 'eligius';
+
+class Globe {
+  contextType = '2d' as const;          // the context the CanvasController creates
+  parameterNames = ['rotation'];        // the parameters setParameter / animateParameter write
+
+  setup(context: IRendererContext): void { /* keep context.context and context.canvas; context.options.fragmentShader is the shader text */ }
+  render(frame: IFrameInfo): void { /* draw the disc and a meridian turned by rotation */ }
+  dispose(): void { /* release what setup took */ }
+  setParameter(name: string, value: TParameterValue): void { /* store rotation */ }
+  project(anchor: TProjectionAnchor, out: IProjectedPoint): boolean {
+    /* [x, y, z] on the unit sphere, or the named anchor "ISS"; write out.x, out.y, out.visible */
+    return true;
+  }
+}
+
+export const renderers = { Globe };
+```
+
+**Compilation**: each `addController` expands to `getControllerInstance` + `addControllerToElement`
+(§8.1.1); the shader import becomes its `template:` name (§3.2.6). `eligian compile`, ids replaced
+as in §11.2. The program has no globals, so `initActions` is `[init]`.
+
+JSON path: `initActions[0].startOperations`
+
+```json
+[
+  {
+    "id": "<id>",
+    "systemName": "selectElement",
+    "operationData": {
+      "selector": "#stage"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "getControllerInstance",
+    "operationData": {
+      "systemName": "CanvasController"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "addControllerToElement",
+    "operationData": {
+      "renderer": "Globe",
+      "target": "globe",
+      "rendererOptions": {
+        "fragmentShader": "template:shader/globe.frag"
+      }
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "selectElement",
+    "operationData": {
+      "selector": "#pin-point"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "getControllerInstance",
+    "operationData": {
+      "systemName": "PinnedLabelController"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "addControllerToElement",
+    "operationData": {
+      "target": "globe",
+      "anchor": [
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "selectElement",
+    "operationData": {
+      "selector": "#pin-iss"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "getControllerInstance",
+    "operationData": {
+      "systemName": "PinnedLabelController"
+    }
+  },
+  {
+    "id": "<id>",
+    "systemName": "addControllerToElement",
+    "operationData": {
+      "target": "globe",
+      "anchor": "ISS"
+    }
+  }
+]
+```
+
+**Where it runs**: the bundle and `eligian dev` register the declared renderers from the host
+module; the VS Code preview runs the real renderer in a trusted workspace and a stand-in that
+draws nothing in an untrusted one (§3.2.5); `eligian smoke` gives the jsdom window fake 2D and
+WebGL contexts, so `setup`, parameter writes and projections run but nothing is drawn.
+
+### 8.1.3 Frame parameters: `setParameter` and `animateParameter`
+
+A **parameter target** is a named object whose parameters the timeline writes: a renderer
+registered by a `CanvasController`'s `target`, or a Lottie animation registered by a
+`LottieController`'s `target`.
+
+**Syntax**:
+
+```eligian
+setParameter("<target>", "<parameter>", <value>)
+animateParameter("<target>", "<parameter>", <from>, <to>, "<easing>"?)
+```
+
+- `setParameter` writes `value` (a number, a number array, a string or a boolean) once, when the
+  operation runs. Any operation list may hold it.
+- `animateParameter` ramps the parameter from `from` to `to` over the range of the timeline
+  action whose start operations hold it. `from` and `to` are both numbers, or both number arrays
+  of the same length, interpolated element by element. The value depends only on the timeline
+  position, so pauses, seeks and scrubbing show the right value.
+- `easing` is optional and defaults to `"linear"`. The 13 easings, in this order: `linear`,
+  `easeInQuad`, `easeOutQuad`, `easeInOutQuad`, `easeInCubic`, `easeOutCubic`, `easeInOutCubic`,
+  `easeInSine`, `easeOutSine`, `easeInOutSine`, `easeInExpo`, `easeOutExpo`, `easeInOutExpo`.
+  Any other literal is a `parameter_type` error with "did you mean"; the editor completes the
+  list.
+
+**Targets**: `addController("CanvasController", renderer, target, …)` (§8.1.2) and
+`addController("LottieController", url, target?)`. A Lottie target has the parameters `progress`
+(0..1 over the current segment) and `frame`; once a value arrives, the timeline drives the
+animation instead of autoplay. The editor completes the first argument of `setParameter` /
+`animateParameter` with the targets the program's string literals declare. A string-literal
+target that no `CanvasController` or `LottieController` of the program (or of a library it
+imports) declares is the warning `unknown-parameter-target`, with "did you mean": a host may
+register a target itself, so it is not an error. A program that attaches a host controller, or
+passes a target that is not a string literal, has an open set of targets and nothing is
+reported.
+
+**Placement**: Eligius runs `animateParameter` only in the start operations of a timeline
+action, binding the ramp to that action's range. `check` classifies every call by the operation
+list it is in (looking through `for`, `if` / `else` and `with`):
+
+| Position | Result | Code |
+|----------|--------|------|
+| the start operations of a timeline action: an `at` start block, a `sequence` item's start block, `sequence each [ … ]`, a `stagger` start block | fine | |
+| an end list (`at`, `sequence`, `stagger` end blocks, `sequence … then [ … ]`) and `on leave` | warning: it acts at most once, so use `setParameter` for the final value | `animate-parameter-in-end` |
+| `on enter` | warning: the lifecycle action is open-ended, so the ramp has no finite range | `animate-parameter-open-range` |
+| any `action` or `endable action` body (also one a timed event calls: the call runs the action as an action of its own), an event action (`on event`), `init` | error: it throws at runtime | `animate-parameter-placement` |
+
+`setParameter` has no placement rule: use it in `on enter` for a starting value, in an end list
+for a final value, and in action bodies.
+
+**Frames are not a DSL construct**: there is no frame event or per-frame block. Per-frame drawing
+lives in host code (a renderer's `render(frame)`, or `engine.onFrame` in a host module); a program
+only names targets and writes or ramps their parameters.
+
+**Example** (a fragment): a canvas and a Lottie animation, each with a target, attached in
+`init`; an action resets both with `setParameter`.
+
+```eligian
+extensions "./host.ts" {
+  renderer Globe
+}
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe")
+  selectElement("#intro")
+  addController("LottieController", "./intro.json", "intro")
+]
+
+action resetScene [
+  setParameter("globe", "rotation", 0)
+  setParameter("intro", "progress", 0)
+]
+```
+
+**Example** (a complete program, checked next to the files of `examples/canvas-globe`): a
+starting value in `on enter`, a ramp with an easing in an `at` start block, the final value in
+its end block.
+
+```eligian
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe")
+]
+
+timeline "spin" in "#stage" using raf {
+  on enter [
+    setParameter("globe", "rotation", 0)
+  ]
+  at 0s..4s [
+    animateParameter("globe", "rotation", 0, 360, "easeInOutSine")
+  ] [
+    setParameter("globe", "rotation", 360)
+  ]
+}
+```
 
 ### 8.2 Variable Declarations
 
@@ -3650,15 +4062,26 @@ EligianFile     := Program | Library
 Program         := ProgramStatement*
 ProgramStatement := ImportStatement | ProgramElement
 ProgramElement  := ActionDefinition | EventActionDefinition | Timeline | VariableDeclaration
+                 | InitBlock
+
+InitBlock       := 'init' '[' Operations ']' ('[' Operations ']')?
 
 Library         := 'library' ID ActionDefinition*
 
-ImportStatement := DefaultImport | NamedImport | LibraryImport
+ImportStatement := DefaultImport | NamedImport | LibraryImport | ExtensionsImport
 DefaultImport   := ('layout' | 'styles' | 'provider' | 'locales') STRING
 NamedImport     := 'import' ID 'from' STRING ('as' AssetType)?
 LibraryImport   := 'import' '{' ActionImport (',' ActionImport)* '}' 'from' STRING
 ActionImport    := ID ('as' ID)?
-AssetType       := 'html' | 'css' | 'media'
+AssetType       := 'html' | 'css' | 'media' | 'shader'
+
+ExtensionsImport := 'extensions' STRING '{' HostDeclaration* '}'
+HostDeclaration := HostOperation | HostController | HostFunction | HostRenderer
+HostOperation   := 'operation' ID '(' (HostParameter (',' HostParameter)*)? ')'
+HostController  := 'controller' ID '(' (HostParameter (',' HostParameter)*)? ')'
+HostFunction    := 'function' ID
+HostRenderer    := 'renderer' ID
+HostParameter   := ID '?'? (':' TypeAnnotation)?
 
 ActionDefinition := RegularActionDefinition | EndableActionDefinition
 RegularActionDefinition := ('private')? 'action' ID '(' Parameters? ')' '[' Operations ']'
@@ -3739,6 +4162,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.9.0 | 2026-12-21 | **Spec 060 - Canvas rendering** (Eligius 4.4): host renderers (`renderer Name` in `extensions`, the `IRenderer` contract, `host-name-clash`, `unknown-renderer`, `renderer-not-literal`; section 3.2.5); shader imports compiled to `template:shader/<path>` placeholders, allowed only in a `CanvasController`'s `rendererOptions` (`shader-outside-renderer-options`, `shader-file-as-html`, `shader-import-error`; sections 3.2.2, 3.2.6); the `init` block (`duplicate-init-block`, `canvas-controller-in-timeline`; section 3.5); `CanvasController`, `PinnedLabelController` and the frame parameters `setParameter` / `animateParameter` (section 8.1). Keywords `renderer` and `shader` (contextual); grammar summary gains `InitBlock`, `ExtensionsImport` and `'shader'`. |
 | 1.8.0 | 2026-10-31 | **Feature 049 - Timeline header options** (section 6.1): `scroll` provider (ScrollPositionSource), `loop`, explicit `duration` with a warning for events past it, timeline hover. **Feature 048 - `for` durations and optional end blocks** (sections 6.2, 6.3): `at 2s for 3s`, relative starts with durations, inline timeline/stagger blocks without an end block, and a code action converting `a..b` to `a for <length>`. **Feature 047 - Operation-data contracts** (section 4.7): dependencies are checked by one dataflow analysis shared by the editor and the compiler; called actions inherit their caller's state through inferred contracts. **Feature 046 - Runtime string concatenation** (section 7.4): `+` with a string operand over runtime values compiles to `concatenateStrings` in operation/action call arguments and action-level consts. Runtime values passed to operations that do not resolve property chains themselves are resolved by a preceding `setOperationData` (previously they arrived as literal chain strings). |
 | 1.7.0 | 2026-10-17 | **Feature 045 - Locales Import**: `labels` import replaced by `locales` (section 3.2.4); nested JSON format keyed by locale code, compiles to `config.locales`, requires a `languages` block; translation keys referenced via `LabelController`. **Feature 029 corrections**: event names are restricted to the 43 Eligius events (sections 5.5, 5.10); the previous event list contained non-existent events. Duplicate event handlers documented as warnings; noted that the compiler fails on any diagnostic. Keyword list and grammar summary updated. |
 | 1.5.2 | 2025-11-17 | **Feature 033 - Labels Import**: Added labels import support for internationalization (section 3.2.4). Labels JSON files validated against JSON Schema with compile-time error reporting. Labels assigned to Eligius configuration's `labels` property. Added `labels` keyword to reserved keywords list. Updated grammar to include labels in DefaultImport. |

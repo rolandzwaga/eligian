@@ -355,6 +355,8 @@ body {
 #c5-tok-ctrl { anchor-name: --c5-cl-ctrl; }
 #c5-tok-loc { anchor-name: --c5-cl-loc; }
 #c5-tok-host { anchor-name: --c5-cl-host; }
+#c5-tok-canvas { anchor-name: --c5-cl-canvas; }
+#c5-tok-param { anchor-name: --c5-cl-param; }
 #c6-tok-why { anchor-name: --c6-cl-e1; }
 #c6-tok-syntax { anchor-name: --c6-cl-e2; }
 #c6-tok-css { anchor-name: --c6-cl-e3; }
@@ -426,6 +428,8 @@ body {
 #c5-cl-ctrl { position-anchor: --c5-cl-ctrl; }
 #c5-cl-loc { position-anchor: --c5-cl-loc; }
 #c5-cl-host { position-anchor: --c5-cl-host; }
+#c5-cl-canvas { position-anchor: --c5-cl-canvas; }
+#c5-cl-param { position-anchor: --c5-cl-param; }
 #c6-cl-e1 { position-anchor: --c6-cl-e1; }
 #c6-cl-e2 { position-anchor: --c6-cl-e2; }
 #c6-cl-e3 { position-anchor: --c6-cl-e3; }
@@ -577,10 +581,12 @@ body {
   #cc-cl-t8 {
     top: 24rem;
   }
+  #c5-cl-canvas,
   #c6-cl-e9,
   #cc-cl-t9 {
     top: 27rem;
   }
+  #c5-cl-param,
   #c6-cl-e10,
   #cc-cl-t10 {
     top: 30rem;
@@ -837,6 +843,25 @@ body {
   grid-column: 1 / -1;
   font-size: 1.1rem;
   color: var(--ink);
+}
+/* Chapter 6 — the canvas host: the CanvasController prepends a canvas that
+   fills it, so it needs its size from CSS. The pinned label inside it is moved
+   by the controller's transform; its offset goes in the margin. */
+#c5-fx-orbit {
+  position: relative;
+  width: 12rem;
+  height: 12rem;
+}
+#c5-fx-pin {
+  position: absolute;
+  margin-top: -1.4em;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(88, 166, 255, 0.18);
+  color: var(--ink);
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 /* ---- Mock IDE (Chapter 7 · The Editor) -------------------------------- */
@@ -1711,7 +1736,9 @@ body {
 #c5-code-controller, #c5-fx-ctrl { --beat: 6; }
 #c5-code-label, #c5-fx-label { --beat: 7; }
 #c5-code-host, #c5-fx-host { --beat: 8; }
-#c5-code-recap, #c5-fx-done { --beat: 9; }
+#c5-code-canvas, #c5-fx-canvas { --beat: 9; }
+#c5-code-param { --beat: 10; }
+#c5-code-recap, #c5-fx-done { --beat: 11; }
 /* The Editor */
 #c6-code-why, #c6-fx-editor { --beat: 1; }
 #c6-code-syntax, #c6-fx-problems { --beat: 2; }

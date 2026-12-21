@@ -1,8 +1,9 @@
 /**
  * Spec 058 Phase 4 (FR-025, FR-026, SC-012): the `new-presentation` prompt, its text and its
  * `prompts/list` / `prompts/get` answers over an in-memory server. Spec 059 Phase 3 (FR-007,
- * FR-008, SC-005): `new-presentation` starts with the brief interview (fourteen steps), and the
- * `add-to-presentation` prompt.
+ * FR-008, SC-005): `new-presentation` starts with the brief interview, and the
+ * `add-to-presentation` prompt. Spec 060 Phase 5 (FR-014, SC-011): step 8 writes the host module
+ * before the timelines (fifteen steps).
  *
  * The doc ids and tool names are checked against each prompt's `.docIds` / `.tools`, the one
  * source the text is built from, and the doc ids against a freshly generated `index.json`.
@@ -61,6 +62,9 @@ describe('NEW_PRESENTATION', () => {
       'decisions',
       'project-layout',
       'runtime-state-pitfalls',
+      'host-modules-contract',
+      'map-canvas-rendering',
+      'map-pinned-labels',
     ]);
     for (const id of NEW_PRESENTATION.docIds) {
       expect(indexIds.has(id), `index.json has ${id}`).toBe(true);
@@ -77,10 +81,12 @@ describe('NEW_PRESENTATION', () => {
     }
   });
 
-  it('has fourteen numbered steps in order', () => {
+  it('has fifteen numbered steps in order', () => {
     const text = NEW_PRESENTATION.text('x');
     const numbered = steps(text);
-    expect(numbered.map(step => step.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(numbered.map(step => step.n)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
     const first = numbered[0].line;
     expect(first).toContain('eligian_brief');
     expect(first).toContain('action: status');
@@ -95,12 +101,20 @@ describe('NEW_PRESENTATION', () => {
     expect(fourth).toContain('decisions');
     expect(fourth).toContain('project-layout');
     expect(fourth).toContain('approve-storyboard');
+    expect(numbered[6].line).toContain('Write the layout and the CSS');
+    const hostModule = numbered[7].line;
+    expect(hostModule).toContain('host-modules-contract');
+    expect(hostModule).toContain('map-canvas-rendering');
+    expect(hostModule).toContain('map-pinned-labels');
+    expect(hostModule).toContain('H1');
+    expect(hostModule).toContain('extensions');
+    expect(numbered[8].line).toContain('Write the timelines');
     expect(text).toContain('explain: true');
     expect(text).toContain('write: true');
     expect(text).toContain('determinism: true');
     expect(text).toContain('.eligian/dev-errors.json');
     expect(text).toContain('npx eligian dev main.eligian');
-    const last = numbered[13].line;
+    const last = numbered[14].line;
     expect(last).toContain('STORYBOARD.md');
     expect(last).toContain('eligian_project');
     expect(last).toContain('runtime-state-pitfalls');

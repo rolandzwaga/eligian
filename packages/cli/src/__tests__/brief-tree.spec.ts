@@ -508,6 +508,8 @@ describe('docs and facts (FR-004)', () => {
     ['S6', 'provider-choice'],
     ['H1', 'assets-and-host-modules'],
     ['H1', 'not-eligian'],
+    ['H4', 'map-canvas-rendering'],
+    ['H4', 'map-pinned-labels'],
     ...['S2', 'S5', 'S8'].map((id): [string, string] => [id, 'presentation-patterns']),
     ...['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'].map((id): [string, string] => [
       id,

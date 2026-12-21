@@ -1,0 +1,102 @@
+{
+  "actions": {},
+  "timelines": {
+    "Labels": {
+      "type": "animation",
+      "duration": 4,
+      "timelineActions": [
+        {
+          "name": "timeline-action-0-4",
+          "duration": {
+            "start": 0,
+            "end": 4
+          },
+          "startOperations": [
+            {
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "spin",
+                "from": 0,
+                "to": 1
+              }
+            }
+          ],
+          "endOperations": []
+        }
+      ]
+    }
+  },
+  "initActions": [
+    {
+      "name": "init",
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#panel"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "CanvasController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "renderer": "Globe",
+            "target": "globe",
+            "rendererOptions": {
+              "speed": 2
+            }
+          }
+        },
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#box"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#title"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "ISS"
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ]
+}

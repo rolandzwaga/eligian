@@ -1,7 +1,8 @@
 /**
  * Spec 058 Phase 4 (FR-025, FR-026, I-7; plan C3): the `new-presentation` prompt. Spec 059
  * Phase 3 (FR-007, FR-008): its first steps are the brief interview, the storyboard draft and its
- * approval (fourteen steps), and the `add-to-presentation` prompt for additions.
+ * approval (fifteen steps), and the `add-to-presentation` prompt for additions. Spec 060 Phase 5
+ * (FR-014): step 8 writes the host module before the timelines.
  *
  * Each prompt has one required argument (`idea`, `addition`); the content is one user message:
  * the argument, then numbered steps. Every tool name and doc id in a text is interpolated from
@@ -32,6 +33,9 @@ const DOC = {
   decisions: 'decisions',
   projectLayout: 'project-layout',
   runtimeStatePitfalls: 'runtime-state-pitfalls',
+  hostModulesContract: 'host-modules-contract',
+  mapCanvasRendering: 'map-canvas-rendering',
+  mapPinnedLabels: 'map-pinned-labels',
 } as const;
 
 const text = (idea: string): string => `Build an Eligius presentation with Eligian for this idea:
@@ -45,13 +49,14 @@ Work through these steps in order; do not skip a gate.
 5. Call \`${TOOL.init}\` with the starter the provider choice in "${DOC.decisions}" points to.
 6. Call \`${TOOL.project}\` to confirm the inventory and the asset files.
 7. Write the layout and the CSS first: one container per timeline, an id for everything a timeline selects, state classes in the CSS.
-8. Write the timelines one view at a time; before using an operation you have not used yet, look it up with \`${TOOL.operations}\` (batch the names in one call).
-9. Run \`${TOOL.check}\` until it reports 0 errors and 0 warnings; apply the fixes it attaches.
-10. Once the first timeline passes, call \`${TOOL.compile}\` with \`select\` and \`explain: true\` once and compare the operations with the storyboard.
-11. Call \`${TOOL.fmt}\` with \`write: true\`.
-12. Call \`${TOOL.smoke}\` with a scenario per interaction and \`determinism: true\`; fix every problem at the source it names.
-13. For a human look, start \`npx eligian dev main.eligian\` (it keeps running and rebuilds on save); the page's runtime errors land in \`.eligian/dev-errors.json\`, read it after each change.
-14. Before declaring done, compare STORYBOARD.md with \`${TOOL.project}\`'s storyboard section and the compiled timelines, and read "${DOC.runtimeStatePitfalls}" with \`${TOOL.docs}\`.
+8. If the brief lists custom code (H1 is not \`none\`), write the host module and its \`extensions\` block now, before the timelines that call it; read "${DOC.hostModulesContract}" with \`${TOOL.docs}\` first, and for a canvas also "${DOC.mapCanvasRendering}" and "${DOC.mapPinnedLabels}" (the renderer, the \`init\` block that attaches it, the pinned labels).
+9. Write the timelines one view at a time; before using an operation you have not used yet, look it up with \`${TOOL.operations}\` (batch the names in one call).
+10. Run \`${TOOL.check}\` until it reports 0 errors and 0 warnings; apply the fixes it attaches.
+11. Once the first timeline passes, call \`${TOOL.compile}\` with \`select\` and \`explain: true\` once and compare the operations with the storyboard.
+12. Call \`${TOOL.fmt}\` with \`write: true\`.
+13. Call \`${TOOL.smoke}\` with a scenario per interaction and \`determinism: true\`; fix every problem at the source it names.
+14. For a human look, start \`npx eligian dev main.eligian\` (it keeps running and rebuilds on save); the page's runtime errors land in \`.eligian/dev-errors.json\`, read it after each change.
+15. Before declaring done, compare STORYBOARD.md with \`${TOOL.project}\`'s storyboard section and the compiled timelines, and read "${DOC.runtimeStatePitfalls}" with \`${TOOL.docs}\`.
 `;
 
 /** The prompt's name, metadata, the doc ids and tools its text names, and the text (FR-025). */

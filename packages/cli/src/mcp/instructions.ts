@@ -9,7 +9,7 @@
  * phase ships; `server.ts` picks it by `MCP_PHASE`. String 4 is spec 059 Phase 3's (FR-001
  * to FR-006): the brief interview comes first.
  */
-import type { IndexEntry } from './knowledge/types.js';
+import type { ChunkKind, IndexEntry } from './knowledge/types.js';
 
 /** The build-time phase constant: which tools and instructions this server ships. */
 export const MCP_PHASE = 4 as const;
@@ -174,13 +174,37 @@ export function chunkFile(entry: Pick<IndexEntry, 'id' | 'kind'>): string {
 const DOCS_POINTER = `Docs on disk: \`node_modules/eligian/dist/docs/\`, the root of the paths below (\`index.json\`
 lists every chunk with its card; \`eligian_docs\` serves the same files).`;
 
-/** The kinds the index lists by name only, after their path pattern (FR-066). */
-const BY_NAME: ReadonlySet<string> = new Set(['operation', 'example']);
+/** The lines of the block's index; each kind is listed on one of them. */
+type IndexLine = 'Curriculum' | 'Reference' | 'Starters' | 'Operations' | 'Examples';
 
-/** The names of the `<kind>/<name>` ids of one kind, comma-separated (`none` when empty). */
-const namesOf = (index: readonly IndexEntry[], kind: string): string => {
+/** The index line of each kind (a new `ChunkKind` fails to compile until it has one). */
+const LINE_OF: Readonly<Record<ChunkKind, IndexLine>> = {
+  orientation: 'Curriculum',
+  mapping: 'Curriculum',
+  runtime: 'Curriculum',
+  workflow: 'Curriculum',
+  reference: 'Reference',
+  starter: 'Starters',
+  operation: 'Operations',
+  example: 'Examples',
+};
+
+/** The index lines in block order, each with the path pattern of its chunks. */
+const INDEX_LINES: readonly { readonly line: IndexLine; readonly pattern: string }[] = [
+  { line: 'Curriculum', pattern: 'curriculum/<id>.md' },
+  { line: 'Reference', pattern: 'generated/<id>.md' },
+  { line: 'Starters', pattern: 'generated/starters/<name>.md' },
+  { line: 'Operations', pattern: 'generated/operations/<name>.md; overview: operations-index' },
+  { line: 'Examples', pattern: 'generated/examples/<id>.md' },
+];
+
+/**
+ * The names of the chunks on one index line, in index order, comma-separated (`none` when
+ * empty): the part of a `<kind>/<name>` id after its first `/`, otherwise the whole id.
+ */
+const namesOf = (index: readonly IndexEntry[], line: IndexLine): string => {
   const names = index
-    .filter(entry => entry.kind === kind)
+    .filter(entry => LINE_OF[entry.kind] === line)
     .map(entry => entry.id.slice(entry.id.indexOf('/') + 1));
   return names.length === 0 ? 'none' : names.join(', ');
 };
@@ -188,13 +212,13 @@ const namesOf = (index: readonly IndexEntry[], kind: string): string => {
 /**
  * The AGENTS.md block between <!-- eligian:begin --> and <!-- eligian:end --> (FR-066): the
  * workflow and rules of `MCP_PHASE`, the docs pointer naming `node_modules/eligian/dist/docs/` once,
- * then the index: one `- <id>: <title> (<path>)` line per chunk that is neither an operation
- * nor an example, and the operations and examples by name after their path patterns.
+ * then the index: one line per kind, `<Label> (<path pattern>): <name>, …` (spec 060 phase 5
+ * FR-013); titles and cards live in `index.json`.
  */
 export function agentsMdBlock(index: readonly IndexEntry[]): string {
-  const listed = index
-    .filter(entry => !BY_NAME.has(entry.kind))
-    .map(entry => `- ${entry.id}: ${entry.title} (${chunkFile(entry)})`);
+  const lines = INDEX_LINES.map(
+    ({ line, pattern }) => `${line} (${pattern}): ${namesOf(index, line)}`
+  );
   const { workflow, rules } = BLOCK_PARTS[MCP_PHASE];
   return `<!-- eligian:begin -->
 
@@ -208,11 +232,7 @@ ${rules}
 
 ${DOCS_POINTER}
 
-${listed.join('\n')}
-
-Operations (generated/operations/<name>.md; overview: operations-index): ${namesOf(index, 'operation')}
-
-Examples (generated/examples/<id>.md): ${namesOf(index, 'example')}
+${lines.join('\n\n')}
 
 <!-- eligian:end -->
 `;

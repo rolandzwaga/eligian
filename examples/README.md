@@ -1,7 +1,7 @@
 # Eligian Examples
 
-This directory contains the Eligian Tour, a feature demo with its libraries, and library-import test
-cases.
+This directory contains the Eligian Tour, the Canvas Globe, a feature demo with its libraries, and
+library-import test cases.
 
 ## The Eligian Tour
 
@@ -21,6 +21,23 @@ with every string copied from the real tools.
   `storyboards/` holds one storyboard per chapter and `ELIGIUS_EXECUTION_MODEL.md` the runtime model the
   tour relies on.
 - Like every example except the error cases under `libraries/`, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples` and
+  `pnpm run fmt:examples`.
+
+## Canvas Globe
+
+**[canvas-globe/](canvas-globe/)** is a small canvas presentation: a 2D host renderer (`Globe`,
+declared as `renderer Globe` in `extensions`) drawn on a canvas that the `init` block attaches to
+`#stage` with the `CanvasController`. The timeline turns the globe with `animateParameter` on its
+`rotation` parameter. Two labels are pinned to the globe with the `PinnedLabelController`: one at a
+world point (`[0, 0, 1]`), one at the named anchor `"ISS"` that the renderer projects itself. The
+shader import of `globe.frag` registers the file as a template, and `@globeFrag` in the renderer
+options reaches the renderer's `setup` as the file's text.
+
+- Watch it: `eligian dev examples/canvas-globe/main.eligian --open` (from the repo root:
+  `node packages/cli/bin/cli.js dev examples/canvas-globe/main.eligian --open`).
+- Files: `main.eligian` (the program), `host.ts` (the host module with the `Globe` renderer),
+  `globe.frag` (the shader imported as a template), `layout.html`, `styles.css`.
+- Like the tour, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples` and
   `pnpm run fmt:examples`.
 
 ## Files

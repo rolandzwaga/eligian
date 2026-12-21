@@ -84,7 +84,7 @@ const gateEpoch = (name) => (A.gate_epochs && A.gate_epochs[groupKey(name)]) || 
 // ("Failing tests …", "test-first") or listed in args.expected_red_groups: ["Group 5"]. Added
 // 2026-11-04 after Phase 0 Group 5 burnt three fixer rounds on a planned red. No prompt text changes.
 const expectedRedGroups = Array.isArray(A.expected_red_groups) ? A.expected_red_groups.map(String) : []
-const isExpectedRed = (name) => expectedRedGroups.includes(groupKey(name)) || /failing tests|test-first|tests? first/i.test(String(name))
+const isExpectedRed = (name) => expectedRedGroups.includes(groupKey(name)) || /failing (?:tests?|first)|test-first|tests? first/i.test(String(name))
 
 const ROOT = 'f:/projects/eligius/eligian'
 const ROADMAP = 'specs/060-canvas-rendering/roadmap.md'

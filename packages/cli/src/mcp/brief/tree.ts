@@ -774,7 +774,7 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['H1'],
     appliesWhen: a => h1Lists(a, 'canvas'),
     when: 'H1 lists canvas',
-    docs: ['host-modules-contract'],
+    docs: ['host-modules-contract', 'map-canvas-rendering', 'map-pinned-labels'],
     facts: ['eligian_project: the host renderers the project declares'],
     since: 2,
   },

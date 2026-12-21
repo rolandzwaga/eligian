@@ -572,6 +572,22 @@
 
 <span class="tok kw">action</span> <span class="tok fn">ch5Stamp</span>() [ <span class="tok fn">stampTime</span>(<span class="tok str">"#c5-fx-clock"</span>) ]</code></pre>
 
+      <pre id="c5-code-canvas" class="code"><code><span class="tok kw">extensions</span> <span class="tok str">"./host.js"</span> { … <span class="tok kw">renderer</span> <span class="tok fn">Orbit</span> }      <span class="tok com">// declare the renderer</span>
+<span class="tok kw">export const</span> <span class="tok">renderers</span> <span class="tok op">=</span> { <span class="tok fn">Orbit</span> };               <span class="tok com">// host.js: the class that draws</span>
+
+<span class="tok kw" id="c5-tok-canvas">init</span> [                                          <span class="tok com">// once, at engine.init()</span>
+  <span class="tok fn">selectElement</span>(<span class="tok str">"#c5-fx-orbit"</span>)
+  <span class="tok fn">addController</span>(<span class="tok str">"CanvasController"</span>, <span class="tok str">"Orbit"</span>, <span class="tok str">"orbit"</span>)   <span class="tok com">// renderer, then target</span>
+]</code></pre>
+
+      <pre id="c5-code-param" class="code"><code><span class="tok kw">for</span> <span class="tok num">8s</span> <span class="tok kw">as</span> <span class="tok">b10</span> [
+  <span class="tok fn" id="c5-tok-param">animateParameter</span>(<span class="tok str">"orbit"</span>, <span class="tok str">"angle"</span>, <span class="tok num">0</span>, <span class="tok num">360</span>, <span class="tok str">"easeInOutSine"</span>)   <span class="tok com">// target, parameter</span>
+]
+
+<span class="tok com">// in init: a label pinned to a point the renderer projects</span>
+<span class="tok fn">selectElement</span>(<span class="tok str">"#c5-fx-pin"</span>)                       <span class="tok com">// inside #c5-fx-orbit</span>
+<span class="tok fn">addController</span>(<span class="tok str">"PinnedLabelController"</span>, <span class="tok str">"orbit"</span>, <span class="tok str">"moon"</span>)   <span class="tok com">// target, anchor</span></code></pre>
+
       <pre id="c5-code-recap" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch1"</span> <span class="tok kw" id="c5-tok-recap">navigate</span> <span class="tok str">"Timeline &amp; Time"</span>   <span class="tok com">// ← every card you clicked</span>
 <span class="tok fn">addController</span>(<span class="tok str">"LabelController"</span>, <span class="tok str">"hub.title"</span>)     <span class="tok com">// ← the hub title you read</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok str">"Hub"</span>                    <span class="tok com">// ← the way back</span></code></pre>
@@ -593,9 +609,10 @@
         <span class="keycap">Esc</span><span class="keycap">␣</span><span class="keycap">r</span>
       </div>
       <div id="c5-fx-ctrl" class="fx">
-        <span class="fx-chip">DOMEventListener</span><span class="fx-chip">Keyboard</span><span class="fx-chip">Label</span>
-        <span class="fx-chip">Lottie</span><span class="fx-chip">MutationObserver</span><span class="fx-chip">Navigation</span>
-        <span class="fx-chip">Progressbar</span><span class="fx-chip">Routing</span><span class="fx-chip">Subtitles</span>
+        <span class="fx-chip" data-controller="DOMEventListenerController">DOMEventListener</span><span class="fx-chip" data-controller="KeyboardController">Keyboard</span><span class="fx-chip" data-controller="LabelController">Label</span>
+        <span class="fx-chip" data-controller="LottieController">Lottie</span><span class="fx-chip" data-controller="MutationObserverController">MutationObserver</span><span class="fx-chip" data-controller="NavigationController">Navigation</span>
+        <span class="fx-chip" data-controller="ProgressbarController">Progressbar</span><span class="fx-chip" data-controller="RoutingController">Routing</span><span class="fx-chip" data-controller="SubtitlesController">Subtitles</span>
+        <span class="fx-chip" data-controller="CanvasController">Canvas</span><span class="fx-chip" data-controller="PinnedLabelController">PinnedLabel</span>
       </div>
       <!-- Beat 7: the span is filled by a LabelController (data-fallback:
            tour.greeting in locales.json; en-US "Hello from a LabelController",
@@ -610,6 +627,13 @@
       <div id="c5-fx-host" class="fx">
         <span id="c5-fx-clock" class="fx-chip">--:--:--</span>
       </div>
+      <!-- Beats 9–10: init attaches a CanvasController (renderer Orbit from
+           host.js, target "orbit") to #c5-fx-orbit and a PinnedLabelController
+           (anchor "moon") to #c5-fx-pin. The label sits inside the canvas host,
+           with no positioned element in between (the placement rule). -->
+      <div id="c5-fx-canvas" class="fx">
+        <div id="c5-fx-orbit"><span id="c5-fx-pin">moon</span></div>
+      </div>
       <div id="c5-fx-done" class="fx"><span class="fx-done">Chapter 6 ✓</span></div>
     </section>
 
@@ -622,6 +646,8 @@
       <div id="c5-cl-ctrl" class="callout"></div>
       <div id="c5-cl-loc" class="callout"></div>
       <div id="c5-cl-host" class="callout"></div>
+      <div id="c5-cl-canvas" class="callout"></div>
+      <div id="c5-cl-param" class="callout"></div>
     </div>
   </section>
 
@@ -669,7 +695,7 @@
 <span class="tok fn">rev</span>▎                        <span class="tok com">// your actions, imported ones too</span>
 <span class="tok kw">navigate</span> <span class="tok str">"▎</span>                 <span class="tok com">// the program's timelines</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"▎</span>                   <span class="tok com">// key names</span>
-<span class="tok fn">addController</span>(<span class="tok str">"▎</span>            <span class="tok com">// the nine controllers</span></code></pre>
+<span class="tok fn">addController</span>(<span class="tok str">"▎</span>            <span class="tok com">// the eleven controllers</span></code></pre>
 
       <pre id="c6-code-hints" class="code"><code><span class="tok fn" id="c6-tok-hints">broadcastEvent</span>([<span class="tok str">"#c5-fx-panel"</span>], <span class="tok str">"tour-ping"</span>)
 <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ … ]

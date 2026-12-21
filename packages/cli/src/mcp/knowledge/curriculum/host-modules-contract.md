@@ -129,6 +129,8 @@ export const renderers = {
 };
 ```
 
+Read next: `map-canvas-rendering`, `map-pinned-labels`, `map-frame-parameters`, `map-shaders`.
+
 ## Checking it
 
 `eligian_check` checks the calls against the declarations (names, argument counts and types) and runs the review pass; a `CanvasController` whose renderer is not declared is `unknown-renderer`. `eligian_project` lists the host declarations under `host` (`operations`, `controllers`, `functions`, `renderers`). `eligian_smoke` runs the module for real in its child process and reports runtime errors at the calling line; renderers run on stand-in canvas contexts (`2d` and WebGL) that draw nothing. A declared name the module does not export, renderers included, is `smoke-host-export-missing`. Run smoke after every change to the module: the checker sees the declarations, never the code.

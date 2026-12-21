@@ -545,15 +545,36 @@ describe('AGENTS.md block', () => {
     );
   });
 
-  it('every non-operation, non-example id with title and path', () => {
+  // Spec 060 phase 5 FR-013: one line per kind, `<Label> (<path pattern>): <name>, …`.
+  it("every non-operation, non-example id by name on its kind's line", () => {
+    const C = { label: 'Curriculum', pattern: 'curriculum/<id>.md' };
+    const LINE: Record<string, { label: string; pattern: string }> = {
+      orientation: C,
+      mapping: C,
+      runtime: C,
+      workflow: C,
+      reference: { label: 'Reference', pattern: 'generated/<id>.md' },
+      starter: { label: 'Starters', pattern: 'generated/starters/<name>.md' },
+    };
     const listed = index.filter(entry => entry.kind !== 'operation' && entry.kind !== 'example');
     expect(listed.length).toBeGreaterThan(0);
     for (const entry of listed) {
-      const file = chunkFile(entry);
-      expect(lines, entry.id).toContain(`- ${entry.id}: ${entry.title} (${file})`);
-      expect(fs.existsSync(path.join(DIST_DOCS, file)), file).toBe(true);
+      const prefix = `${LINE[entry.kind].label} (${LINE[entry.kind].pattern}): `;
+      const line = lines.find(l => l.startsWith(prefix));
+      expect(line, entry.id).toBeDefined();
+      const name = entry.id.includes('/') ? entry.id.slice(entry.id.indexOf('/') + 1) : entry.id;
+      expect(line!.slice(prefix.length).split(', '), entry.id).toContain(name);
+      expect(LINE[entry.kind].pattern.replace(/<id>|<name>/, name)).toBe(chunkFile(entry));
+      expect(fs.existsSync(path.join(DIST_DOCS, chunkFile(entry))), entry.id).toBe(true);
     }
-    expect(block).not.toMatch(/^- (operation|example)\//m);
+    expect(block).toContain('index.json');
+  });
+
+  it('no per-chunk index line', () => {
+    const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+    for (const entry of index) {
+      expect(block).not.toMatch(new RegExp(`^- ${escape(entry.id)}: `, 'm'));
+    }
   });
 
   it('every operation and example by name', () => {

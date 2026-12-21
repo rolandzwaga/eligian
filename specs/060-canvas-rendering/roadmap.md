@@ -120,6 +120,8 @@ Exit: the success criterion of section 1.
 
 ### Phase 5: documentation and reach
 
+**Status: ✅ COMPLETE (2026-12-21)** — see specs/060-canvas-rendering/phase-5-docs-reach/compliance.md
+
 - LANGUAGE_SPEC 3.2.5 (H8): `renderer`, the `IRenderer` contract in short, the two controllers with their positional parameters and the label placement rule, `setParameter` / `animateParameter` and the easings, `LottieController.target`, shader imports, the `init` block.
 - The example `examples/canvas-globe/` (section 1) and a canvas chapter or beat in the tour.
 - `eligian_docs` chunks (canvas, pinned labels, frame parameters, shaders), the `new-presentation` prompt's host-module step, an `eligian init` template only if the brief interview should offer one.

@@ -260,7 +260,7 @@ describe('agentsMdBlock', () => {
     entry('storyboard', 'Write the storyboard first', 'workflow'),
   ];
 
-  it('lists non-operation, non-example ids with title and path; operations and examples by name; both path patterns; names node_modules/eligian/dist/docs/ once', () => {
+  it('lists every kind on one line after its path pattern; names node_modules/eligian/dist/docs/ once', () => {
     const block = agentsMdBlock(index);
 
     expect(block.startsWith('<!-- eligian:begin -->')).toBe(true);
@@ -282,14 +282,14 @@ describe('agentsMdBlock', () => {
     expect(occurrences(block, 'node_modules/eligian/dist/docs')).toBe(1);
     expect(block).toContain('node_modules/eligian/dist/docs/');
 
-    // Every non-operation, non-example id: one line with title and path.
+    // Spec 060 phase 5 FR-013: one line per kind, the names after the kind's path pattern.
     const lines = block.split('\n');
-    expect(lines).toContain(
-      '- config-shape: The compiled config shape (generated/config-shape.md)'
-    );
-    expect(lines).toContain('- map-timelines: Timelines in Eligian (curriculum/map-timelines.md)');
-    expect(lines).toContain('- starter/blank: The blank starter (generated/starters/blank.md)');
-    expect(lines).toContain('- storyboard: Write the storyboard first (curriculum/storyboard.md)');
+    expect(lines).toContain('Curriculum (curriculum/<id>.md): map-timelines, storyboard');
+    expect(lines).toContain('Reference (generated/<id>.md): config-shape');
+    expect(lines).toContain('Starters (generated/starters/<name>.md): blank');
+    for (const id of ['config-shape', 'map-timelines', 'starter/blank', 'storyboard']) {
+      expect(block).not.toMatch(new RegExp(`^- ${id.replace('/', '\\/')}: `, 'm'));
+    }
     expect(block).not.toMatch(/^- (operation|example)\//m);
 
     // Operations and examples by name, after their path patterns.
@@ -320,7 +320,9 @@ describe('agentsMdBlock', () => {
     const generated = JSON.parse(
       fs.readFileSync(path.join(docsRoot, 'index.json'), 'utf8')
     ) as IndexEntry[];
-    expect(Buffer.byteLength(agentsMdBlock(generated), 'utf8')).toBeLessThanOrEqual(8192);
+    const bytes = Buffer.byteLength(agentsMdBlock(generated), 'utf8');
+    console.info(`AGENTS.md block over the generated index: ${bytes} bytes (${8192 - bytes} left)`);
+    expect(bytes).toBeLessThanOrEqual(8192);
   });
 
   it('chunkFile gives the generator paths', () => {
