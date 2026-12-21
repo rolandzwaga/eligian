@@ -1,0 +1,6 @@
+// lib.eligian (spec 061 phase 2: a route navigation in a library action, FR-007)
+library lib
+
+action goAppendix() [
+  on click "#next" navigate to route "appendix"
+]

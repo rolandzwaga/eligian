@@ -330,9 +330,38 @@ describe('generated docs', () => {
     const lint = fs.readFileSync(path.join(ELIGIUS_ROOT, 'dist', 'lint.mjs'), 'utf8');
     const literals = [...new Set((lint.match(/"[EW]\d{3}"/g) ?? []).map(l => l.slice(1, -1)))];
     const curated = literals.filter(rule => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(rule)).sort();
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
     expect([...ELIGIUS_LINT_RULES].sort()).toEqual(curated);
-    expect(fs.existsSync(path.join(OVERLAYS_DIR, 'eligius-E320.md'))).toBe(false);
+    for (const rule of ['E320', 'E330', 'W331']) {
+      expect(fs.existsSync(path.join(OVERLAYS_DIR, `eligius-${rule}.md`)), rule).toBe(false);
+    }
+  });
+
+  // Spec 061 phase 2 FR-015 / FR-016 / FR-024: Eligian's own codes replaced these two
+  it('no curriculum file names eligius-E330 or eligius-W331', () => {
+    const files = listFiles(CURRICULUM).filter(file => file.endsWith('.md'));
+    expect(files).toContain('operations/navigateToRoute.md');
+    for (const file of files) {
+      expect(readText(path.join(CURRICULUM, file)), file).not.toMatch(/eligius-(E330|W331)/);
+    }
+  });
+
+  // Spec 061 phase 2 FR-019 (SC-010): `navigate "<timeline>"` replaces, the route verb pushes
+  it('the navigateToRoute overlay states both histories', () => {
+    const overlay = readText(path.join(CURRICULUM, 'operations', 'navigateToRoute.md'));
+    for (const text of ['navigate "', 'navigate to route', 'Back', 'replace']) {
+      expect(overlay).toContain(text);
+    }
+    expect(overlay).toMatch(/play state|starts/);
+  });
+
+  // Spec 061 phase 2 FR-019 / FR-024 (SC-011): the verb, its generated action, its explain rule
+  it('the interaction maps know navigate to route (spec 061 phase 2)', () => {
+    const interactions = readText(path.join(CURRICULUM, 'map-events-and-interactions.md'));
+    expect(interactions.split('navigate to route').length - 1).toBeGreaterThanOrEqual(2);
+    expect(interactions).toContain('__route__');
+    expect(readText(path.join(CURRICULUM, 'map-program-and-config.md'))).toContain('__route__');
+    expect(ORIGIN_RULES.interaction.rule).toContain('navigateToRoute');
   });
 
   it('using custom compiles silently as animation', async () => {
@@ -1307,7 +1336,7 @@ describe('phase 2 knowledge', () => {
       LabelController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
-      NavigationController: 'do-not-use',
+      NavigationController: 'recommended',
       PinnedLabelController: 'constrained',
       ProgressbarController: 'recommended',
       SubtitlesController: 'recommended',
@@ -1323,6 +1352,18 @@ describe('phase 2 knowledge', () => {
       const section = lines.slice(headings[i], end).join('\n');
       expect(section, name).toContain(`STATUS: ${statuses[name]}`);
       expect(fenceCount(section, COMPILED), name).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  // Spec 061 phase 2 FR-020 / FR-022 (SC-011): the routes the menu is rendered from
+  it('the NavigationController section shows its routes (spec 061 phase 2)', () => {
+    const [, rest = ''] = read('generated/controllers.md').split('\n## NavigationController\n');
+    // The card's body has `##` headings of its own: up to the next controller
+    const section = rest.split('\n## PinnedLabelController\n')[0];
+    expect(section).toContain('STATUS: recommended');
+    const compiled = /^`{3,}json compiled\n([\s\S]*?)\n`{3,}$/m.exec(section)?.[1] ?? '';
+    for (const text of ['"routes"', '"label"', '"translationKey"', '"menu": false']) {
+      expect(compiled).toContain(text);
     }
   });
 

@@ -369,6 +369,39 @@ describe('Keywords as names', () => {
     });
   });
 
+  describe('to as a name (spec 061 phase 2)', () => {
+    test.each([
+      [
+        'a const named to',
+        program('const to = 1\naction f [ selectElement("#a") setOperationData({"v": @to}) ]'),
+      ],
+      [
+        'an object key named to',
+        program('action f [ selectElement("#a") setOperationData({ from: 0, to: 1 }) ]'),
+      ],
+      [
+        'an action named to called from a timeline',
+        `styles "./styles.css"\naction to() [ selectElement("#a") ]\ntimeline "t" in "#root" using raf { at 0s..1s to() }`,
+      ],
+      ['a parameter named to', program('action f(to) [ selectElement(to) ]')],
+      ['a chain segment named to', program('action f [ selectElement("#a") log($scope.to) ]')],
+      [
+        'an event label named to used by a later event',
+        `styles "./styles.css"\ntimeline "t" in "#root" using raf {\n  at 0s..1s as to [ selectElement("#a") ] [ selectElement("#a") ]\n  at to.end..3s [ selectElement("#a") ] [ selectElement("#a") ]\n}`,
+      ],
+    ])('%s', async (_name, source) => {
+      const result = await compiled(source);
+      expect(result.config).toBeDefined();
+    });
+
+    test('a named import named to parses', async () => {
+      // Parser errors only: the missing file has an asset diagnostic of its own.
+      const { program: ast } = await parseOk(program('import to from "./x.html"'));
+      const namedImport = ast.statements.find(statement => statement.$type === 'NamedImport');
+      expect(namedImport).toMatchObject({ $type: 'NamedImport', name: 'to' });
+    });
+  });
+
   describe('object keys and property-chain segments accept every keyword', () => {
     test('animate({ from: 1, to: 2 }, 5)', async () => {
       const result = await compiled(

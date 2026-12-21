@@ -124,10 +124,11 @@ const quoted = (text: string | undefined): string => JSON.stringify(text ?? '');
 const triggerOf = (s: Interaction): string =>
   s.keys !== undefined ? `key ${s.keys}` : `${s.event ?? ''} ${s.selector ?? ''}`;
 
-/** I2's action: `<verb> <target or position or call>`. */
+/** I2's action: `<verb> <target or position or call>`, or `navigate to route "<name>"`. */
 function actionOf(s: Interaction): string {
   switch (s.verb) {
     case 'navigate':
+      if (s.routeName !== undefined) return `navigate to route ${quoted(s.routeName)}`;
       return `navigate ${s.target ?? ''}${s.position ? ` at ${sourceText(s.position)}` : ''}`;
     case 'seek':
       return `seek ${sourceText(s.position)}`;
@@ -145,7 +146,7 @@ function interactionText(s: Interaction): string {
       ? `key ${quoted(s.keys)}${s.selector === undefined ? '' : ` in ${quoted(s.selector)}`}`
       : `${s.event ?? ''} ${quoted(s.selector)}`;
   const verb =
-    s.verb === 'navigate'
+    s.verb === 'navigate' && s.routeName === undefined
       ? `navigate ${quoted(s.target)}${s.position ? ` at ${sourceText(s.position)}` : ''}`
       : actionOf(s);
   return `on ${on} ${verb}`;

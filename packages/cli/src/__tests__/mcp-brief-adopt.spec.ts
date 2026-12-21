@@ -190,6 +190,36 @@ describe('readCodeFacts', () => {
   );
 
   it(
+    'a route key interaction reads as navigate to route',
+    async () => {
+      const dir = path.join(tmp, 'route-key');
+      fs.mkdirSync(dir);
+      const file = path.join(dir, 'main.eligian');
+      fs.writeFileSync(
+        file,
+        [
+          'timeline "Main" in "body" using raf {',
+          '  route "intro" at 0s',
+          '  on enter [',
+          '    on key "Home" navigate to route "intro"',
+          '    on click "h1" navigate to route "intro"',
+          '  ]',
+          '  at 0s..1s selectElement("h1")',
+          '}',
+          '',
+        ].join('\n')
+      );
+      const { facts } = await read(file, dir);
+      expect(facts.keys).toEqual([{ key: 'Home', action: 'navigate to route "intro"' }]);
+      expect(facts.perView.get('Main')?.reactions).toEqual([
+        'on click "h1" navigate to route "intro"',
+      ]);
+      expect(facts.navigation).toEqual([]);
+    },
+    SLOW
+  );
+
+  it(
     'one lock run per call',
     async () => {
       expect(tour.queued).toBe(1);

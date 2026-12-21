@@ -511,7 +511,7 @@ ContinueStatement:
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
-    | 'route' | 'label' | 'unlisted';
+    | 'route' | 'label' | 'unlisted' | 'to';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -525,6 +525,7 @@ DomEventName returns string:
  *
  *   on click "#card-ch1" navigate "Timeline & Time"     switch timelines
  *   on click "#resume" navigate "Timeline & Time" at 5s  … at a position
+ *   on click "#next" navigate to route "chapter-2"        go to a declared route
  *   on click "#play" toggle                              play / pause / toggle / stop
  *   on click "#skip" seek intro.end                      seek the current timeline
  *   on mouseenter "#card" run highlight("#card", 2)       start an action
@@ -546,10 +547,17 @@ DomEventName returns string:
  * The selector, the navigate target and `run` arguments are known at compile
  * time; positions are constant times. A `seek` position may use the labels of
  * the timeline it is in, a navigate position those of the target timeline.
+ *
+ * `navigate "<timeline>"` switches timelines and always starts the target; the
+ * engine replaces the current history entry (no Back entry).
+ * `navigate to route "<name>"` goes to a declared route on any timeline, keeps
+ * the play state and pushes a history entry, so Back returns (Eligius
+ * navigateToRoute). A route is a position already, so that form takes no `at`.
  */
 InteractionStatement:
     'on' ('key' keys=STRING ('in' selector=STRING)? | event=DomEventName selector=STRING) (
-        verb='navigate' target=STRING ('at' position=TimeExpression)?
+        verb='navigate' 'to' 'route' routeName=STRING
+      | verb='navigate' target=STRING ('at' position=TimeExpression)?
       | verb=('play' | 'pause' | 'toggle' | 'stop')
       | verb='seek' position=TimeExpression
       | verb='run' call=OperationCall
@@ -1035,7 +1043,8 @@ ArrayLiteral:
  * statement only before `[`, `renderer`, which declares a host renderer only
  * inside an `extensions` block, `shader`, which names an asset type only after
  * `as` in a named import, `route`, `label` and `unlisted`, which mean
- * something only in a timeline body (`route "x" at 5s label "…"`), ...), so
+ * something only in a timeline body (`route "x" at 5s label "…"`), `to`, which
+ * means something only after `navigate` (`navigate to route "x"`), ...), so
  * `action f(event)`, `const s = 5`,
  * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
@@ -1062,7 +1071,7 @@ Identifier returns string:
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
-    | 'route' | 'label' | 'unlisted';
+    | 'route' | 'label' | 'unlisted' | 'to';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

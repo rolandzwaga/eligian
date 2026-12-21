@@ -1,0 +1,15 @@
+// with-library.eligian (spec 061 phase 2: the route action of an imported library action, FR-007)
+styles "./routes.css"
+import { goAppendix } from "./lib.eligian"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  on enter [ goAppendix() ]
+  on leave [ with "#next" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..4s [ selectElement("#panel") ] []
+}
+
+timeline "Appendix" in "#stage" using raf {
+  route "appendix" at 0s
+  at 0s..2s [ selectElement("#panel") ] []
+}

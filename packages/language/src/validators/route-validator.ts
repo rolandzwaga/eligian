@@ -1,4 +1,10 @@
-import type { ValidationAcceptor } from 'langium';
+import {
+  type AstNode,
+  AstUtils,
+  type Properties,
+  UriUtils,
+  type ValidationAcceptor,
+} from 'langium';
 import { mapProviderToTimelineType } from '../compiler/transformers/config-builder.js';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
 import {
@@ -10,18 +16,46 @@ import {
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
 import type { EligianServices } from '../eligian-module.js';
-import type { Program, RouteDeclaration, Timeline } from '../generated/ast.js';
+import type { EligianScopeProvider } from '../eligian-scope-provider.js';
+import type {
+  InteractionStatement,
+  Library,
+  OperationCall,
+  Program,
+  RouteDeclaration,
+  Timeline,
+} from '../generated/ast.js';
+import { getActionScopeRoot } from '../utils/action-scope.js';
+import { type ActionLookup, automaticNavigations } from '../utils/automatic-lists.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { getTimelines } from '../utils/program-helpers.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import type { LabelParameterValidator } from './operation-call/label-parameter-validator.js';
+import {
+  constantString,
+  importingPrograms,
+  navigationRerunsMessage,
+  type RouteReference,
+  reachedActions,
+  routeReferenceOf,
+  routeReferencesIn,
+  unknownRouteMessage,
+} from './route-references.js';
 
 /** Eligius' route name rule: the name stands in a URL hash (`#/<name>`) unencoded. */
 const ROUTE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]*$/;
 
+/** The names of the program's routes. A route without a name is a partial AST (recovered after a syntax error). */
+function routeNames(program: Program): string[] {
+  return programRoutes(program)
+    .map(route => route.name)
+    .filter(name => name !== undefined);
+}
+
 /**
  * Validates route declarations (spec 061: `route "<name>" at <time>` in a
- * timeline body).
+ * timeline body) and the route names that navigations use.
  *
  * - Per route: the name is a valid Eligius route name (FR-020), a `label key`
  *   is a key of the imported locales (FR-024).
@@ -31,6 +65,12 @@ const ROUTE_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._~-]*$/;
  *   and a home route that is not where the presentation starts (FR-037). A
  *   route whose time does not resolve gets only the unknown-time diagnostic,
  *   or none when an existing check reports a node of its time (FR-026).
+ * - Per navigation (phase 2): `navigate to route "<name>"` and
+ *   `navigateToRoute("<name>")` name a route of the program; in a library, of
+ *   every program that reaches the action. A `navigateToRoute` the engine runs
+ *   on its own gets a warning, in a library too (FR-029).
+ * - Per `addController` (phase 2): the menu of a `NavigationController` is empty
+ *   in a program without routes (FR-030).
  */
 export class RouteValidator extends BaseValidator {
   constructor(
@@ -117,6 +157,134 @@ export class RouteValidator extends BaseValidator {
     }
 
     this.checkHomeRoute(program, routes[0], positions.get(routes[0]), accept);
+  }
+
+  /**
+   * Phase 2, FR-010 / FR-011: the name of `navigate to route "<name>"`, or the
+   * literal or constant given to `navigateToRoute`, is a route of the program.
+   */
+  checkRouteReference(
+    node: InteractionStatement | OperationCall,
+    accept: ValidationAcceptor
+  ): void {
+    const reference = routeReferenceOf(node);
+    if (reference?.name === undefined) return;
+    const program = this.getProgram(node);
+    if (!program) return;
+
+    const routes = routeNames(program);
+    if (routes.includes(reference.name)) return;
+    this.reportUnknownRoute(
+      reference,
+      unknownRouteMessage(reference.name, routes, { constant: reference.constant }),
+      accept
+    );
+  }
+
+  /**
+   * Phase 2, FR-030: `addController("NavigationController")`, the name a literal
+   * or a constant, in a program that declares no route. A library is not
+   * checked: whether there are routes depends on the program that imports it.
+   */
+  checkNavigationController(call: OperationCall, accept: ValidationAcceptor): void {
+    if (getOperationCallName(call) !== 'addController') return;
+    const controller = call.args[0];
+    if (constantString(controller) !== 'NavigationController') return;
+    const program = this.getProgram(call);
+    if (!program || programRoutes(program).length > 0) return;
+    accept(
+      'warning',
+      `NavigationController renders a menu of the program's routes, and this program declares none, so the menu is empty. Declare routes in a timeline body: route "<name>" at <time>.`,
+      { node: controller, code: diagnosticCode('navigation-controller-without-routes') }
+    );
+  }
+
+  /**
+   * Phase 2, FR-029: a `navigateToRoute` of this program in a list the engine
+   * runs on its own (timeline events, `on enter` / `on leave`, `init`, some
+   * engine events, and what those reach). One in a library is reported there.
+   */
+  checkAutomaticNavigations(program: Program, accept: ValidationAcceptor): void {
+    for (const [call, reason] of automaticNavigations(program, this.actionLookup())) {
+      if (getActionScopeRoot(call) !== program) continue;
+      this.reportRerun(call, navigationRerunsMessage(reason), accept);
+    }
+  }
+
+  /**
+   * Phase 2, FR-028 b and FR-029: a library has no routes and no timelines, so
+   * the navigations in its actions are checked against every program that
+   * reaches them. One error per unknown name in the source, listing the programs
+   * without such a route, and one warning per call that a program runs on its
+   * own, listing those programs.
+   */
+  checkLibraryRoutes(library: Library, accept: ValidationAcceptor): void {
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    const documents = this.services.shared.workspace.LangiumDocuments;
+    const directory = UriUtils.dirname(AstUtils.getDocument(library).uri);
+
+    const unknown = new Map<
+      AstNode,
+      { reference: RouteReference; name: string; importers: string[]; routes: Set<string> }
+    >();
+    const reruns = new Map<OperationCall, { reason: string; importers: string[] }>();
+    for (const program of importingPrograms(library, documents, scope)) {
+      const routes = routeNames(program);
+      const importer = UriUtils.relative(directory, AstUtils.getDocument(program).uri);
+      for (const action of reachedActions(program, scope)) {
+        if (getActionScopeRoot(action) !== library) continue;
+        for (const reference of routeReferencesIn(action)) {
+          const { node, name } = reference;
+          if (name === undefined || routes.includes(name)) continue;
+          const entry = unknown.get(node) ?? { reference, name, importers: [], routes: new Set() };
+          entry.importers.push(importer);
+          for (const route of routes) entry.routes.add(route);
+          unknown.set(node, entry);
+        }
+      }
+      for (const [call, reason] of automaticNavigations(program, this.actionLookup())) {
+        if (getActionScopeRoot(call) !== library) continue;
+        const entry = reruns.get(call) ?? { reason, importers: [] };
+        entry.importers.push(importer);
+        reruns.set(call, entry);
+      }
+    }
+
+    for (const { reference, name, importers, routes } of unknown.values()) {
+      this.reportUnknownRoute(
+        reference,
+        unknownRouteMessage(name, [...routes].sort(), {
+          constant: reference.constant,
+          importers: importers.sort(),
+        }),
+        accept
+      );
+    }
+    for (const [call, { reason, importers }] of reruns) {
+      this.reportRerun(call, navigationRerunsMessage(reason, importers.sort()), accept);
+    }
+  }
+
+  /** Resolves a call as the compiler does, in the scope of the document it is in. */
+  private actionLookup(): ActionLookup {
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    return (name, context) => scope.findCallableAction(name, context);
+  }
+
+  private reportRerun(call: OperationCall, message: string, accept: ValidationAcceptor): void {
+    accept('warning', message, { node: call, code: diagnosticCode('route-navigation-reruns') });
+  }
+
+  private reportUnknownRoute(
+    reference: RouteReference,
+    message: string,
+    accept: ValidationAcceptor
+  ): void {
+    accept('error', message, {
+      node: reference.node,
+      property: reference.property as Properties<AstNode>,
+      code: diagnosticCode('route-unknown'),
+    });
   }
 
   /** FR-021: a name used by an earlier route, on the later one's name. */

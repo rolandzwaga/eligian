@@ -169,8 +169,3 @@ export function getEventActions(program: Program): EventActionDefinition[] {
 export function getInteractionStatements(root: AstNode): InteractionStatement[] {
   return [...AstUtils.streamAllContents(root)].filter(isInteractionStatement);
 }
-
-/** The `navigate` interaction statements of a program (see {@link getInteractionStatements}). */
-export function getNavigateStatements(program: Program): InteractionStatement[] {
-  return getInteractionStatements(program).filter(statement => statement.verb === 'navigate');
-}

@@ -57,8 +57,10 @@ import { resolveActionScopes, resolveCompilerAction } from './transformers/libra
 import {
   buildNavTargetAction,
   buildPlaybackAction,
+  buildRouteAction,
   interactionActionName,
   resolveInteractionPosition,
+  routeActionName,
   timelineUri,
 } from './transformers/navigate-operations.js';
 import { transformRoutes } from './transformers/route-transformer.js';
@@ -205,7 +207,9 @@ export const transformAST = (
     // both sites agree). The engine resolves them via request-action at runtime.
     // A navigate broadcast carries the target timeline's uri: the engine
     // switches timelines by uri, which for a video/audio timeline is its media
-    // source, not its name. `run` needs none: it names the called action.
+    // source, not its name. `navigate to route` (spec 061) gets one action per
+    // route name, with a navigateToRoute operation instead of a broadcast.
+    // `run` needs none: it names the called action.
     // Library actions the program reaches can hold interactions too.
     const programDocument = AstUtils.getDocument(program);
     const interactions = new Set(getInteractionStatements(program));
@@ -216,6 +220,13 @@ export const transformAST = (
     const seenInteractionActions = new Set<string>();
     for (const interaction of interactions) {
       if (interaction.verb === 'run') continue;
+      if (interaction.routeName !== undefined) {
+        const name = routeActionName(interaction.routeName);
+        if (seenInteractionActions.has(name)) continue;
+        seenInteractionActions.add(name);
+        actions.push(buildRouteAction(interaction.routeName, getSourceLocation(interaction)));
+        continue;
+      }
       const position = yield* resolveInteractionPosition(interaction);
       const name = interactionActionName(interaction.verb, interaction.target, position);
       if (seenInteractionActions.has(name)) {

@@ -39,6 +39,7 @@ import {
   interactionActionName,
   interactionListener,
   resolveInteractionPosition,
+  routeActionName,
 } from './navigate-operations.js';
 import {
   createRuntimeConcatCollector,
@@ -402,14 +403,21 @@ const transformStatement = (
       case 'InteractionStatement': {
         // on <event> "#sel" <verb> →
         //   selectElement + getControllerInstance + addControllerToElement.
-        // The synthetic broadcast action it references is emitted centrally in
-        // transformAST (one per distinct verb, target and position); its name is
-        // derived purely so both sites agree. `run` names the called action.
+        // The synthetic action it references is emitted centrally in transformAST
+        // (one per distinct verb, target and position, or per route name); its
+        // name is derived purely so both sites agree. `run` names the called action.
         const interaction = stmt as InteractionStatement;
         const location = getSourceLocation(interaction);
         const listener = yield* listenerOf(interaction, program);
         if (interaction.verb === 'run') {
           return yield* transformRunInteraction(interaction, listener, scope, program, allActions);
+        }
+        if (interaction.routeName !== undefined) {
+          return buildInteractionOperations(
+            listener,
+            routeActionName(interaction.routeName),
+            location
+          );
         }
         const position = yield* resolveInteractionPosition(interaction);
         const actionName = interactionActionName(interaction.verb, interaction.target, position);

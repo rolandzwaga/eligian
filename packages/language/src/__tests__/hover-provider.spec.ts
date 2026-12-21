@@ -578,3 +578,61 @@ timeline "Main" in "#a" using raf duration 100s {
     expect(position).not.toMatch(/\d+(\.\d+)?s\b/);
   });
 });
+
+describe('route reference hover (spec 061 phase 2)', () => {
+  let ctx: TestContext;
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  const program = (name: string): string => `timeline "Chapter" in "#a" using raf duration 20s {
+  route "intro" at 0s
+  route "chapter-2" at 5s
+  on enter [ on click "#next" navigate to route "${name}" ]
+  at 20s.. [ navigateToRoute("${name}") ] []
+}`;
+
+  const inVerb = (code: string) => code.indexOf('"', code.indexOf('to route')) + 2;
+  const inCall = (code: string) => code.indexOf('"', code.indexOf('navigateToRoute')) + 2;
+
+  /** The hover text at `offset`, empty when there is no hover. */
+  async function hoverAt(code: string, offset: number): Promise<string> {
+    const { document } = await ctx.parseAndValidate(code);
+    expect(document.parseResult.parserErrors).toEqual([]);
+    const hover = await ctx.services.Eligian.lsp.HoverProvider?.getHoverContent(document, {
+      textDocument: { uri: document.textDocument.uri },
+      position: document.textDocument.positionAt(offset),
+    });
+    return hover ? hoverContentsText(hover.contents) : '';
+  }
+
+  it.each([
+    ['navigate to route', inVerb],
+    ['navigateToRoute(…)', inCall],
+  ])('the name in %s shows the route', async (_, offsetIn) => {
+    const code = program('chapter-2');
+    const text = await hoverAt(code, offsetIn(code));
+
+    expect(text).toContain('#/chapter-2');
+    expect(text).toContain('5s');
+    expect(text).toContain('Chapter');
+  });
+
+  it('the operation name keeps the operation hover', async () => {
+    const code = program('chapter-2');
+    const text = await hoverAt(code, code.indexOf('navigateToRoute') + 2);
+
+    expect(text).toContain('### navigateToRoute');
+    expect(text).not.toContain('#/chapter-2');
+  });
+
+  it.each([
+    ['navigate to route', inVerb],
+    ['navigateToRoute(…)', inCall],
+  ])('an unknown name in %s shows no route', async (_, offsetIn) => {
+    const code = program('nope');
+
+    expect(await hoverAt(code, offsetIn(code))).not.toContain('#/');
+  });
+});

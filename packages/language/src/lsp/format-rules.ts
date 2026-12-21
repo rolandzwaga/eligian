@@ -87,6 +87,7 @@ const SPACED_KEYWORDS = [
   'target',
   'then',
   'timeline',
+  'to',
   'toggle',
   'topic',
   'unlisted',

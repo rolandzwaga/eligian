@@ -664,14 +664,19 @@ const complyLenses = [
   { key: 'sc', what: `every SC-xxx in ${SPEC}: RUN the specific test or command yourself (a single spec file via pnpm -C packages/<pkg> exec vitest run <file>; a CLI command via node packages/cli/bin/cli.js ...; an MCP handshake via the inspector or the in-process client the plan names) and paste the ACTUAL output vs the threshold. Never paraphrase output. Foreground Bash, timeout 600000, output to a log file, tail it.` },
   { key: 'constraints', what: `the cross-cutting constraints: run pnpm typecheck, pnpm run ci, pnpm effect:check and pnpm test:coverage:ci and report their verbatim last lines (0 errors / 0 warnings / thresholds met are each an item); grep the diff for imports from ../eligius/src or f:/projects/typir and for edits under **/generated/ (each an item); confirm no stdout writes outside protocol frames in any MCP server module (grep for console.log / process.stdout.write under packages/cli/src/mcp); confirm every new dependency is in packages/cli package.json "dependencies" and every generated artifact is in its "files" list (if the phase produced any).` },
 ]
-const complyResults = await parallel(
-  complyLenses.map(l => () =>
-    run(
+// One at a time: each verifier builds, generates and runs whole test suites in the one working tree.
+// In parallel, one's `generate:knowledge` deleted dist/docs under the other's running CLI tests
+// (phase 2, 2026-12-21).
+const complyResults = []
+for (const l of complyLenses) {
+  const r = await run(
       `${CONTEXT}\n\nYou are the COMPLIANCE verifier. Default verdict is FAIL until you personally verify otherwise — assume the implementers cut corners. Verify ${l.what}\n\nAn item without concrete evidence (real file:line, real command output) must be verdict "fail" with evidence explaining what is missing.`,
       { label: `comply:${l.key}`, phase: 'Comply', schema: COMPLY_SCHEMA },
-    ).then(r => r.items.map(i => ({ ...i, lens: l.key }))),
-  ),
-)
+  )
+  // A verifier without a result is a gap, never a pass
+  if (!r) throw new Error(`comply:${l.key} returned no result; resume the run`)
+  complyResults.push(r.items.map(i => ({ ...i, lens: l.key })))
+}
 const complyItems = complyResults.filter(Boolean).flat()
 const failures = complyItems.filter(i => i.verdict !== 'pass')
 log(`Compliance: ${complyItems.length - failures.length}/${complyItems.length} pass, ${failures.length} fail/partial`)

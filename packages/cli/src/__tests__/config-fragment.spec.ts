@@ -122,6 +122,13 @@ describe('config fragment', () => {
   it('configFragment equals the generator probe shape', () => {
     expect(configFragment(compiled.config)).toEqual(EXPECTED);
   });
+
+  it('routes appear only when the config has some (spec 061 phase 2)', () => {
+    expect('routes' in (configFragment(compiled.config) as object)).toBe(false);
+    const routes = [{ name: 'intro', timelineUri: 'Main', position: 0 }];
+    const fragment = configFragment({ ...compiled.config, routes }) as Record<string, unknown>;
+    expect(fragment.routes).toEqual(routes);
+  });
 });
 
 describe('fragmentOf', () => {

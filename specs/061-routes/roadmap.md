@@ -61,6 +61,8 @@ Exit: `pnpm run ci`, `pnpm test`, the example gates and `effect:check` green; a 
 
 ### Phase 2: navigating to a route
 
+**Status: ✅ COMPLETE (2026-12-22)** — see specs/061-routes/phase-2-navigate-to-route/compliance.md
+
 1. **Verb** (D2): `navigate to route "<name>"` in `InteractionStatement` (`on <event> "<sel>" …` and `on key …`); `to` and `route` contextual. A synthetic action per route name (a variant of `interactionActionName`, e.g. `__route__<name>`) whose start operation is `navigateToRoute({routeName})`, so it runs from a `DOMEventListenerController` / `KeyboardController` and pushes a history entry.
 2. **Checks**: the route name of the verb and of a direct `navigateToRoute("…")` call is checked against the program's routes (unknown route, did-you-mean), completed and hovered; `E330` then moves into `LINT_RULES_CHECKED_BY_ELIGIAN` if Eligian reports every case at the source (decide in the spec). `W331` (a navigation in a timeline action, an init action or an event action on a playback event) reported at its source by `eligian check` and the language server: a validator of its own, or the located lint finding (decide in the spec).
 3. **Existing `navigate "<timeline>"`**: the spec decides whether it stays a `switch` (`replace`, no Back entry) or becomes a route navigation when a route lies at that timeline and position, and documents the difference either way.

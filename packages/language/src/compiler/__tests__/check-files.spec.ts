@@ -190,6 +190,60 @@ timeline "t" in ".c" using raf {}
     expect(result.diagnostics).toHaveLength(1);
     expect('data' in result.diagnostics[0]).toBe(false);
   });
+
+  describe('importer-driven diagnostics of an imported library (spec 061 phase 2)', () => {
+    // `go` runs from a click, so only route-unknown applies: a timeline event would also give
+    // route-navigation-reruns
+    const writeMain = () =>
+      write(
+        'main.eligian',
+        `styles "./s.css"
+import { go } from "./lib.eligian"
+timeline "t" in ".c" using raf {
+  route "y" at 0s
+  on enter [ on click "#a" run go() ]
+  at 0s..1s [ selectElement("#a") ] []
+}
+`
+      );
+    const goTo = (route: string) => `action go() [\n  navigateToRoute("${route}")\n]\n`;
+
+    it("a program's library gets its importer-driven route-unknown (spec 061 phase 2)", async () => {
+      write('lib.eligian', `library lib\n\n${goTo('nope')}`);
+      const main = writeMain();
+
+      const results = await check(main);
+
+      expect(results).toHaveLength(2);
+      expect(results[0].file).toBe(main);
+      expect(results[0].diagnostics.filter(d => d.severity === 'error')).toEqual([]);
+      const library = results[1];
+      expect(library.file.endsWith('lib.eligian')).toBe(true);
+      expect(library.diagnostics.map(d => [d.file, d.code, d.severity, d.line])).toEqual([
+        [library.file, 'route-unknown', 'error', 4],
+      ]);
+    });
+
+    it('a library without such a diagnostic adds no result, whatever else is wrong in it', async () => {
+      // The duplicate action is the library's own finding
+      const lib = write('lib.eligian', `library lib\n\n${goTo('y')}\n${goTo('y')}`);
+      const main = writeMain();
+
+      expect((await check(main)).map(r => r.file)).toEqual([main]);
+      const [checkedItself] = await check(lib);
+      expect(checkedItself.diagnostics.length).toBeGreaterThan(0);
+    });
+
+    it('a library that is checked itself keeps its one result', async () => {
+      const lib = write('lib.eligian', `library lib\n\n${goTo('nope')}`);
+      const main = writeMain();
+
+      const results = await check(lib, main);
+
+      expect(results.map(r => r.file)).toEqual([lib, main]);
+      expect(results[0].diagnostics.map(d => d.code)).toEqual(['route-unknown']);
+    });
+  });
 });
 
 describe('compileErrorCode', () => {

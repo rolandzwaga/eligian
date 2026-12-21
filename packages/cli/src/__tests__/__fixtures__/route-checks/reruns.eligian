@@ -1,0 +1,9 @@
+// reruns.eligian (spec 061 phase 2, SC-005: a navigation the engine runs again on every seek)
+styles "./checks.css"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  at 0s..2s [
+    navigateToRoute("intro")
+  ] []
+}

@@ -39,6 +39,7 @@ A program needs at least one timeline (`check` reports `timeline-required`).
 | `on enter` / `on leave` | one timeline action `timeline-lifecycle`, `duration: { start: 0 }` (no end) |
 | `action` / `endable action` | one entry of `actions` each; callers refer to it by name |
 | `on click … navigate`, `play`, `seek`, … | a generated entry of `actions` (`__nav__…`, `__on__…`) |
+| `on click … navigate to route "<name>"` | a generated entry of `actions` (`__route__<name>`), one per route name, running `navigateToRoute` |
 | `on event "<name>" action …` | one entry of `eventActions` |
 | program-level `const` | folded into every use at compile time (see below) |
 | `init [ … ] [ … ]` | the init action `init`, after `init-globaldata` (`initActions`) |

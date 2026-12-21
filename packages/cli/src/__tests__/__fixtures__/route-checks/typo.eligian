@@ -1,0 +1,10 @@
+// typo.eligian (spec 061 phase 2, SC-005: a route name with a typo)
+styles "./checks.css"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  route "chapter-2" at 2s
+  on enter [ on click "#a" navigate to route "chapter2" ]
+  on leave [ with "#a" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..4s [ selectElement("#a") ] []
+}

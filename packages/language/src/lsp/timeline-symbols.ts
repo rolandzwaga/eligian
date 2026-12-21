@@ -13,6 +13,7 @@ import {
   type CompletionItem,
   CompletionItemKind,
   type Diagnostic,
+  InsertTextFormat,
   type Range,
   type TextEdit,
 } from 'vscode-languageserver-protocol';
@@ -121,8 +122,30 @@ export function invalidTimelineName(name: string): string | undefined {
 }
 
 /**
- * Completion of timeline names after `navigate` (with or without the opening
- * quote typed): `on click "#card" navigate "|"`.
+ * The range a completed name replaces at `offset`: from the opening quote
+ * (`typed` is the text after it) to the closing one (auto-inserted or typed),
+ * or nothing when no quote is typed (`typed` undefined).
+ */
+export function stringTokenRange(
+  document: LangiumDocument,
+  offset: number,
+  typed: string | undefined,
+  quote = '"'
+): Range {
+  const rest = document.textDocument.getText().slice(offset);
+  const after = new RegExp(`^[^${quote}\\s]*${quote}`).exec(rest);
+  const inString = typed !== undefined;
+  return {
+    start: document.textDocument.positionAt(inString ? offset - typed.length - 1 : offset),
+    end: document.textDocument.positionAt(inString && after ? offset + after[0].length : offset),
+  };
+}
+
+/**
+ * Completion after `navigate`: the timeline names (with or without the opening
+ * quote typed, `on click "#card" navigate "|"`) and, before a quote, the other
+ * form of the verb, `to route "…"`, also in a program that has no route yet
+ * (spec 061 phase 2, FR-013).
  */
 export function navigateTargetCompletions(
   document: LangiumDocument,
@@ -135,16 +158,8 @@ export function navigateTargetCompletions(
   const before = text.slice(lineStart, offset);
   const match = /\bnavigate\s+(?:"([^"]*))?$/.exec(before);
   if (!match) return undefined;
-  const quoted = match[1] !== undefined;
-  // Replace from the opening quote (when typed) to the closing one (auto-inserted or typed)
-  const startOffset = quoted ? offset - match[1].length - 1 : offset;
-  const after = /^[^"\s]*"/.exec(text.slice(offset));
-  const endOffset = quoted && after ? offset + after[0].length : offset;
-  const range = {
-    start: document.textDocument.positionAt(startOffset),
-    end: document.textDocument.positionAt(endOffset),
-  };
-  return getTimelines(program).map((timeline, index) => ({
+  const range = stringTokenRange(document, offset, match[1]);
+  const names: CompletionItem[] = getTimelines(program).map((timeline, index) => ({
     label: timeline.name,
     kind: CompletionItemKind.Reference,
     detail: `timeline (${timeline.provider})`,
@@ -152,6 +167,20 @@ export function navigateTargetCompletions(
     filterText: `"${timeline.name}"`,
     textEdit: { range, newText: `"${timeline.name}"` },
   }));
+  if (match[1] !== undefined) return names;
+  return [
+    ...names,
+    {
+      label: 'to route "…"',
+      kind: CompletionItemKind.Keyword,
+      detail: 'go to a declared route',
+      sortText: '1_to_route',
+      filterText: 'to route',
+      insertTextFormat: InsertTextFormat.Snippet,
+      textEdit: { range, newText: 'to route "$1"' },
+      command: { title: 'Suggest', command: 'editor.action.triggerSuggest' },
+    },
+  ];
 }
 
 /** Timeline names of `program` close to `name` (Levenshtein), nearest first. */

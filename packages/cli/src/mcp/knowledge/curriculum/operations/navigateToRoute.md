@@ -1,11 +1,11 @@
 ---
 operation: navigateToRoute
-card: "Navigates the engine to a named route of the configuration (eligius 4.5): navigateToRoute(routeName). Not usable from Eligian yet: routes are declared in timeline bodies (route \"<name>\" at <time>), but a name no route has is eligius-E330, and the verb that navigates to a route comes later. Switch timelines with the navigate interactions instead: on click \"<sel>\" navigate \"<timeline>\"."
+card: "Navigates to a declared route of the program (route \"<name>\" at <time>, on any timeline): navigateToRoute(\"<name>\"). It keeps the play state: a paused presentation stays paused. From user input it pushes a history entry, so Back returns to where the user was. In an interaction write the verb form: on click \"<sel>\" navigate to route \"<name>\". A name no route has is route-unknown; a call in a list the engine runs on its own (a timeline event, on enter, init) is route-navigation-reruns."
 ---
 
 ## Example
 
-This program declares no route named `appendix`, so `eligian check` reports `eligius-E330`:
+A click runs an action that navigates to the route `appendix`.
 
 ```eligian probe
 styles "./probe.css"
@@ -16,6 +16,8 @@ action goToAppendix() [
 ]
 
 timeline "main" in "#stage" using raf {
+  route "start" at 0s
+  route "appendix" at 1s
   on enter [
     on click "#box" run goToAppendix()
   ]
@@ -29,12 +31,16 @@ timeline "main" in "#stage" using raf {
 
 ## Instead
 
-- `on click "#next" navigate "Chapter 2"` (and `on key "right" navigate …`) switches timelines,
-  optionally `at` a position; see `map-events-and-interactions`.
+- `on click "#next" navigate to route "chapter-2"` (and `on key "right" navigate to route …`)
+  does the same without an action: it keeps the play state and pushes a history entry (Back
+  returns).
+- `on click "#next" navigate "Chapter 2"` switches timelines, optionally `at` a position, and
+  starts the target; it replaces the history entry, so there is no Back entry. See
+  `map-events-and-interactions`.
 
 ## Pitfalls
 
 - In a timeline action, an init action or an event action on `timeline-time`,
   `timeline-route-change`, `timeline-current-timeline-change` or `timeline-firstframe` it
-  navigates again on every seek or deep link into it: `eligius-W331`.
+  navigates again on every seek or deep link into it: `route-navigation-reruns`.
 - It erases `routeName`.

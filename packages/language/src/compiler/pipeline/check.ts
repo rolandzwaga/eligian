@@ -19,6 +19,7 @@ import { isLibrary, isProgram, type Library, type Program } from '../../generate
 import { selectElementFix } from '../../lsp/select-element-fix.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 import { type DiagnosticCode, diagnosticCode } from '../../validators/codes.js';
+import { IMPORTER_DRIVEN_CODES } from '../../validators/route-references.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 import { type CompileError, compile } from '../pipeline.js';
 import {
@@ -82,6 +83,9 @@ const SEVERITY: Record<number, CheckSeverity> = {
 /**
  * Check `filePaths` (absolute or relative to the cwd). Never fails: unreadable
  * files and unexpected crashes are reported as error diagnostics of that file.
+ *
+ * One result per file, in order, then one per imported library that is not in
+ * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES).
  */
 export interface CheckOptions {
   /** `eligian.validation.selectorNotInLayout` for this check (default: off) */
@@ -99,7 +103,7 @@ export const checkFiles = (
     const settings = getOrCreateServices().Eligian.validation.Settings;
     const previous = settings.selectorNotInLayout;
     settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
-    let validated: Set<string>;
+    let validated: ValidatedFiles;
     try {
       validated = await validateFiles(files, results);
     } finally {
@@ -109,7 +113,7 @@ export const checkFiles = (
     // Compile the programs that validate cleanly: compile-only errors
     for (const file of files) {
       const diagnostics = results.get(file)!;
-      if (!validated.has(file) || diagnostics.some(d => d.severity === 'error')) continue;
+      if (!validated.programs.has(file) || diagnostics.some(d => d.severity === 'error')) continue;
       const failure = await Effect.runPromise(
         Effect.flip(compile(readFileSync(file, 'utf-8'), { sourceUri: file })).pipe(
           Effect.orElseSucceed(() => undefined)
@@ -118,7 +122,10 @@ export const checkFiles = (
       if (failure) diagnostics.push(compileDiagnostic(file, failure));
     }
 
-    return files.map(file => ({ file, diagnostics: results.get(file)! }));
+    return [
+      ...files.map(file => ({ file, diagnostics: results.get(file)! })),
+      ...[...validated.libraries].map(([file, diagnostics]) => ({ file, diagnostics })),
+    ];
   });
 
 interface CompileLocation {
@@ -257,42 +264,50 @@ export async function withLoadedDocuments<T>(
   }
 }
 
+interface ValidatedFiles {
+  /** The programs among the files (library files are validated but not compiled) */
+  readonly programs: ReadonlySet<string>;
+  /** Importer-driven diagnostics of the imported libraries that are not among the files, by path */
+  readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
+}
+
 /**
  * Load, link and validate the files plus every library they import, recording
- * the diagnostics of `files`. Returns the programs that were validated (library
- * files are validated but not compiled).
+ * the diagnostics of `files` in `results`. Of a library that is only imported,
+ * the diagnostics its importers cause are returned; its own are reported when
+ * the library itself is checked.
  */
 function validateFiles(
   files: readonly string[],
   results: Map<string, CheckDiagnostic[]>
-): Promise<Set<string>> {
+): Promise<ValidatedFiles> {
   return withLoadedDocuments(
     files,
     async loaded => {
+      const validator = loaded.services.validation.DocumentValidator;
       const programs = new Set<string>();
       for (const file of files) {
         const document = loaded.documentOf(file);
         if (!document) continue;
-        const diagnostics =
-          await loaded.services.validation.DocumentValidator.validateDocument(document);
         const target = results.get(file)!;
-        for (const diagnostic of diagnostics) {
-          const data = dataOf(document, diagnostic);
-          target.push({
-            file,
-            severity: SEVERITY[diagnostic.severity ?? DiagnosticSeverity.Error] ?? 'error',
-            message: messageText(diagnostic.message),
-            line: diagnostic.range.start.line + 1,
-            column: diagnostic.range.start.character + 1,
-            endLine: diagnostic.range.end.line + 1,
-            endColumn: diagnostic.range.end.character + 1,
-            code: codeOf(diagnostic),
-            ...(data && { data }),
-          });
+        for (const diagnostic of await validator.validateDocument(document)) {
+          target.push(checkDiagnostic(file, document, diagnostic));
         }
         if (isProgram(document.parseResult.value)) programs.add(file);
       }
-      return programs;
+
+      const libraries = new Map<string, readonly CheckDiagnostic[]>();
+      // By URI: library paths come from URIs, which lower-case the drive letter on Windows
+      const checked = new Set(files.map(file => URI.file(file).toString()));
+      for (const [uri, document] of loaded.documents) {
+        if (checked.has(uri) || !isLibrary(document.parseResult.value)) continue;
+        const file = document.uri.fsPath;
+        const diagnostics = (await validator.validateDocument(document))
+          .filter(diagnostic => IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic)))
+          .map(diagnostic => checkDiagnostic(file, document, diagnostic));
+        if (diagnostics.length > 0) libraries.set(file, diagnostics);
+      }
+      return { programs, libraries };
     },
     (file, error) => {
       results.get(file)?.push({
@@ -307,6 +322,26 @@ function validateFiles(
       });
     }
   );
+}
+
+/** A validation diagnostic of `document` as a 1-based record of `file`. */
+function checkDiagnostic(
+  file: string,
+  document: LangiumDocument,
+  diagnostic: Diagnostic
+): CheckDiagnostic {
+  const data = dataOf(document, diagnostic);
+  return {
+    file,
+    severity: SEVERITY[diagnostic.severity ?? DiagnosticSeverity.Error] ?? 'error',
+    message: messageText(diagnostic.message),
+    line: diagnostic.range.start.line + 1,
+    column: diagnostic.range.start.character + 1,
+    endLine: diagnostic.range.end.line + 1,
+    endColumn: diagnostic.range.end.character + 1,
+    code: codeOf(diagnostic),
+    ...(data && { data }),
+  };
 }
 
 /** `data.suggestions` (a `string[]`) and the selectElement quick fix; undefined when neither exists. */

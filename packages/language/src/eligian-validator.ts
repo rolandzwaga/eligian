@@ -293,7 +293,14 @@ export function registerValidationChecks(services: EligianServices) {
   // Spec 061: routes (names, locale keys; times, duplicates, positions and the home route per program)
   const routeChecks: ValidationChecks<EligianAstType> = {
     RouteDeclaration: [v.route.checkRouteName, v.route.checkRouteLabelKey],
-    Program: v.route.checkProgramRoutes,
+    // Phase 2: a navigateToRoute the engine runs again on every seek and deep link
+    Program: [v.route.checkProgramRoutes, v.route.checkAutomaticNavigations],
+    // Phase 2: the navigations in library actions, against every program that reaches them
+    Library: v.route.checkLibraryRoutes,
+    // Phase 2: the route of `navigate to route "<name>"` / `navigateToRoute(…)` exists
+    InteractionStatement: v.route.checkRouteReference,
+    // Phase 2: a NavigationController has routes to list
+    OperationCall: [v.route.checkRouteReference, v.route.checkNavigationController],
   };
   registry.register(routeChecks, v.route);
 

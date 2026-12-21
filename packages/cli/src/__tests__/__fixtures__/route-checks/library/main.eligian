@@ -1,0 +1,10 @@
+// main.eligian (spec 061 phase 2, SC-005: clean itself, the typo is in the library)
+styles "./checks.css"
+import { go } from "./lib.eligian"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  on enter [ on click "#a" run go() ]
+  on leave [ with "#a" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..2s [ selectElement("#a") ] []
+}

@@ -11,7 +11,8 @@
  * ("a required property that nothing provides", for lists that start with
  * caller-owned data) is left out: in a named action that data is the action's
  * parameters, and Eligian checks every call for them (the
- * missing-action-dependency dataflow).
+ * missing-action-dependency dataflow). E320, E330 (`route-unknown`) and W331
+ * (`route-navigation-reruns`) are left out too: the validator reports them.
  */
 import type { IEngineConfiguration } from 'eligius';
 import { lintConfiguration } from 'eligius/lint';
@@ -24,8 +25,11 @@ import type { SourceLocation } from './types/common.js';
  * renderer outside `customRenderers`) is reported by the validator at its
  * source, an undeclared renderer argument (spec 060 D5, FR-005 / FR-027);
  * `customRenderers` is still passed so a renderer used as an operation is E001.
+ * E330 (a `navigateToRoute` name no route has) is the validator's
+ * `route-unknown`, W331 (a `navigateToRoute` the engine runs on its own, again
+ * on every seek) its `route-navigation-reruns` (spec 061 FR-015, FR-016).
  */
-export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111', 'E320'];
+export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111', 'E320', 'E330', 'W331'];
 
 export interface EligiusLintFinding {
   readonly severity: 'error' | 'warning';

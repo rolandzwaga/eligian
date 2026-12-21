@@ -92,6 +92,7 @@ export function configFragment(config: IEngineConfiguration): Json {
     actions,
     timelines,
     ...(initActions.length > 0 ? { initActions: withoutIds(initActions) } : {}),
+    ...(config.routes && config.routes.length > 0 ? { routes: withoutIds(config.routes) } : {}),
   };
 }
 

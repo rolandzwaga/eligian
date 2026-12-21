@@ -242,6 +242,31 @@ describe('formatter (audit idea #15)', () => {
     }
   });
 
+  test('navigate to route spacing, idempotent (spec 061 phase 2)', async () => {
+    const source = [
+      'timeline "t" in "#a" using raf {',
+      '  on enter [ on click "#a"   navigate   to   route   "x" ]',
+      '  at 0s..1s [ selectElement("#a") ] []',
+      '}',
+    ].join('\n');
+    const once = await formatSource(source);
+    expect(once.errors).toEqual([]);
+    const line = once.text.split('\n').find(text => text.includes('navigate'));
+    expect(line).toContain('on click "#a" navigate to route "x"');
+    expect((await formatSource(once.text)).text).toBe(once.text);
+
+    // Only the spacing of `to` itself joins a `route` written on the next line
+    const broken = await formatSource(source.replace('to   route', 'to\n    route'));
+    expect(broken.errors).toEqual([]);
+    expect(broken.text).toContain('on click "#a" navigate to route "x"');
+
+    // `to` as a property name is not the keyword
+    const property = 'action a() [ setOperationData({ from: 0, to: 1 }) ]';
+    const formatted = await formatSource(property);
+    expect(formatted.errors).toEqual([]);
+    expect(formatted.text).toBe(property);
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

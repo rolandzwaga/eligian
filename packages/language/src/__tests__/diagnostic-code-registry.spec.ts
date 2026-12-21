@@ -112,6 +112,10 @@ const NEW_CODES: readonly string[] = [
   'route-time-out-of-range',
   'route-position-shared',
   'route-home-not-at-start',
+  // spec 061 phase 2
+  'route-unknown',
+  'route-navigation-reruns',
+  'navigation-controller-without-routes',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

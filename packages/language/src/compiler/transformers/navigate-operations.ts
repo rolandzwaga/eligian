@@ -17,13 +17,16 @@
  *     switches by timeline `uri`, see {@link timelineUri}),
  *     `timeline-play-request`, `timeline-pause-request`,
  *     `timeline-play-toggle-request`, `timeline-stop-request` and
- *     `timeline-seek-request` [position]. `run` names the called action itself
- *     and passes its arguments as the listener's `actionOperationData`.
+ *     `timeline-seek-request` [position]. `navigate to route "<name>"` runs
+ *     the engine's `navigateToRoute` operation instead, no broadcast (spec 061).
+ *     `run` names the called action itself and passes its arguments as the
+ *     listener's `actionOperationData`.
  *
  * The synthetic action name must match between the call-site expansion
  * (operation-transformer) and the central action generator (ast-transformer),
  * which never share state — so it is derived purely from the verb, target and
- * position via {@link interactionActionName}.
+ * position via {@link interactionActionName}, or from the route name via
+ * {@link routeActionName}.
  */
 import { Effect } from 'effect';
 import { AstUtils } from 'langium';
@@ -187,6 +190,11 @@ export function interactionActionName(
   return verb === 'seek' ? `__on__seek__${encodePosition(position)}` : `__on__${verb}`;
 }
 
+/** The synthetic action name of `navigate to route "<name>"` (spec 061 FR-005): `__route__<name>`. */
+export function routeActionName(routeName: string): string {
+  return `__route__${routeName}`;
+}
+
 /**
  * The labels a position may use, with their times: for `seek` those of the
  * timeline the statement is in (the engine seeks the current timeline), for
@@ -198,7 +206,10 @@ export function interactionLabelTimes(statement: InteractionStatement): EventLab
   return timeline ? labelSpans(timeline, resolveTimelineTimes(timeline)) : new Map();
 }
 
-/** The timeline whose labels an interaction position refers to (see {@link interactionLabelTimes}). */
+/**
+ * The timeline whose labels an interaction position refers to (see
+ * {@link interactionLabelTimes}); the route form has no labels.
+ */
 export function labelTimeline(statement: InteractionStatement): Timeline | undefined {
   if (statement.verb === 'seek') return AstUtils.getContainerOfType(statement, isTimeline);
   if (statement.verb !== 'navigate' || statement.target === undefined) return undefined;
@@ -326,6 +337,28 @@ export function buildNavTargetAction(
         id: crypto.randomUUID(),
         systemName: 'broadcastEvent',
         operationData: { eventName: REQUEST_TIMELINE_URI, eventArgs: [uri, position] },
+        sourceLocation,
+        origin: 'interaction',
+      },
+    ],
+    endOperations: [],
+    sourceLocation,
+  };
+}
+
+/** The synthetic action that navigates to a route: one `navigateToRoute` start operation (spec 061 FR-007). */
+export function buildRouteAction(
+  routeName: string,
+  sourceLocation: SourceLocation
+): EndableActionIR {
+  return {
+    id: crypto.randomUUID(),
+    name: routeActionName(routeName),
+    startOperations: [
+      {
+        id: crypto.randomUUID(),
+        systemName: 'navigateToRoute',
+        operationData: { routeName },
         sourceLocation,
         origin: 'interaction',
       },
