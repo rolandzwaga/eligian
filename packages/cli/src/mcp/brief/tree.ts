@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 1;
+export const TREE_VERSION = 2;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -304,6 +304,8 @@ interface Definition {
   readonly check?: Question['check'];
   readonly docs?: readonly string[];
   readonly facts?: readonly string[];
+  /** The tree version that added the question; absent means 1 (FR-018). */
+  readonly since?: number;
 }
 
 const DEFINITIONS: readonly Definition[] = [
@@ -723,11 +725,20 @@ const DEFINITIONS: readonly Definition[] = [
   {
     id: 'H1',
     title:
-      'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures?',
-    ask: 'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures? (docs `assets-and-host-modules`, `not-eligian`)',
+      'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas?',
+    ask: 'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas? (docs `assets-and-host-modules`, `not-eligian`)',
     shape: table(
       [
-        pick('need', 'analytics', 'charts', 'form-input', 'external-data', 'gestures', 'other'),
+        pick(
+          'need',
+          'analytics',
+          'charts',
+          'form-input',
+          'external-data',
+          'gestures',
+          'canvas',
+          'other'
+        ),
         text('detail'),
       ],
       { none: true }
@@ -753,6 +764,19 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['H1'],
     appliesWhen: a => h1Lists(a, 'analytics'),
     when: 'H1 lists analytics',
+  },
+  {
+    id: 'H4',
+    title:
+      'What does the canvas draw, what does the timeline drive (which parameters, over which spans), and which points carry labels?',
+    shape: TEXT,
+    needs: ['H1'],
+    reads: ['H1'],
+    appliesWhen: a => h1Lists(a, 'canvas'),
+    when: 'H1 lists canvas',
+    docs: ['host-modules-contract'],
+    facts: ['eligian_project: the host renderers the project declares'],
+    since: 2,
   },
 
   // X: accessibility.
@@ -839,7 +863,7 @@ const DEFINITIONS: readonly Definition[] = [
 
 const branchOf = (id: string): BranchId => id.charAt(0) as BranchId;
 
-/** The 63 template questions in branch order; the V entries are templates (FR-010). */
+/** The 64 template questions in branch order; the V entries are templates (FR-010). */
 export const TREE: readonly Question[] = DEFINITIONS.map(
   (d): Question => ({
     id: d.id,
@@ -854,6 +878,6 @@ export const TREE: readonly Question[] = DEFINITIONS.map(
     ...(d.check === undefined ? {} : { check: d.check }),
     docs: d.docs ?? [],
     facts: d.facts ?? [],
-    since: 1,
+    since: d.since ?? 1,
   })
 );

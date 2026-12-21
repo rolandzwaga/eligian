@@ -40,9 +40,12 @@ const canvasWarnings = (document: LangiumDocument): Diagnostic[] =>
 
 const CANVAS = 'selectElement("#s") addController("CanvasController", "R")';
 
+/** The declaration of the renderer `R` the programs attach (spec 060 phase 3, FR-026). */
+const EXTENSIONS = 'extensions "./h.ts" {\n  renderer R\n}';
+
 /** A program with one timeline whose body is `body`, plus program-level `before`. */
 const program = (body: string, before = ''): string =>
-  `${before}\ntimeline "t" in "#s" using raf {\n  ${body}\n}\n`;
+  `${EXTENSIONS}\n${before}\ntimeline "t" in "#s" using raf {\n  ${body}\n}\n`;
 
 describe('canvas-controller-in-timeline', () => {
   let ctx: TestContext;
@@ -143,7 +146,7 @@ describe('Move to init', () => {
 
   /** A timeline with `event` and a second event after it, plus program-level `before`. */
   const source = (event: string, before = ''): string =>
-    `styles "./styles.css"\n\n${before ? `${before}\n\n` : ''}timeline "t" in "#s" using raf {\n  ${event}\n  ${SECOND}\n}\n`;
+    `styles "./styles.css"\n${EXTENSIONS}\n\n${before ? `${before}\n\n` : ''}timeline "t" in "#s" using raf {\n  ${event}\n  ${SECOND}\n}\n`;
 
   const textOf = (node: AstNode | undefined): string | undefined => node?.$cstNode?.text;
   const textsOf = (statements: readonly OperationStatement[]): (string | undefined)[] =>

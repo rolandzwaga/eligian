@@ -10,6 +10,7 @@ const HOST = {
   operations: ['trackEvent'],
   controllers: ['Confetti'],
   functions: ['formatPrice'],
+  renderers: [] as string[],
 };
 
 class Confetti {
@@ -38,7 +39,59 @@ describe('host registrations', () => {
       operations: { trackEvent },
       controllers: { Confetti },
       functions: { formatPrice },
+      renderers: {},
     });
+  });
+
+  it('renderers are picked', async () => {
+    class Globe {}
+    const registrations = await hostRegistrations(
+      { ...HOST, url: 'x', renderers: ['Globe'] },
+      async () => ({
+        operations: { trackEvent: (data: unknown) => data },
+        controllers: { Confetti },
+        functions: { formatPrice: (n: number) => n.toFixed(2) },
+        renderers: { Globe },
+      })
+    );
+    expect(registrations.renderers).toEqual({ Globe });
+  });
+
+  it('a missing renderer export rejects', async () => {
+    class Globe {}
+    const load = vi.fn().mockResolvedValue({
+      operations: { trackEvent: (data: unknown) => data },
+      controllers: { Confetti },
+      functions: { formatPrice: (n: number) => n.toFixed(2) },
+      renderers: { Globe },
+    });
+    await expect(
+      hostRegistrations({ ...HOST, url: 'x', renderers: ['Globe', 'Moon'] }, load)
+    ).rejects.toThrow(/renderers\.Moon/);
+  });
+
+  it('untrusted: a stand-in renderer', () => {
+    const Stub = (
+      stubRegistrations({ ...HOST, renderers: ['Globe'] }).renderers as unknown as Record<
+        string,
+        new () => { contextType: string; setup(): void }
+      >
+    ).Globe;
+    const methods = Object.getOwnPropertyNames(Stub.prototype);
+    expect(methods).toContain('setup');
+    expect(methods).toContain('render');
+    expect(methods).toContain('dispose');
+    expect(new Stub().contextType).toBe('none');
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      new Stub().setup();
+      expect(info).toHaveBeenCalledTimes(1);
+      const text = String(info.mock.calls[0][0]);
+      expect(text).toContain('Globe');
+      expect(text).toContain('not trusted');
+    } finally {
+      info.mockRestore();
+    }
   });
 
   it('a declared name the module does not export is an error', async () => {
@@ -68,6 +121,7 @@ describe('host registrations', () => {
       'operations',
       'controllers',
       'functions',
+      'renderers',
     ]);
   });
 });

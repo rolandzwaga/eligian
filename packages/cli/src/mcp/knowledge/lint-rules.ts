@@ -2,7 +2,7 @@
  * The Eligius lint rules that `eligian check` reports as `eligius-<rule>`
  * (spec 058 phase 1, FR-036). `eligius/lint` exports no rule list, so this is
  * curated: the rule literals of the installed `eligius/dist/lint.mjs` minus
- * `LINT_RULES_CHECKED_BY_ELIGIAN` (W111). The knowledge drift spec guards it.
+ * `LINT_RULES_CHECKED_BY_ELIGIAN` (W111, E320). The knowledge drift spec guards it.
  */
 export const ELIGIUS_LINT_RULES: readonly string[] = [
   'E001',
@@ -15,7 +15,6 @@ export const ELIGIUS_LINT_RULES: readonly string[] = [
   'E141',
   'E160',
   'E310',
-  'E320',
   'W110',
   'W150',
   'W151',

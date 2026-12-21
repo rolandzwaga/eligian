@@ -39,6 +39,7 @@ import {
   isVariableDeclaration,
   isVariableReference,
   type NamedImport,
+  type Program,
   type VariableDeclaration,
 } from './generated/ast.js';
 import {
@@ -48,7 +49,12 @@ import {
   getCallableActions,
   type LibraryResolver,
 } from './utils/action-scope.js';
-import { type DeclaredTargets, declaredParameterTargets } from './utils/parameter-targets.js';
+import { type LibraryRendererUse, libraryRendererUses } from './utils/library-renderers.js';
+import {
+  type DeclaredTargets,
+  declaredParameterTargets,
+  PROJECTION_DECLARING,
+} from './utils/parameter-targets.js';
 import { isHtmlImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
 
@@ -79,11 +85,26 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   private readonly parameterTargetsCache: WorkspaceCache<string, DeclaredTargets>;
 
+  /**
+   * Memoizes {@link getDeclaredProjectionTargets} per document URI (spec 060
+   * phase 3 FR-029), for the same reason as `parameterTargetsCache`.
+   */
+  private readonly projectionTargetsCache: WorkspaceCache<string, DeclaredTargets>;
+
+  /**
+   * Memoizes {@link getLibraryRendererUses} per program URI (spec 060 FR-027).
+   * A `WorkspaceCache` for the same reason as `callableActionsCache`: the uses
+   * are read from the imported libraries, so a library edit must evict them.
+   */
+  private readonly libraryRenderersCache: WorkspaceCache<string, readonly LibraryRendererUse[]>;
+
   constructor(services: EligianServices) {
     super(services);
     this.eligianServices = services;
     this.callableActionsCache = new WorkspaceCache(services.shared);
     this.parameterTargetsCache = new WorkspaceCache(services.shared);
+    this.projectionTargetsCache = new WorkspaceCache(services.shared);
+    this.libraryRenderersCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -180,6 +201,39 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     }
     return this.parameterTargetsCache.get(cacheKey, () =>
       declaredParameterTargets(root, this.resolveLibrary)
+    );
+  }
+
+  /**
+   * The CanvasController targets of the Program or Library containing `node`,
+   * its imported libraries included: the projection targets a
+   * PinnedLabelController may name (spec 060 phase 3 FR-029).
+   */
+  public getDeclaredProjectionTargets(node: AstNode): DeclaredTargets {
+    const root = getActionScopeRoot(node);
+    if (!root) {
+      return { names: [], open: false };
+    }
+    const cacheKey = AstUtils.getDocument(root).uri?.toString();
+    if (!cacheKey) {
+      return declaredParameterTargets(root, this.resolveLibrary, PROJECTION_DECLARING);
+    }
+    return this.projectionTargetsCache.get(cacheKey, () =>
+      declaredParameterTargets(root, this.resolveLibrary, PROJECTION_DECLARING)
+    );
+  }
+
+  /**
+   * The CanvasController renderer literals of the library actions `program`
+   * reaches through its imports (spec 060 FR-027).
+   */
+  public getLibraryRendererUses(program: Program): readonly LibraryRendererUse[] {
+    const cacheKey = AstUtils.getDocument(program).uri?.toString();
+    if (!cacheKey) {
+      return libraryRendererUses(program, this.resolveLibrary);
+    }
+    return this.libraryRenderersCache.get(cacheKey, () =>
+      libraryRendererUses(program, this.resolveLibrary)
     );
   }
 

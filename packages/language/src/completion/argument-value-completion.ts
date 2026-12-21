@@ -9,7 +9,10 @@
  * default completion stays (FR-003).
  *
  * At argument 0 of `setParameter` / `animateParameter` the declared parameter
- * targets are offered ahead of the default list, which stays whole (FR-014).
+ * targets are offered ahead of the default list, which stays whole (FR-014); at
+ * argument 1 of `addController("CanvasController", …)` the declared renderers (phase 3,
+ * FR-008), and at argument 1 of `addController("PinnedLabelController", …)` the
+ * CanvasController targets (phase 3, FR-029).
  */
 
 import type { LangiumDocument } from 'langium';
@@ -18,10 +21,12 @@ import {
   CompletionItemKind,
   type CompletionList,
 } from 'vscode-languageserver';
+import { hostRenderers } from '../compiler/operations/host-operations.js';
 import { getOperationSignature, hasOperation } from '../compiler/operations/index.js';
 import { type ConstantValue, isConstantValueArray } from '../compiler/operations/types.js';
 import type { EligianServices } from '../eligian-module.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
+import { isStringLiteral } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { endsInOpenString } from '../utils/string-utils.js';
@@ -57,7 +62,9 @@ const TARGET_OPERATIONS: ReadonlySet<string> = new Set(['setParameter', 'animate
 
 /**
  * Declared-target items at argument 0 of `setParameter` / `animateParameter` (FR-014),
- * merged ahead of the default list (A-4); `[]` elsewhere and when no target is declared.
+ * and the CanvasController targets at argument 1 of
+ * `addController("PinnedLabelController", …)` (phase 3 FR-029), merged ahead of the
+ * default list (A-4); `[]` elsewhere and when no target is declared.
  */
 export function parameterTargetItemsAt(
   document: LangiumDocument,
@@ -65,13 +72,21 @@ export function parameterTargetItemsAt(
   services: EligianServices
 ): CompletionItem[] {
   const active = findActiveCall(document, offset);
-  if (active?.activeParameter !== 0) return [];
-
-  const name = getOperationCallName(active.call);
-  if (!TARGET_OPERATIONS.has(name) || !hasOperation(name, active.call)) return [];
+  if (!active) return [];
 
   const scopeProvider = services.references.ScopeProvider as EligianScopeProvider;
-  const { names } = scopeProvider.getDeclaredParameterTargets(active.call);
+  const name = getOperationCallName(active.call);
+  let names: readonly string[];
+  if (active.activeParameter === 0) {
+    if (!TARGET_OPERATIONS.has(name) || !hasOperation(name, active.call)) return [];
+    names = scopeProvider.getDeclaredParameterTargets(active.call).names;
+  } else if (active.activeParameter === 1 && name === 'addController') {
+    const controller = active.call.args[0];
+    if (!isStringLiteral(controller) || controller.value !== 'PinnedLabelController') return [];
+    names = scopeProvider.getDeclaredProjectionTargets(active.call).names;
+  } else {
+    return [];
+  }
   if (names.length === 0) return [];
 
   const text = document.textDocument.getText();
@@ -80,18 +95,40 @@ export function parameterTargetItemsAt(
 }
 
 /**
- * One item per target name, sorted and unique; quoted unless the cursor is already in
- * a string. The `!` sort prefix orders them before Langium's own items (`0…`, `1…`).
+ * Declared-renderer items at argument 1 of `addController("CanvasController", …)`
+ * (spec 060 phase 3, FR-008), merged ahead of the default list; `[]` elsewhere and when
+ * the program declares no renderer.
+ */
+export function rendererItemsAt(document: LangiumDocument, offset: number): CompletionItem[] {
+  const active = findActiveCall(document, offset);
+  if (active?.activeParameter !== 1) return [];
+  if (getOperationCallName(active.call) !== 'addController') return [];
+
+  const controller = active.call.args[0];
+  if (!isStringLiteral(controller) || controller.value !== 'CanvasController') return [];
+
+  const names = hostRenderers(active.call).map(renderer => renderer.name);
+  if (names.length === 0) return [];
+
+  const text = document.textDocument.getText();
+  const inString = endsInOpenString(text.slice(active.argumentStart, offset));
+  return parameterTargetItems(names, inString, 'renderer');
+}
+
+/**
+ * One item per name, sorted and unique; quoted unless the cursor is already in a
+ * string. The `!` sort prefix orders them before Langium's own items (`0…`, `1…`).
  */
 export function parameterTargetItems(
   names: readonly string[],
-  inString: boolean
+  inString: boolean,
+  detail = 'parameter target'
 ): CompletionItem[] {
   const unique = [...new Set(names)].sort((a, b) => a.localeCompare(b));
   return unique.map((name, index) => ({
     label: name,
     kind: CompletionItemKind.Value,
-    detail: 'parameter target',
+    detail,
     insertText: inString ? name : `"${name}"`,
     sortText: `!${String(index).padStart(3, '0')}`,
   }));

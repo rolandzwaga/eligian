@@ -7,11 +7,12 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { JSDOM } from 'jsdom';
+import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { type DevServer, startDevServer, styleOf, withClient } from '../dev/dev-server.js';
 import { MAX_BODY_BYTES } from '../dev/runtime-reports.js';
+import { installCanvasContexts } from '../smoke/canvas-contexts.js';
 import { stubMissingBrowserApis } from '../smoke/dom-environment.js';
 import { inFile, selectorLocation } from '../smoke/engine-error-format.js';
 import { createFakeEventSource } from './fake-event-source.js';
@@ -1213,4 +1214,84 @@ describe('eligian dev init failures (spec 060 FR-022)', () => {
       expect.objectContaining({ kind: 'engine-error', action: 'init-globaldata' })
     );
   });
+});
+
+/**
+ * Spec 060 phase 3 (FR-016, SC-014 as amended by A-8): the dev build is the bundle's entry
+ * point, so a declared renderer is registered and set up with no dev-specific code.
+ */
+describe('eligian dev runs a declared renderer (spec 060 phase 3)', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'renderers');
+  let dir: string;
+  let server: DevServer;
+  const lines: string[] = [];
+
+  const get = (url: string) =>
+    new Promise<string>((resolve, reject) => {
+      http
+        .get(url, response => {
+          let body = '';
+          response.on('data', chunk => {
+            body += chunk;
+          });
+          response.on('end', () => resolve(body));
+        })
+        .on('error', reject);
+    });
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-renderers-'));
+    fs.cpSync(fixture, dir, { recursive: true });
+    server = await startDevServer(path.join(dir, 'main.eligian'), {
+      port: 0,
+      debounceMs: 50,
+      log: line => lines.push(line),
+    });
+  }, 60000);
+
+  afterAll(async () => {
+    await server?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('the dev bundle runs a declared renderer', async () => {
+    // The page without its scripts (the dev client and the bundle): the bundle is evaluated below
+    const page = (await get(server.url)).replace(/<script[\s\S]*?<\/script>/g, '');
+    const bundleText = await get(`${server.url}bundle.js`);
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+    virtualConsole.on('jsdomError', error => errors.push(error.message));
+    const dom = new JSDOM(page, {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: 'http://localhost/',
+      virtualConsole,
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    let engine: { destroy(): Promise<void> } | undefined;
+    try {
+      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
+      // it, so the dispatch below starts exactly one engine
+      if (window.document.readyState === 'loading') {
+        await new Promise(resolve =>
+          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
+        );
+      }
+      stubMissingBrowserApis(window);
+      installCanvasContexts(window);
+      dom.window.eval(bundleText);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+      engine = await (
+        window as unknown as { EligiusBundled: { ready: Promise<{ destroy(): Promise<void> }> } }
+      ).EligiusBundled.ready;
+
+      expect((window as unknown as { __dotsSetup?: number }).__dotsSetup).toBe(1);
+      expect(window.document.querySelectorAll('#stage > canvas.eligius-canvas')).toHaveLength(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await engine?.destroy();
+      dom.window.close();
+    }
+  }, 30000);
 });

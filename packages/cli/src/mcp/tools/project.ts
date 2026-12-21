@@ -37,6 +37,7 @@ import {
   EligianDocumentSymbolProvider,
   hostControllers,
   hostFunctions,
+  hostRenderers,
   layoutElementsOf,
   parameterRoles,
   selectorNames,
@@ -164,6 +165,7 @@ const ProjectProgram = Schema.Struct({
     operations: Schema.Array(HostEntry),
     controllers: Schema.Array(HostEntry),
     functions: Schema.Array(HostEntry),
+    renderers: Schema.Array(HostEntry),
   }),
   /** `{ kind, name, detail?, line, children? }` nodes; recursive, so not spelled out here */
   outline: Schema.Array(Schema.Unknown),
@@ -485,6 +487,7 @@ function inspect(
         operations: hostOperations(program).map(hostEntry),
         controllers: hostControllers(program).map(hostEntry),
         functions: hostFunctions(program).map(hostEntry),
+        renderers: hostRenderers(program).map(hostEntry),
       },
       assets: { problems },
     },

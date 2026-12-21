@@ -168,6 +168,7 @@ export function generateEntryPoint(
   const hostOperations = host?.operations ?? [];
   const hostControllers = host?.controllers ?? [];
   const hostFunctions = host?.functions ?? [];
+  const hostRenderers = host?.renderers ?? [];
   const operations = allOperations.filter(op => !hostOperations.includes(op));
   const used = extractUsedSystemEntries(config);
   const controllers = used.controllers.filter(name => !hostControllers.includes(name));
@@ -228,6 +229,10 @@ export function generateEntryPoint(
     ...map('controllers', controllers, hostControllers),
     `  providers: ${shorthand(providers)},`,
     ...map('functions', [], hostFunctions),
+    // spec 060 FR-014: every declared renderer (a renderer name is operation data, so
+    // extractUsedSystemEntries cannot see it); no key at all without one, so the entry of a
+    // program without renderers is byte-identical to before
+    ...(hostRenderers.length > 0 ? map('renderers', [], hostRenderers) : []),
   ]) {
     lines.push(`  ${line}`);
   }

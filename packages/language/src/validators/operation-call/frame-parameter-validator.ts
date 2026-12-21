@@ -260,4 +260,41 @@ export class FrameParameterValidator extends BaseValidator {
       }
     );
   }
+
+  /**
+   * A string-literal `target` (call argument 1) of
+   * `addController("PinnedLabelController", …)` that no `CanvasController` of the program
+   * (or a library it imports) declares is a warning (phase 3 FR-029, A-3); LottieController
+   * targets do not count. Nothing is reported for an open set, a non-literal target or a
+   * library document.
+   */
+  checkProjectionTarget(operation: OperationCall, accept: ValidationAcceptor): void {
+    if (getOperationCallName(operation) !== 'addController') return;
+    const controller = operation.args[0];
+    if (!isStringLiteral(controller) || controller.value !== 'PinnedLabelController') return;
+    const target = operation.args[1];
+    if (!isStringLiteral(target)) return;
+    if (!this.getProgram(operation)) return; // a library: its consumers declare the targets
+
+    const scopeProvider = this.services.references.ScopeProvider as EligianScopeProvider;
+    const targets = scopeProvider.getDeclaredProjectionTargets(operation);
+    if (targets.open || targets.names.includes(target.value)) return;
+
+    const declared =
+      targets.names.length > 0
+        ? `(declared: ${targets.names.map(n => `'${n}'`).join(', ')})`
+        : '(none is declared)';
+    const suggestions = findSimilar(target.value, targets.names);
+    const didYouMean = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
+    accept(
+      'warning',
+      `Projection target '${target.value}' is not declared by a CanvasController in this program ${declared}.${didYouMean} A host may register the target itself (a host controller's addParameterTarget, or the host's code), so this is a warning.`,
+      {
+        node: operation,
+        property: 'args',
+        index: 1,
+        data: { code: diagnosticCode('unknown-parameter-target') },
+      }
+    );
+  }
 }

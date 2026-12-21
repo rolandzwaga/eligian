@@ -28,6 +28,13 @@ interface CompileResult {
   config: Record<string, unknown> | null;
   errors: Array<{ message: string; severity: 'error' | 'warning' }>;
   timestamp: number;
+  host?: {
+    path: string;
+    operations: string[];
+    controllers: string[];
+    functions: string[];
+    renderers: string[];
+  };
 }
 
 interface PendingCompile {
@@ -49,6 +56,8 @@ const h = vi.hoisted(() => ({
   webviews: [] as MockWebview[],
   pendingCompiles: [] as PendingCompile[],
   watcherChangeHandlers: [] as Array<(uri: { fsPath: string }) => void>,
+  trusted: true as boolean,
+  warnings: [] as string[],
 }));
 
 vi.mock('vscode', async () => {
@@ -128,12 +137,18 @@ vi.mock('vscode', async () => {
     },
     window: {
       createWebviewPanel,
-      showWarningMessage: () => Promise.resolve(undefined),
+      showWarningMessage: (text: string) => {
+        h.warnings.push(text);
+        return Promise.resolve(undefined);
+      },
       showErrorMessage: () => Promise.resolve(undefined),
     },
     workspace: {
       get workspaceFolders() {
         return h.workspaceFolders;
+      },
+      get isTrusted() {
+        return h.trusted;
       },
       getWorkspaceFolder: () => undefined,
       createFileSystemWatcher: () => ({
@@ -168,6 +183,7 @@ vi.mock('../CompilationService.js', () => ({
 vi.mock('../FileWatcher.js', () => ({
   FileWatcher: class {
     watch(): void {}
+    unwatch(): void {}
     dispose(): void {}
   },
 }));
@@ -467,5 +483,39 @@ describe('PreviewPanel overlapping compiles (#49)', () => {
     await new Promise(resolve => setTimeout(resolve, 20));
 
     expect(webview.messages().slice(before)).toEqual([]);
+  });
+});
+
+describe('host renderers (spec 060 phase 3)', () => {
+  test('untrusted: payload renderers, stub, notice names renderers', async () => {
+    h.trusted = false;
+    h.warnings.length = 0;
+    (PreviewPanel as unknown as { untrustedHostNoticeShown: boolean }).untrustedHostNoticeShown =
+      false;
+    try {
+      const webview = openPanel();
+      await finishCompile(
+        webview,
+        0,
+        {
+          ...okResult({ id: 'cfg' }),
+          host: {
+            path: './host.ts',
+            operations: [],
+            controllers: [],
+            functions: [],
+            renderers: ['Globe'],
+          },
+        },
+        w => initializeCount(w) === 1
+      );
+
+      const initialize = webview.messages().find(m => m.type === 'initialize');
+      expect(initialize?.payload.host.renderers).toEqual(['Globe']);
+      expect(initialize?.payload.host.stub).toBe(true);
+      expect(h.warnings.some(w => w.includes('renderers'))).toBe(true);
+    } finally {
+      h.trusted = true;
+    }
   });
 });

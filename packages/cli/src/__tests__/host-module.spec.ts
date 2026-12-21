@@ -12,6 +12,7 @@ import { generateEntryPoint } from '../bundler/runtime-bundler.js';
 import { compileFile } from '../compile-file.js';
 import { registrationsOf } from '../dev/host-module.js';
 import { runSmoke } from '../smoke/smoke-command.js';
+import { smokeConfig } from '../smoke/smoke-runner.js';
 
 const HOST = `export const operations = {
   trackEvent(operationData: { eventName: string }) {
@@ -68,6 +69,7 @@ describe('host modules in the CLI', () => {
       operations: ['trackEvent'],
       controllers: ['Confetti'],
       functions: ['formatPrice'],
+      renderers: [],
     });
   });
 
@@ -127,8 +129,63 @@ describe('host modules in the CLI', () => {
           operations: ['a', 'b'],
           controllers: [],
           functions: [],
+          renderers: [],
         }
       ).missing
     ).toEqual(['operations.b']);
+  }, 30000);
+
+  it('registrationsOf picks renderers', () => {
+    class G {}
+    const { registrations, missing } = registrationsOf(
+      { renderers: { Globe: G as never } },
+      { path: './h.ts', operations: [], controllers: [], functions: [], renderers: ['Globe'] }
+    );
+    expect(registrations.renderers).toEqual({ Globe: G });
+    expect(missing).toEqual([]);
+  });
+
+  it('a missing renderer export', () => {
+    class G {}
+    const { missing } = registrationsOf(
+      { renderers: { Globe: G as never } },
+      {
+        path: './h.ts',
+        operations: [],
+        controllers: [],
+        functions: [],
+        renderers: ['Globe', 'Moon'],
+      }
+    );
+    expect(missing).toEqual(['renderers.Moon']);
+  });
+
+  it('smoke reports a missing renderer export', async () => {
+    const rendererDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-host-renderer-'));
+    try {
+      fs.writeFileSync(path.join(rendererDir, 'layout.html'), '<div id="stage"></div>\n');
+      fs.writeFileSync(path.join(rendererDir, 'styles.css'), '#stage {}\n');
+      fs.writeFileSync(path.join(rendererDir, 'host.ts'), 'export const renderers = {};\n');
+      const file = path.join(rendererDir, 'main.eligian');
+      fs.writeFileSync(
+        file,
+        `layout "./layout.html"
+styles "./styles.css"
+extensions "./host.ts" {
+  renderer Moon
+}
+timeline "t" in "#stage" using raf {
+  at 0s..1s [ selectElement("#stage") ] []
+}
+`
+      );
+      const { config, map, host } = await compileFile(file);
+      const { problems } = await smokeConfig(config, map, { host, sourceDir: rendererDir });
+      expect(problems).toHaveLength(1);
+      expect(problems[0].code).toBe('smoke-host-export-missing');
+      expect(problems[0].message.endsWith('does not export renderers.Moon')).toBe(true);
+    } finally {
+      fs.rmSync(rendererDir, { recursive: true, force: true });
+    }
   }, 30000);
 });

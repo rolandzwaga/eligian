@@ -205,6 +205,22 @@ describe('eligian_docs', () => {
     expect(payload.notReturned ?? []).toEqual([]);
   });
 
+  // Spec 060 FR-023 / FR-028 (SC-020, SC-026): the whole chunk comes back, not an omission
+  it('controllers body has STATUS: constrained for both', async () => {
+    const payload = await call({ ids: ['controllers'], detail: true });
+
+    expect(payload.notReturned ?? []).toEqual([]);
+    expect(payload.bodies?.map(b => b.id)).toEqual(['controllers']);
+    const lines = (payload.bodies?.[0].body ?? '').split('\n');
+    const headings = lines.map((line, i) => (line.startsWith('## ') ? i : -1)).filter(i => i > -1);
+    for (const name of ['CanvasController', 'PinnedLabelController']) {
+      const start = lines.indexOf(`## ${name}`);
+      expect(start, name).toBeGreaterThan(-1);
+      const end = Math.min(...headings.filter(heading => heading > start), lines.length);
+      expect(lines.slice(start, end), name).toContain('STATUS: constrained');
+    }
+  });
+
   it('query: at most 8 hits, operations-index among them', async () => {
     const payload = await call({ query: 'selectElement' });
     const hits = payload.hits ?? [];

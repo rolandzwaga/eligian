@@ -1,8 +1,9 @@
 /**
- * A version-2 question tree for the FR-018 tests (spec 059 Phase 1, T014): `TREE` plus one new
- * question `P6` (`since: 2`, no prerequisites, always applies), placed after P5 in tree order.
+ * The tree after the current one, for the FR-018 tests (spec 059 Phase 1, T014; spec 060 A-5):
+ * `TREE` plus one new question `P6` (`since: TREE_VERSION + 1`, no prerequisites, always
+ * applies), placed after P5 in tree order.
  */
-import { ALWAYS, type Question, TREE } from '../../../../mcp/brief/tree.js';
+import { ALWAYS, type Question, TREE, TREE_VERSION } from '../../../../mcp/brief/tree.js';
 
 export const P6: Question = {
   id: 'P6',
@@ -16,7 +17,7 @@ export const P6: Question = {
   when: 'always',
   docs: [],
   facts: [],
-  since: 2,
+  since: TREE_VERSION + 1,
 };
 
 const afterP5 = TREE.findIndex(q => q.id === 'P5') + 1;

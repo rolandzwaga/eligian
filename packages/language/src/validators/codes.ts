@@ -154,6 +154,11 @@ const SOURCES = {
   'duplicate-init-block': 'validator',
   'canvas-controller-in-timeline': 'validator',
 
+  // Validator codes added in spec 060 phase 3
+  'unknown-renderer': 'validator',
+  'renderer-not-literal': 'validator',
+  'host-name-clash': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

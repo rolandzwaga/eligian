@@ -735,12 +735,13 @@ export class PreviewPanel {
       operations: host.operations,
       controllers: host.controllers,
       functions: host.functions,
+      renderers: host.renderers,
     };
     if (!vscode.workspace.isTrusted) {
       if (!PreviewPanel.untrustedHostNoticeShown) {
         PreviewPanel.untrustedHostNoticeShown = true;
         void vscode.window.showWarningMessage(
-          `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations do nothing). Trust the workspace to run it.`
+          `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations, controllers and renderers do nothing). Trust the workspace to run it.`
         );
       }
       return { payload: { ...payload, stub: true } };

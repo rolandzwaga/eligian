@@ -94,6 +94,8 @@ Exit: as phase 1, plus init-action tests in the compiler and smoke (an `init` bl
 
 ### Phase 3: host renderers
 
+**Status: ✅ COMPLETE (2026-12-21)** — see specs/060-canvas-rendering/phase-3-host-renderers/compliance.md
+
 1. **Grammar** (H3): `HostRenderer: 'renderer' name=ActionName;` in `HostDeclaration`; `renderer` in the keyword-as-identifier lists and the reserved lists; parser regression test; `pnpm langium:generate`.
 2. **Language** (H4): `hostRenderers(context)`, `HostModule.renderers`, `hostModuleOf`; validators H4(a) (renderer argument of `CanvasController` only, string literal, declared, did-you-mean; never `LottieController`), H4(b) (one namespace with operations, controllers, functions, the two new built-in names included), D7 if not done in phase 2; completion of declared renderer names at `CanvasController`'s first argument; hover.
 3. **Lint** (H4): `customRenderers: host?.renderers ?? []` into `lintConfiguration`; `E320` into `LINT_RULES_CHECKED_BY_ELIGIAN` (D5).

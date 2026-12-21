@@ -24,8 +24,12 @@ function program(call: string, withLocales = false): string {
   const header = withLocales
     ? 'languages {\n  * "en-US" "English"\n}\nlocales "./locales.json"\n'
     : '';
+  // The renderer `Globe` that (f) attaches is declared (spec 060 phase 3, FR-026)
   return `${header}layout "./layout.html"
 styles "./styles.css"
+extensions "./host.ts" {
+  renderer Globe
+}
 
 timeline "t" in "#stage" using raf {
   at 0s..1s [

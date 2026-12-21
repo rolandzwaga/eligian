@@ -96,6 +96,10 @@ const NEW_CODES: readonly string[] = [
   // spec 060 phase 2
   'duplicate-init-block',
   'canvas-controller-in-timeline',
+  // spec 060 phase 3
+  'unknown-renderer',
+  'renderer-not-literal',
+  'host-name-clash',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

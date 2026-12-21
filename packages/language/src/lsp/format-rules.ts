@@ -72,6 +72,7 @@ const SPACED_KEYWORDS = [
   'play',
   'private',
   'provider',
+  'renderer',
   'run',
   'seek',
   'sequence',

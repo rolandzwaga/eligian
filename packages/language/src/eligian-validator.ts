@@ -134,6 +134,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkImportedActionsExist, // T042 + T042a: US2 - Validate imported actions exist
       v.imports.checkImportedActionsPublic, // T055: US3 - Validate imported actions are public
       v.imports.checkImportAliasCollision, // T073: US5 - Validate aliases don't conflict with built-ins
+      v.imports.checkLibraryRenderers, // spec 060 FR-027
     ],
     DefaultImport: v.imports.checkImportPath, // T017: US5 - Path validation for default imports
     NamedImport: [
@@ -178,9 +179,11 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkLabelIDParameter, // Feature 034: Validate label ID parameters
       v.operationCall.checkSetDataTargets, // setData keys must be $operationdata./$globaldata./$scope. targets
       v.operationCall.checkParameterTarget, // spec 060 FR-015
+      v.operationCall.checkProjectionTarget, // spec 060 phase 3 FR-029
       v.operationCall.checkAnimateParameterPlacement, // spec 060 FR-010
       v.operationCall.checkPinnedLabelAnchor, // spec 060 FR-007
       v.operationCall.checkCanvasControllerPlacement, // spec 060 FR-024
+      v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
     ],
   };
   registry.register(operationCallChecks, v.operationCall);

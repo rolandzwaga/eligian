@@ -35,14 +35,20 @@ export interface DeclaredTargets {
 
 const DECLARING: ReadonlySet<string> = new Set(TARGET_DECLARING_CONTROLLERS);
 
+/** The controllers whose target a `PinnedLabelController` may name (phase 3 FR-029). */
+export const PROJECTION_DECLARING: ReadonlySet<string> = new Set(['CanvasController']);
+
 /**
  * The parameter targets declared in `root` and the libraries it imports
  * (transitively; import cycles terminate, unresolved libraries contribute
- * nothing). Pure: reads the ASTs only.
+ * nothing). Pure: reads the ASTs only. `declaring` names the controllers whose
+ * `target` argument counts: CanvasController and LottieController by default,
+ * {@link PROJECTION_DECLARING} for a PinnedLabelController's target.
  */
 export function declaredParameterTargets(
   root: ActionScopeRoot,
-  resolveLibrary: LibraryResolver
+  resolveLibrary: LibraryResolver,
+  declaring: ReadonlySet<string> = DECLARING
 ): DeclaredTargets {
   // Host controllers are declared by the program's extensions import; a library has none
   const hostNames = new Set(isProgram(root) ? hostControllers(root).map(c => c.name) : []);
@@ -68,7 +74,7 @@ export function declaredParameterTargets(
       if (!isStringLiteral(controller)) {
         continue;
       }
-      if (DECLARING.has(controller.value)) {
+      if (declaring.has(controller.value)) {
         const target = node.args[TARGET_ARGUMENT_INDEX];
         if (target === undefined) {
           continue;

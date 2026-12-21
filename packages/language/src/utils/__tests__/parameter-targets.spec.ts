@@ -23,6 +23,9 @@ import {
 import type { LibraryResolver } from '../action-scope.js';
 import { declaredParameterTargets } from '../parameter-targets.js';
 
+/** The declaration of the renderer `Globe` the programs attach (spec 060 phase 3, FR-026). */
+const GLOBE = 'extensions "./h.ts" {\n  renderer Globe\n}\n';
+
 describe('declaredParameterTargets', () => {
   let ctx: TestContext;
   let counter = 0;
@@ -61,13 +64,13 @@ describe('declaredParameterTargets', () => {
 
   it('literal targets of CanvasController and LottieController, sorted and unique', async () => {
     const program = await programOf(
-      timeline(
+      `${GLOBE}${timeline(
         [
           'selectElement("#a") addController("LottieController", "./a.json", "intro")',
           'selectElement("#b") addController("LottieController", "./a.json", "intro")',
           'selectElement("#c") addController("CanvasController", "Globe", "globe")',
         ].join(' ')
-      )
+      )}`
     );
 
     const targets = declaredParameterTargets(program, resolveLibrary);
@@ -194,7 +197,7 @@ describe('EligianScopeProvider.getDeclaredParameterTargets', () => {
 
   it('is cached per workspace state', async () => {
     const { program } = await setup(
-      timeline('selectElement("#a") addController("CanvasController", "Globe", "globe")')
+      `${GLOBE}${timeline('selectElement("#a") addController("CanvasController", "Globe", "globe")')}`
     );
     const node = firstCall(program);
 

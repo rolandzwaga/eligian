@@ -32,6 +32,7 @@ import { type CallableActionSource, getActionCompletions } from './completion/ac
 import {
   argumentValueCompletions,
   parameterTargetItemsAt,
+  rendererItemsAt,
 } from './completion/argument-value-completion.js';
 import { detectContext } from './completion/context.js';
 import { resolveStringLiteralCompletion } from './completion/controller-completion-handler.js';
@@ -148,7 +149,11 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
 
     // Otherwise, the default Langium completion
     const defaults = await super.getCompletion(document, params, cancelToken);
-    const targets = parameterTargetItemsAt(document, offset, this.services);
+    // Parameter targets (FR-014) and CanvasController renderers (phase 3 FR-008): disjoint positions
+    const targets = [
+      ...parameterTargetItemsAt(document, offset, this.services),
+      ...rendererItemsAt(document, offset),
+    ];
     if (targets.length === 0) {
       return defaults;
     }

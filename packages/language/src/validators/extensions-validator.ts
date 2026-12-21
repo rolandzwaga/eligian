@@ -4,10 +4,11 @@ import { isBuiltInOperation } from '../compiler/operations/index.js';
 import { getController } from '../completion/metadata/controllers.generated.js';
 import {
   type ExtensionsImport,
+  type HostDeclaration,
   isExtensionsImport,
   isHostController,
-  isHostFunction,
   isHostOperation,
+  isHostRenderer,
   isStringLiteral,
   type OperationCall,
   type Program,
@@ -19,11 +20,25 @@ import { diagnosticCode } from './codes.js';
 /** File types esbuild bundles as the host module. */
 const MODULE_EXTENSIONS = /\.(m?[jt]s|[jt]sx)$/i;
 
+type HostKind = 'operation' | 'controller' | 'function' | 'renderer';
+
+const kindOf = (declaration: HostDeclaration): HostKind =>
+  isHostOperation(declaration)
+    ? 'operation'
+    : isHostController(declaration)
+      ? 'controller'
+      : isHostRenderer(declaration)
+        ? 'renderer'
+        : 'function';
+
 /**
  * Validates `extensions "./host.ts" { … }` (audit idea #24): the module path,
- * the declarations (no duplicates, no clash with an Eligius operation or
- * controller: Eligius refuses to register a built-in name), and
- * `customFunction("…")` names.
+ * the declarations, and `customFunction("…")` names. Operations, controllers,
+ * functions and renderers share one namespace, as in Eligius (spec 060 phase
+ * 3, FR-006): a name is declared once whatever its kind (a second one of the
+ * same kind is a duplicate, of another kind `host-name-clash`), and no
+ * declaration takes the name of an Eligius operation or controller, because
+ * Eligius refuses to register a built-in name.
  */
 export class ExtensionsValidator extends BaseValidator {
   checkSingleExtensionsImport(program: Program, accept: ValidationAcceptor): void {
@@ -53,23 +68,34 @@ export class ExtensionsValidator extends BaseValidator {
       }
     }
 
-    const seen = new Map<string, string>();
+    // Every kind a name was declared with, in order: the first one names the
+    // clash, and a later declaration of any kind already seen is a duplicate.
+    const seen = new Map<string, HostKind[]>();
     for (const declaration of node.declarations) {
       if (!declaration.name) continue;
-      const kind = isHostOperation(declaration)
-        ? 'operation'
-        : isHostController(declaration)
-          ? 'controller'
-          : 'function';
-      const key = `${kind}:${declaration.name}`;
-      if (seen.has(key)) {
+      const kind = kindOf(declaration);
+      const kinds = seen.get(declaration.name);
+      const earlier = kinds?.[0];
+      if (kinds?.includes(kind)) {
         accept('error', `Duplicate host ${kind} '${declaration.name}'`, {
           node: declaration,
           property: 'name',
           data: { code: diagnosticCode('duplicate_host_declaration') },
         });
+      } else {
+        if (earlier !== undefined) {
+          accept(
+            'error',
+            `'${declaration.name}' is already declared as a host ${earlier}: names are unique across operations, controllers, functions and renderers`,
+            {
+              node: declaration,
+              property: 'name',
+              data: { code: diagnosticCode('host-name-clash') },
+            }
+          );
+        }
+        seen.set(declaration.name, [...(kinds ?? []), kind]);
       }
-      seen.set(key, kind);
       if (kind === 'operation' && isBuiltInOperation(declaration.name)) {
         accept(
           'error',
@@ -92,7 +118,25 @@ export class ExtensionsValidator extends BaseValidator {
           }
         );
       }
-      if (!isHostFunction(declaration)) {
+      if (kind === 'renderer' && earlier === undefined) {
+        const builtIn = isBuiltInOperation(declaration.name)
+          ? 'operation'
+          : getController(declaration.name)
+            ? 'controller'
+            : undefined;
+        if (builtIn) {
+          accept(
+            'error',
+            `'${declaration.name}' is an Eligius ${builtIn}: a renderer needs another name`,
+            {
+              node: declaration,
+              property: 'name',
+              data: { code: diagnosticCode('host-name-clash') },
+            }
+          );
+        }
+      }
+      if (isHostOperation(declaration) || isHostController(declaration)) {
         const names = new Set<string>();
         for (const parameter of declaration.parameters) {
           if (names.has(parameter.name)) {

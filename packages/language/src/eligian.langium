@@ -157,26 +157,28 @@ ImportStatement:
 
 /**
  * Extensions Import (audit idea #24) - app-specific JavaScript / TypeScript:
- * custom operations, controllers and functions, declared here so the editor
- * and the compiler know them, and bundled with the presentation.
+ * custom operations, controllers, functions and renderers, declared here so the
+ * editor and the compiler know them, and bundled with the presentation.
  *
  *   extensions "./host.ts" {
  *     operation trackEvent(eventName: string, data?: object)
  *     controller Confetti(count: number)
  *     function formatPrice
+ *     renderer Globe
  *   }
  *
- * The module exports `operations`, `controllers` and `functions` objects with
- * those names (Eligius' resource registrations). A host operation is called
- * like a built-in one (`trackEvent("intro")`), a controller with
- * `addController("Confetti", 5)`, a function with `customFunction("formatPrice")`.
- * One per program.
+ * The module exports `operations`, `controllers`, `functions` and `renderers`
+ * objects with those names (Eligius' resource registrations). A host operation
+ * is called like a built-in one (`trackEvent("intro")`), a controller with
+ * `addController("Confetti", 5)`, a function with `customFunction("formatPrice")`,
+ * a renderer is named by a CanvasController (`addController("CanvasController",
+ * "Globe", ...)`). One per program.
  */
 ExtensionsImport:
     'extensions' path=STRING '{' (declarations += HostDeclaration)* '}';
 
 HostDeclaration:
-    HostOperation | HostController | HostFunction;
+    HostOperation | HostController | HostFunction | HostRenderer;
 
 HostOperation:
     'operation' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')';
@@ -186,6 +188,10 @@ HostController:
 
 HostFunction:
     'function' name=ActionName;
+
+/** A host renderer (spec 060 phase 3, H3): a class exported under `renderers`; no DSL parameters (its configuration is rendererOptions). */
+HostRenderer:
+    'renderer' name=ActionName;
 
 /** A host operation or controller parameter: `name`, `name?` (optional), `name: string`. */
 HostParameter:
@@ -502,7 +508,7 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -992,8 +998,9 @@ ArrayLiteral:
  * Besides plain IDs it accepts the grammar's *contextual* keywords, which only
  * have meaning in one fixed position (`event`, `from`, `at`, `in`, `html`,
  * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
- * statement only before `[`, ...), so `action f(event)`, `const s = 5`,
- * `const init = 1` and `for (from in items)` parse.
+ * statement only before `[`, `renderer`, which declares a host renderer only
+ * inside an `extensions` block, ...), so `action f(event)`, `const s = 5`,
+ * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
  * accepted here: action, break, const, continue, else, endable, false, for,
@@ -1017,7 +1024,7 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

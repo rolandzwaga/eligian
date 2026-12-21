@@ -25,6 +25,7 @@ import { LINT_RULES_CHECKED_BY_ELIGIAN } from '@eligian/language/eligius-lint';
 import {
   CONTROLLERS,
   DOM_EVENTS,
+  getController,
   getOrCreateServices,
   HTML_ELEMENT_NAMES,
   KEY_COMPLETIONS,
@@ -325,12 +326,13 @@ describe('generated docs', () => {
     }
   });
 
-  it('the curated lint rules are lint.mjs literals minus W111', () => {
+  it('the curated lint rules are lint.mjs literals minus LINT_RULES_CHECKED_BY_ELIGIAN', () => {
     const lint = fs.readFileSync(path.join(ELIGIUS_ROOT, 'dist', 'lint.mjs'), 'utf8');
     const literals = [...new Set((lint.match(/"[EW]\d{3}"/g) ?? []).map(l => l.slice(1, -1)))];
     const curated = literals.filter(rule => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(rule)).sort();
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
     expect([...ELIGIUS_LINT_RULES].sort()).toEqual(curated);
+    expect(fs.existsSync(path.join(OVERLAYS_DIR, 'eligius-E320.md'))).toBe(false);
   });
 
   it('using custom compiles silently as animation', async () => {
@@ -426,7 +428,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(63);
+    expect(lines).toHaveLength(64);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -1125,6 +1127,7 @@ describe('phase 2 knowledge', () => {
     text.split('\n').filter(line => info.test(line)).length;
   const PROBE = /^`{3,}eligian probe\s*$/;
   const COMPILED = /^`{3,}json compiled$/;
+  const CANVAS_CONTROLLERS: readonly string[] = ['CanvasController', 'PinnedLabelController'];
 
   beforeAll(async () => {
     outDir = await generatedDocs();
@@ -1186,16 +1189,20 @@ describe('phase 2 knowledge', () => {
       const body = chunkOf(text).body;
       expect(fenceCount(body, PROBE), name).toBeGreaterThanOrEqual(1);
       expect(body, name).toContain(`addController("${name}"`);
+      // Spec 060 FR-023: the canvas probes declare their renderer in the extensions import
+      if (CANVAS_CONTROLLERS.includes(name)) {
+        expect(body, name).toMatch(/extensions "\.\/host\.ts" \{\s*renderer /);
+      }
     }
     expect(statuses).toEqual({
-      CanvasController: 'do-not-use',
+      CanvasController: 'constrained',
       DOMEventListenerController: 'recommended',
       KeyboardController: 'recommended',
       LabelController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
       NavigationController: 'recommended',
-      PinnedLabelController: 'do-not-use',
+      PinnedLabelController: 'constrained',
       ProgressbarController: 'recommended',
       RoutingController: 'do-not-use',
       SubtitlesController: 'recommended',
@@ -1212,6 +1219,25 @@ describe('phase 2 knowledge', () => {
       expect(section, name).toContain(`STATUS: ${statuses[name]}`);
       expect(fenceCount(section, COMPILED), name).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  // Spec 060 FR-023 / FR-028 (SC-020, SC-026): the canvas sections stay small without
+  // Eligius' description, and the controllers chunk stays within its cap
+  it('canvas sections ≤ 600 words without the description', () => {
+    const lines = read('generated/controllers.md').split('\n');
+    const names = CONTROLLERS.map(({ name }) => name).sort();
+    const headings = names.map(name => lines.indexOf(`## ${name}`));
+    for (const name of CANVAS_CONTROLLERS) {
+      const start = headings[names.indexOf(name)];
+      expect(start, name).toBeGreaterThan(-1);
+      const end = Math.min(...headings.filter(heading => heading > start), lines.length);
+      const description = new Set(
+        (getController(name)?.description ?? '').split(/\n\s*\n/)[0].split('\n')
+      );
+      const rest = lines.slice(start, end).filter(line => !description.has(line));
+      expect(wordCount(rest.join('\n')), name).toBeLessThanOrEqual(600);
+    }
+    expect(entry('controllers')?.words).toBeLessThanOrEqual(6000);
   });
 
   // Phase 3 SC-005(1) / FR-055: an overlay for every registry operation. getAllOperations()

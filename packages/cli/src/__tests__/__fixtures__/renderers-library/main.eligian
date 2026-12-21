@@ -1,0 +1,12 @@
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+import { a } from "./lib.eligian"
+
+timeline "t" in "#s" using raf {
+  at 0s..1s a()
+}

@@ -14,7 +14,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, test } from 'vitest';
 import {
   bundleRuntime,
   extractUsedOperations,
@@ -23,6 +23,11 @@ import {
 } from '../../bundler/runtime-bundler.js';
 import type { RuntimeBundleConfig } from '../../bundler/types.js';
 import { buildConfig } from './config-fixtures.js';
+import {
+  ENTRY_POINT_GOLDEN_CONFIG,
+  ENTRY_POINT_GOLDEN_HOST,
+  ENTRY_POINT_GOLDEN_OPERATIONS,
+} from './entry-point-golden-inputs.js';
 
 /**
  * ES Module equivalent of __dirname
@@ -410,6 +415,99 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       const entryPoint = generateEntryPoint(config, operations);
 
       expect(entryPoint).toContain('window.EligiusBundled');
+    });
+  });
+
+  describe('renderers (spec 060 phase 3)', () => {
+    const trimmed = (entry: string) => entry.split('\n').map(l => l.trim());
+
+    it('every declared renderer in createImporter', () => {
+      const lines = trimmed(
+        generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, {
+          ...ENTRY_POINT_GOLDEN_HOST,
+          renderers: ['Globe', 'Moon'],
+        })
+      );
+
+      expect(lines).toContain('renderers: {');
+      expect(lines).toContain('"Globe": host.renderers?.["Globe"],');
+      expect(lines).toContain('"Moon": host.renderers?.["Moon"],');
+      const functionsLine = lines.findIndex(l => l.startsWith('functions:'));
+      expect(functionsLine).toBeGreaterThanOrEqual(0);
+      expect(lines.indexOf('renderers: {')).toBeGreaterThan(functionsLine);
+    });
+
+    it('canvas controllers from eligius/runtime, no LabelController', () => {
+      const config = buildConfig({
+        containerSelector: '#stage',
+        initActions: [
+          {
+            name: 'init',
+            startOperations: [
+              { systemName: 'selectElement', operationData: { selector: '#stage' } },
+              {
+                systemName: 'getControllerInstance',
+                operationData: { systemName: 'CanvasController' },
+              },
+              {
+                systemName: 'addControllerToElement',
+                operationData: { renderer: 'Globe', target: 'g' },
+              },
+              {
+                systemName: 'getControllerInstance',
+                operationData: { systemName: 'PinnedLabelController' },
+              },
+              {
+                systemName: 'addControllerToElement',
+                operationData: { target: 'g', anchor: [0, 0, 0] },
+              },
+            ],
+          },
+        ],
+        actions: [],
+        timelines: [],
+      });
+      const entry = generateEntryPoint(config, [
+        'selectElement',
+        'getControllerInstance',
+        'addControllerToElement',
+      ]);
+      const lines = entry.split('\n');
+      const controllersLine = lines[lines.indexOf('// Controllers') + 1];
+
+      expect(lines).toContain('// Controllers');
+      expect(controllersLine).toContain('CanvasController');
+      expect(controllersLine).toContain('PinnedLabelController');
+      expect(controllersLine.replace('PinnedLabelController', '')).not.toMatch(
+        /\bLabelController\b/
+      );
+    });
+
+    it('no renderers: no key', () => {
+      const lines = trimmed(
+        generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, {
+          ...ENTRY_POINT_GOLDEN_HOST,
+          renderers: [],
+        })
+      );
+
+      expect(lines.some(l => l.startsWith('renderers:'))).toBe(false);
+    });
+
+    it.each([
+      ['no-host', undefined],
+      ['host-without-renderers', { ...ENTRY_POINT_GOLDEN_HOST, renderers: [] }],
+    ] as const)('entry equals the golden: %s', (name, host) => {
+      const golden = fsSync
+        .readFileSync(
+          path.join(__dirname, '__fixtures__', 'entry-point', `${name}.golden.js`),
+          'utf8'
+        )
+        .replace(/\r\n/g, '\n');
+
+      expect(
+        generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, host)
+      ).toBe(golden);
     });
   });
 

@@ -9,6 +9,7 @@
 
 import { type AstNode, AstUtils, type LangiumDocument } from 'langium';
 import type { Hover } from 'vscode-languageserver';
+import { extensionsImportOf, findHostRenderer } from '../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../compiler/operations/types.js';
 import { getController } from '../completion/metadata/controllers.generated.js';
 import type {
@@ -174,12 +175,19 @@ export function formatOutputType(type: string | string[]): string {
   return `\`${type}\``;
 }
 
+/** What a host renderer must be (spec 060 phase 3, FR-009). */
+const RENDERER_CONTRACT =
+  'A class exported under `renderers` in the host module, with prototype methods ' +
+  '`setup(context)`, `render(frame)` and `dispose()`; it is configured by ' +
+  '`rendererOptions`, which reaches `setup` as `context.options`.';
+
 /**
  * Build hover content for addController() calls
  *
  * Shows controller documentation when hovering over:
  * - Controller name (first parameter)
  * - Label ID (second parameter for LabelController)
+ * - Host renderer (second parameter for CanvasController; spec 060 phase 3)
  *
  * Feature: 035-specialized-controller-syntax
  * User Story: US3
@@ -266,6 +274,23 @@ export function buildControllerHover(
       if (metadata.languageCodes && metadata.languageCodes.length > 0) {
         builder.text(`**Languages:** ${metadata.languageCodes.join(', ')}`);
       }
+
+      return createMarkdownHover(builder.build());
+    }
+
+    if (controllerName === 'CanvasController') {
+      // Undeclared: no hover here, so the provider falls back to addController's
+      const renderer = findHostRenderer(stringValue, operationCall);
+      if (!renderer) {
+        return undefined;
+      }
+
+      const builder = new MarkdownBuilder();
+      builder.heading(3, renderer.name).blank();
+      builder
+        .text(`Host renderer from \`${extensionsImportOf(operationCall)?.path ?? '?'}\``)
+        .blank();
+      builder.text(RENDERER_CONTRACT);
 
       return createMarkdownHover(builder.build());
     }

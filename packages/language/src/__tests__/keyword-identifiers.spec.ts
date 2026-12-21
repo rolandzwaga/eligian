@@ -177,6 +177,68 @@ describe('Keywords as names', () => {
     });
   });
 
+  describe('renderer as a name', () => {
+    test.each([
+      [
+        'action renderer called from a timeline',
+        `styles "./styles.css"
+    action renderer [ selectElement("#a") ]
+    timeline "t" in "#root" using raf { at 0s..1s renderer() }`,
+      ],
+      ['a parameter', program('action f(renderer) [ selectElement(renderer) ]')],
+      [
+        'a const',
+        program(
+          'const renderer = 1\naction f [ selectElement("#a") setOperationData({"v": @renderer}) ]'
+        ),
+      ],
+      [
+        'a for item',
+        program(
+          'action f [ for (renderer in [1, 2]) { selectElement("#a") setOperationData({"v": @@renderer}) } ]'
+        ),
+      ],
+      [
+        'an object key',
+        program('action f [ selectElement("#a") setOperationData({ renderer: 1 }) ]'),
+      ],
+      [
+        'a rendererOptions key',
+        program(
+          'action f [ selectElement("#a") setOperationData({ rendererOptions: { renderer: 1 } }) ]'
+        ),
+      ],
+      ['a chain segment', program('action f [ selectElement("#a") log($operationdata.renderer) ]')],
+    ])('%s', async (_name, source) => {
+      const result = await compiled(source);
+      expect(result.config).toBeDefined();
+    });
+
+    test('a named import validates and compiles', async () => {
+      // The HTML import is read from disk relative to the source file, so the
+      // compile runs on a real directory holding ./a.html.
+      const source = program(
+        'import renderer from \'./a.html\'\naction f [ selectElement("#a") setElementContent(@renderer) ]'
+      );
+      const { program: ast, errors } = await parseOk(source);
+      expect(errors.map(e => e.message)).toEqual([]);
+      const namedImport = ast.statements.find(statement => statement.$type === 'NamedImport');
+      expect(namedImport).toMatchObject({ $type: 'NamedImport', name: 'renderer' });
+
+      const dir = mkdtempSync(path.join(tmpdir(), 'eligian-renderer-import-'));
+      try {
+        writeFileSync(path.join(dir, 'a.html'), '<p>renderer import</p>');
+        writeFileSync(path.join(dir, 'styles.css'), '#a {} #root {}');
+        const sourceUri = path.join(dir, 'main.eligian');
+        writeFileSync(sourceUri, source);
+        const config = await Effect.runPromise(compile(source, { sourceUri }));
+        expect(JSON.stringify(config.actions)).toContain('<p>renderer import</p>');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe('object keys and property-chain segments accept every keyword', () => {
     test('animate({ from: 1, to: 2 }, 5)', async () => {
       const result = await compiled(

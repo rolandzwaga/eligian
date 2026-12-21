@@ -14,6 +14,7 @@ import { Effect } from 'effect';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBundle } from '../../bundler/index.js';
+import { installCanvasContexts } from '../../smoke/canvas-contexts.js';
 import { stubMissingBrowserApis } from '../../smoke/dom-environment.js';
 
 const PROGRAM = `layout "./layout.html"
@@ -101,6 +102,71 @@ describe('a built bundle runs (createImporter from eligius/runtime)', () => {
       expect(window.document.querySelector('#a')?.classList.contains('on')).toBe(true);
       await engine.destroy();
     } finally {
+      dom.window.close();
+    }
+  }, 30000);
+});
+
+/**
+ * Spec 060 phase 3 (FR-014, SC-012): the entry point registers every declared renderer, so a
+ * CanvasController attached in the init block finds its host renderer and sets it up.
+ */
+describe('a declared 2D renderer runs in the bundle (spec 060 phase 3)', () => {
+  const fixture = path.join(__dirname, '..', '__fixtures__', 'renderers');
+  let dir: string;
+  let bundle: string;
+  let html: string;
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-bundle-renderers-'));
+    fs.cpSync(fixture, dir, { recursive: true });
+    const result = await Effect.runPromise(
+      createBundle(path.join(dir, 'main.eligian'), {
+        outputDir: path.join(dir, 'out'),
+        force: true,
+      })
+    );
+    bundle = fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8');
+    html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
+  }, 60000);
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('runs the renderer', async () => {
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+    virtualConsole.on('jsdomError', error => errors.push(error.message));
+    // The page without its script tag: the bundle is evaluated below
+    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: 'http://localhost/',
+      virtualConsole,
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    let engine: { destroy(): Promise<void> } | undefined;
+    try {
+      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
+      // it, so the dispatch below starts exactly one engine
+      if (window.document.readyState === 'loading') {
+        await new Promise(resolve =>
+          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
+        );
+      }
+      stubMissingBrowserApis(window);
+      installCanvasContexts(window);
+      dom.window.eval(bundle);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
+
+      expect((window as unknown as { __dotsSetup?: number }).__dotsSetup).toBe(1);
+      expect(window.document.querySelectorAll('#stage > canvas.eligius-canvas')).toHaveLength(1);
+      expect(errors).toEqual([]);
+    } finally {
+      await engine?.destroy();
       dom.window.close();
     }
   }, 30000);

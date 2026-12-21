@@ -2,7 +2,8 @@
  * Loading a program's host module (audit idea #24) in Node, for `eligian
  * smoke`: bundled with esbuild into a temporary ES module (TypeScript and its
  * npm imports included), imported, and turned into Eligius resource
- * registrations with only the declared names.
+ * registrations (operations, controllers, functions and renderers) with only
+ * the declared names.
  */
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
@@ -15,6 +16,8 @@ export interface HostRegistrations {
   operations: Record<string, never>;
   controllers: Record<string, never>;
   functions: Record<string, never>;
+  /** Spec 060 phase 3: host renderers, by the names a CanvasController's `renderer` uses */
+  renderers: Record<string, never>;
 }
 
 /** Bundle and import the host module; the declared names that it does not export are reported. */
@@ -46,13 +49,16 @@ export async function loadHostModule(
   }
 }
 
-/** The declared operations, controllers and functions of an imported host module. */
+/** The declared operations, controllers, functions and renderers of an imported host module. */
 export function registrationsOf(
   module: Record<string, Record<string, never> | undefined>,
   host: HostModule
 ): { registrations: HostRegistrations; missing: string[] } {
   const missing: string[] = [];
-  const pick = (kind: 'operations' | 'controllers' | 'functions', names: readonly string[]) => {
+  const pick = (
+    kind: 'operations' | 'controllers' | 'functions' | 'renderers',
+    names: readonly string[]
+  ) => {
     const picked: Record<string, never> = {};
     for (const name of names) {
       const value = module[kind]?.[name];
@@ -66,6 +72,7 @@ export function registrationsOf(
       operations: pick('operations', host.operations),
       controllers: pick('controllers', host.controllers),
       functions: pick('functions', host.functions),
+      renderers: pick('renderers', host.renderers),
     },
     missing,
   };

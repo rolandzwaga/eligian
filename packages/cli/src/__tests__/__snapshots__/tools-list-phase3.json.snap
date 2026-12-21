@@ -2263,12 +2263,51 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  "renderers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "parameters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "optional": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "optional"
+                            ],
+                            "additionalProperties": true
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "parameters"
+                      ],
+                      "additionalProperties": true
+                    }
                   }
                 },
                 "required": [
                   "operations",
                   "controllers",
-                  "functions"
+                  "functions",
+                  "renderers"
                 ],
                 "additionalProperties": true
               },

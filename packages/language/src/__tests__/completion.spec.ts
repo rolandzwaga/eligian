@@ -440,6 +440,33 @@ describe('Eligian Completion Provider', () => {
     });
   });
 
+  describe('renderer keyword (spec 060 phase 3)', () => {
+    const rendererKeywordItems = (completions: CompletionList) =>
+      completions.items.filter(
+        item => item.kind === CompletionItemKind.Keyword && item.label === 'renderer'
+      );
+
+    it('offered in an extensions block', async () => {
+      await completion({
+        text: `extensions "./h.ts" {\n  <|>\n}\ntimeline "t" in "#stage" using raf {\n  at 0s..1s [ selectElement("#a") ]\n}`,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          expect(rendererKeywordItems(completions)).toHaveLength(1);
+        },
+      });
+    });
+
+    it('not at an action name', async () => {
+      await completion({
+        text: 'action <|>',
+        index: 0,
+        assert: (completions: CompletionList) => {
+          expect(rendererKeywordItems(completions)).toHaveLength(0);
+        },
+      });
+    });
+  });
+
   describe('User Story 5: Variable Reference Completion', () => {
     it('should provide variable completions after @@', async () => {
       await completion({

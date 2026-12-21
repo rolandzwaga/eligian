@@ -41,6 +41,7 @@ describe('@eligian/language/mcp', () => {
       'getOrCreateServices',
       'hostControllers',
       'hostFunctions',
+      'hostRenderers',
       'interactionActionName',
       'layoutElementsOf',
       'lifecycleInsertionPoints',

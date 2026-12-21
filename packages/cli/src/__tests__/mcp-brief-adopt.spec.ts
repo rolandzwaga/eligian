@@ -270,6 +270,55 @@ describe('factAnswers', () => {
   });
 });
 
+/** Spec 060 phase 3 (FR-021, SC-018): the facts of a program with `declarations` in its extensions block. */
+async function hostFacts(name: string, declarations: readonly string[]): Promise<CodeFacts> {
+  const dir = path.join(tmp, name);
+  fs.mkdirSync(dir);
+  const file = path.join(dir, 'main.eligian');
+  fs.writeFileSync(
+    file,
+    [
+      'extensions "./host.ts" {',
+      ...declarations.map(declaration => `  ${declaration}`),
+      '}',
+      'timeline "main" in "body" using raf {',
+      '  at 0s..1s selectElement("h1")',
+      '}',
+      '',
+    ].join('\n')
+  );
+  return (await read(file, dir)).facts;
+}
+
+describe('renderers (spec 060 phase 3, FR-021)', () => {
+  it(
+    'renderers become a canvas row',
+    async () => {
+      const facts = await hostFacts('renderer', ['operation track()', 'renderer Globe']);
+      expect(facts.host).toContain('track');
+      expect(facts.host).toContain('Globe');
+      expect(facts.renderers).toEqual(['Globe']);
+      expect(factAnswers(facts, 1).find(a => a.id === 'H1')?.value).toEqual([
+        { need: 'canvas', detail: 'Globe' },
+        { need: 'other', detail: 'track' },
+      ]);
+    },
+    SLOW
+  );
+
+  it(
+    'no renderer: no renderers key, H1 unchanged',
+    async () => {
+      const facts = await hostFacts('no-renderer', ['operation track()', 'function fmt']);
+      expect('renderers' in facts).toBe(false);
+      expect(factAnswers(facts, 1).find(a => a.id === 'H1')?.value).toEqual([
+        { need: 'other', detail: 'track, fmt' },
+      ]);
+    },
+    SLOW
+  );
+});
+
 const FACTS: Facts = { briefDir: '.', exists: () => true, inside: () => true };
 
 const user = (id: string, value: Answer['value']): Answer => ({ id, value, by: 'user', round: 1 });
@@ -533,7 +582,7 @@ describe('tour', () => {
   it('status with scope adopt: BRIEF.md has - scope: adopt; S2 9 names in order, S6 9 raf, L1 en-US default + nl-NL, S3 Hub, I2 has Escape and space, H1 not none, R3 tour.eligian, all by: code', () => {
     expect(adopted.refused).toBeUndefined();
     const text = briefText(project.root);
-    expect(text).toMatch(/^- tree: 1\n- scope: adopt$/m);
+    expect(text).toMatch(new RegExp(`^- tree: ${TREE_VERSION}\\n- scope: adopt$`, 'm'));
     expect(parseBrief(text).brief.scope).toBe('adopt');
     const answers = answersOf(project.root);
     const names = tourTimelines();

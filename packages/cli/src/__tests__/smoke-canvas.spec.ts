@@ -27,6 +27,9 @@ const LAYOUT = '<div id="stage"><div id="globe"></div></div>\n';
 const STYLES = '#stage {}\n#globe {}\n';
 const CANVAS_PROGRAM = `layout "./layout.html"
 styles "./styles.css"
+extensions "./host.ts" {
+  renderer Test2D
+}
 timeline "main" in "#stage" using raf {
   on enter [ selectElement("#globe") addController("CanvasController", "Test2D", "globe") ]
   at 0s..1s [ selectElement("#globe") ] []
@@ -148,6 +151,9 @@ describe('CanvasController under smoke', () => {
 /** SC-009(a) as amended by A-1: added by one action, removed by another while setup is pending. */
 const TEARDOWN_PROGRAM = `layout "./layout.html"
 styles "./styles.css"
+extensions "./host.ts" {
+  renderer SlowSetup
+}
 timeline "main" in "#stage" using raf {
   at 1s..3s [ selectElement("#globe") addController("CanvasController", "SlowSetup", "globe") ] []
   at 2s..3s [ selectElement("#globe") removeControllerFromElement("CanvasController") ] []

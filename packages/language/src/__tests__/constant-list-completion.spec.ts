@@ -201,6 +201,9 @@ describe('target completion', () => {
     prepare(
       [
         'import { show } from "./lib.eligian"',
+        'extensions "./h.ts" {',
+        '  renderer Globe',
+        '}',
         'timeline "t" in "#stage" using raf {',
         `  on enter [ ${lottie('intro')} selectElement("#c") addController("CanvasController", "Globe", "globe") show() ]`,
         `  at 0s..1s [ ${call} ] []`,

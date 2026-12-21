@@ -128,6 +128,7 @@ describe('eligian_project', () => {
         { name: 'Confetti', parameters: [{ name: 'count', type: 'number', optional: false }] },
       ],
       functions: [{ name: 'formatPrice', parameters: [] }],
+      renderers: [],
     });
     expect(program.files).toEqual([
       { path: at('main.eligian'), kind: 'entry', exists: true },
@@ -145,7 +146,41 @@ describe('eligian_project', () => {
   it('no languages block → locales.languages []', async () => {
     const program = await programOf('no-languages/main.eligian');
     expect(program.locales).toEqual({ languages: [], keys: [] });
-    expect(program.host).toEqual({ operations: [], controllers: [], functions: [] });
+    expect(program.host).toEqual({
+      operations: [],
+      controllers: [],
+      functions: [],
+      renderers: [],
+    });
+  });
+
+  /** A temp project whose `main.eligian` declares `declarations` in an extensions block. */
+  const hostProject = (declarations: string): string => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-project-host-')));
+    tempDirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'host.ts'), 'export {};\n');
+    fs.writeFileSync(
+      path.join(dir, 'main.eligian'),
+      `extensions "./host.ts" {\n  ${declarations}\n}\n\n` +
+        'timeline "main" in "#stage" using raf {\n  at 0s..1s [ selectElement("#stage") ] []\n}\n'
+    );
+    return dir;
+  };
+
+  it('lists declared renderers', async () => {
+    const dir = hostProject('renderer Globe');
+    const result = await project({ path: 'main.eligian' }, dir);
+    expect(Schema.encodeUnknownSync(Success)(result)).toEqual(result);
+    expect(result.programs).toHaveLength(1);
+    expect(result.programs[0]!.host.renderers).toEqual([{ name: 'Globe', parameters: [] }]);
+  });
+
+  it('no renderers: empty list', async () => {
+    const dir = hostProject('operation track()');
+    const result = await project({ path: 'main.eligian' }, dir);
+    expect(Schema.encodeUnknownSync(Success)(result)).toEqual(result);
+    expect(result.programs).toHaveLength(1);
+    expect(result.programs[0]!.host.renderers).toEqual([]);
   });
 
   it('outline equals the expected tree', async () => {

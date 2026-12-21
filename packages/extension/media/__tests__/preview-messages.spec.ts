@@ -30,6 +30,8 @@ const h = vi.hoisted(() => ({
   engineListeners: new Map<string, (...args: any[]) => void>(),
   /** State of the next fake engine */
   engineState: { duration: 60, currentTimelineUri: 'intro', position: 0 },
+  /** The registrations each EligiusResourceImporter was constructed with */
+  registrations: [] as unknown[],
 }));
 
 vi.mock('eligius', () => {
@@ -76,7 +78,11 @@ vi.mock('eligius', () => {
       };
     }
   }
-  class EligiusResourceImporter {}
+  class EligiusResourceImporter {
+    constructor(registrations: unknown) {
+      h.registrations.push(registrations);
+    }
+  }
   return { Eventbus, EngineFactory, EligiusResourceImporter };
 });
 vi.mock('jquery', () => ({ default: () => {} }));
@@ -118,6 +124,7 @@ beforeEach(() => {
   h.posted.length = 0;
   h.broadcasts.length = 0;
   h.engineCalls.length = 0;
+  h.registrations.length = 0;
   h.initError = undefined;
   h.destroyError = undefined;
 });
@@ -483,5 +490,34 @@ describe('preview.ts init failures (spec 060 FR-021)', () => {
     await vi.waitFor(() => expect(initializedWith(true)).toBe(true));
     expect(h.destroyCalls).toBe(destroys + 1);
     expect(h.initCalls).toBe(inits + 1);
+  });
+});
+
+describe('preview.ts host renderers (spec 060 phase 3)', () => {
+  test('a stub host with renderers reaches EligiusResourceImporter', async () => {
+    const inits = h.initCalls;
+    send({
+      type: 'initialize',
+      payload: {
+        config: { id: 'cfg' },
+        host: {
+          path: './host.ts',
+          stub: true,
+          operations: [],
+          controllers: [],
+          functions: [],
+          renderers: ['Globe'],
+        },
+      },
+    });
+    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+    await vi.waitFor(() =>
+      expect(h.posted.some(m => m.type === 'initialized' && m.payload.success)).toBe(true)
+    );
+
+    const last = h.registrations[h.registrations.length - 1] as {
+      renderers?: Record<string, unknown>;
+    };
+    expect(last.renderers?.Globe).toBeDefined();
   });
 });
