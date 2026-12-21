@@ -192,17 +192,17 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 11 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(11);
+  it('names the 10 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(10);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
     }
   });
 
-  it('names the 42 timeline events', () => {
+  it('names the 33 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(42);
+    expect(new Set(names).size).toBe(33);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });
@@ -1269,8 +1269,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('11 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(11);
+  it('10 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(10);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1307,10 +1307,9 @@ describe('phase 2 knowledge', () => {
       LabelController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
-      NavigationController: 'recommended',
+      NavigationController: 'do-not-use',
       PinnedLabelController: 'constrained',
       ProgressbarController: 'recommended',
-      RoutingController: 'do-not-use',
       SubtitlesController: 'recommended',
     });
     expect(readText(path.join(dir, 'LottieController.md'))).toContain('lottie-web');

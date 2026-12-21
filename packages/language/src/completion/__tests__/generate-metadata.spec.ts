@@ -11,6 +11,7 @@
 import { ctrlmetadata } from 'eligius/metadata';
 import { describe, expect, test } from 'vitest';
 import { CONTROLLERS, getController, isController } from '../metadata/controllers.generated.js';
+import { TIMELINE_EVENTS } from '../metadata/timeline-events.generated.js';
 
 describe('Controller Metadata Generation', () => {
   test('ctrlmetadata import succeeds', () => {
@@ -18,8 +19,8 @@ describe('Controller Metadata Generation', () => {
     expect(typeof ctrlmetadata).toBe('object');
   });
 
-  test('All 11 controllers generated', () => {
-    expect(CONTROLLERS).toHaveLength(11);
+  test('All 10 controllers generated', () => {
+    expect(CONTROLLERS).toHaveLength(10);
 
     // Verify all expected controllers are present
     const expectedControllers = [
@@ -32,7 +33,6 @@ describe('Controller Metadata Generation', () => {
       'NavigationController',
       'PinnedLabelController',
       'ProgressbarController',
-      'RoutingController',
       'SubtitlesController',
     ];
 
@@ -50,14 +50,10 @@ describe('Controller Metadata Generation', () => {
     expect(translationKeyParam!.required).toBe(true);
   });
 
-  test('NavigationController has json parameter with type ParameterType:object', () => {
+  test('NavigationController takes no parameters (eligius 4.5: its menu comes from the routes)', () => {
     const navController = CONTROLLERS.find(c => c.name === 'NavigationController');
     expect(navController).toBeDefined();
-
-    const jsonParam = navController!.parameters.find(p => p.name === 'json');
-    expect(jsonParam).toBeDefined();
-    expect(jsonParam!.type).toBe('ParameterType:object');
-    expect(jsonParam!.required).toBe(true);
+    expect(navController!.parameters).toEqual([]);
   });
 
   test('isController() works correctly', () => {
@@ -110,5 +106,28 @@ describe('Controller Metadata Generation', () => {
     const names = CONTROLLERS.map(c => c.name);
     const sortedNames = [...names].sort();
     expect(names).toEqual(sortedNames);
+  });
+});
+
+describe('Timeline event metadata generation', () => {
+  // the name is the first line of the eligius description, without "Event: " or "Request: ";
+  // the whole description made names such as "engine-error\nBroadcast when …"
+  test('every event name is one kebab-case word', () => {
+    const malformed = TIMELINE_EVENTS.map(event => event.name).filter(
+      name => !/^[a-z][a-z0-9-]*$/.test(name)
+    );
+    expect(malformed).toEqual([]);
+  });
+
+  test('events whose description runs past the name, and requests, keep their own names', () => {
+    const names = TIMELINE_EVENTS.map(event => event.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'engine-error',
+        'engine-command-error',
+        'timeline-route-change',
+        'request-translation',
+      ])
+    );
   });
 });

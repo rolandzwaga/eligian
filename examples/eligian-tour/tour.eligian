@@ -776,7 +776,7 @@ timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
 // ===========================================================================
 // Chapter 06 — Engine Reach (#ch5). Reaching past the timeline clock into the
 // engine's runtime: the eventbus (broadcastEvent), event-driven `on event`
-// actions, interactions and `on key`, controllers (eleven of them), locales with
+// actions, interactions and `on key`, controllers (ten of them), locales with
 // a LabelController, a host operation and a host renderer. REAL: the ping button
 // (wired in on enter with `run`, beat 3), the chapter's own interactions and keys
 // (beats 4–5), the greeting label and its two language buttons (beat 7), the clock
@@ -854,9 +854,9 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
 
     // Beat 6 — controllers: what both forms desugar to (40–48 s)
     for 8s as b6 [
-      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of eleven.")
+      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of ten.")
       spotlight("#c5-tok-ctrl")
-      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
+      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
     ]
 
     // Beat 7 ⭐ — locales: REAL, the LabelController on enter attached (48–57 s)

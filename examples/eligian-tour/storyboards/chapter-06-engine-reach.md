@@ -4,7 +4,7 @@
 > runtime: the **eventbus** (`broadcastEvent(eventArgs, eventName)`, one bus that every listener, the engine
 > included, hears), **`on event` actions** (logic fired by an event instead of a time, with an optional `topic`),
 > **interactions** (`on <event> "<sel>" navigate | play | pause | toggle | stop | seek | run …`) and **`on key`**,
-> **controllers** (`addController`, positional parameters, eleven of them), and **your own JavaScript** (a host
+> **controllers** (`addController`, positional parameters, ten of them), and **your own JavaScript** (a host
 > operation and a host renderer from the `extensions` module). Plus **locales**: a LabelController rendering a key
 > in the active language, and the **canvas**: a `CanvasController` running the host renderer `Orbit`, attached once
 > in the program's `init` block, turned by `animateParameter`, with a `PinnedLabelController` label that follows the
@@ -263,7 +263,7 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 ### Beat 6 — controllers (40–48 s, `as b6`)
 
 - **Narration:** "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what
-  on click desugars to — one of eleven."
+  on click desugars to — one of ten."
 - **Code** `#c5-code-controller`:
   ```eligian
   selectElement("#c5-fx-ping")
@@ -272,8 +272,8 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
   removeControllerFromElement("DOMEventListenerController")
   ```
 - **Spot / callout:** `#c5-tok-ctrl`; `#c5-cl-ctrl` "DOMEventListener · Keyboard · Label · Lottie · MutationObserver ·
-  Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
-- **Effect pane** `#c5-fx-ctrl`: eleven chips, one per controller of the installed eligius, each with its full name in
+  Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
+- **Effect pane** `#c5-fx-ctrl`: ten chips, one per controller of the installed eligius, each with its full name in
   `data-controller` (`DOMEventListenerController` … `CanvasController`, `PinnedLabelController`); the tour-canvas test
   compares them with the controller metadata.
 - **Positional parameters:** `addController(name, …params)` takes the controller's parameters in order after the name.
@@ -408,7 +408,7 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 4. The canvas (`tour-canvas.spec.ts`, its scenario `__fixtures__/tour-canvas.scenario.json`): seeking to 75 s, the
    `CanvasController` is attached to `#c5-fx-orbit`, the `PinnedLabelController` to `#c5-fx-pin`, `#c5-code-canvas`
    and `#c5-code-param` are revealed, `#c5-fx-canvas` is shown and `#c5-code-recap` is not; the chips of `#c5-fx-ctrl`
-   show eleven controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
+   show ten controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
    chapter keeps the old, smaller count. In a browser (`eligian dev examples/eligian-tour/tour.eligian --open`, or the
    preview in a trusted workspace): the canvas is drawn (the circle and the moon dot) at 65 s, and during beat 10 the
    moon goes once round the circle and the `moon` label follows the angle.
@@ -474,7 +474,7 @@ examples/eligian-tour/
 │                   #   (on enter / on leave per §1, beats 1–11); hub card #card-ch5 + key 6 (and their removals
 │                   #   in hubUnwire)
 ├── layout.html     # #ch5: chrome, eleven code blocks, eight effect panels (+ the done card), ten callout chips;
-│                   #   eleven controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin
+│                   #   ten controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin
 ├── tour.css        # anchors (#c5-tok-*), fallback rows 1–10, .keycap, the #c5-fx-label layout, .ping-btn,
 │                   #   the #c5-fx-orbit size and the #c5-fx-pin label
 ├── locales.json    # en-US / nl-NL: hub.title, hub.tagline, tour.greeting

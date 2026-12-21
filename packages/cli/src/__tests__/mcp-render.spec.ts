@@ -97,7 +97,7 @@ describe('controllers', () => {
     // FR-074: the overlay statuses are the single source; the render table is gone
     expect(render).not.toHaveProperty('CONTROLLER_STATUS');
     expect(render).not.toHaveProperty('STATUS_REASON');
-    expect(CONTROLLERS).toHaveLength(11);
+    expect(CONTROLLERS).toHaveLength(10);
     for (const controller of CONTROLLERS) {
       // no overlay: no status line
       expect(controllerCard(controller)).not.toContain('STATUS:');
@@ -167,18 +167,18 @@ describe('controllers', () => {
 describe('events', () => {
   test('eventName is the first line', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(names).toHaveLength(42);
+    expect(names).toHaveLength(33);
     for (const name of names) expect(name).not.toContain('\n');
-    expect(names).toContain('before-request-timeline-uri');
+    expect(names).toContain('request-timeline-uri');
   });
 
   test('eventLine gives the name and the argument annotations', () => {
-    const event = TIMELINE_EVENTS.find(e => eventName(e) === 'before-request-timeline-uri');
+    const event = TIMELINE_EVENTS.find(e => eventName(e) === 'request-timeline-uri');
     const complete = TIMELINE_EVENTS.find(e => eventName(e) === 'timeline-complete');
     if (!event || !complete) throw new Error('missing events');
     const line = eventLine(event);
     expect(line).not.toContain('\n');
-    expect(line.startsWith('before-request-timeline-uri')).toBe(true);
+    expect(line.startsWith('request-timeline-uri')).toBe(true);
     expect(line).toContain('uri: string');
     expect(line).toContain('position?: number');
     expect(eventLine(complete)).toContain('no args');
@@ -187,7 +187,7 @@ describe('events', () => {
 });
 
 describe('ELIGIUS_LINT_RULES', () => {
-  test('is the 14 curated rules', () => {
+  test('is the 16 curated rules', () => {
     expect(ELIGIUS_LINT_RULES).toEqual([
       'E001',
       'E101',
@@ -199,10 +199,12 @@ describe('ELIGIUS_LINT_RULES', () => {
       'E141',
       'E160',
       'E310',
+      'E330',
       'W110',
       'W150',
       'W151',
       'W160',
+      'W331',
     ]);
   });
 });

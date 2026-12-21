@@ -1118,7 +1118,6 @@ function configShapeChunk(): Chunk {
       '- `timelineProviderSettings` has one entry per timeline type used: `animation` (RafPositionSource)',
       '  for `raf`, `scroll` and `custom`; `mediaplayer` (VideoPositionSource) for `video` and `audio`.',
       '- The compiled JSON also carries `$schema`.',
-      '- `timelineFlow` is never emitted.',
       '- Every `id` (the configuration, actions, operations, languages) is a random UUID, new on every',
       '  compile: never reference one, and compare compiled output with the ids left out.',
       '',

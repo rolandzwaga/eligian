@@ -18,7 +18,7 @@ import type {
  *
  * Examples:
  * - "language-change" → "languageChange"
- * - "before-request-video-url" → "beforeRequestVideoUrl"
+ * - "timeline-route-change" → "timelineRouteChange"
  * - "timeline-play" → "timelinePlay"
  *
  * @param eventName - Hyphenated event name
@@ -38,7 +38,7 @@ export function eventNameToCamelCase(eventName: string): string {
  *
  * Examples:
  * - "language-change" → "handleLanguageChange"
- * - "before-request-video-url" → "handleBeforeRequestVideoUrl"
+ * - "timeline-route-change" → "handleTimelineRouteChange"
  * - "timeline-play" → "handleTimelinePlay"
  *
  * @param eventName - Hyphenated event name

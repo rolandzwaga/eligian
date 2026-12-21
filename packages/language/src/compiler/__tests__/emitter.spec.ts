@@ -36,7 +36,6 @@ describe('Emitter', () => {
             timelineActions: [],
           },
         ],
-        timelineFlow: undefined,
         timelineProviderSettings: undefined,
       },
       sourceMap: {

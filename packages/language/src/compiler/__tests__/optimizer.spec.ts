@@ -34,7 +34,6 @@ describe('Optimizer', () => {
             timelineActions: [],
           },
         ],
-        timelineFlow: undefined,
         timelineProviderSettings: undefined,
       },
       sourceMap: {

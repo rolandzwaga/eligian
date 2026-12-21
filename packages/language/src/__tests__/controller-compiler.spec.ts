@@ -21,7 +21,7 @@ describe('Controller Compiler Integration (Feature 035, User Story 1)', () => {
       containerSelector: 'body', // Use tag selector instead of class
       actionBody: `
         selectElement("div")
-        addController("NavigationController", {pages: ["home", "about"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["home", "about"]})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });
@@ -48,14 +48,16 @@ describe('Controller Compiler Integration (Feature 035, User Story 1)', () => {
     const getController = testAction.startOperations.find(
       (op: any) => op.systemName === 'getControllerInstance'
     );
-    expect(getController.operationData.systemName).toBe('NavigationController');
+    expect(getController.operationData.systemName).toBe('DOMEventListenerController');
 
     // Verify addControllerToElement has correct parameters
     const addController = testAction.startOperations.find(
       (op: any) => op.systemName === 'addControllerToElement'
     );
     expect(addController.operationData).toEqual({
-      json: {
+      eventName: 'click',
+      actions: [],
+      actionOperationData: {
         pages: ['home', 'about'],
       },
     });
@@ -67,9 +69,9 @@ describe('Controller Compiler Integration (Feature 035, User Story 1)', () => {
       containerSelector: 'body', // Use tag selector instead of class
       actionBody: `
         selectElement("div")
-        addController("NavigationController", {pages: ["home", "about"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["home", "about"]})
         selectElement("span")
-        addController("NavigationController", {pages: ["contact", "faq"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["contact", "faq"]})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });
@@ -89,8 +91,8 @@ describe('Controller Compiler Integration (Feature 035, User Story 1)', () => {
       (op: any) => op.systemName === 'getControllerInstance'
     );
     expect(controllerInstances).toHaveLength(2);
-    expect(controllerInstances[0].operationData.systemName).toBe('NavigationController');
-    expect(controllerInstances[1].operationData.systemName).toBe('NavigationController');
+    expect(controllerInstances[0].operationData.systemName).toBe('DOMEventListenerController');
+    expect(controllerInstances[1].operationData.systemName).toBe('DOMEventListenerController');
   });
 
   test('Controller in timeline event compiles correctly (T014)', async () => {
@@ -98,7 +100,7 @@ describe('Controller Compiler Integration (Feature 035, User Story 1)', () => {
       timeline "test" in "body" using raf {
         at 0s..1s [
           selectElement("div")
-          addController("NavigationController", {pages: ["home", "about"]})
+          addController("DOMEventListenerController", "click", [], {pages: ["home", "about"]})
         ] []
       }
     `;

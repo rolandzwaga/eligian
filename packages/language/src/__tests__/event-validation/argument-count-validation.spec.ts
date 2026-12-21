@@ -29,12 +29,12 @@ describe('Argument Count Validation (US2)', () => {
     });
   });
 
-  // T022: Event "before-request-video-url" (3 args) with 3 params produces no warnings
+  // T022: Event "timeline-seek" (3 args) with 3 params produces no warnings
   test('should accept event with matching parameter count (3 args, 3 params)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index' },
-      { name: 'position' },
-      { name: 'isHistory' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition' },
+      { name: 'currentPosition' },
+      { name: 'duration' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -68,9 +68,9 @@ describe('Argument Count Validation (US2)', () => {
 
   // T025: Fewer parameters than the event supplies is benign - trailing args are never read
   test('should not warn when fewer parameters than arguments (3 args, 2 params)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index' },
-      { name: 'position' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition' },
+      { name: 'currentPosition' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -85,7 +85,7 @@ describe('Argument Count Validation (US2)', () => {
 
   // T026: A handler that ignores every argument is the common case
   test('should not warn when handler declares no parameters (3 args, 0 params)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo');
+    const code = eventActionProgram('timeline-seek', 'HandleSeek');
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const countWarnings = diagnostics.filter(
@@ -185,7 +185,7 @@ describe('Argument Count Validation (US2)', () => {
 
   // T030: Parameter names can be arbitrary (validation only checks count, not names)
   test('should allow arbitrary parameter names (only count matters)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
       { name: 'foo' },
       { name: 'bar' },
       { name: 'baz' },

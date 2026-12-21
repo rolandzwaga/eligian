@@ -179,11 +179,11 @@ ${minimalProgram({
     expect(labelErrors).toHaveLength(0);
   });
 
-  test('Valid NavigationController call produces no errors (T007)', async () => {
+  test('Valid DOMEventListenerController call produces no errors (T007)', async () => {
     const code = minimalProgram({
       actionBody: `
         selectElement("#header")
-        addController("NavigationController", {pages: ["home", "about"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["home", "about"]})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });

@@ -29,12 +29,12 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     });
   });
 
-  // T039: Event "before-request-video-url" with matching types (number, number, boolean) produces no errors
+  // T039: Event "timeline-seek" with matching types (number, number, number) produces no errors
   test('should accept matching type annotations', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index', type: 'number' },
-      { name: 'position', type: 'number' },
-      { name: 'isHistory', type: 'boolean' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition', type: 'number' },
+      { name: 'currentPosition', type: 'number' },
+      { name: 'duration', type: 'number' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -63,10 +63,10 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
   // T041: Parameters without type annotations produce no errors (opt-in validation)
   test('should skip validation for parameters without type annotations', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index' },
-      { name: 'position' },
-      { name: 'isHistory' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition' },
+      { name: 'currentPosition' },
+      { name: 'duration' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -76,10 +76,10 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     expect(typeErrors).toHaveLength(0);
   });
 
-  // T042: Event "before-request-video-url" with mismatched type (index: string instead of number) produces error
+  // T042: Event "timeline-seek" with mismatched type (seekPosition: string instead of number) produces error
   test('should reject mismatched type annotation (string vs number)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index', type: 'string' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition', type: 'string' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -88,7 +88,7 @@ describe('Argument Type Compatibility Validation (US3)', () => {
     expect(errors.length).toBeGreaterThan(0);
     const typeError = errors.find(
       e =>
-        messageText(e.message).includes('index') &&
+        messageText(e.message).includes('seekPosition') &&
         messageText(e.message).toLowerCase().includes('type mismatch') &&
         messageText(e.message).includes('string') &&
         messageText(e.message).includes('number')
@@ -98,10 +98,10 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
   // T043: Event with multiple type mismatches produces errors for each mismatch
   test('should report multiple type mismatches', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index', type: 'string' },
-      { name: 'position', type: 'boolean' },
-      { name: 'isHistory', type: 'number' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition', type: 'string' },
+      { name: 'currentPosition', type: 'boolean' },
+      { name: 'duration', type: 'string' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -116,10 +116,10 @@ describe('Argument Type Compatibility Validation (US3)', () => {
 
   // T044: Mixed annotations (some with types, some without) validates only annotated parameters
   test('should validate only parameters with type annotations (mixed scenario)', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo', [
-      { name: 'index', type: 'number' },
-      { name: 'position' },
-      { name: 'isHistory' },
+    const code = eventActionProgram('timeline-seek', 'HandleSeek', [
+      { name: 'seekPosition', type: 'number' },
+      { name: 'currentPosition' },
+      { name: 'duration' },
     ]);
 
     const { diagnostics } = await ctx.parseAndValidate(code);
@@ -128,7 +128,7 @@ describe('Argument Type Compatibility Validation (US3)', () => {
       messageText(e.message).toLowerCase().includes('type mismatch')
     );
 
-    // Should have no errors (index matches, others not validated)
+    // Should have no errors (seekPosition matches, others not validated)
     expect(typeErrors).toHaveLength(0);
   });
 

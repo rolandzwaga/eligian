@@ -39,9 +39,9 @@ describe('Event Name Validation (US1)', () => {
     expect(errors).toHaveLength(0);
   });
 
-  // T006: Valid event name "before-request-video-url" produces no errors
-  test('should accept valid event name "before-request-video-url"', async () => {
-    const code = eventActionProgram('before-request-video-url', 'HandleVideo');
+  // T006: Valid event name "timeline-seek" produces no errors
+  test('should accept valid event name "timeline-seek"', async () => {
+    const code = eventActionProgram('timeline-seek', 'HandleSeek');
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
@@ -72,19 +72,17 @@ describe('Event Name Validation (US1)', () => {
     expect(eventError?.message).toMatch(/did you mean.*dom-mutation/i);
   });
 
-  // T009: Unknown event "before-request-vidio-url" produces error with suggestion
-  test('should reject unknown event "before-request-vidio-url" with suggestion', async () => {
-    const code = eventActionProgram('before-request-vidio-url', 'HandleVideo');
+  // T009: Unknown event "timeline-seeek" produces error with suggestion
+  test('should reject unknown event "timeline-seeek" with suggestion', async () => {
+    const code = eventActionProgram('timeline-seeek', 'HandleSeek');
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);
 
     expect(errors.length).toBeGreaterThan(0);
-    const eventError = errors.find(e =>
-      messageText(e.message).includes('before-request-vidio-url')
-    );
+    const eventError = errors.find(e => messageText(e.message).includes('timeline-seeek'));
     expect(eventError).toBeDefined();
-    expect(eventError?.message).toMatch(/did you mean.*before-request-video-url/i);
+    expect(eventError?.message).toMatch(/did you mean.*timeline-seek/i);
   });
 
   // T010: Unknown event with distance > 2 produces error without suggestions
@@ -116,7 +114,7 @@ describe('Event Name Validation (US1)', () => {
 
   // T012: Event name with multiple typos produces error with closest match
   test('should suggest closest match for event with multiple typos', async () => {
-    const code = eventActionProgram('befre-reqest-vdeo-url', 'HandleVideo');
+    const code = eventActionProgram('befre-reqest-vdeo-url', 'HandleSeek');
 
     const { diagnostics } = await ctx.parseAndValidate(code);
     const errors = diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);

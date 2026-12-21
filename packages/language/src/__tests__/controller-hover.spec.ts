@@ -40,16 +40,16 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
-          addController("NavigationController", {pages: ["home"]})
+          addController("DOMEventListenerController", "click", [], {pages: ["home"]})
         `,
         timelineBody: 'at 0s..1s testAction()',
       });
 
       const document = await ctx.parse(code);
 
-      // Find position of "NavigationController" string
+      // Find position of "DOMEventListenerController" string
       const text = document.textDocument.getText();
-      const navControllerIndex = text.indexOf('"NavigationController"');
+      const navControllerIndex = text.indexOf('"DOMEventListenerController"');
       const hoverOffset = navControllerIndex + '"Navigation'.length; // Middle of string
 
       // Convert offset to line/character position
@@ -65,7 +65,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
 
       // Should show controller description
       const hoverText = hoverContentsText(hover!.contents);
-      expect(hoverText).toContain('Navigation');
+      expect(hoverText).toContain('DOMEventListener');
       expect(hoverText).toContain('Controller');
     });
 
@@ -113,7 +113,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
-          addController("NavigationController", {pages: ["home"]})
+          addController("DOMEventListenerController", "click", [], {pages: ["home"]})
         `,
         timelineBody: 'at 0s..1s testAction()',
       });
@@ -121,7 +121,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
       const document = await ctx.parse(code);
 
       const text = document.textDocument.getText();
-      const navControllerIndex = text.indexOf('"NavigationController"');
+      const navControllerIndex = text.indexOf('"DOMEventListenerController"');
       const hoverOffset = navControllerIndex + '"Navigation'.length;
 
       // Convert offset to line/character position
@@ -136,7 +136,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
 
       const hoverText = hoverContentsText(hover!.contents);
 
-      // Should show parameter type (object for NavigationController)
+      // Should show parameter type (object for its actionOperationData)
       expect(hoverText).toContain('object');
     });
   });
@@ -297,7 +297,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
-          addController("NavigationController", {pages: ["home"]})
+          addController("DOMEventListenerController", "click", [], {pages: ["home"]})
         `,
         timelineBody: 'at 0s..1s testAction()',
       });

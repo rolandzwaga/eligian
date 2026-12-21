@@ -15,8 +15,10 @@ export const ELIGIUS_LINT_RULES: readonly string[] = [
   'E141',
   'E160',
   'E310',
+  'E330',
   'W110',
   'W150',
   'W151',
   'W160',
+  'W331',
 ];

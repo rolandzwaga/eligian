@@ -87,10 +87,11 @@ element.
 
 ## Status
 
-- `RoutingController`: **do-not-use**; its metadata says it is a work in progress.
+- `NavigationController`: **do-not-use** for now; since Eligius 4.5 it renders a menu of the
+  configuration's routes, and Eligian does not emit routes yet.
 - `LottieController`: **constrained**; `lottie-web` is an optional peer dependency of Eligius
   that the Eligian CLI does not ship.
-- The others (`LabelController`, `MutationObserverController`, `NavigationController`,
+- The others (`LabelController`, `MutationObserverController`,
   `ProgressbarController`, `SubtitlesController` and the two listeners) carry no status line;
   check each one's needs in the `controllers` chunk (`ProgressbarController` also needs
   `textElement`).

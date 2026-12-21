@@ -26,7 +26,7 @@ describe('eventNameToCamelCase', () => {
   });
 
   test('converts multi-word event name to camelCase', () => {
-    expect(eventNameToCamelCase('before-request-video-url')).toBe('beforeRequestVideoUrl');
+    expect(eventNameToCamelCase('timeline-route-change')).toBe('timelineRouteChange');
   });
 
   test('handles already lowercase names', () => {
@@ -48,7 +48,7 @@ describe('generateActionName', () => {
   });
 
   test('adds "handle" prefix to multi-word event with camelCase', () => {
-    expect(generateActionName('before-request-video-url')).toBe('handleBeforeRequestVideoUrl');
+    expect(generateActionName('timeline-route-change')).toBe('handleTimelineRouteChange');
   });
 
   test('capitalizes first letter after "handle"', () => {
@@ -147,12 +147,12 @@ describe('createSkeletonTemplate', () => {
 
   test('creates skeleton with multiple parameters', () => {
     const skeleton = createSkeletonTemplate(
-      'before-request-video-url',
-      'handleBeforeRequestVideoUrl',
-      'index: number, requestedVideoPosition: number, isHistoryRequest: boolean'
+      'timeline-seek',
+      'handleTimelineSeek',
+      'seekPosition: number, currentPosition: number, duration: number'
     );
     expect(skeleton).toBe(
-      'on event "before-request-video-url" action handleBeforeRequestVideoUrl(index: number, requestedVideoPosition: number, isHistoryRequest: boolean) [\n\t$0\n]'
+      'on event "timeline-seek" action handleTimelineSeek(seekPosition: number, currentPosition: number, duration: number) [\n\t$0\n]'
     );
   });
 
@@ -258,19 +258,19 @@ describe('createSkeletonCompletionItem', () => {
 
   test('handles event with multiple parameters', () => {
     const metadata: TimelineEventMetadata = {
-      name: 'before-request-video-url',
-      description: 'Event: before-request-video-url',
-      category: 'Navigation',
+      name: 'timeline-seek',
+      description: 'Event: timeline-seek',
+      category: 'Timeline',
       args: [
-        { name: 'index', type: 'number' },
-        { name: 'requestedVideoPosition', type: 'number' },
-        { name: 'isHistoryRequest', type: 'boolean' },
+        { name: 'seekPosition', type: 'number' },
+        { name: 'currentPosition', type: 'number' },
+        { name: 'duration', type: 'number' },
       ],
     };
 
     const item = createSkeletonCompletionItem(metadata);
     expect(item.insertText).toBe(
-      'on event "before-request-video-url" action handleBeforeRequestVideoUrl(index: number, requestedVideoPosition: number, isHistoryRequest: boolean) [\n\t$0\n]'
+      'on event "timeline-seek" action handleTimelineSeek(seekPosition: number, currentPosition: number, duration: number) [\n\t$0\n]'
     );
   });
 

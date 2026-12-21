@@ -38,7 +38,6 @@ describe('Type Checker', () => {
             timelineActions: [],
           },
         ],
-        timelineFlow: undefined,
         timelineProviderSettings: undefined,
       },
       sourceMap: {

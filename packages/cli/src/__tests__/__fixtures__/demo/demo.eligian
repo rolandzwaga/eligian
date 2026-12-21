@@ -304,23 +304,6 @@ on event "timeline-complete" action handleTimelineComplete() [
 ]
 
 /**
- * Handle before video URL request with multiple parameters
- * @param index Video URL index
- * @param requestedVideoPosition Requested video position
- * @param isHistoryRequest Whether this is a history navigation request
- *
- * Example: Type "on event " + Ctrl+Space, select "before-request-video-url"
- * Auto-generates: on event "before-request-video-url" action handleBeforeRequestVideoUrl(index: number, requestedVideoPosition: number, isHistoryRequest: boolean) [ ... ]
- */
-on event "before-request-video-url" action handleBeforeRequestVideoUrl(index: number, requestedVideoPosition: number, isHistoryRequest: boolean) [
-  log("Requesting video URL at index: " + index)
-  log("Position: " + requestedVideoPosition)
-  if (isHistoryRequest) {
-    log("History navigation detected")
-  }
-]
-
-/**
  * Handle play in the navigation context
  * Topic: "navigation" - Demonstrates topic namespacing: the same event name
  * can have several handlers as long as their topics differ
@@ -382,7 +365,7 @@ on event "dom-mutation" action HandleDOMMutation(payload) [
   addClass("mutation-detected")
 ]
 
-// US2: Correct argument counts - see handleBeforeRequestVideoUrl in the Feature 028 section above
+// US2: Correct argument counts - see the three-parameter "timeline-seek" handler below
 
 // US3: Type annotations match event arg types
 /**

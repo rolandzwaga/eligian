@@ -322,7 +322,6 @@ export const transformAST = (
       actions: eligiusActions,
       eventActions: eligiusEventActions,
       timelines: eligiusTimelines,
-      timelineFlow: undefined,
       timelineProviderSettings: providerSettings as TTimelineProviderSettings,
     };
 

@@ -184,7 +184,8 @@ describe.skip('Event Name Completion (Feature 030 - US1) - LSP Integration', () 
             'timeline-play',
             'timeline-pause',
             'timeline-complete',
-            'before-request-video-url',
+            'timeline-route-change',
+            'engine-error',
             'dom-mutation',
           ];
 

@@ -1,10 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.10.0
+**Version**: 1.10.1
 **Last Updated**: 2026-12-21
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.10.0):
+**Recent Changes** (v1.10.1):
+- Eligius 4.5: the 33 events of eligius 4.5 (sections 5.5, 5.10), with `timeline-route-change`;
+  the video-url and navigation events and `before-request-timeline-uri` are gone;
+  `RoutingController` is gone and `NavigationController` takes no arguments (section 8.1)
+
+**Previous Changes** (v1.10.0):
 - Open time ranges: `at <start>.. [ … ] [ … ]` (no end) runs from its start until the timeline is
   left, or a seek goes back before its start; open stagger items with `stagger <delay> <items> at
   <anchor>.. [ … ]` (section 6.2). Not counted in the timeline's duration and not "the previous
@@ -38,7 +43,7 @@
 - Locales JSON uses the Eligius 2.2 nested format keyed by locale code; compiles to `config.locales`
 - Locales import requires a `languages` block
 - Translation keys are referenced in dot-notation via `LabelController`
-- Event names MUST be one of the 43 Eligius events (Feature 029); custom names are compile errors
+- Event names MUST be one of the 33 Eligius events (Feature 029); custom names are compile errors
 - Event argument types map to DSL annotations (`TLanguageCode` → `string`, `T[]` → `array`); `any` and callback arguments cannot be annotated
 - Duplicate event handlers are warnings, not errors; the compiler treats every diagnostic as fatal
 - Corrected the valid event list in section 5.10 (previous list contained non-existent events)
@@ -1631,7 +1636,7 @@ on event <eventName> (topic <topicName>)? action <ActionName> (( <parameters>? )
 ```
 
 Where:
-- `<eventName>` is a string literal naming one of the 43 Eligius events (e.g., `"language-change"`, `"timeline-play"`); see section 5.10
+- `<eventName>` is a string literal naming one of the 33 Eligius events (e.g., `"language-change"`, `"timeline-play"`); see section 5.10
 - `(topic <topicName>)?` is optional - use parentheses to indicate optionality in BNF
 - `<ActionName>` is an identifier starting with an uppercase letter
 - `<parameters>?` is an optional comma-separated parameter list; with no parameters the parentheses can be omitted (`action ShowCompletionMessage [ ... ]`), as for regular actions
@@ -1756,7 +1761,7 @@ on event "timeline-play" action handlePlay() [...]
 
 ### 5.5 Event Names
 
-Event names are **restricted** to the 43 events Eligius fires (full list in section 5.10). Any other name is a compile error with "Did you mean?" suggestions. Use a `topic` to give the same event several handlers for different contexts.
+Event names are **restricted** to the 33 events Eligius fires (full list in section 5.10). Any other name is a compile error with "Did you mean?" suggestions. Use a `topic` to give the same event several handlers for different contexts.
 
 Commonly used events:
 
@@ -1764,9 +1769,9 @@ Commonly used events:
 - `timeline-play`, `timeline-pause`, `timeline-stop`, `timeline-restart`, `timeline-complete`
 - `timeline-seek` (seekPosition, currentPosition, duration), `timeline-seeked` (position, duration), `timeline-time` (position)
 
-**Navigation**:
-- `before-request-video-url` (index, requestedVideoPosition, isHistoryRequest)
-- `navigate-to-video-url` (index, requestedVideoPosition), `video-complete` (index)
+**Engine**:
+- `timeline-route-change` (routeName, previousRouteName, cause): the current route changed
+- `engine-error` (error), `engine-command-error` (command, error)
 
 **Language Manager**:
 - `language-change` (language: TLanguageCode)
@@ -1943,7 +1948,7 @@ timeline "main" in "#app" using raf {
 
 ### 5.10 Event Name Validation (Feature 029)
 
-The compiler validates event names against the 43 events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
+The compiler validates event names against the 33 events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
 
 **Validation Features**:
 - Unknown event names are errors with "Did you mean?" suggestions (Levenshtein distance ≤ 2)
@@ -1961,8 +1966,8 @@ on event "langauge-change" action HandleLanguageChange(language) [
 **Example - Argument Count Mismatch**:
 ```eligian
 // ⚠️ WARNING: event provides 3 arguments, action declares 2 parameters
-on event "before-request-video-url" action HandleVideoURL(index: number, position: number) [
-  log("Video request")
+on event "timeline-seek" action HandleSeek(seekPosition: number, currentPosition: number) [
+  log("Seek requested")
 ]
 ```
 
@@ -1975,34 +1980,27 @@ on event "language-change" action HandleLanguageChange(language: number) [...]
 on event "dom-mutation" action HandleMutation(payload: object) [...]
 ```
 
-**Valid Eligius Events** (all 43, arguments in parentheses):
+**Valid Eligius Events** (all 33 of eligius 4.5, arguments in parentheses; `?` marks an optional one):
 ```
 Timeline:
-  before-request-timeline-uri, timeline-complete, timeline-firstframe,
-  timeline-pause, timeline-pause-request, timeline-play, timeline-play-request,
-  timeline-play-toggle-request, timeline-resize, timeline-resize-request,
-  timeline-restart, timeline-stop, timeline-stop-request,
-  timeline-container-request (callback), timeline-current-timeline-change (timelineUri),
-  timeline-duration (getDuration), timeline-duration-request (callback),
+  timeline-complete, timeline-firstframe, timeline-pause, timeline-pause-request,
+  timeline-play, timeline-play-request, timeline-play-toggle-request, timeline-resize,
+  timeline-resize-request, timeline-restart, timeline-stop, timeline-stop-request,
+  timeline-container-request, timeline-current-timeline-change (timelineUri),
+  timeline-duration (getDuration), timeline-duration-request,
   timeline-seek (seekPosition, currentPosition, duration),
   timeline-seek-request (position), timeline-seeked (position, duration),
   timeline-time (position)
 
-Navigation:
-  before-request-video-url (index, requestedVideoPosition, isHistoryRequest),
-  highlight-navigation (videoUrlIndex), navigate-to-video-url (index, requestedVideoPosition),
-  push-history-state (state), request-current-navigation (callback),
-  request-current-video-position (callback), request-video-cleanup,
-  request-video-url (videoUrlIndex, requestedVideoPosition, fromRouting),
-  video-complete (index)
+Engine:
+  engine-command-error (command, error), engine-error (error),
+  timeline-route-change (routeName, previousRouteName, cause)
 
 Engine Request:
-  request-action (actionName, callback), request-current-language (callback),
-  request-current-timeline-position (callback), request-engine-root (callback),
-  request-function (systemName, callback), request-instance (instanceName, callback),
+  request-current-language, request-current-timeline-position,
   request-label-collection (language, callback), request-label-collections (labelIds, callback),
-  request-timeline-cleanup, request-timeline-uri (uri, position),
-  timeline-request-current-timeline (callback)
+  request-timeline-cleanup, request-timeline-uri (uri, position?),
+  request-translation (key, params?), timeline-request-current-timeline
 
 Language Manager:
   language-change (language: TLanguageCode)
@@ -2022,7 +2020,7 @@ The VS Code extension provides intelligent code completion for event actions, au
 **Trigger**: Type `on event ` and press **Ctrl+Space** (or Cmd+Space on macOS)
 
 **What You Get**:
-- Dropdown list of all 43 Eligius events with descriptions
+- Dropdown list of all 33 Eligius events with descriptions
 - Selecting an event auto-generates a complete action skeleton:
   - Action name in camelCase convention (e.g., `handleLanguageChange`)
   - Parameters named after the event arguments, annotated with the DSL equivalent of the Eligius type (`TLanguageCode` → `string`, `string[]` → `array`); arguments typed `any` or as callbacks are emitted untyped
@@ -2033,11 +2031,11 @@ The VS Code extension provides intelligent code completion for event actions, au
 // 1. Type this and press Ctrl+Space
 on event "|"
 
-// 2. Dropdown shows 43 events:
+// 2. Dropdown shows 33 events:
 //    - language-change: Fires when language changes (param: language: string)
 //    - timeline-complete: Fires when timeline finishes ()
-//    - before-request-video-url: Fires before video URL request (params: index: number, ...)
-//    ... 40 more ...
+//    - timeline-route-change: Fires when the current route changes (params: routeName, ...)
+//    ... 30 more ...
 
 // 3. Select "language-change" and get (cursor inside the brackets;
 //    TLanguageCode maps to the string annotation):
@@ -2055,7 +2053,7 @@ on event "timeline-seek" action handleTimelineSeek(seekPosition: number, current
 - Event action names generated in **camelCase** starting with lowercase `handle`
 - Examples:
   - `"language-change"` → `handleLanguageChange`
-  - `"before-request-video-url"` → `handleBeforeRequestVideoUrl`
+  - `"timeline-route-change"` → `handleTimelineRouteChange`
   - `"timeline-complete"` → `handleTimelineComplete`
 
 **Implementation Details**:
@@ -2773,10 +2771,9 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 | `LabelController` | `translationKey`* (string), `attributeName` (string) | `selectedElement` | A literal `translationKey` is checked against the `locales` import |
 | `LottieController` | `url` (url), `target` (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
 | `MutationObserverController` | `observeAttributes`, `observeChildList`, `observeCharacterData`, `observeSubtree`, `attributeOldValue`, `characterDataOldValue` (booleans), `attributeFilter` (array) | `selectedElement` | |
-| `NavigationController` | `json`* (object) | `selectedElement` | |
+| `NavigationController` | none | `selectedElement` | Since eligius 4.5 a menu of the configuration's routes; Eligian emits no routes yet, so the menu stays empty |
 | `PinnedLabelController` | `target`* (a `CanvasController` target), `anchor`* (array or string), `translationKey` (label id) | `selectedElement` | Keeps the selected element on a point the renderer projects (§8.1.2). A literal `translationKey` is checked against the `locales` import |
 | `ProgressbarController` | none | `selectedElement`, `textElement` | |
-| `RoutingController` | `json`* (object) | | **Do-not-use**: its metadata says "This is a work in progress, do not use this yet please" |
 | `SubtitlesController` | `language` (language code), `subtitleData` (array) | `selectedElement` | |
 
 **Example** (compiled next to the `layout.html` and `styles.css` of §11.2): a click on `#title` runs the action `highlight`.
@@ -4234,6 +4231,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.10.1 | 2026-12-21 | **Eligius 4.5**: the event list of sections 5.5 and 5.10 is the 33 events of eligius 4.5 (with `timeline-route-change`; the video-url and navigation events, `before-request-timeline-uri` and the `request-*` events eligius no longer had are gone); `RoutingController` removed and `NavigationController` takes no arguments (section 8.1). |
 | 1.10.0 | 2026-12-21 | **Open time ranges** (section 6.2): `at <start>.. [ … ] [ … ]` compiles to a timeline action with a `start` and no `end` (active until the timeline is left or a seek goes before its start); open stagger items `stagger <delay> <items> at <anchor>.. [ … ]` / `… at <anchor>.. with <call>`. Not counted in the inferred duration; not the previous event of a relative time; `label.start` resolves, `label.end` is an error (`event-label-open-end`); `animateParameter` in an open range's start block is the `animate-parameter-open-range` warning. Grammar summary updated (also the `for` form of `TimeRange` and the optional stagger end block). |
 | 1.9.0 | 2026-12-21 | **Spec 060 - Canvas rendering** (Eligius 4.4): host renderers (`renderer Name` in `extensions`, the `IRenderer` contract, `host-name-clash`, `unknown-renderer`, `renderer-not-literal`; section 3.2.5); shader imports compiled to `template:shader/<path>` placeholders, allowed only in a `CanvasController`'s `rendererOptions` (`shader-outside-renderer-options`, `shader-file-as-html`, `shader-import-error`; sections 3.2.2, 3.2.6); the `init` block (`duplicate-init-block`, `canvas-controller-in-timeline`; section 3.5); `CanvasController`, `PinnedLabelController` and the frame parameters `setParameter` / `animateParameter` (section 8.1). Keywords `renderer` and `shader` (contextual); grammar summary gains `InitBlock`, `ExtensionsImport` and `'shader'`. |
 | 1.8.0 | 2026-10-31 | **Feature 049 - Timeline header options** (section 6.1): `scroll` provider (ScrollPositionSource), `loop`, explicit `duration` with a warning for events past it, timeline hover. **Feature 048 - `for` durations and optional end blocks** (sections 6.2, 6.3): `at 2s for 3s`, relative starts with durations, inline timeline/stagger blocks without an end block, and a code action converting `a..b` to `a for <length>`. **Feature 047 - Operation-data contracts** (section 4.7): dependencies are checked by one dataflow analysis shared by the editor and the compiler; called actions inherit their caller's state through inferred contracts. **Feature 046 - Runtime string concatenation** (section 7.4): `+` with a string operand over runtime values compiles to `concatenateStrings` in operation/action call arguments and action-level consts. Runtime values passed to operations that do not resolve property chains themselves are resolved by a preceding `setOperationData` (previously they arrived as literal chain strings). |

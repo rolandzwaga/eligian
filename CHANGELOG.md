@@ -4,6 +4,17 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Changed
+
+- **Eligius 4.5.0.** The operation `navigateToRoute` and the event `timeline-route-change` come in with the generated metadata; Eligian cannot declare routes yet, so `navigateToRoute` compiles but every route name is `eligius-E330` (`eligius-W331` warns about a navigation that runs on every seek). `NavigationController` takes no arguments any more (it renders a menu of the configuration's routes, so it is `do-not-use` in `eligian_operations` for now); `RoutingController`, `before-request-timeline-uri` and the nine video-url and navigation events (`before-request-video-url`, `request-video-url`, …) are gone, and `on event` with one of them is now an unknown event. The compiled configuration no longer carries `timelineFlow`. LANGUAGE_SPEC 1.10.1 lists the 33 events.
+
+### Fixed
+
+- **Event names with a long description.** `on event "engine-error"`, `"engine-command-error"`, `"timeline-route-change"` and the request events (`"request-translation"`, …) were reported as unknown events and missing from completion: the metadata generator took the whole Eligius description as the name.
+- **`eligian mcp` waits for its project scan on close**, so a client that deletes the project folder right after closing the server no longer races the scan's `.eligian/` writes.
+
 ## CLI 1.3.0 and extension 1.2.0 (2026-12-21)
 
 ### Added
