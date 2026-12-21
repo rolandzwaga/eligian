@@ -3,7 +3,7 @@
  * additions through the in-memory server.
  *
  * Every project is a temp copy made before its server starts: the tour (`examples/eligian-tour/`),
- * `examples/demo.eligian` with its layout, styles, labels and libraries, or the gate's fixture
+ * the demo fixture (`__fixtures__/demo/`) with its layout, styles, labels and libraries, or the gate's fixture
  * program with an approved brief built through `eligian_brief` (the terse persona). The client
  * announces elicitation and accepts every dialog, so a scoped interview is signed by the dialogs
  * (`confirm`, `approve-storyboard`) and no signed line is written by hand.
@@ -30,6 +30,8 @@ const HERE = import.meta.dirname;
 const REPO = path.resolve(HERE, '..', '..', '..', '..');
 const EXAMPLES = path.join(REPO, 'examples');
 const TOUR = path.join(EXAMPLES, 'eligian-tour');
+/** The former examples/demo.eligian (a feature inventory), kept as a fixture */
+const DEMO = path.join(HERE, '__fixtures__', 'demo');
 const FIXTURES = path.join(HERE, '__fixtures__', 'mcp');
 const BASELINE = path.join(FIXTURES, 'brief', 'tour-baseline');
 const STORYBOARDS = path.join(FIXTURES, 'brief', 'storyboards');
@@ -103,7 +105,7 @@ async function known(root: string, program: string): Promise<Project> {
   return project;
 }
 
-/** A temp copy of `examples/demo.eligian` with its layout, styles, labels and libraries. */
+/** A temp copy of the demo fixture (`__fixtures__/demo/`) with its layout, styles, labels and libraries. */
 function demoCopy(): string {
   const root = tempDir('eligian-additions-demo-');
   for (const name of [
@@ -115,7 +117,7 @@ function demoCopy(): string {
     path.join('libraries', 'utils.eligian'),
   ]) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
-    fs.copyFileSync(path.join(EXAMPLES, name), path.join(root, name));
+    fs.copyFileSync(path.join(DEMO, name), path.join(root, name));
   }
   return root;
 }
@@ -421,7 +423,7 @@ describe('a language', () => {
 
 describe('a host module', () => {
   it(
-    'an extensions block added to a copy of examples/demo.eligian (with its layout, styles and labels) → H1 in the round',
+    'an extensions block added to a copy of the demo fixture (with its layout, styles and labels) → H1 in the round',
     async () => {
       const root = demoCopy();
       const project = await known(root, 'demo.eligian');

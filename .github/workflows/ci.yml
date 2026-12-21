@@ -73,12 +73,9 @@ jobs:
         run: pnpm run effect:check
 
       # Every example must check cleanly (examples that demonstrate errors are
-      # excluded); problems show as pull-request annotations. The demo is
-      # checked on its own, without --max-warnings (the check:examples script)
+      # excluded); problems show as pull-request annotations
       - name: Check examples (eligian check)
-        run: |
-          node packages/cli/bin/cli.js check "examples/**/*.eligian" "!examples/libraries/errors/**" "!examples/libraries/nested/cycle-*.eligian" "!examples/demo.eligian" --max-warnings 0 --format github
-          node packages/cli/bin/cli.js check examples/demo.eligian --selector-not-in-layout off --format github
+        run: pnpm run check:examples --format github
 
       # Every example must be formatted (eligian fmt, the editor's Format
       # Document rules); unformatted files show as pull-request annotations
@@ -89,6 +86,11 @@ jobs:
       # runtime failures; they show as pull-request annotations
       - name: Play examples (eligian smoke)
         run: pnpm run smoke:examples --format github
+
+      # Every example's DOM must be a function of the position: the same after
+      # linear play, a straight seek and a seek back from the end
+      - name: Examples are seek-deterministic (eligian smoke --determinism)
+        run: pnpm run smoke:examples:determinism --format github
 
       # package-bin.spec.ts times the bundle's startup (spec 058 SC-001, SC-020): it runs on its
       # own, never next to the other test workers (no coverage; it spawns the bundle)

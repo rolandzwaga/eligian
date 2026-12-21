@@ -61,7 +61,7 @@ describe('resolveTimelineTimes matches the compiler', () => {
     expect(resolveTimelineTimes(timeline).duration).toBe(config.timelines[0].duration);
   });
 
-  test.each([['demo.eligian'], ['eligian-tour/tour.eligian']])(
+  test.each([['canvas-globe/main.eligian'], ['eligian-tour/tour.eligian']])(
     'every timeline of examples/%s',
     async file => {
       const sourceUri = path.join(examples, file);

@@ -6,7 +6,7 @@
  * locales and host module included); the two adopt fixtures are read in place (nothing writes).
  *
  * T034 adds `scope: 'adopt'` through the in-memory server (FR-041 to FR-049, SC-009): each
- * describe adopts its own temp copy (the tour, `examples/demo.eligian` with its layout, styles,
+ * describe adopts its own temp copy (the tour, the demo fixture `__fixtures__/demo/` with its layout, styles,
  * labels and libraries, or an adopt fixture) with a client that announces elicitation and accepts
  * every dialog, so no signed line is written by hand.
  */
@@ -41,6 +41,8 @@ import {
 const HERE = import.meta.dirname;
 const EXAMPLES = path.resolve(HERE, '..', '..', '..', '..', 'examples');
 const TOUR = path.join(EXAMPLES, 'eligian-tour');
+/** The former examples/demo.eligian (a feature inventory), kept as a fixture */
+const DEMO = path.join(HERE, '__fixtures__', 'demo');
 const DOCS = path.join(HERE, '__fixtures__', 'mcp', 'docs-mini');
 const ADOPT = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'adopt');
 const ACTION_NAV = path.join(ADOPT, 'action-nav');
@@ -427,7 +429,7 @@ function tourCopy(): string {
   return root;
 }
 
-/** A temp copy of `examples/demo.eligian` with its layout, styles, labels and libraries. */
+/** A temp copy of the demo fixture (`__fixtures__/demo/`) with its layout, styles, labels and libraries. */
 function demoCopy(): string {
   const root = path.join(tmp, `demo-${++copies}`);
   for (const name of [
@@ -439,7 +441,7 @@ function demoCopy(): string {
     path.join('libraries', 'utils.eligian'),
   ]) {
     fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
-    fs.copyFileSync(path.join(EXAMPLES, name), path.join(root, name));
+    fs.copyFileSync(path.join(DEMO, name), path.join(root, name));
   }
   return root;
 }

@@ -47,6 +47,9 @@ const STEP_POLICY = {
   'Check examples (eligian check)': 'run',
   'Format examples (eligian fmt --check)': 'run',
   'Play examples (eligian smoke)': 'run',
+  'Examples are seek-deterministic (eligian smoke --determinism)': {
+    skip: '~5 min (the tour); run `pnpm run smoke:examples:determinism` when touching examples',
+  },
   'CLI bin tests (startup timings)': { skip: '~15 s of startup timings; CI runs it' },
   'CLI tests with coverage (shard)': 'tests',
   'CLI coverage thresholds (merged shards)': { skip: "merges the CI shards' blob reports" },
