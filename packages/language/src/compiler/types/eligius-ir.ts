@@ -65,6 +65,8 @@ export type EligiusIR = {
   readonly metadata?: MetadataIR;
   /** Idea #24: the extensions module (path as written) and its declared names */
   readonly host?: HostModule;
+  /** Spec 060 FR-010: the shader templates, `shader/<path>` → text (BOM stripped) */
+  readonly templates?: Readonly<Record<string, string>>;
 };
 
 /**

@@ -100,6 +100,10 @@ const NEW_CODES: readonly string[] = [
   'unknown-renderer',
   'renderer-not-literal',
   'host-name-clash',
+  // spec 060 phase 4
+  'shader-import-error',
+  'shader-outside-renderer-options',
+  'shader-file-as-html',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

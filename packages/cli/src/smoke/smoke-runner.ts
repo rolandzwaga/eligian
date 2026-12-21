@@ -106,6 +106,8 @@ export interface SmokeOptions {
   readonly strict?: boolean;
   /** Idea #24: the program's host module, registered with the engine */
   readonly host?: HostModule;
+  /** Spec 060 FR-013: the program's shader templates (compileFile's `templates`), registered with the engine */
+  readonly templates?: Readonly<Record<string, string>>;
   /** Longest a single step (init, seek, switch) may take (default 10 s) */
   readonly stepTimeoutMs?: number;
   /** Source names by config timeline index (timelineNames) */
@@ -243,7 +245,10 @@ export async function smokeConfig(
         });
       }
     }
-    const resources = mergeRegistrations(registrations, options.registrations);
+    const resources = mergeRegistrations(
+      { ...registrations, ...(options.templates ? { templates: options.templates } : {}) },
+      options.registrations
+    );
     const createEngine = (configuration: IEngineConfiguration) => {
       const { engine } = new EngineFactory(new EligiusResourceImporter(resources), window, {
         input: { playToggle: false, resize: false },
@@ -434,7 +439,7 @@ const RESOURCE_KINDS = [
  * map; a kind empty in both is left out.
  */
 function mergeRegistrations(
-  host: Partial<HostRegistrations>,
+  host: Partial<HostRegistrations> & Pick<IEligiusResourceRegistrations, 'templates'>,
   test: Partial<IEligiusResourceRegistrations> = {}
 ): IEligiusResourceRegistrations {
   const merged: Record<string, Record<string, unknown>> = {};

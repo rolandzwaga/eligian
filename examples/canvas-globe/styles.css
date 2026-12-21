@@ -1,0 +1,4 @@
+#stage { position: relative; width: 640px; height: 480px; }
+.pin { position: absolute; left: 0; top: 0; }
+#pin-point {}
+#pin-iss {}

@@ -136,10 +136,14 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkImportAliasCollision, // T073: US5 - Validate aliases don't conflict with built-ins
       v.imports.checkLibraryRenderers, // spec 060 FR-027
     ],
-    DefaultImport: v.imports.checkImportPath, // T017: US5 - Path validation for default imports
+    DefaultImport: [
+      v.imports.checkImportPath, // T017: US5 - Path validation for default imports
+      v.imports.checkShaderAsHtml, // spec 060 FR-009
+    ],
     NamedImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for named imports
       v.imports.checkAssetType, // US4: Validates unknown/ambiguous extensions (NOT US1)
+      v.imports.checkShaderAsHtml, // spec 060 FR-009
     ],
   };
   registry.register(importChecks, v.imports);
@@ -158,7 +162,10 @@ export function registerValidationChecks(services: EligianServices) {
     PropertyChainReference: v.timeline.checkPropertyChainInTime,
     // Idea #10: time constants and event labels
     TimeValue: v.timeline.checkTimeValuePlacement,
-    VariableReference: v.timeline.checkTimeConstantReference,
+    VariableReference: [
+      v.timeline.checkTimeConstantReference,
+      v.timeline.checkShaderReference, // spec 060 FR-007
+    ],
     EventTimeReference: v.timeline.checkEventTimeReference,
     // TimelineEvent time ranges are validated by the Typir rules
     // (type-system-typir/validation/event-validation.ts), not here.

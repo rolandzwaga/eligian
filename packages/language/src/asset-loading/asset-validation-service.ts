@@ -11,6 +11,7 @@ import {
   createHtmlImportError,
   createLocalesImportError,
   createMediaImportError,
+  createShaderImportError,
 } from '../errors/index.js';
 import type {
   IAssetLoader,
@@ -37,14 +38,14 @@ export class AssetValidationService implements IAssetValidationService {
   /**
    * Validate an asset file
    *
-   * @param assetType - Type of asset ('html', 'css', 'media', 'json')
+   * @param assetType - Type of asset ('html', 'css', 'media', 'json', 'shader')
    * @param absolutePath - Absolute path to the asset file
    * @param sourcePath - Absolute path to the source .eligian file (for error reporting)
    * @param relativePath - Relative path from import statement (for error reporting)
    * @returns Array of asset errors (empty if valid)
    */
   validateAsset(
-    assetType: 'html' | 'css' | 'media' | 'json',
+    assetType: 'html' | 'css' | 'media' | 'json' | 'shader',
     absolutePath: string,
     sourcePath: string,
     relativePath: string
@@ -83,6 +84,11 @@ export class AssetValidationService implements IAssetValidationService {
         // label-import-validator. Existence was already checked above.
         return [];
 
+      case 'shader':
+        // A GLSL source is not parsed here (spec 060 FR-018): existence was
+        // already checked above.
+        return [];
+
       default:
         // Unknown asset type (unreachable for the typed union, kept defensive)
         return [
@@ -91,7 +97,7 @@ export class AssetValidationService implements IAssetValidationService {
             absolutePath,
             message: `Unknown asset type: ${assetType}`,
             location: sourceLocation,
-            hint: 'Asset type must be html, css, media, or json',
+            hint: 'Asset type must be html, css, media, json, or shader',
           }),
         ];
     }
@@ -105,7 +111,7 @@ export class AssetValidationService implements IAssetValidationService {
    * `_tag`.
    */
   private buildMissingFileError(
-    assetType: 'html' | 'css' | 'media' | 'json',
+    assetType: 'html' | 'css' | 'media' | 'json' | 'shader',
     relativePath: string,
     absolutePath: string,
     location: SourceLocation
@@ -125,6 +131,8 @@ export class AssetValidationService implements IAssetValidationService {
         return createCssImportError(base);
       case 'json':
         return createLocalesImportError(base);
+      case 'shader':
+        return createShaderImportError(base);
       default:
         return createMediaImportError(base);
     }

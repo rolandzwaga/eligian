@@ -467,6 +467,72 @@ describe('Eligian Completion Provider', () => {
     });
   });
 
+  describe('shader asset type keyword (spec 060 phase 4)', () => {
+    it('as | offers shader', async () => {
+      await completion({
+        text: 'import a from "./a.txt" as <|>',
+        index: 0,
+        assert: (completions: CompletionList) => {
+          const shaderItems = completions.items.filter(
+            item => item.kind === CompletionItemKind.Keyword && item.label === 'shader'
+          );
+          expect(shaderItems).toHaveLength(1);
+          const labels = completions.items.map(item => item.label);
+          expect(labels).toContain('html');
+          expect(labels).toContain('css');
+          expect(labels).toContain('media');
+        },
+      });
+    });
+  });
+
+  describe('@ completion of shader imports (spec 060 phase 4)', () => {
+    const header =
+      'styles "./styles.css"\nextensions "./host.ts" { renderer Globe }\nimport f from "./globe.frag"\nimport h from "./p.html"\n';
+    const timeline = 'timeline "t" in "#stage" using raf {}';
+    const inInit = (call: string) =>
+      `${header}init [ selectElement("#stage") ${call} ]\n${timeline}`;
+    const labelsOf = (completions: CompletionList) => completions.items.map(item => item.label);
+
+    it.each([
+      'addController("CanvasController", "Globe", "g", { a: @<|> })',
+      'addController("CanvasController", "Globe", "g", { a: { b: [@<|>] } })',
+    ])('offers f in %s', async call => {
+      await completion({
+        text: inInit(call),
+        index: 0,
+        assert: (completions: CompletionList) => {
+          const labels = labelsOf(completions);
+          expect(labels).toContain('f');
+          expect(labels).toContain('h');
+        },
+      });
+    });
+
+    it.each([
+      ['setElementContent(@<|>)', inInit('setElementContent(@<|>)')],
+      [
+        'addController("CanvasController", "Globe", "g", @<|>)',
+        inInit('addController("CanvasController", "Globe", "g", @<|>)'),
+      ],
+      [
+        'addController("LottieController", @<|>)',
+        inInit('addController("LottieController", @<|>)'),
+      ],
+      ['const c = @<|>', `${header}const c = @<|>\n${timeline}`],
+    ])('no f, still h, in %s', async (_position, text) => {
+      await completion({
+        text,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          const labels = labelsOf(completions);
+          expect(labels).not.toContain('f');
+          expect(labels).toContain('h');
+        },
+      });
+    });
+  });
+
   describe('User Story 5: Variable Reference Completion', () => {
     it('should provide variable completions after @@', async () => {
       await completion({

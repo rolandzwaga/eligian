@@ -183,6 +183,16 @@ describe('eligian_check', () => {
     expect(diagnostic.severity).toBe('error');
   });
 
+  it('eligian_check reports shader-import-error with an overlay', async () => {
+    const dir = tempDir('eligian-check-shaders-missing-');
+    fs.cpSync(path.join(HERE, '__fixtures__', 'shaders-missing'), dir, { recursive: true });
+    const { diagnostics } = await check(dir, { paths: ['missing-shader.eligian'] });
+    const diagnostic = only(diagnostics, 'shader-import-error');
+    expect(diagnostic.severity).toBe('error');
+    expect(diagnostic.docs).toBeDefined();
+    expect(diagnostic.fix).toBeDefined();
+  });
+
   it('controller-imbalance and class-never-removed have source review', async () => {
     const imbalance = only(
       (await checkCase('controller-imbalance')).diagnostics,

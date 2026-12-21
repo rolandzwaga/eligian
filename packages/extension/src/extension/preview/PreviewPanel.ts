@@ -117,6 +117,8 @@ export class PreviewPanel {
   /** Idea #24: bundles the host module (created on first use) and the one being watched */
   private hostBundler: HostBundler | undefined;
   private watchedHost: vscode.Uri | undefined;
+  /** Spec 060 FR-014: the shader files of the latest successful compile, by absolute path */
+  private watchedShaders = new Map<string, vscode.Uri>();
   private static untrustedHostNoticeShown = false;
 
   /** Idea #14: marks the running events in the editor; created on the first playhead */
@@ -343,8 +345,9 @@ export class PreviewPanel {
     // Destroy Eligius engine
     this.engineService.destroy();
 
-    // Stop watching file
+    // Stop watching file (and the shader files, spec 060 FR-014)
     this.fileWatcher.dispose();
+    this.watchedShaders.clear();
 
     // Stop watching CSS files (Feature 011 - US2)
     this.cssWatcher.dispose();
@@ -448,6 +451,7 @@ export class PreviewPanel {
         if (host?.file) {
           referencedFiles.add(host.file);
         }
+        this.watchShaders(result.templates);
 
         // Must happen before anything below is posted (it may reload the webview)
         this.ensureResourceRoots(referencedFiles);
@@ -486,7 +490,8 @@ export class PreviewPanel {
                   ? { url: this.panel.webview.asWebviewUri(vscode.Uri.file(host.file)).toString() }
                   : {}),
               }
-            : undefined
+            : undefined,
+          result.templates
         );
         if (isStale()) {
           return;
@@ -710,6 +715,28 @@ export class PreviewPanel {
       if (webviewUri === resolved) return compiled;
     }
     return resolved;
+  }
+
+  /** Spec 060 FR-014: watch the shader files of the latest successful compile; saving one recompiles. */
+  private watchShaders(templates: Readonly<Record<string, string>> | undefined): void {
+    const documentDir = path.dirname(this.documentUri.fsPath);
+    const wanted = new Set(
+      Object.keys(templates ?? {}).map(name =>
+        path.resolve(documentDir, name.slice('shader/'.length))
+      )
+    );
+    for (const [watched, uri] of this.watchedShaders) {
+      if (!wanted.has(watched)) {
+        this.fileWatcher.unwatch(uri);
+        this.watchedShaders.delete(watched);
+      }
+    }
+    for (const absolute of wanted) {
+      if (this.watchedShaders.has(absolute)) continue;
+      const uri = vscode.Uri.file(absolute);
+      this.watchedShaders.set(absolute, uri);
+      this.fileWatcher.watch(uri, () => this.compileAndUpdate());
+    }
   }
 
   /**

@@ -55,7 +55,7 @@ import {
   declaredParameterTargets,
   PROJECTION_DECLARING,
 } from './utils/parameter-targets.js';
-import { isHtmlImport } from './utils/program-helpers.js';
+import { isHtmlImport, isShaderImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
 
 export class EligianScopeProvider extends DefaultScopeProvider {
@@ -284,6 +284,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    *
    * Variables can be:
    * - HTML imports: NamedImport nodes with .html extension (Feature 015)
+   * - Shader imports: .frag / .vert / .glsl or `as shader` (spec 060 FR-006)
    * - Local: declared within the current action body (with const)
    * - Global: declared at program level (with const)
    *
@@ -295,15 +296,15 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     // Collect all visible variable declarations
     const visibleVariables = this.getVisibleVariables(context.container);
 
-    // Collect HTML imports (Feature 015)
-    const htmlImports = this.getHTMLImports(context.container);
+    // Collect HTML (Feature 015) and shader (spec 060 FR-006) imports
+    const referenceableImports = this.getReferenceableImports(context.container);
 
     // Create descriptions for all nodes
-    // HTML imports are treated as VariableDeclarations for scoping purposes
+    // These imports are treated as VariableDeclarations for scoping purposes
     // A declaration whose name did not parse (`const = 5`) is left out: a scope
     // entry without a name makes the linker throw
     const descriptions = [
-      ...htmlImports
+      ...referenceableImports
         .filter(imp => imp.name)
         .map(imp => this.descriptions.createDescription(imp, imp.name, document)),
       ...visibleVariables
@@ -336,17 +337,16 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   }
 
   /**
-   * Collect all HTML imports from the program (Feature 015).
+   * Collect the HTML and shader imports of the program (Feature 015, spec 060 FR-006).
    *
-   * HTML imports are NamedImport nodes that either:
-   * - Have explicit assetType='html'
-   * - Have .html file extension
+   * They are NamedImport nodes whose effective asset type (explicit `as`, or
+   * the path's extension) is `html` or `shader`.
    *
    * These are treated like constants and can be referenced with @variableName.
    *
-   * Feature 032 US3: Library files may have library imports but not HTML imports.
+   * Feature 032 US3: Library files may have library imports but not named imports.
    */
-  private getHTMLImports(node: AstNode): NamedImport[] {
+  private getReferenceableImports(node: AstNode): NamedImport[] {
     const model = AstUtils.getDocument(node).parseResult.value;
 
     // Library files cannot have HTML imports (only library imports allowed)
@@ -363,8 +363,8 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       // TypeScript doesn't understand that isNamedImport narrows the type, so we use type assertion
       const imports = allStatements.filter(isNamedImport) as unknown as NamedImport[];
 
-      // Filter to only HTML imports (effective asset type, same rule as the constant folder)
-      return imports.filter(isHtmlImport);
+      // HTML and shader imports (effective asset type, same rule as the constant folder)
+      return imports.filter(imp => isHtmlImport(imp) || isShaderImport(imp));
     }
 
     return [];

@@ -16,6 +16,7 @@ import {
   createHtmlImportError,
   createLocalesImportError,
   createMediaImportError,
+  createShaderImportError,
 } from '../errors/index.js';
 import type { Program } from '../generated/ast.js';
 import { inferAssetType } from '../utils/asset-type-inference.js';
@@ -60,6 +61,9 @@ export interface AssetLoadingResult {
    */
   importMap: Record<string, string>;
 
+  /** Spec 060 FR-010: shader texts as read, keyed by the import's path string; present only when a shader loaded. */
+  shaderTexts?: Record<string, string>;
+
   /**
    * Validation errors encountered during asset loading
    */
@@ -74,7 +78,7 @@ interface ImportInfo {
   keyword?: 'layout' | 'styles' | 'provider' | 'locales';
   name?: string;
   path: string;
-  assetType: 'html' | 'css' | 'media' | 'json';
+  assetType: 'html' | 'css' | 'media' | 'json' | 'shader';
   sourceLocation: SourceLocation;
 }
 
@@ -112,6 +116,8 @@ function buildLoadError(importInfo: ImportInfo, absolutePath: string, message: s
       return createCssImportError(params);
     case 'json':
       return createLocalesImportError(params);
+    case 'shader':
+      return createShaderImportError(params);
     default:
       return createMediaImportError(params);
   }
@@ -246,6 +252,10 @@ export function loadProgramAssets(
               result.cssFiles.push(importInfo.path);
             }
             result.importMap[importInfo.name] = content;
+            // Spec 060 C-6: keyed by path, so a default import cannot overwrite it
+            if (importInfo.assetType === 'shader') {
+              (result.shaderTexts ??= {})[importInfo.path] = content;
+            }
           }
         }
       }
@@ -274,7 +284,7 @@ export function loadProgramAssets(
  */
 function inferImportAssetType(
   importStmt: import('../generated/ast.js').ImportStatement
-): 'html' | 'css' | 'media' | 'json' {
+): 'html' | 'css' | 'media' | 'json' | 'shader' {
   // Default imports: infer from keyword
   if (isDefaultImport(importStmt)) {
     if (importStmt.type === 'layout') return 'html';

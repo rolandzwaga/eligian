@@ -26,6 +26,7 @@ const ASSET_ERROR_CODES: Record<AssetError['_tag'], DiagnosticCode> = {
   CssParseError: 'css-parse-error',
   MediaImportError: 'media-import-error',
   LocalesImportError: 'locales-import-error',
+  ShaderImportError: 'shader-import-error',
 };
 
 /**

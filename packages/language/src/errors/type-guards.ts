@@ -27,6 +27,7 @@ import type {
   MediaImportError,
   OptimizationError,
   ParseError,
+  ShaderImportError,
   TransformError,
   TypeError,
   ValidationError,
@@ -267,6 +268,16 @@ export function isLocalesImportError(error: unknown): error is LocalesImportErro
 }
 
 /**
+ * Check if error is a ShaderImportError
+ *
+ * @param error - Error to check
+ * @returns True if error is ShaderImportError
+ */
+export function isShaderImportError(error: unknown): error is ShaderImportError {
+  return hasTag(error, 'ShaderImportError');
+}
+
+/**
  * Check if error is any AssetError
  *
  * @param error - Error to check
@@ -286,7 +297,8 @@ export function isAssetError(error: unknown): error is AssetError {
     isCssImportError(error) ||
     isCssParseError(error) ||
     isMediaImportError(error) ||
-    isLocalesImportError(error)
+    isLocalesImportError(error) ||
+    isShaderImportError(error)
   );
 }
 

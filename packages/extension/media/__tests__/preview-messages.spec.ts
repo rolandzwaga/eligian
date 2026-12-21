@@ -521,3 +521,38 @@ describe('preview.ts host renderers (spec 060 phase 3)', () => {
     expect(last.renderers?.Globe).toBeDefined();
   });
 });
+
+describe('preview.ts shader templates (spec 060 phase 4)', () => {
+  const names = { operations: [], controllers: [], functions: [], renderers: [] };
+  const hosts: Record<string, unknown> = {
+    // A bundled module that exports nothing the program declares
+    'trusted host': {
+      path: './host.ts',
+      url: 'data:text/javascript,export const renderers = {};',
+      ...names,
+    },
+    'stub host': { path: './host.ts', stub: true, ...names },
+    'no host': undefined,
+  };
+
+  test.each(['trusted host', 'stub host', 'no host'])(
+    'templates reach EligiusResourceImporter (%s)',
+    async kind => {
+      const inits = h.initCalls;
+      send({
+        type: 'initialize',
+        payload: {
+          config: { id: 'cfg' },
+          ...(hosts[kind] ? { host: hosts[kind] } : {}),
+          templates: { 'shader/a.frag': 'x' },
+        },
+      });
+      await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+
+      const last = h.registrations[h.registrations.length - 1] as {
+        templates?: Record<string, string>;
+      };
+      expect(last.templates).toEqual({ 'shader/a.frag': 'x' });
+    }
+  );
+});

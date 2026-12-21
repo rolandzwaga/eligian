@@ -4,7 +4,8 @@
  * Integration tests for the AssetValidationService.
  */
 
-import { dirname, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AssetValidationService } from '../asset-validation-service.js';
@@ -127,6 +128,37 @@ describe('Asset Validation Service', () => {
 
       expect(errors.length).toBeGreaterThan(0);
       expect(errors[0]._tag).toBe('MediaImportError');
+    });
+  });
+
+  describe('Shader Asset Validation (spec 060 phase 4)', () => {
+    const shaderFixture = resolve(__dirname, '../../__tests__/__fixtures__/shader-assets');
+
+    it('validateAsset shader missing → ShaderImportError', () => {
+      const missingPath = join(tmpdir(), 'eligian-shader-missing', 'missing.frag');
+      const errors = service.validateAsset(
+        'shader',
+        missingPath,
+        '/x/main.eligian',
+        './missing.frag'
+      );
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toMatchObject({
+        _tag: 'ShaderImportError',
+        message: 'Asset file not found: ./missing.frag',
+      });
+    });
+
+    it('validateAsset shader present → []', () => {
+      const errors = service.validateAsset(
+        'shader',
+        resolve(shaderFixture, 'globe.frag'),
+        resolve(shaderFixture, 'main.eligian'),
+        './globe.frag'
+      );
+
+      expect(errors).toEqual([]);
     });
   });
 

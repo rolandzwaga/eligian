@@ -61,6 +61,12 @@ describe('registerEligiusLint (the language server)', () => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligius-lint-'));
     // The compile loads the program's assets from disk
     fs.writeFileSync(path.join(tmp, 's.css'), CSS);
+    // Spec 060 phase 4: a shader and the host module of its renderer
+    fs.writeFileSync(path.join(tmp, 'globe.frag'), '// globe.frag\nvoid main() {}\n');
+    fs.writeFileSync(
+      path.join(tmp, 'host.ts'),
+      'class Globe {}\nexport const renderers = { Globe };\n'
+    );
     // Only the debounce: Langium's builds yield with setImmediate
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
@@ -174,5 +180,42 @@ timeline "t" in "#stage" using raf {
     await build([add('other.eligian', BAD)]);
     await vi.advanceTimersByTimeAsync(LINT_DELAY);
     expect(sent).toHaveLength(1);
+  });
+
+  describe('template names (spec 060 phase 4)', () => {
+    /** A program on a CanvasController of the renderer Globe, with the given renderer options */
+    const program = (options: string) => `styles "./s.css"
+extensions "./host.ts" { renderer Globe }
+import f from "./globe.frag"
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "g", ${options})
+]
+timeline "t" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#a")
+  ]
+}`;
+
+    /** The rules of the findings sent for the program, after its lint ran */
+    async function lintRules(options: string): Promise<string[]> {
+      const { sent, add, build } = setup();
+      const document = add('main.eligian', program(options));
+      await build([document]);
+      expect((document.diagnostics ?? []).filter(d => d.severity === 1)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(LINT_DELAY);
+      expect(sent).toHaveLength(1);
+      return sent[0].files.flatMap(file => file.diagnostics.map(d => String(d.code)));
+    }
+
+    test('a misspelt template literal is E001', async () => {
+      const rules = await lintRules('{ a: @f, b: "template:shader/glob.frag" }');
+      expect(rules.filter(rule => rule === 'E001')).toHaveLength(1);
+    });
+
+    test('@f alone: no E001', async () => {
+      const rules = await lintRules('{ a: @f }');
+      expect(rules.filter(rule => rule === 'E001')).toHaveLength(0);
+    });
   });
 });

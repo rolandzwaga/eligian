@@ -11,10 +11,12 @@ import { type CompileResult, compileFile } from '../compile-file.js';
 /** The Eligius lint findings of a compiled program, at their source. */
 export function lintCompiled(
   file: string,
-  compiled: Pick<CompileResult, 'config' | 'map' | 'host'>
+  compiled: Pick<CompileResult, 'config' | 'map' | 'host' | 'templates'>
 ): CheckDiagnostic[] {
   const { config, map, host } = compiled;
-  return lintCompiledConfig(config, map, host).map(finding => toDiagnostic(file, finding));
+  return lintCompiledConfig(config, map, host, Object.keys(compiled.templates ?? {})).map(finding =>
+    toDiagnostic(file, finding)
+  );
 }
 
 /** The Eligius lint findings of an Eligian program, at their source. */

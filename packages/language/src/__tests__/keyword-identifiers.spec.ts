@@ -239,6 +239,62 @@ describe('Keywords as names', () => {
     });
   });
 
+  describe('shader as a name', () => {
+    test.each([
+      [
+        'action shader called from a timeline',
+        `styles "./styles.css"
+    action shader [ selectElement("#a") ]
+    timeline "t" in "#root" using raf { at 0s..1s shader() }`,
+      ],
+      ['a parameter', program('action f(shader) [ selectElement(shader) ]')],
+      [
+        'a const',
+        program(
+          'const shader = 1\naction f [ selectElement("#a") setOperationData({"v": @shader}) ]'
+        ),
+      ],
+      [
+        'a for item',
+        program(
+          'action f [ for (shader in [1, 2]) { selectElement("#a") setOperationData({"v": @@shader}) } ]'
+        ),
+      ],
+      [
+        'an object key',
+        program('action f [ selectElement("#a") setOperationData({ shader: 1 }) ]'),
+      ],
+      ['a chain segment', program('action f [ selectElement("#a") log($operationdata.shader) ]')],
+    ])('%s', async (_name, source) => {
+      const result = await compiled(source);
+      expect(result.config).toBeDefined();
+    });
+
+    test('a named import validates and compiles', async () => {
+      // The HTML import is read from disk relative to the source file, so the
+      // compile runs on a real directory holding ./a.html.
+      const source = program(
+        'import shader from \'./a.html\'\naction f [ selectElement("#a") setElementContent(@shader) ]'
+      );
+      const { program: ast, errors } = await parseOk(source);
+      expect(errors.map(e => e.message)).toEqual([]);
+      const namedImport = ast.statements.find(statement => statement.$type === 'NamedImport');
+      expect(namedImport).toMatchObject({ $type: 'NamedImport', name: 'shader' });
+
+      const dir = mkdtempSync(path.join(tmpdir(), 'eligian-shader-import-'));
+      try {
+        writeFileSync(path.join(dir, 'a.html'), '<p>shader import</p>');
+        writeFileSync(path.join(dir, 'styles.css'), '#a {} #root {}');
+        const sourceUri = path.join(dir, 'main.eligian');
+        writeFileSync(sourceUri, source);
+        const config = await Effect.runPromise(compile(source, { sourceUri }));
+        expect(JSON.stringify(config.actions)).toContain('<p>shader import</p>');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe('object keys and property-chain segments accept every keyword', () => {
     test('animate({ from: 1, to: 2 }, 5)', async () => {
       const result = await compiled(

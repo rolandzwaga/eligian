@@ -183,6 +183,20 @@ describe('eligian_project', () => {
     expect(result.programs[0]!.host.renderers).toEqual([]);
   });
 
+  it('lists the shader as an existing asset (spec 060 phase 4)', async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-project-globe-')));
+    tempDirs.push(dir);
+    fs.cpSync(path.resolve(HERE, '..', '..', '..', '..', 'examples', 'canvas-globe'), dir, {
+      recursive: true,
+    });
+    const program = await programOf('main.eligian', dir);
+    expect(program.files).toContainEqual({
+      path: path.join(dir, 'globe.frag'),
+      kind: 'asset',
+      exists: true,
+    });
+  });
+
   it('outline equals the expected tree', async () => {
     const program = await programOf('main.eligian');
     const event = (name: string, detail: string, line: number) => ({

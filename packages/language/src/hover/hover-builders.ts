@@ -21,9 +21,11 @@ import type {
 import { isDefaultImport, isOperationCall } from '../generated/ast.js';
 import { inferAssetTypeFromKeyword } from '../type-system-typir/inference/import-inference.js';
 import type { LabelRegistryService } from '../type-system-typir/utils/label-registry.js';
+import { inferAssetType } from '../utils/asset-type-inference.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
 import { getFileExtension } from '../utils/path-utils.js';
+import { shaderTemplateName } from '../utils/shader-imports.js';
 
 /**
  * Build markdown documentation for an operation signature
@@ -321,25 +323,8 @@ export function buildImportHover(importNode: DefaultImport | NamedImport): Hover
     if (importNode.assetType) {
       assetType = importNode.assetType;
     } else {
-      // Infer from file extension
-      const ext = getFileExtension(path);
-      if (ext === 'html' || ext === 'htm') {
-        assetType = 'html';
-      } else if (ext === 'css') {
-        assetType = 'css';
-      } else if (
-        ext === 'mp4' ||
-        ext === 'webm' ||
-        ext === 'mp3' ||
-        ext === 'wav' ||
-        ext === 'ogg'
-      ) {
-        assetType = 'media';
-      } else if (ext === 'json') {
-        assetType = 'json';
-      } else {
-        assetType = 'unknown';
-      }
+      // Infer from the file extension: the shared table first (spec 060 FR-021)
+      assetType = inferAssetType(path) ?? fallbackAssetType(getFileExtension(path));
     }
   }
 
@@ -355,6 +340,59 @@ export function buildImportHover(importNode: DefaultImport | NamedImport): Hover
       value: markdown,
     },
   };
+}
+
+/**
+ * The extensions `inferAssetType` does not know but the import hover names
+ * (spec 060 FR-021): `.htm`, the ambiguous `.ogg`, and `.json`.
+ */
+function fallbackAssetType(ext: string): string {
+  switch (ext) {
+    case 'htm':
+      return 'html';
+    case 'ogg':
+      return 'media';
+    case 'json':
+      return 'json';
+    default:
+      return 'unknown';
+  }
+}
+
+/** The first lines of a shader file, as the hover shows them (spec 060 FR-020). */
+export interface ShaderHead {
+  readonly lines: readonly string[];
+  /** The file has more lines than `lines` */
+  readonly more: boolean;
+}
+
+/** How many lines of a shader file the hover shows (spec 060 FR-020). */
+export const SHADER_HOVER_LINES = 10;
+
+/**
+ * "### Import<shader>", File, Template, then the first lines in a ```glsl fence
+ * followed by `…` when the file has more (or "File not found" without a head).
+ * Spec 060 FR-020.
+ */
+export function buildShaderImportHover(
+  importNode: NamedImport,
+  head: ShaderHead | undefined
+): Hover {
+  const parts = [
+    '### Import<shader>',
+    '',
+    `File: \`${importNode.path}\``,
+    '',
+    `Template: \`${shaderTemplateName(importNode.path)}\``,
+    '',
+  ];
+  if (head) {
+    parts.push('```glsl', ...head.lines, '```');
+    if (head.more) parts.push('…');
+  } else {
+    parts.push('File not found');
+  }
+  return createMarkdownHover(parts.join('\n'));
 }
 
 /**

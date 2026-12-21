@@ -129,7 +129,7 @@ export function timelineLocations(program: Program): (SourceLocation | undefined
 export async function smokeFile(file: string, options: SmokeCommandOptions): Promise<SmokeResult> {
   const listener = options.format === 'ndjson' ? ndjsonListener(file, options.writeLine) : {};
   try {
-    const { config, map, host, program } = await compileFile(file);
+    const { config, map, host, templates, program } = await compileFile(file);
     return await smokeConfig(config, map, {
       strict: options.strict,
       stepTimeoutMs: options.stepTimeoutMs,
@@ -137,6 +137,7 @@ export async function smokeFile(file: string, options: SmokeCommandOptions): Pro
       scenario: options.scenario,
       determinism: options.determinism,
       host,
+      templates,
       names: timelineNames(program),
       timelineLocations: timelineLocations(program),
       sourceDir: path.dirname(file),
@@ -144,9 +145,11 @@ export async function smokeFile(file: string, options: SmokeCommandOptions): Pro
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const details = (error as { errors?: { message: string }[] }).errors
-      ?.map(e => e.message)
-      .join('; ');
+    // compileFile throws ParseError / CompilationError, whose messages are in `formatted`
+    const listed =
+      (error as { errors?: { message: string }[] }).errors ??
+      (error as { formatted?: { message: string }[] }).formatted;
+    const details = listed?.map(e => e.message).join('; ');
     const problem: SmokeProblem = {
       code: 'smoke-compile-failed',
       severity: 'error',

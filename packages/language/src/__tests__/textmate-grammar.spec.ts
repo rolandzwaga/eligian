@@ -157,6 +157,12 @@ describe('TextMate grammar', () => {
     expect(scopeOf('renderer()', 'renderer')).toBe('entity.name.function.eligian');
   });
 
+  test('shader after as is an asset type', () => {
+    expect(scopeOf('import a from "./a.txt" as shader', 'shader')).toBe(
+      'support.constant.asset-type.eligian'
+    );
+  });
+
   test('keywords are not matched inside longer identifiers or after a dot', () => {
     expect(scopeOf('format', 'format')).toBeUndefined();
     expect(scopeOf('iffy', 'iffy')).toBeUndefined();

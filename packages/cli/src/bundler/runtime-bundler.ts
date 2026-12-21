@@ -162,7 +162,8 @@ export const DEV_HOOK_SNIPPET = [
 export function generateEntryPoint(
   config: IEngineConfiguration,
   allOperations: string[],
-  host?: HostModule
+  host?: HostModule,
+  templates?: Readonly<Record<string, string>>
 ): string {
   // Idea #24: host operations and controllers come from the extensions module, not eligius
   const hostOperations = host?.operations ?? [];
@@ -233,6 +234,9 @@ export function generateEntryPoint(
     // extractUsedSystemEntries cannot see it); no key at all without one, so the entry of a
     // program without renderers is byte-identical to before
     ...(hostRenderers.length > 0 ? map('renderers', [], hostRenderers) : []),
+    // spec 060 FR-011: the program's shader templates (`template:shader/<path>` options resolve
+    // against them); no key without a shader, so every other entry is byte-identical
+    ...templateLines(templates),
   ]) {
     lines.push(`  ${line}`);
   }
@@ -282,6 +286,22 @@ export function generateEntryPoint(
   return lines.join('\n');
 }
 
+/** The `templates:` lines of createImporter, names sorted; none for an empty or absent map. */
+function templateLines(templates: Readonly<Record<string, string>> | undefined): string[] {
+  if (!templates || Object.keys(templates).length === 0) return [];
+  const sorted = Object.fromEntries(
+    Object.keys(templates)
+      .sort()
+      .map(name => [name, templates[name]])
+  );
+  const json = JSON.stringify(sorted, null, 2).split('\n');
+  return [
+    `  templates: ${json[0]}`,
+    ...json.slice(1, -1).map(line => `  ${line}`),
+    `  ${json[json.length - 1]},`,
+  ];
+}
+
 /**
  * Bundle Eligius runtime with embedded configuration
  *
@@ -296,10 +316,19 @@ export function bundleRuntime(
   config: RuntimeBundleConfig
 ): Effect.Effect<string, RuntimeBundleError> {
   return Effect.gen(function* () {
-    const { eligiusConfig, usedOperations, minify, sourcemap, tempDir, nodePaths, host } = config;
+    const {
+      eligiusConfig,
+      usedOperations,
+      minify,
+      sourcemap,
+      tempDir,
+      nodePaths,
+      host,
+      templates,
+    } = config;
 
     // Generate entry point content
-    const entryPointContent = generateEntryPoint(eligiusConfig, usedOperations, host);
+    const entryPointContent = generateEntryPoint(eligiusConfig, usedOperations, host, templates);
 
     // Create temporary entry point file
     const entryPointPath = path.join(tempDir, `entry-${Date.now()}.js`);

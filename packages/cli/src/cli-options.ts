@@ -50,3 +50,11 @@ export function validateOptionCombination(options: {
 export function eligianMapPath(outputPath: string): string {
   return `${outputPath.replace(/.json$/i, '')}.eligian-map.json`;
 }
+
+/**
+ * Spec 060 D4: where a plain compile writes the templates for `story.json`:
+ * `story.templates.json` (a non-.json output gets the suffix appended).
+ */
+export function templatesPath(outputPath: string): string {
+  return `${outputPath.replace(/\.json$/i, '')}.templates.json`;
+}

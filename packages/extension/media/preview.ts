@@ -101,13 +101,17 @@ let scrubbing = false;
  *
  * Timeline container elements are automatically created by Eligius via the layoutTemplate.
  */
-/** What 'initialize' carries: the config, and (idea #24) the host module. */
+/**
+ * What 'initialize' carries: the config, (idea #24) the host module and (spec
+ * 060 FR-014) the shader templates, registered trusted or not.
+ */
 interface EngineInit {
   readonly config: IEngineConfiguration;
   readonly host?: HostPayload;
+  readonly templates?: Readonly<Record<string, string>>;
 }
 
-async function initializeEngine({ config, host }: EngineInit): Promise<void> {
+async function initializeEngine({ config, host, templates }: EngineInit): Promise<void> {
   initializing = true;
   try {
     // Keep the playhead across recompiles (idea #8): read it before teardown
@@ -133,7 +137,10 @@ async function initializeEngine({ config, host }: EngineInit): Promise<void> {
 
     // Create engine factory with shared eventbus
     // Idea #24: the program's host operations, controllers and functions
-    const registrations = await hostRegistrations(host);
+    const registrations = {
+      ...(await hostRegistrations(host)),
+      ...(templates && Object.keys(templates).length > 0 ? { templates } : {}),
+    };
     factory = new EngineFactory(new EligiusResourceImporter(registrations), window, {
       eventbus, // Pass our eventbus so we can control playback
     });
@@ -602,7 +609,11 @@ window.addEventListener('message', async event => {
 
     // Engine commands
     case 'initialize':
-      await engineQueue.initialize({ config: message.payload.config, host: message.payload.host });
+      await engineQueue.initialize({
+        config: message.payload.config,
+        host: message.payload.host,
+        templates: message.payload.templates,
+      });
       break;
 
     // Playback commands broadcast the corresponding timeline request on the

@@ -211,6 +211,12 @@ describe('formatter (audit idea #15)', () => {
     expect(result.text).toBe(formatted);
   });
 
+  test('as   shader: one space, idempotent', async () => {
+    const formatted = (await formatSource('import a from "./a.txt" as   shader')).text;
+    expect(formatted).toBe('import a from "./a.txt" as shader');
+    expect((await formatSource(formatted)).text).toBe(formatted);
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

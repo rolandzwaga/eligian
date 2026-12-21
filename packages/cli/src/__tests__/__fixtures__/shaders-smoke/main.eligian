@@ -1,0 +1,21 @@
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Dots
+}
+
+import frag from "./dots.frag"
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Dots", "dots", { frag: @frag })
+  selectElement("#pin")
+  addController("PinnedLabelController", "dots", [0, 0, 0])
+]
+
+timeline "main" in "#stage" using raf {
+  at 0s..2s [
+    animateParameter("dots", "spin", 0, 1)
+  ]
+}

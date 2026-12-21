@@ -13,10 +13,13 @@
  */
 
 import {
+  type AstNodeDescription,
   AstUtils,
   GrammarAST,
   type LangiumDocument,
   type MaybePromise,
+  type ReferenceInfo,
+  type Stream,
   WorkspaceCache,
 } from 'langium';
 import type { CompletionContext } from 'langium/lsp';
@@ -46,8 +49,10 @@ import { getTimelineEventCompletions } from './completion/timeline-events.js';
 import { getVariableCompletions } from './completion/variables.js';
 import { CSSCompletionProvider } from './css/css-completion.js';
 import type { EligianServices } from './eligian-module.js';
+import { isNamedImport } from './generated/ast.js';
 import { navigateTargetCompletions } from './lsp/timeline-symbols.js';
 import { DOM_EVENTS } from './utils/dom-events.js';
+import { isInRendererOptions, isShaderImport } from './utils/shader-imports.js';
 
 /**
  * Keyword-tolerant name rules in eligian.langium. The keywords they list are
@@ -103,6 +108,23 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
   ): boolean {
     const rule = AstUtils.getContainerOfType(keyword, GrammarAST.isParserRule);
     return (!rule || !NAME_RULES.has(rule.name)) && super.filterKeyword(context, keyword);
+  }
+
+  /**
+   * Spec 060 FR-028: after `@`, a shader import is offered only inside the
+   * rendererOptions of `addController("CanvasController", …)`, the validator's
+   * own predicate (`isInRendererOptions`). Every other candidate is unchanged.
+   */
+  protected override getReferenceCandidates(
+    refInfo: ReferenceInfo,
+    context: CompletionContext
+  ): Stream<AstNodeDescription> {
+    const candidates = super.getReferenceCandidates(refInfo, context);
+    if (refInfo.container.$type !== 'VariableReference') return candidates;
+    const allowed = isInRendererOptions(refInfo.container);
+    return candidates.filter(
+      d => allowed || !(d.node && isNamedImport(d.node) && isShaderImport(d.node))
+    );
   }
 
   /**
@@ -356,7 +378,17 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
       // 2. Inside operation arguments (proactive suggestions)
       const shouldShowVariables = cursorContext.isAfterVariablePrefix || isInsideArguments;
 
-      if (shouldShowVariables && !cursorContext.isAfterVariablePrefix) {
+      // Spec 060 FR-028: while the token being completed is a bare `@`, nothing is added
+      // here: an item in this context would stop Langium before its next-token context,
+      // the one that offers the `@` references (constants, HTML and shader imports). That
+      // context adds the @@ items itself.
+      const completingBareAt =
+        document.textDocument.getText({
+          start: document.textDocument.positionAt(context.tokenOffset),
+          end: document.textDocument.positionAt(context.offset),
+        }) === '@';
+
+      if (shouldShowVariables && !cursorContext.isAfterVariablePrefix && !completingBareAt) {
         // When proactively suggesting in operation arguments (not after @@),
         // prepend @@ to the completion labels so users know it's a variable reference
         const variableCompletions = getVariableCompletions(context, cursorContext);

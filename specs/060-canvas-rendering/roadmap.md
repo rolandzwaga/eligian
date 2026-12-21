@@ -108,6 +108,8 @@ Exit: as phase 1, plus a bundle, a `dev` build, a smoke run and a preview of a p
 
 ### Phase 4: shaders as templates
 
+**Status: ✅ COMPLETE (2026-12-21)** — see specs/060-canvas-rendering/phase-4-shaders/compliance.md
+
 1. **Asset type** (H6): `shader` for `.frag`, `.vert`, `.glsl` (`asset-type-inference.ts`, grammar `AssetType`); `shader` keyword handled as in phase 3.
 2. **Compile**: a reference to a shader import compiles to `'template:<name>'` (D3); a shader import used anywhere that reaches the DOM (layout, HTML content, an operation argument outside `rendererOptions`) is an error (H6.5). Decide in the spec whether "only inside `rendererOptions` of a `CanvasController`" is the rule or whether host operations may take one.
 3. **Templates map**: bundler (`createImporter({templates})`), smoke runner and `eligian dev` (`EligiusResourceImporter`), preview (read through the asset loader, hot reload when the shader file changes), plain compile sidecar (D4), `eligian_compile`.

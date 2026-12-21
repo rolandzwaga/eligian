@@ -541,6 +541,9 @@ export interface RuntimeBundleConfig {
    */
   host?: HostModule;
 
+  /** Spec 060 FR-011: the program's shader templates */
+  templates?: Readonly<Record<string, string>>;
+
   /**
    * Whether to minify output
    */

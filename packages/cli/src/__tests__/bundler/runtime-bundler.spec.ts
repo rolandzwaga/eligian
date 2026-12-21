@@ -511,6 +511,50 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
     });
   });
 
+  describe('templates (spec 060 phase 4)', () => {
+    const host = { ...ENTRY_POINT_GOLDEN_HOST, renderers: ['Globe'] };
+
+    it('a sorted templates map after the renderers', () => {
+      const templates = { 'shader/b.frag': 'void main(){}\n', 'shader/a.vert': 'x"y' };
+      const lines = generateEntryPoint(
+        ENTRY_POINT_GOLDEN_CONFIG,
+        ENTRY_POINT_GOLDEN_OPERATIONS,
+        host,
+        templates
+      ).split('\n');
+
+      const start = lines.findIndex(l => l.trim() === 'templates: {');
+      expect(start).toBeGreaterThanOrEqual(0);
+      const end = lines.findIndex((l, i) => i > start && l.trim() === '},');
+      expect(end).toBeGreaterThan(start);
+      const block = lines
+        .slice(start, end + 1)
+        .join('\n')
+        .trim()
+        .replace(/^templates: /, '')
+        .replace(/,$/, '');
+      const parsed = JSON.parse(block) as Record<string, string>;
+
+      expect(parsed).toEqual(templates);
+      expect(Object.keys(parsed)).toEqual(['shader/a.vert', 'shader/b.frag']);
+      const lastRenderers = lines.reduce((last, l, i) => (l.includes('renderers') ? i : last), -1);
+      expect(lastRenderers).toBeGreaterThanOrEqual(0);
+      expect(start).toBeGreaterThan(lastRenderers);
+      expect(start).toBeLessThan(lines.indexOf('  });'));
+    });
+
+    it.each([undefined, {}])('no templates: no key (%s)', templates => {
+      const lines = generateEntryPoint(
+        ENTRY_POINT_GOLDEN_CONFIG,
+        ENTRY_POINT_GOLDEN_OPERATIONS,
+        host,
+        templates
+      ).split('\n');
+
+      expect(lines.some(l => l.trim().startsWith('templates:'))).toBe(false);
+    });
+  });
+
   // NOTE: bundleRuntime tests require 'eligius' and 'jquery' packages to be installed
   // These packages are available in the monorepo root dependencies
   describe('bundleRuntime (integration - requires eligius package)', () => {

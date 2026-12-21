@@ -1295,3 +1295,172 @@ describe('eligian dev runs a declared renderer (spec 060 phase 3)', () => {
     }
   }, 30000);
 });
+
+/** GET a dev-server URL as text. */
+const getText = (url: string) =>
+  new Promise<string>((resolve, reject) => {
+    http
+      .get(url, response => {
+        let body = '';
+        response.on('data', chunk => {
+          body += chunk;
+        });
+        response.on('end', () => resolve(body));
+      })
+      .on('error', reject);
+  });
+
+/**
+ * Runs the served page and bundle in a jsdom window of its own (the page without its scripts,
+ * the bundle evaluated, the engine started by one DOMContentLoaded) and reports what the
+ * shaders-smoke renderer saw: `window.__dotsFrag`, the console errors and the canvas count.
+ */
+async function runServedBundle(
+  server: DevServer
+): Promise<{ frag?: string; errors: string[]; canvases: number }> {
+  const page = (await getText(server.url)).replace(/<script[\s\S]*?<\/script>/g, '');
+  const bundleText = await getText(`${server.url}bundle.js`);
+  const errors: string[] = [];
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+  virtualConsole.on('jsdomError', error => errors.push(error.message));
+  const dom = new JSDOM(page, {
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    url: 'http://localhost/',
+    virtualConsole,
+  });
+  const window = dom.window as unknown as Window & typeof globalThis;
+  let engine: { destroy(): Promise<void> } | undefined;
+  try {
+    // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
+    // it, so the dispatch below starts exactly one engine
+    if (window.document.readyState === 'loading') {
+      await new Promise(resolve =>
+        window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
+      );
+    }
+    stubMissingBrowserApis(window);
+    installCanvasContexts(window);
+    dom.window.eval(bundleText);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    engine = await (
+      window as unknown as { EligiusBundled: { ready: Promise<{ destroy(): Promise<void> }> } }
+    ).EligiusBundled.ready;
+    return {
+      frag: (window as unknown as { __dotsFrag?: string }).__dotsFrag,
+      errors,
+      canvases: window.document.querySelectorAll('#stage > canvas.eligius-canvas').length,
+    };
+  } finally {
+    await engine?.destroy();
+    dom.window.close();
+  }
+}
+
+/**
+ * Spec 060 phase 4 (FR-012, SC-014): the dev build is the bundle's entry point, so the
+ * program's shader templates reach the renderer, and saving a shader rebuilds with its new text.
+ */
+describe('eligian dev serves the shader templates (spec 060 phase 4)', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'shaders-smoke');
+  const FRAG = fs.readFileSync(path.join(fixture, 'dots.frag'), 'utf8');
+  let dir: string;
+  let server: DevServer;
+  const lines: string[] = [];
+  const events: { event: string; data: unknown }[] = [];
+  let stream: http.ClientRequest;
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-shaders-'));
+    fs.cpSync(fixture, dir, { recursive: true });
+    server = await startDevServer(path.join(dir, 'main.eligian'), {
+      port: 0,
+      debounceMs: 50,
+      log: line => lines.push(line),
+    });
+    // Listen to the events like the browser does
+    await new Promise<void>(resolve => {
+      stream = http.get(`${server.url}__eligian/events`, response => {
+        let buffer = '';
+        response.on('data', chunk => {
+          buffer += chunk;
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() ?? '';
+          for (const block of blocks) {
+            const event = /^event: (.+)$/m.exec(block)?.[1];
+            const data = /^data: (.+)$/m.exec(block)?.[1];
+            if (event) events.push({ event, data: data ? JSON.parse(data) : undefined });
+          }
+        });
+        resolve();
+      });
+    });
+  }, 60000);
+
+  afterAll(async () => {
+    stream?.destroy();
+    await server?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  const next = async (event: string) => {
+    const from = events.length;
+    return async () => {
+      await vi.waitFor(() => expect(events.slice(from).map(e => e.event)).toContain(event), {
+        timeout: 15000,
+        interval: 50,
+      });
+      return events.slice(from).find(e => e.event === event)!;
+    };
+  };
+
+  it('the dev bundle hands the renderer the shader', async () => {
+    const { frag, errors } = await runServedBundle(server);
+    expect(frag).toBe(FRAG);
+    expect(errors).toEqual([]);
+  }, 30000);
+
+  it('rewriting the shader reloads with the new text', async () => {
+    const NEW = '// dots.frag: rewritten\nvoid main() {\n  gl_FragColor = vec4(0.5);\n}\n';
+    const reload = await next('reload');
+    fs.writeFileSync(path.join(dir, 'dots.frag'), NEW);
+    await reload();
+    const { frag, errors } = await runServedBundle(server);
+    expect(frag).toBe(NEW);
+    expect(errors).toEqual([]);
+  }, 40000);
+});
+
+/**
+ * Spec 060 phase 4 (FR-027, SC-023 dev part): `eligian dev` on a temp copy of
+ * `examples/canvas-globe` (so `.eligian/dev-errors.json` is not written into the repository).
+ */
+describe('eligian dev on examples/canvas-globe (spec 060 phase 4)', () => {
+  const example = path.resolve(__dirname, '..', '..', '..', '..', 'examples', 'canvas-globe');
+  let dir: string;
+  let server: DevServer;
+  const lines: string[] = [];
+
+  beforeAll(async () => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-globe-'));
+    fs.cpSync(example, dir, { recursive: true });
+    server = await startDevServer(path.join(dir, 'main.eligian'), {
+      port: 0,
+      debounceMs: 50,
+      log: line => lines.push(line),
+    });
+  }, 60000);
+
+  afterAll(async () => {
+    await server?.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('runs examples/canvas-globe', async () => {
+    // runServedBundle awaits EligiusBundled.ready: a rejected ready fails the test
+    const { canvases, errors } = await runServedBundle(server);
+    expect(canvases).toBe(1);
+    expect(errors).toEqual([]);
+  }, 30000);
+});

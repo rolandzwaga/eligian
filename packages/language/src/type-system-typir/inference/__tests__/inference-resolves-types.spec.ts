@@ -20,7 +20,12 @@ import { type AstNode, AstUtils } from 'langium';
 import { isType } from 'typir';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { createTestContext, type TestContext } from '../../../__tests__/test-helpers.js';
-import { isDefaultImport, isLanguagesBlock, isTimedEvent } from '../../../generated/ast.js';
+import {
+  isDefaultImport,
+  isLanguagesBlock,
+  isNamedImport,
+  isTimedEvent,
+} from '../../../generated/ast.js';
 
 describe('Typir inference rules resolve to finished types (regression: B10/B11/B12/B29)', () => {
   let ctx: TestContext;
@@ -54,6 +59,18 @@ describe('Typir inference rules resolve to finished types (regression: B10/B11/B
     const node = AstUtils.streamAst(program).find(isDefaultImport);
     expect(node).toBeDefined();
     expect(inferTypeName(node as AstNode)).toBe('Import<css>');
+  });
+
+  test('a .frag NamedImport infers a resolved Import<shader> type', async () => {
+    const program = await buildProgram(`
+      import f from "./globe.frag"
+
+      timeline "demo" in "#app" using raf {}
+    `);
+
+    const node = AstUtils.streamAst(program).find(isNamedImport);
+    expect(node).toBeDefined();
+    expect(inferTypeName(node as AstNode)).toBe('Import<shader>');
   });
 
   test('LanguagesBlock infers a resolved Languages type with count and default', async () => {

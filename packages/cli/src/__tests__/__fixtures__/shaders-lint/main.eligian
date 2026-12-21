@@ -1,0 +1,19 @@
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Globe
+}
+
+import f from "./globe.frag"
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "globe", { a: @f, b: "template:shader/glob.frag" })
+]
+
+timeline "main" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#stage")
+  ]
+}

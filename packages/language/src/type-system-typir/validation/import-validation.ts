@@ -101,6 +101,7 @@ export function registerImportValidation(typir: TypirLangiumServices<EligianSpec
       // Single source of truth: returns undefined for unknown/ambiguous extensions (e.g. .scss,
       // .mov, .ogg), where the explicit 'as' type is the only way to classify the file.
       const inferredType = inferAssetType(node.path);
+      if (node.assetType === 'html' && inferredType === 'shader') return; // spec 060 FR-009: shader-file-as-html reports it
 
       // Check if explicit type matches inferred type
       if (inferredType !== undefined && node.assetType !== inferredType) {

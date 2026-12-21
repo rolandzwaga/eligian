@@ -126,6 +126,16 @@ export function getHTMLImports(program: Program): NamedImport[] {
   return getImports(program).filter(isNamedImport).filter(isHtmlImport);
 }
 
+/** Whether a named import is a shader (explicit `as shader`, or a .frag / .vert / .glsl path). Spec 060 FR-006. */
+export function isShaderImport(imp: NamedImport): boolean {
+  return (imp.assetType ?? inferAssetType(imp.path)) === 'shader';
+}
+
+/** The shader named imports of a program, in document order. */
+export function getShaderImports(program: Program): NamedImport[] {
+  return getImports(program).filter(isNamedImport).filter(isShaderImport);
+}
+
 /**
  * Get all library imports from a program (Feature 023 - User Story 2)
  *

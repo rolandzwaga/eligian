@@ -35,6 +35,7 @@ interface CompileResult {
     functions: string[];
     renderers: string[];
   };
+  templates?: Record<string, string>;
 }
 
 interface PendingCompile {
@@ -58,6 +59,8 @@ const h = vi.hoisted(() => ({
   watcherChangeHandlers: [] as Array<(uri: { fsPath: string }) => void>,
   trusted: true as boolean,
   warnings: [] as string[],
+  watches: new Map<string, () => void>(),
+  unwatched: [] as string[],
 }));
 
 vi.mock('vscode', async () => {
@@ -182,9 +185,16 @@ vi.mock('../CompilationService.js', () => ({
 
 vi.mock('../FileWatcher.js', () => ({
   FileWatcher: class {
-    watch(): void {}
-    unwatch(): void {}
-    dispose(): void {}
+    watch(uri: { fsPath: string }, callback: () => void): void {
+      h.watches.set(uri.fsPath, callback);
+    }
+    unwatch(uri: { fsPath: string }): void {
+      h.watches.delete(uri.fsPath);
+      h.unwatched.push(uri.fsPath);
+    }
+    dispose(): void {
+      h.watches.clear();
+    }
   },
 }));
 
@@ -268,6 +278,8 @@ beforeEach(() => {
   h.webviews.length = 0;
   h.pendingCompiles.length = 0;
   h.watcherChangeHandlers.length = 0;
+  h.watches.clear();
+  h.unwatched.length = 0;
 });
 
 afterEach(() => {
@@ -517,5 +529,69 @@ describe('host renderers (spec 060 phase 3)', () => {
     } finally {
       h.trusted = true;
     }
+  });
+});
+
+describe('shader templates (spec 060 phase 4)', () => {
+  function shaderResult(templates: Record<string, string>): CompileResult {
+    return { ...okResult({ id: 'cfg' }), templates };
+  }
+
+  async function openWithTemplates(templates: Record<string, string>): Promise<MockWebview> {
+    const webview = openPanel();
+    await finishCompile(webview, 0, shaderResult(templates), w => initializeCount(w) === 1);
+    return webview;
+  }
+
+  function shaderPath(relative: string): string {
+    return path.resolve(path.dirname(documentPath), relative);
+  }
+
+  test('initialize carries templates', async () => {
+    const webview = await openWithTemplates({ 'shader/a.frag': 'x' });
+
+    const initialize = webview.messages().find(m => m.type === 'initialize');
+    expect(initialize?.payload.templates).toEqual({ 'shader/a.frag': 'x' });
+  });
+
+  test('the shader file is watched', async () => {
+    await openWithTemplates({ 'shader/a.frag': 'x' });
+
+    expect(h.watches.has(shaderPath('a.frag'))).toBe(true);
+  });
+
+  test('saving it recompiles', async () => {
+    await openWithTemplates({ 'shader/a.frag': 'x' });
+    const before = h.pendingCompiles.length;
+
+    h.watches.get(shaderPath('a.frag'))!();
+    await vi.waitFor(() => expect(h.pendingCompiles.length).toBe(before + 1), IO_WAIT);
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    expect(h.pendingCompiles.length).toBe(before + 1);
+  });
+
+  test('a compile without templates unwatches', async () => {
+    const webview = await openWithTemplates({ 'shader/a.frag': 'x' });
+
+    (panel as any).compileAndUpdate();
+    await finishCompile(webview, 1, okResult({ id: 'cfg2' }), w => initializeCount(w) === 2);
+
+    expect(h.unwatched).toContain(shaderPath('a.frag'));
+    expect(h.watches.has(shaderPath('a.frag'))).toBe(false);
+  });
+
+  test('dispose clears the watch', async () => {
+    await openWithTemplates({ 'shader/a.frag': 'x' });
+
+    panel?.dispose();
+
+    expect([...h.watches.keys()].some(key => key.endsWith('a.frag'))).toBe(false);
+  });
+
+  test('a ../ name resolves against the document dir', async () => {
+    await openWithTemplates({ 'shader/../shared/noise.glsl': 'n' });
+
+    expect(h.watches.has(shaderPath('../shared/noise.glsl'))).toBe(true);
   });
 });

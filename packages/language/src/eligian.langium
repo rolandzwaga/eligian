@@ -224,6 +224,7 @@ DefaultImport:
  *   import theme from './theme.css'
  *   import video from './intro.mp4'
  *   import data from './template.txt' as html  // explicit type override
+ *   import globeFrag from './globe.frag'
  *
  * Name must be unique within document (validated in eligian-validator.ts).
  * Type is inferred from extension OR explicitly specified via 'as' clause.
@@ -239,9 +240,10 @@ NamedImport:
  *   html  - HTML files (layouts, content snippets)
  *   css   - CSS stylesheets (styling, class definitions)
  *   media - Video/audio files (timeline providers)
+ *   shader - GLSL shader source (.frag, .vert, .glsl), delivered to a renderer as a template
  */
 AssetType returns string:
-    'html' | 'css' | 'media';
+    'html' | 'css' | 'media' | 'shader';
 
 /**
  * Library Import - Import actions from library files (Feature 023)
@@ -508,7 +510,7 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -999,7 +1001,8 @@ ArrayLiteral:
  * have meaning in one fixed position (`event`, `from`, `at`, `in`, `html`,
  * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
  * statement only before `[`, `renderer`, which declares a host renderer only
- * inside an `extensions` block, ...), so `action f(event)`, `const s = 5`,
+ * inside an `extensions` block, `shader`, which names an asset type only after
+ * `as` in a named import, ...), so `action f(event)`, `const s = 5`,
  * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
@@ -1024,7 +1027,7 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

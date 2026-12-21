@@ -159,6 +159,11 @@ const SOURCES = {
   'renderer-not-literal': 'validator',
   'host-name-clash': 'validator',
 
+  // Validator codes added in spec 060 phase 4
+  'shader-import-error': 'validator',
+  'shader-outside-renderer-options': 'validator',
+  'shader-file-as-html': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

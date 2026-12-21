@@ -48,11 +48,19 @@ import {
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../utils/timeline-lifecycle.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { ShaderValidator } from './shader-validator.js';
 
 /**
  * Validations for timelines and timeline events.
  */
 export class TimelineValidator extends BaseValidator {
+  private readonly shaders = new ShaderValidator();
+
+  /** Spec 060 FR-007: a shader import is only allowed inside rendererOptions. */
+  checkShaderReference(node: VariableReference, accept: ValidationAcceptor): void {
+    this.shaders.checkShaderReference(node, accept);
+  }
+
   /**
    * Validate that the timeline provider is one of the supported types.
    *

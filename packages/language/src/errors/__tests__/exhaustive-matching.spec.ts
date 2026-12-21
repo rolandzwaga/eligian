@@ -27,9 +27,11 @@ import {
   createMediaImportError,
   createOptimizationError,
   createParseError,
+  createShaderImportError,
   createTransformError,
   createTypeError,
   createValidationError,
+  formatError,
 } from '../index.js';
 
 /**
@@ -71,6 +73,8 @@ function formatAssetError(error: AssetError): string {
       return `Media Import: ${error.filePath} - ${error.message}`;
     case 'LocalesImportError':
       return `Locales Import: ${error.filePath} - ${error.message}`;
+    case 'ShaderImportError':
+      return `Shader Import: ${error.filePath} - ${error.message}`;
     // NO default case - TypeScript checks exhaustiveness
   }
 }
@@ -117,7 +121,8 @@ function formatAllErrors(error: AllErrors): string {
     error._tag === 'CssImportError' ||
     error._tag === 'CssParseError' ||
     error._tag === 'MediaImportError' ||
-    error._tag === 'LocalesImportError'
+    error._tag === 'LocalesImportError' ||
+    error._tag === 'ShaderImportError'
   ) {
     return formatAssetError(error);
   }
@@ -244,6 +249,19 @@ describe('Exhaustive Pattern Matching', () => {
         location: { line: 4, column: 1 },
       });
       expect(formatAssetError(error)).toBe('Locales Import: ./labels.json - Invalid locale code');
+    });
+
+    test('handles ShaderImportError', () => {
+      const error = createShaderImportError({
+        filePath: './missing.frag',
+        absolutePath: '/abs/missing.frag',
+        message: 'Asset file not found: ./missing.frag',
+        location: { line: 2, column: 1 },
+      });
+      expect(formatAssetError(error)).toBe(
+        'Shader Import: ./missing.frag - Asset file not found: ./missing.frag'
+      );
+      expect(formatError(error).endsWith('(./missing.frag)')).toBe(true);
     });
   });
 

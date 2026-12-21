@@ -140,7 +140,7 @@
         },
         {
           "name": "support.constant.asset-type.eligian",
-          "match": "(?<![\\w.])(?:html|css|media)(?![\\w])"
+          "match": "(?<![\\w.])(?:html|css|media|shader)(?![\\w])"
         },
         {
           "name": "variable.language.scope.eligian",

@@ -38,17 +38,26 @@ export interface EligiusLintFinding {
   readonly location?: SourceLocation;
 }
 
-/** The Eligius lint findings of a compiled configuration, at their source. */
+/**
+ * The Eligius lint findings of a compiled configuration, at their source.
+ *
+ * `templates` are the names `template:` placeholders may name (spec 060
+ * FR-017: the compile result's `templates` keys, `shader/<path>`). An empty
+ * or missing list makes every `template:` literal an `E001`, as the compiled
+ * program has no other templates.
+ */
 export function lintCompiledConfig(
   config: IEngineConfiguration,
   map: EligianMap,
-  host?: HostModule
+  host?: HostModule,
+  templates?: readonly string[]
 ): EligiusLintFinding[] {
   return lintConfiguration(config, {
     customOperations: host?.operations ?? [],
     customControllers: host?.controllers ?? [],
     customFunctions: host?.functions ?? [],
     customRenderers: host?.renderers ?? [],
+    templates: templates ?? [],
   })
     .filter(finding => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(finding.code))
     .map(finding => ({

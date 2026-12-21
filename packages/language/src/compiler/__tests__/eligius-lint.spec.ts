@@ -2,18 +2,21 @@
  * Eligius' configuration lint over a compiled program (lintCompiledConfig):
  * findings at their source, W111 and E320 left out, host names accepted.
  */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import * as path from 'node:path';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { lintConfiguration } from 'eligius/lint';
 import { EmptyFileSystem } from 'langium';
 import { parseHelper } from 'langium/test';
-import { describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, it, test } from 'vitest';
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
 import { transformAST } from '../ast-transformer.js';
 import { buildEligianMap } from '../eligian-map.js';
 import { LINT_RULES_CHECKED_BY_ELIGIAN, lintCompiledConfig } from '../eligius-lint.js';
-import { emitJSON, optimize, typeCheck } from '../pipeline.js';
+import { compileWithMap, emitJSON, optimize, typeCheck } from '../pipeline.js';
 
 const parse = parseHelper<Program>(createEligianServices(EmptyFileSystem).Eligian);
 
@@ -122,5 +125,72 @@ timeline "t" in "#stage" using raf { at 0s..1s [ track("x") ] }`;
     const e001 = lintCompiledConfig(testConfig, map, GLOBE_HOST).filter(f => f.rule === 'E001');
     expect(e001).toHaveLength(1);
     expect(e001[0].message).toContain('is a renderer, not an operation');
+  });
+});
+
+describe('templates (spec 060 phase 4)', () => {
+  const tempDirs: string[] = [];
+  afterAll(() => {
+    for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** A program on a CanvasController of the renderer Globe, with the given imports and options */
+  const program = (imports: string, options: string) =>
+    `styles "./styles.css"
+extensions "./host.ts" { renderer Globe }
+${imports}
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Globe", "g", ${options})
+]
+timeline "t" in "#stage" using raf {
+  at 0s..1s [
+    selectElement("#stage")
+  ]
+}
+`;
+
+  /** Compiles the program in a temp dir (with a source path), then lints it with the template names */
+  async function lintWithTemplates(source: string) {
+    const dir = mkdtempSync(path.join(tmpdir(), 'eligian-lint-templates-'));
+    tempDirs.push(dir);
+    writeFileSync(path.join(dir, 'globe.frag'), '// globe.frag\nvoid main() {}\n');
+    writeFileSync(path.join(dir, 'styles.css'), '#stage {}\n');
+    const sourceUri = path.join(dir, 'main.eligian');
+    writeFileSync(sourceUri, source);
+    const { config, map, host, templates } = await Effect.runPromise(
+      compileWithMap(source, { sourceUri })
+    );
+    return lintCompiledConfig(config, map, host, Object.keys(templates ?? {}));
+  }
+
+  /** The 1-based line of the addController call */
+  const addControllerLine = (source: string) =>
+    source.split('\n').findIndex(line => line.includes('addController(')) + 1;
+
+  it('a misspelt literal is E001 at the addController line', async () => {
+    const source = program(
+      'import f from "./globe.frag"',
+      '{ a: @f, b: "template:shader/glob.frag" }'
+    );
+    const e001 = (await lintWithTemplates(source)).filter(f => f.rule === 'E001');
+    expect(e001).toHaveLength(1);
+    expect(e001[0].message).toContain('shader/glob.frag');
+    expect(e001[0].message).toContain('shader/globe.frag');
+    expect(e001[0].location?.line).toBe(addControllerLine(source));
+  });
+
+  it('@f alone: no E001', async () => {
+    const findings = await lintWithTemplates(program('import f from "./globe.frag"', '{ a: @f }'));
+    expect(findings.filter(f => f.rule === 'E001')).toHaveLength(0);
+  });
+
+  it('no shader import: a template: literal is E001', async () => {
+    const findings = await lintWithTemplates(program('', '{ b: "template:x" }'));
+    expect(findings.filter(f => f.rule === 'E001')).toHaveLength(1);
+  });
+
+  it('LINT_RULES_CHECKED_BY_ELIGIAN unchanged', () => {
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
   });
 });

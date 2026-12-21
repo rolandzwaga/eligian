@@ -32,6 +32,7 @@ import {
   getTimelines,
   getVariables,
 } from '../utils/program-helpers.js';
+import { buildShaderTemplates } from '../utils/shader-imports.js';
 import { isTimeConstant } from '../utils/time-constants.js';
 import { buildConstantMapWithFailures } from './constant-folder.js';
 import { hostModuleOf } from './operations/host-operations.js';
@@ -327,10 +328,13 @@ export const transformAST = (
 
     // Return new EligiusIR wrapper (T279)
     const host = hostModuleOf(program);
+    // Spec 060 FR-010: the shader texts of this compile's assets (none without a source path)
+    const templates = assets ? buildShaderTemplates(program, assets.shaderTexts) : undefined;
     const result = {
       config,
       sourceMap,
       ...(host ? { host } : {}),
+      ...(templates ? { templates } : {}),
       metadata: {
         dslVersion: '1.0.0',
         compilerVersion: ELIGIAN_VERSION,

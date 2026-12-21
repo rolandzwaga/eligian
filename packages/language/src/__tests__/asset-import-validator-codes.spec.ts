@@ -17,6 +17,7 @@ import {
   createHtmlImportError,
   createLocalesImportError,
   createMediaImportError,
+  createShaderImportError,
 } from '../errors/index.js';
 import type { Program } from '../generated/ast.js';
 import { ProgramAssetImportValidator } from '../validators/program/asset-import-validator.js';
@@ -57,6 +58,11 @@ const ERRORS: readonly (readonly [AssetError['_tag'], AssetError, string])[] = [
     'LocalesImportError',
     createLocalesImportError({ ...fileError, message: 'locales missing' }),
     'locales-import-error',
+  ],
+  [
+    'ShaderImportError',
+    createShaderImportError({ ...fileError, message: 'shader missing' }),
+    'shader-import-error',
   ],
 ];
 

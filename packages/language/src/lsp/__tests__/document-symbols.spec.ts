@@ -122,6 +122,16 @@ timeline "t" in "#s" using raf { at 0s..1s f() }`);
     ]);
   });
 
+  test('shader import symbols', async () => {
+    // Spec 060 FR-022: shader imports are listed like every named import
+    const document = await ctx.parse(
+      'import f from "./a.txt" as shader\nimport g from "./globe.frag"\ntimeline "t" in "#s" using raf {}'
+    );
+    const symbols = await symbolsOf(document);
+    expect(symbols.find(s => s.name === 'f')?.detail).toBe('import "./a.txt" as shader');
+    expect(symbols.find(s => s.name === 'g')?.detail).toBe('import "./globe.frag"');
+  });
+
   test('a time that cannot be resolved shows its source', async () => {
     const document = await ctx.parse(
       'timeline "t" in "#s" using raf { at $globaldata.start..5s [ selectElement("#x") ] [] }'
