@@ -15,14 +15,20 @@ library presentation
 // @mcp-example jsdoc-action A library action with JSDoc @param
 /**
  * Reveal a code block: fade it in, run the CSS clip-sweep "typing" effect, and
- * scroll the code pane so the new block is in view.
+ * scroll the code pane so the new block is in view. Endable: called as an open
+ * range (`at b1.start.. revealBlock("#x")`), its end part hides the block again
+ * when a seek goes back before the range's start.
  * @param {string} selector CSS selector for the code block
  */
-action revealBlock(selector: string) [
+endable action revealBlock(selector: string) [
   selectElement(selector)
   addClass("in")
   addClass("typing")
   scrollToElement("smooth", "nearest")
+] [
+  selectElement(selector)
+  removeClass("typing")
+  removeClass("in")
 ]
 // @mcp-end
 
@@ -37,11 +43,16 @@ action spotlight(selector: string) [
 
 // @mcp-example with-blocks with blocks around operations
 /**
- * Clear every token spotlight and hide the previous beat's callout chip.
+ * Clear every token spotlight and hide and empty the previous beat's callout
+ * chip (emptied too, so a callout's text depends only on the beat at the
+ * playhead, not on the beats a seek skipped).
  */
 action clearSpots() [
   with ".tok" { removeClass("spot") }
-  with ".callout" { removeClass("show") }
+  with ".callout" {
+    removeClass("show")
+    setElementContent("")
+  }
 ]
 // @mcp-end
 
@@ -61,39 +72,45 @@ action callout(selector: string, template: string) [
 ]
 
 /**
- * Swap the narration subtitle line and animate the new line in.
- * @param {string} template Subtitle text for this beat (named `template` so it is forwarded to setElementContent as-is)
+ * Swap the narration subtitle line and animate the new line in: the text is
+ * written as a new span, whose CSS entry animation runs once when it is
+ * inserted (no class to toggle and no wait, so the line is the same at every
+ * position however the playhead got there).
+ * @param {string} line Subtitle text for this beat (HTML)
  */
-action narrate(template: string) [
+action narrate(line: string) [
   selectElement("#narration")
-  setElementContent(template)
-  // restart the CSS entry transition: .fresh is the start state, removing it
-  // after a frame animates the new line into place
-  addClass("fresh")
-  wait(50)
-  removeClass("fresh")
+  setElementContent("<span class=\"line\">" + line + "</span>")
 ]
 
 /**
- * Run a real effect in the effect pane, scrolling the pane so it is in view.
+ * Run a real effect in the effect pane, scrolling the pane so it is in view; the
+ * CSS fades it in (.fx.active, @starting-style). Endable, like revealBlock: the
+ * end part deactivates it.
  * @param {string} selector CSS selector for the effect element to activate
  */
-action demo(selector: string) [
+endable action demo(selector: string) [
   selectElement(selector)
   addClass("active")
   scrollToElement("smooth", "nearest")
-  animate({ opacity: 1 }, 300)
+] [
+  selectElement(selector)
+  removeClass("active")
 ]
 
 /**
  * Reveal a single item by selector: Chapter 04's `stagger … with revealCard()`
  * passes each staggered item (a card selector) as this action's first argument,
  * and Chapter 07's sub-steps reveal its popups with it.
+ * Endable, like revealBlock: the end part hides the item again.
  * @param {string} selector CSS selector for the item to reveal
  */
-action revealCard(selector: string) [
+endable action revealCard(selector: string) [
   selectElement(selector)
   addClass("in")
+] [
+  selectElement(selector)
+  removeClass("in")
 ]
 
 /**
@@ -148,9 +165,10 @@ action resetChapter(view: string) [
 ]
 
 /**
- * Replay a chapter: reset its view, then seek to 0. A seek alone only ends the
- * actions that no longer cover the position and starts those that do, so it
- * would keep every class earlier beats added. Bound per chapter as
+ * Replay a chapter: reset its view, then seek to 0. The seek alone already lands
+ * on the chapter's first beat (the reveals are open ranges, undone when a seek
+ * goes back before them); the reset also clears what the beats' own operations
+ * left, such as the target box of chapter 1. Bound per chapter as
  * on key "r" run replayChapter("#chN") (run arguments are literals).
  * @param {string} view CSS selector of the chapter view
  */

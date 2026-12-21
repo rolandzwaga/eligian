@@ -145,5 +145,7 @@ describe('CSSRegistryService.getFilesImporting (audit #35 hot reload)', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+    // the first import of langium and the registry takes over 5 s under the coverage
+    // run's load (it timed out there twice)
+  }, 30_000);
 });

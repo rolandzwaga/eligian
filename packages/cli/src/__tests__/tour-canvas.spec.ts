@@ -83,13 +83,17 @@ describe('the tour canvas (chapter 6)', () => {
     expect(callout).toContain('CanvasController');
     expect(callout).toContain('PinnedLabelController');
 
-    // the recap beat: the `for … as bN [` block that reveals #c5-code-recap
-    const reveal = program.findIndex(
+    // the recap beat: the event whose label the open range revealing #c5-code-recap
+    // starts from (`at bN.start.. revealBlock("#c5-code-recap")`)
+    const reveal = program.find(
       line => !isComment(line) && line.includes('revealBlock("#c5-code-recap")')
     );
-    expect(reveal, 'revealBlock("#c5-code-recap")').toBeGreaterThan(-1);
-    let start = reveal;
-    while (start > 0 && !/^\s*for\s.*\bas\s+b\d+\s*\[/.test(program[start])) start--;
+    const label = reveal?.match(/\bat\s+(\w+)\.start\.\./)?.[1];
+    expect(label, 'the open range revealing #c5-code-recap').toBeDefined();
+    const start = program.findIndex(
+      line => !isComment(line) && new RegExp(`\\bas\\s+${label}\\s*\\[`).test(line)
+    );
+    expect(start, `the beat labelled ${label}`).toBeGreaterThan(-1);
     let end = start + 1;
     while (end < program.length && !/^\s*\]\s*$/.test(program[end])) end++;
     const narrate = program

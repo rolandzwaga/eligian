@@ -747,8 +747,9 @@ body {
   opacity: 0.2;
   filter: grayscale(1);
 }
-/* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot the
-   sequence's then toggles at every beat boundary): lit whenever it is. */
+/* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot: the
+   sequence's each unlights it and its then lights it, so it stays dark through
+   the beats and lights when the sequence ends): lit whenever it is. */
 #c4-fx-items .pulse-dot {
   display: inline-block;
   margin-left: 0.4rem;
@@ -1388,14 +1389,25 @@ body {
   opacity: 1;
   visibility: visible;
 }
-/* A new line: narrate adds .fresh (hidden, lowered, accent, no transition) and
-   removes it a moment later, so each beat's line fades in, rises into place
-   and settles from the accent to the normal ink color. */
-#narration.fresh {
-  opacity: 0;
-  transform: translateY(6px);
-  color: var(--accent);
-  transition: none;
+/* A new line: narrate writes each beat's text as a new span.line, whose
+   animations run once when it is inserted: it fades in, rises into place and
+   settles from the accent to the normal ink color. */
+#narration > .line {
+  display: inline-block;
+  animation:
+    narration-line-rise 0.45s var(--ease) both,
+    narration-line-ink 1.5s var(--ease) both;
+}
+@keyframes narration-line-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes narration-line-ink {
+  from {
+    color: var(--accent);
+  }
 }
 /* "Now speaking" marker */
 #narration::before {
@@ -1424,8 +1436,8 @@ body {
   #narration::before {
     animation: none;
   }
-  #narration.fresh {
-    transform: none;
+  #narration > .line {
+    animation: narration-line-ink 1.5s var(--ease) both;
   }
 }
 
@@ -1481,7 +1493,7 @@ body {
 .active {
   opacity: 1;
 }
-/* lit for the duration of a beat (a target block, loop chips, wave chips) */
+/* lit while its range is active (a target block, loop chips, wave chips) */
 .lit {
   box-shadow: 0 0 0 3px var(--accent);
   opacity: 1;

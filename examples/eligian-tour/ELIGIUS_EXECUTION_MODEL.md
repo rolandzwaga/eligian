@@ -354,6 +354,10 @@ returns its value synchronously ("first responder wins"). (not probed, Phase 0)
     visit. (not probed, Phase 0)
 13. **A seek re-runs starts but never undoes what earlier blocks did to the DOM**;
     beats without end blocks leave their classes behind. (not probed, Phase 0)
+    So the tour gives every reveal an end: each beat's `revealBlock` / `demo` is an open
+    range of an endable action (`at b1.start.. revealBlock("#x")`), whose end part runs
+    when a seek goes back before its start, so a position looks the same however the
+    playhead reached it (`eligian smoke --determinism`).
     A seek ends only the active actions that no longer cover the position and starts
     those that do. (probed: "a seek ends the active actions that no longer cover the position and starts the inactive ones that do")
     A replay is therefore *reset, then seek* (`replayChapter`: `resetChapter(view)`, then

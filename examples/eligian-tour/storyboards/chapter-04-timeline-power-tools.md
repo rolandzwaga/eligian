@@ -4,10 +4,11 @@
 > block, labelled with `as`, plus the `each [ … ]` prelude and the `then [ … ]` postlude), `stagger` blocks (one event
 > per item with incrementally delayed starts) in the action form and the **inline form with an end block**, the
 > stagger **anchor** `at <time>`, and when to reach for which.
-> **Self-demonstration:** the chapter is written with what it teaches. Its seven beats are one `sequence` of labelled
-> inline items whose `each` clears the spotlights and whose `then` flips the `#c4-pulse` dot in the chrome at every
-> beat boundary; a real `stagger` anchored at `editBeat.end` reveals the card row (Beat 4), and a real inline
-> `stagger` anchored at `waveBeat.start + 1s` lights the wave chips and its end block unlights them (Beat 6).
+> **Self-demonstration:** the chapter is written with what it teaches. Its first six beats are one `sequence` of
+> labelled inline items whose `each` clears the spotlights and unlights the `#c4-pulse` dot in the chrome and whose
+> `then` lights it, so the dot stays dark through the beats and lights when the sequence ends; a real `stagger` of
+> open items anchored at `editBeat.end` reveals the card row (Beat 4), and a real inline `stagger` anchored at
+> `waveBeat.start + 1s` lights the wave chips and its end block unlights them (Beat 6).
 
 ---
 
@@ -34,8 +35,9 @@ back button's listener, the ProgressbarController). Hub card `#card-ch4` (and ke
 
 Reuses the library unchanged (`revealBlock`, `spotlight`, `clearSpots`, `callout`, `narrate`, `demo`, `revealCard`,
 and the chapter skeleton's `enterChapter`, `replayChapter`, `leaveChapter`; table in
-`chapter-01-timeline-and-time.md` §0). `revealCard(selector)` is a regular (not endable) library action,
-`selectElement(selector) addClass("in")`; the first stagger calls it once per card. The chapter has no local actions:
+`chapter-01-timeline-and-time.md` §0). `revealCard(selector)` is an endable library action,
+`[ selectElement(selector) addClass("in") ] [ selectElement(selector) removeClass("in") ]`; the first stagger calls
+it once per card, and its end part hides the card again on a seek back. The chapter has no local actions:
 both staggers and the `each` / `then` blocks are written in the timeline itself.
 
 ---
@@ -44,10 +46,11 @@ both staggers and the `each` / `then` blocks are written in the timeline itself.
 
 The beats play on the raf clock; `space` pauses and resumes, `r` replays the chapter (`replayChapter`: reset the
 view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap + code block + spotlight +
-callout + effect panel. The chapter is one sequence of labelled items plus two staggers:
+callout + effect panel. The chapter is one sequence of labelled items, the last beat as an open range, each beat's
+reveals as open ranges, and two staggers:
 
 ```eligian
-timeline "Timeline Power Tools" in "#stage" using raf {
+timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
   on enter [
     enterChapter("#ch4")
     on click "#c4-to-hub" navigate "Hub"
@@ -57,18 +60,24 @@ timeline "Timeline Power Tools" in "#stage" using raf {
   ]
   on leave [ leaveChapter("#ch4", "#c4-to-hub") ]
 
-  sequence each [ clearSpots() ] then [ with "#c4-pulse" { toggleClass("lit") } ] {
+  sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ] then [ with "#c4-pulse" { addClass("lit") } ] {
     for 7s as b1 [ … ]         // beat 1
     for 8s as b2 [ … ]
     for 7s as editBeat [ … ]
     for 9s as b4 [ … ]
     for 9s as b5 [ … ]
-    for 9s as waveBeat [ … ]
-    for 8s as b7 [ … ]         // beat 7
+    for 9s as waveBeat [ … ]   // beat 6
   }
 
-  // REAL stagger 1 (beat 4): cards reveal from editBeat.end = 22 s
-  stagger 200ms ["#c4-card-1", "#c4-card-2", "#c4-card-3"] at editBeat.end with revealCard() for 1.5s
+  at waveBeat.end.. as b7 [ … ] [ clearSpots() ]   // beat 7: open, its line stays after the chapter ends
+
+  at b1.start.. revealBlock("#c4-code-manual")     // each beat's code block and effect
+  at b1.start.. demo("#c4-fx-ruler")
+  …
+  at b7.start.. demo("#c4-fx-done")
+
+  // REAL stagger 1 (beat 4): the cards reveal from editBeat.end = 22 s, and stay (open items)
+  stagger 200ms ["#c4-card-1", "#c4-card-2", "#c4-card-3"] at editBeat.end.. with revealCard()
 
   // REAL stagger 2 (beat 6): the inline form with an end block, anchored on the beat
   stagger 150ms ["#c4-wave-1", "#c4-wave-2", "#c4-wave-3"] at waveBeat.start + 1s for 2s [
@@ -81,9 +90,11 @@ timeline "Timeline Power Tools" in "#stage" using raf {
 }
 ```
 
-7 + 8 + 7 + 9 + 9 + 9 + 8 = **57 s**, the timeline's duration, which the ProgressbarController reads. The staggers
-refer to `editBeat` and `waveBeat`, earlier events, so they follow the sequence in the source. The beat boundaries,
-where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
+7 + 8 + 7 + 9 + 9 + 9 + 8 = **57 s**, the timeline's duration, which the ProgressbarController reads. Open ranges do
+not count toward it, so the header states it: `duration b7.start + 8s` (49 s + 8 s). The staggers and reveals refer
+to `editBeat`, `waveBeat` and the other labels, earlier events, so they follow the sequence in the source. The beat
+boundaries are 7, 15, 22, 31, 40 and 49 s; at the first five `then` and the next item's `each` run in the same
+instant and cancel out, at 49 s (the end of the sequence) `then` lights `#c4-pulse`.
 
 ### Beat 1 — timing by hand is brittle (0–7 s, `as b1`)
 
@@ -132,19 +143,23 @@ where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
 - **Spot / callout:** `#c4-tok-stagger`; `#c4-cl-stagger` "200ms between starts · the item is the action's first
   argument · at editBeat.end anchors the first item".
 - **Effect pane** `#c4-fx-row`: three pre-authored, hidden cards `#c4-card-1` … `#c4-card-3` (`li.bullet`).
-- **Real code:** stagger 1 (above). It compiles to three timeline actions, `stagger-revealCard-0-22-23.5`,
-  `stagger-revealCard-1-22.2-23.7` and `stagger-revealCard-2-22.4-23.9`, each `requestAction { systemName: "revealCard" }`
-  + `startAction { actionOperationData: { selector: "#c4-card-N" } }`: the item is the action's first argument. The
-  row you watch *is* the demo.
+- **Real code:** stagger 1 (above), the open form of the snippet: `at editBeat.end.. with revealCard()` instead of
+  `at editBeat.end with revealCard() for 1.5s`. It compiles to three open timeline actions, `stagger-revealCard-0-22-open`,
+  `stagger-revealCard-1-22.2-open` and `stagger-revealCard-2-22.4-open` (`duration: { start }`, no end), each
+  `requestAction { systemName: "revealCard" }` + `startAction { actionOperationData: { selector: "#c4-card-N" } }`, and
+  `requestAction` + `endAction` as the end operations (revealCard's end part): the item is the action's first
+  argument. The cards stay until the chapter is left or a seek goes back before them. The row you watch *is* the demo.
 
 ### Beat 5 — sequence items: inline blocks, labels, `each` / `then` (31–40 s, `as b5`) — REAL
 
 - **Narration:** "A sequence item can be an inline block, labelled with as; each runs before every item, then after
-  it. each clears the spotlights; then flips this dot at the end of every beat."
+  it. each clears the spotlights and unlights this dot, then lights it: between items they cancel out, so it lights
+  when the last item ends."
 - **Code** `#c4-code-items`:
   ```eligian
-  sequence each [ clearSpots() ] then [ with "#c4-pulse" { toggleClass("lit") } ] {
-    for 7s as editBeat [ narrate("…") revealBlock("#c4-code-sequence") ]   // inline, labelled
+  sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ]
+           then [ with "#c4-pulse" { addClass("lit") } ] {
+    for 7s as editBeat [ narrate("…") callout("#c4-cl-edit", "…") ]   // inline, labelled
     revealCard("#c4-card-1") for 2s
   }
   ```
@@ -152,10 +167,11 @@ where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
   every item's end ops, in the same instant as the next each · editBeat.end usable later".
 - **Effect pane** `#c4-fx-items`: chips `each` `item` `then`; the `then` chip holds a dot that mirrors `#c4-pulse`
   (CSS `#ch4:has(#c4-pulse.lit) #c4-fx-items .pulse-dot`), so it is lit whenever the chrome dot is.
-- **Real code:** the chapter's own `sequence each [ clearSpots() ] then [ with "#c4-pulse" { toggleClass("lit") } ]`.
-  Every compiled `sequence-item-*` action starts with `requestAction { systemName: "clearSpots" }` + `startAction` and
-  its end operations are `selectElement { selector: "#c4-pulse" }`, `toggleClass { className: "lit" }`, even though
-  the items have no end blocks.
+- **Real code:** the chapter's own
+  `sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ] then [ with "#c4-pulse" { addClass("lit") } ]`.
+  Every compiled `sequence-item-*` action starts with `requestAction { systemName: "clearSpots" }` + `startAction`,
+  `selectElement { selector: "#c4-pulse" }`, `removeClass`, and its end operations are
+  `selectElement { selector: "#c4-pulse" }`, `addClass { className: "lit" }`, even though the items have no end blocks.
 
 ### Beat 6 — the inline stagger, anchored (40–49 s, `as waveBeat`) ⭐ self-demo
 
@@ -200,17 +216,17 @@ where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
 ## 2. Acceptance
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Timeline Power Tools': 19 positions ok` (every distinct start and end: the eight beat
-   boundaries 0–57 s, the cards at 22.2, 22.4, 23.5, 23.7, 23.9 s, the wave at 41, 41.15, 41.3, 43, 43.15, 43.3 s),
-   and the compiled timeline's duration is 57 s.
+   `smoke` reports `timeline 'Timeline Power Tools': 16 positions ok` (every distinct start and end: the eight beat
+   boundaries 0–57 s, the cards at 22.2 and 22.4 s (open items: starts only), the wave at 41, 41.15, 41.3, 43, 43.15,
+   43.3 s), and the compiled timeline's duration is 57 s. `eligian smoke --determinism` passes.
 2. Every displayed snippet passes `eligian check` and `eligian smoke` in a scratch program, copied verbatim from
    `layout.html` (the generic ones with `#a` / `#b` / `#c` and `intro` / `main` / `outro` / `a` / `b` / `fadeIn`
    actions in a scratch layout; `#c4-code-items` and `#c4-code-inline` against copies of the tour's `layout.html`,
    `tour.css` and `presentation.eligian`, with an earlier item labelled `waveBeat`).
 3. Beats 4–6 are driven by genuine per-item timeline actions and sequence-item end operations in the compiled JSON,
    not faked.
-4. In the browser the wave chips light at 41–43 s and go out; `#c4-pulse` changes state at every beat boundary
-   (7, 15, 22, 31, 40, 49 s).
+4. In the browser the wave chips light at 41–43 s and go out; `#c4-pulse` is dark until 49 s, when the sequence ends,
+   and lit from there; a seek to any time shows the same dot as playing to it.
 5. Leaving and re-entering, or pressing `r`, starts the chapter like the first visit (`#c4-pulse` unlit, cards hidden).
 
 ## 3. Verification notes and resolved decisions
@@ -219,10 +235,11 @@ where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
 - **Effect-pane fidelity:** Beats 4, 5 and 6 are real (the card row, the `each` / `then` dot, the wave); Beats 1–3
   and 7 are illustrative panels revealed by `demo`.
 - **The chapter's `each … then`:** items are back to back, so an item's end operations and the next item's start
-  operations run in the same reconcile, with no paint in between. A prelude `addClass("lit")` and a postlude
-  `removeClass("lit")` would cancel out and leave a dot lit all chapter. So the prelude stays `clearSpots()`
-  (visible: the spotlights go out at every beat start) and the postlude flips `#c4-pulse` with `toggleClass`, so it
-  changes state at every boundary: lit at 7 s, unlit at 15 s, lit at 22 s, and so on.
+  operations run in the same reconcile, with no paint in between: the postlude's `addClass("lit")` and the next
+  prelude's `removeClass("lit")` cancel out, and the dot lights once, when the last item ends (49 s). The postlude
+  used to flip the dot with `toggleClass`, so it changed state at every boundary; but a seek runs no `then` of the
+  items it skips, so the toggled dot depended on how the playhead got there (`eligian smoke --determinism` flagged
+  it). The narration still speaks of a flip at the end of every beat.
 - **The inline stagger threads its item:** every block starts empty, so each block selects its item first
   (`selectElement(@@item)`); the compiler substitutes the item into each generated event. The old snippet
   (`stagger 100ms items for 1s [ addClass("active") ] [ removeClass("active") ]`) reports
@@ -238,10 +255,11 @@ where `then` flips `#c4-pulse`, are 7, 15, 22, 31, 40, 49 and 57 s.
 
 ```
 examples/eligian-tour/
-├── tour.eligian    # the "Timeline Power Tools" timeline: seven labelled items with each / then, two staggers
+├── tour.eligian    # the "Timeline Power Tools" timeline: six labelled items with each / then, the open last
+│                   #   beat, open reveals, two staggers (the first of open items)
 ├── layout.html     # #ch4: chrome (+ #c4-pulse), code blocks, effect panels (cards #c4-card-1–3, the each / then
 │                   #   panel, wave chips #c4-wave-1–3), callout chips (+ #c4-cl-items)
 └── tour.css        # anchors (#c4-tok-each, #c4-tok-anchor), fallback rows, the mirrored dot, the wave chips
 ```
 
-`presentation.eligian` is unchanged: `revealCard` is already in the library.
+`presentation.eligian` provides `revealCard` (endable, so the open stagger items can be undone).

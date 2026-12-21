@@ -85,10 +85,11 @@ escaped).
 The beats play on the raf clock; `space` pauses and resumes, `r` replays the chapter (`replayChapter`: reset the
 view, then seek to 0), `Esc` or `← Hub` go back to the hub. A beat = narration swap + code block + spotlight +
 callout + terminal frame; the frame's first command types at once, its other lines follow through the beat's stagger.
-The chapter is one sequence of labelled items, then eleven staggers and the end card:
+The chapter is one sequence of labelled items, the last beat an open range after it, each beat's reveals as open
+ranges, then eleven open staggers and the end card:
 
 ```eligian
-timeline "The Command Line" in "#stage" using raf {
+timeline "The Command Line" in "#stage" using raf duration t11.start + 7s {
   on enter [
     enterChapter("#chc")
     on click "#cc-to-hub" navigate "Hub"
@@ -104,29 +105,49 @@ timeline "The Command Line" in "#stage" using raf {
     for 7s as t1 [ … ]         // beat 1
     for 8s as t2 [ … ]
     …
-    for 7s as t11 [ … ]        // beat 11
+    for 8s as t10 [ … ]        // beat 10
   }
+
+  // Beat 11 — exit codes (80–87 s)
+  at t10.end.. as t11 [
+    clearSpots()
+    …                          // narrate, spotlight, callout
+  ] [
+    clearSpots()
+  ]
+
+  at t1.start.. revealBlock("#cc-code-install")
+  at t1.start.. demo("#cc-fx-install")
+  …                            // t2 … t11
 
   stagger 250ms [
     "#cc-out-check-1",
     …
     "#cc-cmd-check-3"
-  ] at t6.start + 1.5s for 5.5s [
+  ] at t6.start + 1.5s.. [
     selectElement(@@item)
     addClass("in")
+  ] [
+    selectElement(@@item)
+    removeClass("in")
   ]
   … // one stagger per beat
 
-  at t11.start + 5s for 2s [ demo("#cc-fx-done") ]
+  // the end card, after the exit codes
+  at t11.start + 5s.. demo("#cc-fx-done")
 }
 ```
 
-7+8+8+8+7+9+8+9+8+8+7 = **87 s**, the timeline's duration, which the ProgressbarController reads. The labels `t1` …
-`t11` are scoped to this timeline. Each stagger's item list is its frame's output lines and later commands in display
-order (a second command types only after the first one's output), starting 1.5 s into the beat, 250 ms apart. The end
-block is left out (`resetChapter` clears `.in` on leave and replay); the `for` only sets each item's end, chosen so
-the last item ends by the beat's end (2.5 / 4 / 1.5 / 4 / 4 / 5.5 / 1.5 / 3 / 4 / 2 / 2.5 s), which keeps the
-timeline at 87 s.
+7+8+8+8+7+9+8+9+8+8 = 80 s of sequence; beat 11 is an **open range** (`at t10.end..`): it starts where beat 10 ends,
+stays until the chapter is left (its line stays on screen after the chapter ends) and is not counted in the inferred
+duration, so the header's `duration t11.start + 7s` makes the **87 s** the ProgressbarController reads. The labels
+`t1` … `t11` are scoped to this timeline. Each beat's `revealBlock` / `demo` is an open range too (both are endable
+actions whose end part removes `typing` / `in` and `active`). Each stagger's item list is its frame's output lines
+and later commands in display order (a second command types only after the first one's output), starting 1.5 s into
+the beat, 250 ms apart. Its items are **open** (`at … ..`): each line stays from its start until the chapter is left,
+and the end block hides it again when a seek goes back before its start, so a seek into the middle of a beat shows
+exactly the lines played up to there, however the playhead got there (`eligian smoke --determinism`). Being open,
+the items add nothing to the duration; `resetChapter` still clears `.in` on leave and replay.
 
 Scratch files (outside `examples/`, with copies of `layout.html` and `tour.css`), quoted by name in the frames:
 
@@ -284,15 +305,16 @@ timeline "T" in "#stage" using raf {
 - **Frame** `#cc-fx-smoke`: `$ eligian smoke examples/eligian-tour` →
   `examples/eligian-tour/presentation.eligian (library: nothing to play)` / `examples/eligian-tour/tour.eligian` /
   `  timeline 'Hub': 1 position ok` / `  timeline 'Timeline & Time': 9 positions ok` / `  timeline 'Actions': 9
-  positions ok` / `  timeline 'Logic': 13 positions ok` / `  timeline 'Timeline Power Tools': 19 positions ok` /
-  `  timeline 'Files & Imports': 9 positions ok` / `  timeline 'Engine Reach': 10 positions ok` /
-  `  timeline 'The Editor': 45 positions ok` / `  timeline 'The Command Line': 254 positions ok` /
+  positions ok` / `  timeline 'Logic': 11 positions ok` / `  timeline 'Timeline Power Tools': 16 positions ok` /
+  `  timeline 'Files & Imports': 9 positions ok` / `  timeline 'Engine Reach': 12 positions ok` /
+  `  timeline 'The Editor': 45 positions ok` / `  timeline 'The Command Line': 161 positions ok` /
   `2 files, 9 timelines played, 0 errors, 0 warnings` · `$ eligian smoke boom.eligian` → `boom.eligian` /
   `  timeline 'Logic': 3 positions FAIL (1)` / `  error  start operation selectElement (in boom): selectElement:
   selector is either empty or not defined.` / `         boom.eligian:3:17 — 'Logic' at 9s` /
   `1 file, 1 timeline played, 1 error, 0 warnings` (exit 1).
-- **Re-captured from the finished tour:** the tour's timeline lines and counts equal a fresh
-  `eligian smoke examples/eligian-tour`. This chapter's 254 positions are its eleven staggers' starts and ends.
+- **Re-captured** after the tour's reveals and staggers became open ranges (the counts were `Logic': 13`,
+  `Timeline Power Tools': 19`, `Engine Reach': 10` and `The Command Line': 254` before). This chapter's 161 positions are the distinct times at which one of its events starts or ends, most of them the
+  148 stagger items' starts (open items have no end).
 - **Source:** `smoke/` (`smoke-command.ts`).
 
 ### Beat 9 — dev (64–72 s, `as t9`)
@@ -346,7 +368,9 @@ timeline "T" in "#stage" using raf {
   `$ eligian init x --template bogus` → `Unknown template 'bogus'. Use one of: blank, chapters, video, library` ·
   `$ echo $?` → `2` · `$ eligian jump.eligian -o jump.eligian` → `Output path 'jump.eligian' is the same as the input
   file; refusing to overwrite.` · `$ echo $?` → `3`. At +5 s the done card `#cc-fx-done` "Chapter 8 ✓ — the whole
-  toolchain".
+  toolchain" (`at t11.start + 5s.. demo("#cc-fx-done")`, open: it stays after 87 s).
+- **The beat itself** is the open range after the sequence (`at t10.end.. as t11 [ clearSpots() narrate(…)
+  spotlight("#cc-tok-exit") callout(…) ] [ clearSpots() ]`): its line stays on screen after the chapter ends.
 - **Source:** `main.ts`, `init.ts`, `fmt.ts`, `check/check-command.ts`; each code checked by a run (also: an invalid
   `--format` of check / smoke / fmt, `--max-warnings x`, `--selector-not-in-layout some`, `--port abc`, a fmt syntax
   error and `No .eligian files match …` of smoke / fmt exit 2; a missing input file exits 3; `eligian check` without
@@ -357,7 +381,8 @@ timeline "T" in "#stage" using raf {
 ## 2. What this chapter must prove (acceptance)
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass; `smoke`
-   reports `timeline 'The Command Line': 254 positions ok`, and the compiled timeline's duration is 87 s.
+   reports `timeline 'The Command Line': 161 positions ok`, `eligian smoke --determinism` finds every position the
+   same by play, straight seek and seek back, and the compiled timeline's duration is 87 s.
 2. The controller-balance test (`tour-controllers.spec.ts`) passes: the chapter attaches only the skeleton's
    controllers, and the hub's eight keys and eight cards are all removed by `hubUnwire()`.
 3. **Every output line is verbatim**: equal to a run of `node packages/cli/bin/cli.js` (eligian 1.0.1) on the tour or
@@ -402,16 +427,19 @@ Notes and findings (recorded, not changed here):
 - In `--format github` the summary line `1 file, 1 error, 0 warnings` is printed as well (stdout), after the
   annotations.
 - `eligian fmt` on a single formatted file prints `All 1 file formatted`.
-- Smoke positions: each stagger item is its own event (start and end), so this chapter has 254 positions; the compiled
-  timeline has 161 timeline actions (11 sequence items, 148 stagger items, the end card, the lifecycle action).
+- Smoke positions: each stagger item is its own event, open, so it adds its start only; this chapter has 161
+  positions. The compiled timeline has 183 timeline actions: 10 sequence items, and 173 open ones (beat 11, the 22
+  reveals, 148 stagger items, the end card, the lifecycle action).
 
 ## 4. Resolved decisions
 
 - **Advance mode:** the beats play on the raf clock; `space` toggles, `r` replays, `Esc` / `← Hub` leave.
 - **Effect-pane fidelity:** *all reenacted* (mock terminal), every line real; illustrative only: the times of beats 1,
   4 and 9, the title bar, and the `$` prompt (commands on scratch files ran in their own temp directories).
-- **The staggers have no end block** and run 250 ms apart from 1.5 s into each beat; a later command's line is an item
-  of its beat's stagger, so it types after the output above it.
+- **The stagger items are open** (`at tN.start + 1.5s.. [ selectElement(@@item) addClass("in") ] [ selectElement(@@item)
+  removeClass("in") ]`) and run 250 ms apart from 1.5 s into each beat: a line stays once shown, and the end block
+  hides it again only when a seek goes back before its start, so every position shows the same lines however it was
+  reached. (They used to have no end block and a `for` sized to end by the beat's end.) A later command's line is an item of its beat's stagger, so it types after the output above it.
 - **No chapter-local actions, no new library actions:** frames and lines are driven by classes alone.
 - **Timeline name / uri:** `"The Command Line"`. Hub card label: "The Command Line" (`08`).
 
@@ -419,8 +447,9 @@ Notes and findings (recorded, not changed here):
 
 ```
 examples/eligian-tour/
-├── tour.eligian    # the "The Command Line" timeline (skeleton lifecycle, 11 labelled items, 11 staggers, the end
-│                   #   card); hub card #card-chc + key 8 navigate "The Command Line"; hubUnwire removes both
+├── tour.eligian    # the "The Command Line" timeline (skeleton lifecycle, 10 labelled items + the open beat 11,
+│                   #   the open reveals, 11 open staggers, the end card); hub card #card-chc + key 8 navigate
+│                   #   "The Command Line"; hubUnwire removes both
 ├── layout.html     # #chc: chrome, eleven code blocks (#cc-code-*), eleven terminal frames (#cc-fx-*.fx.term) with
 │                   #   their lines (#cc-out-*, #cc-cmd-*) + the done card, eleven callout chips; hub card #card-chc;
 │                   #   the editor chapter's navigate-target list and completion list end with "The Command Line"

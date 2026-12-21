@@ -112,9 +112,14 @@ export async function pathStates(
       `determinism (${kind}) init`,
       initPhase('start', () => engine.init())
     );
-    await step(`determinism (${kind}) switch to '${name}'`, () =>
-      engine.switchTimeline(timeline.uri, 0)
-    );
+    // Paused at once (switchTimeline plays unless pause() follows the call): only the
+    // seeks move the playhead, so a clock-driven element (a ProgressbarController's
+    // width) shows the seeked position, not wherever the clock was at the snapshot
+    await step(`determinism (${kind}) switch to '${name}'`, () => {
+      const switched = engine.switchTimeline(timeline.uri, 0);
+      engine.pause();
+      return switched;
+    });
     for (const t of visits) {
       if (kind === 'fresh')
         await step(`determinism (fresh) seek 0s in '${name}'`, () => engine.seek(0));

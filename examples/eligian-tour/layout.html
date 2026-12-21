@@ -99,11 +99,14 @@
 <span class="tok kw">at</span> <span class="tok num">5s</span> <span class="tok kw">for</span> <span class="tok num">2s</span> [ <span class="tok fn">selectElement</span>(<span class="tok str">"#box"</span>) <span class="tok fn">addClass</span>(<span class="tok str">"spot"</span>) ]   <span class="tok com">// no end block</span></code></pre>
 
       <pre id="code-full" class="code"><code><span class="tok kw">const</span> <span class="tok">beat</span> <span class="tok op">=</span> <span class="tok num">6s</span>
-<span class="tok kw">timeline</span> <span class="tok str">"Timeline &amp; Time"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> {
+<span class="tok kw">const</span> <span class="tok">long</span> <span class="tok op">=</span> <span class="tok">@beat</span> <span class="tok op">+</span> <span class="tok num">2s</span>
+<span class="tok kw">timeline</span> <span class="tok str">"Timeline &amp; Time"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> <span class="tok kw">duration</span> <span class="tok">recap.start</span> <span class="tok op">+</span> <span class="tok">@long</span> {
   <span class="tok kw" id="c1-tok-enter">on enter</span> [ <span class="tok fn">enterChapter</span>(<span class="tok str">"#ch1"</span>) … <span class="tok kw">on key</span> <span class="tok str">"r"</span> <span class="tok kw">run</span> <span class="tok fn">replayChapter</span>(<span class="tok str">"#ch1"</span>) ]
   <span class="tok kw">on leave</span> [ <span class="tok fn">leaveChapter</span>(<span class="tok str">"#ch1"</span>, <span class="tok str">"#c1-to-hub"</span>) ]   <span class="tok com">// on navigate or stop, not when the content ends</span>
   <span class="tok kw">at</span> <span class="tok num">0s</span> <span class="tok kw">for</span> <span class="tok">@beat</span> <span class="tok kw">as</span> <span class="tok">open</span> [ … ]
-  <span class="tok kw">at</span> <span class="tok">open.end</span> <span class="tok kw">for</span> <span class="tok">@beat</span> <span class="tok kw">as</span> <span class="tok">providers</span> [ … ]
+  <span class="tok kw">at</span> <span class="tok">open.start</span>.. <span class="tok fn">revealBlock</span>(<span class="tok str">"#code-ch1"</span>)   <span class="tok com">// open: stays until the chapter is left</span>
+  …
+  <span class="tok kw">at</span> <span class="tok">targets.end</span>.. <span class="tok kw">as</span> <span class="tok">recap</span> [ … ] [ <span class="tok fn">clearSpots</span>() ]
 }</code></pre>
     </section>
 
@@ -335,8 +338,10 @@
 
     <header class="chrome">
       <button id="c4-to-hub" class="to-hub">&larr; Hub</button>
-      <!-- the sequence's then [ … ] flips this dot at the end of every beat -->
-      <span id="c4-pulse" class="pulse-dot" title="then: flips at every beat boundary"></span>
+      <!-- the sequence's each [ … ] unlights this dot and its then [ … ] lights it: between
+           beats the two run in the same instant and cancel out, so the dot lights once,
+           when the sequence ends (beat 7, 49 s) -->
+      <span id="c4-pulse" class="pulse-dot" title="each unlights it, then lights it: lit when the sequence ends"></span>
       <nav class="progress-rail" aria-label="chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
@@ -357,8 +362,9 @@
 
       <pre id="c4-code-stagger" class="code"><code><span class="tok kw" id="c4-tok-stagger">stagger</span> <span class="tok num">200ms</span> [<span class="tok str">"#a"</span>, <span class="tok str">"#b"</span>, <span class="tok str">"#c"</span>] <span class="tok kw">at</span> <span class="tok">editBeat.end</span> <span class="tok kw">with</span> <span class="tok fn">revealCard</span>() <span class="tok kw">for</span> <span class="tok num">1.5s</span></code></pre>
 
-      <pre id="c4-code-items" class="code"><code><span class="tok kw">sequence</span> <span class="tok kw" id="c4-tok-each">each</span> [ <span class="tok fn">clearSpots</span>() ] <span class="tok kw">then</span> [ <span class="tok kw">with</span> <span class="tok str">"#c4-pulse"</span> { <span class="tok fn">toggleClass</span>(<span class="tok str">"lit"</span>) } ] {
-  <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ <span class="tok fn">narrate</span>(<span class="tok str">"…"</span>) <span class="tok fn">revealBlock</span>(<span class="tok str">"#c4-code-sequence"</span>) ]   <span class="tok com">// inline, labelled</span>
+      <pre id="c4-code-items" class="code"><code><span class="tok kw">sequence</span> <span class="tok kw" id="c4-tok-each">each</span> [ <span class="tok fn">clearSpots</span>() <span class="tok kw">with</span> <span class="tok str">"#c4-pulse"</span> { <span class="tok fn">removeClass</span>(<span class="tok str">"lit"</span>) } ]
+         <span class="tok kw">then</span> [ <span class="tok kw">with</span> <span class="tok str">"#c4-pulse"</span> { <span class="tok fn">addClass</span>(<span class="tok str">"lit"</span>) } ] {
+  <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ <span class="tok fn">narrate</span>(<span class="tok str">"…"</span>) <span class="tok fn">callout</span>(<span class="tok str">"#c4-cl-edit"</span>, <span class="tok str">"…"</span>) ]   <span class="tok com">// inline, labelled</span>
   <span class="tok fn">revealCard</span>(<span class="tok str">"#c4-card-1"</span>) <span class="tok kw">for</span> <span class="tok num">2s</span>
 }</code></pre>
 
@@ -432,7 +438,7 @@
 
 <span class="tok com">// presentation.eligian — a library</span>
 <span class="tok kw" id="cf-tok-library">library</span> <span class="tok fn">presentation</span>
-<span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok">template</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]</code></pre>
+<span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok">line</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]</code></pre>
 
       <pre id="cf-code-languages" class="code"><code><span class="tok kw">languages</span> {
   <span class="tok op" id="cf-tok-star">*</span> <span class="tok str">"en-US"</span> <span class="tok str">"English"</span>
@@ -467,9 +473,9 @@
 <span class="tok com">/* a block comment */</span>
 <span class="tok com" id="cf-tok-jsdoc">/**
  * Swap the narration line.
- * @param {string} template Subtitle text for this beat
+ * @param {string} line Subtitle text for this beat
  */</span>
-<span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok">template</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]</code></pre>
+<span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok">line</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]</code></pre>
 
       <pre id="cf-code-keywords" class="code"><code><span class="tok kw">action</span> <span class="tok fn">f</span>(<span class="tok">event</span>, <span class="tok">duration</span>) [ … ]   <span class="tok com">// contextual keywords are fine as names</span>
 <span class="tok kw">const</span> <span class="tok">s</span> <span class="tok op">=</span> <span class="tok num">5</span>                        <span class="tok com">// even a time unit</span>
@@ -489,7 +495,9 @@
       <div id="cf-fx-defaults" class="fx">
         <span class="fx-chip">layout</span><span class="fx-chip">styles</span><span class="fx-chip">provider</span><span class="fx-chip">locales</span>
       </div>
-      <!-- Beat 4: empty until cfPlaceHint() writes hint.html (the named import @hint) into it -->
+      <!-- Beat 4: empty until cfPlaceHint() writes hint.html (the named import @hint) into it at
+           the beat's start (an open range: its end block empties it again when a seek goes back
+           before the beat) -->
       <div id="cf-fx-hint" class="fx"></div>
       <div id="cf-fx-lib" class="fx">
         <span class="fx-chip">public</span><span class="fx-chip">private</span>
@@ -499,7 +507,7 @@
       </div>
       <!-- Beat 7: the hover a call to narrate shows (the markdown, verbatim from the hover provider) -->
       <div id="cf-fx-doc" class="fx">
-        <div class="hover-card">### narrate<br/><br/>Swap the narration line.<br/><br/>**Parameters:**<br/>- `template` (`string`) - Subtitle text for this beat</div>
+        <div class="hover-card">### narrate<br/><br/>Swap the narration line.<br/><br/>**Parameters:**<br/>- `line` (`string`) - Subtitle text for this beat</div>
       </div>
       <div id="cf-fx-done" class="fx"><span class="fx-done">Chapter 5 ✓</span></div>
     </section>
@@ -570,7 +578,7 @@
 
       <pre id="c5-code-host" class="code"><code><span class="tok kw">extensions</span> <span class="tok str">"./host.js"</span> { <span class="tok kw">operation</span> <span class="tok fn" id="c5-tok-host">stampTime</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) }
 
-<span class="tok kw">action</span> <span class="tok fn">ch5Stamp</span>() [ <span class="tok fn">stampTime</span>(<span class="tok str">"#c5-fx-clock"</span>) ]</code></pre>
+<span class="tok kw">action</span> <span class="tok fn">ch5Stamp</span>() [ <span class="tok fn">stampTime</span>(<span class="tok str">"#c5-fx-clock"</span>) ]   <span class="tok com">// on enter: on click "#c5-fx-clock" run ch5Stamp()</span></code></pre>
 
       <pre id="c5-code-canvas" class="code"><code><span class="tok kw">extensions</span> <span class="tok str">"./host.js"</span> { … <span class="tok kw">renderer</span> <span class="tok fn">Orbit</span> }      <span class="tok com">// declare the renderer</span>
 <span class="tok kw">export const</span> <span class="tok">renderers</span> <span class="tok op">=</span> { <span class="tok fn">Orbit</span> };               <span class="tok com">// host.js: the class that draws</span>
@@ -623,7 +631,9 @@
         <button id="c5-fx-lang-en" class="ping-btn">en-US</button>
         <button id="c5-fx-lang-nl" class="ping-btn">nl-NL</button>
       </div>
-      <!-- Beat 8: ch5Stamp() calls the host operation stampTime (host.js) -->
+      <!-- Beat 8: a click on the clock runs ch5Stamp() (on click "#c5-fx-clock" run ch5Stamp(),
+           wired in on enter), which calls the host operation stampTime (host.js). On a click,
+           not at a time: a stamped wall-clock time differs on every run. -->
       <div id="c5-fx-host" class="fx">
         <span id="c5-fx-clock" class="fx-chip">--:--:--</span>
       </div>
@@ -699,14 +709,14 @@
 
       <pre id="c6-code-hints" class="code"><code><span class="tok fn" id="c6-tok-hints">broadcastEvent</span>([<span class="tok str">"#c5-fx-panel"</span>], <span class="tok str">"tour-ping"</span>)
 <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ … ]
-<span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span> <span class="tok kw">with</span> <span class="tok fn">revealCard</span>() <span class="tok kw">for</span> <span class="tok num">1.5s</span>
-<span class="tok kw">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> {</code></pre>
+<span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span>.. <span class="tok kw">with</span> <span class="tok fn">revealCard</span>()
+<span class="tok kw">at</span> <span class="tok">b4.start</span> <span class="tok op">+</span> <span class="tok num">4s</span> <span class="tok kw">for</span> <span class="tok num">2s</span> [ <span class="tok fn">ch3Badge</span>(<span class="tok num">0</span>) ] [ <span class="tok fn">ch3Badge</span>(<span class="tok op">-</span><span class="tok num">1</span>) ]</code></pre>
 
       <pre id="c6-code-jsdoc" class="code"><code><span class="tok com" id="c6-tok-jsdoc">/**</span>
 <span class="tok com"> * Reveal a code block …</span>
 <span class="tok com"> * @param {string} selector CSS selector for the code block</span>
 <span class="tok com"> */</span>
-<span class="tok kw">action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]
+<span class="tok kw">endable action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ] [ … ]
 
 <span class="tok fn">revealBlock</span>()</code></pre>
 
@@ -715,7 +725,7 @@
 <span class="tok kw">timeline</span> <span class="tok str">"Logic"</span> …                         <span class="tok com">// F2 renames every navigate</span>
 <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch3"</span> <span class="tok kw">navigate</span> <span class="tok str">"Logik"</span>      <span class="tok com">// ✗ → Change to "Logic" · Create timeline "Logik"</span></code></pre>
 
-      <pre id="c6-code-outline" class="code"><code><span class="tok kw" id="c6-tok-outline">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> {
+      <pre id="c6-code-outline" class="code"><code><span class="tok kw" id="c6-tok-outline">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> <span class="tok kw">duration</span> <span class="tok">b8.start</span> <span class="tok op">+</span> <span class="tok num">7s</span> {
   <span class="tok kw">on</span> <span class="tok kw">enter</span> [ … ]
   <span class="tok kw">sequence</span> <span class="tok kw">each</span> [ … ] { <span class="tok kw">for</span> <span class="tok num">8s</span> <span class="tok kw">as</span> <span class="tok">b1</span> [ … ] … }</code></pre>
 
@@ -738,7 +748,7 @@
 
       <pre id="c6-code-gantt" class="code"><code><span class="tok com">&gt;</span> <span class="tok fn" id="c6-tok-gantt">Eligian: Show Timeline View</span>
 <span class="tok kw">sequence</span> <span class="tok kw">each</span> [ … ] { <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">b1</span> [ … ]  <span class="tok kw">for</span> <span class="tok num">8s</span> <span class="tok kw">as</span> <span class="tok">b2</span> [ … ] … }
-<span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span> <span class="tok kw">with</span> <span class="tok fn">revealCard</span>() <span class="tok kw">for</span> <span class="tok num">1.5s</span></code></pre>
+<span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span>.. <span class="tok kw">with</span> <span class="tok fn">revealCard</span>()</code></pre>
 
       <pre id="c6-code-locales" class="code"><code><span class="tok kw" id="c6-tok-locales">locales</span> <span class="tok str">"./locales.json"</span>      <span class="tok com">// Ctrl+Click opens the Locale Editor</span>
 <span class="tok com">&gt;</span> <span class="tok fn">Eligian: Edit Locales</span>
@@ -896,8 +906,8 @@
           <div class="ide-line is-current">  <span class="tok fn">broadcastEvent</span>(<span class="ide-inlay ide-pop">eventArgs:</span>[<span class="tok str">"#c5-fx-panel"</span>], <span class="ide-inlay ide-pop">eventName:</span><span class="tok str">"tour-ping"</span><span class="ide-caret"></span>)</div>
           <div id="c6-pop-sig" class="ide-pop ide-signature"><code>broadcastEvent(eventArgs: array, <b>eventName: eventName</b>, eventTopic?: string)</code><hr>This operation broadcasts the given event through the eventbus, along with the event arguments and optional event topic.</div>
           <div class="ide-line">    <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="ide-inlay ide-pop">‹15s..22s›</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ … ]</div>
-          <div class="ide-line">  <span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span> <span class="tok kw">with</span> <span class="tok fn">revealCard</span>() <span class="tok kw">for</span> <span class="tok num">1.5s</span> <span class="ide-inlay ide-pop">‹22s..23.9s ×3›</span></div>
-          <div class="ide-line"><span class="tok kw">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> <span class="ide-inlay ide-pop">‹64s›</span>{</div>
+          <div class="ide-line">  <span class="tok kw">stagger</span> <span class="tok num">200ms</span> […] <span class="tok kw">at</span> <span class="tok">editBeat</span>.<span class="tok">end</span>..<span class="ide-inlay ide-pop">‹starts 22s..22.4s ×3›</span> <span class="tok kw">with</span> <span class="tok fn">revealCard</span>()</div>
+          <div class="ide-line">  <span class="tok kw">at</span> <span class="tok">b4.start</span> <span class="tok op">+</span> <span class="tok num">4s</span> <span class="tok kw">for</span> <span class="tok num">2s</span><span class="ide-inlay ide-pop">‹28s..30s›</span> [ <span class="tok fn">ch3Badge</span>(<span class="ide-inlay ide-pop">count:</span><span class="tok num">0</span>) ] [ <span class="tok fn">ch3Badge</span>(<span class="ide-inlay ide-pop">count:</span><span class="tok op">-</span><span class="tok num">1</span>) ]</div>
         </div>
         <div class="ide-status"><span>⊗ 0 ⚠ 0</span><span>Eligian</span></div>
       </div>
@@ -907,9 +917,9 @@
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span><span class="ide-tab">presentation.eligian</span></div>
         <div class="ide-editor">
           <div class="ide-line is-current">  <span class="squiggle tok fn">revealBlock</span>()<span class="ide-caret"></span></div>
-          <div class="ide-hover">Action 'revealBlock' expects 1 argument(s) but got 0. Expected: selector <span class="ide-dim">eligian(invalid_parameter_count)</span><hr><b>revealBlock</b><br>Reveal a code block: fade it in, run the CSS clip-sweep "typing" effect, and scroll the code pane so the new block is in view.<br><b>Parameters:</b><br>• <code>selector</code> (<code>string</code>) - CSS selector for the code block</div>
+          <div class="ide-hover">Action 'revealBlock' expects 1 argument(s) but got 0. Expected: selector <span class="ide-dim">eligian(invalid_parameter_count)</span><hr><b>revealBlock</b><br>Reveal a code block: fade it in, run the CSS clip-sweep "typing" effect, and scroll the code pane so the new block is in view. Endable: called as an open range (<code>at b1.start.. revealBlock("#x")</code>), its end part hides the block again when a seek goes back before the range's start.<br><b>Parameters:</b><br>• <code>selector</code> (<code>string</code>) - CSS selector for the code block</div>
           <div id="c6-pop-hover-def" class="ide-pop">
-            <div class="ide-line"><span class="tok kw">action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ <span class="ide-dim">presentation.eligian</span></div>
+            <div class="ide-line"><span class="tok kw">endable action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ <span class="ide-dim">presentation.eligian</span></div>
             <div class="ide-hover"><b>revealBlock</b><br><b>Parameters checked at call sites:</b><br>• <code>selector</code>: CSS selector (checked against the CSS and the layout)</div>
           </div>
           <div id="c6-pop-hover-tl" class="ide-pop">
@@ -921,7 +931,7 @@
             <div class="ide-line"><span class="tok com"> * <span class="ide-selection">Description</span></span></div>
             <div class="ide-line"><span class="tok com"> * @param {string} selector</span></div>
             <div class="ide-line"><span class="tok com"> */</span></div>
-            <div class="ide-line"><span class="tok kw">action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [</div>
+            <div class="ide-line"><span class="tok kw">endable action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) [</div>
           </div>
         </div>
         <div class="ide-status"><span>⊗ 1 ⚠ 0</span><span>Eligian</span></div>
@@ -954,14 +964,18 @@
           <div class="ide-outline-item" data-depth="0">▾ ⧉ timeline "Logic" <span class="ide-dim">raf · 0s..64s</span></div>
           <div class="ide-outline-item" data-depth="1">⚡ on enter <span class="ide-dim">enterChapter, navigate, toggle, …</span></div>
           <div class="ide-outline-item" data-depth="1">⚡ on leave <span class="ide-dim">leaveChapter</span></div>
-          <div class="ide-outline-item" data-depth="1">▾ ⚡ sequence 0s..64s ×8</div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 0s..8s as b1 <span class="ide-dim">"const names a value. Known at compile t…" · narrate, revealBlock, spotlight, …</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 8s..15s as b2 <span class="ide-dim">"Values are literals: strings in either…" · narrate, revealBlock, spotlight, …</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 15s..24s as b3 <span class="ide-dim">"Operators fold at compile time. On runt…" · narrate, revealBlock, spotlight, …</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 24s..33s as b4 <span class="ide-dim">"if / else if / else runs operations con…" · narrate, revealBlock, spotlight, …</span></div>
+          <div class="ide-outline-item" data-depth="1">▾ ⚡ sequence 0s..57s ×7</div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 0s..8s as b1 <span class="ide-dim">"const names a value. Known at compile t…" · narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 8s..15s as b2 <span class="ide-dim">"Values are literals: strings in either…" · narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 15s..24s as b3 <span class="ide-dim">"Operators fold at compile time. On runt…" · narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 24s..33s as b4 <span class="ide-dim">"if / else if / else runs operations con…" · narrate, spotlight, callout</span></div>
           <div class="ide-outline-item ide-pop" data-depth="2">⚡ …</div>
-          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 28s..29s <span class="ide-dim">ch3Badge</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 30s..31s <span class="ide-dim">ch3Badge</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 57s.. as b8 <span class="ide-dim">"Where data lives: $operationdata, $glob…" · clearSpots, narrate, spotlight</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 0s.. <span class="ide-dim">revealBlock</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ …</div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 24s..28s <span class="ide-dim">ch3Badge</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 28s..30s <span class="ide-dim">ch3Badge</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 33s.. <span class="ide-dim">ch3RevealBullets</span></div>
         </div>
       </div>
 
@@ -1348,12 +1362,12 @@
           <div id="cc-out-smoke-3" class="term-line out">  timeline 'Hub': 1 position ok</div>
           <div id="cc-out-smoke-4" class="term-line out">  timeline 'Timeline &amp; Time': 9 positions ok</div>
           <div id="cc-out-smoke-5" class="term-line out">  timeline 'Actions': 9 positions ok</div>
-          <div id="cc-out-smoke-6" class="term-line out">  timeline 'Logic': 13 positions ok</div>
-          <div id="cc-out-smoke-7" class="term-line out">  timeline 'Timeline Power Tools': 19 positions ok</div>
+          <div id="cc-out-smoke-6" class="term-line out">  timeline 'Logic': 11 positions ok</div>
+          <div id="cc-out-smoke-7" class="term-line out">  timeline 'Timeline Power Tools': 16 positions ok</div>
           <div id="cc-out-smoke-8" class="term-line out">  timeline 'Files &amp; Imports': 9 positions ok</div>
-          <div id="cc-out-smoke-9" class="term-line out">  timeline 'Engine Reach': 10 positions ok</div>
+          <div id="cc-out-smoke-9" class="term-line out">  timeline 'Engine Reach': 12 positions ok</div>
           <div id="cc-out-smoke-10" class="term-line out">  timeline 'The Editor': 45 positions ok</div>
-          <div id="cc-out-smoke-11" class="term-line out">  timeline 'The Command Line': 254 positions ok</div>
+          <div id="cc-out-smoke-11" class="term-line out">  timeline 'The Command Line': 161 positions ok</div>
           <div id="cc-out-smoke-12" class="term-line out">2 files, 9 timelines played, 0 errors, 0 warnings</div>
           <div id="cc-cmd-smoke-2" class="term-line cmd later"><span class="term-prompt">$</span> eligian smoke boom.eligian</div>
           <div id="cc-out-smoke-13" class="term-line out">boom.eligian</div>
