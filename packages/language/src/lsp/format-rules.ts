@@ -35,11 +35,14 @@ import {
   isProgram,
   isRegularActionDefinition,
   isRelativeTimeLiteral,
+  isStaggerBlock,
   isTimeLiteral,
   isTimeline,
+  isTimeRange,
   isTimeValue,
   isUnaryExpression,
 } from '../generated/ast.js';
+import { isOpenTimeRange } from '../utils/time-constants.js';
 
 /** Keywords followed by one space wherever they appear (when something follows on the line). */
 const SPACED_KEYWORDS = [
@@ -124,6 +127,14 @@ function inDatatypeRule(cst: CstNode): boolean {
 }
 
 /** Whether the token after `cst` starts on a later line (a list written over several lines). */
+/** The token after `cst` is a block or a spaced keyword (`as`, `for`), which prepends its own space. */
+function bringsOwnSpace(cst: CstNode): boolean {
+  const next = CstUtils.getNextNode(cst, false)?.text ?? '';
+  return (
+    next.startsWith('[') || SPACED_KEYWORDS.some(keyword => new RegExp(`^${keyword}\\b`).test(next))
+  );
+}
+
 function lineBreakAfter(cst: CstNode): boolean {
   const next = CstUtils.getNextNode(cst, false);
   return next !== undefined && next.range.start.line > cst.range.end.line;
@@ -301,9 +312,20 @@ function formatTokens(node: AstNode, formatter: NodeFormatter<AstNode>): void {
   for (const cst of ownKeywords(node, '=')) {
     region(formatter, [cst]).surround(Formatting.oneSpace());
   }
+  // An open range (`at 5s.. [`, `at 5s.. fadeIn()`) has nothing after its `..`: no space
+  // before it, one after it. In a stagger (`at 2s.. with`, `at 2s.. [`) the next token
+  // brings its own space.
+  const openRange = isTimeRange(node) && isOpenTimeRange(node);
   for (const keyword of ['..', '.']) {
     for (const cst of ownKeywords(node, keyword)) {
-      region(formatter, [cst]).surround(Formatting.noSpace());
+      if (keyword === '..' && (openRange || isStaggerBlock(node))) {
+        region(formatter, [cst]).prepend(Formatting.noSpace());
+        if (openRange && !lineBreakAfter(cst) && !bringsOwnSpace(cst)) {
+          region(formatter, [cst]).append(Formatting.oneSpace());
+        }
+      } else {
+        region(formatter, [cst]).surround(Formatting.noSpace());
+      }
     }
   }
   for (const keyword of ['@', '@@', '$']) {

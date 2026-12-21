@@ -518,7 +518,7 @@ function storyboardOf(
         timeline: name,
         beats: beats.get(name) ?? 0,
         timelineActions: config
-          ? config.timelineActions.filter(action => action.duration.end !== undefined).length
+          ? config.timelineActions.filter(action => action.name !== 'timeline-lifecycle').length
           : null,
       };
     }),

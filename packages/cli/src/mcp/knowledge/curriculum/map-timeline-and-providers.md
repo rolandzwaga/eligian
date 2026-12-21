@@ -77,6 +77,43 @@ Read the output: `Hub` is keyed by its name with `type: animation` and duration 
 lifecycle action is not counted; `+1s` put the second range at 3..5). The video timeline is
 keyed by `./media/intro.mp4` with `type: mediaplayer`.
 
+## Open ranges
+
+`at <start>.. [ start ] [ end ]`, with nothing after the `..`, keeps an event active from its
+start until the timeline is left: a timeline action with `duration: { start }` and no end, like
+the lifecycle action. Eligius runs the start list when the position (or a seek) reaches the
+start, and the end list when the timeline is left or a seek goes back before the start. Use it
+for a reveal that should stay for the rest of the timeline: undo the reveal in the end list, and
+every seek gives the same page as playing there. An open range:
+
+- is not counted in the duration, and is not "the previous event": `at +1s …` after it counts
+  from the last closed event;
+- may be labeled; `keep.start` works, `keep.end` is an error;
+- works in every `at` form (`at 5s.. fadeIn("#box")`, `target`, `+2s..`, `@beat..`).
+
+A stagger anchored with `at` can be open too, `..` instead of `for <duration>`: every item
+starts a delay later and none ends.
+
+```eligian probe
+styles "./probe.css"
+layout "./probe-layout.html"
+
+timeline "Steps" in "#stage" using raf {
+  at 0s..2s as intro target "#title" [ addClass("visible") ] [ removeClass("visible") ]
+  at intro.start + 1s.. target "#panel" [ addClass("visible") ] [ removeClass("visible") ]
+  stagger 500ms ["#box", "#next"] at intro.end.. [
+    selectElement(@@item)
+    addClass("active")
+  ] [
+    selectElement(@@item)
+    removeClass("active")
+  ]
+}
+```
+
+Read the output: the duration is 2 (only `intro` counts); the open range is `{ "start": 1 }`
+and the two stagger items `{ "start": 2 }` and `{ "start": 2.5 }`, none with an `end`.
+
 ## Media timelines
 
 - Eligius creates the `<video>` element inside the container itself, with `controls` and

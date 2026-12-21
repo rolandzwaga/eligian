@@ -1,16 +1,16 @@
 {
   "counts": [
     {
-      "code": "unknown_css_class",
-      "count": 69
+      "code": "unknown_css_id_in_selector",
+      "count": 66
     },
     {
-      "code": "unknown_css_id_in_selector",
-      "count": 68
+      "code": "unknown_css_class",
+      "count": 65
     },
     {
       "code": "class-never-removed",
-      "count": 37
+      "count": 38
     },
     {
       "code": "syntax-error",
@@ -34,7 +34,7 @@
     },
     {
       "code": "missing-dependency",
-      "count": 13
+      "count": 11
     },
     {
       "code": "entry-timeline-without-enter",
@@ -141,6 +141,10 @@
       "count": 1
     },
     {
+      "code": "eligius-E001",
+      "count": 1
+    },
+    {
       "code": "eligius-W151",
       "count": 1
     },
@@ -225,6 +229,10 @@
       "count": 1
     },
     {
+      "code": "shader-import-error",
+      "count": 1
+    },
+    {
       "code": "timeline-duration-not-positive",
       "count": 1
     },
@@ -242,6 +250,10 @@
     },
     {
       "code": "type-mismatch",
+      "count": 1
+    },
+    {
+      "code": "unknown-renderer",
       "count": 1
     },
     {
@@ -266,8 +278,8 @@
     "missing-action-dependency",
     "selector_not_in_layout",
     "syntax-error",
-    "unknown_css_class",
     "unknown_css_id_in_selector",
+    "unknown_css_class",
     "class-never-removed",
     "unknown_css_class_in_selector",
     "controller-imbalance",

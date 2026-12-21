@@ -37,8 +37,12 @@ const percent = (value: number, duration: number) =>
 function barHtml(bar: GanttBar, timeline: number, index: number, duration: number): string {
   const left = percent(bar.start, duration);
   const width = Math.max(percent(bar.end, duration) - left, 0);
-  const tooltip = `${bar.label} · ${seconds(bar.start)}..${seconds(bar.end)}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}`;
-  return `<div class="bar kind-${bar.kind}" style="left:${left}%;width:${width}%;top:${bar.lane * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
+  // An open range (`at 5s..`) is drawn to the timeline's end and runs until the timeline is left
+  const range = bar.open
+    ? `${seconds(bar.start)}.. (open: until the timeline is left)`
+    : `${seconds(bar.start)}..${seconds(bar.end)}`;
+  const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}`;
+  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}" style="left:${left}%;width:${width}%;top:${bar.lane * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
 }
 
 function axisHtml(duration: number): string {

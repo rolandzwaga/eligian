@@ -5,8 +5,8 @@
  *
  * The preview posts the playhead about four times a second; the Eligian map of
  * the latest compile says which timeline actions cover that position and where
- * they are in the source. Open-ended actions (`on enter` / `on leave`) run all
- * the time and are not marked. Setting `eligian.preview.highlightActiveEvents`.
+ * they are in the source. Open ranges (`at 5s..`) are marked once they have
+ * started; `on enter` / `on leave` run all the time and are not marked. Setting `eligian.preview.highlightActiveEvents`.
  */
 import { activeTimelineActions, type EligianMap } from '@eligian/language';
 import * as vscode from 'vscode';
@@ -24,7 +24,10 @@ export function activeEventLines(
     // Only events of the previewed file itself (library actions are not timeline events)
     if (!location || location.file) continue;
     const { start, end } = action.duration ?? { start: 0 };
-    lines.set(location.line - 1, `▶ ${round(start)}s..${round(end ?? start)}s`);
+    lines.set(
+      location.line - 1,
+      `▶ ${round(start)}s..${end === undefined ? '' : `${round(end)}s`}`
+    );
   }
   return [...lines.entries()].sort(([a], [b]) => a - b).map(([line, label]) => ({ line, label }));
 }

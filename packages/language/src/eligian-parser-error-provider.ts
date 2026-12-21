@@ -80,6 +80,8 @@ export class EligianParserErrorMessageProvider extends LangiumParserErrorMessage
     ruleName: string;
   }): string {
     const rule = ruleOf(options.ruleName);
+    const stagger = staggerMessage(rule, options.actual, options.previous);
+    if (stagger) return stagger;
     // A timeline body ends at the first word that starts no event
     if (rule === 'Timeline' && options.expected.name === '}') {
       return `Expected an event (at, sequence, stagger), on enter / on leave, or '}' here, but found ${this.actual(options.actual)}.`;
@@ -109,6 +111,8 @@ export class EligianParserErrorMessageProvider extends LangiumParserErrorMessage
     customUserDescription: string;
     ruleName: string;
   }): string {
+    const stagger = staggerMessage(ruleOf(options.ruleName), options.actual[0], options.previous);
+    if (stagger) return stagger;
     const concept = CONCEPTS[ruleOf(options.ruleName)];
     const expected = firstTokens(options.expectedPathsPerAlt.flat());
     if (concept && !this.keywordAsName(expected, options.actual[0])) {
@@ -182,6 +186,25 @@ export class EligianParserErrorMessageProvider extends LangiumParserErrorMessage
     const name = token.tokenType.name;
     return !this.terminals.has(name) && name === token.image && /^[A-Za-z_]\w*$/.test(name);
   }
+}
+
+/**
+ * Open stagger items (`stagger 250ms items at 2s.. [ … ]`): the `..` goes after
+ * the `at` anchor, and open items have no `for` duration.
+ */
+function staggerMessage(
+  rule: string,
+  actual: IToken | undefined,
+  previous: IToken | undefined
+): string | undefined {
+  if (!['StaggerBlock', 'StaggerOpenBody', 'StaggerClosedBody'].includes(rule)) return undefined;
+  if (actual?.image === '..') {
+    return "Open stagger items need an anchor: write '..' after 'at <time>' (stagger 250ms items at 2s.. [ … ]).";
+  }
+  if (actual?.image === 'for' && previous?.image === '..') {
+    return "Open stagger items ('at <time>..') have no duration: remove 'for …', or the '..' for items that end.";
+  }
+  return undefined;
 }
 
 /** The first token of every path, without repeats. */

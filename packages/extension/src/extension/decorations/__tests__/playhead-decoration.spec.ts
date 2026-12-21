@@ -21,7 +21,8 @@ const action = (line: number, start: number, end?: number, file?: string) => ({
 const map: EligianMap = {
   version: 1,
   actions: {
-    lifecycle: action(3, 0), // on enter / on leave: open-ended, never marked
+    // on enter / on leave: open-ended, never marked
+    lifecycle: { ...action(3, 0), name: 'timeline-lifecycle' },
     beat1: action(5, 0, 6),
     beat2: action(9, 6, 12),
     overlap: action(10, 5, 8),
@@ -39,6 +40,13 @@ describe('activeEventLines', () => {
       { line: 8, label: '▶ 6s..12s' },
       { line: 9, label: '▶ 5s..8s' },
     ]);
+  });
+
+  test('an open range (`at 7s..`) is marked once it has started, with no end', () => {
+    const open: EligianMap = { version: 1, actions: { ...map.actions, keep: action(14, 7) } };
+    expect(activeEventLines(open, 'intro', 6.5)).not.toContainEqual({ line: 13, label: '▶ 7s..' });
+    expect(activeEventLines(open, 'intro', 7.5)).toContainEqual({ line: 13, label: '▶ 7s..' });
+    expect(activeEventLines(open, 'intro', 30)).toEqual([{ line: 13, label: '▶ 7s..' }]);
   });
 
   test('nothing for another timeline, past the end, or without a map', () => {

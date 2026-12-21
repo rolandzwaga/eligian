@@ -12,6 +12,7 @@
  *     ▾ sequence 7s..22s ×3
  *         7s..12s                          revealCard
  *       stagger 22s..23.9s ×3              revealCard
+ *       at 25s.. as keep                   showCaption      (an open range)
  *
  * Next to the timelines: the `init` block, actions (with their parameters),
  * event actions, constants and named imports. A library lists its actions.
@@ -23,7 +24,11 @@ import {
   type ResolvedTimes,
   resolveTimelineTimes,
 } from '../compiler/transformers/time-resolver.js';
-import type { TimeSpan } from '../compiler/transformers/time-schedule.js';
+import {
+  type EventSpan,
+  isOpenSpan,
+  type TimeSpan,
+} from '../compiler/transformers/time-schedule.js';
 import {
   type ActionDefinition,
   type EventActionDefinition,
@@ -59,12 +64,16 @@ import { getOperationCallName } from '../utils/operation-call-utils.js';
 const MAX_CALLS = 3;
 
 const seconds = (n: number) => `${Math.round(n * 1e6) / 1e6}s`;
-const span = (s: TimeSpan) => `${seconds(s.start)}..${seconds(s.end)}`;
-/** From the start of the first span to the end of the last. */
-const outer = (spans: readonly TimeSpan[]): TimeSpan => ({
-  start: spans[0].start,
-  end: spans[spans.length - 1].end,
-});
+/** `2s..5s`; an open range (no end) is `2s..`. */
+const span = (s: EventSpan) =>
+  isOpenSpan(s) ? `${seconds(s.start)}..` : `${seconds(s.start)}..${seconds(s.end)}`;
+/** From the start of the first span to the end of the last (open when the last is open). */
+const outer = (spans: readonly EventSpan[]): EventSpan => {
+  const last = spans[spans.length - 1];
+  return isOpenSpan(last)
+    ? { start: spans[0].start, open: true }
+    : { start: spans[0].start, end: last.end };
+};
 /** The source text of a node, on one line. */
 const text = (node: AstNode | undefined) => node?.$cstNode?.text.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -124,7 +133,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return [];
   }
 
-  private timedEvent(event: TimedEvent, resolved: TimeSpan | undefined): DocumentSymbol[] {
+  private timedEvent(event: TimedEvent, resolved: EventSpan | undefined): DocumentSymbol[] {
     const range = resolved ? span(resolved) : text(event.timeRange);
     const label = event.name ? ` as ${event.name}` : '';
     const action = event.action;
@@ -139,7 +148,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
   private sequence(
     block: SequenceBlock,
     times: ResolvedTimes,
-    spans: readonly TimeSpan[] | undefined
+    spans: readonly EventSpan[] | undefined
   ): DocumentSymbol[] {
     const whole = spans && spans.length > 0 ? ` ${span(outer(spans))}` : '';
     return symbol(block, `sequence${whole} ×${block.items.length}`, SymbolKind.Event, {
@@ -157,7 +166,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     });
   }
 
-  private stagger(block: StaggerBlock, spans: readonly TimeSpan[] | undefined): DocumentSymbol[] {
+  private stagger(block: StaggerBlock, spans: readonly EventSpan[] | undefined): DocumentSymbol[] {
     const range =
       spans && spans.length > 0
         ? ` ${span(outer(spans))} ×${spans.length}`

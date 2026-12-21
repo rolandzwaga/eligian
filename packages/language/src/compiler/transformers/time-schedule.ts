@@ -13,6 +13,27 @@ export interface TimeSpan {
   readonly end: number;
 }
 
+/**
+ * An open range (`at 5s.. [ … ]`, open stagger items): a start and no end. It
+ * runs until the timeline is left, is not counted in the timeline's duration
+ * and is not "the previous event" of the event after it.
+ */
+export interface OpenTimeSpan {
+  readonly start: number;
+  readonly end?: undefined;
+  readonly open: true;
+}
+
+/** The span of a timeline event: closed, or open. */
+export type EventSpan = TimeSpan | OpenTimeSpan;
+
+export const isOpenSpan = (span: EventSpan): span is OpenTimeSpan => span.end === undefined;
+
+/** `at <start>..`: an open range. */
+export function openEventSpan(start: number): OpenTimeSpan {
+  return { start: roundTime(start), open: true };
+}
+
 /** Round away floating-point drift (0.1 + 0.2 = 0.30000000000000004 → 0.3). */
 export const roundTime = (seconds: number): number => Math.round(seconds * 1e6) / 1e6;
 
@@ -52,12 +73,21 @@ export function staggerSpans(
   });
 }
 
-/** The base of the next event: the end of the last span, or `base` when there are none. */
-export function nextBase(base: number, spans: readonly TimeSpan[]): number {
-  return spans.length > 0 ? spans[spans.length - 1].end : base;
+/** `stagger <delay> <items> at <anchor>.. [ … ]`: open items, item i starts at base + i × delay. */
+export function openStaggerSpans(base: number, delay: number, count: number): OpenTimeSpan[] {
+  return Array.from({ length: count }, (_, i) => openEventSpan(base + i * delay));
 }
 
-/** The inferred timeline duration: the latest end of any event. */
-export function inferredDuration(spans: readonly TimeSpan[]): number {
-  return spans.reduce((max, span) => Math.max(max, span.end), 0);
+/**
+ * The base of the next event: the end of the last span, or `base` when there
+ * are none or the last one is open (an open range leaves the base alone).
+ */
+export function nextBase(base: number, spans: readonly EventSpan[]): number {
+  const last = spans.length > 0 ? spans[spans.length - 1] : undefined;
+  return last === undefined || isOpenSpan(last) ? base : last.end;
+}
+
+/** The inferred timeline duration: the latest end of any closed event (open ranges have none). */
+export function inferredDuration(spans: readonly EventSpan[]): number {
+  return spans.reduce((max, span) => (isOpenSpan(span) ? max : Math.max(max, span.end)), 0);
 }

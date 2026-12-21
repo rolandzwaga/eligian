@@ -199,5 +199,6 @@ body { padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(-
 .bar span { pointer-events: none; }
 .kind-sequence { background: var(--vscode-charts-blue, #3794ff); }
 .kind-stagger { background: var(--vscode-charts-purple, #b180d7); }
+.bar.open { border-right-style: dashed; border-right-width: 3px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .playhead { position: absolute; top: -18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-red, #f14c4c); pointer-events: none; }
 `;

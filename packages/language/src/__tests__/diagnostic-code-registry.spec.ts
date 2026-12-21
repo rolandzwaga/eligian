@@ -92,6 +92,7 @@ const NEW_CODES: readonly string[] = [
   'animate-parameter-placement',
   'animate-parameter-open-range',
   'animate-parameter-in-end',
+  'event-label-open-end',
   'unknown-parameter-target',
   // spec 060 phase 2
   'duplicate-init-block',

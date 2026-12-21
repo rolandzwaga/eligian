@@ -65,9 +65,15 @@ describe('Timeline event time ranges use a single rule', () => {
     expect(timeDiagnostics).toEqual([]);
   });
 
-  test('a partial range (missing end) gets only the syntax error, no time-range error', async () => {
-    const { document, timeDiagnostics } = await validate('at 0s.. [ log("x") ] [ ]');
+  test('a partial range (broken end) gets only the syntax error, no time-range error', async () => {
+    const { document, timeDiagnostics } = await validate('at 0s..+ [ log("x") ] [ ]');
     expect(document.parseResult.parserErrors.length).toBeGreaterThan(0);
+    expect(timeDiagnostics).toEqual([]);
+  });
+
+  test('an open range (no end) is valid: no time-range error', async () => {
+    const { document, timeDiagnostics } = await validate('at 0s.. [ log("x") ] [ ]');
+    expect(document.parseResult.parserErrors).toEqual([]);
     expect(timeDiagnostics).toEqual([]);
   });
 });

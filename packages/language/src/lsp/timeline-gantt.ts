@@ -11,7 +11,7 @@ import type { AstNode } from 'langium';
 import type { Range } from 'vscode-languageserver-types';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
-import type { TimeSpan } from '../compiler/transformers/time-schedule.js';
+import { type EventSpan, isOpenSpan } from '../compiler/transformers/time-schedule.js';
 import {
   isArrayLiteral,
   isInlineEndableAction,
@@ -39,7 +39,10 @@ export interface GanttBar {
   readonly detail: string;
   readonly kind: 'at' | 'sequence' | 'stagger';
   readonly start: number;
+  /** The end; for an open range (`at 5s..`) the end of the timeline */
   readonly end: number;
+  /** An open range (`at 5s..`, open stagger items): runs until the timeline is left */
+  readonly open?: true;
   /** Row inside the timeline's swimlane (0 = top); bars of a row never overlap */
   readonly lane: number;
   /** The event's source (an `at` event, a sequence item, a stagger block) */
@@ -83,13 +86,17 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
     }
     bars.push(...eventBars(event, spans, times.sequenceItems));
   }
-  const packed = pack(bars);
-  const end = Math.max(0, ...packed.bars.map(bar => bar.end));
+  // Open ranges run to the end of the timeline: its duration, else the last closed end
+  const closedEnd = Math.max(0, ...bars.filter(bar => !bar.open).map(bar => bar.end));
+  const duration = times.duration ?? closedEnd;
+  const packed = pack(
+    bars.map(bar => (bar.open ? { ...bar, end: Math.max(duration, bar.start) } : bar))
+  );
   return {
     name: timeline.name,
     uri: timelineUri(timeline),
     provider: timeline.provider,
-    duration: times.duration ?? end,
+    duration,
     lanes: packed.lanes,
     bars: packed.bars,
     lifecycle: timeline.lifecycle.map(block => block.kind as 'enter' | 'leave'),
@@ -100,7 +107,7 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
 
 function eventBars(
   event: TimelineEvent,
-  spans: readonly TimeSpan[],
+  spans: readonly EventSpan[],
   itemSpans: ReturnType<typeof resolveTimelineTimes>['sequenceItems']
 ): Omit<GanttBar, 'lane'>[] {
   if (isTimedEvent(event)) {
@@ -108,7 +115,15 @@ function eventBars(
     const action = event.action;
     const body = isInlineEndableAction(action) ? action.startOperations : action ? [action] : [];
     return range
-      ? [{ label: event.name ?? 'at', detail: eventSummary(body), kind: 'at', ...spans[0], range }]
+      ? [
+          {
+            label: event.name ?? 'at',
+            detail: eventSummary(body),
+            kind: 'at',
+            ...bar(spans[0]),
+            range,
+          },
+        ]
       : [];
   }
   if (isSequenceBlock(event)) {
@@ -132,13 +147,17 @@ function eventBars(
         label: `stagger ${index + 1}/${spans.length}${item ? ` ${item}` : ''}`,
         detail,
         kind: 'stagger' as const,
-        ...span,
+        ...bar(span),
         range,
       };
     });
   }
   return [];
 }
+
+/** The times of a bar; an open range ends where it starts until it is stretched to the timeline's end. */
+const bar = (span: EventSpan): { start: number; end: number; open?: true } =>
+  isOpenSpan(span) ? { start: span.start, end: span.start, open: true } : span;
 
 /**
  * Greedy interval packing: in start order, each bar goes into the first lane

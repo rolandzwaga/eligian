@@ -147,6 +147,8 @@ const SOURCES = {
   'invalid-pinned-label-anchor': 'validator',
   'animate-parameter-placement': 'validator',
   'animate-parameter-open-range': 'validator',
+  // Open time ranges: `keep.end` of `at 5s.. as keep`
+  'event-label-open-end': 'validator',
   'animate-parameter-in-end': 'validator',
   'unknown-parameter-target': 'validator',
 

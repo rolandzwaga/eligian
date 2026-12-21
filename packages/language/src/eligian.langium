@@ -731,13 +731,27 @@ SequenceItem:
  *   ] [
  *     removeClass("active")
  *   ]
+ *
+ * Open items (no duration): `..` after the `at` anchor; each item stays
+ * active from its start until the timeline is left (or a seek goes back
+ * before its start), like an open `at 5s..` range:
+ *   stagger 250ms items at intro.end.. [ addClass("in") ] [ removeClass("in") ]
+ *   stagger 250ms items at 2s.. with reveal()
  */
 StaggerBlock:
-    'stagger' delay=TimeExpression items=Expression ('at' anchor=TimeExpression)?
+    'stagger' delay=TimeExpression items=Expression
     (
-        'with' actionCall=OperationCall 'for' duration=TimeExpression |
-        'for' duration=TimeExpression '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?
+        'at' anchor=TimeExpression (open?='..' StaggerOpenBody | StaggerClosedBody) |
+        StaggerClosedBody
     );
+
+fragment StaggerClosedBody:
+    'with' actionCall=OperationCall 'for' duration=TimeExpression |
+    'for' duration=TimeExpression '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?;
+
+fragment StaggerOpenBody:
+    'with' actionCall=OperationCall |
+    '[' (startOps += OperationStatement)* ']' ('[' (endOps += OperationStatement)* ']')?;
 
 
 /**
@@ -760,9 +774,12 @@ InlineEndableAction:
  *   at 2s..5s     start and end
  *   at 2s for 3s  start and duration (end = start + duration); also with
  *                 relative starts: `at +0s for 3s` (Feature 048)
+ *   at 2s..       open range: active from its start until the timeline is
+ *                 left (or a seek goes back before its start); no end, not
+ *                 counted in the timeline's duration
  */
 TimeRange:
-    start=TimeExpression ('..' end=TimeExpression | 'for' duration=TimeExpression);
+    start=TimeExpression ('..' end=TimeExpression? | 'for' duration=TimeExpression);
 
 TimeExpression:
     AdditiveTime;

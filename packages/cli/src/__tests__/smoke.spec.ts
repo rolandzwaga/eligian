@@ -292,5 +292,16 @@ timeline "Shared" in "#stage" using raf {
         ],
       } as never)
     ).toEqual([0, 1, 3, 5]);
+    // An open range (`at 4s..`, no end) adds its start only; the timeline end is still visited
+    expect(
+      boundaries({
+        duration: 5,
+        timelineActions: [
+          { duration: { start: 0 } },
+          { duration: { start: 1, end: 3 } },
+          { duration: { start: 4 } },
+        ],
+      } as never)
+    ).toEqual([0, 1, 3, 4, 5]);
   });
 });

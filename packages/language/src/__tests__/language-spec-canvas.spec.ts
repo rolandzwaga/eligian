@@ -275,8 +275,11 @@ describe('keywords, grammar summary, version', () => {
     expect(summary!.body).toContain("'shader'");
   });
 
-  it('version 1.9.0 and Appendix C', () => {
-    expect(SPEC).toContain('**Version**: 1.9.0');
+  it('version 1.9.0 or later and Appendix C', () => {
+    const version = /\*\*Version\*\*: (\d+)\.(\d+)\.(\d+)/.exec(SPEC);
+    expect(version).not.toBeNull();
+    const [major, minor] = [Number(version![1]), Number(version![2])];
+    expect(major > 1 || (major === 1 && minor >= 9)).toBe(true);
     expect(SPEC.split('\n').some(line => line.startsWith('| 1.9.0 |'))).toBe(true);
   });
 

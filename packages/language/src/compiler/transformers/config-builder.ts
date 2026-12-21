@@ -547,8 +547,9 @@ export function convertTimelineActionToEligius(
     name: action.name,
     startOperations: action.startOperations.map(stripOperationSourceLocation),
     endOperations: action.endOperations.map(stripOperationSourceLocation),
-    // An open-ended range (the lifecycle action) has no end: Eligius reads it as Infinity
-    duration: action.lifecycle ? { start } : { start, end },
+    // An open-ended range (the lifecycle action, `at 5s..`, open stagger items) has no
+    // end: Eligius reads it as Infinity
+    duration: action.open ? { start } : { start, end },
   };
 }
 

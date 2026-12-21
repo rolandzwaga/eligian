@@ -1,4 +1,4 @@
-import type { AstNode, ValidationAcceptor } from 'langium';
+import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../../compiler/operations/index.js';
 import { findSimilar } from '../../compiler/utils/string-similarity.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
@@ -16,6 +16,7 @@ import {
   isPropertyChainReference,
   isStringLiteral,
   isSystemPropertyReference,
+  isTimedEvent,
   isTimelineLifecycle,
   isTimeValue,
   isUnaryExpression,
@@ -29,6 +30,7 @@ import {
 } from '../../generated/ast.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { operationListOwner } from '../../utils/operation-list-owner.js';
+import { isOpenEvent } from '../../utils/time-constants.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 
@@ -38,7 +40,8 @@ const PARAMETER_OPERATIONS: ReadonlySet<string> = new Set(['setParameter', 'anim
 /**
  * Where an `animateParameter` call sits (FR-010–FR-012):
  * - `start`: a start list of a timeline action (accepted);
- * - `open-range`: `on enter` (warning);
+ * - `open-range`: `on enter`, or the start of an open range (`at 5s.. [ … ]`,
+ *   open stagger items) (warning);
  * - `in-end`: `on leave` or an end list of a timeline action (warning);
  * - `action-body`: an action definition's body (error);
  * - `other`: anything else (error; default-deny).
@@ -81,7 +84,13 @@ export function animateParameterPlacement(call: AstNode): AnimateParameterPlacem
     if (at.owner.kind === 'leave') return 'in-end';
     return 'other';
   }
-  return PLACEMENT_BY_OWNER.get(`${at.owner.$type}.${at.property}`) ?? 'other';
+  const placement = PLACEMENT_BY_OWNER.get(`${at.owner.$type}.${at.property}`) ?? 'other';
+  // The start of an open range runs from its start to the timeline's end, like `on enter`
+  const event = isTimedEvent(at.owner) ? at.owner : at.owner.$container;
+  if (placement === 'start' && (isOpenEvent(at.owner) || isOpenEvent(event))) {
+    return 'open-range';
+  }
+  return placement;
 }
 
 /** A number literal, optionally negated (`-1.5`). */
@@ -212,7 +221,9 @@ export class FrameParameterValidator extends BaseValidator {
       case 'open-range':
         accept(
           'warning',
-          "animateParameter in 'on enter' ramps over the whole timeline (its action runs from 0 to the timeline's end); on a timeline without a finite duration the value stays at 'from'. For a ramp over a range, put it in the start block of an at event.",
+          AstUtils.getContainerOfType(operation, isTimelineLifecycle)
+            ? "animateParameter in 'on enter' ramps over the whole timeline (its action runs from 0 to the timeline's end); on a timeline without a finite duration the value stays at 'from'. For a ramp over a range, put it in the start block of an at event."
+            : "animateParameter in an open range ('at 5s..') ramps from its start to the timeline's end (the range has no end); on a timeline without a finite duration the value stays at 'from'. For a ramp over a range, give the event an end ('at 5s..8s').",
           { ...at, data: { code: diagnosticCode('animate-parameter-open-range') } }
         );
         return;

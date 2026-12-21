@@ -360,7 +360,15 @@ export function locateConfigPath(
   return operation?.location ?? action.location;
 }
 
-/** The timeline actions of `timelineUri` running at `position` (seconds), closed ranges excluded. */
+/** The name of the timeline's `on enter` / `on leave` action. */
+const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
+
+/**
+ * The timeline actions of `timelineUri` running at `position` (seconds): the
+ * ranges `[start, end)` holding it, and the open ranges (`at 5s..`, no end)
+ * that have started. The `on enter` / `on leave` action, which runs all the
+ * time, is left out.
+ */
 export function activeTimelineActions(
   map: EligianMap,
   timelineUri: string,
@@ -370,8 +378,9 @@ export function activeTimelineActions(
     action =>
       action.kind === 'timeline' &&
       action.timelineUri === timelineUri &&
-      action.duration?.end !== undefined &&
+      action.name !== LIFECYCLE_ACTION_NAME &&
+      action.duration !== undefined &&
       action.duration.start <= position &&
-      position < action.duration.end
+      (action.duration.end === undefined || position < action.duration.end)
   );
 }

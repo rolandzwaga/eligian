@@ -173,10 +173,15 @@ export type TimelineActionIR = {
   readonly sourceLocation: SourceLocation;
   /**
    * The timeline's `on enter` / `on leave` action (audit idea #6): open-ended
-   * (duration.end is -1, emitted without an end), kept by the optimizer and not
-   * part of the timeline's duration.
+   * (also `open`), kept by the optimizer and not part of the timeline's duration.
    */
   readonly lifecycle?: true;
+  /**
+   * An open-ended action: the lifecycle action, an open range (`at 5s.. [ … ]`)
+   * or an open stagger item. duration.end is -1; emitted without an end (Eligius
+   * reads a missing end as Infinity), not part of the timeline's duration.
+   */
+  readonly open?: true;
 };
 
 /**

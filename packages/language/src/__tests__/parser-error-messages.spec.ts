@@ -30,8 +30,20 @@ describe('parser error messages', () => {
       "Expected an action or operation call, or a [ … ] block here, but found '}'.",
     ],
     [
-      'timeline "t" in "#s" using raf { at 0s.. [ ] [ ] }',
-      "Expected a time (such as 2s, +1s, @beat or intro.end) here, but found '['.",
+      'timeline "t" in "#s" using raf { at 0s..+ [ ] [ ] }',
+      "Expected an action or operation call, or a [ … ] block here, but found '+'.",
+    ],
+    [
+      'timeline "t" in "#s" using raf { at 0s.. }',
+      "Expected an action or operation call, or a [ … ] block here, but found '}'.",
+    ],
+    [
+      'timeline "t" in "#s" using raf { stagger 1s ["#a"].. [ ] }',
+      "Open stagger items need an anchor: write '..' after 'at <time>' (stagger 250ms items at 2s.. [ … ]).",
+    ],
+    [
+      'timeline "t" in "#s" using raf { stagger 1s ["#a"] at 2s.. for 1s [ ] }',
+      "Open stagger items ('at <time>..') have no duration: remove 'for …', or the '..' for items that end.",
     ],
     [
       'timeline "t" in "#s" using raf { foo }',

@@ -434,6 +434,29 @@ describe('animateParameter placement', () => {
       expect(withCode(program.diagnostics ?? [], IN_END)).toEqual([]);
     });
 
+    it.each([
+      ['an open range, inline', `at 1s.. [ ${ANIM} ] [ ]`],
+      ['an open range, nested in a for', `at 1s.. [ for (x in [1, 2]) { ${ANIM} } ]`],
+      ['an open range, bare if', `at 1s.. if (true) { ${ANIM} }`],
+      ['open stagger items', `stagger 100ms [1, 2] at 1s.. [ ${ANIM} ]`],
+    ])('the start of %s: open-range warning (no end to ramp to)', async (_name, events) => {
+      const { program } = await setup(timeline(events));
+
+      const warnings = withCode(getWarnings(program), OPEN_RANGE);
+
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0].message).toMatch(/open range/);
+      expect(warnings[0].message).toMatch(/stays at 'from'/);
+      expect(withCode(program.diagnostics ?? [], PLACEMENT)).toEqual([]);
+      expect(placementCodes(program)).toHaveLength(1);
+    });
+
+    it('the end block of an open range: the in-end warning', async () => {
+      const { program } = await setup(timeline(`at 1s.. [ log("x") ] [ ${ANIM} ]`));
+
+      expectInEnd(program);
+    });
+
     const nestings: Array<[string, (inner: string) => string]> = [
       ['for', inner => `for (x in [1, 2]) { ${inner} }`],
       ['if', inner => `if (true) { log("y") } else { ${inner} }`],

@@ -1,10 +1,16 @@
 # Eligian Language Specification
 
-**Version**: 1.9.0
+**Version**: 1.10.0
 **Last Updated**: 2026-12-21
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.9.0):
+**Recent Changes** (v1.10.0):
+- Open time ranges: `at <start>.. [ … ] [ … ]` (no end) runs from its start until the timeline is
+  left, or a seek goes back before its start; open stagger items with `stagger <delay> <items> at
+  <anchor>.. [ … ]` (section 6.2). Not counted in the timeline's duration and not "the previous
+  event" of a relative time. Grammar summary updated
+
+**Previous Changes** (v1.9.0):
 - Canvas rendering (Spec 060, Eligius 4.4): host renderers declared with `renderer Name` in the
   `extensions` block, and the renderer contract (section 3.2.5)
 - Shader imports (`.frag`, `.vert`, `.glsl`, `as shader`) compile to `template:shader/<path>`
@@ -2301,7 +2307,7 @@ at <range> <operationCall>
 at <range> <controlFlow>
 at <range> [ <start-ops>* ] ([ <end-ops>* ])?
 
-<range> = <start>..<end> | <start> for <duration>
+<range> = <start>..<end> | <start> for <duration> | <start>..
 ```
 
 The end block of an inline block is optional (Feature 048): `at 0s..2s [ selectElement("#b") ]`
@@ -2338,6 +2344,46 @@ at 10s..15s for (item in items) {
 ```
 
 **Note**: Custom actions and built-in operations use identical syntax. The compiler distinguishes them automatically based on name resolution.
+
+#### Open Ranges
+
+`at <start>..` with nothing after the `..` is an **open range**: the event stays active from its
+start until the timeline is left. Every form of a timed event can be open:
+
+```eligian
+at 5s.. [ addClass("in") ] [ removeClass("in") ]   // start and end blocks
+at 5s.. [ addClass("in") ]                         // no end block
+at 5s.. fadeIn("#box")                             // an action or operation call
+at intro.start.. as keep [ … ]                     // a label start, a label of its own
+at 5s.. target "#caption" [ addClass("in") ] [ removeClass("in") ]
+at +2s.. [ … ]                                     // relative start
+at @beat.. [ … ]                                   // a time constant
+```
+
+1. **Compilation**: a timeline action whose `duration` has a `start` and no `end` (Eligius reads a
+   missing end as Infinity; ranges are half-open `[start, end)`), the same as the `on enter` /
+   `on leave` action. The start and end blocks compile as for any inline event:
+
+   ```json
+   { "name": "timeline-action-5-open", "duration": { "start": 5 },
+     "startOperations": [ … ], "endOperations": [ … ] }
+   ```
+
+2. **Duration**: an open range is not counted in the timeline's inferred duration (a timeline of
+   open ranges only has duration 0 unless its header states one).
+3. **Relative times**: an open range is not "the previous event": a later `at +0s …` (or a
+   sequence or stagger without an anchor) starts where the last *closed* event ends. Its own
+   start may be relative (`at +1s..`), resolved against the previous closed event's end.
+4. **Labels**: `at 5s.. as keep` is allowed; `keep.start` resolves, `keep.end` is an error
+   (`'keep' is an open range: it has no end`).
+5. **Runtime**: Eligius runs the start operations when the playhead (or a seek) reaches the start,
+   and the end operations when the timeline is left (navigate, stop) or a seek moves before the
+   start. Undoing a reveal in the end block keeps every position deterministic: seeking to any
+   time gives the same page as playing to it.
+
+`animateParameter` in an open range's start block ramps up to the timeline's end (like
+`on enter`): a warning. The editor shows an open range as `5s..` in the Outline, draws it to the
+timeline's end in the timeline view, and marks it in the live playhead once it has started.
 
 #### Sequence Blocks
 
@@ -2415,6 +2461,26 @@ stagger 200ms ["#a", "#b"] at editBeat.end with reveal() for 1.5s   // first ite
 stagger 200ms ["#a", "#b"] at +2s with reveal() for 1.5s            // 2s after the previous event
 ```
 
+**Open items**: `..` after the anchor (instead of `for <duration>`) makes every item an open
+range: item *i* starts at anchor + *i* × delay and has no end. Only an anchored stagger can be
+open (`stagger 250ms items.. [ … ]` is a syntax error):
+
+```eligian
+stagger 250ms ["#l1", "#l2", "#l3"] at t1.start + 1.5s.. [
+  selectElement(@@item) addClass("in")
+] [
+  selectElement(@@item) removeClass("in")
+]
+stagger 200ms ["#a", "#b"] at editBeat.end.. with revealCard()   // an endable action's end part
+                                                                // goes to the end operations
+
+// Compiles to (t1.start = 0):
+// { "duration": { "start": 1.5 } }, { "duration": { "start": 1.75 } }, { "duration": { "start": 2 } }
+```
+
+Like an open `at` range, open items are not counted in the duration and leave the previous
+event's end alone. Sequences have no open form.
+
 ### 6.3 Time Expressions
 
 #### Time Literals
@@ -2452,6 +2518,7 @@ at 1s..1s+2s     // From 1s to 3s (using arithmetic)
 at +0s..+2s      // Relative timing
 at 2s for 3s     // From 2s to 5s (start and duration, Feature 048)
 at +0s for 3s    // Starts where the previous event ends, lasts 3s
+at 5s..          // From 5s until the timeline is left (open range, see 6.2)
 ```
 
 - **Duration:** `for <duration>` takes any time expression in any unit (`at 500ms for 2s` ends
@@ -4106,9 +4173,14 @@ SequenceItem    := ActionCall 'for' TimeExpr ('as' Identifier)?
                  | 'for' TimeExpr ('as' Identifier)? '[' Operations ']' ('[' Operations ']')?
 StaggerBlock    := 'stagger' TimeExpr Expression ('at' TimeExpr)? 'with' ActionCall 'for' TimeExpr
                  | 'stagger' TimeExpr Expression ('at' TimeExpr)? 'for' TimeExpr
-                   '[' Operations ']' '[' Operations ']'
+                   '[' Operations ']' ('[' Operations ']')?
+                 | 'stagger' TimeExpr Expression 'at' TimeExpr '..' 'with' ActionCall
+                 | 'stagger' TimeExpr Expression 'at' TimeExpr '..'
+                   '[' Operations ']' ('[' Operations ']')?
 
 TimeRange       := TimeExpression '..' TimeExpression
+                 | TimeExpression 'for' TimeExpression
+                 | TimeExpression '..'                          // open range
 TimeExpression  := TimeLiteral | RelativeTimeLiteral | BinaryTimeExpr
                  | '@' ConstName | EventLabel '.' ('start' | 'end')
 TimeLiteral     := NUMBER TimeUnit?
@@ -4162,6 +4234,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.10.0 | 2026-12-21 | **Open time ranges** (section 6.2): `at <start>.. [ … ] [ … ]` compiles to a timeline action with a `start` and no `end` (active until the timeline is left or a seek goes before its start); open stagger items `stagger <delay> <items> at <anchor>.. [ … ]` / `… at <anchor>.. with <call>`. Not counted in the inferred duration; not the previous event of a relative time; `label.start` resolves, `label.end` is an error (`event-label-open-end`); `animateParameter` in an open range's start block is the `animate-parameter-open-range` warning. Grammar summary updated (also the `for` form of `TimeRange` and the optional stagger end block). |
 | 1.9.0 | 2026-12-21 | **Spec 060 - Canvas rendering** (Eligius 4.4): host renderers (`renderer Name` in `extensions`, the `IRenderer` contract, `host-name-clash`, `unknown-renderer`, `renderer-not-literal`; section 3.2.5); shader imports compiled to `template:shader/<path>` placeholders, allowed only in a `CanvasController`'s `rendererOptions` (`shader-outside-renderer-options`, `shader-file-as-html`, `shader-import-error`; sections 3.2.2, 3.2.6); the `init` block (`duplicate-init-block`, `canvas-controller-in-timeline`; section 3.5); `CanvasController`, `PinnedLabelController` and the frame parameters `setParameter` / `animateParameter` (section 8.1). Keywords `renderer` and `shader` (contextual); grammar summary gains `InitBlock`, `ExtensionsImport` and `'shader'`. |
 | 1.8.0 | 2026-10-31 | **Feature 049 - Timeline header options** (section 6.1): `scroll` provider (ScrollPositionSource), `loop`, explicit `duration` with a warning for events past it, timeline hover. **Feature 048 - `for` durations and optional end blocks** (sections 6.2, 6.3): `at 2s for 3s`, relative starts with durations, inline timeline/stagger blocks without an end block, and a code action converting `a..b` to `a for <length>`. **Feature 047 - Operation-data contracts** (section 4.7): dependencies are checked by one dataflow analysis shared by the editor and the compiler; called actions inherit their caller's state through inferred contracts. **Feature 046 - Runtime string concatenation** (section 7.4): `+` with a string operand over runtime values compiles to `concatenateStrings` in operation/action call arguments and action-level consts. Runtime values passed to operations that do not resolve property chains themselves are resolved by a preceding `setOperationData` (previously they arrived as literal chain strings). |
 | 1.7.0 | 2026-10-17 | **Feature 045 - Locales Import**: `labels` import replaced by `locales` (section 3.2.4); nested JSON format keyed by locale code, compiles to `config.locales`, requires a `languages` block; translation keys referenced via `LabelController`. **Feature 029 corrections**: event names are restricted to the 43 Eligius events (sections 5.5, 5.10); the previous event list contained non-existent events. Duplicate event handlers documented as warnings; noted that the compiler fails on any diagnostic. Keyword list and grammar summary updated. |

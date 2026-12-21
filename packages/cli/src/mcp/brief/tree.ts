@@ -452,6 +452,8 @@ const DEFINITIONS: readonly Definition[] = [
     title: 'What appears, changes and disappears, in what order, and what stays to the end?',
     shape: TEXT,
     needs: ['S2', 'S6'],
+    // What stays to the end: open ranges (`at 5s.. [ … ] [ … ]`)
+    docs: ['map-timeline-and-providers'],
   },
   {
     id: 'V5',
