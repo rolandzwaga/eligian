@@ -50,9 +50,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Only the CLI and the workspace packages it depends on (not the extension).
+      # Only the CLI and the workspace packages it depends on (not the extension). Selected by
+      # path: the root, the CLI and the extension are all named `eligian`, so `eligian...` also
+      # ran the root's `pnpm -r build`, which built @eligian/language a second time in parallel;
+      # the two `langium generate` runs overwrote src/generated/ under each other's esbuild
+      # ("Cannot read file: src/generated/ast.ts", 2026-12-21).
       - name: Build CLI
-        run: pnpm --filter "eligian..." build
+        run: pnpm --filter "{./packages/cli}..." build
 
       - name: Bundle the tour
         run: node packages/cli/bin/cli.js examples/eligian-tour/tour.eligian --bundle -o "$RUNNER_TEMP/site"
