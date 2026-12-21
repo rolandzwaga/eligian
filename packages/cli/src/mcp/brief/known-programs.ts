@@ -348,8 +348,9 @@ type ScanResult = { readonly ok: true } | { readonly ok: false; readonly error: 
 export interface RecordStore {
   /**
    * FR-003: the server's background part. Adds a finalizer to the scope that aborts every scan of
-   * this store, then forks the cwd scan (unless skipStartScan) into that scope. Never fails; the
-   * fork returns at once, so the layer build does not wait for the scan.
+   * this store and waits until each has settled, then forks the cwd scan (unless skipStartScan)
+   * into that scope. Never fails; the fork returns at once, so the layer build does not wait for
+   * the scan.
    */
   readonly start: (cwd: string) => Effect.Effect<void, never, Scope.Scope>;
   /** FR-003/FR-004/FR-062: resolves once `root` has a record, or `root` is never scanned (FR-062). */
@@ -395,6 +396,10 @@ function mergeEntries(
  */
 export function makeRecordStore(options: RecordStoreOptions = {}): RecordStore {
   const controller = new AbortController();
+  /** Settles when the scope given to `start` closes: a scan held in `beforeScan` stops there. */
+  const aborted = new Promise<void>(resolve =>
+    controller.signal.addEventListener('abort', () => resolve(), { once: true })
+  );
   const scans = new Map<string, Promise<ScanResult>>();
   const seen = new Set<string>();
   const lastCopies = new Map<string, readonly RecordEntry[]>();
@@ -417,7 +422,12 @@ export function makeRecordStore(options: RecordStoreOptions = {}): RecordStore {
       seen.add(keyOf(root));
       return;
     }
-    await options.beforeScan?.();
+    if (options.beforeScan !== undefined) {
+      const held = options.beforeScan();
+      // a rejection after the abort has nobody to report to
+      held.catch(() => {});
+      await Promise.race([held, aborted]);
+    }
     if (signal.aborted) return;
     // FR-003, FR-006: a root that has a record is not scanned; a record that cannot be read (a
     // directory, EACCES) then fails the call's read, naming the file.
@@ -460,8 +470,17 @@ export function makeRecordStore(options: RecordStoreOptions = {}): RecordStore {
       }
     );
 
+  // Closing aborts every scan and waits until each has settled: an aborted scan stops at its next
+  // check, but a write already started (`.eligian/`, the temp file) still finishes or is removed.
+  // Without the wait a caller that deletes the root after closing the server raced those writes
+  // (ENOTEMPTY in mcp-server.spec.ts on CI, 2026-12-21). Scans never reject.
   const start = (cwd: string): Effect.Effect<void, never, Scope.Scope> =>
-    Effect.addFinalizer(() => Effect.sync(() => controller.abort())).pipe(
+    Effect.addFinalizer(() =>
+      Effect.promise(async () => {
+        controller.abort();
+        await Promise.all(scans.values());
+      })
+    ).pipe(
       Effect.andThen(
         Effect.suspend(() =>
           skipStartScan(cwd)
