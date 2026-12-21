@@ -157,6 +157,14 @@ describe('TextMate grammar', () => {
     expect(scopeOf('renderer()', 'renderer')).toBe('entity.name.function.eligian');
   });
 
+  test('route, label and unlisted are keywords; label( is a call', () => {
+    expect(scopeOf('route "x" at 5s label "y"', 'route')).toMatch(/^keyword\..*\.eligian$/);
+    expect(scopeOf('route "x" at 5s label "y"', 'label')).toMatch(/^keyword\..*\.eligian$/);
+    expect(scopeOf('route "x" at 5s unlisted', 'unlisted')).toMatch(/^keyword\..*\.eligian$/);
+    // A call `label(…)` of an action named label is scoped as a call, like `init()`.
+    expect(scopeOf('label("#a", "k")', 'label')).toBe('entity.name.function.eligian');
+  });
+
   test('shader after as is an asset type', () => {
     expect(scopeOf('import a from "./a.txt" as shader', 'shader')).toBe(
       'support.constant.asset-type.eligian'

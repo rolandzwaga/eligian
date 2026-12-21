@@ -32,18 +32,15 @@ import {
   type TimeExpression as AstTimeExpression,
   type InteractionStatement,
   isProgram,
-  isSequenceItem,
   isTimeline,
-  type LabeledEvent,
   type Program,
   type Timeline,
 } from '../../generated/ast.js';
 import { getTimelines } from '../../utils/program-helpers.js';
-import { labeledEvents } from '../../utils/time-constants.js';
 import type { SourceLocation } from '../types/common.js';
 import type { EndableActionIR, JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { getSourceLocation } from './source-location.js';
-import { resolveTimelineTimes } from './time-resolver.js';
+import { labelSpans, resolveTimelineTimes } from './time-resolver.js';
 import {
   type EventLabelTimes,
   evaluateTimeExpression,
@@ -198,16 +195,7 @@ export function interactionActionName(
  */
 export function interactionLabelTimes(statement: InteractionStatement): EventLabelTimes {
   const timeline = labelTimeline(statement);
-  const times = new Map<LabeledEvent, { start: number; end?: number }>();
-  if (!timeline) return times;
-  const resolved = resolveTimelineTimes(timeline);
-  for (const label of labeledEvents(timeline)) {
-    const span = isSequenceItem(label)
-      ? resolved.sequenceItems.get(label)
-      : resolved.events.get(label)?.[0];
-    if (span) times.set(label, span);
-  }
-  return times;
+  return timeline ? labelSpans(timeline, resolveTimelineTimes(timeline)) : new Map();
 }
 
 /** The timeline whose labels an interaction position refers to (see {@link interactionLabelTimes}). */

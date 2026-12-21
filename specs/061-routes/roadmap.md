@@ -49,6 +49,8 @@ Each phase runs through the phase workflow `.claude/workflows/routes-phase.js`: 
 
 ### Phase 1: routes in the DSL
 
+**Status: ✅ COMPLETE (2026-12-21)** — see specs/061-routes/phase-1-routes-in-dsl/compliance.md
+
 1. **Grammar** (D1, D3): a `RouteDeclaration` in the timeline body, `route "<name>" at <time>` with optional menu options (a literal label, a locale key, out of the menu; the exact form is the spec's to propose). `route` is a contextual keyword: it stays usable as a name (keyword-as-identifier lists, `RESERVED_KEYWORDS` ×2, `NAME_RULES`, parser regression test, `pnpm langium:generate`). Not in `library` files (a library has no timelines).
 2. **Times**: the `at` time resolves at compile time with the timeline's labels and constants, through the shared resolver (`utils/time-constants.ts`, `resolveTimelineTimes` in `time-resolver.ts`, as `interactionLabelTimes` in `navigate-operations.ts` does for `navigate … at`).
 3. **Compiler**: `routes` in the `IEngineConfiguration` literal (`ast-transformer.ts`), position routes in program order, each with `timelineUri(timeline)`; left out when there are none. The menu options map to `label`, `translationKey`, `menu: false`. Provenance (`origin`) for `explain`, and the routes in the Eligian map so `locateConfigPath` puts an `E001` on `routes[i]` at its source.

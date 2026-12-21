@@ -64,6 +64,7 @@ const SPACED_KEYWORDS = [
   'import',
   'in',
   'key',
+  'label',
   'languages',
   'layout',
   'library',
@@ -76,6 +77,7 @@ const SPACED_KEYWORDS = [
   'private',
   'provider',
   'renderer',
+  'route',
   'run',
   'seek',
   'sequence',
@@ -87,6 +89,7 @@ const SPACED_KEYWORDS = [
   'timeline',
   'toggle',
   'topic',
+  'unlisted',
   'using',
   'with',
 ];
@@ -294,9 +297,13 @@ function formatTokens(node: AstNode, formatter: NodeFormatter<AstNode>): void {
   for (const keyword of SPACED_KEYWORDS) {
     for (const cst of ownKeywords(node, keyword)) {
       region(formatter, [cst]).append(Formatting.oneSpace());
-      // `"t"   in "#stage"` → `"t" in "#stage"`; a keyword starting a line keeps its line break
+      // `"t"   in "#stage"` → `"t" in "#stage"`; a keyword starting a line keeps its line break.
+      // A direct child of a timeline gets its own line from `formatBlocks`, even when it was
+      // written on the line of the previous one (`route "a" at 1s route "b" at 2s`)
+      const startsTimelineChild =
+        isTimeline(node.$container) && node.$cstNode?.offset === cst.offset;
       const previous = CstUtils.getPreviousNode(cst, false);
-      if (previous && previous.range.end.line === cst.range.start.line) {
+      if (!startsTimelineChild && previous && previous.range.end.line === cst.range.start.line) {
         region(formatter, [cst]).prepend(Formatting.oneSpace());
       }
     }

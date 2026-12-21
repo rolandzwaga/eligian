@@ -1,0 +1,96 @@
+/**
+ * Route positions (spec 061 phase 1): the time of `route "<name>" at <time>`
+ * in seconds, resolved statically from the AST with the timeline's time
+ * resolver, so a route is compiled, validated and shown in the IDE at the
+ * same position.
+ *
+ * A route's time is a time slot: literals, time constants, labels of its
+ * timeline (also ones declared after it) and relative literals, which count
+ * from the end of the events before it in the body (FR-007-FR-009).
+ */
+import { AstUtils } from 'langium';
+import {
+  isEventTimeReference,
+  isPropertyChainReference,
+  isVariableReference,
+  type Program,
+  type RouteDeclaration,
+  type TimeExpression,
+} from '../../generated/ast.js';
+import { getTimelines } from '../../utils/program-helpers.js';
+import { isEventEdge, isOpenEvent, timeConstantValue } from '../../utils/time-constants.js';
+import {
+  evaluateTimeAt,
+  labelSpans,
+  type ResolvedTimes,
+  resolveTimelineTimes,
+} from './time-resolver.js';
+import { nextBase, roundTime } from './time-schedule.js';
+
+/** Every route of the program in program order: timelines in getTimelines order, then source order (FR-013). */
+export function programRoutes(program: Program): readonly RouteDeclaration[] {
+  return getTimelines(program).flatMap(timeline => timeline.routes);
+}
+
+/**
+ * The base a relative literal in the route's time counts from (FR-009): what
+ * resolveTimelineTimes' loop holds before the first event that comes after the
+ * route in the body. An open event leaves it alone, a resolved closed event
+ * moves it to the end of its spans, an unresolved closed event makes it unknown.
+ */
+export function routeBase(route: RouteDeclaration, resolved: ResolvedTimes): number | undefined {
+  const routeOffset = route.$cstNode?.offset;
+  let base: number | undefined = 0;
+  if (routeOffset === undefined) return base;
+  for (const event of route.$container.events) {
+    const offset = event.$cstNode?.offset;
+    if (offset === undefined || offset >= routeOffset) break;
+    if (isOpenEvent(event)) continue;
+    const spans = resolved.events.get(event);
+    base = spans ? nextBase(base ?? 0, spans) : undefined;
+  }
+  return base;
+}
+
+/**
+ * The route's position in seconds, rounded with roundTime, or undefined when
+ * it is not known at compile time (FR-007-FR-010). Callers that already
+ * resolved the route's timeline pass theirs.
+ */
+export function resolveRouteTime(
+  route: RouteDeclaration,
+  resolved: ResolvedTimes = resolveTimelineTimes(route.$container)
+): number | undefined {
+  if (route.time === undefined) return undefined;
+  const position = evaluateTimeAt(
+    route.time,
+    routeBase(route, resolved),
+    labelSpans(route.$container, resolved)
+  );
+  return position === undefined ? undefined : roundTime(position);
+}
+
+/**
+ * Whether an existing check already reports a node inside the time (A-1), so
+ * an unknown route time is not reported twice: a property chain, a reference
+ * to a constant that is not a time or does not exist, and a label reference
+ * that does not resolve, names an edge other than start / end, or the end of
+ * an open range.
+ */
+export function reportedElsewhere(time: TimeExpression): boolean {
+  return AstUtils.streamAst(time).some(node => {
+    if (isPropertyChainReference(node)) return true;
+    if (isVariableReference(node)) {
+      return !node.variable?.ref || timeConstantValue(node).error !== undefined;
+    }
+    if (isEventTimeReference(node)) {
+      const event = node.event?.ref;
+      return !event || !isEventEdge(node.edge) || (node.edge === 'end' && isOpenEvent(event));
+    }
+    return false;
+  });
+}
+
+/** Shared text: the validator and the compiler's TransformError say the same. */
+export const routeTimeUnknownMessage = (name: string): string =>
+  `The time of route '${name}' is not known at compile time: use times, constants and labels of this timeline`;

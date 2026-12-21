@@ -111,6 +111,10 @@
           "match": "(?<![\\w.])(?:play|pause|toggle|stop|seek|run|key)(?![\\w])(?!\\s*\\()"
         },
         {
+          "name": "keyword.control.timeline.eligian",
+          "match": "(?<![\\w.])(?:route|label|unlisted)(?![\\w])(?!\\s*\\()"
+        },
+        {
           "name": "keyword.control.import.eligian",
           "match": "(?<![\\w.])(?:import|from|as|layout|styles|provider|locales|extensions)(?![\\w])"
         },

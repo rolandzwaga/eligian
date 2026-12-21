@@ -105,6 +105,13 @@ const NEW_CODES: readonly string[] = [
   'shader-import-error',
   'shader-outside-renderer-options',
   'shader-file-as-html',
+  // spec 061 phase 1
+  'route-name-invalid',
+  'route-name-duplicate',
+  'route-time-unknown',
+  'route-time-out-of-range',
+  'route-position-shared',
+  'route-home-not-at-start',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

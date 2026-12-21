@@ -510,7 +510,8 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'route' | 'label' | 'unlisted';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -612,7 +613,21 @@ OperationCall:
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
     (scrollSelector=STRING)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
-    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent)* '}';
+    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration)* '}';
+
+/**
+ * Route (spec 061): a named, addressable place on this timeline (an Eligius
+ * position route; `#/<name>` with routeHistory). The first route of the
+ * program is the home route. At most one menu option:
+ *
+ *   route "intro" at 0s
+ *   route "chapter-2" at opening.end label "Chapter 2"
+ *   route "chapter-3" at @ch3 label key "menu.chapter3"
+ *   route "credits" at 90s unlisted
+ */
+RouteDeclaration:
+    'route' name=STRING 'at' time=TimeExpression
+    ('label' ('key' translationKey=STRING | label=STRING) | unlisted?='unlisted')?;
 
 /**
  * Timeline lifecycle block (audit idea #6): operations that run when the
@@ -1019,7 +1034,9 @@ ArrayLiteral:
  * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
  * statement only before `[`, `renderer`, which declares a host renderer only
  * inside an `extensions` block, `shader`, which names an asset type only after
- * `as` in a named import, ...), so `action f(event)`, `const s = 5`,
+ * `as` in a named import, `route`, `label` and `unlisted`, which mean
+ * something only in a timeline body (`route "x" at 5s label "…"`), ...), so
+ * `action f(event)`, `const s = 5`,
  * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
@@ -1044,7 +1061,8 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'route' | 'label' | 'unlisted';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

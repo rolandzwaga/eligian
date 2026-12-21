@@ -10,25 +10,27 @@
  * - Verify relative path resolution works
  *
  * Constitution Principle II: Tests must verify actual behavior, not placeholders.
- *
- * NOTE: Uses project-relative fixture directory instead of system temp to avoid
- * Windows cross-drive path resolution issues (F: vs C: drive).
  */
 
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
-const FIXTURES_PATH = path.join(__dirname, '__fixtures__');
-const LIBRARY_TEST_DIR = path.join(FIXTURES_PATH, 'library-tests');
+/**
+ * A fresh temp dir per test, outside `__fixtures__`: `brief-known-programs.spec.ts` globs the
+ * fixtures' `.eligian` files, and a scratch dir there, removed after each test, raced with it.
+ */
+let LIBRARY_TEST_DIR = '';
 
 describe('CLI - Library Import Compilation (T011)', () => {
   beforeEach(async () => {
-    // Create library test directory within fixtures (same drive as project)
-    await fsp.mkdir(LIBRARY_TEST_DIR, { recursive: true });
+    LIBRARY_TEST_DIR = await fsp.realpath(
+      await fsp.mkdtemp(path.join(os.tmpdir(), 'eligian-library-tests-'))
+    );
   });
 
   afterEach(async () => {

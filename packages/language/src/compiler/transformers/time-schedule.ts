@@ -37,6 +37,9 @@ export function openEventSpan(start: number): OpenTimeSpan {
 /** Round away floating-point drift (0.1 + 0.2 = 0.30000000000000004 → 0.3). */
 export const roundTime = (seconds: number): number => Math.round(seconds * 1e6) / 1e6;
 
+/** A time for display: `5s`, `23.9s`, `0.3s` (rounded like {@link roundTime}). */
+export const formatSeconds = (seconds: number): string => `${roundTime(seconds)}s`;
+
 /** `at <start>..<end>` or `at <start> for <duration>`. */
 export function timedEventSpan(start: number, end: number): TimeSpan {
   return { start: roundTime(start), end: roundTime(end) };

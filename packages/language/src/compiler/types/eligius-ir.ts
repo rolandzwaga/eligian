@@ -17,6 +17,7 @@ import type {
   IEventActionConfiguration,
   ILabel,
   IOperationConfiguration,
+  IPositionRouteConfiguration,
   ITimelineActionConfiguration,
   ITimelineConfiguration,
   ITimelineProviderSettings,
@@ -38,6 +39,7 @@ export type {
   IEventActionConfiguration,
   ILabel,
   IOperationConfiguration,
+  IPositionRouteConfiguration,
   ITimelineActionConfiguration,
   ITimelineConfiguration,
   JsonValue,
@@ -82,7 +84,14 @@ export type SourceMap = {
   readonly timelines: ReadonlyMap<string, SourceLocation>; // timeline.id → location
   readonly timelineActions: ReadonlyMap<string, SourceLocation>; // timelineAction.id → location
   readonly origins: ReadonlyMap<string, OperationOrigin>; // operation.id → origin (spec 058 FR-042)
+  readonly routes: readonly SourceLocation[]; // config.routes[i] → location (spec 061)
 };
+
+/**
+ * Spec 061 FR-016: a route declaration as the compiler builds it, an Eligius position route
+ * plus the location of its `route` declaration (stripped before emission).
+ */
+export type RouteIR = IPositionRouteConfiguration & { readonly sourceLocation: SourceLocation };
 
 /**
  * T279: TimelineProviderSettingsIR now uses Eligius TTimelineProviderSettings

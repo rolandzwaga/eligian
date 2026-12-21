@@ -1,7 +1,7 @@
 ---
 controller: NavigationController
 status: do-not-use
-card: "Do not use yet: since Eligius 4.5 it renders a menu of the configuration's routes, and an Eligian program cannot declare routes yet, so the menu stays empty. For buttons and keys that switch timelines use the navigate interactions (on click \"<sel>\" navigate \"<timeline>\")."
+card: "Do not use yet: since Eligius 4.5 it renders a menu of the configuration's routes. A program declares routes in a timeline body (route \"<name>\" at <time>), but no Eligian verb navigates to one yet, so switch timelines with the navigate interactions (on click \"<sel>\" navigate \"<timeline>\")."
 ---
 
 ## Instead
@@ -33,4 +33,5 @@ timeline "Menu" in "#stage" using raf {
 
 ## Pitfalls
 
-- Without routes in the configuration the menu has no entries; Eligian emits no `routes` yet.
+- Without routes in the configuration the menu has no entries; routes come from
+  `route "<name>" at <time>` lines in timeline bodies.

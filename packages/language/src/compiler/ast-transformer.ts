@@ -47,6 +47,7 @@ import {
   generateLayoutTemplate,
   generateTimelineProviderSettings,
   stripEventActionSourceLocation,
+  stripRouteSourceLocation,
   stripSourceLocation,
   transformLanguagesBlock,
 } from './transformers/config-builder.js';
@@ -60,6 +61,7 @@ import {
   resolveInteractionPosition,
   timelineUri,
 } from './transformers/navigate-operations.js';
+import { transformRoutes } from './transformers/route-transformer.js';
 import { createEmptyScope, createParameterContext } from './transformers/scope.js';
 import { getSourceLocation } from './transformers/source-location.js';
 import { buildTimelineConfig } from './transformers/timeline-transformer.js';
@@ -262,6 +264,9 @@ export const transformAST = (
       timelines.push(timelineConfig);
     }
 
+    // Spec 061 (FR-011-FR-015): the program's routes, in program order
+    const routeIRs = yield* transformRoutes(timelineNodes);
+
     // Generate default configuration values
     const defaults = createDefaultConfiguration();
 
@@ -288,7 +293,8 @@ export const transformAST = (
       initActions,
       actions,
       eventActions,
-      timelines
+      timelines,
+      routeIRs
     );
 
     // T012: Transform languages block (Feature 037)
@@ -323,6 +329,8 @@ export const transformAST = (
       eventActions: eligiusEventActions,
       timelines: eligiusTimelines,
       timelineProviderSettings: providerSettings as TTimelineProviderSettings,
+      // Spec 061 FR-014: no routes key for a program without routes
+      ...(routeIRs.length > 0 ? { routes: routeIRs.map(stripRouteSourceLocation) } : {}),
     };
 
     // Return new EligiusIR wrapper (T279)

@@ -47,6 +47,15 @@ export interface EligianMapAction {
   readonly duration?: { readonly start: number; readonly end?: number };
 }
 
+/** Spec 061: a route of the compiled configuration (`config.routes[i]`) */
+export interface EligianMapRoute {
+  readonly name: string;
+  readonly timelineUri: string;
+  /** Optional in the type (action routes have none, A-3); set for every route Eligian emits */
+  readonly position?: number;
+  readonly location?: SourceLocation;
+}
+
 export interface EligianMap {
   readonly version: 1;
   /** The compiled .eligian file; locations without a `file` are in it (set by the CLI) */
@@ -55,6 +64,8 @@ export interface EligianMap {
   readonly actions: Readonly<Record<string, EligianMapAction>>;
   /** Spec 058 Phase 3 (P5): the program's timeline names (set by the CLI) */
   readonly timelineNames?: readonly string[];
+  /** Spec 061: one entry per config.routes[i], same order */
+  readonly routes?: readonly EligianMapRoute[];
 }
 
 /** Build the map for a compiled (optimized) IR. */
@@ -116,7 +127,15 @@ export function buildEligianMap(ir: EligiusIR): EligianMap {
       };
     }
   }
-  return { version: 1, actions };
+  const routes = (config.routes ?? []).map(
+    (route, i): EligianMapRoute => ({
+      name: route.name,
+      timelineUri: route.timelineUri,
+      ...(route.position !== undefined ? { position: route.position } : {}),
+      location: sourceMap.routes[i],
+    })
+  );
+  return { version: 1, actions, ...(routes.length > 0 ? { routes } : {}) };
 }
 
 /** What Eligius' `error` event says about a failing action (IEngineActionError). */
@@ -319,12 +338,15 @@ function followOperationPath(
  * (`timelines[0].timelineActions[2].startOperations[1].operationData.selector`):
  * the operation the path is in, else the action, else nothing (a path above
  * every action, or an operation the compiler generated without a location).
+ * A path in `routes[i]` is the route's declaration (spec 061).
  */
 export function locateConfigPath(
   map: EligianMap,
   config: IEngineConfiguration,
   jsonPath: string
 ): SourceLocation | undefined {
+  const route = /^routes\[(\d+)\]/.exec(jsonPath);
+  if (route) return map.routes?.[Number(route[1])]?.location;
   let value: unknown = config;
   let action: EligianMapAction | undefined;
   let phase: 'start' | 'end' | undefined;

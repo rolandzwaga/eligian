@@ -178,6 +178,7 @@ export class LabelParameterValidator extends BaseValidator {
    * @param labelsFileUri - Labels file URI, when resolvable
    * @param languageCodes - Language codes for the quick-fix entry template
    * @param accept - Langium validation acceptor
+   * @param property - Optional property of `node` the diagnostic is anchored on
    */
   private reportLabelIDError(
     node: AstNode,
@@ -185,7 +186,8 @@ export class LabelParameterValidator extends BaseValidator {
     labelId: string,
     labelsFileUri: string | undefined,
     languageCodes: string[],
-    accept: ValidationAcceptor
+    accept: ValidationAcceptor,
+    property?: string
   ): void {
     // Feature 041: Include extended diagnostic data for quick fix
     const diagnosticData: MissingLabelIDData | { code: string } =
@@ -200,8 +202,50 @@ export class LabelParameterValidator extends BaseValidator {
 
     accept('error', formatValidationMessage(error.message, error.hint), {
       node,
+      property,
       data: diagnosticData,
     });
+  }
+
+  /**
+   * Validate one translation key against the program's imported locales (spec 061
+   * FR-024: a route's `label key`). Same codes (`unknown_label_id`,
+   * `no_labels_import`) and the same `MissingLabelIDData` quick-fix payload as the
+   * label-ID parameters of operation calls.
+   *
+   * @param node - The node the diagnostic is reported on
+   * @param property - The property of `node` holding the key
+   * @param labelId - The translation key
+   * @param accept - Langium validation acceptor
+   */
+  checkTranslationKey(
+    node: AstNode,
+    property: string,
+    labelId: string,
+    accept: ValidationAcceptor
+  ): void {
+    if (!this.services) return;
+
+    const labelRegistry = this.services.labels.LabelRegistry;
+
+    const programNode = this.getProgram(node);
+    const documentUri = programNode?.$document?.uri?.toString();
+    if (!programNode || !documentUri) return;
+
+    this.ensureLabelsImportsRegistered(programNode, documentUri);
+
+    const error = validateLabelID(documentUri, labelId, labelRegistry);
+    if (error) {
+      this.reportLabelIDError(
+        node,
+        error,
+        labelId,
+        labelRegistry.getLabelsFileUri(documentUri),
+        extractLanguageCodes(programNode),
+        accept,
+        property
+      );
+    }
   }
 
   /**

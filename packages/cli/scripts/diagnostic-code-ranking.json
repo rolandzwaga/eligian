@@ -33,19 +33,19 @@
       "count": 14
     },
     {
+      "code": "entry-timeline-without-enter",
+      "count": 11
+    },
+    {
       "code": "missing-dependency",
       "count": 11
     },
     {
-      "code": "entry-timeline-without-enter",
-      "count": 10
+      "code": "media-file-missing",
+      "count": 9
     },
     {
       "code": "host-operation-in-block-without-select",
-      "count": 8
-    },
-    {
-      "code": "media-file-missing",
       "count": 8
     },
     {
@@ -284,10 +284,10 @@
     "unknown_css_class_in_selector",
     "controller-imbalance",
     "timeline-empty",
-    "missing-dependency",
     "entry-timeline-without-enter",
-    "host-operation-in-block-without-select",
+    "missing-dependency",
     "media-file-missing",
+    "host-operation-in-block-without-select",
     "timeline-provider-invalid",
     "timeline-required",
     "unknown_event_name",

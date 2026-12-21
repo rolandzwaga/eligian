@@ -34,12 +34,15 @@ export class OperationCallValidator extends BaseValidator {
   private readonly canvasPlacement: CanvasPlacementValidator;
   private readonly renderers: RendererValidator;
 
-  constructor(services: EligianServices) {
+  constructor(
+    services: EligianServices,
+    labels: LabelParameterValidator = new LabelParameterValidator(services)
+  ) {
     super(services);
     this.existence = new OperationExistenceValidator(services);
     this.parameters = new ParameterValidator(services);
     this.css = new CssParameterValidator(services);
-    this.labels = new LabelParameterValidator(services);
+    this.labels = labels;
     this.listeners = new ListenerActionValidator(services);
     this.setData = new SetDataValidator(services);
     this.frameParameters = new FrameParameterValidator(services);

@@ -19,7 +19,9 @@ import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { CompletionList } from 'vscode-languageserver-protocol';
 import { transformAST } from '../compiler/ast-transformer.js';
 import { compile } from '../compiler/pipeline.js';
+import { RESERVED_KEYWORDS } from '../type-system-typir/types/typir-types.js';
 import { messageText } from '../utils/diagnostic-message.js';
+import { RESERVED_KEYWORDS as VALIDATION_RESERVED_KEYWORDS } from '../validators/validation-constants.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -292,6 +294,78 @@ describe('Keywords as names', () => {
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
+    });
+  });
+
+  describe('route, label and unlisted as names (spec 061)', () => {
+    test.each([
+      [
+        'a const named route',
+        program(
+          'const route = 1\naction f [ selectElement("#a") setOperationData({"v": @route}) ]'
+        ),
+      ],
+      [
+        'a const named label',
+        program(
+          'const label = "x"\naction f [ selectElement("#a") setOperationData({"v": @label}) ]'
+        ),
+      ],
+      [
+        'a const named unlisted',
+        program(
+          'const unlisted = true\naction f [ selectElement("#a") setOperationData({"v": @unlisted}) ]'
+        ),
+      ],
+      ['an action named route', program('action route [ selectElement("#a") ]')],
+      [
+        'an action named label called from a timeline',
+        `styles "./styles.css"\naction label(selector: string, key: string) [ selectElement(selector) log(key) ]\ntimeline "t" in "#root" using raf { at 0s..1s label("#a", "k") }`,
+      ],
+      ['a parameter named route', program('action f(route) [ selectElement(route) ]')],
+      [
+        'an action named label called from an open range',
+        `styles "./styles.css"\naction label(selector: string, key: string) [ selectElement(selector) log(key) ]\ntimeline "t" in "#root" using raf { at 5s.. label("#a", "k") }`,
+      ],
+    ])('%s', async (_name, source) => {
+      const result = await compiled(source);
+      expect(result.config).toBeDefined();
+    });
+
+    test('RESERVED_KEYWORDS are unchanged', () => {
+      expect([...RESERVED_KEYWORDS].sort()).toEqual([
+        'action',
+        'break',
+        'const',
+        'continue',
+        'else',
+        'endable',
+        'for',
+        'if',
+        'import',
+        'on',
+        'sequence',
+        'stagger',
+        'timeline',
+      ]);
+      expect([...VALIDATION_RESERVED_KEYWORDS].sort()).toEqual([
+        'action',
+        'break',
+        'const',
+        'continue',
+        'else',
+        'endable',
+        'false',
+        'for',
+        'if',
+        'import',
+        'null',
+        'on',
+        'sequence',
+        'stagger',
+        'timeline',
+        'true',
+      ]);
     });
   });
 

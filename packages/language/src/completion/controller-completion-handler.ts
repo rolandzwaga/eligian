@@ -8,11 +8,11 @@
  * provider (W3 decomposition).
  */
 
-import type { LangiumDocument } from 'langium';
+import { AstUtils, CstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import type { CompletionList, CompletionParams } from 'vscode-languageserver';
 import { controllerMetadata } from '../compiler/operations/host-operations.js';
 import type { EligianServices } from '../eligian-module.js';
-import { isStringLiteral } from '../generated/ast.js';
+import { isRouteDeclaration, isStringLiteral } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { endsInOpenString } from '../utils/string-utils.js';
@@ -73,6 +73,14 @@ export function resolveStringLiteralCompletion(
     return { items: labelCompletions, isIncomplete: false };
   }
 
+  if (isAtRouteTranslationKey(document, offset)) {
+    // Locale keys in a route's menu label: route "x" at 5s label key "|" (spec 061 FR-036)
+    return {
+      items: getLabelIDCompletions(document.uri.toString(), services.labels.LabelRegistry),
+      isIncomplete: false,
+    };
+  }
+
   // Otherwise, fallback to default Langium completion
   return null;
 }
@@ -105,4 +113,27 @@ function isAtLabelIdParameter(document: LangiumDocument, offset: number): boolea
   }
   const text = document.textDocument.getText();
   return endsInOpenString(text.slice(active.argumentStart, offset));
+}
+
+/** `route "<name>" at <time> label key "<typed so far>` up to the cursor, string not closed. */
+const OPEN_ROUTE_TRANSLATION_KEY = /\broute\s+"[^"]*"\s+at\s.*\blabel\s+key\s+"[^"]*$/;
+
+/**
+ * Whether the cursor is inside the `label key "…"` string of a route declaration (spec 061
+ * FR-036). An unterminated string at the end of a line does not parse into the route, so that
+ * case is recognised from the line's text before the cursor.
+ */
+function isAtRouteTranslationKey(document: LangiumDocument, offset: number): boolean {
+  const root = document.parseResult.value.$cstNode;
+  const leaf = root ? CstUtils.findLeafNodeAtOffset(root, offset) : undefined;
+  const route = leaf ? AstUtils.getContainerOfType(leaf.astNode, isRouteDeclaration) : undefined;
+  const keyNode = route?.$cstNode
+    ? GrammarUtils.findNodeForProperty(route.$cstNode, 'translationKey')
+    : undefined;
+  if (keyNode && keyNode.offset < offset && offset < keyNode.end) {
+    return true;
+  }
+  const text = document.textDocument.getText();
+  const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
+  return OPEN_ROUTE_TRANSLATION_KEY.test(text.slice(lineStart, offset));
 }

@@ -12,6 +12,7 @@ import {
   type Expression,
   isArrayLiteral,
   isSequenceBlock,
+  isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
   isVariableDeclaration,
@@ -29,6 +30,7 @@ import {
   isEventEdge,
   isOpenEvent,
   isOpenTimeRange,
+  labeledEvents,
   timeConstantValue,
 } from '../../utils/time-constants.js';
 import { convertTimeToSeconds } from '../../utils/time-units.js';
@@ -161,6 +163,21 @@ export function resolveTimelineTimes(
     duration = inferredDuration([...events.values()].flat());
   }
   return { events, sequenceItems, duration };
+}
+
+/** The spans of a timeline's labeled events (`at … as x`, labeled sequence items) that resolved. */
+export function labelSpans(
+  timeline: Timeline,
+  resolved: ResolvedTimes
+): Map<LabeledEvent, EventSpan> {
+  const spans = new Map<LabeledEvent, EventSpan>();
+  for (const label of labeledEvents(timeline)) {
+    const span = isSequenceItem(label)
+      ? resolved.sequenceItems.get(label)
+      : resolved.events.get(label)?.[0];
+    if (span) spans.set(label, span);
+  }
+  return spans;
 }
 
 function resolveEvent(

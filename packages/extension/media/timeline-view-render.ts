@@ -3,7 +3,7 @@
  * swimlane per timeline, a bar per event, a time axis and the preview's
  * playhead. Pure (data in, HTML out), so it is tested without a webview.
  */
-import type { GanttBar, GanttTimeline } from '@eligian/language';
+import type { GanttBar, GanttRoute, GanttTimeline } from '@eligian/language';
 
 /** Height of one lane in pixels. */
 export const LANE_HEIGHT = 22;
@@ -57,14 +57,26 @@ function axisHtml(duration: number): string {
   return `<div class="axis">${ticks.join('')}</div>`;
 }
 
+function routeHtml(route: GanttRoute, timeline: number, index: number, axisEnd: number): string {
+  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source`;
+  return `<div class="route" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
+}
+
 function timelineHtml(
   timeline: GanttTimeline,
   index: number,
   playhead: Playhead | undefined
 ): string {
+  const hasRoutes = timeline.routes.length > 0;
+  // A route past the last event stretches the axis to its position
+  const axisEnd = Math.max(timeline.duration, ...timeline.routes.map(r => r.position));
   const meta = [
     timeline.provider,
-    timeline.duration > 0 ? `0s..${seconds(timeline.duration)}` : 'no timed events',
+    ...(timeline.duration > 0
+      ? [`0s..${seconds(timeline.duration)}`]
+      : hasRoutes
+        ? []
+        : ['no timed events']),
     ...timeline.lifecycle.map(kind => `on ${kind}`),
     ...(timeline.unresolved > 0
       ? [
@@ -73,15 +85,16 @@ function timelineHtml(
       : []),
   ].join(' · ');
   const header = `<div class="header"><a class="name" href="#" data-timeline="${index}" title="Go to the timeline">timeline "${escapeHtml(timeline.name)}"</a><span class="meta">${escapeHtml(meta)}</span></div>`;
-  if (timeline.duration <= 0 || timeline.bars.length === 0) {
+  if (!hasRoutes && (timeline.duration <= 0 || timeline.bars.length === 0)) {
     return `<section class="timeline">${header}</section>`;
   }
-  const bars = timeline.bars.map((bar, i) => barHtml(bar, index, i, timeline.duration)).join('');
+  const bars = timeline.bars.map((bar, i) => barHtml(bar, index, i, axisEnd)).join('');
+  const routes = timeline.routes.map((route, i) => routeHtml(route, index, i, axisEnd)).join('');
   const head =
     playhead && playhead.timelineUri === timeline.uri
-      ? `<div class="playhead" style="left:${percent(playhead.position, timeline.duration)}%" title="Preview at ${seconds(playhead.position)}"></div>`
+      ? `<div class="playhead" style="left:${percent(playhead.position, axisEnd)}%" title="Preview at ${seconds(playhead.position)}"></div>`
       : '';
-  return `<section class="timeline">${header}<div class="track">${axisHtml(timeline.duration)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${timeline.duration}" style="height:${Math.max(1, timeline.lanes) * LANE_HEIGHT}px">${bars}${head}</div></div></section>`;
+  return `<section class="timeline">${header}<div class="track">${axisHtml(axisEnd)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${axisEnd}" style="height:${Math.max(1, timeline.lanes) * LANE_HEIGHT}px">${bars}${routes}${head}</div></div></section>`;
 }
 
 /**

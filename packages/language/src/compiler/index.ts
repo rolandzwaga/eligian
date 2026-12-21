@@ -31,6 +31,7 @@ export {
   type EligianMap,
   type EligianMapAction,
   type EligianMapOperation,
+  type EligianMapRoute,
   type EngineErrorCandidate,
   type EngineErrorInfo,
   type InitFailureInfo,

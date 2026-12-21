@@ -511,3 +511,70 @@ describe('renderer hover (spec 060 phase 3)', () => {
     expect(text).toContain('CanvasController');
   });
 });
+
+describe('route hover (spec 061 phase 1)', () => {
+  let ctx: TestContext;
+
+  beforeAll(() => {
+    ctx = createTestContext();
+  });
+
+  async function hoverAt(code: string, offset: number): Promise<string> {
+    const { document } = await ctx.parseAndValidate(code);
+    const hover = await ctx.services.Eligian.lsp.HoverProvider?.getHoverContent(document, {
+      textDocument: { uri: document.textDocument.uri },
+      position: document.textDocument.positionAt(offset),
+    });
+    expect(hover).toBeDefined();
+    return hoverContentsText(hover!.contents);
+  }
+
+  const code = `const ch3 = 8s
+timeline "Main" in "#a" using raf duration 100s {
+  route "intro" at 0s
+  at 0s for 5s as opening [ selectElement("#a") ] []
+  route "chapter-2" at opening.end label "Chapter 2"
+  route "chapter-3" at @ch3 label key "menu.chapter3"
+  route "credits" at 90s unlisted
+  route "later" at $scope.x
+}`;
+
+  /** The offset of the `route` keyword of the route with this name. */
+  const keywordOf = (name: string) => code.indexOf(`route "${name}"`) + 1;
+
+  it.each([
+    ['the route keyword', keywordOf('chapter-2')],
+    ['the name', code.indexOf('"chapter-2"') + 3],
+  ])('hover on %s shows position, URL, timeline and menu text', async (_, offset) => {
+    const text = await hoverAt(code, offset);
+
+    expect(text).toContain('5s');
+    expect(text).toContain('#/chapter-2');
+    expect(text).toContain('Main');
+    expect(text).toContain('Chapter 2');
+  });
+
+  it('a label key shows the key', async () => {
+    expect(await hoverAt(code, keywordOf('chapter-3'))).toContain('menu.chapter3');
+  });
+
+  it('unlisted: not in the menu', async () => {
+    expect(await hoverAt(code, keywordOf('credits'))).toContain('not in the menu');
+  });
+
+  it('the first route of the program is the home route; no option: the name', async () => {
+    const text = await hoverAt(code, keywordOf('intro'));
+
+    expect(text.toLowerCase()).toContain('home route');
+    expect(text).toContain('- **Menu:** intro');
+  });
+
+  it('an unresolved time is not known at compile time', async () => {
+    const text = await hoverAt(code, keywordOf('later'));
+
+    expect(text).toContain('not known at compile time');
+    const position = text.split('\n').find(line => line.includes('**Position:**'));
+    expect(position).toBeDefined();
+    expect(position).not.toMatch(/\d+(\.\d+)?s\b/);
+  });
+});

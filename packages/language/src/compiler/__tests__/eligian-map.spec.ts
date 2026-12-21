@@ -5,9 +5,10 @@
  * the Eligius engine reports about it) back to the .eligian source.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
 import {
   EligiusResourceImporter,
@@ -29,6 +30,7 @@ import {
   locateEngineError,
   locateInitFailure,
 } from '../eligian-map.js';
+import { lintCompiledConfig } from '../eligius-lint.js';
 import { compileWithMap, emitJSON, optimize, typeCheck } from '../pipeline.js';
 
 const SOURCE = `endable action inner(sel) [
@@ -480,5 +482,95 @@ ${INIT_TIMELINE}`;
       })
     ).toBeUndefined();
     expect(locateInitFailure(map, { phase: 'start' })).toBeUndefined();
+  });
+});
+
+describe('routes in the map (spec 061)', () => {
+  // A path, not `new URL(…)`: jsdom's URL global is not accepted by fileURLToPath
+  const FIXTURE = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    '__fixtures__/routes/two-timelines.eligian'
+  );
+  // Compiling with a source path loads the fixture's assets; slow under the full suite's load
+  const COMPILE_TIMEOUT = 30_000;
+  const source = readFileSync(FIXTURE, 'utf8');
+  const lines = source.split(/\r?\n/);
+  const routeLine = (name: string) => lines.findIndex(l => l.includes(`route "${name}"`)) + 1;
+  const fixture = () => Effect.runPromise(compileWithMap(source, { sourceUri: FIXTURE }));
+
+  test(
+    'one entry per route, in config order, at its line',
+    async () => {
+      const { map } = await fixture();
+
+      expect(map.routes!.map(r => [r.name, r.timelineUri, r.position, r.location?.line])).toEqual([
+        ['intro', 'Main', 0, routeLine('intro')],
+        ['chapter-2', 'Main', 5, routeLine('chapter-2')],
+        ['chapter-3', 'Main', 8, routeLine('chapter-3')],
+        ['credits', 'Main', 10, routeLine('credits')],
+        ['clip', './media/intro.mp4', 2, routeLine('clip')],
+      ]);
+    },
+    COMPILE_TIMEOUT
+  );
+
+  test(
+    'locateConfigPath finds routes[i] and routes[i].position',
+    async () => {
+      const { config, map } = await fixture();
+      const line = routeLine('chapter-2');
+
+      expect(locateConfigPath(map, config, 'routes[1]')?.line).toBe(line);
+      expect(locateConfigPath(map, config, 'routes[1].position')?.line).toBe(line);
+      expect(locateConfigPath(map, config, 'routes[1].name')?.line).toBe(line);
+    },
+    COMPILE_TIMEOUT
+  );
+
+  test(
+    'routes and an index without an entry are undefined',
+    async () => {
+      const { config, map } = await fixture();
+
+      expect(locateConfigPath(map, config, 'routes')).toBeUndefined();
+      expect(locateConfigPath(map, config, 'routes[9]')).toBeUndefined();
+    },
+    COMPILE_TIMEOUT
+  );
+
+  test(
+    'an action path is located as before',
+    async () => {
+      const { config, map } = await fixture();
+      const firstEvent = lines.findIndex(l => l.trimStart().startsWith('at ')) + 1;
+
+      expect(locateConfigPath(map, config, 'timelines[0].timelineActions[0]')?.line).toBe(
+        firstEvent
+      );
+    },
+    COMPILE_TIMEOUT
+  );
+
+  test(
+    'an E001 on a route lands on its line',
+    async () => {
+      const { config, map } = await fixture();
+      const broken: IEngineConfiguration = {
+        ...config,
+        // Every route Eligian emits is a position route
+        routes: config.routes!.map((r, i) => (i === 0 ? ({ ...r, position: 999 } as typeof r) : r)),
+      };
+
+      const findings = lintCompiledConfig(broken, map).filter(f => f.rule.includes('E001'));
+      expect(findings).toHaveLength(1);
+      expect(findings[0].location?.line).toBe(routeLine('intro'));
+    },
+    COMPILE_TIMEOUT
+  );
+
+  test('a program without routes has no routes in its map', async () => {
+    const { map } = await compiled();
+
+    expect('routes' in map).toBe(false);
   });
 });

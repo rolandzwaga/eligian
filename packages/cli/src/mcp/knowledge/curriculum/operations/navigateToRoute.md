@@ -1,12 +1,11 @@
 ---
 operation: navigateToRoute
-card: "Navigates the engine to a named route of the configuration (eligius 4.5): navigateToRoute(routeName). Not usable from Eligian yet: a program cannot declare routes, so every name is Eligius lint error eligius-E330. Switch timelines with the navigate interactions instead: on click \"<sel>\" navigate \"<timeline>\"."
+card: "Navigates the engine to a named route of the configuration (eligius 4.5): navigateToRoute(routeName). Not usable from Eligian yet: routes are declared in timeline bodies (route \"<name>\" at <time>), but a name no route has is eligius-E330, and the verb that navigates to a route comes later. Switch timelines with the navigate interactions instead: on click \"<sel>\" navigate \"<timeline>\"."
 ---
 
 ## Example
 
-The call compiles, but the compiled configuration has no `routes`, so the engine has nowhere
-to go and `eligian check` reports `eligius-E330`:
+This program declares no route named `appendix`, so `eligian check` reports `eligius-E330`:
 
 ```eligian probe
 styles "./probe.css"

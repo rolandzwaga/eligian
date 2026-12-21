@@ -217,6 +217,31 @@ describe('formatter (audit idea #15)', () => {
     expect((await formatSource(formatted)).text).toBe(formatted);
   });
 
+  test('route lines: spacing, options, one per line, idempotent (spec 061)', async () => {
+    const event = '  at 0s..10s [ selectElement("#a") ] []';
+    const cases: Array<[string, string[]]> = [
+      ['  route   "x"  at  5s   label  key "k"', ['  route "x" at 5s label key "k"']],
+      ['  route "x" at 5s   unlisted', ['  route "x" at 5s unlisted']],
+      ['  route "a" at 1s route "b" at 2s', ['  route "a" at 1s', '  route "b" at 2s']],
+      [
+        '  at 1s..2s selectElement("#a") at 2s..3s selectElement("#b")',
+        ['  at 1s..2s selectElement("#a")', '  at 2s..3s selectElement("#b")'],
+      ],
+      [
+        '  sequence { selectElement("#a") for 1s } sequence { selectElement("#b") for 1s }',
+        ['  sequence { selectElement("#a") for 1s }', '  sequence { selectElement("#b") for 1s }'],
+      ],
+    ];
+    for (const [routeLine, expected] of cases) {
+      const source = ['timeline "t" in "#a" using raf {', event, routeLine, '}'].join('\n');
+      const once = await formatSource(source);
+      expect(once.errors).toEqual([]);
+      const lines = once.text.split('\n');
+      for (const line of expected) expect(lines).toContain(line);
+      expect((await formatSource(once.text)).text).toBe(once.text);
+    }
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

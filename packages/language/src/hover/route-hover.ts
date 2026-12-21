@@ -1,0 +1,33 @@
+/**
+ * Hover on a route declaration (spec 061 phase 1, FR-030): its resolved
+ * position, timeline, URL hash and menu option, and whether it is the home
+ * route (the first route of the program).
+ */
+import type { Hover } from 'vscode-languageserver';
+import { programRoutes, resolveRouteTime } from '../compiler/transformers/route-times.js';
+import { formatSeconds } from '../compiler/transformers/time-schedule.js';
+import type { Program, RouteDeclaration } from '../generated/ast.js';
+import { createMarkdownHover } from '../utils/hover-utils.js';
+
+/** The menu text: the label, the locale key, not in the menu, or (Eligius' default) the name. */
+function menuText(route: RouteDeclaration): string {
+  if (route.unlisted) return 'not in the menu';
+  if (route.translationKey !== undefined) return `key \`${route.translationKey}\``;
+  return route.label ?? route.name;
+}
+
+export function buildRouteHover(route: RouteDeclaration, program: Program): Hover {
+  const position = resolveRouteTime(route);
+  const lines = [
+    `### Route "${route.name}"`,
+    '',
+    `- **Position:** ${position !== undefined ? formatSeconds(position) : 'not known at compile time'}`,
+    `- **Timeline:** "${route.$container.name}"`,
+    `- **URL:** \`#/${route.name}\``,
+    `- **Menu:** ${menuText(route)}`,
+  ];
+  if (programRoutes(program)[0] === route) {
+    lines.push('- **Home route** (the first route of the program)');
+  }
+  return createMarkdownHover(lines.join('\n'));
+}

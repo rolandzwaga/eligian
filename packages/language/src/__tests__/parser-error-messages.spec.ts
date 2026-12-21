@@ -47,7 +47,7 @@ describe('parser error messages', () => {
     ],
     [
       'timeline "t" in "#s" using raf { foo }',
-      "Expected an event (at, sequence, stagger), on enter / on leave, or '}' here, but found 'foo'.",
+      "Expected an event (at, sequence, stagger), a route, on enter / on leave, or '}' here, but found 'foo'.",
     ],
     ['timeline "t" using raf { }', "Expected 'in' here, but found 'using'."],
     [
@@ -59,6 +59,12 @@ describe('parser error messages', () => {
     ['action a() [ on click navigate "x" ]', "Expected a string here, but found 'navigate'."],
   ])('%s', async (source, message) => {
     expect((await messages(source))[0]).toBe(message);
+  });
+
+  test('a route without a name gets one line naming a string', async () => {
+    const [first] = await messages('timeline "t" in "#s" using raf { route 5s }');
+    expect(first).toMatch(/^Expected a string here, but found .+\.$/);
+    expect(first).not.toContain('\n');
   });
 
   test('a message is one line, never a list of token sequences', async () => {

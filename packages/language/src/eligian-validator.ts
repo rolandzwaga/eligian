@@ -11,9 +11,11 @@ import { ExtensionsValidator } from './validators/extensions-validator.js';
 import { ImportValidator } from './validators/import-validator.js';
 import { LanguagesValidator } from './validators/languages-validator.js';
 import { NavigateValidator } from './validators/navigate-validator.js';
+import { LabelParameterValidator } from './validators/operation-call/label-parameter-validator.js';
 import { OperationCallValidator } from './validators/operation-call-validator.js';
 import { OperationSequenceValidator } from './validators/operation-sequence-validator.js';
 import { ProgramValidator } from './validators/program-validator.js';
+import { RouteValidator } from './validators/route-validator.js';
 import { TimelineValidator } from './validators/timeline-validator.js';
 
 /**
@@ -56,7 +58,7 @@ export function isValidLanguageCode(code: string): boolean {
  *
  * Composition root: holds the focused validator instances grouped by
  * AST-node concern (program, imports, timeline, operation calls, actions,
- * languages, event actions, navigate, expressions). Each sub-validator extends `BaseValidator` and is
+ * languages, event actions, navigate, routes, expressions). Each sub-validator extends `BaseValidator` and is
  * registered separately by {@link registerValidationChecks}. This keeps the DI
  * entry `services.validation.EligianValidator` resolvable while distributing the
  * `check*` rules across focused classes.
@@ -70,6 +72,7 @@ export class EligianValidator {
   readonly languages: LanguagesValidator;
   readonly eventAction: EventActionValidator;
   readonly navigate: NavigateValidator;
+  readonly route: RouteValidator;
   readonly extensions: ExtensionsValidator;
   readonly expression: ExpressionValidator;
   readonly operationSequence: OperationSequenceValidator;
@@ -79,11 +82,14 @@ export class EligianValidator {
     this.program = new ProgramValidator(services);
     this.imports = new ImportValidator(services);
     this.timeline = new TimelineValidator(services);
-    this.operationCall = new OperationCallValidator(services);
+    // One label validator: its lazy locales registration is shared by operation calls and routes
+    const labels = new LabelParameterValidator(services);
+    this.operationCall = new OperationCallValidator(services, labels);
     this.action = new ActionValidator(services);
     this.languages = new LanguagesValidator(services);
     this.eventAction = new EventActionValidator(services);
     this.navigate = new NavigateValidator(services);
+    this.route = new RouteValidator(services, labels);
     this.extensions = new ExtensionsValidator(services);
     this.expression = new ExpressionValidator(services);
     this.operationSequence = new OperationSequenceValidator(services);
@@ -283,6 +289,13 @@ export function registerValidationChecks(services: EligianServices) {
     WithStatement: v.navigate.checkTargetSelector,
   };
   registry.register(navigateChecks, v.navigate);
+
+  // Spec 061: routes (names, locale keys; times, duplicates, positions and the home route per program)
+  const routeChecks: ValidationChecks<EligianAstType> = {
+    RouteDeclaration: [v.route.checkRouteName, v.route.checkRouteLabelKey],
+    Program: v.route.checkProgramRoutes,
+  };
+  registry.register(routeChecks, v.route);
 
   const expressionChecks: ValidationChecks<EligianAstType> = {
     // Operators the compiler cannot emit: `!`/comparisons/logic on runtime values outside an if
