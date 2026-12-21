@@ -258,7 +258,7 @@ Every SC names its measurement. "Spec file" means a vitest spec run with `pnpm -
 
 ### Session 2026-12-21
 
-All seven answers are provisional (overnight ruling by the assistant on the recommendation; the user confirms).
+All seven answers were ruled overnight by the assistant on the recommendation; the user confirmed them on 2026-12-21.
 
 - Q1: Where does the tour's canvas go? Beats in chapter 6 *Engine Reach*, after beat 8 (host code) and before the recap; no hub, key, chapter-count or layout-skeleton change; storyboard `chapter-06-engine-reach.md`. [FR-010, SC-016]
 - Q2: Is there an `eligian init` `canvas` starter? No: `STARTERS` stays 4; the brief picks starters by provider, a canvas is an H1/H4 host-module need; the reason is recorded in FR-015. [FR-015, SC-012]

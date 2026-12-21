@@ -512,7 +512,7 @@ Language specs use `createTestContext()` in `beforeAll` (`__tests__/test-helpers
 ## Open questions
 
 None blocking. Two notes for the user:
-- Q1–Q7 were ruled provisionally overnight (spec "Clarifications"); the plan follows those rulings.
+- Q1–Q7 were ruled overnight and confirmed by the user on 2026-12-21 (spec "Clarifications"); the plan follows those rulings.
 - The tour renderer is named `Orbit` (target `orbit`, parameter `angle`, named anchor `moon`). It is a plan choice, not a spec requirement, and any name not clashing with an operation or controller works.
 
 ## Review notes

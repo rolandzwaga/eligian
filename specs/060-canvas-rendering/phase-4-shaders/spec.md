@@ -367,7 +367,7 @@ Every SC names its measurement. "Spec file" means a vitest spec run with `pnpm -
 
 ### Session 2026-12-21
 
-Decisions are provisional where marked: the user answered the open questions overnight on the recommendations and confirms them later.
+Decisions were made overnight on the recommendations; the user confirmed all of them on 2026-12-21.
 
 - Q1: Where may a `@<shader>` reference appear? Decision (A): only inside the `rendererOptions` object literal (argument 3) of `addController("CanvasController", …)`, at any depth; everything else, host operations, host controllers and action calls included, is `shader-outside-renderer-options`. [FR-007, SC-006]
 - Q2: Does phase 4 create `examples/canvas-globe/`? Decision (A): yes (`main.eligian`, `host.ts`, `globe.frag`, layout, CSS) so the exit can be measured; phase 5 keeps the tour beat, LANGUAGE_SPEC and the docs around the example. [FR-027, SC-023]
@@ -382,4 +382,4 @@ Decisions are provisional where marked: the user answered the open questions ove
 - A-1 (plan C-1): `generated/` is gitignored and rebuilt by `pnpm build`, not committed.
 - A-2 (plan C-2): Typir's named-import inference has its own extension table (`asset-type-inferrer.ts:32-55`), which defaults to `'html'`, so a shader import would be `Import<html>` to Typir without it.
 
-- Build ruling (T021, 2026-12-21, overnight, provisional): SC-013 required both a `setParameter` counter in the layout element `#spin-calls` and `determinism: true` with no problems. A call count depends on the play path (a seek to the end and back runs no `animateParameter` frames), so that element can never pass `smoke --determinism`. Ruled (A): the fixture's renderer counts on `globalThis.__eligianSpinCalls` (smoke runs the host in the test's process), `#spin-calls` leaves `layout.html` and `styles.css`, and the test asserts the counter is at least 1.
+- Build ruling (T021, 2026-12-21, overnight; confirmed by the user 2026-12-21): SC-013 required both a `setParameter` counter in the layout element `#spin-calls` and `determinism: true` with no problems. A call count depends on the play path (a seek to the end and back runs no `animateParameter` frames), so that element can never pass `smoke --determinism`. Ruled (A): the fixture's renderer counts on `globalThis.__eligianSpinCalls` (smoke runs the host in the test's process), `#spin-calls` leaves `layout.html` and `styles.css`, and the test asserts the counter is at least 1.
