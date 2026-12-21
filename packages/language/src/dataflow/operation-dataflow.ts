@@ -76,9 +76,7 @@ export interface Requirement {
 }
 
 export type DataflowCode =
-  | 'missing-dependency'
-  | 'missing-action-dependency'
-  | 'erased-property-access';
+  'missing-dependency' | 'missing-action-dependency' | 'erased-property-access';
 
 export interface DataflowDiagnostic {
   readonly node: AstNode;

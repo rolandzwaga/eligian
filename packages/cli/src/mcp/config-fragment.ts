@@ -10,12 +10,7 @@
 import type { EligianMap, IEngineConfiguration } from '@eligian/language';
 
 export type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | readonly Json[]
-  | { readonly [key: string]: Json };
+  null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 
 /** `value` with every `id` key removed, at any depth: ids are random per compile. */
 export function withoutIds(value: unknown): Json {

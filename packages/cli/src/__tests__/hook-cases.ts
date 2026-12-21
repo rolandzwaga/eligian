@@ -21,12 +21,7 @@ import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
 import { type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 export type HookBrief =
-  | 'none'
-  | 'open'
-  | 'complete'
-  | 'confirmed'
-  | 'approved'
-  | 'approved-other-key';
+  'none' | 'open' | 'complete' | 'confirmed' | 'approved' | 'approved-other-key';
 
 export interface HookCase {
   readonly name: string;
