@@ -14,6 +14,11 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **One diagnostic for an unknown action in a timeline event.** `at 0s..1s haer()` reports `unknown-action-in-timeline-event` only, no longer `unknown_operation` as well: an operation cannot be called there.
 - **Fewer far-fetched suggestions.** Names of up to 8 letters get suggestions at most 2 edits away (1 edit up to 3 letters), so `haer` no longer suggests `calc`, `math` or `wait`.
+- **Eligius 4.6.1.** The events that a forward jump of the playhead skips now run in position order.
+
+### Fixed
+
+- **A jump no longer undoes a later event.** When two events called the same endable action (`at 10s..30s` and again `at 53s..62s`), a jump over the first into the second, such as a scroll in a `using scroll` timeline, ended the first after the second had started and left the action off (fixed in Eligius 4.6.1).
 
 ## CLI 1.4.0 and extension 1.3.0 (2026-12-22)
 
