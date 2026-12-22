@@ -50,10 +50,15 @@ describe('Controller Metadata Generation', () => {
     expect(translationKeyParam!.required).toBe(true);
   });
 
-  test('NavigationController takes no parameters (eligius 4.5: its menu comes from the routes)', () => {
+  test('NavigationController: play, itemTemplate, currentClass, in this order, optional (eligius 4.6)', () => {
     const navController = CONTROLLERS.find(c => c.name === 'NavigationController');
     expect(navController).toBeDefined();
-    expect(navController!.parameters).toEqual([]);
+    // addController passes them by position
+    expect(navController!.parameters).toEqual([
+      { name: 'play', type: 'ParameterType:boolean', required: false },
+      { name: 'itemTemplate', type: 'ParameterType:htmlContent', required: false },
+      { name: 'currentClass', type: 'ParameterType:className', required: false },
+    ]);
   });
 
   test('isController() works correctly', () => {

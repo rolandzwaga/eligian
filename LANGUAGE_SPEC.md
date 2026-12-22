@@ -1,10 +1,13 @@
 # Eligian Language Specification
 
-**Version**: 1.10.1
-**Last Updated**: 2026-12-21
+**Version**: 1.10.2
+**Last Updated**: 2026-12-22
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.10.1):
+**Recent Changes** (v1.10.2):
+- Eligius 4.6: `NavigationController` takes `play`, `itemTemplate` and `currentClass` (section 8.1)
+
+**Previous Changes** (v1.10.1):
 - Eligius 4.5: the 33 events of eligius 4.5 (sections 5.5, 5.10), with `timeline-route-change`;
   the video-url and navigation events and `before-request-timeline-uri` are gone;
   `RoutingController` is gone and `NavigationController` takes no arguments (section 8.1)
@@ -2771,7 +2774,7 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 | `LabelController` | `translationKey`* (string), `attributeName` (string) | `selectedElement` | A literal `translationKey` is checked against the `locales` import |
 | `LottieController` | `url` (url), `target` (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
 | `MutationObserverController` | `observeAttributes`, `observeChildList`, `observeCharacterData`, `observeSubtree`, `attributeOldValue`, `characterDataOldValue` (booleans), `attributeFilter` (array) | `selectedElement` | |
-| `NavigationController` | none | `selectedElement` | Since eligius 4.5 a menu of the configuration's routes; Eligian emits no routes yet, so the menu stays empty |
+| `NavigationController` | `play` (boolean), `itemTemplate` (HTML), `currentClass` (class name) | `selectedElement` | A menu of the program's `route` declarations: the elements with `data-route="<route>"` in the selected element, copies of `itemTemplate`, or a `ul > li > a` list. With `play` a click plays from the route whatever the play state is |
 | `PinnedLabelController` | `target`* (a `CanvasController` target), `anchor`* (array or string), `translationKey` (label id) | `selectedElement` | Keeps the selected element on a point the renderer projects (§8.1.2). A literal `translationKey` is checked against the `locales` import |
 | `ProgressbarController` | none | `selectedElement`, `textElement` | |
 | `SubtitlesController` | `language` (language code), `subtitleData` (array) | `selectedElement` | |
@@ -4231,6 +4234,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.10.2 | 2026-12-22 | **Eligius 4.6**: `NavigationController` takes the optional `play`, `itemTemplate` and `currentClass` (section 8.1). |
 | 1.10.1 | 2026-12-21 | **Eligius 4.5**: the event list of sections 5.5 and 5.10 is the 33 events of eligius 4.5 (with `timeline-route-change`; the video-url and navigation events, `before-request-timeline-uri` and the `request-*` events eligius no longer had are gone); `RoutingController` removed and `NavigationController` takes no arguments (section 8.1). |
 | 1.10.0 | 2026-12-21 | **Open time ranges** (section 6.2): `at <start>.. [ … ] [ … ]` compiles to a timeline action with a `start` and no `end` (active until the timeline is left or a seek goes before its start); open stagger items `stagger <delay> <items> at <anchor>.. [ … ]` / `… at <anchor>.. with <call>`. Not counted in the inferred duration; not the previous event of a relative time; `label.start` resolves, `label.end` is an error (`event-label-open-end`); `animateParameter` in an open range's start block is the `animate-parameter-open-range` warning. Grammar summary updated (also the `for` form of `TimeRange` and the optional stagger end block). |
 | 1.9.0 | 2026-12-21 | **Spec 060 - Canvas rendering** (Eligius 4.4): host renderers (`renderer Name` in `extensions`, the `IRenderer` contract, `host-name-clash`, `unknown-renderer`, `renderer-not-literal`; section 3.2.5); shader imports compiled to `template:shader/<path>` placeholders, allowed only in a `CanvasController`'s `rendererOptions` (`shader-outside-renderer-options`, `shader-file-as-html`, `shader-import-error`; sections 3.2.2, 3.2.6); the `init` block (`duplicate-init-block`, `canvas-controller-in-timeline`; section 3.5); `CanvasController`, `PinnedLabelController` and the frame parameters `setParameter` / `animateParameter` (section 8.1). Keywords `renderer` and `shader` (contextual); grammar summary gains `InitBlock`, `ExtensionsImport` and `'shader'`. |

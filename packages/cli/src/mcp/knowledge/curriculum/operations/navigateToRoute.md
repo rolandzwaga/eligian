@@ -1,6 +1,6 @@
 ---
 operation: navigateToRoute
-card: "Navigates to a declared route of the program (route \"<name>\" at <time>, on any timeline): navigateToRoute(\"<name>\"). It keeps the play state: a paused presentation stays paused. From user input it pushes a history entry, so Back returns to where the user was. In an interaction write the verb form: on click \"<sel>\" navigate to route \"<name>\". A name no route has is route-unknown; a call in a list the engine runs on its own (a timeline event, on enter, init) is route-navigation-reruns."
+card: "Navigates to a declared route of the program (route \"<name>\" at <time>, on any timeline): navigateToRoute(\"<name>\"). It keeps the play state: a paused or ended presentation does not start, unless the second argument, play, is true. From user input it pushes a history entry, so Back returns to where the user was. In an interaction write the verb form: on click \"<sel>\" navigate to route \"<name>\". A name no route has is route-unknown; a call in a list the engine runs on its own (a timeline event, on enter, init) is route-navigation-reruns."
 ---
 
 ## Example
@@ -43,4 +43,7 @@ timeline "main" in "#stage" using raf {
 - In a timeline action, an init action or an event action on `timeline-time`,
   `timeline-route-change`, `timeline-current-timeline-change` or `timeline-firstframe` it
   navigates again on every seek or deep link into it: `route-navigation-reruns`.
-- It erases `routeName`.
+- From an ended timeline (a hub with only `on enter` / `on leave` ends at once) the route is reached
+  but stays stopped. `navigateToRoute("chapter-2", true)` plays from it; the verb
+  `navigate to route` has no such option.
+- It erases `routeName` and `play`.

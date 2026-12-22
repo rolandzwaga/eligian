@@ -20,7 +20,7 @@ export const SELECTOR_MISS = /^selector '(.+)' wasn't found!$/;
 
 /*
  * Eligius' wording of route errors (spec 061 phase 3, FR-013); the lines are in the engine-factory
- * chunk of eligius 4.5.0.
+ * chunk of eligius 4.5.0 (4.6.0 has the same wording; `route-error-contract.spec.ts` checks it).
  */
 /** A controller's action failed (:10436); groups: the action's name and the phase. */
 const ACTION_FAILED = /action '([^']+)' \((start|end)\) failed/;

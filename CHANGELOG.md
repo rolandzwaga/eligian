@@ -8,6 +8,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Changed
 
+- **Eligius 4.6.0.** `NavigationController` takes three optional arguments, `play`, `itemTemplate` and `currentClass`, and uses the elements with `data-route="<route>"` in the selected element as the menu when there are any, so a hub can keep its own cards. `navigateToRoute("<route>", true)` plays from the route whatever the play state is; without it a chapter opened from an ended timeline stays stopped.
 - **Eligius 4.5.0.** The operation `navigateToRoute` and the event `timeline-route-change` come in with the generated metadata; Eligian cannot declare routes yet, so `navigateToRoute` compiles but every route name is `eligius-E330` (`eligius-W331` warns about a navigation that runs on every seek). `NavigationController` takes no arguments any more (it renders a menu of the configuration's routes, so it is `do-not-use` in `eligian_operations` for now); `RoutingController`, `before-request-timeline-uri` and the nine video-url and navigation events (`before-request-video-url`, `request-video-url`, …) are gone, and `on event` with one of them is now an unknown event. The compiled configuration no longer carries `timelineFlow`. LANGUAGE_SPEC 1.10.1 lists the 33 events.
 
 ### Fixed

@@ -87,7 +87,9 @@ Exit: the success criterion of section 1, except the tour (phase 4).
 - LANGUAGE_SPEC: the `route` declaration, the menu options, the `navigate to route` verb (the verb table), the authoring rule for deep links (H4: what a route needs on screen lives in actions that cover its position, or in open ranges).
 - `eligian_docs`: a chunk "routes and deep links" next to `runtime-engine-lifecycle.md`, with the authoring rule and the history semantics (`push` only for user navigation); `generate-knowledge.ts` describes `routes` in the compiled configuration section.
 - The brief tree asks about deep links / a chapter menu (bump `TREE_VERSION`); the `chapters` starter declares a route per chapter if the brief says so.
-- The tour: a route per chapter, the hub's chapter buttons as `navigate to route`, and a beat that shows a deep link.
+- The tour: a route per chapter, and a beat that shows a deep link. The hub keeps its cards, as `data-route` elements of a `NavigationController` with `play` (Eligius 4.6.0): the Hub timeline has only lifecycle blocks, so it ends at once, and a plain `navigate to route` from it reaches the chapter but leaves it stopped.
+- `navigate to route` and `play` (open question): how the verb asks for playback, or a warning when it can run on an ended timeline.
+- Checks for the route menu (open question, found with the 4.6.0 bump): `addController` arguments get no type check, for any controller (`"yes"` for `play` passes); `currentClass` is not checked against the CSS (`css/parameter-roles.ts` skips `addController`); a `data-route` in the layout that names no route only fails at runtime.
 - README feature list, CHANGELOG, extension snippets (`route`, `navigate to route`), the MCP eval: one case that needs deep links.
 
 ## 5. Tests worth having
@@ -103,4 +105,4 @@ Parser keywords (`route`, `to`) as names (P1, P2); the name pattern, duplicates,
 
 ## 7. Eligius follow-ups
 
-None yet.
+- 4.6.0 (2026-12-22): `play` for `navigate`, `navigateToRoute` and `NavigationController`; `data-route` markup, `itemTemplate` and `currentClass` for the menu. Requested from here, pinned in its own commit after phase 3.
