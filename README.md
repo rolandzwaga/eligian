@@ -444,7 +444,7 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
   - Import CSS files with `styles "./file.css"`
   - Real-time class name validation with "Did you mean?" suggestions
   - Hot-reload CSS changes without restarting timeline
-- ✅ **Quick Fixes**: Create a missing CSS class or id, insert a missing `selectElement` (or add a `target`), create a missing locales file or label entry
+- ✅ **Quick Fixes**: Create a missing CSS class or id, insert a missing `selectElement` (or add a `target`), create a missing locales file or label entry, correct a misspelled action or operation name (*Change to '…'*)
 
 ### Installation
 

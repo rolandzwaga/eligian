@@ -25,6 +25,7 @@ import { LanguageBlockCodeActionProvider } from './labels/language-block-code-ac
 import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
 import { selectElementCodeActions } from './lsp/select-element-fix.js';
 import { navigateTargetCodeActions } from './lsp/timeline-symbols.js';
+import { unknownCallCodeActions } from './lsp/unknown-call-fix.js';
 import { createTimeRangeActions } from './timeline/time-range-actions.js';
 import type {
   CreateLabelEntryCommand,
@@ -121,6 +122,9 @@ export class EligianCodeActionProvider implements CodeActionProvider {
 
       // Idea #16: unknown navigate target → 'Change to "<closest>"' / 'Create timeline'
       actions.push(...navigateTargetCodeActions(document, params.context.diagnostics));
+
+      // 'Change to …' for a misspelled action or operation name
+      actions.push(...unknownCallCodeActions(document, params.context.diagnostics));
 
       // Idea #17: 'Insert selectElement(…)' when nothing is selected yet
       actions.push(...selectElementCodeActions(document, params.context.diagnostics));

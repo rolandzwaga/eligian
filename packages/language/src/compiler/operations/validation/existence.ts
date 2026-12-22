@@ -13,6 +13,8 @@ import type { UnknownOperationError } from './errors.js';
  * Returns an error with typo suggestions if not found.
  *
  * @param operationName - The operation name to validate
+ * @param context - A node of the calling document, whose host operations exist too
+ * @param suggest - Finds the names to suggest (default: similar built-in operations)
  * @returns UnknownOperationError if operation doesn't exist, undefined otherwise
  *
  * @example
@@ -21,7 +23,8 @@ import type { UnknownOperationError } from './errors.js';
  */
 export function validateOperationExists(
   operationName: string,
-  context?: AstNode
+  context?: AstNode,
+  suggest: (unknownName: string) => string[] = suggestSimilarOperations
 ): UnknownOperationError | undefined {
   // `context`: its program's host operations (idea #24) exist too
   if (hasOperation(operationName, context)) {
@@ -29,7 +32,7 @@ export function validateOperationExists(
   }
 
   // Operation doesn't exist - provide suggestions
-  const suggestions = suggestSimilarOperations(operationName, 3);
+  const suggestions = suggest(operationName);
 
   const error: UnknownOperationError = {
     code: 'UNKNOWN_OPERATION',

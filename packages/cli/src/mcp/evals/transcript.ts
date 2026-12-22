@@ -195,7 +195,11 @@ const OPERATIONS_INDEX = 'operations-index';
 const OPERATIONS_INDEX_FILE = 'generated/operations-index.md';
 const DOCS_DIR = 'node_modules/eligian/dist/docs';
 /** `validators/codes.ts`: the diagnostics that FR-007's reference point looks for */
-const UNKNOWN_CODES = ['unknown_operation', 'missing-action-dependency'] as const;
+const UNKNOWN_CODES = [
+  'unknown_operation',
+  'unknown-action-in-timeline-event',
+  'missing-action-dependency',
+] as const;
 
 const slashes = (value: string): string => value.replace(/\\/g, '/');
 

@@ -4,6 +4,17 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Added
+
+- **Suggestions and a quick fix for a misspelled action.** An unknown name in a call is compared with the program's own and imported actions too, closest first: `at 10s..16s haer("runs")` says `Unknown action: haer. Did you mean: hare?`, and VS Code offers *Change to 'hare'*. The quick fix also corrects misspelled operation names.
+
+### Changed
+
+- **One diagnostic for an unknown action in a timeline event.** `at 0s..1s haer()` reports `unknown-action-in-timeline-event` only, no longer `unknown_operation` as well: an operation cannot be called there.
+- **Fewer far-fetched suggestions.** Names of up to 8 letters get suggestions at most 2 edits away (1 edit up to 3 letters), so `haer` no longer suggests `calc`, `math` or `wait`.
+
 ## CLI 1.4.0 and extension 1.3.0 (2026-12-22)
 
 ### Added

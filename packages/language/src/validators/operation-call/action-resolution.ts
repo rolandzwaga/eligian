@@ -1,7 +1,8 @@
-import type { AstNode } from 'langium';
+import { type AstNode, AstUtils } from 'langium';
+import { findSimilar } from '../../compiler/utils/string-similarity.js';
 import type { EligianServices } from '../../eligian-module.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
-import type { ActionDefinition } from '../../generated/ast.js';
+import { type ActionDefinition, isActionDefinition } from '../../generated/ast.js';
 
 /**
  * Find the action an operation call named `callName` refers to, from inside the
@@ -27,4 +28,37 @@ export function findCallableActionByName(
 ): ActionDefinition | undefined {
   const scopeProvider = services.references.ScopeProvider as EligianScopeProvider;
   return scopeProvider.findCallableAction(callName, node);
+}
+
+/**
+ * The largest edit distance at which a name still counts as a typo of a name
+ * with `length` characters. Two edits cover a swapped pair of letters
+ * (`haer` → `hare`); in a name of three letters or fewer they would match
+ * almost anything.
+ */
+function maxTypoDistance(length: number): number {
+  if (length <= 3) return 1;
+  return length <= 8 ? 2 : 3;
+}
+
+/**
+ * The names close to the unresolved `callName` that a call at `node` could use,
+ * closest first: the callable actions (see {@link findCallableActionByName})
+ * plus `otherNames`, actions first at the same distance. The action whose body
+ * contains `node` is left out, since calling it there is a recursion error.
+ */
+export function suggestCallNames(
+  services: EligianServices,
+  callName: string,
+  node: AstNode,
+  otherNames: readonly string[] = []
+): string[] {
+  const scopeProvider = services.references.ScopeProvider as EligianScopeProvider;
+  const enclosingAction = AstUtils.getContainerOfType(node, isActionDefinition);
+  const actionNames = scopeProvider
+    .getCallableActions(node)
+    .filter(callable => callable.action !== enclosingAction)
+    .map(callable => callable.name);
+  const candidates = new Set([...actionNames, ...otherNames]);
+  return findSimilar(callName, candidates, 3, maxTypoDistance(callName.length));
 }
