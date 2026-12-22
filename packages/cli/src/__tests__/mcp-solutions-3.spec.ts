@@ -88,4 +88,55 @@ describe('negative controls', () => {
     const codes = report.flatMap(file => (file.problems ?? []).map(p => p.code));
     expect(codes).toContain('position-nondeterministic');
   }, 120_000);
+
+  it('deep-links without routes fails routes.declared', () => {
+    const dir = copySolution('deep-links', 'deep-links-no-routes');
+    const main = path.join(dir, 'main.eligian');
+    replaceOnce(main, '  route "hub" at 0s unlisted\n', '');
+    for (const chapter of ['Grind', 'Brew', 'Taste']) {
+      const id = chapter.toLowerCase();
+      replaceOnce(main, `  route "${id}" at 0s label "${chapter}"\n`, '');
+      replaceOnce(
+        main,
+        `on click "#back-${id}" navigate to route "hub"`,
+        `on click "#back-${id}" navigate "Hub"`
+      );
+    }
+    replaceOnce(
+      main,
+      'with "#chapters" { addController("NavigationController", true) }',
+      `on click "#to-grind" navigate "Grind"
+    on click "#to-brew" navigate "Brew"
+    on click "#to-taste" navigate "Taste"`
+    );
+    replaceOnce(
+      main,
+      'with "#chapters" { removeControllerFromElement("NavigationController") }',
+      `with "#to-grind" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-brew" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-taste" { removeControllerFromElement("DOMEventListenerController") }`
+    );
+
+    const result = gate('deep-links', dir);
+    // The only failure: everything else still works without routes
+    expect(result.failures).toEqual([
+      "step 4 (assertion routes.declared): no route 'hub'; no route 'grind'; no route 'brew'; no route 'taste'",
+    ]);
+    expect(result.assertions.filter(a => !a.pass).map(a => a.kind)).toEqual(['routes.declared']);
+  }, 120_000);
+
+  it('deep-links with a hub that does not ask for playback fails the scenario', () => {
+    const dir = copySolution('deep-links', 'deep-links-no-play');
+    replaceOnce(
+      path.join(dir, 'main.eligian'),
+      'addController("NavigationController", true)',
+      'addController("NavigationController", false)'
+    );
+
+    const result = gate('deep-links', dir);
+    // Step 1 fails too, with the warning route-navigation-stays-stopped; the scenario must fail by itself
+    const scenario = result.failures.find(f => f.startsWith('step 5 (scenario)'));
+    expect(scenario).toContain('assertion after "grind": position expected');
+    expect(scenario).toContain('assertion after "brew": position expected');
+  }, 120_000);
 });

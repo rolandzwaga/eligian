@@ -3,6 +3,7 @@
  * language package beyond its root (spec 058, phase 1, plan A7).
  */
 
+export { ROUTE_ACTION_PREFIX } from './compiler/constants.js';
 export {
   type ActionBody,
   type ControllerBalance,

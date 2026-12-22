@@ -29,6 +29,7 @@ describe('@eligian/language/mcp', () => {
       'HTMLRegistryService',
       'HTML_ELEMENT_NAMES',
       'KEY_COMPLETIONS',
+      'ROUTE_ACTION_PREFIX',
       'SELF_RESOLVED',
       'TIMELINE_EVENTS',
       'TIMELINE_REVIEW_CODES',

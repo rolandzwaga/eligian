@@ -126,6 +126,22 @@ export function navigationRerunsMessage(reason: string, importers?: readonly str
   return `navigateToRoute in ${reason}${where} runs again on every seek and deep link and overrides where the user navigated. Navigate from a click (on click "<sel>" navigate to route "<name>") or from an event action on timeline-complete.`;
 }
 
+/** `Did you mean: 'a', 'b'?` with the routes similar to `name`; undefined without one. */
+function didYouMean(name: string, routes: readonly string[]): string | undefined {
+  const similar = findSimilar(name, routes);
+  return similar.length > 0
+    ? `Did you mean: ${similar.map(route => `'${route}'`).join(', ')}?`
+    : undefined;
+}
+
+/** The `route-menu-unknown-route` message; `routes` are the declared names, at least one. */
+export function unknownMenuRouteMessage(name: string, routes: readonly string[]): string {
+  const known = routes.map(route => `'${route}'`).join(', ');
+  const message = `The layout has data-route="${name}", which names no route of this program, so the menu fails at runtime. Known routes: ${known}.`;
+  const suggestion = didYouMean(name, routes);
+  return suggestion === undefined ? message : `${message} ${suggestion}`;
+}
+
 /**
  * The `route-unknown` message. `routes` are the declared names to suggest
  * from; `importers` are the programs that import the library the name is in.
@@ -144,8 +160,6 @@ export function unknownRouteMessage(
   if (routes.length === 0) {
     return `${message} The program declares no route. Declare one in a timeline body: route "<name>" at <time>`;
   }
-  const similar = findSimilar(name, routes);
-  return similar.length > 0
-    ? `${message} Did you mean: ${similar.map(route => `'${route}'`).join(', ')}?`
-    : message;
+  const suggestion = didYouMean(name, routes);
+  return suggestion === undefined ? message : `${message} ${suggestion}`;
 }

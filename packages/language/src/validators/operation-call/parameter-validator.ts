@@ -5,12 +5,20 @@ import {
   validateParameterCount,
   validateParameterTypes,
 } from '../../compiler/index.js';
-import { isStaggerBlock, type OperationCall } from '../../generated/ast.js';
+import { controllerSignature } from '../../compiler/operations/host-operations.js';
+import type { ParameterTypeError } from '../../compiler/operations/validator.js';
+import { isStaggerBlock, isStringLiteral, type OperationCall } from '../../generated/ast.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 import { findCallableActionByName } from './action-resolution.js';
+
+/** Controller parameters with a literal check (and a code) of their own. */
+const SEPARATELY_CHECKED: Readonly<Record<string, string>> = {
+  CanvasController: 'renderer', // renderer-not-literal
+  PinnedLabelController: 'anchor', // invalid-pinned-label-anchor
+};
 
 /**
  * Validates operation/action call argument counts, parameter types, and
@@ -128,9 +136,8 @@ export class ParameterValidator extends BaseValidator {
   checkParameterTypes(operation: OperationCall, accept: ValidationAcceptor): void {
     const opName = getOperationCallName(operation);
 
-    // Feature 035: Skip parameter type validation for addController
-    // (handled by checkControllerCall instead)
     if (opName === 'addController') {
+      this.checkControllerArgumentTypes(operation, accept);
       return;
     }
 
@@ -142,18 +149,40 @@ export class ParameterValidator extends BaseValidator {
     const signature = getOperationSignature(opName, operation)!;
 
     // Use compiler validation logic
-    const errors = validateParameterTypes(signature, operation.args);
-
-    // Report each type error
-    for (const error of errors) {
-      const message = formatValidationMessage(error.message, error.hint);
-
-      accept('error', message, {
-        node: operation,
-        property: 'args',
-        index: error.parameterIndex,
-        code: error.code.toLowerCase(),
-      });
+    for (const error of validateParameterTypes(signature, operation.args)) {
+      this.reportParameterTypeError(error, error.parameterIndex, operation, accept);
     }
+  }
+
+  /**
+   * The arguments after the controller name, against the controller's parameters
+   * (spec 061 FR-041). An unknown controller and a wrong number of arguments are
+   * left to `checkControllerCall`.
+   */
+  private checkControllerArgumentTypes(operation: OperationCall, accept: ValidationAcceptor): void {
+    const controller = operation.args[0];
+    if (!isStringLiteral(controller)) return;
+    const signature = controllerSignature(controller.value, operation);
+    if (!signature) return;
+
+    for (const error of validateParameterTypes(signature, operation.args.slice(1))) {
+      if (error.parameterName === SEPARATELY_CHECKED[signature.systemName]) continue;
+      // Argument 0 is the controller name
+      this.reportParameterTypeError(error, error.parameterIndex + 1, operation, accept);
+    }
+  }
+
+  private reportParameterTypeError(
+    error: ParameterTypeError,
+    index: number,
+    operation: OperationCall,
+    accept: ValidationAcceptor
+  ): void {
+    accept('error', formatValidationMessage(error.message, error.hint), {
+      node: operation,
+      property: 'args',
+      index,
+      code: error.code.toLowerCase(),
+    });
   }
 }

@@ -242,15 +242,15 @@ describe('frontier and counts', () => {
 
   it('counts of the empty brief', () => {
     const ev = evaluate(TREE, EMPTY_BRIEF, fakeFacts());
-    // 64 template questions; branch V is one template copy of 6 instances (FR-010).
+    // 65 template questions; branch V is one template copy of 6 instances (FR-010).
     expect(ev.counts).toEqual({
       answered: 0,
       delegated: 0,
       open: 14,
-      waiting: 50,
+      waiting: 51,
       notApplicable: 0,
     });
-    expect(ev.instances.filter(i => i.counted)).toHaveLength(64);
+    expect(ev.instances.filter(i => i.counted)).toHaveLength(65);
   });
 });
 
@@ -269,6 +269,8 @@ describe('applies-when through evaluate', () => {
     ['S4 is not-applicable with one view', 'S4', [], [], [], 'not-applicable'],
     ['I4 applies with two views', 'I4', TWO_VIEWS, [], [], 'open'],
     ['I4 is not-applicable with one view', 'I4', [], [], [], 'not-applicable'],
+    ['I6 applies with two views', 'I6', TWO_VIEWS, [], [], 'open'],
+    ['I6 is not-applicable with one view', 'I6', [], [], [], 'not-applicable'],
     ['X3 applies with two views', 'X3', TWO_VIEWS, [], [], 'open'],
     ['X3 is not-applicable with one view', 'X3', [], [], [], 'not-applicable'],
     ['S7 applies with a video view and C4 on', 'S7', [VIDEO_VIEW, a('C4', 'on')], [], [], 'open'],
@@ -433,10 +435,10 @@ describe('single view', () => {
     a('S2', [{ name: 'main', purpose: 'The whole piece' }])
   );
 
-  it('S3, S4, I4, X3 are not applicable', () => {
+  it('S3, S4, I4, I6, X3 are not applicable', () => {
     for (const b of [ONE_VIEW_START, COMPLETE]) {
       const ev = evaluate(TREE, b, fakeFacts());
-      for (const id of ['S3', 'S4', 'I4', 'X3']) {
+      for (const id of ['S3', 'S4', 'I4', 'I6', 'X3']) {
         // S4 needs C3; I4 and X3 need S4: all settled, all not applicable.
         expect(instance(ev, id).status, `${id}`).toBe('not-applicable');
         expect(frontierIds(ev)).not.toContain(id);
@@ -603,8 +605,8 @@ describe('states (FR-023)', () => {
       delegated: 1,
       open: 0,
       waiting: 0,
-      // 22 with H4 (spec 060): H1 is none.
-      notApplicable: 22,
+      // H4 (spec 060): H1 is none; I6 (spec 061): one view.
+      notApplicable: 23,
     });
     expect(ev.delegated).toEqual([
       {
@@ -1922,6 +1924,41 @@ describe('tree version 2 (real TREE)', () => {
     expect(ev.state).toBe('confirmed');
     expect(instance(ev, 'H4').status).toBe('not-applicable');
     expect(recordedTreeVersion(TREE, confirmed, SIGNED, TREE_VERSION)).toBe(1);
+  });
+});
+
+describe('tree version 3 (real TREE)', () => {
+  /** Every question of version 2 answered for two views; I6 (since 3) is not. */
+  const twoViews = (treeVersion: number): BriefState => ({
+    ...variant([
+      ...TWO_VIEWS,
+      a('S3', 'main'),
+      a('V1:second', 'Another idea.'),
+      a('V2:second', 'More.'),
+      a('V3:second', 'none'),
+      a('V4:second', 'The text fades in.'),
+      a('V5:second', { duration: '30', pacing: 'fixed', 'cues-from': '-' }),
+      a('V6:second', 'none'),
+      a('I4', 'restart'),
+      a('X3', { focus: 'yes', announce: 'yes' }),
+    ]),
+    treeVersion,
+  });
+
+  it.each([1, 2])('a confirmed version-%i brief stays confirmed without I6', treeVersion => {
+    const before = twoViews(treeVersion);
+    const confirmed = confirmedWith(before, before.answers);
+    const ev = evaluate(TREE, confirmed, SIGNED);
+    expect(ev.state).toBe('confirmed');
+    expect(instance(ev, 'I6').status).toBe('not-applicable');
+    expect(recordedTreeVersion(TREE, confirmed, SIGNED, TREE_VERSION)).toBe(treeVersion);
+  });
+
+  it.each([1, 2])('an unconfirmed version-%i brief is asked I6', treeVersion => {
+    const before = twoViews(treeVersion);
+    const ev = evaluate(TREE, before, fakeFacts());
+    expect(frontierIds(ev)).toEqual(['I6']);
+    expect(recordedTreeVersion(TREE, before, fakeFacts(), TREE_VERSION)).toBe(3);
   });
 });
 

@@ -116,6 +116,9 @@ const NEW_CODES: readonly string[] = [
   'route-unknown',
   'route-navigation-reruns',
   'navigation-controller-without-routes',
+  // spec 061 phase 4
+  'route-navigation-stays-stopped',
+  'route-menu-unknown-route',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

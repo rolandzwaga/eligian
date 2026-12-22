@@ -87,5 +87,5 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
 
 export const ROUTE_RULE: OriginRule = {
   rule: 'A `route "<name>" at <time>` in a timeline body: one entry of `routes`, in program order (the first is the home route), with the timeline uri and the position in seconds resolved at compile time; `label`, `label key` and `unlisted` become `label`, `translationKey` and `menu: false`.',
-  docs: 'map-program-and-config',
+  docs: 'map-routes',
 };

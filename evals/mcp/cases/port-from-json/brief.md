@@ -429,6 +429,13 @@ none
 
 restart
 
+### I6: Does each view get a link of its own, a URL that opens the presentation there?
+
+- by: delegated
+- round: 8
+
+no
+
 ## D: Visual design
 
 ### D1: Is there a brand guide, a design system, CSS or a site to match?

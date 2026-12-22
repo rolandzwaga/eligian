@@ -3,6 +3,7 @@
  * program whose first route is not at the start of its first timeline gets one warning.
  * Phase 2: the real CLI on programs that navigate to a route, each finding once, at its source
  * and under Eligian's own code (never the lint's `eligius-E330` / `eligius-W331`).
+ * Phase 4: the arguments of `NavigationController` and the routes its layout names.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -69,27 +70,32 @@ describe('eligian check: routes (spec 061)', () => {
   });
 });
 
-describe('eligian check: navigating to routes (phase 2)', () => {
-  const CLI = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
-  const CHECKS_DIR = path.join(HERE, '__fixtures__', 'route-checks');
+const CLI = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
+const CHECKS_DIR = path.join(HERE, '__fixtures__', 'route-checks');
 
-  /** Runs the real CLI (the lint is on by default) in the program's own directory. */
+/** Runs the real CLI (the lint is on by default) on `files`, in the directory `cwd`. */
+const runCli = (files: string[], cwd: string) => {
+  const result = spawnSync(process.execPath, [CLI, 'check', ...files, '--format', 'json'], {
+    cwd,
+    encoding: 'utf8',
+  });
+  const report = JSON.parse(result.stdout) as {
+    files: Array<{ file: string; diagnostics: Diagnostic[] }>;
+  };
+  const diagnostics = report.files.flatMap(f => f.diagnostics);
+  return {
+    status: result.status,
+    files: report.files,
+    diagnostics,
+    codes: diagnostics.map(d => String(d.code)),
+  };
+};
+
+describe('eligian check: navigating to routes (phase 2)', () => {
+  /** Checks a fixture in the program's own directory. */
   const checkFile = (...segments: string[]) => {
     const file = path.join(CHECKS_DIR, ...segments);
-    const result = spawnSync(process.execPath, [CLI, 'check', file, '--format', 'json'], {
-      cwd: path.dirname(file),
-      encoding: 'utf8',
-    });
-    const report = JSON.parse(result.stdout) as {
-      files: Array<{ file: string; diagnostics: Diagnostic[] }>;
-    };
-    const diagnostics = report.files.flatMap(f => f.diagnostics);
-    return {
-      status: result.status,
-      files: report.files,
-      diagnostics,
-      codes: diagnostics.map(d => String(d.code)),
-    };
+    return runCli([file], path.dirname(file));
   };
 
   /** 1-based line of the only line of a fixture that contains `text`. */
@@ -146,5 +152,63 @@ describe('eligian check: navigating to routes (phase 2)', () => {
     expect(codes.filter(code => code === 'route-unknown')).toHaveLength(1);
     expect(codes.filter(code => code.startsWith('eligius-E330'))).toEqual([]);
     expect(status).toBe(1);
+  });
+});
+
+describe('eligian check: the route menu (phase 4)', () => {
+  const UNKNOWN_ROUTE = 'route-menu-unknown-route';
+
+  it.each([
+    { order: ['main.eligian', 'other.eligian'] },
+    { order: ['other.eligian', 'main.eligian'] },
+  ])('two programs with one layout, $order: one warning, in other.eligian', ({ order }) => {
+    const { status, files } = runCli(order, path.join(CHECKS_DIR, 'menu'));
+
+    expect(files.map(f => path.basename(f.file)).sort()).toEqual(['main.eligian', 'other.eligian']);
+    const found = files.flatMap(({ file, diagnostics }) =>
+      diagnostics.map(({ code, severity }) => ({ file: path.basename(file), code, severity }))
+    );
+    expect(found).toEqual([{ file: 'other.eligian', code: UNKNOWN_ROUTE, severity: 'warning' }]);
+    expect(status).toBe(0);
+  });
+
+  it('reports every wrong argument of the menu and the unknown route of the layout', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-check-menu-'));
+    try {
+      fs.writeFileSync(path.join(tmp, 'menu.css'), '#stage {} #cards {} .current {}\n');
+      fs.writeFileSync(
+        path.join(tmp, 'layout.html'),
+        '<div id="stage"><ul id="cards"><li data-route="hub">Hub</li><li data-route="tow">One</li></ul></div>\n'
+      );
+      fs.writeFileSync(
+        path.join(tmp, 'menu.eligian'),
+        `layout "./layout.html"
+styles "./menu.css"
+
+timeline "Main" in "#stage" using raf {
+  route "hub" at 0s
+  route "one" at 2s
+  on enter [ with "#cards" { addController("NavigationController", "yes", 3, "nope") } ]
+  on leave [ with "#cards" { removeControllerFromElement("NavigationController") } ]
+  at 0s..4s [ selectElement("#stage") ] []
+}
+`
+      );
+
+      const { status, codes, diagnostics } = runCli(['menu.eligian'], tmp);
+
+      expect([...codes].sort()).toEqual([
+        'parameter_type',
+        'parameter_type',
+        UNKNOWN_ROUTE,
+        'unknown_css_class',
+      ]);
+      const message = String(diagnostics.find(d => d.code === UNKNOWN_ROUTE)?.message);
+      expect(message).toContain('data-route="tow"');
+      expect(message).toContain("Known routes: 'hub', 'one'.");
+      expect(status).toBe(1);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

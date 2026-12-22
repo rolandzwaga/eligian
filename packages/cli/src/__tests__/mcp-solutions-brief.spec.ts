@@ -31,8 +31,8 @@ afterAll(() => {
 });
 
 describe('the reference solution passes the gate under its fixture (SC-012)', () => {
-  it('thirteen cases have a brief fixture', () => {
-    expect(BRIEF_CASES).toHaveLength(13);
+  it('fourteen cases have a brief fixture', () => {
+    expect(BRIEF_CASES).toHaveLength(14);
   });
 
   it.each(BRIEF_CASES)(

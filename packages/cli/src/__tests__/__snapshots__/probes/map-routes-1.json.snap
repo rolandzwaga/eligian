@@ -1,0 +1,291 @@
+{
+  "actions": {
+    "__route__chapter-1:play": {
+      "startOperations": [
+        {
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "chapter-1",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    "__route__hub": {
+      "startOperations": [
+        {
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "hub"
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    "__on__toggle": {
+      "startOperations": [
+        {
+          "systemName": "broadcastEvent",
+          "operationData": {
+            "eventName": "timeline-play-toggle-request",
+            "eventArgs": []
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  },
+  "timelines": {
+    "Hub": {
+      "type": "animation",
+      "duration": 0,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "NavigationController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "play": true
+              }
+            },
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "KeyboardController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "keys": "right",
+                "actions": [
+                  "__route__chapter-1:play"
+                ]
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "NavigationController"
+              }
+            },
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "KeyboardController"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "Chapter 1": {
+      "type": "animation",
+      "duration": 6,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#next"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "DOMEventListenerController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "eventName": "click",
+                "actions": [
+                  "__route__hub"
+                ]
+              }
+            },
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "KeyboardController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "keys": "space",
+                "actions": [
+                  "__on__toggle"
+                ]
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#next"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "DOMEventListenerController"
+              }
+            },
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "KeyboardController"
+              }
+            }
+          ]
+        },
+        {
+          "name": "timeline-action-0-open",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#title"
+              }
+            },
+            {
+              "systemName": "addClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#title"
+              }
+            },
+            {
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ]
+        },
+        {
+          "name": "timeline-action-4-6",
+          "duration": {
+            "start": 4,
+            "end": 6
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "addClass",
+              "operationData": {
+                "className": "active"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "active"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "routes": [
+    {
+      "name": "hub",
+      "timelineUri": "Hub",
+      "position": 0,
+      "menu": false
+    },
+    {
+      "name": "chapter-1",
+      "timelineUri": "Chapter 1",
+      "position": 0,
+      "label": "Chapter 1"
+    },
+    {
+      "name": "summary",
+      "timelineUri": "Chapter 1",
+      "position": 4,
+      "label": "Summary"
+    }
+  ]
+}

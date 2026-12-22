@@ -253,6 +253,19 @@ describe('eligian_docs', () => {
     });
   });
 
+  describe('route chunk by query (spec 061 phase 4)', () => {
+    it.each(['deep link', 'navigate to route', 'browser back button'])(
+      '%s → map-routes in the first 3',
+      query => {
+        expect(
+          searchIndex(knowledge, query, 8)
+            .slice(0, 3)
+            .map(hit => hit.id)
+        ).toContain('map-routes');
+      }
+    );
+  });
+
   it('ids map-canvas-rendering, detail: true returns the body', async () => {
     const payload = await call({ ids: ['map-canvas-rendering'], detail: true });
     const text = JSON.stringify(payload);

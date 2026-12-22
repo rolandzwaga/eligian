@@ -48,7 +48,7 @@ import {
 } from './known-programs.js';
 import { type AdditionScope, additionHeading, type ScopeContext, scopedTree } from './scoped.js';
 import { makeSigner, readKey, stateDirectory } from './signature.js';
-import { type AnswerValue, type Question, TREE } from './tree.js';
+import { type AnswerValue, type Question, TREE, TREE_VERSION } from './tree.js';
 import type { GateRefusal } from './wire.js';
 
 /** The six refusal codes of the gate (FR-012, FR-034). */
@@ -80,6 +80,8 @@ export interface GoverningBrief {
   readonly changed: Evaluation['changed'];
   /** S2 names, L1 codes, H1 ≠ none. */
   readonly approvedSet: ApprovedSet;
+  /** I6 is yes: each view gets a link of its own (spec 061 phase 4). */
+  readonly routes: boolean;
 }
 
 export interface GateInput {
@@ -343,9 +345,33 @@ export function scopeContextOf(main: Evaluation, timelines: readonly string[]): 
   return { get: id => answeredValue(main, id), timelines };
 }
 
+/** The last tree version whose view additions were not asked I6 (spec 061 FR-018). */
+const VERSION_BEFORE_I6 = 2;
+
+/**
+ * The tree version an addition section is evaluated under. A view section without an approval
+ * counts under the current tree, so it is asked I6; one approved without I6 stays approved,
+ * whatever the file's header says. `facts` are the section's own: its heading, its `views` and
+ * the signer. Without a signer no approval verifies.
+ */
+export function sectionTreeVersion(
+  kind: AdditionKind,
+  tree: readonly Question[],
+  section: BriefState,
+  facts: Facts
+): number {
+  if (kind !== 'view') return section.treeVersion;
+  const treeVersion = Math.min(section.treeVersion, VERSION_BEFORE_I6);
+  return section.approval !== undefined &&
+    evaluate(tree, { ...section, treeVersion }, facts).state === 'approved'
+    ? treeVersion
+    : TREE_VERSION;
+}
+
 /**
  * An addition section evaluated over its scoped tree (P11): its own answers and signed lines, the
- * fixed view list of a view addition and its heading as the HMAC section.
+ * fixed view list of a view addition, its heading as the HMAC section and its tree version
+ * (`sectionTreeVersion`).
  */
 export function evaluateAddition(
   brief: BriefState,
@@ -367,7 +393,8 @@ export function evaluateAddition(
     section: additionHeading(scope),
     ...(scope.addition === 'view' ? { views: [scope.name] } : {}),
   };
-  return { tree, evaluation: evaluate(tree, section, scopedFacts) };
+  const treeVersion = sectionTreeVersion(addition.kind, tree, section, scopedFacts);
+  return { tree, evaluation: evaluate(tree, { ...section, treeVersion }, scopedFacts) };
 }
 
 /** The timelines the record lists for the programs of `dir`. */
@@ -447,6 +474,7 @@ async function governanceOf(
         confirmation: evaluation.confirmationStatus,
         changed: evaluation.changed,
         approvedSet: approvedSetOf(evaluation),
+        routes: answeredValue(evaluation, 'I6') === true,
       }
     : undefined;
   const context = scopeContextOf(evaluation, timelinesIn(record, root, dir));

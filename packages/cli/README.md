@@ -93,6 +93,10 @@ CSS embedded), `bundle.js` (the Eligius engine with the operations, providers an
 the configuration uses, plus the host module of an `extensions` block) and `assets/` for the
 referenced files that are not inlined.
 
+When the program declares routes (`route "<name>" at <time>`), the bundle follows and writes the
+URL hash, `#/<name>`: a link to `index.html#/chapter-2` opens the presentation at that route (a
+deep link), and the browser's Back button returns to where a `navigate to route` came from.
+
 - `-o <dir>` is the output directory (default `<input>.bundle` next to the input). An existing
   directory is an error (exit 1) unless you pass `--force`, which replaces the bundler's own
   files (`index.html`, `bundle.js`, `assets/`) and leaves anything else.
@@ -183,6 +187,9 @@ entry's directory changes: the program, libraries, layout, styles, locales and m
 - A stylesheet change swaps the styles in place: the presentation keeps running.
 - Any other change reloads the page, which resumes at the same timeline and position (and
   stays paused when it was paused).
+- With routes in the program the page follows and writes the URL hash, `#/<name>`, like the
+  bundle, so deep links and Back work here too. After a rebuild the saved playhead wins over the
+  hash: the page resumes where it was, not at the start of the route.
 - A build error shows as an overlay in the page (the same message as `eligian compile`) until
   the file is fixed.
 - `--port <n>` (default 5180; the next free port is used when it is taken), `--open` opens the
@@ -272,8 +279,11 @@ tour.eligian
   such as `smoke-engine-error`) or `ndjson` (below). Exit code 1 when something failed or did
   not compile, 2 when no file matched or an option or the scenario is invalid.
 - `--timeline <name>` plays only that timeline (repeatable; a name the program does not declare
-  is a `smoke-unknown-timeline` error). `--step-timeout-ms <n>` is the longest one engine step
-  may take (default 10000); a slower step is a `smoke-step-timeout` error.
+  is a `smoke-unknown-timeline` error). The routes of the timelines you leave out are left out
+  too: a layout whose `data-route` elements name one of them makes the menu
+  (`NavigationController`) fail with `names an unknown route`, so include those timelines.
+  `--step-timeout-ms <n>` is the longest one engine step may take (default 10000); a slower step
+  is a `smoke-step-timeout` error.
 - Library files are skipped (nothing to play). Video / audio timelines are played on a media
   clock that stands in for the media element (see Limits below). jsdom has no layout:
   scrolling and observers are no-ops, so what depends on sizes or positions is not checked.

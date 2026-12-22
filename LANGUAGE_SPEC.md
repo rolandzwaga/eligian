@@ -1,10 +1,20 @@
 # Eligian Language Specification
 
-**Version**: 1.10.2
+**Version**: 1.11.0
 **Last Updated**: 2026-12-22
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.10.2):
+**Recent Changes** (v1.11.0):
+- Routes and deep links (Spec 061, Eligius 4.5 and 4.6): `route "<name>" at <time>` in a timeline
+  body, with `label`, `label key` or `unlisted`; the verb `navigate to route "<name>"` with the
+  suffix `play`; the URL in a bundle and in `eligian dev`; the authoring rule for deep links
+  (section 6.1, "Routes")
+- `check` checks the types of literal `addController` arguments, and class names among them
+  (section 8.1.1)
+- Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary updated, also
+  with the interactions
+
+**Previous Changes** (v1.10.2):
 - Eligius 4.6: `NavigationController` takes `play`, `itemTemplate` and `currentClass` (section 8.1)
 
 **Previous Changes** (v1.10.1):
@@ -223,6 +233,7 @@ endable     library     private     sequence    stagger
 in          using       with        const       null
 init
 renderer    shader
+route       to          label       key         unlisted
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -240,6 +251,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
 - **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
+- **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
 - **Declaration keywords**: `const`, `init` (contextual, program level)
 - **Literals**: `true`, `false`, `null`
@@ -2243,6 +2255,7 @@ verb runs each time the event fires or the key is pressed:
 ```eligian
 on click "#card-ch1" navigate "Timeline & Time"     // switch timelines
 on click "#resume" navigate "Timeline & Time" at 5s  // … at a position
+on click "#next" navigate to route "chapter-2" play  // … to a declared route
 on click "#play" toggle                              // play / pause / toggle / stop
 on click "#skip" seek intro.end                      // seek the current timeline
 on mouseenter "#card" run highlight("#card", 2)       // start an action
@@ -2253,6 +2266,7 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
 | Verb | Does |
 |---|---|
 | `navigate "<timeline>" (at <time>)?` | switch to another timeline of the program (at a position, default 0) |
+| `navigate to route "<name>" (play)?` | go to a declared route, on any timeline, with a history entry; keeps the play state, or plays with `play` (see [Routes](#routes)) |
 | `play` / `pause` / `toggle` / `stop` | the playback of the current timeline |
 | `seek <time>` | seek the current timeline |
 | `run <action>(<args>)` | start an action, with the arguments |
@@ -2286,7 +2300,8 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   listener runs a synthetic action per verb that broadcasts the engine request
   (`request-timeline-uri`, `timeline-play-request`, `timeline-pause-request`,
   `timeline-play-toggle-request`, `timeline-stop-request`, `timeline-seek-request`), or the
-  `run` action.
+  `run` action. For `navigate to route "<name>"` the synthetic action is `__route__<name>`
+  (`__route__<name>:play` with the suffix) and runs the operation `navigateToRoute`.
 - The verbs and `key` are contextual keywords: an action can still be called `toggle`, `play`
   or `key`.
 
@@ -2297,6 +2312,207 @@ unknown target offers *Change to "<closest name>"* and *Create timeline "<name>"
 
 This replaces the `at 0s..3600s [ setup ] [ teardown ]` trick, which gave every timeline a
 duration of an hour and pushed relative times after it an hour out.
+
+#### Routes
+
+A route is a named position on a timeline. A link can open it (a deep link,
+`presentation.html#/chapter-2`), an interaction can go to it, and the browser's Back button returns
+to it. The declaration stands in the body of the timeline it names a position on, next to the
+events:
+
+```bnf
+route "<name>" at <time> (label "<text>" | label key "<key>" | unlisted)?
+```
+
+- **Name:** it stands in the URL as it is, so it matches `[A-Za-z0-9][A-Za-z0-9._~-]*`: letters,
+  digits, `.`, `_`, `~` and `-`, starting with a letter or a digit. Names are unique in the whole
+  program.
+- **Time:** resolved at compile time: literals, time constants (`@beat`), the labels of the same
+  timeline, in any order (`closing.start`), and arithmetic on them. A relative time (`+1s`) counts
+  from the end of the timed events before the route in the body. The position lies within the
+  timeline; one exactly at its end is valid. For `video` and `audio` timelines the end is not
+  checked: the duration of the media is known only at run time.
+- **Menu options** (at most one) say how the route appears in the menu of a `NavigationController`
+  (§8.1.1):
+  - `label "<text>"`: the text of the entry.
+  - `label key "<key>"`: a key of the `locales` import (§3.2.4), so the text follows the language.
+  - `unlisted`: no entry in a menu the controller renders. The URL and navigation still work, and
+    markup of your own may name the route.
+  - without an option the entry shows the route's name.
+- **Order:** the routes are in program order. The first route of the program is the **home route**,
+  which the URL falls back to (see "URL and history" below). Declare it at `0s` of the first
+  timeline.
+- A `library` file has no timelines, so it has no routes.
+
+A program with every option. It is compiled next to the `layout.html` and `styles.css` of §11.2 and
+a `locales.json` that has the key `menu.chapter1`:
+
+```eligian
+languages {
+  * "en-US" "English"
+}
+styles "./styles.css"
+layout "./layout.html"
+locales "./locales.json"
+
+timeline "Intro" in "#app" using raf {
+  route "intro" at 0s
+  on enter [ on click "#title" navigate to route "chapter-1" play ]
+  on leave [ with "#title" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..4s target "#title" [ addClass("on") ] [ removeClass("on") ]
+}
+
+timeline "Chapters" in "#app" using raf {
+  route "chapter-1" at 0s label key "menu.chapter1"
+  at 0s..5s target "#title" [ addClass("on") ] [ removeClass("on") ]
+  route "chapter-2" at +1s label "Chapter 2"
+  at 6s..9s as closing target "#title" [ addClass("on") ] [ removeClass("on") ]
+  route "credits" at closing.end unlisted
+}
+```
+
+**Compiles to** one entry per route in the configuration's `routes`, in program order, with the
+position in seconds. `timelineUri` is the `uri` of the timeline: its name, or the source of a
+`video` or `audio` timeline. A program without routes has no `routes`. JSON path: `routes`.
+
+```json
+[
+  {
+    "name": "intro",
+    "timelineUri": "Intro",
+    "position": 0
+  },
+  {
+    "name": "chapter-1",
+    "timelineUri": "Chapters",
+    "position": 0,
+    "translationKey": "menu.chapter1"
+  },
+  {
+    "name": "chapter-2",
+    "timelineUri": "Chapters",
+    "position": 6,
+    "label": "Chapter 2"
+  },
+  {
+    "name": "credits",
+    "timelineUri": "Chapters",
+    "position": 9,
+    "menu": false
+  }
+]
+```
+
+**Diagnostics**:
+
+| Code | Severity | Reported for |
+|---|---|---|
+| `route-name-invalid` | error | a name that does not match the pattern above |
+| `route-name-duplicate` | error | a name that an earlier route of the program has |
+| `route-time-unknown` | error | a time that is not known at compile time |
+| `route-time-out-of-range` | error | a position before `0s` or after the end of the timeline |
+| `route-position-shared` | error | two routes at the same position of one timeline (or of two media timelines with the same source) |
+| `route-unknown` | error | `navigate to route` or `navigateToRoute` with a name that no route has |
+| `route-home-not-at-start` | warning | a home route that is not at `0s` of the first timeline |
+| `route-navigation-reruns` | warning | a `navigateToRoute` call in a list the engine runs on its own (a timeline event, `on enter` / `on leave`, `init`, an event action on an event such as `timeline-time`): it navigates again on every seek and deep link |
+| `route-navigation-stays-stopped` | warning | a navigation that is certain to leave its target stopped (see below) |
+| `navigation-controller-without-routes` | warning | a `NavigationController` in a program without routes: its menu is empty |
+| `route-menu-unknown-route` | warning | a `data-route` in the layout that names no route, in a program with a `NavigationController`: the controller fails when it is attached |
+
+**Going to a route**: the verb `navigate to route "<name>"` (after `on <event> "<selector>"` or
+`on key "<keys>"`) goes to a route on any timeline. As an operation, in an action of your own, it is
+`navigateToRoute("<name>")`, or `navigateToRoute("<name>", true)` to play. The verb compiles to a
+synthetic action per route, `__route__<name>`, that runs this operation.
+
+```eligian
+on enter [
+  on click "#next" navigate to route "chapter-2"        // keeps the play state
+  on key "right" navigate to route "chapter-2" play     // plays from the route
+]
+```
+
+It differs from `navigate "<timeline>"` in two ways:
+
+| | `navigate to route "<name>"` | `navigate "<timeline>"` |
+|---|---|---|
+| Browser history | adds a history entry, so Back returns to where the user was | replaces the current entry, so Back does not return there |
+| Playback | keeps the play state: a playing presentation plays on, a paused, stopped or ended one does not start | starts the target timeline |
+
+- **`play`:** `navigate to route "<name>" play` plays from the route, whatever the play state is
+  (it compiles to `play: true`). `play` followed by `(` is not the suffix but a call of an action
+  named `play`, also on the next line.
+- **A hub needs it.** A timeline with only `on enter` / `on leave` ends at once, so every click in it
+  comes from a stopped presentation. The warning `route-navigation-stays-stopped` reports the verb
+  without `play`, and an `addController("NavigationController")` whose `play` is left out, `false`
+  or `null`, when they are written directly in the body of a `raf` or `custom` timeline without timed
+  events, `duration` and `loop`, and there is something to play: the target timeline of the verb,
+  or any timeline with a route for the menu, has timed events. It does not look into called actions,
+  and leaves out `on leave`, whose listeners live on in the next timeline.
+- **A "next" button** that is pressed after its chapter has ended leaves the next chapter stopped in
+  the same way. Whether that happens depends on when the user presses it, so there is no warning:
+  give such a button the suffix `play`.
+
+**URL and history**: with routes in the program, a bundle (`eligian <file> --bundle`) and
+`eligian dev` follow and write the URL hash, `#/<name>`. The VS Code preview and `eligian smoke` do
+not use the URL.
+
+- A page opened at `#/<name>` starts at that route. With an empty hash it starts at `0s` of the
+  first timeline.
+- A page opened with a name that no route has goes to the home route, with a console warning. Back
+  to an entry without a hash goes to the home route too, without the warning.
+- Only a navigation by the user (a click or a key, on the verb or in the menu) adds a history entry.
+  Playback across a route and seeks add none; they only update the hash.
+- Following the URL (Back, Forward, a link, a typed address) keeps the play state, whatever `play`
+  the program asks for. So Back from an ended hub leaves the chapter it returns to stopped at its
+  start: give each chapter a way to start, such as `on key "space" toggle`.
+
+**What a deep link shows**: a jump to a route does not play what came before it. On screen is only
+what `on enter`, an open range (`at 0s.. [ … ] [ … ]`, §6.2) or an event that covers the route's
+position puts there. What a route needs on screen belongs in one of those three; the blocks of an
+event that ended earlier have not run.
+
+Wrong: the title appears at `0s..2s` and stays by accident; a visitor of `#/summary` never sees it.
+
+```eligian
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "Hub" in "#hub" using raf {
+  route "hub" at 0s unlisted
+  on enter [ on click "#go" navigate to route "summary" play ]
+  on leave [ with "#go" { removeControllerFromElement("DOMEventListenerController") } ]
+}
+
+timeline "Chapter" in "#chapter" using raf {
+  route "summary" at 4s label "Summary"
+  on leave [ with "#title" { removeClass("in") } ]
+  at 0s..2s [ selectElement("#title") addClass("in") ] [ ]
+  at 4s..6s [ selectElement("#text") addClass("in") ] [ selectElement("#text") removeClass("in") ]
+}
+```
+
+Right: the title is in an open range, which covers every later position.
+
+```eligian
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "Hub" in "#hub" using raf {
+  route "hub" at 0s unlisted
+  on enter [ on click "#go" navigate to route "summary" play ]
+  on leave [ with "#go" { removeControllerFromElement("DOMEventListenerController") } ]
+}
+
+timeline "Chapter" in "#chapter" using raf {
+  route "summary" at 4s label "Summary"
+  at 0s.. [ selectElement("#title") addClass("in") ] [ selectElement("#title") removeClass("in") ]
+  at 4s..6s [ selectElement("#text") addClass("in") ] [ selectElement("#text") removeClass("in") ]
+}
+```
+
+`eligian check` and a plain `eligian smoke` pass both programs. `eligian smoke --determinism` also
+jumps to each route on a fresh engine, and reports the wrong one as `position-nondeterministic`: the
+class is `absent after the route path`.
 
 ### 6.2 Timeline Events
 
@@ -2762,7 +2978,7 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 - `controllerName` (string literal, required): one of the controllers below, or a controller declared in an `extensions` block (§3.2.5)
 - the controller's parameters, **positional**, in the order of the table below. Each argument is stored under the parameter's name in the `addControllerToElement` operationData
 
-`check` reports an unknown controller name (`unknown_controller`), a missing required parameter (`missing_required_parameter`) and more arguments than the controller has parameters (`too_many_parameters`).
+`check` reports an unknown controller name (`unknown_controller`), a missing required parameter (`missing_required_parameter`), more arguments than the controller has parameters (`too_many_parameters`), a literal argument of the wrong type (`parameter_type`) and a class name that the imported CSS does not have (`unknown_css_class`).
 
 **Available Controllers**: exactly the controllers of the installed `eligius` (`ctrlmetadata`, generated into `packages/language/src/completion/metadata/controllers.generated.ts`):
 
@@ -2774,7 +2990,7 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 | `LabelController` | `translationKey`* (string), `attributeName` (string) | `selectedElement` | A literal `translationKey` is checked against the `locales` import |
 | `LottieController` | `url` (url), `target` (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
 | `MutationObserverController` | `observeAttributes`, `observeChildList`, `observeCharacterData`, `observeSubtree`, `attributeOldValue`, `characterDataOldValue` (booleans), `attributeFilter` (array) | `selectedElement` | |
-| `NavigationController` | `play` (boolean), `itemTemplate` (HTML), `currentClass` (class name) | `selectedElement` | A menu of the program's `route` declarations: the elements with `data-route="<route>"` in the selected element, copies of `itemTemplate`, or a `ul > li > a` list. With `play` a click plays from the route whatever the play state is |
+| `NavigationController` | `play` (boolean), `itemTemplate` (HTML), `currentClass` (class name) | `selectedElement` | A menu of the program's `route` declarations ([Routes](#routes)): the elements with `data-route="<route>"` in the selected element, copies of `itemTemplate`, or a `ul > li > a` list. With `play` a click plays from the route whatever the play state is |
 | `PinnedLabelController` | `target`* (a `CanvasController` target), `anchor`* (array or string), `translationKey` (label id) | `selectedElement` | Keeps the selected element on a point the renderer projects (§8.1.2). A literal `translationKey` is checked against the `locales` import |
 | `ProgressbarController` | none | `selectedElement`, `textElement` | |
 | `SubtitlesController` | `language` (language code), `subtitleData` (array) | `selectedElement` | |
@@ -3592,6 +3808,7 @@ timeline "main" in "#app" using raf {
 - **Arguments become `operationData` properties**, named after the operation's parameters (`animate({opacity: 1}, 1000)` → `animationProperties`, `animationDuration`). An argument that forwards the action's parameter of the same name is left out, because `startAction` already puts that parameter in the operation data: `selectElement(selector)` emits a bare `selectElement` (`compiler/transformers/operation-transformer.ts:132-145`). A parameter with another name stays: in `action fadeIn(sel: string)`, `selectElement(sel)` emits `"operationData": { "selector": "$operationdata.sel" }`.
 - **Timelines** are in `timelines[]`. Each `at` event is a `timelineActions[]` entry whose `duration` is `{ start, end }` in **seconds**; the timeline's own `duration` is in seconds too. Operation arguments keep their own units: `animationDuration` is in milliseconds. `using raf` gives `"type": "animation"` and the `RafPositionSource` under `timelineProviderSettings`.
 - **An action call** in an event is a pair of operations: `requestAction` (the action's name in `systemName`), then `startAction` with the arguments in `actionOperationData`, keyed by parameter name.
+- **Routes** are in `routes`: `{ name, timelineUri, position }` per `route` line, in program order, with `label`, `translationKey` or `"menu": false` when the line has a menu option. A program without routes, like the one above, has no `routes` (§6.1, [Routes](#routes)).
 - Without a `languages` block the configuration gets `"language": "en-US"` and one `availableLanguages` entry (English).
 
 ### 11.3 Syntactic Sugar Transformations
@@ -4161,8 +4378,10 @@ Parameter       := ID (':' TypeAnnotation)?
 TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
 Timeline        := 'timeline' STRING 'in' STRING 'using' Provider ('from' STRING)?
-                   '{' (Lifecycle | TimelineEvent)* '}'
+                   '{' (Lifecycle | TimelineEvent | RouteDeclaration)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
+RouteDeclaration := 'route' STRING 'at' TimeExpression
+                   ('label' STRING | 'label' 'key' STRING | 'unlisted')?
 Provider        := 'video' | 'audio' | 'raf' | 'custom'
 
 TimelineEvent   := TimedEvent | SequenceBlock | StaggerBlock
@@ -4188,9 +4407,17 @@ RelativeTimeLiteral := '+' NUMBER TimeUnit?
 TimeUnit        := 'ms' | 's' | 'm' | 'h'
 
 Operations      := (OperationCall | IfStatement | ForStatement | WithStatement |
-                   VariableDeclaration | BreakStatement | ContinueStatement)*
+                   InteractionStatement | VariableDeclaration | BreakStatement | ContinueStatement)*
 
 WithStatement   := 'with' Expression '{' Operations '}'
+
+InteractionStatement := 'on' ('key' STRING ('in' STRING)? | DomEventName STRING)
+                   ( 'navigate' 'to' 'route' STRING 'play'?
+                   | 'navigate' STRING ('at' TimeExpression)?
+                   | 'play' | 'pause' | 'toggle' | 'stop'
+                   | 'seek' TimeExpression
+                   | 'run' OperationCall )
+DomEventName    := ID | 'play' | 'pause' | 'scroll'
 
 IfStatement     := 'if' '(' Expression ')' '{' Operations '}'
                    ('else' '{' Operations '}')?
@@ -4234,6 +4461,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.11.0 | 2026-12-22 | **Spec 061 - Routes and deep links** (Eligius 4.5 and 4.6; section 6.1, "Routes"): `route "<name>" at <time>` in a timeline body with the menu options `label`, `label key` and `unlisted`, compiled to `routes`; the verb `navigate to route "<name>"` with the suffix `play`; the URL hash `#/<name>` in a bundle and in `eligian dev`; the authoring rule for deep links; eleven diagnostic codes. `check` checks the types of literal `addController` arguments and the class names among them (section 8.1.1). Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary gains `RouteDeclaration` and `InteractionStatement`. |
 | 1.10.2 | 2026-12-22 | **Eligius 4.6**: `NavigationController` takes the optional `play`, `itemTemplate` and `currentClass` (section 8.1). |
 | 1.10.1 | 2026-12-21 | **Eligius 4.5**: the event list of sections 5.5 and 5.10 is the 33 events of eligius 4.5 (with `timeline-route-change`; the video-url and navigation events, `before-request-timeline-uri` and the `request-*` events eligius no longer had are gone); `RoutingController` removed and `NavigationController` takes no arguments (section 8.1). |
 | 1.10.0 | 2026-12-21 | **Open time ranges** (section 6.2): `at <start>.. [ … ] [ … ]` compiles to a timeline action with a `start` and no `end` (active until the timeline is left or a seek goes before its start); open stagger items `stagger <delay> <items> at <anchor>.. [ … ]` / `… at <anchor>.. with <call>`. Not counted in the inferred duration; not the previous event of a relative time; `label.start` resolves, `label.end` is an error (`event-label-open-end`); `animateParameter` in an open range's start block is the `animate-parameter-open-range` warning. Grammar summary updated (also the `for` form of `TimeRange` and the optional stagger end block). |

@@ -57,9 +57,9 @@
           "name": "Engine Reach",
           "uri": "Engine Reach",
           "type": "animation",
-          "duration": 89,
+          "duration": 97,
           "loop": false,
-          "timelineActions": 32
+          "timelineActions": 35
         },
         {
           "name": "The Editor",
@@ -101,23 +101,23 @@
         "replayChapter",
         "leaveChapter",
         "presentation.resetChapter",
-        "__nav__timeline_time_096a5465",
-        "__nav__actions_e65fb504",
-        "__nav__logic_5aedf3b1",
-        "__nav__timeline_power_tools_7df5a7d8",
-        "__nav__files_imports_a1fb2668",
-        "__nav__engine_reach_70252e34",
-        "__nav__the_editor_0afaf5ad",
-        "__nav__the_command_line_09ae2675",
-        "__nav__hub_4717fc8c",
+        "__route__timeline-and-time:play",
+        "__route__actions:play",
+        "__route__logic:play",
+        "__route__power-tools:play",
+        "__route__files-and-imports:play",
+        "__route__engine-reach:play",
+        "__route__the-editor:play",
+        "__route__the-command-line:play",
+        "__route__hub",
         "__on__toggle"
       ],
       "eventActions": ["ch5OnPing"],
       "initActions": 1,
       "operations": {
-        "selectElement": 415,
-        "getControllerInstance": 58,
-        "addControllerToElement": 58,
+        "selectElement": 401,
+        "getControllerInstance": 51,
+        "addControllerToElement": 51,
         "when": 4,
         "removeClass": 178,
         "addClass": 170,
@@ -130,13 +130,14 @@
         "setOperationData": 6,
         "concatenateStrings": 3,
         "setElementContent": 5,
-        "broadcastEvent": 15,
+        "broadcastEvent": 6,
         "stampTime": 1,
-        "removeControllerFromElement": 28,
+        "removeControllerFromElement": 21,
         "scrollToElement": 2,
-        "requestAction": 697,
-        "startAction": 516,
-        "endAction": 181,
+        "requestAction": 705,
+        "startAction": 522,
+        "navigateToRoute": 9,
+        "endAction": 183,
         "animateParameter": 1
       },
       "controllers": [
@@ -144,10 +145,11 @@
         "PinnedLabelController",
         "ProgressbarController",
         "LabelController",
-        "DOMEventListenerController",
-        "KeyboardController"
+        "NavigationController",
+        "KeyboardController",
+        "DOMEventListenerController"
       ],
-      "chars": 848119
+      "chars": 846461
     }
   },
   "isError": false,
@@ -155,7 +157,7 @@
     "content": [
       {
         "type": "text",
-        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"view\":\"summary\",\"summary\":{\"timelines\":[{\"name\":\"Hub\",\"uri\":\"Hub\",\"type\":\"animation\",\"duration\":0,\"loop\":false,\"timelineActions\":1},{\"name\":\"Timeline & Time\",\"uri\":\"Timeline & Time\",\"type\":\"animation\",\"duration\":58,\"loop\":false,\"timelineActions\":25},{\"name\":\"Actions\",\"uri\":\"Actions\",\"type\":\"animation\",\"duration\":62,\"loop\":false,\"timelineActions\":25},{\"name\":\"Logic\",\"uri\":\"Logic\",\"type\":\"animation\",\"duration\":64,\"loop\":false,\"timelineActions\":29},{\"name\":\"Timeline Power Tools\",\"uri\":\"Timeline Power Tools\",\"type\":\"animation\",\"duration\":57,\"loop\":false,\"timelineActions\":26},{\"name\":\"Files & Imports\",\"uri\":\"Files & Imports\",\"type\":\"animation\",\"duration\":60,\"loop\":false,\"timelineActions\":26},{\"name\":\"Engine Reach\",\"uri\":\"Engine Reach\",\"type\":\"animation\",\"duration\":89,\"loop\":false,\"timelineActions\":32},{\"name\":\"The Editor\",\"uri\":\"The Editor\",\"type\":\"animation\",\"duration\":106,\"loop\":false,\"timelineActions\":75},{\"name\":\"The Command Line\",\"uri\":\"The Command Line\",\"type\":\"animation\",\"duration\":87,\"loop\":false,\"timelineActions\":183}],\"actions\":[\"ch3Badge\",\"ch3RevealBullets\",\"ch3LoopControl\",\"cfPlaceHint\",\"ch5BroadcastPing\",\"ch5Stamp\",\"ch5Dutch\",\"ch5English\",\"hubUnwire\",\"revealBlock\",\"spotlight\",\"clearSpots\",\"callout\",\"narrate\",\"demo\",\"revealCard\",\"showView\",\"hideView\",\"enterChapter\",\"replayChapter\",\"leaveChapter\",\"presentation.resetChapter\",\"__nav__timeline_time_096a5465\",\"__nav__actions_e65fb504\",\"__nav__logic_5aedf3b1\",\"__nav__timeline_power_tools_7df5a7d8\",\"__nav__files_imports_a1fb2668\",\"__nav__engine_reach_70252e34\",\"__nav__the_editor_0afaf5ad\",\"__nav__the_command_line_09ae2675\",\"__nav__hub_4717fc8c\",\"__on__toggle\"],\"eventActions\":[\"ch5OnPing\"],\"initActions\":1,\"operations\":{\"selectElement\":415,\"getControllerInstance\":58,\"addControllerToElement\":58,\"when\":4,\"removeClass\":178,\"addClass\":170,\"otherwise\":2,\"endWhen\":4,\"forEach\":2,\"endForEach\":2,\"continueForEach\":1,\"breakForEach\":1,\"setOperationData\":6,\"concatenateStrings\":3,\"setElementContent\":5,\"broadcastEvent\":15,\"stampTime\":1,\"removeControllerFromElement\":28,\"scrollToElement\":2,\"requestAction\":697,\"startAction\":516,\"endAction\":181,\"animateParameter\":1},\"controllers\":[\"CanvasController\",\"PinnedLabelController\",\"ProgressbarController\",\"LabelController\",\"DOMEventListenerController\",\"KeyboardController\"],\"chars\":848119}}"
+        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"view\":\"summary\",\"summary\":{\"timelines\":[{\"name\":\"Hub\",\"uri\":\"Hub\",\"type\":\"animation\",\"duration\":0,\"loop\":false,\"timelineActions\":1},{\"name\":\"Timeline & Time\",\"uri\":\"Timeline & Time\",\"type\":\"animation\",\"duration\":58,\"loop\":false,\"timelineActions\":25},{\"name\":\"Actions\",\"uri\":\"Actions\",\"type\":\"animation\",\"duration\":62,\"loop\":false,\"timelineActions\":25},{\"name\":\"Logic\",\"uri\":\"Logic\",\"type\":\"animation\",\"duration\":64,\"loop\":false,\"timelineActions\":29},{\"name\":\"Timeline Power Tools\",\"uri\":\"Timeline Power Tools\",\"type\":\"animation\",\"duration\":57,\"loop\":false,\"timelineActions\":26},{\"name\":\"Files & Imports\",\"uri\":\"Files & Imports\",\"type\":\"animation\",\"duration\":60,\"loop\":false,\"timelineActions\":26},{\"name\":\"Engine Reach\",\"uri\":\"Engine Reach\",\"type\":\"animation\",\"duration\":97,\"loop\":false,\"timelineActions\":35},{\"name\":\"The Editor\",\"uri\":\"The Editor\",\"type\":\"animation\",\"duration\":106,\"loop\":false,\"timelineActions\":75},{\"name\":\"The Command Line\",\"uri\":\"The Command Line\",\"type\":\"animation\",\"duration\":87,\"loop\":false,\"timelineActions\":183}],\"actions\":[\"ch3Badge\",\"ch3RevealBullets\",\"ch3LoopControl\",\"cfPlaceHint\",\"ch5BroadcastPing\",\"ch5Stamp\",\"ch5Dutch\",\"ch5English\",\"hubUnwire\",\"revealBlock\",\"spotlight\",\"clearSpots\",\"callout\",\"narrate\",\"demo\",\"revealCard\",\"showView\",\"hideView\",\"enterChapter\",\"replayChapter\",\"leaveChapter\",\"presentation.resetChapter\",\"__route__timeline-and-time:play\",\"__route__actions:play\",\"__route__logic:play\",\"__route__power-tools:play\",\"__route__files-and-imports:play\",\"__route__engine-reach:play\",\"__route__the-editor:play\",\"__route__the-command-line:play\",\"__route__hub\",\"__on__toggle\"],\"eventActions\":[\"ch5OnPing\"],\"initActions\":1,\"operations\":{\"selectElement\":401,\"getControllerInstance\":51,\"addControllerToElement\":51,\"when\":4,\"removeClass\":178,\"addClass\":170,\"otherwise\":2,\"endWhen\":4,\"forEach\":2,\"endForEach\":2,\"continueForEach\":1,\"breakForEach\":1,\"setOperationData\":6,\"concatenateStrings\":3,\"setElementContent\":5,\"broadcastEvent\":6,\"stampTime\":1,\"removeControllerFromElement\":21,\"scrollToElement\":2,\"requestAction\":705,\"startAction\":522,\"navigateToRoute\":9,\"endAction\":183,\"animateParameter\":1},\"controllers\":[\"CanvasController\",\"PinnedLabelController\",\"ProgressbarController\",\"LabelController\",\"NavigationController\",\"KeyboardController\",\"DOMEventListenerController\"],\"chars\":846461}}"
       }
     ],
     "structuredContent": {
@@ -216,9 +218,9 @@
             "name": "Engine Reach",
             "uri": "Engine Reach",
             "type": "animation",
-            "duration": 89,
+            "duration": 97,
             "loop": false,
-            "timelineActions": 32
+            "timelineActions": 35
           },
           {
             "name": "The Editor",
@@ -260,23 +262,23 @@
           "replayChapter",
           "leaveChapter",
           "presentation.resetChapter",
-          "__nav__timeline_time_096a5465",
-          "__nav__actions_e65fb504",
-          "__nav__logic_5aedf3b1",
-          "__nav__timeline_power_tools_7df5a7d8",
-          "__nav__files_imports_a1fb2668",
-          "__nav__engine_reach_70252e34",
-          "__nav__the_editor_0afaf5ad",
-          "__nav__the_command_line_09ae2675",
-          "__nav__hub_4717fc8c",
+          "__route__timeline-and-time:play",
+          "__route__actions:play",
+          "__route__logic:play",
+          "__route__power-tools:play",
+          "__route__files-and-imports:play",
+          "__route__engine-reach:play",
+          "__route__the-editor:play",
+          "__route__the-command-line:play",
+          "__route__hub",
           "__on__toggle"
         ],
         "eventActions": ["ch5OnPing"],
         "initActions": 1,
         "operations": {
-          "selectElement": 415,
-          "getControllerInstance": 58,
-          "addControllerToElement": 58,
+          "selectElement": 401,
+          "getControllerInstance": 51,
+          "addControllerToElement": 51,
           "when": 4,
           "removeClass": 178,
           "addClass": 170,
@@ -289,13 +291,14 @@
           "setOperationData": 6,
           "concatenateStrings": 3,
           "setElementContent": 5,
-          "broadcastEvent": 15,
+          "broadcastEvent": 6,
           "stampTime": 1,
-          "removeControllerFromElement": 28,
+          "removeControllerFromElement": 21,
           "scrollToElement": 2,
-          "requestAction": 697,
-          "startAction": 516,
-          "endAction": 181,
+          "requestAction": 705,
+          "startAction": 522,
+          "navigateToRoute": 9,
+          "endAction": 183,
           "animateParameter": 1
         },
         "controllers": [
@@ -303,10 +306,11 @@
           "PinnedLabelController",
           "ProgressbarController",
           "LabelController",
-          "DOMEventListenerController",
-          "KeyboardController"
+          "NavigationController",
+          "KeyboardController",
+          "DOMEventListenerController"
         ],
-        "chars": 848119
+        "chars": 846461
       }
     },
     "isError": false

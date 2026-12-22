@@ -15,15 +15,21 @@ import {
 } from '../compiler/transformers/route-times.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
+import { layoutElementsOf } from '../css/selector-sources.js';
 import type { EligianServices } from '../eligian-module.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
-import type {
-  InteractionStatement,
-  Library,
-  OperationCall,
-  Program,
-  RouteDeclaration,
-  Timeline,
+import {
+  type Expression,
+  type InteractionStatement,
+  isBooleanLiteral,
+  isNullLiteral,
+  isTimeline,
+  isTimelineLifecycle,
+  type Library,
+  type OperationCall,
+  type Program,
+  type RouteDeclaration,
+  type Timeline,
 } from '../generated/ast.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
 import { type ActionLookup, automaticNavigations } from '../utils/automatic-lists.js';
@@ -40,6 +46,7 @@ import {
   reachedActions,
   routeReferenceOf,
   routeReferencesIn,
+  unknownMenuRouteMessage,
   unknownRouteMessage,
 } from './route-references.js';
 
@@ -51,6 +58,31 @@ function routeNames(program: Program): string[] {
   return programRoutes(program)
     .map(route => route.name)
     .filter(name => name !== undefined);
+}
+
+/**
+ * The timeline whose body `node` stands in, when that timeline ends at once and
+ * nothing restarts it, so the presentation is stopped by the time a user acts.
+ * Undefined in an action, which has no timeline of its own, and in `on leave`,
+ * whose listeners live on in the next timeline.
+ */
+function stoppedHubOf(node: AstNode): Timeline | undefined {
+  const timeline = AstUtils.getContainerOfType(node, isTimeline);
+  if (!timeline || timeline.events.length > 0) return undefined;
+  if (timeline.duration !== undefined || timeline.loop) return undefined;
+  if (mapProviderToTimelineType(timeline.provider) !== 'animation') return undefined;
+  const block = AstUtils.getContainerOfType(node, isTimelineLifecycle);
+  return block?.kind === 'leave' ? undefined : timeline;
+}
+
+/** Whether a `play` argument is certain not to start playback: the engine plays only on `true`. */
+function neverPlays(play: Expression | undefined): boolean {
+  return play === undefined || isNullLiteral(play) || (isBooleanLiteral(play) && !play.value);
+}
+
+/** Whether the timeline of `route` has events, so there is something to play. */
+function hasEvents(route: RouteDeclaration): boolean {
+  return route.$container.events.length > 0;
 }
 
 /**
@@ -70,7 +102,10 @@ function routeNames(program: Program): string[] {
  *   every program that reaches the action. A `navigateToRoute` the engine runs
  *   on its own gets a warning, in a library too (FR-029).
  * - Per `addController` (phase 2): the menu of a `NavigationController` is empty
- *   in a program without routes (FR-030).
+ *   in a program without routes (FR-030); a `data-route` of the layout that
+ *   names no route makes the menu fail (phase 4, FR-043).
+ * - Per navigation and menu (phase 4): in a timeline that ends at once, one that
+ *   does not ask for playback leaves the chapter stopped (FR-040, FR-045).
  */
 export class RouteValidator extends BaseValidator {
   constructor(
@@ -182,21 +217,68 @@ export class RouteValidator extends BaseValidator {
   }
 
   /**
-   * Phase 2, FR-030: `addController("NavigationController")`, the name a literal
-   * or a constant, in a program that declares no route. A library is not
-   * checked: whether there are routes depends on the program that imports it.
+   * Phase 4, FR-040: `navigate to route "<name>"` without `play` in a timeline
+   * that ends at once. An unknown name is left to checkRouteReference.
+   */
+  checkStoppedNavigation(interaction: InteractionStatement, accept: ValidationAcceptor): void {
+    const { routeName } = interaction;
+    if (routeName === undefined || interaction.play || !stoppedHubOf(interaction)) return;
+    const program = this.getProgram(interaction);
+    const route = program && programRoutes(program).find(({ name }) => name === routeName);
+    if (!route || !hasEvents(route)) return;
+    accept(
+      'warning',
+      `This timeline ends at once, so '${routeName}' stays stopped at its start: navigate to route keeps the play state. Add the suffix play: navigate to route "${routeName}" play`,
+      { node: interaction, code: diagnosticCode('route-navigation-stays-stopped') }
+    );
+  }
+
+  /**
+   * `addController("NavigationController")`, the name a literal or a constant:
+   * in a program that declares no route (phase 2, FR-030), with a layout that
+   * names an unknown route (phase 4, FR-043), and without `play` in a timeline
+   * that ends at once (phase 4, FR-045). A library is not checked:
+   * whether there are routes depends on the program that imports it.
    */
   checkNavigationController(call: OperationCall, accept: ValidationAcceptor): void {
     if (getOperationCallName(call) !== 'addController') return;
     const controller = call.args[0];
     if (constantString(controller) !== 'NavigationController') return;
     const program = this.getProgram(call);
-    if (!program || programRoutes(program).length > 0) return;
+    if (!program) return;
+    const routes = programRoutes(program);
+    if (routes.length === 0) {
+      accept(
+        'warning',
+        `NavigationController renders a menu of the program's routes, and this program declares none, so the menu is empty. Declare routes in a timeline body: route "<name>" at <time>.`,
+        { node: controller, code: diagnosticCode('navigation-controller-without-routes') }
+      );
+      return;
+    }
+    this.checkMenuRoutes(call, program, accept);
+    if (!neverPlays(call.args[1]) || !stoppedHubOf(call) || !routes.some(hasEvents)) return;
     accept(
       'warning',
-      `NavigationController renders a menu of the program's routes, and this program declares none, so the menu is empty. Declare routes in a timeline body: route "<name>" at <time>.`,
-      { node: controller, code: diagnosticCode('navigation-controller-without-routes') }
+      'This timeline ends at once, so a chapter opened from this menu stays stopped at its start. Set play to true: addController("NavigationController", true)',
+      { node: call, code: diagnosticCode('route-navigation-stays-stopped') }
     );
+  }
+
+  /** Phase 4, FR-043: each `data-route` of the program's layout names one of its routes. */
+  private checkMenuRoutes(call: OperationCall, program: Program, accept: ValidationAcceptor): void {
+    const routes = routeNames(program);
+    // Partial AST (recovered after a syntax error): no route has a name
+    if (routes.length === 0) return;
+    const documentUri = AstUtils.getDocument(program).uri.toString();
+    const layout = layoutElementsOf(this.services, program, documentUri);
+    if (!layout) return;
+    for (const name of layout.routeNames) {
+      if (routes.includes(name)) continue;
+      accept('warning', unknownMenuRouteMessage(name, routes), {
+        node: call,
+        code: diagnosticCode('route-menu-unknown-route'),
+      });
+    }
   }
 
   /**

@@ -97,6 +97,18 @@ afterAll(async () => {
 const tourTimelines = (): string[] =>
   [...fs.readFileSync(tourFile, 'utf8').matchAll(/^timeline "([^"]+)"/gm)].map(m => m[1]);
 
+/** The routes of the tour's chapters, in the order of the digit keys 1 to 8. */
+const CHAPTER_ROUTES = [
+  'timeline-and-time',
+  'actions',
+  'logic',
+  'power-tools',
+  'files-and-imports',
+  'engine-reach',
+  'the-editor',
+  'the-command-line',
+];
+
 describe('readCodeFacts', () => {
   it('tour: views are the 9 timeline names of tour.eligian in order; providers 9 raf with source -; languages en-US (default) and nl-NL; keys include Escape and space; host names non-empty; program tour.eligian', () => {
     const { facts } = tour;
@@ -116,19 +128,20 @@ describe('readCodeFacts', () => {
     expect(facts.badNames).toEqual([]);
   });
 
-  it('navigation: for each of the 8 chapters a Hub row with trigger click #card-… and one with key <n>, and one Escape → Hub row per chapter', () => {
-    const { navigation, views } = tour.facts;
-    const chapters = views.slice(1);
-    expect(chapters).toHaveLength(8);
-    for (const chapter of chapters) {
-      const toChapter = navigation.filter(row => row.view === 'Hub' && row.target === chapter);
-      expect(toChapter.some(row => /^click #card-/.test(row.trigger))).toBe(true);
-      expect(toChapter.some(row => /^key \d$/.test(row.trigger))).toBe(true);
-      const escapes = navigation.filter(
-        row => row.view === chapter && row.target === 'Hub' && row.trigger === 'key Escape'
-      );
-      expect(escapes).toHaveLength(1);
-    }
+  it('navigation: the tour navigates by route only, so there is no row; the keys are I2 rows: each digit to the route of its chapter with play, Escape to the hub', () => {
+    const { facts } = tour;
+    expect(facts.views.slice(1)).toHaveLength(CHAPTER_ROUTES.length);
+    expect(facts.navigation).toEqual([]);
+    const keys = factAnswers(facts, 1).find(answer => answer.id === 'I2')?.value;
+    expect(rows(keys).filter(row => /^\d$/.test(row.key))).toEqual(
+      CHAPTER_ROUTES.map((route, index) => ({
+        key: String(index + 1),
+        action: `navigate to route "${route}" play`,
+      }))
+    );
+    expect(rows(keys).filter(row => row.key === 'Escape')).toEqual([
+      { key: 'Escape', action: 'navigate to route "hub"' },
+    ]);
   });
 
   it('transport is not empty (the on key "space" toggle rows)', () => {
@@ -203,6 +216,8 @@ describe('readCodeFacts', () => {
           '  on enter [',
           '    on key "Home" navigate to route "intro"',
           '    on click "h1" navigate to route "intro"',
+          '    on key "End" navigate to route "intro" play',
+          '    on click "h2" navigate to route "intro" play',
           '  ]',
           '  at 0s..1s selectElement("h1")',
           '}',
@@ -210,10 +225,22 @@ describe('readCodeFacts', () => {
         ].join('\n')
       );
       const { facts } = await read(file, dir);
-      expect(facts.keys).toEqual([{ key: 'Home', action: 'navigate to route "intro"' }]);
+      expect(facts.keys).toEqual([
+        { key: 'Home', action: 'navigate to route "intro"' },
+        { key: 'End', action: 'navigate to route "intro" play' },
+      ]);
       expect(facts.perView.get('Main')?.reactions).toEqual([
         'on click "h1" navigate to route "intro"',
+        'on click "h2" navigate to route "intro" play',
       ]);
+      const answers = factAnswers(facts, 1);
+      expect(answers.find(answer => answer.id === 'I2')?.value).toContainEqual({
+        key: 'End',
+        action: 'navigate to route "intro" play',
+      });
+      expect(answers.find(answer => answer.id === 'V6:Main')?.value).toContain(
+        'navigate to route "intro" play'
+      );
       expect(facts.navigation).toEqual([]);
     },
     SLOW
@@ -247,13 +274,12 @@ describe('readCodeFacts', () => {
 const questionOf = (id: string) => TREE.find(q => q.id === id.split(':')[0]);
 
 describe('factAnswers', () => {
-  it("S2, S3 (first timeline, only when more than one), S4, S6, L1, I1, I2, H1, R3, V2 (in the code: <file>), V3, V5, V6 in the tree's canonical shapes, all by: code, round = the given round", () => {
+  it("S2, S3 (first timeline, only when more than one), S6, L1, I1, I2, H1, R3, V2 (in the code: <file>), V3, V5, V6 in the tree's canonical shapes, all by: code, round = the given round", () => {
     const answers = factAnswers(tour.facts, 7);
     const views = tour.facts.views;
     expect(answers.map(a => a.id)).toEqual([
       'S2',
       'S3',
-      'S4',
       'S6',
       'L1',
       'I1',
@@ -285,7 +311,26 @@ describe('factAnswers', () => {
           : { duration: 'none', pacing: 'none', 'cues-from': '-' }
       );
     }
-    expect(byId.get('V6:Hub')).toContain('on click "#card-ch1" navigate "Timeline & Time"');
+    // The hub's cards are a NavigationController, which is no interaction
+    expect(byId.get('V6:Hub')).toBe('none');
+    expect(byId.get('V6:Logic')).toContain('on click "#c3-to-hub" navigate to route "hub"');
+  });
+
+  it("S4 in the tree's canonical shape, for a program that navigates to timelines", () => {
+    const s4 = factAnswers(actionNav, 7).find(answer => answer.id === 'S4');
+    expect(s4).toEqual({
+      id: 'S4',
+      value: [
+        { view: 'A', target: 'B', trigger: 'click #next' },
+        { view: 'C', target: 'B', trigger: 'click #next' },
+      ],
+      by: 'code',
+      round: 7,
+    });
+    const question = questionOf('S4');
+    expect(question).toBeDefined();
+    if (question === undefined || s4 === undefined) return;
+    expect(validateValue(question, s4.value)).toEqual({ ok: true, value: s4.value });
   });
 
   it('no L1 fact when there is no languages block; no I2 fact when there is no key interaction', () => {
@@ -536,6 +581,7 @@ function fixedValue(id: string, views: readonly string[], languages: readonly st
     C4: 'off',
     C5: 'online',
     S1: 'hub-and-chapters',
+    S4: views.slice(1, 2).map(target => ({ view: views[0], target, trigger: 'click a card' })),
     S5: views.map(view => ({ view, end: 'stay' })),
     S7: false,
     S8: 'stay',
@@ -545,6 +591,7 @@ function fixedValue(id: string, views: readonly string[], languages: readonly st
     I3: 'none',
     I4: 'restart',
     I5: false,
+    I6: false,
     D1: 'none',
     D2: 'White background, dark text, blue accent; light only.',
     D3: [{ font: 'Arial', source: 'system', file: '-', licence: '-' }],
@@ -639,7 +686,7 @@ describe('tour', () => {
     }
   });
 
-  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub lists its click interactions; counts.fromCode > 0', () => {
+  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub none (its cards are a route menu), V6 of Logic lists its back button; counts.fromCode > 0', () => {
     const answers = answersOf(project.root);
     expect(answers.get('I1')?.value).not.toBe('none');
     for (const view of tourTimelines()) {
@@ -651,7 +698,10 @@ describe('tour', () => {
           : { duration: 'none', pacing: 'none', 'cues-from': '-' }
       );
     }
-    expect(answers.get('V6:Hub')?.value).toContain('on click "#card-ch1"');
+    expect(answers.get('V6:Hub')?.value).toBe('none');
+    expect(answers.get('V6:Logic')?.value).toContain(
+      'on click "#c3-to-hub" navigate to route "hub"'
+    );
     expect(adopted.counts.fromCode).toBeGreaterThan(0);
   });
 
@@ -692,7 +742,7 @@ describe('tour', () => {
   );
 
   it(
-    'C3 [keyboard] → a conflict with ids C3 and S4',
+    'C3 [keyboard] → a conflict with ids C3 and V6:Logic (its back button takes a click)',
     async () => {
       const reply = await brief(project, {
         action: 'answer',
@@ -700,7 +750,8 @@ describe('tour', () => {
       });
       expect(reply.rejected).toEqual([]);
       const found = (reply.conflicts ?? []).find(
-        (conflict: { ids: string[] }) => conflict.ids.includes('C3') && conflict.ids.includes('S4')
+        (conflict: { ids: string[] }) =>
+          conflict.ids.includes('C3') && conflict.ids.includes('V6:Logic')
       );
       expect(found).toBeDefined();
       keyboardConflict = found;

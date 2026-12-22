@@ -1,0 +1,11 @@
+// main.eligian (spec 061 phase 4, SC-014: declares every route that the shared layout names)
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  route "extra" at 2s
+  on enter [ with "#cards" { addController("NavigationController", true) } ]
+  on leave [ with "#cards" { removeControllerFromElement("NavigationController") } ]
+  at 0s..4s [ selectElement("#stage") ] []
+}

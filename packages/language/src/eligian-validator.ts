@@ -298,8 +298,9 @@ export function registerValidationChecks(services: EligianServices) {
     // Phase 2: the navigations in library actions, against every program that reaches them
     Library: v.route.checkLibraryRoutes,
     // Phase 2: the route of `navigate to route "<name>"` / `navigateToRoute(…)` exists
-    InteractionStatement: v.route.checkRouteReference,
-    // Phase 2: a NavigationController has routes to list
+    // Phase 4: the verb does not leave the chapter stopped
+    InteractionStatement: [v.route.checkRouteReference, v.route.checkStoppedNavigation],
+    // Phase 2: a NavigationController has routes to list; phase 4: its menu starts them
     OperationCall: [v.route.checkRouteReference, v.route.checkNavigationController],
   };
   registry.register(routeChecks, v.route);

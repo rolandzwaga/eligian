@@ -3,8 +3,9 @@
  * parameter of a built-in operation must be one of the list's values.
  *
  * `validateParameterTypes` reports it as a `parameter_type` error that names the parameter, the
- * operation and the allowed values, with a did-you-mean hint. Controller constant lists stay
- * unchecked (R-2), and `compile` rejects the literal through its document validation.
+ * operation and the allowed values, with a did-you-mean hint. Controller constant lists are
+ * checked too (spec 061 phase 4 FR-041, which replaced R-2), and `compile` rejects the literal
+ * through its document validation.
  */
 
 import { fileURLToPath } from 'node:url';
@@ -98,12 +99,18 @@ describe('constant-list literals (spec 060 FR-005)', () => {
     expect(good).toEqual([]);
   });
 
-  it('controller lists stay unchecked: KeyboardController scope', async () => {
-    const errors = await errorsOf(
-      program('addController("KeyboardController", "space", [], {}, "everywhere")')
-    );
+  it('controller lists are checked too: KeyboardController scope', async () => {
+    const scope = async (value: string) =>
+      parameterTypeErrors(
+        await errorsOf(program(`addController("KeyboardController", "space", [], {}, "${value}")`))
+      );
 
-    expect(parameterTypeErrors(errors)).toEqual([]);
+    const bad = await scope('everywhere');
+    expect(bad).toHaveLength(1);
+    for (const text of ['scope', 'KeyboardController', 'document', 'element']) {
+      expect(bad[0].message).toContain(text);
+    }
+    expect(await scope('element')).toEqual([]);
   });
 
   it('compile rejects it', async () => {

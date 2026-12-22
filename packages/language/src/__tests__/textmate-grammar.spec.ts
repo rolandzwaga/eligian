@@ -159,6 +159,12 @@ describe('TextMate grammar', () => {
     expect(scopeOf('to("x")', 'to')).toBe('entity.name.function.eligian');
   });
 
+  test('play after a route name is a keyword; play( on the next line is a call (spec 061 phase 4)', () => {
+    expect(scopeOf('on click "#a" navigate to route "x" play', 'play')).toMatch(/^keyword\./);
+    // TextMate tokenizes line by line: the next line on its own
+    expect(scopeOf('  play()', 'play')).toBe('entity.name.function.eligian');
+  });
+
   test('renderer is a keyword before a name but not before (', () => {
     expect(scopeOf('renderer Globe', 'renderer')).toBe('storage.type.declaration.eligian');
     // A call `renderer()` of an action named renderer is scoped as a call, like `init()`.

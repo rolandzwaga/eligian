@@ -28,8 +28,8 @@ parameters (spec 056).
 `#progress-fill`; `on leave [ leaveChapter("#ch4", "#c4-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it, so the cards, the wave chips and
 `#c4-pulse` start over) and removes every controller `on enter` attached (three KeyboardControllers on `#stage`, the
-back button's listener, the ProgressbarController). Hub card `#card-ch4` (and key `4`) `navigate`s to
-`"Timeline Power Tools"`.
+back button's listener, the ProgressbarController). The hub's menu opens the chapter from the card `#card-ch4`
+(`data-route="power-tools"`), key `4` with `navigate to route "power-tools" play`.
 
 ### Shared presentation actions
 
@@ -51,10 +51,12 @@ reveals as open ranges, and two staggers:
 
 ```eligian
 timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
+  route "power-tools" at 0s label "Timeline Power Tools"
+
   on enter [
     enterChapter("#ch4")
-    on click "#c4-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c4-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch4")
   ]
@@ -248,8 +250,8 @@ instant and cancel out, at 49 s (the end of the sequence) `then` lights `#c4-pul
   (missing-dependency).
 - **Anchors:** `at <time>` after the items places the first item; without it the first item starts where the
   previous event ends, and `at +2s` counts from there.
-- **Timeline name / uri:** `"Timeline Power Tools"` (the string name is the `navigate` uri). Hub card label:
-  "Timeline Power Tools".
+- **Timeline name / uri:** `"Timeline Power Tools"`; route `"power-tools"`, address `#/power-tools`. Hub card and
+  route label: "Timeline Power Tools".
 
 ## 4. Files
 

@@ -26,6 +26,8 @@ parameters (spec 056).
 `#progress-fill`; `on leave [ leaveChapter("#ch2", "#c2-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it) and removes every controller
 `on enter` attached (three KeyboardControllers on `#stage`, the back button's listener, the ProgressbarController).
+The hub's menu opens the chapter from the card `#card-ch2` (`data-route="actions"`), key `2` with
+`navigate to route "actions" play`.
 
 ### Shared presentation actions
 
@@ -44,10 +46,12 @@ beat's code block and effect as open ranges after it:
 
 ```eligian
 timeline "Actions" in "#stage" using raf duration b8.start + 8s {
+  route "actions" at 0s label "Actions & Composition"
+
   on enter [
     enterChapter("#ch2")
-    on click "#c2-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c2-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch2")
   ]
@@ -223,7 +227,8 @@ beat's start until the chapter is left, and a seek back before that start hides 
   verbatim tool output.
 - **Alias import shown:** Beat 8's `import { revealBlock, narrate as say }` checks clean against the real
   `presentation.eligian`.
-- **Timeline name / uri:** `"Actions"` (short, used by `navigate`). Hub card label: "Actions & Composition".
+- **Timeline name / uri:** `"Actions"` (short); route `"actions"`, address `#/actions`. Hub card and route label:
+  "Actions & Composition".
 
 ## 4. Files
 

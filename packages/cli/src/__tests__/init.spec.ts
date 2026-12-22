@@ -8,6 +8,9 @@
  * Spec 058 Phase 2 (FR-064, Q7; SC-011(8), SC-012 automated half): after the starter, init
  * writes the agent files through `setupAgents`, always in the `node` form pointing at
  * `<abs>/node_modules/eligian/bin/cli.js`; `agents: []` (`--no-agents`) writes none.
+ *
+ * Spec 061 phase 4 (SC-008): the `chapters` starter with routes checks, is formatted, plays the
+ * same from every direction, and a click on a card plays its chapter.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -296,6 +299,93 @@ describe('eligian init', () => {
         expect(diagnostics).toEqual([]);
         expect(outcome.exitCode).toBe(0);
       }
+    }, 30000);
+  });
+
+  /** Spec 061 phase 4 (FR-016, SC-008): `routes: true` is `eligian_init`'s, not a CLI flag. */
+  describe('the routed chapters starter (spec 061 phase 4)', () => {
+    /** Runs the real entry in the project, whatever its exit status. */
+    const cli = (...args: string[]) =>
+      spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8' });
+
+    beforeEach(async () => {
+      requireFreshBundle();
+      const outcome = await runInit('.', {
+        template: 'chapters',
+        routes: true,
+        force: false,
+        cwd,
+        docsRoot: DOCS_ROOT,
+      });
+      expect(outcome.exitCode, outcome.output).toBe(0);
+    });
+
+    it('checks without errors or warnings', async () => {
+      const outcome = await runCheck(['**/*.eligian'], {
+        format: 'json',
+        warningsAsErrors: true,
+        selectorNotInLayout: 'ids',
+        review: true,
+        cwd,
+        version: 'test',
+      });
+      const report = JSON.parse(outcome.output) as { files: { diagnostics: unknown[] }[] };
+      expect(report.files).toHaveLength(1);
+      expect(report.files[0].diagnostics).toEqual([]);
+      expect(outcome.exitCode).toBe(0);
+    }, 30000);
+
+    it('is formatted', () => {
+      const result = cli('fmt', '--check', 'main.eligian');
+      expect(result.status, `${result.stderr}\n${result.stdout}`).toBe(0);
+    }, 30000);
+
+    it('compiles to the routes hub (unlisted), chapter-1, chapter-2', () => {
+      const result = cli('main.eligian', '--quiet', '-o', 'config.json');
+      expect(result.status, `${result.stderr}\n${result.stdout}`).toBe(0);
+      const { routes } = JSON.parse(read('config.json')) as { routes: Record<string, unknown>[] };
+      expect(routes).toEqual([
+        expect.objectContaining({ name: 'hub', position: 0, menu: false }),
+        expect.objectContaining({ name: 'chapter-1', position: 0, label: 'Chapter 1' }),
+        expect.objectContaining({ name: 'chapter-2', position: 0, label: 'Chapter 2' }),
+      ]);
+    }, 30000);
+
+    it('smoke --determinism passes', () => {
+      const result = cli('smoke', 'main.eligian', '--determinism');
+      expect(result.status, `${result.stderr}\n${result.stdout}`).toBe(0);
+    }, 60000);
+
+    it('a click on the first card plays Chapter 1', () => {
+      // The first wait lets the zero-length hub end, so the click comes from a stopped presentation
+      const scenario = {
+        steps: [
+          { wait: 300 },
+          { snapshot: 'hub' },
+          { click: '#card-1' },
+          { wait: 500 },
+          { snapshot: 'chapter' },
+        ],
+        assertions: [
+          { after: 'hub', position: 0 },
+          { after: 'chapter', timeline: 'Chapter 1', position: { greaterThan: 'hub' } },
+        ],
+      };
+      fs.writeFileSync(path.join(cwd, 'play.scenario.json'), JSON.stringify(scenario));
+      const result = cli(
+        'smoke',
+        'main.eligian',
+        '--scenario',
+        'play.scenario.json',
+        '--format',
+        'json'
+      );
+      const output = `${result.stderr}\n${result.stdout}`;
+      expect(result.stdout, output).toMatch(/^\s*\[/);
+      const files = JSON.parse(result.stdout) as { problems: unknown[] }[];
+      expect(files).toHaveLength(1);
+      expect(files[0].problems).toEqual([]);
+      expect(result.status, output).toBe(0);
     }, 30000);
   });
 });

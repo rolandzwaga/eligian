@@ -10,15 +10,29 @@
  * Spec 059 Phase 2 (FR-013, FR-058): `eligian_init` is gated. Without a brief it is refused
  * `brief-required` before any write; the cases that write a starter run under a brief approved
  * through `eligian_brief` (`approvedBrief`), signed with a test state dir.
+ *
+ * Spec 061 phase 4 (FR-017; SC-009): `chapters` gets routes only when an approved brief answers
+ * I6 with yes.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getCompilerVersion, STARTER_ENTRY, starterFiles } from '@eligian/language';
+import {
+  getCompilerVersion,
+  STARTER_ENTRY,
+  type StarterName,
+  starterFiles,
+} from '@eligian/language';
 import { Effect } from 'effect';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runCheck } from '../check/check-command.js';
-import { makeRecordStore } from '../mcp/brief/known-programs.js';
+import {
+  makeRecordStore,
+  parseRecord,
+  RECORD_FILE,
+  type RecordEntry,
+  writeRecordText,
+} from '../mcp/brief/known-programs.js';
 import type { EffectAi } from '../mcp/paths.js';
 import {
   DESCRIPTION,
@@ -28,7 +42,7 @@ import {
   NAME,
   type ToolContext,
 } from '../mcp/tools/init.js';
-import { approvedBrief } from './brief-helpers.js';
+import { type ApprovedBriefOptions, approvedBrief, confirmedBrief } from './brief-helpers.js';
 import {
   type InMemoryServer,
   startInMemoryServer,
@@ -84,19 +98,24 @@ describe('eligian_init', () => {
     requestId: 'test-1',
     gate: { record: makeRecordStore(), stateDir, noteBrief: () => {} },
   });
-  /** FR-058 move (2): the brief of `tmp` approved through the tool, on a server of its own. */
-  const approve = async () => {
+  /** FR-058 move (2): the brief of `tmp` signed through the tool, on a server of its own. */
+  const signOff = async (
+    drive: typeof approvedBrief,
+    options: Pick<ApprovedBriefOptions, 'persona' | 'answers'> = {}
+  ) => {
     const server = await startInMemoryServer({
       cwd: tmp,
       docsRoot: DOCS_ROOT,
       brief: { stateDir },
     });
     try {
-      await approvedBrief(server, tmp, { stateDir });
+      await drive(server, tmp, { stateDir, ...options });
     } finally {
       await server.close();
     }
   };
+  const approve = (options?: Pick<ApprovedBriefOptions, 'persona' | 'answers'>) =>
+    signOff(approvedBrief, options);
   const run = (params: InitParameters) => Effect.runPromise(handle(params, context()));
   const fail = (params: InitParameters) =>
     Effect.runPromise(Effect.flip(handle(params, context())));
@@ -294,6 +313,80 @@ describe('eligian_init', () => {
     const error = await fail({ directory: tmp, template: 'blank' });
     expect(error._tag).toBe('ToolIoError');
     expect(error.path).toBe(tmp);
+  });
+
+  describe('routes from the brief (spec 061 phase 4)', () => {
+    const title = 'Demo Talk';
+    const detailed = (
+      I6: boolean,
+      answers: ApprovedBriefOptions['answers'] = {}
+    ): Pick<ApprovedBriefOptions, 'persona' | 'answers'> => ({
+      persona: 'detailed',
+      answers: { I6: { value: I6 }, ...answers },
+    });
+    const expectStarter = (template: StarterName, routes: boolean) => {
+      for (const [file, text] of Object.entries(starterFiles(template, { title, routes }))) {
+        expect(read(file), file).toBe(text);
+      }
+    };
+    const entries = (): readonly RecordEntry[] => {
+      const record = parseRecord(read(RECORD_FILE));
+      if ('invalid' in record) throw new Error(record.invalid);
+      return record.programs;
+    };
+    /** The gate refuses a program it does not know: `main.eligian` is in the record already. */
+    const known: RecordEntry = {
+      path: STARTER_ENTRY,
+      timelines: ['Before'],
+      languages: [],
+      extensions: false,
+      via: 'first-run',
+    };
+    const putKnown = () => {
+      fs.mkdirSync(path.dirname(path.join(tmp, RECORD_FILE)), { recursive: true });
+      fs.writeFileSync(path.join(tmp, RECORD_FILE), writeRecordText([known]));
+    };
+
+    it('approved with I6 yes: the routed chapters starter, and its timelines in the record', async () => {
+      await approve(detailed(true));
+      await run({ directory: tmp, template: 'chapters', title });
+
+      expect(read(STARTER_ENTRY)).toContain('route "chapter-1"');
+      expectStarter('chapters', true);
+      const entry = entries().find(({ path }) => path === STARTER_ENTRY);
+      expect(entry?.via).toBe('brief');
+      expect(entry?.timelines).toEqual(expect.arrayContaining(['Hub', 'Chapter 1', 'Chapter 2']));
+    });
+
+    it.each([
+      ['I6 no', detailed(false)],
+      ['I6 no and a chapter menu', detailed(false, { I3: { value: ['chapter-menu'] } })],
+    ])('approved with %s: the plain chapters starter', async (_situation, options) => {
+      await approve(options);
+      await run({ directory: tmp, template: 'chapters', title });
+      expectStarter('chapters', false);
+    });
+
+    it('only confirmed, with I6 yes: the plain chapters starter', async () => {
+      putKnown();
+      await signOff(confirmedBrief, detailed(true));
+      await run({ directory: tmp, template: 'chapters', title, force: true });
+      expectStarter('chapters', false);
+      expect(entries()).toEqual([known]);
+    });
+
+    it('no brief: the plain chapters starter', async () => {
+      putKnown();
+      await run({ directory: tmp, template: 'chapters', title, force: true });
+      expectStarter('chapters', false);
+      expect(entries()).toEqual([known]);
+    });
+
+    it('the blank starter is the same under an approved brief with I6 yes', async () => {
+      await approve(detailed(true));
+      await run({ directory: tmp, template: 'blank', title });
+      expectStarter('blank', false);
+    });
   });
 
   describe('eligian_init on the wire', () => {

@@ -571,6 +571,8 @@ for (const group of dispatch.groups) {
     for (const t of group.tasks) {
       const r = await runTask(t)()
       if (r) implResults.push(r)
+      // The later tasks of a sequential group build on this one: stop here, not after the group
+      if (r && r.status === 'blocked' && !unblocked.includes(r.task_id)) break
     }
   }
 

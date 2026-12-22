@@ -83,6 +83,7 @@ Exit: as phase 1, plus a compiled program whose `navigate to route` click pushes
 Exit: the success criterion of section 1, except the tour (phase 4).
 
 ### Phase 4: documentation and reach
+**Status: ✅ COMPLETE (2026-12-22)** — see specs/061-routes/phase-4-docs-reach/compliance.md
 
 - LANGUAGE_SPEC: the `route` declaration, the menu options, the `navigate to route` verb (the verb table), the authoring rule for deep links (H4: what a route needs on screen lives in actions that cover its position, or in open ranges).
 - `eligian_docs`: a chunk "routes and deep links" next to `runtime-engine-lifecycle.md`, with the authoring rule and the history semantics (`push` only for user navigation); `generate-knowledge.ts` describes `routes` in the compiled configuration section.
@@ -90,6 +91,7 @@ Exit: the success criterion of section 1, except the tour (phase 4).
 - The tour: a route per chapter, and a beat that shows a deep link. The hub keeps its cards, as `data-route` elements of a `NavigationController` with `play` (Eligius 4.6.0): the Hub timeline has only lifecycle blocks, so it ends at once, and a plain `navigate to route` from it reaches the chapter but leaves it stopped.
 - `navigate to route` and `play` (open question): how the verb asks for playback, or a warning when it can run on an ended timeline.
 - Checks for the route menu (open question, found with the 4.6.0 bump): `addController` arguments get no type check, for any controller (`"yes"` for `play` passes); `currentClass` is not checked against the CSS (`css/parameter-roles.ts` skips `addController`); a `data-route` in the layout that names no route only fails at runtime.
+- Left over from phases 2 and 3: the AGENTS.md one-liners for `eligian dev`, `eligian smoke --determinism` and the lint rules Eligian checks itself; the eval filter in `packages/cli/src/mcp/evals/assert.ts` that skips generated actions must know `__route__`.
 - README feature list, CHANGELOG, extension snippets (`route`, `navigate to route`), the MCP eval: one case that needs deep links.
 
 ## 5. Tests worth having
@@ -106,3 +108,4 @@ Parser keywords (`route`, `to`) as names (P1, P2); the name pattern, duplicates,
 ## 7. Eligius follow-ups
 
 - 4.6.0 (2026-12-22): `play` for `navigate`, `navigateToRoute` and `NavigationController`; `data-route` markup, `itemTemplate` and `currentClass` for the menu. Requested from here, pinned in its own commit after phase 3.
+- Open, for Eligius: an option to start playback when the engine follows the URL (Back, Forward, a typed address). Following the URL keeps the play state, so today a chapter reached that way from an ended hub stays stopped at its start (phase 4, FR-004 and FR-037).

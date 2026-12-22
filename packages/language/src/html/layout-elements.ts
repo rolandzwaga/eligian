@@ -1,7 +1,7 @@
 /**
  * The ids and classes used in a layout HTML file, and which of them an inline
- * `style` attribute makes vertically scrollable. Used to check scroll timeline
- * containers (Feature 049).
+ * `style` attribute makes vertically scrollable (used to check scroll timeline
+ * containers, Feature 049), and the route names of its `data-route` attributes.
  */
 import { readFileSync } from 'node:fs';
 import { Parser } from 'htmlparser2';
@@ -16,6 +16,8 @@ export interface LayoutElements {
   /** Ids / classes of elements whose inline style lets them scroll vertically. */
   readonly scrollableIds: ReadonlySet<string>;
   readonly scrollableClasses: ReadonlySet<string>;
+  /** The `data-route` values as written: the engine compares them without trimming. */
+  readonly routeNames: ReadonlySet<string>;
 }
 
 export function scanLayoutElements(html: string): LayoutElements {
@@ -23,6 +25,7 @@ export function scanLayoutElements(html: string): LayoutElements {
   const classes = new Set<string>();
   const scrollableIds = new Set<string>();
   const scrollableClasses = new Set<string>();
+  const routeNames = new Set<string>();
   const parser = new Parser({
     onopentag(_name, attributes) {
       const id = attributes.id?.trim();
@@ -36,11 +39,13 @@ export function scanLayoutElements(html: string): LayoutElements {
         classes.add(name);
         if (scrolls) scrollableClasses.add(name);
       }
+      const routeName = attributes['data-route'];
+      if (routeName !== undefined) routeNames.add(routeName);
     },
   });
   parser.write(html);
   parser.end();
-  return { ids, classes, scrollableIds, scrollableClasses };
+  return { ids, classes, scrollableIds, scrollableClasses, routeNames };
 }
 
 /**

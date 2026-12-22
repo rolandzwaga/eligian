@@ -179,6 +179,10 @@ const SOURCES = {
   'route-navigation-reruns': 'validator',
   'navigation-controller-without-routes': 'validator',
 
+  // Validator codes added in spec 061 phase 4
+  'route-navigation-stays-stopped': 'validator',
+  'route-menu-unknown-route': 'validator',
+
   // Eligian Typir rule codes (type-system-typir/validation/**)
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',

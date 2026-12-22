@@ -40,14 +40,14 @@
       <h1 id="hub-title"></h1>
       <p id="hub-tagline"></p>
       <ul id="hub-cards">
-        <li id="card-ch1" class="card"><span class="card-num">01</span><span class="card-name">Timeline &amp; Time</span></li>
-        <li id="card-ch2" class="card"><span class="card-num">02</span><span class="card-name">Actions &amp; Composition</span></li>
-        <li id="card-ch3" class="card"><span class="card-num">03</span><span class="card-name">Logic &amp; Data</span></li>
-        <li id="card-ch4" class="card"><span class="card-num">04</span><span class="card-name">Timeline Power Tools</span></li>
-        <li id="card-chf" class="card"><span class="card-num">05</span><span class="card-name">Files &amp; Imports</span></li>
-        <li id="card-ch5" class="card"><span class="card-num">06</span><span class="card-name">Engine Reach</span></li>
-        <li id="card-ch6" class="card"><span class="card-num">07</span><span class="card-name">The Editor</span></li>
-        <li id="card-chc" class="card"><span class="card-num">08</span><span class="card-name">The Command Line</span></li>
+        <li id="card-ch1" class="card" data-route="timeline-and-time"><span class="card-num">01</span><span class="card-name">Timeline &amp; Time</span></li>
+        <li id="card-ch2" class="card" data-route="actions"><span class="card-num">02</span><span class="card-name">Actions &amp; Composition</span></li>
+        <li id="card-ch3" class="card" data-route="logic"><span class="card-num">03</span><span class="card-name">Logic &amp; Data</span></li>
+        <li id="card-ch4" class="card" data-route="power-tools"><span class="card-num">04</span><span class="card-name">Timeline Power Tools</span></li>
+        <li id="card-chf" class="card" data-route="files-and-imports"><span class="card-num">05</span><span class="card-name">Files &amp; Imports</span></li>
+        <li id="card-ch5" class="card" data-route="engine-reach"><span class="card-num">06</span><span class="card-name">Engine Reach</span></li>
+        <li id="card-ch6" class="card" data-route="the-editor"><span class="card-num">07</span><span class="card-name">The Editor</span></li>
+        <li id="card-chc" class="card" data-route="the-command-line"><span class="card-num">08</span><span class="card-name">The Command Line</span></li>
       </ul>
       <p id="hub-hint">Click a card or press 1–8 · Esc returns here · space pauses · r replays</p>
     </div>
@@ -553,13 +553,13 @@
 
 <span class="tok kw">on</span> <span class="tok kw">event</span> <span class="tok str">"tour-ping"</span> <span class="tok kw">topic</span> <span class="tok str">"demo"</span> <span class="tok kw">action</span> <span class="tok fn">ch5OnDemo</span>(<span class="tok">target</span>) [ … ]   <span class="tok com">// topic namespaces the event</span></code></pre>
 
-      <pre id="c5-code-interact" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch1"</span> <span class="tok kw">navigate</span> <span class="tok str">"Timeline &amp; Time"</span>      <span class="tok com">// switch timelines</span>
-<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch3"</span> <span class="tok kw">navigate</span> <span class="tok str">"Logic"</span> <span class="tok kw">at</span> <span class="tok">b4</span>.<span class="tok">start</span>    <span class="tok com">// a position: the target's labels</span>
+      <pre id="c5-code-interact" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#c5-to-hub"</span> <span class="tok kw">navigate</span> <span class="tok kw">to</span> <span class="tok kw">route</span> <span class="tok str">"hub"</span>        <span class="tok com">// a route, by its name</span>
+<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#to-logic"</span> <span class="tok kw">navigate</span> <span class="tok str">"Logic"</span> <span class="tok kw">at</span> <span class="tok">b4</span>.<span class="tok">start</span>    <span class="tok com">// a position: the target's labels</span>
 <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#c5-fx-ping"</span> <span class="tok kw" id="c5-tok-run">run</span> <span class="tok fn">ch5BroadcastPing</span>()        <span class="tok com">// start an action</span>
 <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#play"</span> <span class="tok kw">toggle</span>                              <span class="tok com">// play · pause · toggle · stop</span>
 <span class="tok kw">on</span> <span class="tok kw">dblclick</span> <span class="tok str">"#stage"</span> <span class="tok kw">seek</span> <span class="tok">intro</span>.<span class="tok">end</span>                  <span class="tok com">// labels of this timeline</span></code></pre>
 
-      <pre id="c5-code-keys" class="code"><code><span class="tok kw">on</span> <span class="tok kw" id="c5-tok-key">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok str">"Hub"</span>
+      <pre id="c5-code-keys" class="code"><code><span class="tok kw">on</span> <span class="tok kw" id="c5-tok-key">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok kw">to</span> <span class="tok kw">route</span> <span class="tok str">"hub"</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"space"</span> <span class="tok kw">toggle</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"r"</span> <span class="tok kw">run</span> <span class="tok fn">replayChapter</span>(<span class="tok str">"#ch5"</span>)                 <span class="tok com">// reset, then seek 0s</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"shift+right, pagedown"</span> <span class="tok kw">seek</span> <span class="tok">intro</span>.<span class="tok">end</span>        <span class="tok com">// hotkeys syntax</span>
@@ -596,9 +596,14 @@
 <span class="tok fn">selectElement</span>(<span class="tok str">"#c5-fx-pin"</span>)                       <span class="tok com">// inside #c5-fx-orbit</span>
 <span class="tok fn">addController</span>(<span class="tok str">"PinnedLabelController"</span>, <span class="tok str">"orbit"</span>, <span class="tok str">"moon"</span>)   <span class="tok com">// target, anchor</span></code></pre>
 
-      <pre id="c5-code-recap" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch1"</span> <span class="tok kw" id="c5-tok-recap">navigate</span> <span class="tok str">"Timeline &amp; Time"</span>   <span class="tok com">// ← every card you clicked</span>
-<span class="tok fn">addController</span>(<span class="tok str">"LabelController"</span>, <span class="tok str">"hub.title"</span>)     <span class="tok com">// ← the hub title you read</span>
-<span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok str">"Hub"</span>                    <span class="tok com">// ← the way back</span></code></pre>
+      <pre id="c5-code-deeplink" class="code"><code><span class="tok kw">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> {
+  <span class="tok kw" id="c5-tok-route">route</span> <span class="tok str">"logic"</span> <span class="tok kw">at</span> <span class="tok num">0s</span> <span class="tok kw">label</span> <span class="tok str">"Logic &amp; Data"</span>    <span class="tok com">// its address: #/logic</span>
+  …
+}</code></pre>
+
+      <pre id="c5-code-recap" class="code"><code><span class="tok kw">with</span> <span class="tok str">"#hub-cards"</span> { <span class="tok fn" id="c5-tok-recap">addController</span>(<span class="tok str">"NavigationController"</span>, <span class="tok kw">true</span>) }   <span class="tok com">// ← every card you clicked</span>
+<span class="tok fn">addController</span>(<span class="tok str">"LabelController"</span>, <span class="tok str">"hub.title"</span>)                      <span class="tok com">// ← the hub title you read</span>
+<span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok kw">to</span> <span class="tok kw">route</span> <span class="tok str">"hub"</span>                            <span class="tok com">// ← the way back</span></code></pre>
     </section>
 
     <section class="effect-pane">
@@ -644,6 +649,9 @@
       <div id="c5-fx-canvas" class="fx">
         <div id="c5-fx-orbit"><span id="c5-fx-pin">moon</span></div>
       </div>
+      <!-- Beat 11: a plain link. The bundle and eligian dev follow the URL hash, so a click
+           opens the route "logic"; no interaction is wired to it. -->
+      <div id="c5-fx-deeplink" class="fx"><a href="#/logic">#/logic</a></div>
       <div id="c5-fx-done" class="fx"><span class="fx-done">Chapter 6 ✓</span></div>
     </section>
 
@@ -658,6 +666,7 @@
       <div id="c5-cl-host" class="callout"></div>
       <div id="c5-cl-canvas" class="callout"></div>
       <div id="c5-cl-param" class="callout"></div>
+      <div id="c5-cl-deeplink" class="callout"></div>
     </div>
   </section>
 
@@ -720,10 +729,10 @@
 
 <span class="tok fn">revealBlock</span>()</code></pre>
 
-      <pre id="c6-code-nav" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch3"</span> <span class="tok kw" id="c6-tok-nav">navigate</span> <span class="tok str">"Logic"</span>      <span class="tok com">// F12 → timeline "Logic"</span>
+      <pre id="c6-code-nav" class="code"><code><span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#to-logic"</span> <span class="tok kw" id="c6-tok-nav">navigate</span> <span class="tok str">"Logic"</span>      <span class="tok com">// F12 → timeline "Logic"</span>
 <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)                 <span class="tok com">// F12 → tour.css · layout.html</span>
 <span class="tok kw">timeline</span> <span class="tok str">"Logic"</span> …                         <span class="tok com">// F2 renames every navigate</span>
-<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch3"</span> <span class="tok kw">navigate</span> <span class="tok str">"Logik"</span>      <span class="tok com">// ✗ → Change to "Logic" · Create timeline "Logik"</span></code></pre>
+<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#to-logic"</span> <span class="tok kw">navigate</span> <span class="tok str">"Logik"</span>      <span class="tok com">// ✗ → Change to "Logic" · Create timeline "Logik"</span></code></pre>
 
       <pre id="c6-code-outline" class="code"><code><span class="tok kw" id="c6-tok-outline">timeline</span> <span class="tok str">"Logic"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw">raf</span> <span class="tok kw">duration</span> <span class="tok">b8.start</span> <span class="tok op">+</span> <span class="tok num">7s</span> {
   <span class="tok kw">on</span> <span class="tok kw">enter</span> [ … ]
@@ -949,7 +958,7 @@
         </div>
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span></div>
         <div class="ide-editor">
-          <div class="ide-line">    <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#card-ch3"</span> <span class="tok kw">navigate</span> <span class="tok str">"<span class="squiggle">Logik</span>"</span></div>
+          <div class="ide-line">    <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#to-logic"</span> <span class="tok kw">navigate</span> <span class="tok str">"<span class="squiggle">Logik</span>"</span></div>
           <div class="ide-hover">Unknown navigate target: 'Logik'. No timeline with this name exists. Available timelines: 'Hub', 'Timeline &amp; Time', 'Actions', 'Logic', 'Timeline Power Tools', 'Files &amp; Imports', 'Engine Reach', 'The Editor', 'The Command Line'. <span class="ide-dim">eligian</span></div>
           <div id="c6-pop-nav-fix" class="ide-pop ide-lightbulb"><span class="ide-bulb">💡</span> Change to "Logic"<br>Create timeline "Logik"</div>
         </div>
@@ -1364,7 +1373,7 @@
           <div id="cc-out-smoke-6" class="term-line out">  timeline 'Logic': 11 positions ok</div>
           <div id="cc-out-smoke-7" class="term-line out">  timeline 'Timeline Power Tools': 16 positions ok</div>
           <div id="cc-out-smoke-8" class="term-line out">  timeline 'Files &amp; Imports': 9 positions ok</div>
-          <div id="cc-out-smoke-9" class="term-line out">  timeline 'Engine Reach': 12 positions ok</div>
+          <div id="cc-out-smoke-9" class="term-line out">  timeline 'Engine Reach': 13 positions ok</div>
           <div id="cc-out-smoke-10" class="term-line out">  timeline 'The Editor': 45 positions ok</div>
           <div id="cc-out-smoke-11" class="term-line out">  timeline 'The Command Line': 161 positions ok</div>
           <div id="cc-out-smoke-12" class="term-line out">2 files, 9 timelines played, 0 errors, 0 warnings</div>
@@ -1466,7 +1475,8 @@
   <footer id="narration"></footer>
 
   <!-- Chapter progress, under the narration (filled by the ProgressbarController
-       enterChapter attaches; a click on the bar seeks) -->
-  <div id="progress" aria-hidden="true"><div id="progress-fill"></div></div>
+       enterChapter attaches; a click on the bar seeks). The inline style is what the
+       controller writes at 0s, so a jump to a chapter's start shows the same bar -->
+  <div id="progress" aria-hidden="true"><div id="progress-fill" style="pointer-events: none; width: 0%;"></div></div>
 
 </div>

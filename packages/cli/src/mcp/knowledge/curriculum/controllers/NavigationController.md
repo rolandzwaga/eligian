@@ -61,12 +61,17 @@ Only `data-route-label` elements get text. An `unlisted` route may be named too.
 ## Instead
 
 - Buttons of your own in the layout, one per chapter: `on click "<sel>" navigate to route "<name>"`
-  for each; see `map-events-and-interactions`.
+  for each, with the suffix `play` in a hub; see
+  `map-events-and-interactions`.
 
 ## Pitfalls
 
 - A `data-route` that names no route fails at runtime, when the controller is attached; `check`
-  does not see it. `check` does not check the types of the arguments or `currentClass` either.
+  warns `route-menu-unknown-route`.
+- `check` reports a literal argument of the wrong type (`parameter_type`) and a `currentClass` that
+  is not in the imported CSS (`unknown_css_class`).
 - Without routes in the program the menu is empty: `navigation-controller-without-routes`.
 - A `label key "…"` route needs the `locales` import (and a `languages` block), like
   `LabelController`; the key is checked against that file.
+
+Routes, URLs and history: `map-routes`.

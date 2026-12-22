@@ -7,6 +7,7 @@ use_cases:
 see:
   - "controllers"
   - "map-events-and-interactions"
+  - "map-routes"
 card: "addController attaches; the engine never detaches: remove in on leave."
 ---
 
@@ -23,7 +24,8 @@ addController("<ControllerName>", <parameter 1>, <parameter 2>, ...)
 It compiles to `getControllerInstance` with the controller's name, then
 `addControllerToElement` with each argument stored under its parameter name. The parameters
 are positional, in the order the `controllers` chunk lists for each controller; `check` reports
-an unknown controller, a missing required parameter and too many arguments.
+an unknown controller, a missing required parameter, too many arguments and a literal of the
+wrong type.
 
 `removeControllerFromElement("<ControllerName>")` removes one controller of that name from the
 selected element. Controllers are not detached when the timeline changes, so the pattern is:
@@ -92,4 +94,4 @@ element.
 - The others (`LabelController`, `MutationObserverController`, `NavigationController`,
   `ProgressbarController`, `SubtitlesController` and the two listeners) carry no status line;
   check each one's needs in the `controllers` chunk (`NavigationController` needs routes in the
-  program, `ProgressbarController` also needs `textElement`).
+  program, see `map-routes`; `ProgressbarController` also needs `textElement`).

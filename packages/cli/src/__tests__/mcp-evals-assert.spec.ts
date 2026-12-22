@@ -158,6 +158,7 @@ describe('ASSERTION_KINDS', () => {
         'interactions.listener',
         'interactions.seekTo',
         'interactions.noWait',
+        'routes.declared',
         'replay.resetThenSeek',
         'stagger.spaced',
         'origins.present',
@@ -602,6 +603,63 @@ describe('interactions.listener', () => {
         event: 'dblclick',
       }).pass
     ).toBe(false);
+  });
+
+  // Spec 061 phase 4 (FR-031; SC-019): the compiler generates `__route__<name>` actions
+  const clickRuns = (listened: string, declared: readonly string[]) =>
+    evaluate(
+      inputOf(
+        configOf({
+          actions: declared.map(name => action(name, [op('navigateToRoute', { route: 'intro' })])),
+          timelines: [
+            timeline('Hub', [
+              lifecycle(
+                listener('#a', 'DOMEventListenerController', {
+                  eventName: 'click',
+                  actions: [listened],
+                })
+              ),
+            ]),
+          ],
+        })
+      ),
+      {
+        kind: 'interactions.listener',
+        controller: 'DOMEventListenerController',
+        event: 'click',
+        runs: true,
+      }
+    );
+  it.each(['__route__intro', '__route__intro:play'])('%s is no declared action', name => {
+    expect(clickRuns(name, []).pass).toBe(false);
+    expect(clickRuns(name, [name]).pass).toBe(false);
+  });
+  it('a declared action still counts', () => {
+    expect(clickRuns('openIntro', ['openIntro']).pass).toBe(true);
+  });
+});
+
+describe('routes.declared', () => {
+  const routed = (...names: string[]) =>
+    configOf({ routes: names.map(name => ({ name, timelineUri: name, position: 0 })) });
+  const assertion = { kind: 'routes.declared', names: ['hub', 'one'] };
+  it('passes', () => {
+    expect(evaluate(inputOf(routed('hub', 'one', 'two')), assertion).pass).toBe(true);
+  });
+  it('fails', () => {
+    const result = evaluate(inputOf(routed('hub')), assertion);
+    expect(result).toMatchObject({ kind: 'routes.declared', pass: false });
+    expect(result.detail).toContain("'one'");
+    expect(result.detail).not.toContain("'hub'");
+  });
+  it('a config without routes fails', () => {
+    const result = evaluate(inputOf(configOf({})), assertion);
+    expect(result.pass).toBe(false);
+    expect(result.detail).toContain("'one'");
+  });
+  it('needs names', () => {
+    expect(parseAssertions([assertion]).ok).toBe(true);
+    expect(parseAssertions([{ kind: 'routes.declared' }]).ok).toBe(false);
   });
 });
 
@@ -1272,6 +1330,100 @@ describe('storyboard.beatsCovered', () => {
     const result = covered([], ['| click #next | Details | navigate | Details |']);
     expect(result.pass).toBe(false);
     expect(result.detail).toContain('click #next');
+  });
+  // Spec 061 phase 4 (FR-031; SC-019)
+  describe('a navigate row of a program that navigates by route', () => {
+    const LAYOUT = `<div id="stage">
+      <ul id="menu" data-route="details">
+        <li id="card-details" data-route="details"><b id="inside">Details</b></li>
+        <li id="card-intro" data-route="intro">Intro</li>
+        <li id="card-lost" data-route="lost">Lost</li>
+        <li id="card-plain">Plain</li>
+      </ul>
+      <button id="outside" data-route="details">Details</button>
+      <div data-route="details"><p id="menu-in-item"><i id="deep">Details</i></p></div>
+    </div>`;
+    /** Two timelines, the uri of `Details` not its name; `Intro` runs `operations` on enter. */
+    const routed = (operations: Op[], onDetails: Op[] = []): AssertionInput => {
+      const projectDir = tempProject();
+      fs.writeFileSync(path.join(projectDir, 'main.eligian'), 'layout "./layout.html"\n');
+      fs.writeFileSync(path.join(projectDir, 'layout.html'), LAYOUT);
+      const config = configOf({
+        timelines: [
+          timeline('Intro', [lifecycle(operations)]),
+          timeline('./details.mp4', [lifecycle(onDetails)]),
+        ],
+        routes: [
+          { name: 'intro', timelineUri: 'Intro', position: 0 },
+          { name: 'details', timelineUri: './details.mp4', position: 0 },
+        ],
+      });
+      return inputOf(config, {
+        projectDir,
+        map: { ...compiled.map, timelineNames: ['Intro', 'Details'] },
+      });
+    };
+    const clickRuns = (name: string) =>
+      routed(
+        listener('#outside', 'DOMEventListenerController', { eventName: 'click', actions: [name] })
+      );
+    const menuOn = (selector: string) => routed(listener(selector, 'NavigationController', {}));
+    const clickRow = (id: string) => [`| click #${id} | Details | navigate | Intro |`];
+
+    it.each(['__route__details', '__route__details:play'])('%s matches', name => {
+      expect(covered([], clickRow('outside'), clickRuns(name))).toMatchObject({ pass: true });
+    });
+    it('a key that runs a route action matches', () => {
+      const input = routed(
+        listener('#stage', 'KeyboardController', {
+          keys: 'ArrowRight',
+          actions: ['__route__details:play'],
+        })
+      );
+      const row = '| key ArrowRight | Details | navigate | Intro |';
+      expect(covered([], [row], input)).toMatchObject({ pass: true });
+    });
+    it.each([
+      ['a route on another timeline', '__route__intro'],
+      ['a route on another timeline, played', '__route__intro:play'],
+      ['an unknown route', '__route__lost'],
+      ['an unknown route, played', '__route__lost:play'],
+    ])('a listener does not match: %s', (_what, name) => {
+      const result = covered([], clickRow('outside'), clickRuns(name));
+      expect(result.pass).toBe(false);
+      expect(result.detail).toContain(name);
+    });
+
+    it.each([
+      ['the element with the data-route', '#menu', 'card-details'],
+      ['an element inside it', '#menu', 'inside'],
+    ])('a NavigationController matches: %s', (_what, selector, id) => {
+      expect(covered([], clickRow(id), menuOn(selector))).toMatchObject({ pass: true });
+    });
+    it.each([
+      ['a route on another timeline', '#menu', 'card-intro', "'intro' on timeline 'Intro'"],
+      ['an unknown route', '#menu', 'card-lost', "'lost'"],
+      ['a data-route outside its element', '#menu', 'outside', '#menu'],
+      ['a data-route around its element', '#menu-in-item', 'deep', '#menu-in-item'],
+      ['a data-route on its element only', '#menu', 'card-plain', '#menu'],
+      // Eligius only looks inside the controller's element
+      ['the element the controller is on', '#card-details', 'card-details', '#card-details'],
+      ['an element the layout does not have', '#menu', 'gone', 'the layout has no #gone'],
+    ])('a NavigationController does not match: %s', (_what, selector, id, found) => {
+      const result = covered([], clickRow(id), menuOn(selector));
+      expect(result.pass).toBe(false);
+      expect(result.detail).toContain(found);
+    });
+    it("another timeline's NavigationController does not match", () => {
+      const input = routed([], listener('#menu', 'NavigationController', {}));
+      expect(covered([], clickRow('card-details'), input).pass).toBe(false);
+    });
+    it('a menu matches click rows with the verb navigate only', () => {
+      const input = menuOn('#menu');
+      const hover = '| mouseenter #card-details | Details | navigate | Intro |';
+      expect(covered([], [hover], input).pass).toBe(false);
+      expect(covered([], ['| click #card-details | - | play | Intro |'], input).pass).toBe(false);
+    });
   });
   it('no storyboard → "no storyboard"', () => {
     const result = evaluate(interactions, { kind: 'storyboard.beatsCovered' });

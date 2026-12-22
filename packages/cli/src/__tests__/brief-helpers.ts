@@ -12,7 +12,13 @@ import { type Evaluation, evaluate, type Facts } from '../mcp/brief/engine.js';
 import { makeFacts } from '../mcp/brief/facts.js';
 import { makeSigner, readKey } from '../mcp/brief/signature.js';
 import { type AnswerValue, TREE } from '../mcp/brief/tree.js';
-import { loadPersona, type PersonaName, runPersona, type Step } from './brief-persona-driver.js';
+import {
+  loadPersona,
+  type Persona,
+  type PersonaName,
+  runPersona,
+  type Step,
+} from './brief-persona-driver.js';
 import type { InMemoryServer } from './mcp-test-client.js';
 
 /** A temp directory (its real path) holding `files` (relative path → text). */
@@ -145,6 +151,37 @@ export interface ApprovedBriefOptions {
   readonly root?: string;
   /** Default `terse`. */
   readonly persona?: PersonaName;
+  /** Laid over the persona's answers. */
+  readonly answers?: Persona['answers'];
+}
+
+const briefCall =
+  (server: InMemoryServer, dir: string) => async (args: Record<string, unknown>) => {
+    const result = await server.callTool('eligian_brief', { directory: dir, ...args });
+    if (result.isError) throw new Error(`eligian_brief failed: ${JSON.stringify(result.payload)}`);
+    return result.payload;
+  };
+
+/** `approvedBrief` up to `confirmed`: no storyboard is written and none is approved. */
+export async function confirmedBrief(
+  server: InMemoryServer,
+  dir: string,
+  options: ApprovedBriefOptions
+): Promise<Evaluation> {
+  const call = briefCall(server, dir);
+  const sheet = loadPersona(options.persona ?? 'terse');
+  const persona: Persona = { ...sheet, answers: { ...sheet.answers, ...options.answers } };
+  const run = await runPersona(
+    persona,
+    async answers => (await call({ action: 'answer', answers })) as Step,
+    async () => (await call({ action: 'status', idea: persona.idea })) as Step
+  );
+  if (run.final.state !== 'complete') throw new Error(`the brief is ${run.final.state}`);
+  const confirmed = await call({ action: 'confirm', confirmation: 'Yes, that is the brief.' });
+  if (confirmed.state !== 'confirmed') {
+    throw new Error(`confirm left the brief ${confirmed.state}: ${JSON.stringify(confirmed)}`);
+  }
+  return evaluateBriefFile(dir, options);
 }
 
 /**
@@ -157,23 +194,8 @@ export async function approvedBrief(
   dir: string,
   options: ApprovedBriefOptions
 ): Promise<Evaluation> {
-  const call = async (args: Record<string, unknown>) => {
-    const result = await server.callTool('eligian_brief', { directory: dir, ...args });
-    if (result.isError) throw new Error(`eligian_brief failed: ${JSON.stringify(result.payload)}`);
-    return result.payload;
-  };
-  const persona = loadPersona(options.persona ?? 'terse');
-  const run = await runPersona(
-    persona,
-    async answers => (await call({ action: 'answer', answers })) as Step,
-    async () => (await call({ action: 'status', idea: persona.idea })) as Step
-  );
-  if (run.final.state !== 'complete') throw new Error(`the brief is ${run.final.state}`);
-  const confirmed = await call({ action: 'confirm', confirmation: 'Yes, that is the brief.' });
-  if (confirmed.state !== 'confirmed') {
-    throw new Error(`confirm left the brief ${confirmed.state}: ${JSON.stringify(confirmed)}`);
-  }
-  const evaluation = await evaluateBriefFile(dir, options);
+  const call = briefCall(server, dir);
+  const evaluation = await confirmedBrief(server, dir, options);
   fs.writeFileSync(path.join(dir, 'STORYBOARD.md'), storyboardFor(evaluation));
   const approved = await call({
     action: 'approve-storyboard',

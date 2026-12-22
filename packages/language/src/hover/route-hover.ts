@@ -1,7 +1,8 @@
 /**
  * Hover on a route declaration (spec 061 phase 1, FR-030): its resolved
  * position, timeline, URL hash and menu option, and whether it is the home
- * route (the first route of the program).
+ * route (the first route of the program). Also the hover on the suffix `play`
+ * of `navigate to route "<name>" play` (phase 4, FR-040).
  */
 import type { Hover } from 'vscode-languageserver';
 import { programRoutes, resolveRouteTime } from '../compiler/transformers/route-times.js';
@@ -30,4 +31,17 @@ export function buildRouteHover(route: RouteDeclaration, program: Program): Hove
     lines.push('- **Home route** (the first route of the program)');
   }
   return createMarkdownHover(lines.join('\n'));
+}
+
+export function buildRoutePlayHover(): Hover {
+  return createMarkdownHover(
+    [
+      '### play',
+      '',
+      'Plays from the route, whatever the play state is.',
+      '',
+      'Without `play` the play state is kept: a stopped or ended presentation stays stopped ' +
+        'at the route.',
+    ].join('\n')
+  );
 }

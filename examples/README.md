@@ -15,6 +15,10 @@ with every string copied from the real tools.
 - Watch it: https://rolandzwaga.github.io/eligian/ (built by `.github/workflows/pages.yml` with
   `eligian … --bundle`), or locally with `eligian dev examples/eligian-tour/tour.eligian --open`
   (from the repo root: `node packages/cli/bin/cli.js dev examples/eligian-tour/tour.eligian --open`).
+- Every chapter has an address: Engine Reach is
+  https://rolandzwaga.github.io/eligian/#/engine-reach, and the same hash works under `eligian dev`. Each timeline
+  declares a `route`, the hub's cards are the menu over those routes (a `NavigationController`), and the browser's
+  Back and Forward buttons move between the chapters you visited.
 - Keys: `1`–`8` open a chapter from the hub, `Esc` returns, `space` pauses, `r` replays.
 - Files: `tour.eligian` (the hub and every chapter timeline), `presentation.eligian` (the walkthrough
   library), `layout.html`, `tour.css`, `locales.json`, `hint.html`, `host.js` (a host module);

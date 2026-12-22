@@ -70,6 +70,7 @@ import {
   governs,
   isMainBrief,
   scopeContextOf,
+  sectionTreeVersion,
 } from '../brief/gate.js';
 import {
   entryFor,
@@ -1541,12 +1542,14 @@ const additionScopeOf = (scope: BriefParameters['scope']): AdditionScope | undef
 /**
  * An addition's section (FR-035 to FR-038, P11): its scoped tree over `context`, its heading as
  * the HMAC section, its answers and signed lines evaluated as `evaluateAddition` (gate.ts) does,
- * so the gate and the tool agree on its state.
+ * under the tree version of `sectionTreeVersion` (over `signer`, the key known at the call), so the
+ * gate and the tool agree on its state.
  */
 function additionFrame(
   scope: AdditionScope,
   brief: BriefState,
   plain: Facts,
+  signer: Signer | undefined,
   context: ScopeContext,
   action: BriefParameters['action']
 ): Frame {
@@ -1563,24 +1566,30 @@ function additionFrame(
     ...(state.confirmation === undefined ? {} : { confirmation: state.confirmation }),
     ...(state.approval === undefined ? {} : { approval: state.approval }),
   });
+  const tree = scopedTree(scope, context);
+  const factsOf = (key: Signer | undefined): Facts => ({
+    ...withSigner(plain, key),
+    section: heading,
+    ...(scope.addition === 'view' ? { views: [scope.name] } : {}),
+  });
+  const state: BriefState = {
+    treeVersion: brief.treeVersion,
+    answers: section.answers,
+    additions: [],
+    ...signed(section),
+  };
   return {
     target: {
-      tree: scopedTree(scope, context),
+      tree,
       section: heading,
       check: (storyboard, evaluation) => checkAdditionStoryboard(storyboard, scope, evaluation),
       scope,
     },
     brief: {
-      treeVersion: brief.treeVersion,
-      answers: section.answers,
-      additions: [],
-      ...signed(section),
+      ...state,
+      treeVersion: sectionTreeVersion(scope.addition, tree, state, factsOf(signer)),
     },
-    facts: signer => ({
-      ...withSigner(plain, signer),
-      section: heading,
-      ...(scope.addition === 'view' ? { views: [scope.name] } : {}),
-    }),
+    facts: factsOf,
     whole: next => {
       const updated: AdditionState = {
         kind: section.kind,
@@ -1842,7 +1851,7 @@ const section = (
           reply: replyOf(context, file, main, round, refused, parsed.ignored, refusal.next),
         };
       }
-      frame = additionFrame(scope, parsed.brief, plain, scopeContext, params.action);
+      frame = additionFrame(scope, parsed.brief, plain, signer, scopeContext, params.action);
     }
     const { target } = frame;
     const before = frame.facts(signer);

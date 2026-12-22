@@ -33,7 +33,7 @@ timeline "main" in "#stage" using raf {
 
 - `on click "#next" navigate to route "chapter-2"` (and `on key "right" navigate to route …`)
   does the same without an action: it keeps the play state and pushes a history entry (Back
-  returns).
+  returns). The suffix `play` plays from the route.
 - `on click "#next" navigate "Chapter 2"` switches timelines, optionally `at` a position, and
   starts the target; it replaces the history entry, so there is no Back entry. See
   `map-events-and-interactions`.
@@ -44,6 +44,8 @@ timeline "main" in "#stage" using raf {
   `timeline-route-change`, `timeline-current-timeline-change` or `timeline-firstframe` it
   navigates again on every seek or deep link into it: `route-navigation-reruns`.
 - From an ended timeline (a hub with only `on enter` / `on leave` ends at once) the route is reached
-  but stays stopped. `navigateToRoute("chapter-2", true)` plays from it; the verb
-  `navigate to route` has no such option.
+  but stays stopped. Ask for playback: `navigateToRoute("chapter-2", true)`, or
+  `on click "#next" navigate to route "chapter-2" play`.
 - It erases `routeName` and `play`.
+
+Routes, URLs and history: `map-routes`.

@@ -236,6 +236,27 @@ describe('generated docs', () => {
     for (const property of properties) expect(configShape).toContain(`\`${property}\``);
   });
 
+  // Spec 061 phase 4 FR-011 (SC-006)
+  it('config-shape says what routes holds (spec 061 phase 4)', () => {
+    const configShape = read('generated/config-shape.md');
+    const heading = '\n## What Eligian fills in\n';
+    const start = configShape.indexOf(heading);
+    expect(start).toBeGreaterThan(-1);
+    const end = configShape.indexOf('\n## ', start + heading.length);
+    expect(end).toBeGreaterThan(start);
+    const items = configShape.slice(start, end).split('\n- ').slice(1);
+    const about = items.filter(item => item.includes('`routes`') && item.includes('routeHistory'));
+    expect(about).toHaveLength(1);
+  });
+
+  // Spec 061 phase 4 FR-012 (SC-004)
+  it('the intent table has navigate to route', () => {
+    const rows = read('generated/syntax-cheatsheet.md')
+      .split('\n')
+      .filter(line => line.startsWith('| ') && line.includes('navigate to route'));
+    expect(rows).toHaveLength(1);
+  });
+
   it('two runs are byte-identical', () => {
     const files = listFiles(outDir);
     expect(listFiles(secondDir)).toEqual(files);
@@ -457,7 +478,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(64);
+    expect(lines).toHaveLength(65);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -560,6 +581,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'map-pinned-labels': 'mapping',
   'map-frame-parameters': 'mapping',
   'map-shaders': 'mapping',
+  // Spec 061 phase 4 FR-010: routes and deep links
+  'map-routes': 'mapping',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -695,7 +718,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 15, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 16, runtime: 5, workflow: 9 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -788,7 +811,7 @@ describe('probes', () => {
     const mapChunks = Object.keys(FR_039_CHUNKS)
       .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
       .sort();
-    expect(mapChunks).toHaveLength(16);
+    expect(mapChunks).toHaveLength(17);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -862,6 +885,42 @@ describe('canvas chunks (spec 060 phase 5 FR-011)', () => {
     const text = readText(path.join(CURRICULUM, `${id}.md`));
     for (const term of terms) expect(text, `${id}: ${term}`).toContain(term);
   });
+});
+
+describe('route chunk (spec 061 phase 4 FR-010)', () => {
+  it('map-routes says how links, history and the menu behave (spec 061 phase 4)', async () => {
+    const { body } = chunkOf(readText(path.join(CURRICULUM, 'map-routes.md')));
+    for (const term of [
+      'on enter',
+      'open range',
+      'route-navigation-stays-stopped',
+      'history entry',
+    ]) {
+      expect(body, term).toContain(term);
+    }
+
+    const paragraphs = body.split(/\n{2,}/).map(paragraph => paragraph.replace(/\s+/g, ' '));
+    const sentences = paragraphs.flatMap(paragraph => paragraph.split(/(?<=\.) /));
+    /** Some unit (a sentence, a paragraph) contains every one of the terms. */
+    const together = (units: readonly string[], ...terms: string[]): boolean =>
+      units.some(unit => terms.every(term => unit.includes(term)));
+    expect(together(sentences, 'navigate "<timeline>"', 'replaces')).toBe(true);
+    expect(together(sentences, 'playback', 'history')).toBe(true);
+    expect(together(sentences, 'Back', 'stopped')).toBe(true);
+    expect(together(paragraphs, 'timelines', 'data-route')).toBe(true);
+    expect(body).toMatch(/navigate to route "[^"]+" play$/m);
+
+    const words = wordCount(body);
+    expect(words).toBeGreaterThanOrEqual(300);
+    expect(words).toBeLessThanOrEqual(1500);
+    const index: IndexEntry[] = JSON.parse(
+      fs.readFileSync(path.join(await generatedDocs(), 'index.json'), 'utf8')
+    );
+    const card = index.find(entry => entry.id === 'map-routes')?.card ?? '';
+    expect(card).not.toBe('');
+    expect(wordCount(card)).toBeLessThanOrEqual(120);
+    expect(card.length).toBeLessThanOrEqual(150);
+  }, 120_000);
 });
 
 describe('FR-012 pointers in existing chunks', () => {
@@ -1035,8 +1094,9 @@ describe('phase 2 generator', () => {
   /** A temp copy of the tour's `.eligian` files (the only tour files the generator reads). */
   const tourCopy = (): string => {
     const dir = tempDir();
-    for (const name of fs.readdirSync(TOUR).filter(file => file.endsWith('.eligian'))) {
-      fs.copyFileSync(path.join(TOUR, name), path.join(dir, name));
+    for (const entry of fs.readdirSync(TOUR, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.eligian')) continue; // not `.eligian/`
+      fs.copyFileSync(path.join(TOUR, entry.name), path.join(dir, entry.name));
     }
     return dir;
   };
@@ -1058,6 +1118,15 @@ describe('phase 2 generator', () => {
     await expect(run).rejects.toThrow(new RegExp(`tour\\.eligian:${line}\\b`));
     await expect(run).rejects.toThrow(/unclosed/);
     await expect(run).rejects.toThrow(/left-open/);
+  }, 120_000);
+
+  // `eligian mcp` and `eligian dev` write one next to the program
+  it('generator skips the `.eligian/` directory', async () => {
+    const tourDir = tourCopy();
+    fs.mkdirSync(path.join(tourDir, '.eligian'));
+    append(path.join(tourDir, 'tour.eligian'), ['// @mcp-example left-open Left open']);
+    const run = generateKnowledge({ outDir: tempDir(), curriculumDir: PROBE_FIXTURES, tourDir });
+    await expect(run).rejects.toThrow(/unclosed/); // it read the program, not EISDIR
   }, 120_000);
 
   it('generator fails on a duplicate example id', async () => {
@@ -1720,5 +1789,49 @@ describe('route pages (spec 061 phase 3)', () => {
     expect(readme).toMatch(/route/i);
     expect(readme).not.toContain('Three fresh engines');
     expect(readme).not.toContain('three more times');
+  });
+});
+
+describe('route pages (spec 061 phase 4)', () => {
+  const navigationController = (): string =>
+    readText(path.join(CURRICULUM, 'controllers', 'NavigationController.md'));
+  const navigateToRoute = (): string =>
+    readText(path.join(CURRICULUM, 'operations', 'navigateToRoute.md'));
+
+  // FR-012 (SC-004)
+  it('the chunks, cards and code pages point to map-routes', () => {
+    for (const id of [
+      'runtime-engine-lifecycle',
+      'map-events-and-interactions',
+      'map-program-and-config',
+      'map-controllers',
+      'decisions',
+      'presentation-patterns',
+    ]) {
+      expect(readText(path.join(CURRICULUM, `${id}.md`)), id).toContain('map-routes');
+    }
+    expect(navigationController()).toContain('map-routes');
+    expect(navigateToRoute()).toContain('map-routes');
+
+    const codes = DIAGNOSTIC_CODES.map(entry => entry.code).filter(
+      code => code.startsWith('route-') || code === 'navigation-controller-without-routes'
+    );
+    expect(codes).toHaveLength(11);
+    for (const code of codes) {
+      expect(readText(path.join(OVERLAYS_DIR, `${code}.md`)), code).toContain('map-routes');
+    }
+  });
+
+  // FR-013 (SC-006): what FR-040 to FR-044 made false
+  it('the cards say what check now sees', () => {
+    const controller = navigationController().replace(/\s+/g, ' ');
+    expect(controller).not.toContain('does not see it');
+    expect(controller).not.toContain('does not check the types');
+    expect(controller).toContain('route-menu-unknown-route');
+    expect(controller).toContain('unknown_css_class');
+
+    const operation = navigateToRoute().replace(/\s+/g, ' ');
+    expect(operation).not.toContain('has no such option');
+    expect(operation).toMatch(/navigate to route "[^"]+" play`/);
   });
 });

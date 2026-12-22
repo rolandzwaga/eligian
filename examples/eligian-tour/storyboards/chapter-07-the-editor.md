@@ -36,8 +36,8 @@ the class against the CSS.
 `#progress-fill`; `on leave [ leaveChapter("#ch6", "#c6-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it, so every popup is hidden again) and
 removes every controller of the skeleton (three KeyboardControllers on `#stage`, the back button's listener, the
-ProgressbarController). The chapter attaches nothing else. Hub card `#card-ch6` (and key `7`) `navigate`s to
-`"The Editor"`.
+ProgressbarController). The chapter attaches nothing else. The hub's menu opens the chapter from
+the card `#card-ch6` (`data-route="the-editor"`), key `7` with `navigate to route "the-editor" play`.
 
 ### Shared actions
 
@@ -85,10 +85,12 @@ items, the last beat as an open range, then each beat's reveals and the sub-step
 
 ```eligian
 timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
+  route "the-editor" at 0s label "The Editor"
+
   on enter [
     enterChapter("#ch6")
-    on click "#c6-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c6-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch6")
   ]
@@ -297,13 +299,14 @@ source alone (`eligian`).
   Shift+F12 finds references across .eligian, CSS and HTML; F2 renames a timeline everywhere."
 - **Code** `#c6-code-nav`:
   ```eligian
-  on click "#card-ch3" navigate "Logic"      // F12 → timeline "Logic"
+  on click "#to-logic" navigate "Logic"      // F12 → timeline "Logic"
   spotlight("#tok-timeline")                 // F12 → tour.css · layout.html
   timeline "Logic" …                         // F2 renames every navigate
-  on click "#card-ch3" navigate "Logik"      // ✗ → Change to "Logic" · Create timeline "Logik"
+  on click "#to-logic" navigate "Logik"      // ✗ → Change to "Logic" · Create timeline "Logik"
   ```
 - **Spot / callout:** `#c6-tok-nav`; `#c6-cl-e8` "eligian.codeLens.cssReferences · Find Eligian References in CSS and
   HTML files".
+- **`#to-logic`** is an element of the demo, not of the tour: the hub's cards are a route menu and have no click line.
 - **Frame** `#c6-fx-nav`: tab `tour.css` with the rule `#tok-timeline { anchor-name: --cl-name; }`; +2 s its CodeLens
   `1 Eligian reference`; +4 s the context-menu entry `Eligian: Find Eligian References` and the reference
   `tour.eligian 210 spotlight("#tok-timeline")`; below, tab `tour.eligian` with `navigate "Logik"` squiggled and the
@@ -542,7 +545,8 @@ shows it.
   time, the preview's `24.0s` readout and the playhead position, the window chrome (tab names such as `demo.eligian`).
 - **One chapter** (not split into "writing" and "running"), fifteen beats, 106 s.
 - **No chapter-local actions, no new library actions:** frames and popups are driven by classes alone.
-- **Timeline name / uri:** `"The Editor"` (the string name is the `navigate` uri). Hub card label: "The Editor".
+- **Timeline name / uri:** `"The Editor"`; route `"the-editor"`, address `#/the-editor`. Hub card and route label:
+  "The Editor".
 
 ## 5. Files
 
@@ -550,10 +554,10 @@ shows it.
 examples/eligian-tour/
 ├── tour.eligian    # the "The Editor" timeline (skeleton lifecycle, 14 labelled items + the open
 │                   #   last beat e15, 30 open reveals, 29 open sub-step events);
-│                   #   hub card #card-ch6 + key 7 navigate "The Editor"
+│                   #   key 7: navigate to route "the-editor" play
 ├── layout.html     # #ch6: chrome, fifteen code blocks (#c6-code-*), fourteen mock IDE frames (#c6-fx-*.fx.ide)
 │                   #   with their popups (#c6-pop-*, #c6-gantt-playhead) + the done card, fifteen callout chips;
-│                   #   hub card name "The Editor"
+│                   #   hub card #card-ch6 "The Editor" (data-route="the-editor")
 └── tour.css        # the Mock IDE section (.fx.ide, .ide-*), anchors #c6-tok-* → --c6-cl-e1 … e15, fallback rows 1–15
 ```
 

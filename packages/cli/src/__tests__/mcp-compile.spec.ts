@@ -682,6 +682,7 @@ describe('eligian_compile', () => {
             expect(at(full.config, entry.path), entry.path).toMatchObject({ name: entry.name });
           }
           expect(result.explain!.rules.route).toEqual(ROUTE_RULE);
+          expect(result.explain!.rules.route!.docs).toBe('map-routes');
           expect(() => Schema.decodeUnknownSync(Success)(result)).not.toThrow();
         }
       });
@@ -702,6 +703,7 @@ describe('eligian_compile', () => {
           },
         ]);
         expect(result.explain!.rules.route).toEqual(ROUTE_RULE);
+        expect(result.explain!.rules.route!.docs).toBe('map-routes');
         expect(result.fragment).not.toHaveProperty('routes');
       });
 
@@ -751,7 +753,7 @@ describe('eligian_compile', () => {
           )
         );
         expect(payload.unknown ?? []).toEqual([]);
-        expect((payload.cards ?? []).map(card => card.id)).toEqual([ROUTE_RULE.docs]);
+        expect((payload.cards ?? []).map(card => card.id)).toEqual(['map-routes']);
       });
 
       it('without explain there is no explain key', async () => {

@@ -25,8 +25,8 @@
  * The synthetic action name must match between the call-site expansion
  * (operation-transformer) and the central action generator (ast-transformer),
  * which never share state — so it is derived purely from the verb, target and
- * position via {@link interactionActionName}, or from the route name via
- * {@link routeActionName}.
+ * position via {@link interactionActionName}, or from the route name and its
+ * `play` suffix via {@link routeActionName}.
  */
 import { Effect } from 'effect';
 import { AstUtils } from 'langium';
@@ -191,9 +191,13 @@ export function interactionActionName(
   return verb === 'seek' ? `__on__seek__${encodePosition(position)}` : `__on__${verb}`;
 }
 
-/** The synthetic action name of `navigate to route "<name>"` (spec 061 FR-005): `__route__<name>`. */
-export function routeActionName(routeName: string): string {
-  return `${ROUTE_ACTION_PREFIX}${routeName}`;
+/**
+ * The synthetic action name of `navigate to route "<name>"` (spec 061 FR-005):
+ * `__route__<name>`, and `__route__<name>:play` with the suffix `play`. A route
+ * name cannot contain `:`, so the two never collide with another route's.
+ */
+export function routeActionName(routeName: string, play = false): string {
+  return `${ROUTE_ACTION_PREFIX}${routeName}${play ? ':play' : ''}`;
 }
 
 /**
@@ -347,19 +351,23 @@ export function buildNavTargetAction(
   };
 }
 
-/** The synthetic action that navigates to a route: one `navigateToRoute` start operation (spec 061 FR-007). */
+/**
+ * The synthetic action that navigates to a route: one `navigateToRoute` start
+ * operation (spec 061 FR-007), with `play: true` for the suffix `play`.
+ */
 export function buildRouteAction(
   routeName: string,
-  sourceLocation: SourceLocation
+  sourceLocation: SourceLocation,
+  play = false
 ): EndableActionIR {
   return {
     id: crypto.randomUUID(),
-    name: routeActionName(routeName),
+    name: routeActionName(routeName, play),
     startOperations: [
       {
         id: crypto.randomUUID(),
         systemName: 'navigateToRoute',
-        operationData: { routeName },
+        operationData: play ? { routeName, play: true } : { routeName },
         sourceLocation,
         origin: 'interaction',
       },

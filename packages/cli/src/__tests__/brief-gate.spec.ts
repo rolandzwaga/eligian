@@ -15,10 +15,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BRIEF_FILE, EMPTY_PARSED, parseBrief, writeBrief } from '../mcp/brief/brief-file.js';
 import {
   type AdditionState,
+  approve,
   type BriefState,
   type BriefStateName,
+  confirm,
   EMPTY_BRIEF,
   evaluate,
+  type Facts,
   pickRound,
 } from '../mcp/brief/engine.js';
 import { makeFacts } from '../mcp/brief/facts.js';
@@ -36,6 +39,7 @@ import {
   gateVerdict,
   governs,
   isMainBrief,
+  sectionTreeVersion,
   type Trigger,
   type Verdict,
 } from '../mcp/brief/gate.js';
@@ -49,7 +53,11 @@ import {
   type Via,
   writeRecordText,
 } from '../mcp/brief/known-programs.js';
-import { TREE } from '../mcp/brief/tree.js';
+import { scopedTree } from '../mcp/brief/scoped.js';
+import { makeSigner } from '../mcp/brief/signature.js';
+import { TREE, TREE_VERSION } from '../mcp/brief/tree.js';
+import { type ApprovedBriefOptions, approvedBrief } from './brief-helpers.js';
+import { startInMemoryServer } from './mcp-test-client.js';
 
 const NONE: ApprovedSet = { timelines: [], languages: [], extensions: false };
 
@@ -77,21 +85,52 @@ const CHANGED = [{ id: 'C1', title: 'Who is it for?', value: 'children' }];
 
 /** The governing brief in each situation the matrix names. */
 const BRIEFS: Readonly<Record<string, GoverningBrief>> = {
-  open: { state: 'open', confirmation: 'none', changed: [], approvedSet: BRIEF_SET },
-  complete: { state: 'complete', confirmation: 'none', changed: [], approvedSet: BRIEF_SET },
-  confirmed: { state: 'confirmed', confirmation: 'valid', changed: [], approvedSet: BRIEF_SET },
-  approved: { state: 'approved', confirmation: 'valid', changed: [], approvedSet: BRIEF_SET },
+  open: { state: 'open', confirmation: 'none', changed: [], approvedSet: BRIEF_SET, routes: false },
+  complete: {
+    state: 'complete',
+    confirmation: 'none',
+    changed: [],
+    approvedSet: BRIEF_SET,
+    routes: false,
+  },
+  confirmed: {
+    state: 'confirmed',
+    confirmation: 'valid',
+    changed: [],
+    approvedSet: BRIEF_SET,
+    routes: false,
+  },
+  approved: {
+    state: 'approved',
+    confirmation: 'valid',
+    changed: [],
+    approvedSet: BRIEF_SET,
+    routes: false,
+  },
   /** Answers changed through the tool after a confirmation (FR-026): the watermark moved. */
-  changed: { state: 'complete', confirmation: 'invalid', changed: CHANGED, approvedSet: BRIEF_SET },
+  changed: {
+    state: 'complete',
+    confirmation: 'invalid',
+    changed: CHANGED,
+    approvedSet: BRIEF_SET,
+    routes: false,
+  },
   /** A hand edit: the signature breaks, no round moved. */
   'hand-edited': {
     state: 'complete',
     confirmation: 'invalid',
     changed: [],
     approvedSet: BRIEF_SET,
+    routes: false,
   },
   /** Confirmed on another machine: the HMAC does not verify with this key. */
-  'other-key': { state: 'complete', confirmation: 'invalid', changed: [], approvedSet: BRIEF_SET },
+  'other-key': {
+    state: 'complete',
+    confirmation: 'invalid',
+    changed: [],
+    approvedSet: BRIEF_SET,
+    routes: false,
+  },
 };
 
 const input = (overrides: Partial<GateInput>): GateInput => ({
@@ -238,6 +277,7 @@ describe('triggers', () => {
         languages: ['en-US'],
         extensions: false,
       },
+      routes: false,
     };
     for (const via of ['brief', 'first-run', 'accepted'] as const) {
       const gate = input({
@@ -465,6 +505,66 @@ describe('governance (FR-011)', () => {
       extensions: true,
     });
     expect(approvedAdditionSet([], stateOf)).toEqual(NONE);
+  });
+});
+
+describe('sectionTreeVersion (spec 061 FR-018)', () => {
+  const HEADING = 'Addition: view Outro';
+  const signer = makeSigner(Buffer.alloc(32, 7));
+  const unsigned: Facts = { ...makeFacts('.', '.'), section: HEADING, views: ['Outro'] };
+  const facts: Facts = { ...unsigned, signer };
+  // S4 and I6 alone: enough of the view's tree for a section settled under version 2.
+  const tree = scopedTree(
+    { addition: 'view', name: 'Outro' },
+    { get: () => undefined, timelines: ['hours'] }
+  ).filter(q => q.id === 'S4' || q.id === 'I6');
+  const open: BriefState = {
+    treeVersion: 2,
+    answers: [{ id: 'S4', value: 'none', by: 'user', round: 1 }],
+  };
+  const now = new Date('2026-12-22T10:00:00.000Z');
+  const confirmed = (brief: BriefState): BriefState =>
+    confirm(brief, 'elicitation', undefined, now, evaluate(tree, brief, facts), signer, HEADING);
+  const approved = (brief: BriefState): BriefState => {
+    const section = confirmed(brief);
+    const evaluation = evaluate(tree, section, facts);
+    return approve(section, 'elicitation', undefined, now, evaluation, signer, HEADING);
+  };
+  const stateUnder = (treeVersion: number, section: BriefState): BriefStateName =>
+    evaluate(tree, { ...section, treeVersion }, facts).state;
+
+  it('a view section approved without I6 keeps version 2 under a header of 2 and of 3', () => {
+    const section = approved(open);
+    expect(stateUnder(2, section)).toBe('approved');
+    expect(stateUnder(TREE_VERSION, section)).toBe('open');
+    for (const treeVersion of [2, TREE_VERSION]) {
+      expect(sectionTreeVersion('view', tree, { ...section, treeVersion }, facts)).toBe(2);
+    }
+  });
+
+  it('a view section without a verified approval counts under the current tree', () => {
+    for (const section of [open, confirmed(open)]) {
+      expect(sectionTreeVersion('view', tree, section, facts)).toBe(TREE_VERSION);
+    }
+    expect(sectionTreeVersion('view', tree, approved(open), unsigned)).toBe(TREE_VERSION);
+    const edited = approved(open);
+    const answers = [{ ...edited.answers[0], by: 'delegated' as const }];
+    expect(sectionTreeVersion('view', tree, { ...edited, answers }, facts)).toBe(TREE_VERSION);
+  });
+
+  it('a view section approved with an answered I6 stays approved', () => {
+    const section = approved({
+      treeVersion: TREE_VERSION,
+      answers: [...open.answers, { id: 'I6', value: true, by: 'user', round: 1 }],
+    });
+    expect(stateUnder(sectionTreeVersion('view', tree, section, facts), section)).toBe('approved');
+  });
+
+  it("a language or host-module section keeps the file's version", () => {
+    for (const kind of ['language', 'host-module'] as const) {
+      expect(sectionTreeVersion(kind, tree, open, facts)).toBe(2);
+      expect(sectionTreeVersion(kind, tree, { ...open, treeVersion: 3 }, facts)).toBe(3);
+    }
   });
 });
 
@@ -707,6 +807,28 @@ describe('checkPrograms', () => {
     expect(failure.gate.code).toBe('brief-required');
     expect(failure.gate.program).toBe(target);
     expect(fs.existsSync(path.dirname(target))).toBe(false);
+  });
+
+  // Spec 061 phase 4 (FR-017): the terse persona has one view, so I6 does not apply to it.
+  it.each<[string, boolean, Pick<ApprovedBriefOptions, 'persona' | 'answers'>]>([
+    ['I6 yes', true, { persona: 'detailed', answers: { I6: { value: true } } }],
+    ['I6 no', false, { persona: 'detailed', answers: { I6: { value: false } } }],
+    ['no I6', false, { persona: 'terse' }],
+  ])('an approved brief with %s has routes: %s', async (_situation, routes, options) => {
+    const { root, stateDir, run } = setup();
+    const server = await startInMemoryServer({ cwd: root, docsRoot: root, brief: { stateDir } });
+    try {
+      const evaluation = await approvedBrief(server, root, { stateDir, ...options });
+      const asked = evaluation.instances.some(i => i.id === 'I6' && i.status === 'answered');
+      expect(asked).toBe(options.answers !== undefined);
+    } finally {
+      await server.close();
+    }
+    const result = await run([path.join(root, 'main.eligian')], { init: true });
+    expect(result._tag).toBe('Success');
+    if (result._tag === 'Success') {
+      expect(result.success[0].input.brief).toMatchObject({ state: 'approved', routes });
+    }
   });
 });
 

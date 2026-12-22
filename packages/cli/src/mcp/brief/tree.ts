@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 2;
+export const TREE_VERSION = 3;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -509,7 +509,7 @@ const DEFINITIONS: readonly Definition[] = [
     title: 'Is progress shown: a bar, a slide counter, a chapter menu?',
     shape: { kind: 'set', options: ['bar', 'counter', 'chapter-menu'], none: true },
     needs: ['S2'],
-    docs: EVENTS,
+    docs: [...EVENTS, 'map-routes'],
   },
   {
     id: 'I4',
@@ -530,6 +530,17 @@ const DEFINITIONS: readonly Definition[] = [
     appliesWhen: a => c3Has(a, 'touch'),
     when: 'C3 has touch',
     docs: EVENTS,
+  },
+  {
+    id: 'I6',
+    title: 'Does each view get a link of its own, a URL that opens the presentation there?',
+    shape: YES_NO,
+    needs: ['S2'],
+    reads: ['S2'],
+    appliesWhen: moreThanOneView,
+    when: 'more than one view',
+    docs: [...EVENTS, 'map-routes'],
+    since: 3,
   },
 
   // D: visual design.
@@ -865,7 +876,7 @@ const DEFINITIONS: readonly Definition[] = [
 
 const branchOf = (id: string): BranchId => id.charAt(0) as BranchId;
 
-/** The 64 template questions in branch order; the V entries are templates (FR-010). */
+/** The 65 template questions in branch order; the V entries are templates (FR-010). */
 export const TREE: readonly Question[] = DEFINITIONS.map(
   (d): Question => ({
     id: d.id,

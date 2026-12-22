@@ -7,6 +7,7 @@ use_cases:
 see:
   - "events"
   - "map-controllers"
+  - "map-routes"
 card: "on click / on key add controllers (remove in on leave); on event actions."
 ---
 
@@ -22,7 +23,7 @@ on key "<keys>" (in "<selector>")? <verb>
 | Verb | Runs |
 | --- | --- |
 | `navigate "<timeline>" (at <time>)?` | switch to that timeline and start it; replaces the history entry |
-| `navigate to route "<name>"` | go to a declared route (any timeline), keeps the play state, pushes a history entry |
+| `navigate to route "<name>" (play)?` | go to a declared route (any timeline), pushes a history entry; keeps the play state, or plays with the suffix `play` (`map-routes`) |
 | `play` / `pause` / `toggle` / `stop` | playback of the current timeline |
 | `seek <time>` | seek the current timeline (its own labels allowed: `seek intro.end`) |
 | `run <action>(<args>)` | start an action of the program, with constant arguments |

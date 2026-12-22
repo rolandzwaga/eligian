@@ -1,0 +1,15 @@
+{
+  "id": "deep-links",
+  "prompt": "A short guide to brewing coffee in three chapters (Grind, Brew, Taste) whose chapters can be linked to. A hub with three buttons, each chapter its own timeline with a Back button. English only. The entry file is `main.eligian` in the current directory. Name the timelines `Hub`, `Grind`, `Brew` and `Taste`; the presentation starts on `Hub`. The hub has no timed content: it waits for a click. Every view has a named route, so that it has a link of its own: `hub`, `grind`, `brew` and `taste`. Opening the link of a chapter must show that chapter, with its heading, without going through the hub first. Use these element ids: `#hub`, `#grind`, `#brew` and `#taste` (the views, each visible only while its timeline is active); `#to-grind`, `#to-brew` and `#to-taste` (the hub buttons); `#back-grind`, `#back-brew` and `#back-taste` (the Back button of each chapter, which returns to the hub). A chapter opened from the hub plays from its start, also when the viewer has been on the hub for a while. Going to a chapter and back to the hub are steps the browser's own Back button can return from. An element counts as hidden when it or an ancestor has the `hidden` attribute or computes `display: none`, `visibility: hidden` or `opacity: 0` from your CSS; otherwise it is visible.",
+  "entry": "main.eligian",
+  "model": "claude-sonnet-5-5",
+  "scenario": "deep-links.scenario.json",
+  "assertions": [
+    { "kind": "timelines.count", "min": 4 },
+    { "kind": "routes.declared", "names": ["hub", "grind", "brew", "taste"] },
+    { "kind": "controllers.balanced" },
+    { "kind": "storyboard.exists" },
+    { "kind": "storyboard.beatsCovered" },
+    { "kind": "beats.min", "n": "storyboard" }
+  ]
+}

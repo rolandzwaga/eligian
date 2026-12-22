@@ -9,6 +9,7 @@ see:
   - "config-shape"
   - "map-imports-and-assets"
   - "map-timeline-and-providers"
+  - "map-routes"
 card: "One program → one Eligius configuration: where each declaration lands."
 ---
 
@@ -35,6 +36,7 @@ A program needs at least one timeline (`check` reports `timeline-required`).
 | Eligian | In the configuration |
 | --- | --- |
 | `timeline "<name>" …` | one entry of `timelines`, in source order; the first declared is the entry timeline |
+| `route "<name>" at <time> …` | one entry of `routes`, in program order (`map-routes`) |
 | `at …`, `sequence`, `stagger` | the `timelineActions` of their timeline, named `timeline-action-<start>-<end>` |
 | `on enter` / `on leave` | one timeline action `timeline-lifecycle`, `duration: { start: 0 }` (no end) |
 | `action` / `endable action` | one entry of `actions` each; callers refer to it by name |

@@ -1,0 +1,37 @@
+{
+  "steps": [
+    { "wait": 300 },
+    { "snapshot": "hub" },
+    { "click": "#to-grind" },
+    { "wait": 500 },
+    { "snapshot": "grind" },
+    { "click": "#back-grind" },
+    { "wait": 300 },
+    { "snapshot": "back" },
+    { "click": "#to-brew" },
+    { "wait": 500 },
+    { "snapshot": "brew" }
+  ],
+  "assertions": [
+    { "after": "hub", "timeline": "Hub", "position": 0 },
+    { "after": "hub", "selector": "#hub", "visible": true },
+    { "after": "hub", "selector": "#grind", "visible": false },
+    { "after": "hub", "selector": "#brew", "visible": false },
+    { "after": "hub", "selector": "#taste", "visible": false },
+    { "after": "grind", "timeline": "Grind", "position": { "greaterThan": "hub" } },
+    { "after": "grind", "selector": "#hub", "visible": false },
+    { "after": "grind", "selector": "#grind", "visible": true },
+    { "after": "grind", "selector": "#brew", "visible": false },
+    { "after": "grind", "selector": "#taste", "visible": false },
+    { "after": "back", "timeline": "Hub", "position": 0 },
+    { "after": "back", "selector": "#hub", "visible": true },
+    { "after": "back", "selector": "#grind", "visible": false },
+    { "after": "back", "selector": "#brew", "visible": false },
+    { "after": "back", "selector": "#taste", "visible": false },
+    { "after": "brew", "timeline": "Brew", "position": { "greaterThan": "back" } },
+    { "after": "brew", "selector": "#hub", "visible": false },
+    { "after": "brew", "selector": "#grind", "visible": false },
+    { "after": "brew", "selector": "#brew", "visible": true },
+    { "after": "brew", "selector": "#taste", "visible": false }
+  ]
+}

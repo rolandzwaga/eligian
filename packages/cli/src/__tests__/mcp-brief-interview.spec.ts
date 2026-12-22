@@ -208,7 +208,7 @@ describe('interview', () => {
   );
 
   it(
-    'detailed applies 71 instances in the FR split and needs at most 12 rounds',
+    'detailed applies 72 instances in the FR split and needs at most 12 rounds',
     async () => {
       const run = await interview('detailed');
       const evaluation = evaluate(
@@ -221,7 +221,7 @@ describe('interview', () => {
       const applicable = evaluation.instances.filter(
         i => i.counted && i.status !== 'not-applicable'
       );
-      const APPLICABLE = 71;
+      const APPLICABLE = 72;
       expect(applicable).toHaveLength(APPLICABLE);
       const split: Partial<Record<BranchId, number>> = {};
       for (const instance of applicable) {
@@ -233,7 +233,7 @@ describe('interview', () => {
         C: 5,
         S: 8,
         V: 18,
-        I: 4,
+        I: 5,
         D: 8,
         L: 4,
         A: 6,

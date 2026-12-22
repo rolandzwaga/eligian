@@ -25,6 +25,11 @@ export interface StarterOptions {
   readonly title?: string;
   /** The npm package name (default: derived from the title) */
   readonly packageName?: string;
+  /**
+   * `chapters` only: a route per view, so each has a link of its own (`#/chapter-1`), and the
+   * hub's cards as a route menu. The other starters ignore it. (Spec 061 phase 4)
+   */
+  readonly routes?: boolean;
 }
 
 /** The file the starters' scripts check and build. */
@@ -92,7 +97,7 @@ export function starterFiles(
     case 'blank':
       return { ...common, ...blank(title) };
     case 'chapters':
-      return { ...common, ...chapters(title) };
+      return { ...common, ...chapters(title, options.routes ?? false) };
     case 'video':
       return { ...common, ...video(title) };
     case 'library':
@@ -273,7 +278,57 @@ timeline "${title}" in "#stage" using raf {
 // chapters
 // ---------------------------------------------------------------------------
 
-function chapters(title: string): Record<string, string> {
+/** The parts of the `chapters` starter that differ with and without routes. */
+interface ChaptersVariant {
+  /** The `route` line of a timeline, or nothing */
+  readonly route: (declaration: string) => string;
+  readonly hubComment: string;
+  /** What makes the cards work, in the hub's `on enter`, and its clean-up in `on leave` */
+  readonly cardsEnter: string;
+  readonly cardsLeave: string;
+  /** The verb of the back buttons and Escape */
+  readonly toHub: string;
+  /** The Space key of a chapter, and its clean-up */
+  readonly spaceEnter: string;
+  readonly spaceLeave: string;
+  /** Attributes in layout.html: of the card container, and of the card of a route */
+  readonly cardsId: string;
+  readonly cardRoute: (route: string) => string;
+}
+
+const PLAIN_CHAPTERS: ChaptersVariant = {
+  route: () => '',
+  hubComment: '// The hub: a menu of chapters. It has no timed events, so it waits for a click.',
+  cardsEnter: `    on click "#card-1" navigate "Chapter 1"
+    on click "#card-2" navigate "Chapter 2"`,
+  cardsLeave: `    selectElement("#card-1")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#card-2")
+    removeControllerFromElement("DOMEventListenerController")`,
+  toHub: 'navigate "Hub"',
+  spaceEnter: '',
+  spaceLeave: '',
+  cardsId: '',
+  cardRoute: () => '',
+};
+
+const ROUTED_CHAPTERS: ChaptersVariant = {
+  route: declaration => `  route ${declaration}\n`,
+  hubComment: `// The hub: a menu of chapters. It has no timed events, so it waits for a click.
+// Each route is a link of its own (index.html#/chapter-1). The cards in layout.html name
+// theirs in data-route; the NavigationController goes there and plays (its argument true).`,
+  cardsEnter: '    with "#cards" { addController("NavigationController", true) }',
+  cardsLeave: '    with "#cards" { removeControllerFromElement("NavigationController") }',
+  toHub: 'navigate to route "hub"',
+  spaceEnter: `    // The browser's Back button can open a chapter without playing it: Space starts it
+    on key "space" toggle\n`,
+  spaceLeave: '    removeControllerFromElement("KeyboardController")\n',
+  cardsId: ' id="cards"',
+  cardRoute: route => ` data-route="${route}"`,
+};
+
+function chapters(title: string, routes: boolean): Record<string, string> {
+  const variant = routes ? ROUTED_CHAPTERS : PLAIN_CHAPTERS;
   return {
     'main.eligian': `${HEADER}
 
@@ -299,35 +354,31 @@ action conceal(selector: string) [
   removeClass("is-visible")
 ]
 
-// The hub: a menu of chapters. It has no timed events, so it waits for a click.
+${variant.hubComment}
 timeline "Hub" in "#stage" using raf {
-  on enter [
+${variant.route('"hub" at 0s unlisted')}  on enter [
     showView("#hub")
     selectElement("#hub-title")
     addController("LabelController", "hub.title")
-    on click "#card-1" navigate "Chapter 1"
-    on click "#card-2" navigate "Chapter 2"
+${variant.cardsEnter}
   ]
   // on leave removes every controller on enter added
   on leave [
     hideView("#hub")
-    selectElement("#card-1")
-    removeControllerFromElement("DOMEventListenerController")
-    selectElement("#card-2")
-    removeControllerFromElement("DOMEventListenerController")
+${variant.cardsLeave}
     selectElement("#hub-title")
     removeControllerFromElement("LabelController")
   ]
 }
 
 timeline "Chapter 1" in "#stage" using raf {
-  on enter [
+${variant.route('"chapter-1" at 0s label "Chapter 1"')}  on enter [
     showView("#chapter-1")
-    on click "#back-1" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#back-1" ${variant.toHub}
+    on key "Escape" ${variant.toHub}
     // The right arrow skips to the second beat (a label of this timeline)
     on key "ArrowRight" seek second.start
-  ]
+${variant.spaceEnter}  ]
   on leave [
     hideView("#chapter-1")
     selectElement("#back-1")
@@ -336,25 +387,25 @@ timeline "Chapter 1" in "#stage" using raf {
     selectElement("#stage")
     removeControllerFromElement("KeyboardController")
     removeControllerFromElement("KeyboardController")
-  ]
+${variant.spaceLeave}  ]
 
   at 0s for 4s as first [ reveal("#c1-beat-1") ] [ conceal("#c1-beat-1") ]
   at first.end for 4s as second [ reveal("#c1-beat-2") ] [ conceal("#c1-beat-2") ]
 }
 
 timeline "Chapter 2" in "#stage" using raf {
-  on enter [
+${variant.route('"chapter-2" at 0s label "Chapter 2"')}  on enter [
     showView("#chapter-2")
-    on click "#back-2" navigate "Hub"
-    on key "Escape" navigate "Hub"
-  ]
+    on click "#back-2" ${variant.toHub}
+    on key "Escape" ${variant.toHub}
+${variant.spaceEnter}  ]
   on leave [
     hideView("#chapter-2")
     selectElement("#back-2")
     removeControllerFromElement("DOMEventListenerController")
     selectElement("#stage")
     removeControllerFromElement("KeyboardController")
-  ]
+${variant.spaceLeave}  ]
 
   at 0s for 4s [ reveal("#c2-beat-1") ] [ conceal("#c2-beat-1") ]
 }
@@ -362,9 +413,9 @@ timeline "Chapter 2" in "#stage" using raf {
     'layout.html': `<div id="stage">
   <section id="hub" class="view">
     <h1 id="hub-title" class="title"></h1>
-    <div class="cards">
-      <button id="card-1" class="card">Chapter 1</button>
-      <button id="card-2" class="card">Chapter 2</button>
+    <div${variant.cardsId} class="cards">
+      <button id="card-1" class="card"${variant.cardRoute('chapter-1')}>Chapter 1</button>
+      <button id="card-2" class="card"${variant.cardRoute('chapter-2')}>Chapter 2</button>
     </div>
   </section>
 

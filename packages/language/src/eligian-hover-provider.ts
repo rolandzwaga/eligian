@@ -56,7 +56,7 @@ import {
   buildOperationHoverMarkdown,
   buildShaderImportHover,
 } from './hover/hover-builders.js';
-import { buildRouteHover } from './hover/route-hover.js';
+import { buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
@@ -216,6 +216,16 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
     if (routeName !== undefined && program) {
       const target = programRoutes(program).find(r => r.name === routeName);
       if (target) return buildRouteHover(target, program);
+    }
+
+    // … and the suffix `play` after the name (spec 061 FR-040)
+    const interaction = cstNode.astNode;
+    if (
+      isInteractionStatement(interaction) &&
+      interaction.routeName !== undefined &&
+      cstNode === GrammarUtils.findNodeForProperty(interaction.$cstNode, 'play')
+    ) {
+      return buildRoutePlayHover();
     }
 
     // 2.5. Check if we're hovering over a languages block (Feature 037 US5)
