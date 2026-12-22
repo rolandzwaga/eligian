@@ -21,7 +21,12 @@ COMPLETE does not mean everything has been run. The real-agent eval `pnpm evals:
     each asked for `storyboard`, `map-routes` and `presentation-patterns` in one `eligian_docs` call;
     the 68,203 characters are within the tool's cap of 6,000 words, but Claude Code refused them as
     too large, so the agent had to read the docs again. `eligian_docs` now also stops at 40,000
-    characters (spec 058 phase 1, FR-019). Not measured in a new eval run.
+    characters (spec 058 phase 1, FR-019); the second run below measures it.
+
+  **Second run by the user, 2026-12-22** (`2026-12-22T20-22-23-674Z`, HEAD `e244946`, sonnet,
+  `--call-budget off`): **2 of 3, verdict pass**, rubric 4 / 4 / 4. Steps 1–5 pass in all three
+  runs. `channelChars` is 55,314 / 84,843 / 70,287; run 2 fails step 6 on it. No `eligian_docs`
+  response was over 34,976 characters.
 - **SC-023**: the follow-up for Eligius in `specs/061-routes/roadmap.md` §7, quoted:
 
   > Open, for Eligius: an option to start playback when the engine follows the URL (Back, Forward, a typed address). Following the URL keeps the play state, so today a chapter reached that way from an ended hub stays stopped at its start (phase 4, FR-004 and FR-037).
