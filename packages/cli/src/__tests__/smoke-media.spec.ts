@@ -192,6 +192,60 @@ describe('mediaDurations', () => {
   });
 });
 
+describe('mediaDurations with routes (spec 061 phase 3)', () => {
+  const SRC = 'media/clip.mp4';
+  const timeline = (uri: string, duration: number) => ({
+    id: uri,
+    uri,
+    type: 'mediaplayer',
+    duration,
+    loop: false,
+    selector: '#stage',
+    timelineActions: [],
+    positionSource: { selector: '#stage', sources: [{ src: SRC, type: 'video/mp4' }] },
+  });
+  const route = (timelineUri: string, position: number) => ({
+    name: `${timelineUri}-${position}`,
+    timelineUri,
+    position,
+  });
+  const durationOf = (
+    timelines: ReturnType<typeof timeline>[],
+    routes?: ReturnType<typeof route>[]
+  ) =>
+    mediaDurations({
+      timelines,
+      ...(routes ? { routes } : {}),
+    } as unknown as IEngineConfiguration).get(SRC);
+
+  it('a route past the last event extends the duration to 60s after the route', () => {
+    expect(durationOf([timeline('short', 2)], [route('short', 1), route('short', 10)])).toBe(70);
+  });
+
+  it('a route at the end of the timeline extends the duration too', () => {
+    expect(durationOf([timeline('short', 2)], [route('short', 2)])).toBe(62);
+  });
+
+  it('a route before the end keeps the compiled duration', () => {
+    expect(durationOf([timeline('short', 2)], [route('short', 1)])).toBe(2);
+  });
+
+  it('a shared source gets the largest value in both timeline orders', () => {
+    const short = timeline('short', 2);
+    const long = timeline('long', 5);
+    const routes = [route('short', 10)];
+    expect(durationOf([short, long], routes)).toBe(70);
+    expect(durationOf([long, short], routes)).toBe(70);
+  });
+
+  it('a shared source without routes keeps the duration of the last timeline', () => {
+    const short = timeline('short', 2);
+    const long = timeline('long', 5);
+    expect(durationOf([short, long])).toBe(5);
+    expect(durationOf([long, short])).toBe(2);
+  });
+});
+
 /** One directory per media kind: a raf hub, then a media timeline with captions as ranges. */
 const MEDIA_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'smoke-media');
 const KINDS = [
@@ -270,5 +324,41 @@ describe('media timelines', () => {
       const walked = result.timelines.find(t => t.name.endsWith(path.basename(media)));
       expect(walked?.boundaries).toBeGreaterThan(0);
     }
+  });
+});
+
+/** `Main` (raf) navigates to the route `target` on `Other`, by a click, a key or an action. */
+const ROUTE_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'smoke-routes');
+
+const smokeRoutes = (file: string, scenario: Scenario): Promise<SmokeResult> =>
+  smokeFile(path.join(ROUTE_FIXTURES, file), {
+    format: 'json',
+    strict: false,
+    cwd: ROUTE_FIXTURES,
+    scenario,
+  });
+
+describe('routes on a video timeline', () => {
+  it.each([
+    { how: 'a click', step: { click: '#to-other' } },
+    { how: 'a direct navigateToRoute', step: { click: '#jump' } },
+    { how: 'a key press', step: { key: 'n' } },
+  ])('$how lands on the route', async ({ step }) => {
+    const result = await smokeRoutes('video.eligian', {
+      steps: [step],
+      assertions: [{ after: 0, timeline: 'Other', position: 3 }],
+    });
+    expect(result.problems).toEqual([]);
+  });
+
+  it('a route past the last event is reached, and playback goes on from it', async () => {
+    const result = await smokeRoutes('video-past-end.eligian', {
+      steps: [{ click: '#to-other' }, { wait: 400 }],
+      assertions: [
+        { after: 0, timeline: 'Other', position: 10 },
+        { after: 1, timeline: 'Other', position: { greaterThan: 0 } },
+      ],
+    });
+    expect(result.problems).toEqual([]);
   });
 });

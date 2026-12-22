@@ -1,9 +1,9 @@
 /**
  * The media clock of `eligian smoke` (spec 058 Phase 3 FR-035–FR-038): jsdom plays no media, so
  * its HTMLMediaElement gets a fake clock that is sufficient for eligius 4.2.0's
- * VideoPositionSource. The duration is the compiled timeline's (FR-036); positions change only
- * through seeks and through real time between `play()` and `pause()`; no media file is read
- * (FR-038).
+ * VideoPositionSource. The duration is the compiled timeline's (FR-036), longer when a route lies at
+ * or past its end (spec 061 Phase 3 FR-031); positions change only through seeks and through real
+ * time between `play()` and `pause()`; no media file is read (FR-038).
  *
  * Import constraint (plan B1, P19): this module is in every command's static import graph, so it
  * has no module-scope side effects and only type imports; the window comes in as a parameter.
@@ -12,6 +12,12 @@ import type { IEngineConfiguration } from 'eligius';
 
 /** How often a playing element advances its position and fires `timeupdate`. */
 const TICK_MS = 100;
+
+/**
+ * Media left after a route at or past the last event: playback goes on from the route; `play()` at
+ * the end would start again at 0.
+ */
+const ROUTE_TAIL_S = 60;
 
 /** `HTMLMediaElement.HAVE_ENOUGH_DATA`, the ready state once loaded. */
 const HAVE_ENOUGH_DATA = 4;
@@ -41,16 +47,39 @@ interface ClockState {
   lastTick: number;
 }
 
-/** Durations by media source as compiled: timelines[].positionSource.sources[].src → the timeline's duration. */
+/**
+ * Durations by media source as compiled: timelines[].positionSource.sources[].src → the timeline's
+ * duration; the last timeline of a source wins. A route at or past the end of its timeline extends
+ * that timeline to {@link ROUTE_TAIL_S} after its last route, and a source with an extended
+ * timeline gets the largest value of its timelines, in any order (spec 061 Phase 3 FR-031).
+ */
 export function mediaDurations(config: IEngineConfiguration): ReadonlyMap<string, number> {
   const durations = new Map<string, number>();
+  const longest = new Map<string, number>();
+  const extended = new Set<string>();
   for (const timeline of config.timelines) {
     if (timeline.type !== 'mediaplayer') continue;
-    for (const source of timeline.positionSource?.sources ?? []) {
-      durations.set(source.src, timeline.duration);
+    const lastRoute = lastRoutePosition(config, timeline.uri);
+    const isExtended = lastRoute >= timeline.duration;
+    const duration = isExtended ? lastRoute + ROUTE_TAIL_S : timeline.duration;
+    for (const { src } of timeline.positionSource?.sources ?? []) {
+      durations.set(src, timeline.duration);
+      longest.set(src, Math.max(longest.get(src) ?? 0, duration));
+      if (isExtended) extended.add(src);
     }
   }
+  for (const src of extended) durations.set(src, longest.get(src) as number);
   return durations;
+}
+
+/** The largest route position on a timeline; -Infinity without one. */
+function lastRoutePosition(config: IEngineConfiguration, timelineUri: string): number {
+  let last = Number.NEGATIVE_INFINITY;
+  for (const route of config.routes ?? []) {
+    if (route.timelineUri !== timelineUri || route.position === undefined) continue;
+    last = Math.max(last, route.position);
+  }
+  return last;
 }
 
 /**

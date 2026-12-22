@@ -7,6 +7,7 @@ use_cases:
 see:
   - "events"
   - "map-controllers"
+  - "map-routes"
 card: "on click / on key add controllers (remove in on leave); on event actions."
 ---
 
@@ -21,7 +22,8 @@ on key "<keys>" (in "<selector>")? <verb>
 
 | Verb | Runs |
 | --- | --- |
-| `navigate "<timeline>" (at <time>)?` | switch to that timeline of the program |
+| `navigate "<timeline>" (at <time>)?` | switch to that timeline and start it; replaces the history entry |
+| `navigate to route "<name>" (play)?` | go to a declared route (any timeline), pushes a history entry; keeps the play state, or plays with the suffix `play` (`map-routes`) |
 | `play` / `pause` / `toggle` / `stop` | playback of the current timeline |
 | `seek <time>` | seek the current timeline (its own labels allowed: `seek intro.end`) |
 | `run <action>(<args>)` | start an action of the program, with constant arguments |
@@ -29,8 +31,9 @@ on key "<keys>" (in "<selector>")? <verb>
 Each statement compiles to three operations: `selectElement` (the listened-to element; for
 `on key`, the `in` element or else the timeline's container), `getControllerInstance` and
 `addControllerToElement`. The listener runs a named action: for `navigate`, `play`, `seek` and
-friends a generated action (`__nav__...`, `__on__...`) that broadcasts the engine request;
-for `run` your own action, with the arguments in `actionOperationData`.
+friends a generated action (`__nav__...`, `__on__...`) that broadcasts the engine request; for
+`navigate to route` a generated action (`__route__...`) that runs `navigateToRoute` and
+broadcasts nothing; for `run` your own action, with the arguments in `actionOperationData`.
 
 ```eligian probe
 styles "./probe.css"
@@ -71,8 +74,10 @@ stored `{ selector: "#title" }` as `actionOperationData`.
 - A listener action starts with only `eventTarget`, `eventKey` and its arguments, so a `run`
   action selects its own element. Its arguments must be known at compile time (literals and
   constants, not parameters or loop items).
-- `navigate` targets must be timeline names of the program; positions are constant times, and
-  labels come from the target timeline.
+- `navigate "<timeline>"` targets must be timeline names of the program; positions are constant
+  times, and labels come from the target timeline.
+- `navigate to route "<name>"` names must be declared routes of the program
+  (`route "<name>" at <time>` in a timeline body); `check` reports `route-unknown` otherwise.
 - The engine does not detach controllers when the timeline changes. Remove every listener of
   `on enter` in `on leave`, one `removeControllerFromElement` per listener on the same element;
   `check` warns `controller-imbalance` otherwise.

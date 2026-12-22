@@ -115,6 +115,7 @@
     },
     "I3": { "value": ["counter"], "mode": "states" },
     "I4": { "value": "restart", "mode": "states" },
+    "I6": { "value": false, "mode": "states" },
     "D1": {
       "value": "The Ledgerly brand guide, version 3 (colours, type, logo use).",
       "mode": "states"

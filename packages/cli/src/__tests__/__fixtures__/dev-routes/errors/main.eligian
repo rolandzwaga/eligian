@@ -1,0 +1,26 @@
+// dev-routes/errors (spec 061 phase 3, SC-005): unknown route names that reach navigateToRoute
+// through a parameter, behind a click, in an event action and in a timeline event
+layout "./layout.html"
+styles "./styles.css"
+
+action go(name) [ navigateToRoute(name) ]
+action other(name) [ navigateToRoute(name) ]
+action emit() [ broadcastEvent(["gone"], "dom-mutation") ]
+on event "dom-mutation" action jump(name) [ navigateToRoute(name) ]
+
+timeline "Main" in "#stage" using raf {
+  route "a" at 0s
+  route "b" at 3s
+  on enter [
+    on click "#other" run other("gone")
+    on click "#ev" run emit()
+    on click "#to-b" navigate to route "b"
+  ]
+  on leave [
+    with "#other" { removeControllerFromElement("DOMEventListenerController") }
+    with "#ev" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-b" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+  at 0s..1s [ go("gone") ] []
+  at 1s..5s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}

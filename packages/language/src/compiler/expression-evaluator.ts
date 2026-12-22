@@ -17,14 +17,18 @@
  * Related: quickstart.md Step 4, research.md section 2
  */
 
-import type {
-  ArrayLiteral,
-  BooleanLiteral,
-  Expression,
-  NumberLiteral,
-  ObjectLiteral,
-  StringLiteral,
-  VariableReference,
+import { AstUtils } from 'langium';
+import {
+  type ArrayLiteral,
+  type BooleanLiteral,
+  type Expression,
+  isVariableDeclaration,
+  isVariableReference,
+  type NumberLiteral,
+  type ObjectLiteral,
+  type StringLiteral,
+  type VariableDeclaration,
+  type VariableReference,
 } from '../generated/ast.js';
 import type { JsonValue } from './types/common.js';
 import type {
@@ -204,6 +208,42 @@ export function resolveConstant(
     }
   }
   return undefined;
+}
+
+/**
+ * Constant values of the `const` declarations `expr` references (transitively), keyed and
+ * matched by declaration like the program's constant map (constant-folder.ts, which also reads
+ * HTML imports from disk): for the validators, which fold one expression of any document.
+ */
+export function constantsReferencedBy(
+  expr: Expression,
+  visiting: Set<VariableDeclaration> = new Set()
+): ConstantMap {
+  const constants: ConstantMap = new Map();
+  for (const node of AstUtils.streamAst(expr)) {
+    if (!isVariableReference(node)) continue;
+    const declaration = node.variable?.ref;
+    if (!isVariableDeclaration(declaration) || visiting.has(declaration)) continue;
+    // Partial AST: `const r =` while it is typed
+    if (declaration.value === undefined) continue;
+    if (constants.get(declaration.name)?.declaration === declaration) continue;
+    visiting.add(declaration);
+    const result = evaluateExpression(
+      declaration.value,
+      constantsReferencedBy(declaration.value, visiting)
+    );
+    visiting.delete(declaration);
+    if (result.canEvaluate) {
+      const value = result.value ?? null;
+      constants.set(declaration.name, {
+        name: declaration.name,
+        value,
+        type: constantValueType(value),
+        declaration,
+      });
+    }
+  }
+  return constants;
 }
 
 /**

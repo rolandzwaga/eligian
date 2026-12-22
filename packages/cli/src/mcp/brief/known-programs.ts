@@ -167,8 +167,7 @@ export interface RecordEntry {
 
 /** A parsed record, or the parse problem (FR-006), for the refusal message. */
 export type ProgramRecord =
-  | { readonly version: 1; readonly programs: readonly RecordEntry[] }
-  | { readonly invalid: string };
+  { readonly version: 1; readonly programs: readonly RecordEntry[] } | { readonly invalid: string };
 
 /** The record file, relative to the project root (FR-001). */
 export const RECORD_FILE = path.join('.eligian', 'programs.json');

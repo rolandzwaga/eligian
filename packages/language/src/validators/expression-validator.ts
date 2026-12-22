@@ -1,7 +1,7 @@
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import {
   ARITHMETIC_OPERATORS,
-  constantValueType,
+  constantsReferencedBy,
   evaluateExpression,
   runtimeOperatorMessage,
 } from '../compiler/expression-evaluator.js';
@@ -13,7 +13,6 @@ import {
   RUNTIME_CONCAT_CONTEXT_MESSAGE,
   RUNTIME_CONCAT_OPERAND_MESSAGE,
 } from '../compiler/runtime-concat.js';
-import type { ConstantMap } from '../compiler/types/constant-folding.js';
 import {
   type BinaryExpression,
   type Expression,
@@ -23,7 +22,6 @@ import {
   isObjectProperty,
   isUnaryExpression,
   isVariableDeclaration,
-  isVariableReference,
   type UnaryExpression,
   type VariableDeclaration,
   type VariableReference,
@@ -219,7 +217,7 @@ function concatenationProblem(node: BinaryExpression): Problem | undefined {
 /** An object/array literal, or a constant whose value is one. */
 function isObjectOrArray(expr: Expression): boolean {
   if (expr.$type === 'ObjectLiteral' || expr.$type === 'ArrayLiteral') return true;
-  const result = evaluateExpression(expr, constantsReferencedBy(expr, new Set()));
+  const result = evaluateExpression(expr, constantsReferencedBy(expr));
   return result.canEvaluate && result.value !== null && typeof result.value === 'object';
 }
 
@@ -231,42 +229,12 @@ function invalidConstantReason(
   node: OperatorExpression,
   operands: Expression[]
 ): string | undefined {
-  const constants = constantsReferencedBy(node, new Set());
+  const constants = constantsReferencedBy(node);
   if (!operands.every(operand => evaluateExpression(operand, constants).canEvaluate)) {
     return undefined;
   }
   const result = evaluateExpression(node, constants);
   return result.error?.invalid ? result.error.reason : undefined;
-}
-
-/**
- * Constant values of the `const` declarations `expr` references (transitively), keyed and
- * matched by declaration like the compiler's constant map.
- */
-function constantsReferencedBy(expr: Expression, visiting: Set<VariableDeclaration>): ConstantMap {
-  const constants: ConstantMap = new Map();
-  for (const node of AstUtils.streamAst(expr)) {
-    if (!isVariableReference(node)) continue;
-    const declaration = node.variable?.ref;
-    if (!isVariableDeclaration(declaration) || visiting.has(declaration)) continue;
-    if (constants.get(declaration.name)?.declaration === declaration) continue;
-    visiting.add(declaration);
-    const result = evaluateExpression(
-      declaration.value,
-      constantsReferencedBy(declaration.value, visiting)
-    );
-    visiting.delete(declaration);
-    if (result.canEvaluate) {
-      const value = result.value ?? null;
-      constants.set(declaration.name, {
-        name: declaration.name,
-        value,
-        type: constantValueType(value),
-        declaration,
-      });
-    }
-  }
-  return constants;
 }
 
 /**

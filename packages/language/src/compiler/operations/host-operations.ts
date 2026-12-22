@@ -167,6 +167,35 @@ export function controllerMetadata(
   };
 }
 
+/**
+ * The parameters of the controller `name` as an operation signature, for the
+ * type checks: an Eligius one, else a host controller of the program of
+ * `context`. Unlike `controllerMetadata` it keeps every type of a parameter.
+ */
+export function controllerSignature(
+  name: string,
+  context: AstNode | undefined
+): OperationSignature | undefined {
+  const builtIn = getController(name);
+  if (!builtIn) {
+    const host = findHostController(name, context);
+    return host && hostSignature(host);
+  }
+  return {
+    systemName: builtIn.name,
+    description: builtIn.description,
+    parameters: builtIn.parameters.map(p => ({
+      name: p.name,
+      // Several types are one string: 'ParameterType:array|ParameterType:string'
+      type: typeof p.type === 'string' ? (p.type.split('|') as ParameterType[]) : p.type,
+      required: p.required,
+    })),
+    dependencies: [],
+    outputs: [],
+    category: 'Controller',
+  };
+}
+
 /** Whether `name` is an Eligius controller or a host controller of the program of `context`. */
 export function isKnownController(name: string, context: AstNode | undefined): boolean {
   return controllerMetadata(name, context) !== undefined;

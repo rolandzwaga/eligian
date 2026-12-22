@@ -9,7 +9,8 @@
  * stopped). Collected:
  * - the engine's `error` events (a failing start or end operation, also inside
  *   called actions), located with `locateEngineError`
- * - unhandled promise rejections and `console.error` output while it runs
+ * - unhandled promise rejections and `console.error` output while it runs; route errors are
+ *   located with `describeRouteError`
  * - with `strict`: `selectElement` selectors that match no element
  *
  * Media timelines (video / audio) are walked too: jsdom plays no media, so a fake clock stands in
@@ -20,7 +21,8 @@
  * gone, each against one more fresh engine (`checkDomEquals`, FR-015).
  *
  * With `determinism` (spec 058 phase 3, FR-030), every played timeline then runs on three more
- * fresh engines whose DOM states are compared at every boundary (determinism.ts).
+ * fresh engines, and one more per route position (spec 061 phase 3, FR-033), whose DOM states are
+ * compared at every boundary and route position (determinism.ts).
  */
 import * as fs from 'node:fs/promises';
 import * as nodePath from 'node:path';
@@ -36,7 +38,14 @@ import type { IEligiusResourceRegistrations, IEngineConfiguration } from 'eligiu
 import { type HostRegistrations, loadHostModule } from '../dev/host-module.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import { injectStyles, loadEligius, smokeWindow } from './dom-environment.js';
-import { engineErrorText, inFile, SELECTOR_MISS, selectorLocation } from './engine-error-format.js';
+import {
+  describeRouteError,
+  engineErrorText,
+  errorDetails,
+  inFile,
+  SELECTOR_MISS,
+  selectorLocation,
+} from './engine-error-format.js';
 import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure.js';
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
@@ -122,7 +131,8 @@ export interface SmokeOptions {
   readonly listener?: SmokeListener;
   /**
    * Spec 058 phase 3 (FR-030): also compare the DOM at every boundary reached by linear play, a
-   * straight seek and a seek back from the end (`position-nondeterministic`)
+   * straight seek and a seek back from the end, and at every route position also by a jump to the
+   * route on a fresh page (`position-nondeterministic`)
    */
   readonly determinism?: boolean;
   /**
@@ -201,11 +211,17 @@ export async function smokeConfig(
   if (walked.length === 0 && options.scenario === undefined) return { timelines, problems };
   const names = config.timelines.map((_, index) => nameOf(index));
 
-  // The provider settings of the timeline types left out (--timeline) go too: Eligius refuses
-  // provider settings without a timeline of their type
-  const runnableWith = (timelines: TimelineConfig[]) =>
-    ({
-      ...config,
+  // The provider settings of the timeline types left out (--timeline) go too, and the routes of the
+  // timelines left out: Eligius refuses provider settings without a timeline of their type and a
+  // route without its timeline
+  const { routes = [], ...withoutRoutes } = config;
+  const runnableWith = (timelines: TimelineConfig[]) => {
+    const kept = routes.filter(route =>
+      timelines.some(timeline => timeline.uri === route.timelineUri)
+    );
+    return {
+      ...withoutRoutes,
+      ...(kept.length > 0 ? { routes: kept } : {}),
       containerSelector: `#${ROOT_ID}`,
       cssFiles: [],
       timelines,
@@ -214,7 +230,8 @@ export async function smokeConfig(
           timelines.some(timeline => timeline.type === type)
         )
       ),
-    }) as IEngineConfiguration;
+    } as IEngineConfiguration;
+  };
   const runnable = runnableWith(walked);
 
   // FR-035: the media clock, only while this run lasts (FR-038)
@@ -394,7 +411,7 @@ export async function smokeConfig(
       }
     }
 
-    // FR-030: three fresh engines per played timeline, after the walk and the scenario
+    // FR-030: three fresh engines per played timeline and one per route position, after the walk and the scenario
     if (options.determinism === true && walked.length > 0) {
       context = {};
       const env = await referenceEnvironment(runnable);
@@ -490,7 +507,14 @@ function captureRuntime(
     if (/^\(node:\d+\)/.test(text)) return;
     // Spec 060 FR-020: a detach during renderer setup (the line stays swallowed)
     if (isTeardownReport(text)) return;
-    report({ code: 'smoke-console-error', severity: 'error', message: text });
+    // Spec 061 phase 3 (FR-036): a route error gets its cause, which names the route, and its source
+    const route = describeRouteError(map, { message: text, ...errorDetails(args, text) });
+    report({
+      code: 'smoke-console-error',
+      severity: 'error',
+      message: route?.message ?? text,
+      ...(route?.located ? { location: route.located.location } : {}),
+    });
   };
   console.warn = (...args: unknown[]) => {
     const text = args.map(describe).join(' ');

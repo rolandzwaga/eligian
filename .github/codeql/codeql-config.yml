@@ -1,0 +1,8 @@
+# Read by .github/workflows/codeql.yml. Tests and their fixtures are not scanned: they never ship,
+# and CodeQL reports their string handling (a regexp that finds a <script> in the test's own HTML,
+# a `|` cursor marker replaced once) as sanitization bugs.
+name: Eligian
+
+paths-ignore:
+  - '**/__tests__/**'
+  - '**/__fixtures__/**'

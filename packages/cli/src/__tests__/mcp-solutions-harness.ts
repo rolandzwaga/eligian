@@ -43,7 +43,7 @@ export const CASE_IDS = fs
  * load): part 1 also runs the port-from-json source (43 s), part 3 the negative controls (26 s).
  */
 export const SOLUTION_PARTS: readonly (readonly string[])[] = [
-  ['audio-lyrics', 'canvas-labels'],
+  ['audio-lyrics', 'canvas-labels', 'deep-links'],
   [
     'fix-dataflow',
     'fix-selectors',

@@ -67,6 +67,27 @@ describe('timeline gantt data (idea #20)', () => {
     expect(hub).toMatchObject({ duration: 0, bars: [], lanes: 0, lifecycle: ['enter'] });
   });
 
+  test('routes per timeline; unresolved left out; a hub with a route (spec 061)', async () => {
+    const [main, hub] = await gantt(`timeline "Main" in "#stage" using raf {
+  at 0s for 5s as opening [ selectElement("#a") ] []
+  route "a" at 0s
+  route "b" at opening.end
+  route "c" at $scope.x
+}
+timeline "Hub" in "#a" using raf {
+  route "hub" at 0s
+}`);
+    expect(main.routes.map(r => [r.name, r.position])).toEqual([
+      ['a', 0],
+      ['b', 5],
+    ]);
+    for (const route of main.routes) expect(route.range).toBeDefined();
+    expect(hub).toBeDefined();
+    expect(hub.routes).toHaveLength(1);
+    expect(hub.bars).toEqual([]);
+    expect(hub.duration).toBe(0);
+  });
+
   test('packing: touching bars share a lane, overlapping ones do not', () => {
     const { bars, lanes } = pack([
       { start: 0, end: 2 },

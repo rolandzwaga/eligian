@@ -151,10 +151,32 @@ describe('TextMate grammar', () => {
     expect(scopeOf('init()', 'init')).toBe('entity.name.function.eligian');
   });
 
+  test('to and route are keywords after navigate; to( is a call (spec 061 phase 2)', () => {
+    const line = 'on click "#a" navigate to route "x"';
+    expect(scopeOf(line, 'to')).toMatch(/^keyword\./);
+    expect(scopeOf(line, 'route')).toMatch(/^keyword\./);
+    // A call `to(…)` of an action named to is scoped as a call, like `init()`.
+    expect(scopeOf('to("x")', 'to')).toBe('entity.name.function.eligian');
+  });
+
+  test('play after a route name is a keyword; play( on the next line is a call (spec 061 phase 4)', () => {
+    expect(scopeOf('on click "#a" navigate to route "x" play', 'play')).toMatch(/^keyword\./);
+    // TextMate tokenizes line by line: the next line on its own
+    expect(scopeOf('  play()', 'play')).toBe('entity.name.function.eligian');
+  });
+
   test('renderer is a keyword before a name but not before (', () => {
     expect(scopeOf('renderer Globe', 'renderer')).toBe('storage.type.declaration.eligian');
     // A call `renderer()` of an action named renderer is scoped as a call, like `init()`.
     expect(scopeOf('renderer()', 'renderer')).toBe('entity.name.function.eligian');
+  });
+
+  test('route, label and unlisted are keywords; label( is a call', () => {
+    expect(scopeOf('route "x" at 5s label "y"', 'route')).toMatch(/^keyword\..*\.eligian$/);
+    expect(scopeOf('route "x" at 5s label "y"', 'label')).toMatch(/^keyword\..*\.eligian$/);
+    expect(scopeOf('route "x" at 5s unlisted', 'unlisted')).toMatch(/^keyword\..*\.eligian$/);
+    // A call `label(…)` of an action named label is scoped as a call, like `init()`.
+    expect(scopeOf('label("#a", "k")', 'label')).toBe('entity.name.function.eligian');
   });
 
   test('shader after as is an asset type', () => {

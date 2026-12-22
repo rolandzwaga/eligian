@@ -45,6 +45,7 @@ import { handleHtmlCompletion } from './completion/html-completion-handler.js';
 import { HTMLElementCompletionProvider } from './completion/html-elements.js';
 import { keyNameCompletions } from './completion/key-completions.js';
 import { getOperationCompletions } from './completion/operations.js';
+import { routeNameCompletions } from './completion/route-name-completion.js';
 import { getTimelineEventCompletions } from './completion/timeline-events.js';
 import { getVariableCompletions } from './completion/variables.js';
 import { CSSCompletionProvider } from './css/css-completion.js';
@@ -141,17 +142,22 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
     params: CompletionParams,
     cancelToken?: CancellationToken
   ): Promise<CompletionList | undefined> {
-    // Idea #16: timeline names after `navigate`
-    const timelineNames = navigateTargetCompletions(
-      document,
-      document.textDocument.offsetAt(params.position)
-    );
+    const offset = document.textDocument.offsetAt(params.position);
+
+    // Spec 061 FR-013: route names after `navigate to route` and in `navigateToRoute(…)`
+    const routeNames = routeNameCompletions(document, offset);
+    if (routeNames) {
+      return { items: routeNames, isIncomplete: false };
+    }
+
+    // Idea #16: timeline names (and `to route "…"`) after `navigate`
+    const timelineNames = navigateTargetCompletions(document, offset);
     if (timelineNames) {
       return { items: timelineNames, isIncomplete: false };
     }
 
     // Key names after `on key` (KeyboardController)
-    const keyNames = keyNameCompletions(document, document.textDocument.offsetAt(params.position));
+    const keyNames = keyNameCompletions(document, offset);
     if (keyNames) {
       return { items: keyNames, isIncomplete: false };
     }
@@ -163,7 +169,6 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
     }
 
     // Constant-list values (an easing, an insertion type) replace the default list (spec 060 FR-002)
-    const offset = document.textDocument.offsetAt(params.position);
     const argumentValues = argumentValueCompletions(document, offset, this.services);
     if (argumentValues !== null) {
       return argumentValues;

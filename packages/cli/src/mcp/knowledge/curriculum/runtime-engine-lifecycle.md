@@ -7,6 +7,7 @@ use_cases:
 see:
   - "runtime-scheduling"
   - "map-controllers"
+  - "map-routes"
 card: "Tested: first start, on enter / on leave, switches, what survives them."
 ---
 

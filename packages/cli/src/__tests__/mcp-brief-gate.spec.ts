@@ -73,11 +73,7 @@ const VERDICT: Readonly<Record<Row, string>> = {
 };
 
 type GatedTool =
-  | 'eligian_check'
-  | 'eligian_fmt'
-  | 'eligian_compile'
-  | 'eligian_smoke'
-  | 'eligian_init';
+  'eligian_check' | 'eligian_fmt' | 'eligian_compile' | 'eligian_smoke' | 'eligian_init';
 
 /** Each tool's arguments on `main.eligian`; `eligian_init` last (it writes the starter). */
 const TOOLS: readonly (readonly [GatedTool, Readonly<Record<string, unknown>>])[] = [

@@ -23,6 +23,7 @@ import { EligianHoverProvider } from './eligian-hover-provider.js';
 import { EligianParserErrorMessageProvider } from './eligian-parser-error-provider.js';
 import { EligianScopeComputation } from './eligian-scope-computation.js';
 import { EligianScopeProvider } from './eligian-scope-provider.js';
+import { EligianTokenBuilder } from './eligian-token-builder.js';
 import { EligianValidationRegistry } from './eligian-validation-registry.js';
 import { EligianValidator, registerValidationChecks } from './eligian-validator.js';
 import { EligianAstReflection } from './generated/ast.js';
@@ -87,8 +88,10 @@ export type EligianServices = LangiumServices & EligianAddedServices;
  */
 export const EligianModule: Module<EligianServices, PartialLangiumServices & EligianAddedServices> =
   {
-    // Readable syntax errors (no 50-line token lists)
     parser: {
+      // `play(` is a call, not the keyword `play`
+      TokenBuilder: () => new EligianTokenBuilder(),
+      // Readable syntax errors (no 50-line token lists)
       ParserErrorMessageProvider: services => new EligianParserErrorMessageProvider(services),
     },
     references: {

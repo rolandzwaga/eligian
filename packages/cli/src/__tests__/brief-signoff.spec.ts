@@ -124,6 +124,7 @@ const COMPLETE: BriefState = withBasis({
     a('I2', [{ key: 'Escape', action: 'back to Intro' }]),
     a('I3', 'none'),
     a('I4', 'restart'),
+    a('I6', false),
     a('D1', 'none'),
     a('D2', 'Dark background, white text.'),
     a('D3', [{ font: 'Inter', source: 'system', file: '-', licence: 'OFL' }]),

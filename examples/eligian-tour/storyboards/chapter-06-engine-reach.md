@@ -4,16 +4,17 @@
 > runtime: the **eventbus** (`broadcastEvent(eventArgs, eventName)`, one bus that every listener, the engine
 > included, hears), **`on event` actions** (logic fired by an event instead of a time, with an optional `topic`),
 > **interactions** (`on <event> "<sel>" navigate | play | pause | toggle | stop | seek | run …`) and **`on key`**,
-> **controllers** (`addController`, positional parameters, eleven of them), and **your own JavaScript** (a host
+> **controllers** (`addController`, positional parameters, ten of them), and **your own JavaScript** (a host
 > operation and a host renderer from the `extensions` module). Plus **locales**: a LabelController rendering a key
 > in the active language, and the **canvas**: a `CanvasController` running the host renderer `Orbit`, attached once
 > in the program's `init` block, turned by `animateParameter`, with a `PinnedLabelController` label that follows the
-> point the renderer projects.
-> **Self-demonstration:** the tour's own chrome is built from these. Every card and back button is an `on click …
-> navigate`, Esc / space / r are this chapter's own `on key` lines, and the hub title is a LabelController. In the
+> point the renderer projects, and **routes**: a chapter has an address, and a link to it opens that chapter.
+> **Self-demonstration:** the tour's own chrome is built from these. The hub's cards are a route menu (one
+> NavigationController), every back button is an `on click … navigate to route "hub"`, Esc / space / r are this
+> chapter's own `on key` lines, and the hub title is a LabelController. In the
 > chapter itself the ping button is wired in `on enter` with `run` and answered by an `on event` handler, the
 > greeting is a real LabelController with two buttons that switch the language live, a click on the clock has
-> `host.js` stamp it, and the orbit on the canvas is drawn by `host.js`.
+> `host.js` stamp it, the orbit on the canvas is drawn by `host.js`, and the link `#/logic` opens the Logic chapter.
 
 ---
 
@@ -39,7 +40,8 @@ the greeting's LabelController) and removes them itself in `on leave`, before `l
 language back to en-US, because the language otherwise persists into the hub. The canvas's two controllers (the
 `CanvasController` on `#c5-fx-orbit`, the `PinnedLabelController` on `#c5-fx-pin`) are not the chapter's: the
 program's `init` block attaches them once, at `engine.init()`, and they stay, so neither a loop, a backward seek nor a
-second visit recreates the canvas. Hub card `#card-ch5` (and key `6`) `navigate`s to `"Engine Reach"`.
+second visit recreates the canvas. The hub's menu opens the chapter from the card `#card-ch5`
+(`data-route="engine-reach"`), key `6` with `navigate to route "engine-reach" play`.
 
 ### Shared and chapter-local actions
 
@@ -93,11 +95,13 @@ callout + effect panel. The chapter is one sequence of labelled items, the last 
 each beat's reveals as open ranges:
 
 ```eligian
-timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
+timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
+  route "engine-reach" at 0s label "Engine Reach"
+
   on enter [
     enterChapter("#ch5")
-    on click "#c5-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c5-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch5")
     on click "#c5-fx-ping" run ch5BroadcastPing() // the live button, wired once per visit
@@ -128,10 +132,11 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
     for 8s as b8 [ … ]         // host code: the clock is stamped on a click
     for 8s as b9 [ … ]         // the canvas
     for 8s as b10 [ … ]        // … animateParameter("orbit", "angle", 0, 360, "easeInOutSine") …
+    for 8s as b11 [ … ]        // routes: a link to another chapter
   }
 
-  // Beat 11 — recap: the hub was built from these (81–89 s)
-  at b10.end.. as b11 [
+  // Beat 12 — recap: the hub was built from these (89–97 s)
+  at b11.end.. as b12 [
     clearSpots()
     …                          // narrate, spotlight
   ] [
@@ -142,21 +147,21 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
   // until the chapter is left.
   at b1.start.. revealBlock("#c5-code-overview")
   at b1.start.. demo("#c5-fx-doors")
-  …                            // b2 … b10
-  at b11.start.. revealBlock("#c5-code-recap")
-  at b11.start.. demo("#c5-fx-done")
+  …                            // b2 … b11
+  at b12.start.. revealBlock("#c5-code-recap")
+  at b12.start.. demo("#c5-fx-done")
 }
 ```
 
-7 + 8 + 9 + 8 + 8 + 8 + 9 + 8 + 8 + 8 = 81 s of sequence; the recap is an **open range** (`at b10.end..`): it starts
-where beat 10 ends and stays until the chapter is left, so its line stays on screen after the chapter ends, and it is
-not counted in the inferred duration. The header's `duration b11.start + 8s` makes the **89 s** the
-ProgressbarController reads. The recap's end block, `clearSpots()`, runs when a seek goes back before 81 s. Every
+7 + 8 + 9 + 8 + 8 + 8 + 9 + 8 + 8 + 8 + 8 = 89 s of sequence; the recap is an **open range** (`at b11.end..`): it starts
+where beat 11 ends and stays until the chapter is left, so its line stays on screen after the chapter ends, and it is
+not counted in the inferred duration. The header's `duration b12.start + 8s` makes the **97 s** the
+ProgressbarController reads. The recap's end block, `clearSpots()`, runs when a seek goes back before 89 s. Every
 `revealBlock` / `demo` is an open range too: both are endable actions (`presentation.eligian`) whose end part
 removes `typing` / `in` and `active` again, so a seek back before a reveal hides it, and every position looks the same
 whether the playhead played there, seeked straight there or seeked back from the end (`eligian smoke --determinism`).
 Beats 3 and 10 have no `demo` of their own: their panels (`#c5-fx-bus`, `#c5-fx-canvas`) are the ones beats 2 and 9
-revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
+revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 
 ### Beat 1 — five doors past the clock (0–7 s, `as b1`)
 
@@ -215,12 +220,12 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 ### Beat 4 — interactions (24–32 s, `as b4`) **new**
 
 - **Narration:** "on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an
-  action. The hub cards and this button are written that way." (The narration is written with `&lt;` / `&gt;`:
-  `narrate` writes HTML, so a literal `<event>` would be an element.)
+  action. This button is written that way; the hub cards are a route menu." (The narration is written with `&lt;` /
+  `&gt;`: `narrate` writes HTML, so a literal `<event>` would be an element.)
 - **Code** `#c5-code-interact`:
   ```eligian
-  on click "#card-ch1" navigate "Timeline & Time"      // switch timelines
-  on click "#card-ch3" navigate "Logic" at b4.start    // a position: the target's labels
+  on click "#c5-to-hub" navigate to route "hub"        // a route, by its name
+  on click "#to-logic" navigate "Logic" at b4.start    // a position: the target's labels
   on click "#c5-fx-ping" run ch5BroadcastPing()        // start an action
   on click "#play" toggle                              // play · pause · toggle · stop
   on dblclick "#stage" seek intro.end                  // labels of this timeline
@@ -229,10 +234,11 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
   compile-time values; the action starts with eventTarget, eventKey and its arguments — nothing from the surrounding
   block".
 - **Effect pane** `#c5-fx-interact`: chips `click → navigate` `click → run`.
-- **Real code:** the chapter's own `on enter` (the back button, the ping button, the language buttons, the clock) and
-  the hub's cards. The `toggle`, `seek` and `navigate … at` lines are display only. Each `on <event>` compiles to
-  `selectElement` + `getControllerInstance("DOMEventListenerController")` + `addControllerToElement`; `navigate`
-  runs a generated action that broadcasts `request-timeline-uri` (`__nav__hub_4717fc8c` for `"Hub"`), the verbs a
+- **Real code:** the chapter's own `on enter` (the back button, the ping button, the language buttons, the clock).
+  The `toggle`, `seek` and `navigate … at` lines are display only. Each `on <event>` compiles to
+  `selectElement` + `getControllerInstance("DOMEventListenerController")` + `addControllerToElement`;
+  `navigate to route` runs a generated action with the engine's `navigateToRoute` operation (`__route__hub` for
+  `"hub"`), `navigate "<timeline>"` one that broadcasts `request-timeline-uri`, the verbs a
   generated `__on__<verb>` action (`__on__toggle`), and `run` the action itself with its arguments as
   `actionOperationData`. A runtime argument is an error (re-captured with `eligian check`):
   `A 'run' argument must be known when the listener is attached (a literal or constant): 'x' is a runtime value`
@@ -244,7 +250,7 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
   chapter."
 - **Code** `#c5-code-keys`:
   ```eligian
-  on key "Escape" navigate "Hub"
+  on key "Escape" navigate to route "hub"
   on key "space" toggle
   on key "r" run replayChapter("#ch5")                 // reset, then seek 0s
   on key "shift+right, pagedown" seek intro.end        // hotkeys syntax
@@ -263,7 +269,7 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 ### Beat 6 — controllers (40–48 s, `as b6`)
 
 - **Narration:** "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what
-  on click desugars to — one of eleven."
+  on click desugars to — one of ten."
 - **Code** `#c5-code-controller`:
   ```eligian
   selectElement("#c5-fx-ping")
@@ -272,8 +278,8 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
   removeControllerFromElement("DOMEventListenerController")
   ```
 - **Spot / callout:** `#c5-tok-ctrl`; `#c5-cl-ctrl` "DOMEventListener · Keyboard · Label · Lottie · MutationObserver ·
-  Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
-- **Effect pane** `#c5-fx-ctrl`: eleven chips, one per controller of the installed eligius, each with its full name in
+  Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
+- **Effect pane** `#c5-fx-ctrl`: ten chips, one per controller of the installed eligius, each with its full name in
   `data-controller` (`DOMEventListenerController` … `CanvasController`, `PinnedLabelController`); the tour-canvas test
   compares them with the controller metadata.
 - **Positional parameters:** `addController(name, …params)` takes the controller's parameters in order after the name.
@@ -373,50 +379,72 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 - **Real code:** the `animateParameter` line is beat 10's own; the pinned label's two lines are the program's `init`
   block (§0). `setParameter` (named in the callout) is not used by the tour.
 
-### Beat 11 — recap (81–89 s, `as b11`)
+### Beat 11 — a chapter has an address (81–89 s, `as b11`) ⭐ self-demo **new**
 
-- **Narration:** "Eventbus, on event, interactions, controllers, locales, host code, a canvas — the hub, its title and
-  every click you made were built from these. Hub."
+- **Narration:** "Every chapter has an address: a route names a place in the program. Click the link: it opens Logic,
+  and the browser's Back button returns here."
+- **Code** `#c5-code-deeplink`:
+  ```eligian
+  timeline "Logic" in "#stage" using raf {
+    route "logic" at 0s label "Logic & Data"    // its address: #/logic
+    …
+  }
+  ```
+- **Spot / callout:** `#c5-tok-route` (on `route`); `#c5-cl-deeplink` "the bundle and eligian dev keep the current
+  route in the URL: share it or bookmark it".
+- **Effect pane** `#c5-fx-deeplink` (REAL): a plain link, `<a href="#/logic">#/logic</a>`. No interaction is wired to
+  it: the bundle and `eligian dev` start the engine with `routeHistory`, which follows the URL hash, so a click opens
+  the route `"logic"` and Back returns to `#/engine-reach`.
+- **Real code:** the `route` line is the Logic timeline's own; its header is shown without its `duration`.
+
+### Beat 12 — recap (89–97 s, `as b12`)
+
+- **Narration:** "Eventbus, on event, interactions, controllers, locales, host code, a canvas, routes — the hub, its
+  title and every click you made were built from these. Hub."
 - **Code** `#c5-code-recap`:
   ```eligian
-  on click "#card-ch1" navigate "Timeline & Time"   // ← every card you clicked
-  addController("LabelController", "hub.title")     // ← the hub title you read
-  on key "Escape" navigate "Hub"                    // ← the way back
+  with "#hub-cards" { addController("NavigationController", true) }   // ← every card you clicked
+  addController("LabelController", "hub.title")                      // ← the hub title you read
+  on key "Escape" navigate to route "hub"                            // ← the way back
   ```
-- **Spot:** `#c5-tok-recap` (on `navigate`).
+- **Spot:** `#c5-tok-recap` (on the first `addController`).
 - **Effect pane** `#c5-fx-done`: "Chapter 6 ✓".
-- **Real code:** the three lines are the hub's own (`timeline "Hub"`'s `on enter`) and every chapter's.
-- **The beat itself** is the open range after the sequence (`at b10.end.. as b11 [ clearSpots() narrate(…)
-  spotlight("#c5-tok-recap") ] [ clearSpots() ]`): its line and the "Chapter 6 ✓" card stay on screen after 89 s.
+- **Real code:** the first two lines are the hub's own (`timeline "Hub"`'s `on enter`), the third is every chapter's.
+  The NavigationController makes a menu item of each card with a `data-route`; its argument `true` asks for playback,
+  because the hub has no events and has ended by the time a card is clicked.
+- **The beat itself** is the open range after the sequence (`at b11.end.. as b12 [ clearSpots() narrate(…)
+  spotlight("#c5-tok-recap") ] [ clearSpots() ]`): its line and the "Chapter 6 ✓" card stay on screen after 97 s.
 
 ---
 
 ## 2. What this chapter must prove (acceptance)
 
 1. `pnpm run check:examples` (`--max-warnings 0`), `pnpm run smoke:examples` and `pnpm run fmt:examples` pass;
-   `smoke` reports `timeline 'Engine Reach': 12 positions ok` (the beat boundaries 0–89 s; `renderer Orbit` runs from
+   `smoke` reports `timeline 'Engine Reach': 13 positions ok` (the beat boundaries 0–97 s; `renderer Orbit` runs from
    the bundled `host.js` in jsdom against a stand-in 2D context: setup, parameters and projection run, nothing is
    drawn; `stampTime` runs only on a click, which smoke does not make), `eligian smoke --determinism` finds every
-   position the same by play, straight seek and seek back, and the compiled timeline's duration is 89 s.
+   position the same by play, straight seek and seek back, and the compiled timeline's duration is 97 s.
 2. The controller-balance test (`tour-controllers.spec.ts`) passes: `on leave` removes exactly the controllers
    `on enter` adds (the skeleton's five DOMEventListener / Keyboard / Progressbar controllers and the chapter's four
    listeners, plus the LabelController on `#c5-fx-label-text`). The canvas's `CanvasController` and `PinnedLabelController` come from
    the program's `init` block and stay attached; they are not part of this balance.
 3. In the browser: a click on the ping button during beat 3 reveals the panel; leaving and re-entering, a click is
    still one reveal. A click on `nl-NL` makes the label read `Hallo van een LabelController` and the language buttons
-   stay; leaving shows the hub title in English. A click on `#c5-fx-clock` shows the time of the click.
+   stay; leaving shows the hub title in English. A click on `#c5-fx-clock` shows the time of the click. In the bundle and
+   `eligian dev`, a click on `#/logic` opens Logic, and Back returns to this chapter.
 4. The canvas (`tour-canvas.spec.ts`, its scenario `__fixtures__/tour-canvas.scenario.json`): seeking to 75 s, the
    `CanvasController` is attached to `#c5-fx-orbit`, the `PinnedLabelController` to `#c5-fx-pin`, `#c5-code-canvas`
    and `#c5-code-param` are revealed, `#c5-fx-canvas` is shown and `#c5-code-recap` is not; the chips of `#c5-fx-ctrl`
-   show eleven controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
+   show ten controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
    chapter keeps the old, smaller count. In a browser (`eligian dev examples/eligian-tour/tour.eligian --open`, or the
    preview in a trusted workspace): the canvas is drawn (the circle and the moon dot) at 65 s, and during beat 10 the
    moon goes once round the circle and the `moon` label follows the angle.
 5. Every displayed snippet passes `eligian check --max-warnings 0` and `eligian smoke` in a scratch program, copied
    verbatim from `layout.html`, with each `…` filled with a body, against copies of the tour's `layout.html` (plus
-   `#btn`, `#play` and `#dialog`), `tour.css`, `presentation.eligian`, `locales.json` and `host.js`; the interactions
-   and keys snippets sit in an `on enter`, next to timelines `"Hub"`, `"Timeline & Time"` and `"Logic"` (with a label
-   `b4`) and a label `intro` in their own timeline. The canvas snippets are the tour's own `init` block and beat 10;
+   `#btn`, `#play`, `#dialog` and `#to-logic`), `tour.css`, `presentation.eligian`, `locales.json` and `host.js`; the interactions
+   and keys snippets sit in an `on enter`, next to timelines `"Hub"` (with the route `"hub"`) and `"Logic"` (with a
+   label `b4`) and a label `intro` in their own timeline; the recap's menu line needs the routes the
+   cards name. The canvas snippets are the tour's own `init` block and beat 10;
    the `export const renderers` line is `host.js`'s and is not Eligian.
 6. Leaving and re-entering, or pressing `r`, starts the chapter like the first visit; the canvas is not recreated
    (it was attached once, in `init`).
@@ -424,7 +452,7 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 ## 3. Verified in-engine and dogfooding finds
 
 - **Compiled lifecycle** (re-checked in the compiled config): `on enter` adds the back button's listener, three
-  KeyboardControllers on `#stage` (`Escape` → `__nav__hub_4717fc8c`, `space` → `__on__toggle`, `r` →
+  KeyboardControllers on `#stage` (`Escape` → `__route__hub`, `space` → `__on__toggle`, `r` →
   `replayChapter` with `{ view: "#ch5" }`), the listeners on `#c5-fx-ping` (`ch5BroadcastPing`), `#c5-fx-lang-nl`
   (`ch5Dutch`), `#c5-fx-lang-en` (`ch5English`) and `#c5-fx-clock` (`ch5Stamp`) and the LabelController
   (`translationKey: "tour.greeting"`) on `#c5-fx-label-text`; `on leave` starts with
@@ -453,17 +481,18 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 ## 4. Resolved decisions
 
 - **Advance mode:** the beats play on the raf clock; `space` toggles, `r` replays, `Esc` / `← Hub` leave.
-- **Scope:** five doors (eventbus, `on event`, interactions + `on key`, controllers, host code) plus locales and the
-  canvas. Library imports and the `extensions` declaration itself are Chapter 05's subjects; this chapter calls the
+- **Scope:** five doors (eventbus, `on event`, interactions + `on key`, controllers, host code) plus locales, the
+  canvas and the address of a chapter. Library imports and the `extensions` declaration itself are Chapter 05's subjects; this chapter calls the
   host operation and runs the host renderer.
-- **Effect-pane fidelity:** Beats 3, 7, 8, 9 and 10 are real (the ping round-trip, the LabelController with the live
-  language switch, the host clock stamped on a click, the orbit canvas and its pinned label); Beats 4, 5 and 11 point at the chapter's
-  and the hub's own lines; the panels of Beats 1, 2, 4, 5 and 6 are illustrative, revealed by `demo`.
+- **Effect-pane fidelity:** Beats 3, 7, 8, 9, 10 and 11 are real (the ping round-trip, the LabelController with the live
+  language switch, the host clock stamped on a click, the orbit canvas and its pinned label, the link to Logic); Beats
+  4, 5 and 12 point at the chapter's and the hub's own lines; the panels of Beats 1, 2, 4, 5 and 6 are illustrative, revealed by `demo`.
 - **The canvas attaches in `init`, not in `on enter`:** a `CanvasController` attached per visit would create a new
   canvas on every entry, loop and backward seek; `init` runs once, at `engine.init()`. The tour uses no shader (a
   2D renderer needs none; shaders as templates are shown by `examples/canvas-globe`).
 - **The language goes back to en-US on leave**, so the hub and the other chapters never inherit Dutch.
-- **Timeline name / uri:** `"Engine Reach"` (the string name is the `navigate` uri). Hub card label: "Engine Reach".
+- **Timeline name / uri:** `"Engine Reach"`; route `"engine-reach"`, address `#/engine-reach`. Hub card and route
+  label: "Engine Reach".
 
 ## 5. Files
 
@@ -471,12 +500,12 @@ revealed, still in. The labels `b1` … `b11` are scoped to this timeline.
 examples/eligian-tour/
 ├── tour.eligian    # renderer Orbit in extensions and the init block (CanvasController, PinnedLabelController);
 │                   #   ch5BroadcastPing, ch5OnPing, ch5Stamp, ch5Dutch, ch5English, the "Engine Reach" timeline
-│                   #   (on enter / on leave per §1, beats 1–11); hub card #card-ch5 + key 6 (and their removals
-│                   #   in hubUnwire)
-├── layout.html     # #ch5: chrome, eleven code blocks, eight effect panels (+ the done card), ten callout chips;
-│                   #   eleven controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin
-├── tour.css        # anchors (#c5-tok-*), fallback rows 1–10, .keycap, the #c5-fx-label layout, .ping-btn,
-│                   #   the #c5-fx-orbit size and the #c5-fx-pin label
+│                   #   (its route, on enter / on leave per §1, beats 1–12); key 6 (and its removal in hubUnwire)
+├── layout.html     # #ch5: chrome, twelve code blocks, nine effect panels (+ the done card), eleven callout chips;
+│                   #   ten controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
+│                   #   #c5-fx-deeplink (the link); #card-ch5 (data-route="engine-reach")
+├── tour.css        # anchors (#c5-tok-*), fallback rows 1–11, .keycap, the #c5-fx-label layout, .ping-btn,
+│                   #   the #c5-fx-orbit size, the #c5-fx-pin label and the #c5-fx-deeplink link
 ├── locales.json    # en-US / nl-NL: hub.title, hub.tagline, tour.greeting
 └── host.js         # the host module: operations.stampTime (beat 8), functions.shout, renderers.Orbit (beats 9–10)
 ```

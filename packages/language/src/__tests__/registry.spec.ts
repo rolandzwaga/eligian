@@ -190,13 +190,13 @@ describe('Operation Registry', () => {
       expect(count).toBe(getAllOperations().length);
     });
 
-    it('should return 79 operations (78 Eligius + 1 synthetic)', () => {
+    it('should return 80 operations (79 Eligius + 1 synthetic)', () => {
       const count = getOperationCount();
 
-      // Eligius 4.4.0 has 78 operations (setParameter and animateParameter are new)
+      // Eligius 4.5.0 has 79 operations (navigateToRoute is new)
       // We add 1 synthetic operation (addController)
-      // Total: 79 operations
-      expect(count).toBe(79);
+      // Total: 80 operations
+      expect(count).toBe(80);
     });
   });
 });

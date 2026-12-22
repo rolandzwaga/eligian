@@ -65,9 +65,9 @@ export function detectCompletionContext(context: CompletionContext): CompletionC
 
   const operationName = getOperationCallName(operationCall);
 
-  // Idea #18: an action parameter with a selector / className role
-  const action = calledAction(operationCall);
-  if (action) {
+  // Idea #18: an action parameter with a selector / className role, or a
+  // controller parameter with one (spec 061 FR-042)
+  if (calledAction(operationCall) || operationName === 'addController') {
     const role = argumentRole(operationCall, argumentIndexAt(operationCall, offset));
     if (role === 'className' && isCursorInStringLiteral(context, offset)) {
       return CompletionContextType.ClassName;

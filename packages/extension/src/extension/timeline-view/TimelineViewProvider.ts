@@ -201,4 +201,6 @@ body { padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(-
 .kind-stagger { background: var(--vscode-charts-purple, #b180d7); }
 .bar.open { border-right-style: dashed; border-right-width: 3px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .playhead { position: absolute; top: -18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-red, #f14c4c); pointer-events: none; }
+.route { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-blue, #3794ff); cursor: pointer; }
+.route span { position: absolute; top: -16px; left: 3px; font-size: 0.85em; white-space: nowrap; pointer-events: none; }
 `;

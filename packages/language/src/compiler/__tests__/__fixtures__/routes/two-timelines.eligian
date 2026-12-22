@@ -1,0 +1,22 @@
+// two-timelines.eligian (spec 061 phase 1: SC-004, SC-005, SC-006, SC-013)
+languages {
+  * "en-US" "English"
+}
+locales "./locales.json"
+styles "./routes.css"
+
+const ch3 = 8s
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  at 0s for 5s as opening [ selectElement("#stage") addClass("on") ] [ selectElement("#stage") removeClass("on") ]
+  route "chapter-2" at opening.end label "Chapter 2"
+  at 5s..10s [ selectElement("#stage") addClass("two") ] [ selectElement("#stage") removeClass("two") ]
+  route "chapter-3" at @ch3 label key "menu.chapter3"
+  route "credits" at 10s unlisted
+}
+
+timeline "Clip" in "#player" using video from "./media/intro.mp4" {
+  route "clip" at 2s
+  at 0s..4s [ selectElement("#player") addClass("on") ] [ selectElement("#player") removeClass("on") ]
+}

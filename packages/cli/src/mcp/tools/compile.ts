@@ -18,6 +18,10 @@
  * summary (`summary.templates`) and returns the `{ name: source }` map as `templates` in `full`;
  * the fragment view has neither.
  *
+ * Spec 061 phase 3 (FR-041, FR-042): `explain` also lists the `route` declaration behind each
+ * `routes[i]` of the full config, with `ROUTE_RULE`; a timeline fragment only its own, an action
+ * fragment none. The counts stay counts of operations.
+ *
  * `Tool` is `@stability unstable`; the server is built on it (roadmap §2, decision 1: `effect` is
  * pinned exactly).
  */
@@ -40,7 +44,7 @@ import { type FragmentSelection, fragmentOf } from '../config-fragment.js';
 import { McpDiagnosticSchema, toMcpDiagnostics } from '../diagnostics.js';
 import { type ToolError, ToolFailure, ToolNotFound, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
-import { ORIGIN_RULES, type OriginRule } from '../origin-rules.js';
+import { ORIGIN_RULES, type OriginRule, ROUTE_RULE } from '../origin-rules.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
 
 /** What every tool handler receives from the server (plan C9). */
@@ -70,6 +74,7 @@ export const DESCRIPTION =
   '`explain: true` adds, per returned operation, its JSON `path` and `origin` (the construct that ' +
   'generated it: source, call, target, erased-save, …) and, once per origin, the rule with the ' +
   '`eligian_docs` id to read; with `summary` only the operation counts per origin. ' +
+  '`explain.routes` names the declaration behind each `routes[i]`. ' +
   'A program with shader imports lists its template names as `summary.templates`; ' +
   '`view: "full"` returns the `{ name: source }` map as `templates`, which the host registers as ' +
   "the importer's `templates`.";
@@ -122,9 +127,19 @@ const ExplainedOperation = Schema.Struct({
   location: Schema.optionalKey(Schema.Unknown),
 });
 
+const ExplainedRoute = Schema.Struct({
+  /** A path into the full config, also in a summary or a fragment: routes[0] */
+  path: Schema.String,
+  name: Schema.String,
+  origin: Schema.Literal('route'),
+  location: Schema.optionalKey(Schema.Unknown),
+});
+
 const Explain = Schema.Struct({
   operations: Schema.optionalKey(Schema.Array(ExplainedOperation)),
   counts: Schema.optionalKey(Schema.Record(Schema.String, Schema.Int)),
+  /** Spec 061 FR-041: the declaration of each route; absent when there is none to list */
+  routes: Schema.optionalKey(Schema.Array(ExplainedRoute)),
   rules: Schema.Record(Schema.String, Schema.Struct({ rule: Schema.String, docs: Schema.String })),
 });
 
@@ -454,8 +469,38 @@ const rulesOf = (origins: Iterable<string>): Record<string, OriginRule> =>
   );
 
 /**
+ * Spec 061 FR-041: the routes `view` covers, each with its index in the full `config.routes` and
+ * its declaration from the map. `summary` and `full` cover every route, a timeline selection
+ * those of its timeline, an action or a line none.
+ */
+const explainedRoutes = (
+  compiled: CompileResult,
+  view: View,
+  selection?: FragmentSelection
+): readonly (typeof ExplainedRoute.Type)[] => {
+  const { config, map } = compiled;
+  const routes = (config.routes ?? []).map((route, i) => {
+    const location = map.routes?.[i]?.location;
+    return {
+      timelineUri: route.timelineUri,
+      entry: {
+        path: `routes[${i}]`,
+        name: route.name,
+        origin: 'route' as const,
+        ...(location === undefined ? {} : { location }),
+      },
+    };
+  });
+  if (view !== 'fragment') return routes.map(route => route.entry);
+  if (selection === undefined || !('timeline' in selection)) return [];
+  const uri = config.timelines[selection.timeline]?.uri;
+  return routes.filter(route => route.timelineUri === uri).map(route => route.entry);
+};
+
+/**
  * FR-045 / I-5: `summary` → the per-origin counts; `full` → every operation by path; `fragment`
- * → the operations of the selected actions. Pure.
+ * → the operations of the selected actions. The routes and their rule only when there are any
+ * (spec 061 FR-042). Pure.
  */
 const explainOf = (
   compiled: CompileResult,
@@ -463,16 +508,21 @@ const explainOf = (
   selection?: FragmentSelection
 ): typeof Explain.Type => {
   const all = explainedOperations(compiled);
+  const routes = explainedRoutes(compiled, view, selection);
+  const withRoutes = (explained: typeof Explain.Type): typeof Explain.Type =>
+    routes.length === 0
+      ? explained
+      : { ...explained, routes, rules: { ...explained.rules, route: ROUTE_RULE } };
   if (view === 'summary') {
     const counts: Record<string, number> = {};
     for (const { operation } of all) counts[operation.origin] = (counts[operation.origin] ?? 0) + 1;
-    return { counts, rules: rulesOf(Object.keys(counts)) };
+    return withRoutes({ counts, rules: rulesOf(Object.keys(counts)) });
   }
   const ids = view === 'fragment' && selection ? selectedActionIds(compiled, selection) : undefined;
   const operations = all
     .filter(located => ids === undefined || ids.has(located.actionId))
     .map(located => located.operation);
-  return { operations, rules: rulesOf(operations.map(op => op.origin)) };
+  return withRoutes({ operations, rules: rulesOf(operations.map(op => op.origin)) });
 };
 
 // --- handler -----------------------------------------------------------------

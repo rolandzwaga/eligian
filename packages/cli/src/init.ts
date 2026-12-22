@@ -32,6 +32,8 @@ export interface InitOptions {
   readonly docsRoot?: URL | string;
   /** FR-060: write `<dir>/.eligian/programs.json` minus the starter's entry; the CLI only (P9) */
   readonly firstRecord?: boolean;
+  /** Spec 061 phase 4: the `chapters` starter with routes; `eligian init` never sets it */
+  readonly routes?: boolean;
 }
 
 export interface InitOutcome {
@@ -63,7 +65,7 @@ export async function runInit(directory: string, options: InitOptions): Promise<
   }
   const target = path.resolve(options.cwd, directory);
   const title = options.title?.trim() || titleFromDirectory(target);
-  const files = starterFiles(starter.name, { title });
+  const files = starterFiles(starter.name, { title, routes: options.routes });
 
   if (!options.force) {
     const existing: string[] = [];

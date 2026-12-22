@@ -228,6 +228,7 @@ describe('view', () => {
       'V5',
       'V6',
       'I4',
+      'I6',
       'D5',
       'A1',
       'A2',
@@ -337,6 +338,17 @@ describe('view', () => {
     expect(i4.needs).toEqual(['S4']);
     const brief = answered(tree, viewFacts, [{ id: 'S4', value: 'none' }]);
     expect(statusIn(tree, brief, 'I4', viewFacts)).toBe('open');
+  });
+
+  it('I6 is absent when the presentation has one view and open at once when the addition makes it two (spec 061 FR-018)', () => {
+    expect(ids(scopedTree(OUTRO, context()))).not.toContain('I6');
+    expect(ids(scopedTree(OUTRO, context({}, ['Outro'])))).not.toContain('I6');
+    expect(ids(scopedTree(OUTRO, context({}, ['Hub'])))).toContain('I6');
+    expect(ids(scopedTree(OUTRO, context({ S2: ONE_VIEW })))).toContain('I6');
+    const tree = scopedTree(OUTRO, context({ S2: ONE_VIEW }));
+    // S2 is outside the scope, so nothing comes before it.
+    expect(questionOf(tree, 'I6').needs).toEqual([]);
+    expect(statusIn(tree, EMPTY_BRIEF, 'I6', viewFacts)).toBe('open');
   });
 
   it("A1–A6 apply only to the assets the addition names (its V3 and S6), with Phase 1's applies-when", () => {

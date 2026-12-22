@@ -1,10 +1,12 @@
 /**
  * Eligius' configuration lint over a compiled program (lintCompiledConfig):
- * findings at their source, W111 and E320 left out, host names accepted.
+ * findings at their source, the rules Eligian checks itself (W111, E320, E330,
+ * W331) left out, host names accepted.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { lintConfiguration } from 'eligius/lint';
@@ -99,7 +101,7 @@ timeline "t" in "#stage" using raf { at 0s..1s [ track("x") ] }`;
   });
 
   test('LINT_RULES_CHECKED_BY_ELIGIAN', () => {
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
   });
 
   test('E320 is left to the validator', async () => {
@@ -191,6 +193,48 @@ timeline "t" in "#stage" using raf {
   });
 
   it('LINT_RULES_CHECKED_BY_ELIGIAN unchanged', () => {
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
+  });
+});
+
+describe('route navigations (spec 061 phase 2)', () => {
+  it('the route-navigation program lints clean', async () => {
+    const sourceUri = fileURLToPath(
+      new URL('./__fixtures__/route-navigation/main.eligian', import.meta.url)
+    );
+    const { config, map } = await Effect.runPromise(
+      compileWithMap(readFileSync(sourceUri, 'utf8'), { sourceUri })
+    );
+    expect(lintCompiledConfig(config, map)).toEqual([]);
+  });
+
+  it('E330 and W331 are left to the validator', async () => {
+    // Compiled without validation, which reports `route-unknown` / `route-navigation-reruns` here
+    const programs: [rule: string, source: string][] = [
+      [
+        'E330',
+        `const r = "nope"
+action go() [ navigateToRoute(@r) ]
+timeline "t" in "#stage" using raf {
+  route "a" at 0s
+  on enter [ on click "#a" run go() ]
+  at 0s..1s [ selectElement("#a") ]
+}`,
+      ],
+      [
+        'W331',
+        `timeline "t" in "#stage" using raf {
+  route "a" at 0s
+  at 0s..1s [ navigateToRoute("a") ]
+}`,
+      ],
+    ];
+    for (const [rule, source] of programs) {
+      const { config, map } = await compiled(source);
+      expect(lintConfiguration(config, {}).map(f => f.code)).toContain(rule);
+      const rules = lintCompiledConfig(config, map).map(f => f.rule);
+      expect(rules).not.toContain('E330');
+      expect(rules).not.toContain('W331');
+    }
   });
 });

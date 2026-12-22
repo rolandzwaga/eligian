@@ -45,6 +45,14 @@ view (`resetChapter`: removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.l
 every controller `on enter` attached (three KeyboardControllers on `#stage`, the back button's listener, the
 ProgressbarController). The engine runs the leaving timeline's `on leave`, then the entering one's `on enter`.
 
+**The way in and out (every chapter):** each timeline starts with a `route` at 0s, so it has a name to navigate to and
+an address (`#/timeline-and-time`). The hub's cards name their routes in `layout.html` (`#card-ch1` has
+`data-route="timeline-and-time"`) and are one menu: `with "#hub-cards" { addController("NavigationController", true) }`
+in the hub's `on enter`. The digit keys are `on key "1" navigate to route "timeline-and-time" play`; the hub has no
+events, so it ends at once, and `true` and `play` are what start the chapter. The hub's `on leave` (`hubUnwire()`)
+removes the menu's controller and the eight keys. The way back, `navigate to route "hub"`, adds a history entry like
+every other navigation, so the browser's Back button works too.
+
 ### Shared presentation actions (`presentation.eligian` library)
 
 | Action | Purpose | Desugars to (roughly) |
@@ -85,10 +93,12 @@ const beat = 6s          // Chapter 1's basic beat (a time constant)
 const long = @beat + 2s  // 8s
 
 timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
+  route "timeline-and-time" at 0s label "Timeline & Time"
+
   on enter [
     enterChapter("#ch1")
-    on click "#c1-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c1-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch1")
   ]
@@ -272,8 +282,8 @@ when the chapter is left or a seek goes back before 50 s. An open range is not "
 
 ```
 examples/eligian-tour/
-├── tour.eligian           # const beat / long + the "Timeline & Time" timeline
+├── tour.eligian           # const beat / long + the "Timeline & Time" timeline; the hub's menu and key 1
 ├── presentation.eligian   # shared library (revealBlock … leaveChapter)
-├── layout.html            # #ch1: chrome, code blocks, effect panels, callout chips
+├── layout.html            # #ch1: chrome, code blocks, effect panels, callout chips; #card-ch1 (data-route)
 └── tour.css               # theme, anchors, fallback rows, #c1-target-box
 ```

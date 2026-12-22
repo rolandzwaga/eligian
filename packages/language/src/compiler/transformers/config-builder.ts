@@ -17,9 +17,11 @@ import type {
   IEventActionConfiguration,
   ILabel,
   IOperationConfiguration,
+  IPositionRouteConfiguration,
   ITimelineActionConfiguration,
   ITimelineConfiguration,
   OperationConfigIR,
+  RouteIR,
   SourceMap,
   TimelineActionIR,
   TimelineConfigIR,
@@ -403,7 +405,8 @@ export function buildSourceMap(
   initActions: EndableActionIR[],
   actions: EndableActionIR[],
   eventActions: EventActionIR[],
-  timelines: TimelineConfigIR[]
+  timelines: TimelineConfigIR[],
+  routes: readonly RouteIR[] = []
 ): SourceMap {
   const actionMap = new Map<string, SourceLocation>();
   const operationMap = new Map<string, SourceLocation>();
@@ -469,7 +472,18 @@ export function buildSourceMap(
     timelines: timelineMap,
     timelineActions: timelineActionMap,
     origins: originMap,
+    routes: routes.map(route => route.sourceLocation),
   };
+}
+
+/**
+ * Spec 061 FR-016: Strip sourceLocation from RouteIR → IPositionRouteConfiguration
+ */
+export function stripRouteSourceLocation({
+  sourceLocation,
+  ...route
+}: RouteIR): IPositionRouteConfiguration {
+  return route;
 }
 
 /**

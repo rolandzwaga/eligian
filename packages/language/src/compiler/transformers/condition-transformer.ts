@@ -29,8 +29,7 @@ type Literal = string | number | boolean | null;
 
 /** A serialized sub-expression: a compile-time literal, or expression text. */
 type ConditionPart =
-  | { kind: 'literal'; value: Literal }
-  | { kind: 'text'; text: string; op?: string };
+  { kind: 'literal'; value: Literal } | { kind: 'text'; text: string; op?: string };
 
 const comparisonOperators = new Set(['==', '!=', '>=', '<=', '>', '<']);
 const logicalOperators = new Set(['&&', '||']);

@@ -7,6 +7,7 @@ use_cases:
 see:
   - "storyboard"
   - "project-layout"
+  - "map-routes"
 card: "Rules for providers, timelines, action kinds; default architectures."
 ---
 
@@ -25,6 +26,12 @@ Make these choices before writing timelines, and record them in the storyboard h
 **Rule:** a view the user navigates to (a slide, a chapter, a menu) is its own timeline, entered with `navigate "<name>"`. Within one view, steps are labelled ranges of one timeline (`as first`, `seek second.start`).
 
 **Counter-example:** a whole deck as one long timeline with a seek per slide. Every seek must then reconstruct the slide's state from the ranges that cover it, and nothing marks which slide is "current" for the keyboard listeners.
+
+## Routes
+
+**Rule:** declare a route per view (`route "chapter-1" at 0s` in its timeline body) when a view needs an address of its own, a link that opens it, or when the browser's Back must move between views. Then navigate with `navigate to route "<name>"`, with the suffix `play` from a hub, and keep what a link must show in `on enter` or in a range that covers the route (`map-routes`). Without such a need, `navigate "<timeline>"` is enough.
+
+**Counter-example:** routes in the program, but `navigate "Chapter 1"` on the hub's buttons. It replaces the history entry, so Back does not return to the hub.
 
 ## Action, endable action, event action, `on … run`
 
@@ -117,4 +124,4 @@ Add play / pause and restart buttons in the film's `on enter`, as the `video` st
 
 **Scrollytelling:** one `scroll` timeline with an explicit `duration`; the reader's scroll position is the time, so every fact is a range that shows it while it is in view and hides it after.
 
-see: storyboard, project-layout
+see: storyboard, project-layout, map-routes

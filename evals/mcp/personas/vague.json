@@ -71,6 +71,7 @@
     "V6:details": { "value": "The Back button goes to overview on click.", "mode": "states" },
     "I3": { "value": "none", "mode": "states" },
     "I4": { "value": "restart", "mode": "states" },
+    "I6": { "value": false, "mode": "states" },
     "D1": { "value": "none", "mode": "states" },
     "D2": { "value": "Something light.", "mode": "decides" },
     "D3": {

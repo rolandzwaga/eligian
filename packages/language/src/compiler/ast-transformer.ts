@@ -47,6 +47,7 @@ import {
   generateLayoutTemplate,
   generateTimelineProviderSettings,
   stripEventActionSourceLocation,
+  stripRouteSourceLocation,
   stripSourceLocation,
   transformLanguagesBlock,
 } from './transformers/config-builder.js';
@@ -56,10 +57,13 @@ import { resolveActionScopes, resolveCompilerAction } from './transformers/libra
 import {
   buildNavTargetAction,
   buildPlaybackAction,
+  buildRouteAction,
   interactionActionName,
   resolveInteractionPosition,
+  routeActionName,
   timelineUri,
 } from './transformers/navigate-operations.js';
+import { transformRoutes } from './transformers/route-transformer.js';
 import { createEmptyScope, createParameterContext } from './transformers/scope.js';
 import { getSourceLocation } from './transformers/source-location.js';
 import { buildTimelineConfig } from './transformers/timeline-transformer.js';
@@ -203,7 +207,10 @@ export const transformAST = (
     // both sites agree). The engine resolves them via request-action at runtime.
     // A navigate broadcast carries the target timeline's uri: the engine
     // switches timelines by uri, which for a video/audio timeline is its media
-    // source, not its name. `run` needs none: it names the called action.
+    // source, not its name. `navigate to route` (spec 061) gets one action per
+    // route name and form (with or without `play`), with a navigateToRoute
+    // operation instead of a broadcast.
+    // `run` needs none: it names the called action.
     // Library actions the program reaches can hold interactions too.
     const programDocument = AstUtils.getDocument(program);
     const interactions = new Set(getInteractionStatements(program));
@@ -214,6 +221,15 @@ export const transformAST = (
     const seenInteractionActions = new Set<string>();
     for (const interaction of interactions) {
       if (interaction.verb === 'run') continue;
+      if (interaction.routeName !== undefined) {
+        const name = routeActionName(interaction.routeName, interaction.play);
+        if (seenInteractionActions.has(name)) continue;
+        seenInteractionActions.add(name);
+        actions.push(
+          buildRouteAction(interaction.routeName, getSourceLocation(interaction), interaction.play)
+        );
+        continue;
+      }
       const position = yield* resolveInteractionPosition(interaction);
       const name = interactionActionName(interaction.verb, interaction.target, position);
       if (seenInteractionActions.has(name)) {
@@ -262,6 +278,9 @@ export const transformAST = (
       timelines.push(timelineConfig);
     }
 
+    // Spec 061 (FR-011-FR-015): the program's routes, in program order
+    const routeIRs = yield* transformRoutes(timelineNodes);
+
     // Generate default configuration values
     const defaults = createDefaultConfiguration();
 
@@ -288,7 +307,8 @@ export const transformAST = (
       initActions,
       actions,
       eventActions,
-      timelines
+      timelines,
+      routeIRs
     );
 
     // T012: Transform languages block (Feature 037)
@@ -322,8 +342,9 @@ export const transformAST = (
       actions: eligiusActions,
       eventActions: eligiusEventActions,
       timelines: eligiusTimelines,
-      timelineFlow: undefined,
       timelineProviderSettings: providerSettings as TTimelineProviderSettings,
+      // Spec 061 FR-014: no routes key for a program without routes
+      ...(routeIRs.length > 0 ? { routes: routeIRs.map(stripRouteSourceLocation) } : {}),
     };
 
     // Return new EligiusIR wrapper (T279)

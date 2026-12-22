@@ -12,7 +12,8 @@
  * validated and completed like one passed to the operation itself:
  * `spotlight("#tok-timelin")` → Unknown CSS ID … Did you mean: tok-timeline?
  */
-import { type AstNode, AstUtils } from 'langium';
+import { AstUtils } from 'langium';
+import { controllerSignature } from '../compiler/operations/host-operations.js';
 import { getOperationSignature } from '../compiler/operations/index.js';
 import {
   type ActionDefinition,
@@ -20,6 +21,7 @@ import {
   isActionDefinition,
   isOperationCall,
   isParameterReference,
+  isStringLiteral,
   isWithStatement,
   type OperationCall,
 } from '../generated/ast.js';
@@ -27,13 +29,24 @@ import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 export type ParameterRole = 'selector' | 'className';
 
+/**
+ * The parameter of the called operation that the argument at `index` is passed to. The arguments
+ * of `addController` after the controller name are the parameters of that controller.
+ */
+function operationParameter(call: OperationCall, index: number) {
+  const name = getOperationCallName(call);
+  if (name === 'addController' && index > 0) {
+    const controller = call.args[0];
+    return isStringLiteral(controller)
+      ? controllerSignature(controller.value, call)?.parameters[index - 1]
+      : undefined;
+  }
+  return getOperationSignature(name, call)?.parameters[index];
+}
+
 /** The role of an operation's parameter at `index`, from its registry type tags. */
-function operationParameterRole(
-  name: string,
-  index: number,
-  context: AstNode
-): ParameterRole | undefined {
-  const parameter = getOperationSignature(name, context)?.parameters[index];
+function operationParameterRole(call: OperationCall, index: number): ParameterRole | undefined {
+  const parameter = operationParameter(call, index);
   const types = Array.isArray(parameter?.type) ? (parameter.type as readonly unknown[]) : [];
   if (types.includes('ParameterType:selector')) return 'selector';
   if (types.includes('ParameterType:className')) return 'className';
@@ -53,7 +66,7 @@ export function argumentRole(call: OperationCall, index: number): ParameterRole 
     const parameter = action.parameters[index];
     return parameter ? parameterRoles(action).get(parameter.name) : undefined;
   }
-  return operationParameterRole(getOperationCallName(call), index, call);
+  return operationParameterRole(call, index);
 }
 
 /**
@@ -86,7 +99,7 @@ export function parameterRoles(
           const parameter = callee.parameters[index];
           note(arg, parameter ? parameterRoles(callee, visiting).get(parameter.name) : undefined);
         } else {
-          note(arg, operationParameterRole(getOperationCallName(node), index, node));
+          note(arg, operationParameterRole(node, index));
         }
       });
     }

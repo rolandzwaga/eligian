@@ -17,9 +17,9 @@
     }
   },
   "controllers": {
-    "RoutingController": {
+    "NavigationController": {
       "status": "do-not-use",
-      "card": "Overlay: a work in progress in Eligius; use navigate interactions instead."
+      "card": "Overlay: renders the configuration's routes, which Eligian does not emit yet; use navigate interactions instead."
     },
     "LottieController": {
       "status": "constrained",

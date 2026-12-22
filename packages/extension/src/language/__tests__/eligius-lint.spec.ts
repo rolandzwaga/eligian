@@ -6,10 +6,17 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { createEligianServices, type EligiusLintParams, parseCSS } from '@eligian/language';
+import {
+  createEligianServices,
+  type EligiusLintParams,
+  type Program,
+  parseCSS,
+  tryCompileProgramWithMap,
+} from '@eligian/language';
+import { lintConfiguration } from 'eligius/lint';
 import { EmptyFileSystem, type LangiumDocument, URI } from 'langium';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { LINT_DELAY, registerEligiusLint } from '../eligius-lint.js';
+import { LINT_DELAY, lintDocument, registerEligiusLint } from '../eligius-lint.js';
 
 const CSS = '#stage {}\n#a {}\n';
 /**
@@ -180,6 +187,51 @@ timeline "t" in "#stage" using raf {
     await build([add('other.eligian', BAD)]);
     await vi.advanceTimersByTimeAsync(LINT_DELAY);
     expect(sent).toHaveLength(1);
+  });
+
+  test('W331 and E330 do not come from the lint (spec 061 phase 2)', async () => {
+    const { services, add, build } = setup();
+    // Each program also has an E140: it shows that the lint ran
+    const event = '  at 0s..1s [ selectElement("#a") log($operationdata.constructor) ]';
+    // navigateToRoute in a timeline event: the validator's route-navigation-reruns
+    const reruns = add(
+      'reruns.eligian',
+      `styles "./s.css"
+timeline "t" in "#stage" using raf {
+  route "intro" at 0s
+${event}
+  at 1s..2s [ navigateToRoute("intro") ]
+}`
+    );
+    // An unknown route in a library action: the validator's route-unknown, on the library
+    const library = add('lib.eligian', 'library helpers\naction go() [ navigateToRoute("nope") ]');
+    const importer = add(
+      'main.eligian',
+      `styles "./s.css"
+import { go } from "./lib.eligian"
+timeline "t" in "#stage" using raf {
+  route "intro" at 0s
+  on enter [ on click "#a" run go() ]
+${event}
+}`
+    );
+    await build([library, reruns, importer]);
+
+    for (const [document, rule] of [
+      [reruns, 'W331'],
+      [importer, 'E330'],
+    ] as const) {
+      expect((document.diagnostics ?? []).filter(d => d.severity === 1)).toEqual([]);
+      const compiled = tryCompileProgramWithMap(
+        document.parseResult.value as Program,
+        document.uri.fsPath
+      );
+      expect(lintConfiguration(compiled!.config, {}).map(f => f.code)).toContain(rule);
+
+      // The codes here are the bare rules (only `eligian check` adds `eligius-`)
+      const { files } = lintDocument(services, document);
+      expect(files.flatMap(file => file.diagnostics.map(d => d.code))).toEqual(['E140']);
+    }
   });
 
   describe('template names (spec 060 phase 4)', () => {

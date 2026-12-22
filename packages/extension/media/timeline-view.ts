@@ -7,8 +7,8 @@
  * - `{ type: 'playhead', playhead }`: move the preview's playhead (or hide it)
  *
  * Messages to the extension:
- * - `{ type: 'reveal', range }`: a bar or timeline name was clicked
- * - `{ type: 'preview', timelineUri, seconds }`: a bar was double-clicked
+ * - `{ type: 'reveal', range }`: a bar, route marker or timeline name was clicked
+ * - `{ type: 'preview', timelineUri, seconds }`: a bar or route marker was double-clicked
  * - `{ type: 'ready' }`: the script runs (the extension then sends an update)
  */
 import type { GanttTimeline } from '@eligian/language';
@@ -64,27 +64,32 @@ function movePlayhead(playhead: Playhead | undefined): void {
   }
 }
 
-/** The bar or timeline name an event happened on. */
+/** The bar, route marker or timeline name an event happened on. */
 function target(event: MouseEvent) {
   const element = (event.target as HTMLElement).closest<HTMLElement>('[data-timeline]');
   const timeline = timelines[Number(element?.dataset.timeline)];
   if (!element || !timeline) return undefined;
   const bar =
     element.dataset.bar === undefined ? undefined : timeline.bars[Number(element.dataset.bar)];
-  return { timeline, bar };
+  const route =
+    element.dataset.route === undefined
+      ? undefined
+      : timeline.routes[Number(element.dataset.route)];
+  return { timeline, bar, route };
 }
 
 root.addEventListener('click', event => {
   const hit = target(event);
   if (!hit) return;
   event.preventDefault();
-  vscode.postMessage({ type: 'reveal', range: (hit.bar ?? hit.timeline).range });
+  vscode.postMessage({ type: 'reveal', range: (hit.bar ?? hit.route ?? hit.timeline).range });
 });
 
 root.addEventListener('dblclick', event => {
   const hit = target(event);
-  if (!hit?.bar) return;
-  vscode.postMessage({ type: 'preview', timelineUri: hit.timeline.uri, seconds: hit.bar.start });
+  const seconds = hit?.bar?.start ?? hit?.route?.position;
+  if (!hit || seconds === undefined) return;
+  vscode.postMessage({ type: 'preview', timelineUri: hit.timeline.uri, seconds });
 });
 
 vscode.postMessage({ type: 'ready' });

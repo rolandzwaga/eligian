@@ -99,7 +99,7 @@ const entriesOf = (sheet: PersonaSheet): [string, readonly SheetValue[]][] =>
 const modesOf = (sheet: PersonaSheet): Map<string, readonly Mode[]> =>
   new Map(entriesOf(sheet).map(([id, values]) => [id, values.map(v => v.mode)]));
 
-const KEY_COUNTS: Readonly<Record<PersonaName, number>> = { terse: 40, detailed: 71, vague: 50 };
+const KEY_COUNTS: Readonly<Record<PersonaName, number>> = { terse: 40, detailed: 72, vague: 51 };
 
 const roots: string[] = [];
 afterEach(() => {
@@ -736,6 +736,7 @@ describe('measure 6: the changed answer', () => {
     'S6',
     'S8',
     'I3',
+    'I6',
     'D5',
     'W2',
     'V1:details',

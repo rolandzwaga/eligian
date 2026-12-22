@@ -184,12 +184,7 @@ export type EmitError = {
  * These errors occur during the compilation pipeline from DSL source to Eligius JSON.
  */
 export type CompilerError =
-  | ParseError
-  | ValidationError
-  | TypeError
-  | TransformError
-  | OptimizationError
-  | EmitError;
+  ParseError | ValidationError | TypeError | TransformError | OptimizationError | EmitError;
 
 // ============================================================================
 // Constructor Functions (Feature 018 - US1)

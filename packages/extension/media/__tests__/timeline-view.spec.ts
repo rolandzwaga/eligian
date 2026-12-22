@@ -20,6 +20,7 @@ const MAIN: GanttTimeline = {
   lifecycle: ['enter', 'leave'],
   unresolved: 1,
   range: range(0),
+  routes: [],
   bars: [
     { label: 'intro', detail: 'log', kind: 'at', start: 0, end: 5, lane: 0, range: range(2) },
     {
@@ -111,6 +112,57 @@ describe('timeline view rendering', () => {
     ).toBeUndefined();
     expect(playheadPercent({ uri: 'Main', duration: 10 }, undefined)).toBeUndefined();
   });
+
+  test('route markers on the axis', () => {
+    document.body.innerHTML = renderTimelines('main.eligian', [
+      {
+        ...MAIN,
+        routes: [
+          { name: 'a', position: 0, range: range(6) },
+          { name: 'b', position: 5, range: range(7) },
+        ],
+      },
+    ]);
+    const routes = Array.from(document.querySelectorAll<HTMLElement>('.route'));
+    expect(routes.map(r => [r.style.left, r.textContent])).toEqual([
+      ['0%', 'a'],
+      ['50%', 'b'],
+    ]);
+    expect(routes[1].title).toContain('Double-click: preview from 5s');
+  });
+
+  test('a route past the duration stretches the axis and the playhead', () => {
+    document.body.innerHTML = renderTimelines(
+      'main.eligian',
+      [{ ...MAIN, routes: [{ name: 'end', position: 15, range: range(8) }] }],
+      { timelineUri: 'Main <1>', position: 15 }
+    );
+    expect(document.querySelector<HTMLElement>('.route')?.style.left).toBe('100%');
+    const sequence = Array.from(document.querySelectorAll<HTMLElement>('.bar')).find(
+      b => b.textContent === 'sequence 1/1'
+    )!;
+    expect(parseFloat(sequence.style.left) + parseFloat(sequence.style.width)).toBeCloseTo(
+      66.667,
+      2
+    );
+    expect(document.querySelector<HTMLElement>('.playhead')?.style.left).toBe('100%');
+    expect(document.querySelector<HTMLElement>('.lanes')?.dataset.duration).toBe('15');
+  });
+
+  test('a hub with a route draws a track', () => {
+    document.body.innerHTML = renderTimelines('main.eligian', [
+      { ...HUB, routes: [{ name: 'hub', position: 0, range: range(1) }] },
+    ]);
+    expect(document.querySelectorAll('.route')).toHaveLength(1);
+    expect(document.querySelectorAll('.lanes')).toHaveLength(1);
+    expect(document.querySelector('.meta')?.textContent).not.toContain('no timed events');
+  });
+
+  test('no bars and no routes: no timed events', () => {
+    document.body.innerHTML = renderTimelines('main.eligian', [HUB]);
+    expect(document.querySelector('.meta')?.textContent).toContain('no timed events');
+    expect(document.querySelector('.lanes')).toBeNull();
+  });
 });
 
 describe('timeline view webview script', () => {
@@ -147,6 +199,43 @@ describe('timeline view webview script', () => {
     expect(document.querySelector<HTMLElement>('.playhead')?.style.left).toBe('75%');
     send({ type: 'playhead' });
     expect(document.querySelector('.playhead')).toBeNull();
+  });
+
+  test('a click on a route marker reveals it', () => {
+    send({
+      type: 'update',
+      fileName: 'main.eligian',
+      timelines: [{ ...MAIN, routes: [{ name: 'b', position: 5, range: range(7) }] }],
+    });
+    document.querySelector('.route')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(posted).toContainEqual({ type: 'reveal', range: range(7) });
+  });
+
+  test('a double-click on a route marker previews from it (spec 061 phase 3)', () => {
+    send({
+      type: 'update',
+      fileName: 'main.eligian',
+      timelines: [
+        {
+          ...MAIN,
+          routes: [
+            { name: 'b', position: 5, range: range(7) },
+            { name: 'a', position: 0, range: range(6) },
+          ],
+        },
+      ],
+    });
+    const fire = (element: Element, type: string) => {
+      posted.length = 0;
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      return [...posted];
+    };
+    const [b, a] = Array.from(document.querySelectorAll('.route'));
+    expect(fire(b, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 5 }]);
+    expect(fire(b, 'click')).toEqual([{ type: 'reveal', range: range(7) }]);
+    // Position 0 is a position, not "nothing hit"
+    expect(fire(a, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 0 }]);
+    expect(fire(document.querySelector('.name')!, 'dblclick')).toEqual([]);
   });
 
   test('an empty message', () => {

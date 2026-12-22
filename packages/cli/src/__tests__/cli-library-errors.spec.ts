@@ -12,16 +12,22 @@
 
 import { execSync } from 'node:child_process';
 import * as fsp from 'node:fs/promises';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
-const FIXTURES_PATH = path.join(__dirname, '__fixtures__');
-const LIBRARY_TEST_DIR = path.join(FIXTURES_PATH, 'library-error-tests');
+/**
+ * A fresh temp dir per test, outside `__fixtures__`: `brief-known-programs.spec.ts` globs the
+ * fixtures' `.eligian` files, and a scratch dir there, removed after each test, raced with it.
+ */
+let LIBRARY_TEST_DIR = '';
 
 describe('CLI Library Error Handling (T026-T027)', () => {
   beforeEach(async () => {
-    await fsp.mkdir(LIBRARY_TEST_DIR, { recursive: true });
+    LIBRARY_TEST_DIR = await fsp.realpath(
+      await fsp.mkdtemp(path.join(os.tmpdir(), 'eligian-library-error-tests-'))
+    );
   });
 
   afterEach(async () => {

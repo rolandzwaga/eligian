@@ -1,0 +1,6 @@
+// lib.eligian (spec 061 phase 2, SC-005: an unknown route in a library action)
+library lib
+
+action go() [
+  navigateToRoute("nope")
+]

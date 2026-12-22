@@ -72,6 +72,10 @@ timeline "t" in ".c" using raf {}`);
       onFrame: unused('onFrame'),
       requestFrame: unused('requestFrame'),
       getParameterRegistry: unused('getParameterRegistry'),
+      getRoutes: unused('getRoutes'),
+      getCurrentRoute: unused('getCurrentRoute'),
+      getRouteHref: unused('getRouteHref'),
+      navigateToRoute: unused('navigateToRoute'),
       getEngineRoot: () => $(document.body),
     };
     return {

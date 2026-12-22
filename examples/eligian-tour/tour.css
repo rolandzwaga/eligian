@@ -357,6 +357,7 @@ body {
 #c5-tok-host { anchor-name: --c5-cl-host; }
 #c5-tok-canvas { anchor-name: --c5-cl-canvas; }
 #c5-tok-param { anchor-name: --c5-cl-param; }
+#c5-tok-route { anchor-name: --c5-cl-deeplink; }
 #c6-tok-why { anchor-name: --c6-cl-e1; }
 #c6-tok-syntax { anchor-name: --c6-cl-e2; }
 #c6-tok-css { anchor-name: --c6-cl-e3; }
@@ -430,6 +431,7 @@ body {
 #c5-cl-host { position-anchor: --c5-cl-host; }
 #c5-cl-canvas { position-anchor: --c5-cl-canvas; }
 #c5-cl-param { position-anchor: --c5-cl-param; }
+#c5-cl-deeplink { position-anchor: --c5-cl-deeplink; }
 #c6-cl-e1 { position-anchor: --c6-cl-e1; }
 #c6-cl-e2 { position-anchor: --c6-cl-e2; }
 #c6-cl-e3 { position-anchor: --c6-cl-e3; }
@@ -591,6 +593,7 @@ body {
   #cc-cl-t10 {
     top: 30rem;
   }
+  #c5-cl-deeplink,
   #c6-cl-e11,
   #cc-cl-t11 {
     top: 33rem;
@@ -863,6 +866,16 @@ body {
   font-family: ui-monospace, monospace;
   font-size: 0.75rem;
   white-space: nowrap;
+}
+/* Chapter 6 — the deep link of beat 11: an address, so it reads as code */
+#c5-fx-deeplink a {
+  color: var(--accent);
+  font-family: ui-monospace, monospace;
+  font-size: 1.2rem;
+  text-underline-offset: 0.25em;
+}
+#c5-fx-deeplink a:hover {
+  color: var(--ink);
 }
 
 /* ---- Mock IDE (Chapter 7 · The Editor) -------------------------------- */
@@ -1750,7 +1763,8 @@ body {
 #c5-code-host, #c5-fx-host { --beat: 8; }
 #c5-code-canvas, #c5-fx-canvas { --beat: 9; }
 #c5-code-param { --beat: 10; }
-#c5-code-recap, #c5-fx-done { --beat: 11; }
+#c5-code-deeplink, #c5-fx-deeplink { --beat: 11; }
+#c5-code-recap, #c5-fx-done { --beat: 12; }
 /* The Editor */
 #c6-code-why, #c6-fx-editor { --beat: 1; }
 #c6-code-syntax, #c6-fx-problems { --beat: 2; }

@@ -510,7 +510,8 @@ ContinueStatement:
  */
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'route' | 'label' | 'unlisted' | 'to';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -524,6 +525,8 @@ DomEventName returns string:
  *
  *   on click "#card-ch1" navigate "Timeline & Time"     switch timelines
  *   on click "#resume" navigate "Timeline & Time" at 5s  … at a position
+ *   on click "#next" navigate to route "chapter-2"        go to a declared route
+ *   on click "#next" navigate to route "chapter-2" play   … and play from there
  *   on click "#play" toggle                              play / pause / toggle / stop
  *   on click "#skip" seek intro.end                      seek the current timeline
  *   on mouseenter "#card" run highlight("#card", 2)       start an action
@@ -545,10 +548,20 @@ DomEventName returns string:
  * The selector, the navigate target and `run` arguments are known at compile
  * time; positions are constant times. A `seek` position may use the labels of
  * the timeline it is in, a navigate position those of the target timeline.
+ *
+ * `navigate "<timeline>"` switches timelines and always starts the target; the
+ * engine replaces the current history entry (no Back entry).
+ * `navigate to route "<name>"` goes to a declared route on any timeline, keeps
+ * the play state and pushes a history entry, so Back returns (Eligius
+ * navigateToRoute). A route is a position already, so that form takes no `at`.
+ * With the suffix `play` the route plays, also when the presentation was stopped
+ * or had ended. `play` before a `(` is not the suffix but a call of an action
+ * named play, also on the next line (EligianTokenBuilder).
  */
 InteractionStatement:
     'on' ('key' keys=STRING ('in' selector=STRING)? | event=DomEventName selector=STRING) (
-        verb='navigate' target=STRING ('at' position=TimeExpression)?
+        verb='navigate' 'to' 'route' routeName=STRING (play?='play')?
+      | verb='navigate' target=STRING ('at' position=TimeExpression)?
       | verb=('play' | 'pause' | 'toggle' | 'stop')
       | verb='seek' position=TimeExpression
       | verb='run' call=OperationCall
@@ -612,7 +625,21 @@ OperationCall:
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
     (scrollSelector=STRING)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
-    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent)* '}';
+    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration)* '}';
+
+/**
+ * Route (spec 061): a named, addressable place on this timeline (an Eligius
+ * position route; `#/<name>` with routeHistory). The first route of the
+ * program is the home route. At most one menu option:
+ *
+ *   route "intro" at 0s
+ *   route "chapter-2" at opening.end label "Chapter 2"
+ *   route "chapter-3" at @ch3 label key "menu.chapter3"
+ *   route "credits" at 90s unlisted
+ */
+RouteDeclaration:
+    'route' name=STRING 'at' time=TimeExpression
+    ('label' ('key' translationKey=STRING | label=STRING) | unlisted?='unlisted')?;
 
 /**
  * Timeline lifecycle block (audit idea #6): operations that run when the
@@ -1019,7 +1046,10 @@ ArrayLiteral:
  * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
  * statement only before `[`, `renderer`, which declares a host renderer only
  * inside an `extensions` block, `shader`, which names an asset type only after
- * `as` in a named import, ...), so `action f(event)`, `const s = 5`,
+ * `as` in a named import, `route`, `label` and `unlisted`, which mean
+ * something only in a timeline body (`route "x" at 5s label "…"`), `to`, which
+ * means something only after `navigate` (`navigate to route "x"`), ...), so
+ * `action f(event)`, `const s = 5`,
  * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
  *
  * Reserved keywords (statement/declaration starters and literals) are NOT
@@ -1044,7 +1074,8 @@ Identifier returns string:
     | 's' | 'scope' | 'scroll' | 'string' | 'styles' | 'topic' | 'using' | 'video' | 'with'
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
-    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader';
+    | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'route' | 'label' | 'unlisted' | 'to';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

@@ -4,12 +4,12 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { LangiumDocument } from 'langium';
+import { GrammarUtils, type LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { DocumentSymbol, Range } from 'vscode-languageserver';
 import { SymbolKind } from 'vscode-languageserver';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
-import { isInitBlock, type Program } from '../../generated/ast.js';
+import { isInitBlock, isTimeline, type Program } from '../../generated/ast.js';
 import { eventSummary } from '../eligian-document-symbol-provider.js';
 
 /** name — detail, indented per level */
@@ -140,6 +140,32 @@ timeline "t" in "#s" using raf { at 0s..1s f() }`);
       'timeline "t" — raf',
       '  at $globaldata.start..5s — selectElement',
     ]);
+  });
+
+  test('routes are children of their timeline in source order (spec 061)', async () => {
+    const document = await ctx.parse(`timeline "t" in "#s" using raf {
+  route "intro" at 0s
+  at 0s for 5s as opening [ selectElement("#a") ] []
+  route "chapter-2" at opening.end
+  route "late" at late.end
+}`);
+    const [timeline] = await symbolsOf(document);
+    const children = timeline.children ?? [];
+    expect(children.map(c => c.name)).toEqual([
+      'route "intro"',
+      'at 0s..5s as opening',
+      'route "chapter-2"',
+      'route "late"',
+    ]);
+    const [intro, , chapter2, late] = children;
+    const routes = (document.parseResult.value as Program).statements.filter(isTimeline)[0].routes;
+    expect(intro.detail).toBe('0s');
+    expect(intro.kind).toBe(SymbolKind.Key);
+    expect(intro.selectionRange).toEqual(
+      GrammarUtils.findNodeForProperty(routes[0].$cstNode, 'name')!.range
+    );
+    expect(chapter2.detail).toBe('5s');
+    expect(late.detail).toBe('late.end');
   });
 
   test('the tour: every timeline and event, ranges nested for the breadcrumbs', async () => {

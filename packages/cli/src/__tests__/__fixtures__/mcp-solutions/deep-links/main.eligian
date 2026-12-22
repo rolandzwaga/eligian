@@ -1,0 +1,85 @@
+layout "./layout.html"
+styles "./styles.css"
+
+/** Show a view: selects it and adds .is-active */
+action showView(selector: string) [
+  selectElement(selector)
+  addClass("is-active")
+]
+
+/** Hide a view again */
+action hideView(selector: string) [
+  selectElement(selector)
+  removeClass("is-active")
+]
+
+// Every view is a route, so it has a link of its own (index.html#/grind). The first route is the
+// home route. The hub buttons in layout.html name theirs in data-route; the NavigationController
+// goes there and plays (its argument true): the hub itself has ended by the time of a click.
+timeline "Hub" in "#stage" using raf {
+  route "hub" at 0s unlisted
+  on enter [
+    showView("#hub")
+    with "#chapters" { addController("NavigationController", true) }
+  ]
+  on leave [
+    hideView("#hub")
+    with "#chapters" { removeControllerFromElement("NavigationController") }
+  ]
+}
+
+timeline "Grind" in "#stage" using raf {
+  route "grind" at 0s label "Grind"
+  on enter [
+    showView("#grind")
+    on click "#back-grind" navigate to route "hub"
+    // The browser's Back button can open a chapter without playing it: Space starts it
+    on key "space" toggle
+  ]
+  on leave [
+    hideView("#grind")
+    with "#back-grind" { removeControllerFromElement("DOMEventListenerController") }
+    with "#stage" { removeControllerFromElement("KeyboardController") }
+  ]
+
+  // At the route's own position, so a deep link opens on them
+  at 0s..8s target "#grind-title" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 0s..8s target "#grind-text" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s..8s target "#grind-tip" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}
+
+timeline "Brew" in "#stage" using raf {
+  route "brew" at 0s label "Brew"
+  on enter [
+    showView("#brew")
+    on click "#back-brew" navigate to route "hub"
+    on key "space" toggle
+  ]
+  on leave [
+    hideView("#brew")
+    with "#back-brew" { removeControllerFromElement("DOMEventListenerController") }
+    with "#stage" { removeControllerFromElement("KeyboardController") }
+  ]
+
+  at 0s..8s target "#brew-title" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 0s..8s target "#brew-text" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s..8s target "#brew-tip" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}
+
+timeline "Taste" in "#stage" using raf {
+  route "taste" at 0s label "Taste"
+  on enter [
+    showView("#taste")
+    on click "#back-taste" navigate to route "hub"
+    on key "space" toggle
+  ]
+  on leave [
+    hideView("#taste")
+    with "#back-taste" { removeControllerFromElement("DOMEventListenerController") }
+    with "#stage" { removeControllerFromElement("KeyboardController") }
+  ]
+
+  at 0s..8s target "#taste-title" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 0s..8s target "#taste-text" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s..8s target "#taste-tip" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}

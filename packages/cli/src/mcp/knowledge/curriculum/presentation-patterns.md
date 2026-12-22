@@ -10,6 +10,7 @@ see:
   - "map-event-actions"
   - "map-locales-and-languages"
   - "runtime-scheduling"
+  - "map-routes"
 card: "Ten recipes: hub, deck, replay, auto-advance, next/previous, progress, stagger, typewriter, counter, language."
 ---
 
@@ -20,6 +21,8 @@ Ten recipes, each with a probe whose compiled JSON follows it. The probes use th
 ## Hub and chapters
 
 A hub timeline with no timed events waits for a click; each chapter is a timeline with a way back. The `chapters` starter is this pattern.
+
+Declare a route per timeline when a chapter needs a link of its own (`#/chapter-1`) or when Back must return to the hub. The buttons then use `navigate to route "<name>" play` instead of `navigate "<timeline>"` (`map-routes`).
 
 ```eligian probe
 styles "./probe.css"
@@ -265,4 +268,4 @@ timeline "Main" in "#stage" using raf {
 }
 ```
 
-see: decisions, map-events-and-interactions, map-event-actions, map-locales-and-languages, runtime-scheduling
+see: decisions, map-events-and-interactions, map-event-actions, map-locales-and-languages, runtime-scheduling, map-routes

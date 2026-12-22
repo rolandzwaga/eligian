@@ -1,0 +1,24 @@
+layout "./layout.html"
+styles "./styles.css"
+
+action jump() [ navigateToRoute("target") ]
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  on enter [
+    on click "#to-other" navigate to route "target"
+    on click "#jump" run jump()
+    on key "n" navigate to route "target"
+  ]
+  on leave [
+    with "#to-other" { removeControllerFromElement("DOMEventListenerController") }
+    with "#jump" { removeControllerFromElement("DOMEventListenerController") }
+    with "#stage" { removeControllerFromElement("KeyboardController") }
+  ]
+  at 0s..2s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}
+
+timeline "Other" in "#stage" using raf {
+  route "target" at 1s
+  at 0s..4s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}

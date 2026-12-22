@@ -6,6 +6,11 @@
  * - `reload`: the program changed. The current timeline, position and play
  *   state are kept in sessionStorage, the page reloads, and the new engine
  *   (`window.EligiusBundled.ready`) is switched / seeked back there.
+ *   The kept playhead wins over a route hash (`#/name`; spec 061 phase 3, FR-010): the hash is
+ *   taken away before the engine reads it, and afterwards the URL names the current route or none.
+ *   When the playhead cannot be restored (FR-016): a timeline that is gone goes to the route the
+ *   hash named, or stays at the start; an engine that failed to start keeps the playhead and the
+ *   hash for the next reload. Without a kept playhead the URL is left alone (FR-011).
  * - `css` (`{ css }`): only stylesheets changed, so the page's <style> is
  *   replaced in place; the presentation keeps running.
  * - `build-error` (`{ message }`): the build failed; an overlay shows why
@@ -24,6 +29,11 @@
  *   call (still passed through); Eligius' selector warning as `selector-miss`.
  * - `window-error` / `unhandled-rejection`: `window` `error` and
  *   `unhandledrejection` events.
+ *
+ * `console-error`, `console-warn` and `unhandled-rejection` also carry the cause and the failing
+ * operation of an error (spec 061 phase 3, FR-012): `details` has the contract of `errorDetails`
+ * (`smoke/engine-error-format.ts`), written again because the page cannot import it. Both run the
+ * cases of `__tests__/error-details-cases.ts`.
  */
 import { SELECTOR_MISS } from '../smoke/engine-error-format.js';
 
@@ -42,6 +52,29 @@ export const DEV_CLIENT_SCRIPT = `(() => {
   function describe(value) {
     if (value instanceof Error) return value.message;
     return typeof value === 'string' ? value : String(value);
+  }
+
+  // What the Errors among the values carry beyond the message (JSON leaves out the undefined fields)
+  function details(values, message) {
+    const seen = new Set();
+    const texts = [];
+    let operation;
+    for (const value of values) {
+      let current = value;
+      while (current instanceof Error && !seen.has(current)) {
+        seen.add(current);
+        if (!operation && typeof current.operationSystemName === 'string') operation = current;
+        current = current.cause;
+        const text = current instanceof Error ? current.message : current;
+        if (typeof text === 'string' && ![message, ...texts].some(taken => taken.includes(text))) texts.push(text);
+      }
+    }
+    return {
+      cause: texts.length > 0 ? texts.join(': ') : undefined,
+      operationSystemName: operation?.operationSystemName,
+      operationIndex: operation?.operationIndex,
+      operationPath: operation?.operationPath,
+    };
   }
 
   function post(report) {
@@ -68,13 +101,14 @@ export const DEV_CLIENT_SCRIPT = `(() => {
 
   const original = { error: console.error, warn: console.warn };
   console.error = (...args) => {
-    if (!args.some(isReported)) post({ kind: 'console-error', message: args.map(describe).join(' ') });
+    const message = args.map(describe).join(' ');
+    if (!args.some(isReported)) post({ kind: 'console-error', message, ...details(args, message) });
     return original.error.apply(console, args);
   };
   console.warn = (...args) => {
     const message = args.map(describe).join(' ');
     const miss = SELECTOR_MISS.exec(message);
-    post(miss ? { kind: 'selector-miss', message, selector: miss[1] } : { kind: 'console-warn', message });
+    post(miss ? { kind: 'selector-miss', message, selector: miss[1] } : { kind: 'console-warn', message, ...details(args, message) });
     return original.warn.apply(console, args);
   };
   window.addEventListener('error', event => post({
@@ -86,7 +120,8 @@ export const DEV_CLIENT_SCRIPT = `(() => {
   }));
   window.addEventListener('unhandledrejection', event => {
     if (isReported(event.reason)) return;
-    post({ kind: 'unhandled-rejection', message: describe(event.reason) });
+    const message = describe(event.reason);
+    post({ kind: 'unhandled-rejection', message, ...details([event.reason], message) });
   });
   (window.__eligianDevHooks = window.__eligianDevHooks || []).push(engine => {
     // A failing init operation (the init block, spec 060) rejects engine.init() instead of
@@ -152,13 +187,24 @@ export const DEV_CLIENT_SCRIPT = `(() => {
     return bundled && bundled.ready ? bundled.ready.catch(() => undefined) : undefined;
   }
 
+  const isRouteHash = () => location.hash.startsWith('#/');
+  const setHash = hash => history.replaceState(history.state, '', location.pathname + location.search + hash);
+
   // Back to where the previous page was
   const saved = sessionStorage.getItem(KEY);
   if (saved) {
     sessionStorage.removeItem(KEY);
+    // Now, not in resume(): the bundle's deferred module has not run yet, so its engine never reads the hash
+    const removed = isRouteHash() ? location.hash : '';
+    if (removed) setHash('');
     const resume = async () => {
       const current = await engine();
-      if (!current) return;
+      if (!current) {
+        // The engine failed to start: the reload after the fix resumes here
+        sessionStorage.setItem(KEY, saved);
+        if (removed || isRouteHash()) setHash(removed);
+        return;
+      }
       const { uri, position, playing } = JSON.parse(saved);
       try {
         if (uri && uri !== current.currentTimelineUri) await current.switchTimeline(uri, position);
@@ -167,7 +213,15 @@ export const DEV_CLIENT_SCRIPT = `(() => {
         console.info('[eligian dev] resumed at ' + uri + ' ' + position + 's');
       } catch (error) {
         console.warn('[eligian dev] could not resume:', error);
+        const route = removed.slice(2).split('/')[0];
+        if (route && (current.routes || []).some(candidate => candidate.name === route)) {
+          await current.navigate(route, { history: 'replace' })
+            .catch(failure => console.warn('[eligian dev] could not resume:', failure));
+        }
+        if (!playing) current.pause();
       }
+      // Eligius does not write the URL for "no route": the hash its init() wrote would stay
+      if (current.currentRoute === undefined && isRouteHash()) setHash('');
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => setTimeout(resume, 0));

@@ -34,7 +34,6 @@ describe('Optimizer', () => {
             timelineActions: [],
           },
         ],
-        timelineFlow: undefined,
         timelineProviderSettings: undefined,
       },
       sourceMap: {
@@ -44,6 +43,7 @@ describe('Optimizer', () => {
         timelines: new Map([[timelineId, { line: 1, column: 1, length: 10 }]]),
         timelineActions: new Map(),
         origins: new Map(),
+        routes: [],
       },
       metadata: {
         dslVersion: '1.0.0',

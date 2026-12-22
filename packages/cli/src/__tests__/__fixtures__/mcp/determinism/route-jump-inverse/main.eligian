@@ -1,0 +1,14 @@
+// Determinism (spec 061 phase 3, P-6): the end block of 0s..2s removes the class, so a jump to "late" differs in nothing
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "first" in "#stage" using raf {
+  route "home" at 0s
+  at 0s..1s [ log("first") ] []
+}
+
+timeline "second" in "#stage" using raf {
+  at 0s..2s [ selectElement("#box") addClass("o") ] [ selectElement("#box") removeClass("o") ]
+  at 0s..10s [ log("second") ] []
+  route "late" at 3s
+}

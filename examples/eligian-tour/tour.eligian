@@ -4,8 +4,10 @@
  * Chapters, in hub order: 01 Timeline & Time, 02 Actions, 03 Logic, 04 Timeline
  * Power Tools, 05 Files & Imports, 06 Engine Reach, 07 The Editor, 08 The Command
  * Line. Each is its own `timeline`; the engine renders the layout once and switches
- * timelines. `navigate` compiles to a DOMEventListenerController whose action
- * broadcasts request-timeline-uri [name, 0] (the engine listens and switches).
+ * timelines. Each timeline declares a route at 0s, so it has an address (`#/logic`).
+ * The hub's cards are the menu of a NavigationController; the digit keys and the way
+ * back are `navigate to route`, which compiles to an action that runs navigateToRoute.
+ * Every one of them adds a history entry, so the browser's Back button works.
  *
  * VIEW MANAGEMENT — each timeline shows ONLY its own view, in its lifecycle blocks
  * (the engine runs the leaving timeline's on leave, then the entering one's on enter;
@@ -145,7 +147,7 @@ action ch5English() [
 // Hub unwiring — the engine never detaches controllers on a timeline switch, so
 // the hub's on leave removes every controller its on enter attached: one
 // LabelController per localized line, one KeyboardController per `on key`
-// (on #stage, the timeline's container) and one listener per card.
+// (on #stage, the timeline's container) and the cards' NavigationController.
 action hubUnwire() [
   with "#hub-title" { removeControllerFromElement("LabelController") }
   with "#hub-tagline" { removeControllerFromElement("LabelController") }
@@ -159,44 +161,34 @@ action hubUnwire() [
     removeControllerFromElement("KeyboardController")
     removeControllerFromElement("KeyboardController")
   }
-  with "#card-ch1" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-ch2" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-ch3" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-ch4" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-chf" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-ch5" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-ch6" { removeControllerFromElement("DOMEventListenerController") }
-  with "#card-chc" { removeControllerFromElement("DOMEventListenerController") }
+  with "#hub-cards" { removeControllerFromElement("NavigationController") }
 ]
 
 // ===========================================================================
 // Hub — the landing menu. Click a card (or press its number) to jump into a
-// chapter. The title and tagline are LabelControllers over locales.json.
+// chapter. The cards name their routes in layout.html (data-route), and one
+// NavigationController makes them the menu. The hub has no events, so it ends at
+// once: the menu (its argument true) and the keys (`play`) ask for playback.
+// The title and tagline are LabelControllers over locales.json.
 // ===========================================================================
-// @mcp-example hub-navigation A hub timeline: click and key navigation
+// @mcp-example hub-navigation A hub timeline: a route menu and digit keys
 timeline "Hub" in "#stage" using raf {
+  route "hub" at 0s unlisted
   on enter [
     showView("#hub")
     selectElement("#hub-title")
     addController("LabelController", "hub.title")
     selectElement("#hub-tagline")
     addController("LabelController", "hub.tagline")
-    on click "#card-ch1" navigate "Timeline & Time"
-    on click "#card-ch2" navigate "Actions"
-    on click "#card-ch3" navigate "Logic"
-    on click "#card-ch4" navigate "Timeline Power Tools"
-    on click "#card-chf" navigate "Files & Imports"
-    on click "#card-ch5" navigate "Engine Reach"
-    on click "#card-ch6" navigate "The Editor"
-    on click "#card-chc" navigate "The Command Line"
-    on key "1" navigate "Timeline & Time"
-    on key "2" navigate "Actions"
-    on key "3" navigate "Logic"
-    on key "4" navigate "Timeline Power Tools"
-    on key "5" navigate "Files & Imports"
-    on key "6" navigate "Engine Reach"
-    on key "7" navigate "The Editor"
-    on key "8" navigate "The Command Line"
+    with "#hub-cards" { addController("NavigationController", true) }
+    on key "1" navigate to route "timeline-and-time" play
+    on key "2" navigate to route "actions" play
+    on key "3" navigate to route "logic" play
+    on key "4" navigate to route "power-tools" play
+    on key "5" navigate to route "files-and-imports" play
+    on key "6" navigate to route "engine-reach" play
+    on key "7" navigate to route "the-editor" play
+    on key "8" navigate to route "the-command-line" play
   ]
   on leave [
     hideView("#hub")
@@ -217,14 +209,15 @@ const long = @beat + 2s // 8s
 // @mcp-end
 
 timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
+  route "timeline-and-time" at 0s label "Timeline & Time"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   // @mcp-example chapter-lifecycle An on enter / on leave pair with key bindings
   on enter [
     enterChapter("#ch1")
-    on click "#c1-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c1-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch1")
   ]
@@ -331,13 +324,14 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
 // compiler infers, erased-parameter save / restore, and libraries.
 // ===========================================================================
 timeline "Actions" in "#stage" using raf duration b8.start + 8s {
+  route "actions" at 0s label "Actions & Composition"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#ch2")
-    on click "#c2-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c2-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch2")
   ]
@@ -434,13 +428,14 @@ timeline "Actions" in "#stage" using raf duration b8.start + 8s {
 // are revealed by real for loops, and beat 7's with is the prelude itself.
 // ===========================================================================
 timeline "Logic" in "#stage" using raf duration b8.start + 7s {
+  route "logic" at 0s label "Logic & Data"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#ch3")
-    on click "#c3-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c3-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch3")
   ]
@@ -551,13 +546,14 @@ timeline "Logic" in "#stage" using raf duration b8.start + 7s {
 // card row (beat 4) and light the wave chips (beat 6).
 // ===========================================================================
 timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
+  route "power-tools" at 0s label "Timeline Power Tools"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#ch4")
-    on click "#c4-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c4-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch4")
   ]
@@ -672,13 +668,14 @@ timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
 // extensions declaration.
 // ===========================================================================
 timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
+  route "files-and-imports" at 0s label "Files & Imports"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#chf")
-    on click "#cf-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#cf-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#chf")
   ]
@@ -776,16 +773,18 @@ timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
 // ===========================================================================
 // Chapter 06 — Engine Reach (#ch5). Reaching past the timeline clock into the
 // engine's runtime: the eventbus (broadcastEvent), event-driven `on event`
-// actions, interactions and `on key`, controllers (eleven of them), locales with
-// a LabelController, a host operation and a host renderer. REAL: the ping button
+// actions, interactions and `on key`, controllers (ten of them), locales with
+// a LabelController, a host operation, a host renderer and routes. REAL: the ping button
 // (wired in on enter with `run`, beat 3), the chapter's own interactions and keys
 // (beats 4–5), the greeting label and its two language buttons (beat 7), the clock
-// host.js stamps (beat 8) and the orbit canvas host.js draws (beats 9–10).
+// host.js stamps (beat 8), the orbit canvas host.js draws (beats 9–10) and the link
+// to Logic (beat 11).
 // Everything on enter attaches, on leave removes — and switches the language back
 // to en-US, which would persist otherwise. The canvas and its pinned label are
 // attached once, in the program's init block, and stay.
 // ===========================================================================
-timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
+timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
+  route "engine-reach" at 0s label "Engine Reach"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r, the ping button, the two language buttons, the clock and the greeting's
@@ -794,8 +793,8 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
   // @mcp-example interaction-run Click interactions that run actions, unwired on leave
   on enter [
     enterChapter("#ch5")
-    on click "#c5-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c5-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch5")
     on click "#c5-fx-ping" run ch5BroadcastPing() // the live button, wired once per visit
@@ -840,7 +839,7 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
     // Beat 4 — interactions: this chapter's own on enter (24–32 s)
     for 8s as b4 [
       // &lt; &gt;: narrate writes HTML, so a literal <event> would be a tag
-      narrate("on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an action. The hub cards and this button are written that way.")
+      narrate("on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an action. This button is written that way; the hub cards are a route menu.")
       spotlight("#c5-tok-run")
       callout("#c5-cl-interact", "any DOM event name; run arguments must be compile-time values; the action starts with eventTarget, eventKey and its arguments — nothing from the surrounding block")
     ]
@@ -854,9 +853,9 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
 
     // Beat 6 — controllers: what both forms desugar to (40–48 s)
     for 8s as b6 [
-      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of eleven.")
+      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of ten.")
       spotlight("#c5-tok-ctrl")
-      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Routing · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
+      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
     ]
 
     // Beat 7 ⭐ — locales: REAL, the LabelController on enter attached (48–57 s)
@@ -887,12 +886,19 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
       callout("#c5-cl-param", "setParameter sets once, animateParameter tweens over the event; a PinnedLabelController pins an element to an anchor")
       animateParameter("orbit", "angle", 0, 360, "easeInOutSine")
     ]
+
+    // Beat 11 ⭐ — routes: REAL, a click on the link opens Logic by its address (81–89 s)
+    for 8s as b11 [
+      narrate("Every chapter has an address: a route names a place in the program. Click the link: it opens Logic, and the browser's Back button returns here.")
+      spotlight("#c5-tok-route")
+      callout("#c5-cl-deeplink", "the bundle and eligian dev keep the current route in the URL: share it or bookmark it")
+    ]
   }
 
-  // Beat 11 — recap: the hub was built from these (81–89 s)
-  at b10.end.. as b11 [
+  // Beat 12 — recap: the hub was built from these (89–97 s)
+  at b11.end.. as b12 [
     clearSpots()
-    narrate("Eventbus, on event, interactions, controllers, locales, host code, a canvas — the hub, its title and every click you made were built from these. Hub.")
+    narrate("Eventbus, on event, interactions, controllers, locales, host code, a canvas, routes — the hub, its title and every click you made were built from these. Hub.")
     spotlight("#c5-tok-recap")
   ] [
     clearSpots()
@@ -920,8 +926,10 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
   at b9.start.. revealBlock("#c5-code-canvas")
   at b9.start.. demo("#c5-fx-canvas")
   at b10.start.. revealBlock("#c5-code-param")
-  at b11.start.. revealBlock("#c5-code-recap")
-  at b11.start.. demo("#c5-fx-done")
+  at b11.start.. revealBlock("#c5-code-deeplink")
+  at b11.start.. demo("#c5-fx-deeplink")
+  at b12.start.. revealBlock("#c5-code-recap")
+  at b12.start.. demo("#c5-fx-done")
 }
 
 // ===========================================================================
@@ -938,13 +946,14 @@ timeline "Engine Reach" in "#stage" using raf duration b11.start + 8s {
 // tie-in: opened in the extension's preview, beat 11 shows what you look at.
 // ===========================================================================
 timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
+  route "the-editor" at 0s label "The Editor"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#ch6")
-    on click "#c6-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c6-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch6")
   ]
@@ -1144,13 +1153,14 @@ timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
 // clears .in on leave and replay.
 // ===========================================================================
 timeline "The Command Line" in "#stage" using raf duration t11.start + 7s {
+  route "the-command-line" at 0s label "The Command Line"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
   // space and r. On leave: hide, reset the view, unwire.
   on enter [
     enterChapter("#chc")
-    on click "#cc-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#cc-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#chc")
   ]

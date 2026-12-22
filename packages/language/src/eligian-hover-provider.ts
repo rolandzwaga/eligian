@@ -13,10 +13,18 @@
  */
 
 import { dirname } from 'node:path';
-import { type AstNode, AstUtils, CstUtils, type LangiumDocument } from 'langium';
+import {
+  type AstNode,
+  AstUtils,
+  CstUtils,
+  GrammarUtils,
+  type LangiumDocument,
+  type LeafCstNode,
+} from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
 import { type Hover, type HoverParams, MarkupKind } from 'vscode-languageserver';
 import { getOperationSignature } from './compiler/operations/index.js';
+import { programRoutes } from './compiler/transformers/route-times.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
 import { detectHoverTarget } from './css/hover-detection.js';
@@ -29,9 +37,13 @@ import {
   isEndableActionDefinition,
   isEventActionDefinition,
   isInitBlock,
+  isInteractionStatement,
   isLanguagesBlock,
   isNamedImport,
   isOperationCall,
+  isProgram,
+  isRouteDeclaration,
+  isStringLiteral,
   isTimeline,
   isVariableReference,
   type Timeline,
@@ -44,6 +56,7 @@ import {
   buildOperationHoverMarkdown,
   buildShaderImportHover,
 } from './hover/hover-builders.js';
+import { buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
@@ -83,6 +96,26 @@ function rolesMarkdown(action: ActionDefinition): string {
     return `- \`${name}\`: ${what}`;
   });
   return `\n\n**Parameters checked at call sites:**\n${lines.join('\n')}`;
+}
+
+/**
+ * The route name under the cursor (spec 061 FR-014): the string of `navigate to
+ * route "<name>"`, or the string literal that is `navigateToRoute`'s first argument.
+ */
+function routeNameAt(cstNode: LeafCstNode): string | undefined {
+  const node = cstNode.astNode;
+  if (isInteractionStatement(node)) {
+    return cstNode === GrammarUtils.findNodeForProperty(node.$cstNode, 'routeName')
+      ? node.routeName
+      : undefined;
+  }
+  return isStringLiteral(node) &&
+    isOperationCall(node.$container) &&
+    node.$containerProperty === 'args' &&
+    node.$containerIndex === 0 &&
+    getOperationCallName(node.$container) === 'navigateToRoute'
+    ? node.value
+    : undefined;
 }
 
 export class EligianHoverProvider extends AstNodeHoverProvider {
@@ -163,6 +196,36 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       const timeline = isTimeline(headerNode) ? headerNode : (headerNode.$container as Timeline);
       // Partial headers while typing (no name or provider yet) get no hover
       if (timeline.name && timeline.provider) return buildTimelineHover(timeline);
+    }
+
+    // 2.4b. A route's `route` keyword or name (spec 061 FR-030): position, timeline, URL, menu
+    const route = cstNode.astNode;
+    if (
+      isRouteDeclaration(route) &&
+      route.name !== undefined &&
+      (cstNode.text === 'route' ||
+        cstNode === GrammarUtils.findNodeForProperty(route.$cstNode, 'name'))
+    ) {
+      return buildRouteHover(route, route.$container.$container);
+    }
+
+    // 2.4c. A reference to a route by name (spec 061 FR-014); an unknown name, or one
+    // in a library (which has no routes), falls through to the operation hover
+    const routeName = routeNameAt(cstNode);
+    const program = AstUtils.getContainerOfType(cstNode.astNode, isProgram);
+    if (routeName !== undefined && program) {
+      const target = programRoutes(program).find(r => r.name === routeName);
+      if (target) return buildRouteHover(target, program);
+    }
+
+    // … and the suffix `play` after the name (spec 061 FR-040)
+    const interaction = cstNode.astNode;
+    if (
+      isInteractionStatement(interaction) &&
+      interaction.routeName !== undefined &&
+      cstNode === GrammarUtils.findNodeForProperty(interaction.$cstNode, 'play')
+    ) {
+      return buildRoutePlayHover();
     }
 
     // 2.5. Check if we're hovering over a languages block (Feature 037 US5)

@@ -283,4 +283,33 @@ timeline "t" in ".c" using raf {
 
     expect(hints).toEqual([]);
   });
+
+  const ROUTE_AT_LABEL = `timeline "t" in ".c" using raf {
+  at 0s for 5s as opening [ selectElement("#a") ] []
+  route "r" at opening.end
+}`;
+
+  test('a computed route time gets its position', async () => {
+    const hints = await timeHints(ROUTE_AT_LABEL);
+    expect(hints.filter(h => h.startsWith('ning.end'))).toEqual(['ning.end‹5s›']);
+  });
+
+  test('a literal route time gets none', async () => {
+    const hints = await timeHints(`timeline "t" in ".c" using raf duration 10s {
+  at 0s..5s [ selectElement("#a") ]
+  route "r" at 5s
+}`);
+    expect(hints).toEqual([]);
+  });
+
+  test('a route time gets none with computedTimes off', async () => {
+    provider().setTimeHints({
+      sequenceTimes: true,
+      staggerTimes: true,
+      computedTimes: false,
+      timelineDuration: true,
+    });
+    const hints = await timeHints(ROUTE_AT_LABEL);
+    expect(hints).toEqual(['ing raf ‹5s›']);
+  });
 });

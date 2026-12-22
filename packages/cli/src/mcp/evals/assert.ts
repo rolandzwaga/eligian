@@ -17,11 +17,13 @@ import {
   type ActionBody,
   controllerBalance,
   interactionActionName,
+  ROUTE_ACTION_PREFIX,
   scanLayoutElements,
   type WalkedOperation,
   walkOperations,
 } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
+import { JSDOM } from 'jsdom';
 import { POSITION_TOLERANCE_S } from '../../smoke/scenario.js';
 import { touchedSelectors } from '../../smoke/touched-selectors.js';
 import { configFragment, type Json } from '../config-fragment.js';
@@ -66,6 +68,7 @@ export const ASSERTION_KINDS = [
   'interactions.listener',
   'interactions.seekTo',
   'interactions.noWait',
+  'routes.declared',
   'replay.resetThenSeek',
   'stagger.spaced',
   'origins.present',
@@ -142,6 +145,7 @@ const PARAMETERS: { readonly [K in AssertionKind]: Schema.Struct.Fields } = {
   },
   'interactions.seekTo': { position: Schema.Finite },
   'interactions.noWait': { triggers: Strings },
+  'routes.declared': { names: Strings },
   'replay.resetThenSeek': { trigger: Str },
   'stagger.spaced': { count: Count, gap: Schema.Finite },
   'origins.present': { all: Strings },
@@ -262,6 +266,7 @@ interface ConfigLike {
   readonly eventActions?: readonly ActionLike[];
   readonly initActions?: readonly ActionLike[];
   readonly timelines?: readonly TimelineLike[];
+  readonly routes?: readonly { readonly name?: string; readonly timelineUri?: string }[];
   readonly cssFiles?: readonly string[];
   readonly availableLanguages?: readonly { readonly languageCode?: string }[];
   readonly timelineProviderSettings?: Readonly<
@@ -290,6 +295,7 @@ const LIFECYCLE_ACTION = 'timeline-lifecycle';
 const SEEK_REQUEST = 'timeline-seek-request';
 const DOM_LISTENER = 'DOMEventListenerController';
 const KEYBOARD = 'KeyboardController';
+const NAVIGATION = 'NavigationController';
 const MAX_DEPTH = 20;
 
 const verdict = (problems: readonly string[], ok: string): Outcome =>
@@ -311,6 +317,12 @@ const isRanged = (action: TimelineActionLike): boolean =>
   typeof action.duration?.end === 'number' &&
   action.duration.end >= 0;
 
+/** An open range, `at 3s.. [ … ] [ … ]`: active until its timeline is left. */
+const isOpen = (action: TimelineActionLike): boolean =>
+  action.name !== LIFECYCLE_ACTION &&
+  typeof action.duration?.start === 'number' &&
+  action.duration.end === undefined;
+
 /** Every operation list of the config. */
 function operationLists(config: ConfigLike): (readonly Operation[])[] {
   const actions = [
@@ -327,8 +339,12 @@ const everyOperation = (config: ConfigLike): Operation[] => operationLists(confi
 const ranged = (timeline: TimelineLike): TimelineActionLike[] =>
   timeline.timelineActions.filter(isRanged);
 
-const rangedCount = (timelines: readonly TimelineLike[]): number =>
-  timelines.reduce((n, timeline) => n + ranged(timeline).length, 0);
+/** The beats of the timelines: closed and open ranges, not the lifecycle actions. */
+const beatCount = (timelines: readonly TimelineLike[]): number =>
+  timelines.reduce(
+    (n, timeline) => n + timeline.timelineActions.filter(a => isRanged(a) || isOpen(a)).length,
+    0
+  );
 
 /** The selectors a timeline action touches in its start or end operations. */
 function touched(action: ActionLike, actions: ReadonlyMap<string, ActionBody>): Set<string> {
@@ -497,14 +513,20 @@ function importPath(source: string, keyword: 'layout'): string | undefined {
   return new RegExp(`^\\s*${keyword}\\s+"([^"]+)"`, 'm').exec(stripComments(source))?.[1];
 }
 
-/** The ids of the layout the entry of `dir` imports; a string names why there are none. */
-function layoutIds(dir: string, entry: string): ReadonlySet<string> | string {
+/** The HTML of the layout the entry of `dir` imports; a string names why there is none. */
+function layoutHtml(dir: string, entry: string): { readonly html: string } | string {
   const source = readText(path.join(dir, entry));
   if (source === undefined) return `cannot read ${entry}`;
   const layout = importPath(source, 'layout');
   if (layout === undefined) return `${entry} imports no layout`;
   const html = readText(path.resolve(path.dirname(path.join(dir, entry)), layout));
-  return html === undefined ? `cannot read the layout ${layout}` : scanLayoutElements(html).ids;
+  return html === undefined ? `cannot read the layout ${layout}` : { html };
+}
+
+/** The ids of the layout the entry of `dir` imports; a string names why there are none. */
+function layoutIds(dir: string, entry: string): ReadonlySet<string> | string {
+  const layout = layoutHtml(dir, entry);
+  return typeof layout === 'string' ? layout : scanLayoutElements(layout.html).ids;
 }
 
 /** The CSS of the config's `cssFiles`, resolved against the entry's directory. */
@@ -589,6 +611,13 @@ const parseSeconds = (text: string): number | undefined => {
   return m === null ? undefined : Number(m[1]);
 };
 
+/** Whether the action is active from `start` to `end`; an open range is when the beat ends with its timeline. */
+function covers(action: TimelineActionLike, timeline: TimelineLike, start: number, end: number) {
+  if ((action.duration?.start ?? 0) > start + POSITION_TOLERANCE_S) return false;
+  if (isOpen(action)) return Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
+  return isRanged(action) && (action.duration?.end ?? 0) >= end - POSITION_TOLERANCE_S;
+}
+
 /** Why a beat row is not covered; undefined when it is. */
 function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
@@ -596,11 +625,8 @@ function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const start = parseSeconds(row.start);
   const end = parseSeconds(row.end);
   if (start === undefined || end === undefined) return 'start / end are not seconds';
-  const covering = ranged(ctx.timelines[index]).filter(
-    action =>
-      (action.duration?.start ?? 0) <= start + POSITION_TOLERANCE_S &&
-      (action.duration?.end ?? Number.NEGATIVE_INFINITY) >= end - POSITION_TOLERANCE_S
-  );
+  const timeline = ctx.timelines[index];
+  const covering = timeline.timelineActions.filter(action => covers(action, timeline, start, end));
   if (covering.length === 0) return `no timeline action covers ${start}..${end}`;
   return covering.some(action => touched(action, ctx.actions).has(row.selector))
     ? undefined
@@ -625,14 +651,28 @@ function triggerOf(trigger: string): TriggerMatch | string {
   return `trigger '${trigger}' is neither '<event> #<id>' nor 'key <Key>'`;
 }
 
+/** The names of the config's routes on the timeline with source name `target` (spec 061). */
+function routesOn(ctx: Context, target: string): readonly string[] {
+  const uri = ctx.timelines[ctx.names.indexOf(target)]?.uri;
+  return (ctx.config.routes ?? []).flatMap(route =>
+    uri !== undefined && route.timelineUri === uri && route.name !== undefined ? [route.name] : []
+  );
+}
+
 type ActionMatch = (name: string) => boolean;
 
 function actionMatchOf(ctx: Context, row: StoryboardInteraction): ActionMatch | string {
   const verb = row.verb.trim().toLowerCase();
   switch (verb) {
     case 'navigate': {
-      const name = interactionActionName('navigate', row.target.trim(), 0);
-      return candidate => candidate === name || candidate.startsWith(`${name}__`);
+      const target = row.target.trim();
+      const name = interactionActionName('navigate', target, 0);
+      const byRoute = routesOn(ctx, target).flatMap(route => [
+        `${ROUTE_ACTION_PREFIX}${route}`,
+        `${ROUTE_ACTION_PREFIX}${route}:play`,
+      ]);
+      return candidate =>
+        candidate === name || candidate.startsWith(`${name}__`) || byRoute.includes(candidate);
     }
     case 'play':
     case 'pause':
@@ -657,6 +697,47 @@ function actionMatchOf(ctx: Context, row: StoryboardInteraction): ActionMatch | 
   }
 }
 
+/**
+ * Why no `NavigationController` among `listeners` takes a click on `#id` to the timeline `target`;
+ * undefined when one does (spec 061 FR-031). The menu item is the closest element with a
+ * `data-route`: the clicked element itself, or one around it, inside the controller's element
+ * (Eligius does not look at that element itself).
+ */
+function menuProblem(
+  ctx: Context,
+  listeners: readonly Listener[],
+  id: string,
+  target: string
+): string | undefined {
+  const layout = layoutHtml(ctx.input.projectDir, ctx.input.entry);
+  if (typeof layout === 'string') return layout;
+  const fragment = JSDOM.fragment(layout.html);
+  const clicked = fragment.getElementById(id);
+  if (clicked === null) return `the layout has no #${id}`;
+  const item = clicked.closest('[data-route]');
+  const selectors = listeners.flatMap(({ selector }) =>
+    typeof selector === 'string' ? [selector] : []
+  );
+  const isItemOf = (selector: string): boolean => {
+    try {
+      return [...fragment.querySelectorAll(selector)].some(
+        menu => menu !== item && menu.contains(item)
+      );
+    } catch {
+      return false; // no CSS selector
+    }
+  };
+  if (item === null || !selectors.some(isItemOf)) {
+    return `#${id} is in no data-route element of the ${NAVIGATION} on ${list(selectors)}`;
+  }
+  const name = item.getAttribute('data-route') ?? '';
+  if (routesOn(ctx, target).includes(name)) return undefined;
+  const uri = ctx.config.routes?.find(route => route.name === name)?.timelineUri;
+  if (uri === undefined) return `the data-route '${name}' of #${id} names no route`;
+  const timeline = ctx.names[ctx.timelines.findIndex(candidate => candidate.uri === uri)] ?? uri;
+  return `#${id} goes to route '${name}' on timeline '${timeline}'`;
+}
+
 /** Why an interaction row has no listener of its own; undefined when it has one. */
 function interactionProblem(ctx: Context, row: StoryboardInteraction): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
@@ -665,13 +746,21 @@ function interactionProblem(ctx: Context, row: StoryboardInteraction): string | 
   if (typeof trigger === 'string') return trigger;
   const action = actionMatchOf(ctx, row);
   if (typeof action === 'string') return action;
-  const listeners = timelineListeners(ctx, ctx.timelines[index]).filter(trigger);
-  if (listeners.length === 0) {
-    return `no listener for ${row.trigger} in timeline '${row.timeline}'`;
+  const added = timelineListeners(ctx, ctx.timelines[index]);
+  const listeners = added.filter(trigger);
+  if (listeners.some(listener => actionsOf(listener).some(action))) return undefined;
+  const problem =
+    listeners.length === 0
+      ? `no listener for ${row.trigger} in timeline '${row.timeline}'`
+      : `the ${row.trigger} listener runs ${list(listeners.flatMap(actionsOf))}, not this ${row.verb}`;
+
+  const menus = added.filter(listener => listener.controller === NAVIGATION);
+  const clicked = /^click\s+#(\S+)$/.exec(row.trigger.trim())?.[1];
+  if (menus.length === 0 || clicked === undefined || row.verb.trim().toLowerCase() !== 'navigate') {
+    return problem;
   }
-  return listeners.some(listener => actionsOf(listener).some(action))
-    ? undefined
-    : `the ${row.trigger} listener runs ${list(listeners.flatMap(actionsOf))}, not this ${row.verb}`;
+  const menu = menuProblem(ctx, menus, clicked, row.target.trim());
+  return menu === undefined ? undefined : `${problem}; ${menu}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -962,7 +1051,10 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         (a.runs !== true ||
           actionsOf(listener).some(
             name =>
-              ctx.declared.has(name) && !name.startsWith('__nav__') && !name.startsWith('__on__')
+              ctx.declared.has(name) &&
+              !name.startsWith('__nav__') &&
+              !name.startsWith('__on__') &&
+              !name.startsWith(ROUTE_ACTION_PREFIX)
           ))
     );
     const what = `a ${controller}${event === undefined ? '' : ` '${event}'`} listener${a.runs === true ? ' that runs a declared action' : ''}`;
@@ -1005,6 +1097,14 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         : [`trigger '${trigger}': action ${list(waits.map(w => `'${w}'`))} runs a wait`];
     });
     return verdict(problems, 'no listener runs a wait');
+  },
+
+  'routes.declared': (ctx, a) => {
+    const declared = new Set((ctx.config.routes ?? []).map(route => route.name));
+    const problems = (strs(a, 'names') ?? [])
+      .filter(name => !declared.has(name))
+      .map(name => `no route '${name}'`);
+    return verdict(problems, 'every route is declared');
   },
 
   'replay.resetThenSeek': (ctx, a) => {
@@ -1345,8 +1445,8 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
     } else {
       n = num(a, 'n') ?? 0;
     }
-    const count = rangedCount(ctx.timelines);
-    const what = `${count} ranged timeline actions, expected at least ${n}`;
+    const count = beatCount(ctx.timelines);
+    const what = `${count} timeline actions with a beat, expected at least ${n}`;
     return count >= n ? { pass: true, detail: what } : fail(what);
   },
 

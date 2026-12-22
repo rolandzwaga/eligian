@@ -21,7 +21,7 @@ function question(id: string): Question {
   return q;
 }
 
-/** One valid canonical value per FR-006 id (all 64). */
+/** One valid canonical value per FR-006 id (all 65). */
 const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['P1', 'Viewers know the three steps of onboarding.'],
   ['P2', 'none'],
@@ -95,6 +95,7 @@ const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['I3', ['bar', 'counter']],
   ['I4', 'resume'],
   ['I5', false],
+  ['I6', true],
   ['D1', 'none'],
   ['D2', 'Dark background, white text, orange accent; dark only.'],
   [

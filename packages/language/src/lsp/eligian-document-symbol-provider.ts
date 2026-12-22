@@ -9,6 +9,7 @@
  *   ▾ timeline "Timeline Power Tools"      raf · 0s..42s
  *       on enter                           showView, narrate
  *       at 0s..7s as intro                 narrate, spotlight
+ *       route "cards"                      7s               (spec 061)
  *     ▾ sequence 7s..22s ×3
  *         7s..12s                          revealCard
  *       stagger 22s..23.9s ×3              revealCard
@@ -20,6 +21,7 @@
 import { type AstNode, AstUtils, type CstNode, GrammarUtils, type LangiumDocument } from 'langium';
 import type { DocumentSymbolProvider } from 'langium/lsp';
 import { type DocumentSymbol, SymbolKind } from 'vscode-languageserver';
+import { resolveRouteTime } from '../compiler/transformers/route-times.js';
 import {
   type ResolvedTimes,
   resolveTimelineTimes,
@@ -27,6 +29,7 @@ import {
 import {
   type EventSpan,
   isOpenSpan,
+  formatSeconds as seconds,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
 import {
@@ -43,6 +46,7 @@ import {
   isNamedImport,
   isOperationCall,
   isProgram,
+  isRouteDeclaration,
   isSequenceBlock,
   isStaggerBlock,
   isStringLiteral,
@@ -50,6 +54,7 @@ import {
   isTimeline,
   isVariableDeclaration,
   type NamedImport,
+  type RouteDeclaration,
   type SequenceBlock,
   type SequenceItem,
   type StaggerBlock,
@@ -63,7 +68,6 @@ import { getOperationCallName } from '../utils/operation-call-utils.js';
 /** The most call names an event's detail lists before `…`. */
 const MAX_CALLS = 3;
 
-const seconds = (n: number) => `${Math.round(n * 1e6) / 1e6}s`;
 /** `2s..5s`; an open range (no end) is `2s..`. */
 const span = (s: EventSpan) =>
   isOpenSpan(s) ? `${seconds(s.start)}..` : `${seconds(s.start)}..${seconds(s.end)}`;
@@ -100,9 +104,16 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     const times = resolveTimelineTimes(timeline);
     // A timeline without timed events (a hub waiting for a click) has no duration to show
     const duration = times.duration ? ` · 0s..${seconds(times.duration)}` : '';
+    // Events and routes (spec 061) interleave in the body: merged back into source order
+    const body: Array<Timeline['events'][number] | RouteDeclaration> = [
+      ...timeline.events,
+      ...timeline.routes,
+    ].sort((a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0));
     const children = [
       ...timeline.lifecycle.flatMap(block => this.lifecycle(block)),
-      ...timeline.events.flatMap(event => this.event(event, times)),
+      ...body.flatMap(node =>
+        isRouteDeclaration(node) ? this.route(node, times) : this.event(node, times)
+      ),
     ];
     return symbol(timeline, `timeline "${timeline.name}"`, SymbolKind.Module, {
       detail: `${timeline.provider}${duration}`,
@@ -122,6 +133,16 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return symbol(block, 'init', SymbolKind.Event, {
       detail: eventSummary(block.startOperations),
       selection: GrammarUtils.findNodeForKeyword(block.$cstNode, 'init'),
+    });
+  }
+
+  /** `route "<name>"`, its resolved position as the detail (the time as written when unknown). */
+  private route(route: RouteDeclaration, times: ResolvedTimes): DocumentSymbol[] {
+    if (route.name === undefined || route.time === undefined) return [];
+    const position = resolveRouteTime(route, times);
+    return symbol(route, `route "${route.name}"`, SymbolKind.Key, {
+      detail: position !== undefined ? seconds(position) : text(route.time),
+      selection: property(route, 'name'),
     });
   }
 

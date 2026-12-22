@@ -10,6 +10,7 @@
 import type { AstNode } from 'langium';
 import type { Range } from 'vscode-languageserver-types';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
+import { resolveRouteTime } from '../compiler/transformers/route-times.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { type EventSpan, isOpenSpan } from '../compiler/transformers/time-schedule.js';
 import {
@@ -49,6 +50,14 @@ export interface GanttBar {
   readonly range: Range;
 }
 
+export interface GanttRoute {
+  readonly name: string;
+  /** Resolved position in seconds */
+  readonly position: number;
+  /** The `route …` declaration */
+  readonly range: Range;
+}
+
 export interface GanttTimeline {
   readonly name: string;
   /** The engine uri, for `eligian.previewAt` */
@@ -62,6 +71,8 @@ export interface GanttTimeline {
   readonly lifecycle: readonly ('enter' | 'leave')[];
   /** Events whose time is only known at runtime (not drawn) */
   readonly unresolved: number;
+  /** Routes whose position resolved, in source order */
+  readonly routes: readonly GanttRoute[];
   /** The timeline's `timeline "name"` header */
   readonly range: Range;
 }
@@ -101,6 +112,13 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
     bars: packed.bars,
     lifecycle: timeline.lifecycle.map(block => block.kind as 'enter' | 'leave'),
     unresolved,
+    routes: timeline.routes.flatMap(route => {
+      const position = resolveRouteTime(route, times);
+      const routeRange = rangeOf(route);
+      return route.name !== undefined && position !== undefined && routeRange
+        ? [{ name: route.name, position, range: routeRange }]
+        : [];
+    }),
     range,
   };
 }

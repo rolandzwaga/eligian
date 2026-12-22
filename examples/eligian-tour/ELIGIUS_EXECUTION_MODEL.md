@@ -231,14 +231,29 @@ was not found on the given element` when there is none;
   other, not a request. (not probed, Phase 0)
   The same adapter listens for `timeline-play-toggle-request`,
   `timeline-seek-request`, `timeline-stop-request`, … . (not probed, Phase 0)
-  This is the hub ↔ chapter mechanism: `on click "#card-ch3" navigate "Logic"`
+  This is what `navigate "<timeline>"` uses: `on click "#to-logic" navigate "Logic"`
   compiles to a DOMEventListenerController whose generated action
   (`__nav__<slug>_<fnv1a hex>`, e.g. `__nav__logic_5aedf3b1`) is one
-  `broadcastEvent(["Logic", 0], "request-timeline-uri")`. The other interaction verbs
+  `broadcastEvent(["Logic", 0], "request-timeline-uri")`. The playback verbs
   get one generated action each, named `__on__…` (`__on__toggle` broadcasts
   `timeline-play-toggle-request`, `__on__seek__7` broadcasts `timeline-seek-request`
   with `[7]`); `run action(args)` lists the action itself, with the literal arguments
   as the listener's `actionOperationData`.
+- **The hub ↔ chapter mechanism is routes**: every timeline of the tour declares one at
+  0s (`route "logic" at 0s` → an entry of `config.routes`).
+  - The hub's cards are the menu of one NavigationController on `#hub-cards`
+    (`addController("NavigationController", true)` → `{ play: true }`): each card names
+    its route in `layout.html` (`data-route="logic"`), so no card has a listener or a
+    generated action of its own in the config. A click calls
+    `services.navigateToRoute(name, { play: true })`
+    (`src/controllers/navigation-controller.ts`). (not probed, Phase 0)
+  - The digit keys (`on key "3" navigate to route "logic" play`) and the ways back
+    (`on click "#c3-to-hub"` and `on key "Escape"`, both `navigate to route "hub"`)
+    compile to listeners whose generated action (`__route__logic:play`, `__route__hub`)
+    is one `navigateToRoute` operation.
+  - A route on another timeline is a timeline switch, so `on leave` and `on enter`
+    run as in §7b. Without `play` a navigation never starts a stopped engine; the hub
+    has no events and ends at once, so its menu and its keys ask for playback. (not probed, Phase 0)
 
 ### 7b. Per-timeline setup and teardown: `on enter` / `on leave`
 
@@ -331,8 +346,9 @@ returns its value synchronously ("first responder wins"). (not probed, Phase 0)
    `$globaldata.x`, `$scope.x` / `$scope.variables.x` / `$scope.currentItem`. (not probed, Phase 0)
 6. **Interactions wire listeners**: `on click "<sel>" navigate "<timeline>"` (a
    DOMEventListenerController whose generated action broadcasts
-   `request-timeline-uri` `[name, 0]`), `on click "<sel>" run action(args)` (literal
-   arguments), and `on key "<keys>" <verb>` (a KeyboardController on the timeline's
+   `request-timeline-uri` `[name, 0]`), `on click "<sel>" navigate to route "<name>"`
+   (its generated action runs `navigateToRoute`), `on click "<sel>" run action(args)`
+   (literal arguments), and `on key "<keys>" <verb>` (a KeyboardController on the timeline's
    container, or on `in "<sel>"`).
 7. **Each timeline shows and hides only its own view, in its lifecycle blocks**:
    `on enter` sets up, `on leave` tears down (§7b).

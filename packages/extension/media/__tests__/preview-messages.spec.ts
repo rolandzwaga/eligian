@@ -32,6 +32,8 @@ const h = vi.hoisted(() => ({
   engineState: { duration: 60, currentTimelineUri: 'intro', position: 0 },
   /** The registrations each EligiusResourceImporter was constructed with */
   registrations: [] as unknown[],
+  /** The arguments each EngineFactory was constructed with */
+  factoryArgs: [] as unknown[][],
 }));
 
 vi.mock('eligius', () => {
@@ -47,6 +49,9 @@ vi.mock('eligius', () => {
     }
   }
   class EngineFactory {
+    constructor(...args: unknown[]) {
+      h.factoryArgs.push(args);
+    }
     createEngine() {
       return {
         engine: {
@@ -125,6 +130,7 @@ beforeEach(() => {
   h.broadcasts.length = 0;
   h.engineCalls.length = 0;
   h.registrations.length = 0;
+  h.factoryArgs.length = 0;
   h.initError = undefined;
   h.destroyError = undefined;
 });
@@ -181,6 +187,28 @@ describe('preview.ts showError (#64, #60)', () => {
     await vi.waitFor(() => expect(h.initCalls).toBe(initsBefore + 1));
     await vi.waitFor(() => expect(byId('controls').style.display).toBe('block'));
     expect(byId('error-container').style.display).toBe('none');
+  });
+});
+
+describe('preview.ts routes', () => {
+  test('the preview never syncs the URL (spec 061 FR-020)', async () => {
+    const inits = h.initCalls;
+    send({
+      type: 'initialize',
+      payload: {
+        config: {
+          id: 'cfg',
+          timelines: [{ uri: 'intro' }],
+          routes: [{ name: 'home', timelineUri: 'intro', position: 0 }],
+        },
+      },
+    });
+    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+
+    expect(h.factoryArgs).toHaveLength(1);
+    const options = h.factoryArgs[0][2];
+    expect(options).toHaveProperty('eventbus');
+    expect(options).not.toHaveProperty('routeHistory');
   });
 });
 

@@ -2,11 +2,11 @@
  * "▶ Preview from 22s" CodeLenses (audit feature idea #5).
  *
  * Above each timeline header ("▶ Preview") and above each `at` event, sequence
- * item and stagger block whose start time is known statically, a lens runs the
- * client command `eligian.previewAt` with the document, the timeline's uri (as
- * compiled) and the start time in seconds. Times come from the shared resolver
- * (time-resolver.ts), so they are the compiled times. Events whose time depends
- * on a runtime value get no lens.
+ * item, stagger block and route whose start time is known statically, a lens
+ * runs the client command `eligian.previewAt` with the document, the timeline's
+ * uri (as compiled) and the start time in seconds. Times come from the shared
+ * resolvers (time-resolver.ts, route-times.ts), so they are the compiled times.
+ * Events and routes whose time is not known at compile time get no lens.
  *
  * Setting `eligian.codeLens.preview` (default true) turns the lenses off.
  */
@@ -14,6 +14,7 @@ import type { AstNode, LangiumDocument } from 'langium';
 import type { CodeLensProvider } from 'langium/lsp';
 import type { CodeLens, CodeLensParams } from 'vscode-languageserver';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
+import { resolveRouteTime } from '../compiler/transformers/route-times.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import type { EligianServices } from '../eligian-module.js';
 import { isProgram, isSequenceBlock, isTimeline, type Timeline } from '../generated/ast.js';
@@ -82,6 +83,10 @@ export class EligianCodeLensProvider implements CodeLensProvider {
         const start = spans[0].start;
         lens(event, start, `▶ Preview from ${seconds(start)}`);
       }
+    }
+    for (const route of timeline.routes) {
+      const position = resolveRouteTime(route, times);
+      if (position !== undefined) lens(route, position, `▶ Preview from ${seconds(position)}`);
     }
     return lenses;
   }

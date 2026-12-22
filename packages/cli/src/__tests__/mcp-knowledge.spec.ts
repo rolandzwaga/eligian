@@ -53,7 +53,7 @@ import { chunkFile } from '../mcp/instructions.js';
 import { ELIGIUS_LINT_RULES } from '../mcp/knowledge/lint-rules.js';
 import { eventName } from '../mcp/knowledge/render.js';
 import type { IndexEntry, Overlays } from '../mcp/knowledge/types.js';
-import { ORIGIN_RULES } from '../mcp/origin-rules.js';
+import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle as docsHandle } from '../mcp/tools/docs.js';
 import { SMOKE_CODES } from '../smoke/smoke-runner.js';
@@ -192,17 +192,17 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 11 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(11);
+  it('names the 10 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(10);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
     }
   });
 
-  it('names the 42 timeline events', () => {
+  it('names the 33 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(42);
+    expect(new Set(names).size).toBe(33);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });
@@ -234,6 +234,27 @@ describe('generated docs', () => {
     const properties = Object.keys(schema.properties);
     expect(properties.length).toBeGreaterThan(0);
     for (const property of properties) expect(configShape).toContain(`\`${property}\``);
+  });
+
+  // Spec 061 phase 4 FR-011 (SC-006)
+  it('config-shape says what routes holds (spec 061 phase 4)', () => {
+    const configShape = read('generated/config-shape.md');
+    const heading = '\n## What Eligian fills in\n';
+    const start = configShape.indexOf(heading);
+    expect(start).toBeGreaterThan(-1);
+    const end = configShape.indexOf('\n## ', start + heading.length);
+    expect(end).toBeGreaterThan(start);
+    const items = configShape.slice(start, end).split('\n- ').slice(1);
+    const about = items.filter(item => item.includes('`routes`') && item.includes('routeHistory'));
+    expect(about).toHaveLength(1);
+  });
+
+  // Spec 061 phase 4 FR-012 (SC-004)
+  it('the intent table has navigate to route', () => {
+    const rows = read('generated/syntax-cheatsheet.md')
+      .split('\n')
+      .filter(line => line.startsWith('| ') && line.includes('navigate to route'));
+    expect(rows).toHaveLength(1);
   });
 
   it('two runs are byte-identical', () => {
@@ -330,9 +351,38 @@ describe('generated docs', () => {
     const lint = fs.readFileSync(path.join(ELIGIUS_ROOT, 'dist', 'lint.mjs'), 'utf8');
     const literals = [...new Set((lint.match(/"[EW]\d{3}"/g) ?? []).map(l => l.slice(1, -1)))];
     const curated = literals.filter(rule => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(rule)).sort();
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
     expect([...ELIGIUS_LINT_RULES].sort()).toEqual(curated);
-    expect(fs.existsSync(path.join(OVERLAYS_DIR, 'eligius-E320.md'))).toBe(false);
+    for (const rule of ['E320', 'E330', 'W331']) {
+      expect(fs.existsSync(path.join(OVERLAYS_DIR, `eligius-${rule}.md`)), rule).toBe(false);
+    }
+  });
+
+  // Spec 061 phase 2 FR-015 / FR-016 / FR-024: Eligian's own codes replaced these two
+  it('no curriculum file names eligius-E330 or eligius-W331', () => {
+    const files = listFiles(CURRICULUM).filter(file => file.endsWith('.md'));
+    expect(files).toContain('operations/navigateToRoute.md');
+    for (const file of files) {
+      expect(readText(path.join(CURRICULUM, file)), file).not.toMatch(/eligius-(E330|W331)/);
+    }
+  });
+
+  // Spec 061 phase 2 FR-019 (SC-010): `navigate "<timeline>"` replaces, the route verb pushes
+  it('the navigateToRoute overlay states both histories', () => {
+    const overlay = readText(path.join(CURRICULUM, 'operations', 'navigateToRoute.md'));
+    for (const text of ['navigate "', 'navigate to route', 'Back', 'replace']) {
+      expect(overlay).toContain(text);
+    }
+    expect(overlay).toMatch(/play state|starts/);
+  });
+
+  // Spec 061 phase 2 FR-019 / FR-024 (SC-011): the verb, its generated action, its explain rule
+  it('the interaction maps know navigate to route (spec 061 phase 2)', () => {
+    const interactions = readText(path.join(CURRICULUM, 'map-events-and-interactions.md'));
+    expect(interactions.split('navigate to route').length - 1).toBeGreaterThanOrEqual(2);
+    expect(interactions).toContain('__route__');
+    expect(readText(path.join(CURRICULUM, 'map-program-and-config.md'))).toContain('__route__');
+    expect(ORIGIN_RULES.interaction.rule).toContain('navigateToRoute');
   });
 
   it('using custom compiles silently as animation', async () => {
@@ -428,7 +478,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(64);
+    expect(lines).toHaveLength(65);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -531,6 +581,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'map-pinned-labels': 'mapping',
   'map-frame-parameters': 'mapping',
   'map-shaders': 'mapping',
+  // Spec 061 phase 4 FR-010: routes and deep links
+  'map-routes': 'mapping',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -666,7 +718,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 15, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 16, runtime: 5, workflow: 9 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -759,7 +811,7 @@ describe('probes', () => {
     const mapChunks = Object.keys(FR_039_CHUNKS)
       .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
       .sort();
-    expect(mapChunks).toHaveLength(16);
+    expect(mapChunks).toHaveLength(17);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -833,6 +885,42 @@ describe('canvas chunks (spec 060 phase 5 FR-011)', () => {
     const text = readText(path.join(CURRICULUM, `${id}.md`));
     for (const term of terms) expect(text, `${id}: ${term}`).toContain(term);
   });
+});
+
+describe('route chunk (spec 061 phase 4 FR-010)', () => {
+  it('map-routes says how links, history and the menu behave (spec 061 phase 4)', async () => {
+    const { body } = chunkOf(readText(path.join(CURRICULUM, 'map-routes.md')));
+    for (const term of [
+      'on enter',
+      'open range',
+      'route-navigation-stays-stopped',
+      'history entry',
+    ]) {
+      expect(body, term).toContain(term);
+    }
+
+    const paragraphs = body.split(/\n{2,}/).map(paragraph => paragraph.replace(/\s+/g, ' '));
+    const sentences = paragraphs.flatMap(paragraph => paragraph.split(/(?<=\.) /));
+    /** Some unit (a sentence, a paragraph) contains every one of the terms. */
+    const together = (units: readonly string[], ...terms: string[]): boolean =>
+      units.some(unit => terms.every(term => unit.includes(term)));
+    expect(together(sentences, 'navigate "<timeline>"', 'replaces')).toBe(true);
+    expect(together(sentences, 'playback', 'history')).toBe(true);
+    expect(together(sentences, 'Back', 'stopped')).toBe(true);
+    expect(together(paragraphs, 'timelines', 'data-route')).toBe(true);
+    expect(body).toMatch(/navigate to route "[^"]+" play$/m);
+
+    const words = wordCount(body);
+    expect(words).toBeGreaterThanOrEqual(300);
+    expect(words).toBeLessThanOrEqual(1500);
+    const index: IndexEntry[] = JSON.parse(
+      fs.readFileSync(path.join(await generatedDocs(), 'index.json'), 'utf8')
+    );
+    const card = index.find(entry => entry.id === 'map-routes')?.card ?? '';
+    expect(card).not.toBe('');
+    expect(wordCount(card)).toBeLessThanOrEqual(120);
+    expect(card.length).toBeLessThanOrEqual(150);
+  }, 120_000);
 });
 
 describe('FR-012 pointers in existing chunks', () => {
@@ -1006,8 +1094,9 @@ describe('phase 2 generator', () => {
   /** A temp copy of the tour's `.eligian` files (the only tour files the generator reads). */
   const tourCopy = (): string => {
     const dir = tempDir();
-    for (const name of fs.readdirSync(TOUR).filter(file => file.endsWith('.eligian'))) {
-      fs.copyFileSync(path.join(TOUR, name), path.join(dir, name));
+    for (const entry of fs.readdirSync(TOUR, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith('.eligian')) continue; // not `.eligian/`
+      fs.copyFileSync(path.join(TOUR, entry.name), path.join(dir, entry.name));
     }
     return dir;
   };
@@ -1029,6 +1118,15 @@ describe('phase 2 generator', () => {
     await expect(run).rejects.toThrow(new RegExp(`tour\\.eligian:${line}\\b`));
     await expect(run).rejects.toThrow(/unclosed/);
     await expect(run).rejects.toThrow(/left-open/);
+  }, 120_000);
+
+  // `eligian mcp` and `eligian dev` write one next to the program
+  it('generator skips the `.eligian/` directory', async () => {
+    const tourDir = tourCopy();
+    fs.mkdirSync(path.join(tourDir, '.eligian'));
+    append(path.join(tourDir, 'tour.eligian'), ['// @mcp-example left-open Left open']);
+    const run = generateKnowledge({ outDir: tempDir(), curriculumDir: PROBE_FIXTURES, tourDir });
+    await expect(run).rejects.toThrow(/unclosed/); // it read the program, not EISDIR
   }, 120_000);
 
   it('generator fails on a duplicate example id', async () => {
@@ -1269,8 +1367,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('11 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(11);
+  it('10 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(10);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1310,7 +1408,6 @@ describe('phase 2 knowledge', () => {
       NavigationController: 'recommended',
       PinnedLabelController: 'constrained',
       ProgressbarController: 'recommended',
-      RoutingController: 'do-not-use',
       SubtitlesController: 'recommended',
     });
     expect(readText(path.join(dir, 'LottieController.md'))).toContain('lottie-web');
@@ -1324,6 +1421,18 @@ describe('phase 2 knowledge', () => {
       const section = lines.slice(headings[i], end).join('\n');
       expect(section, name).toContain(`STATUS: ${statuses[name]}`);
       expect(fenceCount(section, COMPILED), name).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  // Spec 061 phase 2 FR-020 / FR-022 (SC-011): the routes the menu is rendered from
+  it('the NavigationController section shows its routes (spec 061 phase 2)', () => {
+    const [, rest = ''] = read('generated/controllers.md').split('\n## NavigationController\n');
+    // The card's body has `##` headings of its own: up to the next controller
+    const section = rest.split('\n## PinnedLabelController\n')[0];
+    expect(section).toContain('STATUS: recommended');
+    const compiled = /^`{3,}json compiled\n([\s\S]*?)\n`{3,}$/m.exec(section)?.[1] ?? '';
+    for (const text of ['"routes"', '"label"', '"translationKey"', '"menu": false']) {
+      expect(compiled).toContain(text);
     }
   });
 
@@ -1563,6 +1672,16 @@ describe('origin rules', () => {
       expect(rule.length, origin).toBeLessThanOrEqual(300);
     }
   });
+
+  it('ROUTE_RULE: 1 to 300 chars, its docs id exists (spec 061 phase 3)', () => {
+    if (!fs.existsSync(DIST_INDEX)) {
+      throw new Error(`${DIST_INDEX} is missing: run pnpm -C packages/cli build`);
+    }
+    const ids = (JSON.parse(readText(DIST_INDEX)) as IndexEntry[]).map(entry => entry.id);
+    expect(ids).toContain(ROUTE_RULE.docs);
+    expect(ROUTE_RULE.rule.length).toBeGreaterThan(0);
+    expect(ROUTE_RULE.rule.length).toBeLessThanOrEqual(300);
+  });
 });
 
 // Spec 058 Phase 3 (FR-052, SC-013 ladder part): determinism on the ladder, the clock's limits
@@ -1637,5 +1756,82 @@ describe('Lottie D-L3', () => {
     for (const stale of ['not copy', 'serves only its build output', 'yourself']) {
       expect(flat(overlay)).not.toContain(stale);
     }
+  });
+});
+
+describe('route pages (spec 061 phase 3)', () => {
+  it('route-home-not-at-start names an unknown route and Back', () => {
+    const text = readText(path.join(OVERLAYS_DIR, 'route-home-not-at-start.md'));
+    expect(text).toContain('unknown');
+    expect(text).toContain('Back');
+    expect(text).not.toContain('an empty hash and an unknown');
+    expect(wordCount(chunkOf(text).body)).toBeLessThanOrEqual(120);
+  });
+
+  // FR-039, A-3 (SC-017): the fourth path of `smoke --determinism`
+  it('the determinism pages and the README name the route path', () => {
+    /** From the line that starts with `heading` to the next one that starts with `next`. */
+    const section = (text: string, heading: string, next: string): string => {
+      const start = text.indexOf(`\n${heading}`);
+      expect(start, heading).toBeGreaterThan(-1);
+      const end = text.indexOf(`\n${next}`, start + 1);
+      expect(end, heading).toBeGreaterThan(start);
+      return text.slice(start, end);
+    };
+    const ladder = readText(path.join(CURRICULUM, 'verification-ladder.md'));
+    const readme = section(
+      readText(path.join(HERE, '..', '..', 'README.md')),
+      '#### Determinism',
+      '#### '
+    );
+    expect(readText(path.join(OVERLAYS_DIR, 'position-nondeterministic.md'))).toMatch(/route/i);
+    expect(section(ladder, '## 5. determinism', '## ')).toMatch(/route/i);
+    expect(readme).toMatch(/route/i);
+    expect(readme).not.toContain('Three fresh engines');
+    expect(readme).not.toContain('three more times');
+  });
+});
+
+describe('route pages (spec 061 phase 4)', () => {
+  const navigationController = (): string =>
+    readText(path.join(CURRICULUM, 'controllers', 'NavigationController.md'));
+  const navigateToRoute = (): string =>
+    readText(path.join(CURRICULUM, 'operations', 'navigateToRoute.md'));
+
+  // FR-012 (SC-004)
+  it('the chunks, cards and code pages point to map-routes', () => {
+    for (const id of [
+      'runtime-engine-lifecycle',
+      'map-events-and-interactions',
+      'map-program-and-config',
+      'map-controllers',
+      'decisions',
+      'presentation-patterns',
+    ]) {
+      expect(readText(path.join(CURRICULUM, `${id}.md`)), id).toContain('map-routes');
+    }
+    expect(navigationController()).toContain('map-routes');
+    expect(navigateToRoute()).toContain('map-routes');
+
+    const codes = DIAGNOSTIC_CODES.map(entry => entry.code).filter(
+      code => code.startsWith('route-') || code === 'navigation-controller-without-routes'
+    );
+    expect(codes).toHaveLength(11);
+    for (const code of codes) {
+      expect(readText(path.join(OVERLAYS_DIR, `${code}.md`)), code).toContain('map-routes');
+    }
+  });
+
+  // FR-013 (SC-006): what FR-040 to FR-044 made false
+  it('the cards say what check now sees', () => {
+    const controller = navigationController().replace(/\s+/g, ' ');
+    expect(controller).not.toContain('does not see it');
+    expect(controller).not.toContain('does not check the types');
+    expect(controller).toContain('route-menu-unknown-route');
+    expect(controller).toContain('unknown_css_class');
+
+    const operation = navigateToRoute().replace(/\s+/g, ' ');
+    expect(operation).not.toContain('has no such option');
+    expect(operation).toMatch(/navigate to route "[^"]+" play`/);
   });
 });

@@ -1,0 +1,7 @@
+{
+  "steps": [{ "click": "#to-credits" }, { "click": "#menu a[href=\"#/chapter-2\"]" }],
+  "assertions": [
+    { "after": 0, "timeline": "Credits", "position": 1 },
+    { "after": 1, "timeline": "Main", "position": 3 }
+  ]
+}

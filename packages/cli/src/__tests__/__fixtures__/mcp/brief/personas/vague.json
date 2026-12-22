@@ -49,6 +49,7 @@
     "V6:details": { "value": "The Back button goes to overview on click." },
     "I3": { "value": "none" },
     "I4": { "value": "restart" },
+    "I6": { "value": false },
     "D1": { "value": "none" },
     "D2": { "value": "Something light." },
     "D3": { "value": [{ "font": "Arial", "source": "system", "file": "-", "licence": "-" }] },

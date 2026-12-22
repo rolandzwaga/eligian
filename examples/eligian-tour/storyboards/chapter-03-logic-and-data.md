@@ -28,7 +28,9 @@ parameters (spec 056).
 `#progress-fill`; `on leave [ leaveChapter("#ch3", "#c3-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it, so the badge, the bullets and the
 lit chips start over) and removes every controller `on enter` attached (three KeyboardControllers on `#stage`, the
-back button's listener, the ProgressbarController). Hub card `#card-ch3` (and key `3`) `navigate`s to `"Logic"`.
+back button's listener, the ProgressbarController). The hub's menu opens the chapter from the card `#card-ch3`
+(`data-route="logic"`), key `3` with `navigate to route "logic" play`, and the link in Chapter 06's beat 11 by its
+address, `#/logic`.
 
 ### Shared presentation actions
 
@@ -88,10 +90,12 @@ reveals as open ranges, and the badge and the two loops as ranges of their own:
 
 ```eligian
 timeline "Logic" in "#stage" using raf duration b8.start + 7s {
+  route "logic" at 0s label "Logic & Data"
+
   on enter [
     enterChapter("#ch3")
-    on click "#c3-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#c3-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#ch3")
   ]
@@ -310,7 +314,8 @@ block, or the end part of the endable `revealBlock` / `demo`), so a seek lands o
 - **`const` placement:** the house rule keeps `const` in actions or at program level. A `const` inside an inline
   timeline block compiles today; the tour does not rely on it.
 - **`calc` argument order** confirmed with signature help: `left, right, operator`.
-- **Timeline name / uri:** `"Logic"` (short, used by `navigate`). Hub card label: "Logic & Data".
+- **Timeline name / uri:** `"Logic"` (short); route `"logic"`, address `#/logic`. Hub card and route label:
+  "Logic & Data".
 
 ## 4. Files
 

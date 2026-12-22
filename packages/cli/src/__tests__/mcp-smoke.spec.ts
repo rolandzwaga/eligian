@@ -37,6 +37,7 @@ const ROOT = path.join(MCP_FIXTURES, 'smoke-tool');
 const STUB = path.join(ROOT, 'stub-cli.mjs');
 const DOCS = path.join(MCP_FIXTURES, 'docs-mini');
 const NEVER_REMOVED = path.join(MCP_FIXTURES, 'determinism', 'never-removed');
+const SMOKE_ROUTES = path.join(MCP_FIXTURES, 'smoke-routes');
 
 type Params = typeof Parameters.Type;
 type Result = Effect.Success<ReturnType<typeof handle>>;
@@ -405,6 +406,14 @@ describe('eligian_smoke', () => {
     expect(nondeterministic(without)).toEqual([]);
   }, 120_000);
 
+  it('timelines with routes on a left-out timeline (spec 061 phase 3)', async () => {
+    const result = await Effect.runPromise(
+      handle({ paths: ['main.eligian'], timelines: ['Main'] }, { ...context(), cwd: SMOKE_ROUTES })
+    );
+    expect(result.problems).toEqual([]);
+    expect(result.ok).toBe(true);
+  }, 60_000);
+
   it('summarizeArgs records determinism', () => {
     expect(summarizeArgs({ paths: ['main.eligian'], determinism: true })).toEqual(
       expect.objectContaining({ determinism: true })
@@ -421,5 +430,6 @@ describe('eligian_smoke', () => {
     expect(DESCRIPTION).toMatch(/only inside the smoke child/i);
     expect(DESCRIPTION).toContain('`paths`');
     expect(DESCRIPTION).toContain('`timelines`');
+    expect(DESCRIPTION).toMatch(/route/i);
   });
 });

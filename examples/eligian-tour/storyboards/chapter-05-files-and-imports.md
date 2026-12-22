@@ -29,8 +29,9 @@ parameters (spec 056).
 `#progress-fill`; `on leave [ leaveChapter("#chf", "#cf-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it) and removes every controller
 `on enter` attached (three KeyboardControllers on `#stage`, the back button's listener, the ProgressbarController).
-Hub card `#card-chf` (and key `5`) `navigate`s to `"Files & Imports"`; the hub's `on leave` (`hubUnwire()`) removes
-that card's listener and the key's KeyboardController with the others.
+The hub's menu opens the chapter from the card `#card-chf` (`data-route="files-and-imports"`), key `5` with
+`navigate to route "files-and-imports" play`; the hub's `on leave` (`hubUnwire()`) removes the menu's
+NavigationController and the key's KeyboardController with the others.
 
 ### Shared presentation actions
 
@@ -73,10 +74,12 @@ extensions "./host.js" {
 }
 
 timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
+  route "files-and-imports" at 0s label "Files & Imports"
+
   on enter [
     enterChapter("#chf")
-    on click "#cf-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#cf-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#chf")
   ]
@@ -329,16 +332,17 @@ scoped to this timeline.
   without the `provider` line is the same. The snippet's comment says so, instead of "→ the media a video / audio
   timeline plays" (the grammar's and LANGUAGE_SPEC.md's description of the intent).
 - **The reserved-word message** is quoted whole (`… Choose another name.`).
-- **Timeline name / uri:** `"Files & Imports"` (the string name is the `navigate` uri). Hub card label:
-  "Files & Imports".
+- **Timeline name / uri:** `"Files & Imports"`; route `"files-and-imports"`, address `#/files-and-imports`. Hub card
+  and route label: "Files & Imports".
 
 ## 4. Files
 
 ```
 examples/eligian-tour/
 ├── tour.eligian    # import hint, the extensions declaration, cfPlaceHint, the "Files & Imports" timeline,
-│                   #   hub card #card-chf + key 5 (and their removals in hubUnwire)
+│                   #   key 5 (and its removal in hubUnwire)
 ├── layout.html     # #chf: chrome, eight code blocks, eight effect panels, eight callout chips; #card-chf
+│                   #   (data-route="files-and-imports")
 ├── tour.css        # anchors (#cf-tok-*), fallback rows, #card-chf in the live-card list, the 4-column hub, .hint
 ├── hint.html       # the named asset import (one <p class="hint">)
 ├── host.js         # the host module: operations.stampTime, functions.shout, renderers.Orbit (no controllers)

@@ -39,6 +39,16 @@
       "}"
     ]
   },
+  "Route": {
+    "prefix": "route",
+    "description": "Route: a named place on the timeline that a link or a menu can go to",
+    "body": ["route \"${1:chapter-1}\" at ${2:0s} label \"${3:Chapter 1}\""]
+  },
+  "Navigate to route": {
+    "prefix": "navigate to route",
+    "description": "Interaction: a click goes to a route and plays from there",
+    "body": ["on click \"${1:#card-1}\" navigate to route \"${2:chapter-1}\" play"]
+  },
   "Languages block": {
     "prefix": "languages",
     "description": "Presentation languages (the * marks the default)",

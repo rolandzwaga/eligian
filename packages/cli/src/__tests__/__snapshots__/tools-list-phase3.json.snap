@@ -738,7 +738,7 @@
   },
   {
     "name": "eligian_docs",
-    "description": "Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. No arguments: the index (one card per chunk; examples by id and title; operations are not listed, `eligian_operations` has them). ids (at most 6): their cards; with detail: true their full bodies, up to 6,000 words per response, the rest listed in notReturned. query: the 8 best matching chunks with their cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and `operations-index` before writing Eligian; never write it from memory.",
+    "description": "Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. No arguments: the index (one card per chunk; examples by id and title; operations are not listed, `eligian_operations` has them). ids (at most 6): their cards; with detail: true their full bodies, up to 40,000 characters per response, the rest listed in notReturned: ask for those in a next call. query: the 8 best matching chunks with their cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and `operations-index` before writing Eligian; never write it from memory.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1514,7 +1514,7 @@
   },
   {
     "name": "eligian_compile",
-    "description": "Compile an Eligian (.eligian) program and inspect the Eligius JSON config it produces, with the Eligian map back to the source. `view`: `summary` (default without `select`: timelines with their source names, durations and action counts, the named / event action names, the operation counts, the controllers, the JSON size), `fragment` (default with `select`: one timeline by name, one named or event action by name, or the innermost action around a source `line`; no ids, each action with its `source` file / line / column) or `full` (the whole config, ids kept). `includeMap: true` adds the Eligian map entries of the returned actions (each operation with its source location). A program with errors returns `ok: false` and the same error diagnostics as `eligian_check`; a library file returns `ok: false, library: true`. `response_format: 'detailed'` adds the config's `cssFiles` and `languages` to the summary. `explain: true` adds, per returned operation, its JSON `path` and `origin` (the construct that generated it: source, call, target, erased-save, …) and, once per origin, the rule with the `eligian_docs` id to read; with `summary` only the operation counts per origin. A program with shader imports lists its template names as `summary.templates`; `view: \"full\"` returns the `{ name: source }` map as `templates`, which the host registers as the importer's `templates`.",
+    "description": "Compile an Eligian (.eligian) program and inspect the Eligius JSON config it produces, with the Eligian map back to the source. `view`: `summary` (default without `select`: timelines with their source names, durations and action counts, the named / event action names, the operation counts, the controllers, the JSON size), `fragment` (default with `select`: one timeline by name, one named or event action by name, or the innermost action around a source `line`; no ids, each action with its `source` file / line / column) or `full` (the whole config, ids kept). `includeMap: true` adds the Eligian map entries of the returned actions (each operation with its source location). A program with errors returns `ok: false` and the same error diagnostics as `eligian_check`; a library file returns `ok: false, library: true`. `response_format: 'detailed'` adds the config's `cssFiles` and `languages` to the summary. `explain: true` adds, per returned operation, its JSON `path` and `origin` (the construct that generated it: source, call, target, erased-save, …) and, once per origin, the rule with the `eligian_docs` id to read; with `summary` only the operation counts per origin. `explain.routes` names the declaration behind each `routes[i]`. A program with shader imports lists its template names as `summary.templates`; `view: \"full\"` returns the `{ name: source }` map as `templates`, which the host registers as the importer's `templates`.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1884,6 +1884,33 @@
                 "maximum": 9007199254740991
               }
             },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "route"
+                    ]
+                  },
+                  "location": {}
+                },
+                "required": [
+                  "path",
+                  "name",
+                  "origin"
+                ],
+                "additionalProperties": true
+              }
+            },
             "rules": {
               "type": "object",
               "additionalProperties": {
@@ -1934,7 +1961,7 @@
   },
   {
     "name": "eligian_project",
-    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. Nothing is written.",
+    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `routes` lists every declared route in program order (the first is the home route) with its timeline and resolved position. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. Nothing is written.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2326,6 +2353,54 @@
               "outline": {
                 "type": "array"
               },
+              "routes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "timeline": {
+                      "type": "string"
+                    },
+                    "position": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "labelKey": {
+                      "type": "string"
+                    },
+                    "unlisted": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "timeline",
+                    "position",
+                    "line"
+                  ],
+                  "additionalProperties": true
+                }
+              },
               "assets": {
                 "type": "object",
                 "properties": {
@@ -2542,6 +2617,7 @@
               "locales",
               "host",
               "outline",
+              "routes",
               "assets",
               "storyboard",
               "brief"
@@ -2589,7 +2665,7 @@
   },
   {
     "name": "eligian_smoke",
-    "description": "Smoke-play Eligian programs at runtime: compile each file and play every timeline on the real Eligius engine (headless jsdom), then replay an optional scenario (click, key, seek, navigate, wait, snapshot) and check its assertions. It runs in a child process (`eligian smoke --format ndjson`). A full presentation can take 40 s or more: pass `paths` for one file, or `timelines` for a subset. After `timeoutMs` (default 45000) the child is stopped and the result holds what was played so far, with `partial: true`. `ok: true` means no runtime error and not partial; with `strict` (the default) a selectElement that matches nothing is an error. `determinism: true` compares linear play, a straight seek and a seek back from the end at every boundary; about three times slower, so pass `timelines` for a subset. A scenario is an array of steps, `{ steps, assertions }`, or the path of a scenario JSON file, and applies to one program file. Steps: `{ \"seek\": <s> }`, `{ \"click\": \"<selector>\" }`, `{ \"key\": \"<key>\", \"in\"?: \"<selector>\" }`, `{ \"navigate\": \"<timeline>\" }`, `{ \"wait\": <ms> }`, `{ \"snapshot\": \"<label>\" }`. Each step returns the active timeline, the position and a snapshot of every layout id (exists, classes, text, style, visible, controllers) plus `activeTimelineActions`; concise steps carry only the entries that changed since the previous step, `response_format: \"detailed\"` the full snapshots. Assertions: `{ after: <snapshot label | step index>, selector?: \"#<id>\", hasClass | notHasClass | text | visible | controllers | timeline | position }`, where `position` is seconds, `{ sameAs: <step> }` or `{ greaterThan: <step> }`; a failed one is a `scenario-assertion-failed` problem with `expected` and `actual`. Security: the program's extensions module (`host.ts`) is user code; it is executed only inside the smoke child process, never in the server.",
+    "description": "Smoke-play Eligian programs at runtime: compile each file and play every timeline on the real Eligius engine (headless jsdom), then replay an optional scenario (click, key, seek, navigate, wait, snapshot) and check its assertions. It runs in a child process (`eligian smoke --format ndjson`). A full presentation can take 40 s or more: pass `paths` for one file, or `timelines` for a subset. After `timeoutMs` (default 45000) the child is stopped and the result holds what was played so far, with `partial: true`. `ok: true` means no runtime error and not partial; with `strict` (the default) a selectElement that matches nothing is an error. `determinism: true` compares linear play, a straight seek, a seek back from the end and, for each route, a jump to it on a fresh page; about three times slower, plus one engine per route position, so pass `timelines` for a subset. A scenario is an array of steps, `{ steps, assertions }`, or the path of a scenario JSON file, and applies to one program file. Steps: `{ \"seek\": <s> }`, `{ \"click\": \"<selector>\" }`, `{ \"key\": \"<key>\", \"in\"?: \"<selector>\" }`, `{ \"navigate\": \"<timeline>\" }`, `{ \"wait\": <ms> }`, `{ \"snapshot\": \"<label>\" }`. Each step returns the active timeline, the position and a snapshot of every layout id (exists, classes, text, style, visible, controllers) plus `activeTimelineActions`; concise steps carry only the entries that changed since the previous step, `response_format: \"detailed\"` the full snapshots. Assertions: `{ after: <snapshot label | step index>, selector?: \"#<id>\", hasClass | notHasClass | text | visible | controllers | timeline | position }`, where `position` is seconds, `{ sameAs: <step> }` or `{ greaterThan: <step> }`; a failed one is a `scenario-assertion-failed` problem with `expected` and `actual`. Security: the program's extensions module (`host.ts`) is user code; it is executed only inside the smoke child process, never in the server.",
     "inputSchema": {
       "type": "object",
       "properties": {

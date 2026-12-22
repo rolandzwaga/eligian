@@ -10,6 +10,7 @@ import {
   isBinaryTimeExpression,
   isInteractionStatement,
   isProgram,
+  isRouteDeclaration,
   isSequenceBlock,
   isSequenceItem,
   isStaggerBlock,
@@ -550,5 +551,6 @@ function isTimeSlot(node: AstNode): boolean {
   if (isSequenceItem(container)) return property === 'duration';
   if (isInteractionStatement(container)) return property === 'position';
   if (isTimeline(container)) return property === 'duration';
+  if (isRouteDeclaration(container)) return property === 'time';
   return false;
 }

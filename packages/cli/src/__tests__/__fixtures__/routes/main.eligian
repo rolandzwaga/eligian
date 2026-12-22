@@ -1,0 +1,34 @@
+// routes (spec 061 phase 3, SC-013): routes on two timelines, a route button and a route menu
+languages {
+  * "en-US" "English"
+}
+layout "./layout.html"
+styles "./styles.css"
+locales "./locales.json"
+
+timeline "Main" in "#main" using raf {
+  route "intro" at 0s
+  route "chapter-2" at 3s label "Chapter 2"
+  on enter [
+    on click "#to-credits" navigate to route "credits"
+    selectElement("#menu")
+    addController("NavigationController")
+  ]
+  on leave [
+    with "#to-credits" { removeControllerFromElement("DOMEventListenerController") }
+    with "#menu" { removeControllerFromElement("NavigationController") }
+  ]
+  at 0s..6s [ selectElement("#title") addClass("on") ] [ selectElement("#title") removeClass("on") ]
+}
+
+timeline "Credits" in "#credits" using raf {
+  route "credits" at 1s label key "menu.credits"
+  on enter [
+    selectElement("#menu")
+    addController("NavigationController")
+  ]
+  on leave [
+    with "#menu" { removeControllerFromElement("NavigationController") }
+  ]
+  at 0s..4s [ selectElement("#thanks") addClass("on") ] [ selectElement("#thanks") removeClass("on") ]
+}

@@ -18,11 +18,16 @@
 import { type AstNode, AstUtils, type CommentProvider, type CstNode, GrammarUtils } from 'langium';
 import { AbstractInlayHintProvider, type InlayHintAcceptor } from 'langium/lsp';
 import { InlayHintKind } from 'vscode-languageserver';
+import { resolveRouteTime } from '../compiler/transformers/route-times.js';
 import {
   type ResolvedTimes,
   resolveTimelineTimes,
 } from '../compiler/transformers/time-resolver.js';
-import { type EventSpan, isOpenSpan } from '../compiler/transformers/time-schedule.js';
+import {
+  type EventSpan,
+  isOpenSpan,
+  formatSeconds as seconds,
+} from '../compiler/transformers/time-schedule.js';
 import type { EligianServices } from '../eligian-module.js';
 import {
   type Expression,
@@ -50,8 +55,6 @@ export interface TimeHintSettings {
   readonly timelineDuration: boolean;
 }
 
-/** `5s`, `23.9s` */
-const seconds = (n: number) => `${Math.round(n * 1e6) / 1e6}s`;
 /** `‹2s..5s›`; an open range (`at +2s..`) is `‹7s..›`. */
 const range = (span: EventSpan) =>
   isOpenSpan(span)
@@ -223,6 +226,15 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
           (timeRange.end?.$type === 'TimeLiteral' || isOpenSpan(spans[0])) &&
           !timeRange.duration;
         if (!plain) after(timeRange, range(spans[0]));
+      }
+    }
+
+    // A route time that is not a plain literal (`at opening.end`, `at @ch3`): its position (FR-031)
+    if (this.timeHints.computedTimes) {
+      for (const route of timeline.routes) {
+        if (route.time?.$type === 'TimeLiteral') continue;
+        const position = resolveRouteTime(route, times);
+        if (position !== undefined) after(route.time, `‹${seconds(position)}›`);
       }
     }
   }

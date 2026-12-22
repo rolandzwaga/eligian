@@ -108,7 +108,11 @@
         },
         {
           "name": "keyword.control.event.eligian",
-          "match": "(?<![\\w.])(?:play|pause|toggle|stop|seek|run|key)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:play|pause|toggle|stop|seek|run|key|to)(?![\\w])(?!\\s*\\()"
+        },
+        {
+          "name": "keyword.control.timeline.eligian",
+          "match": "(?<![\\w.])(?:route|label|unlisted)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "keyword.control.import.eligian",

@@ -179,6 +179,12 @@ export const FILTERED_OPERATIONS = new Set([
 /**
  * Generate timeline-events.generated.ts from eventmetadata
  */
+/** "Event: engine-error\nBroadcast when …" → "engine-error"; undefined without a description */
+function eventNameOf(description: string | undefined): string | undefined {
+  const firstLine = description?.split('\n')[0]?.trim();
+  return firstLine ? firstLine.replace(/^(Event|Request):\s*/, '') : undefined;
+}
+
 function generateTimelineEventsMetadata(eventmetadataModule: any) {
   const events = [];
 
@@ -189,8 +195,11 @@ function generateTimelineEventsMetadata(eventmetadataModule: any) {
 
     const eventMeta = (metadataFn as () => any)();
 
-    // Extract event name from description (format: "Event: event-name")
-    const eventName = eventMeta.description?.replace('Event: ', '') || key;
+    // The event name is the first line of the description, after "Event: " (a broadcast) or
+    // "Request: " (an eventbus request); the lines after it describe the event. Taking the
+    // whole description made names such as "engine-error\nBroadcast when …", which no
+    // `on event "engine-error"` matched.
+    const eventName = eventNameOf(eventMeta.description) ?? key;
 
     events.push({
       name: eventName,

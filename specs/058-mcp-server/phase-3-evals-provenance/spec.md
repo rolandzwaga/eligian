@@ -281,11 +281,11 @@ Any diagnostic code that the server can emit, and any registry operation, resolv
 - **FR-012** (`storyboard.beatsCovered`; §5 step 1, §6.1): `STORYBOARD.md` is parsed with `readStoryboard` (`storyboard.ts:56`).
   - **Beat rows**: every row `| timeline | start | end | selector | change | end-block |` MUST map to a timeline action of that timeline such that:
     - the timeline is found by its source name, matched to the config timeline by index (the Phase 1 FR-030 ruling);
-    - the action's `[start, end]` covers the beat's range, within `POSITION_TOLERANCE_S` (`scenario.ts:86`);
+    - the action's `[start, end]` covers the beat's range, within `POSITION_TOLERANCE_S` (`scenario.ts:86`); *(Ruling 2026-12-22, spec 061 eval run)* an open range (`at 3s.. [ … ] [ … ]`, no `end`) covers a beat that starts no earlier and ends with the timeline's duration;
     - its start or end operations contain an operation whose `selector` operation data equals the beat's selector. `requestAction` / `startAction` calls are followed, with operation-data substitution.
   - **Interaction rows**: every row of the `interactions` table maps to a listener action (the `__on__*` and `__nav__*` names, `navigate-operations.ts:169`, `:184`).
   - **Failure detail**: the unmatched rows.
-- **FR-013** (`beats.min(n)`): the number of ranged timeline actions (those with an `end`; lifecycle actions excluded, as Phase 2 FR-025 counts them) is at least n.
+- **FR-013** (`beats.min(n)`): the number of ranged timeline actions (those with an `end`; lifecycle actions excluded, as Phase 2 FR-025 counts them) is at least n. *(Ruling 2026-12-22, spec 061 eval run)* Open ranges count too.
   - n is the case's value or, when the case says `"storyboard"`, the storyboard's beat count (§6.1: "so warnings cannot be silenced by deleting code").
   - For cases 13 and 14, n is the count of the start state ("`beats.min` unchanged", §6.2 #13).
 - **FR-014**: The gate (`gate.ts`) runs the steps of §6.1 in order:

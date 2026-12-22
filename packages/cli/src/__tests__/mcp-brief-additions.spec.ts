@@ -229,6 +229,7 @@ const outroValues = (from: string): Values => ({
   V5: { duration: 'none', pacing: 'none', 'cues-from': '-' },
   V6: 'none',
   I4: 'restart',
+  I6: false,
   D5: { layout: 'title' },
 });
 

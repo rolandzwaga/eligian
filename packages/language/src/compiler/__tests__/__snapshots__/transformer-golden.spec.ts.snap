@@ -83,7 +83,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > control fl
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {
@@ -182,7 +181,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > event acti
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {
@@ -268,7 +266,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > global var
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {
@@ -371,7 +368,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > languages 
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {
@@ -507,7 +503,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > regular + 
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {
@@ -652,7 +647,6 @@ exports[`AST Transformer — golden output (W2 decomposition guard) > sequence a
   "language": "en-US",
   "layoutTemplate": "<div id="root"></div>",
   "locales": undefined,
-  "timelineFlow": undefined,
   "timelineProviderSettings": {
     "animation": {
       "positionSource": {

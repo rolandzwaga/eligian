@@ -13,6 +13,4 @@
  * while keeping the `super` calls in the class (W3 decomposition).
  */
 export type CompletionBranchResult =
-  | { status: 'fallthrough' }
-  | { status: 'done' }
-  | { status: 'finalize-noop' };
+  { status: 'fallthrough' } | { status: 'done' } | { status: 'finalize-noop' };

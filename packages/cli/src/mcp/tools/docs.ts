@@ -5,8 +5,8 @@
  * ruling: `eligian_operations` has them; `operations.count` and `operations.see` say so),
  * `kind: example` entries (FR-075) as `{ id, title }` only, the others as
  * `{ id, title, kind, card }`. `ids` →
- * their cards, or with `detail` their bodies up to 6,000 words per response (the rest in
- * `notReturned`). `query` → the top 8 search hits with their cards. Unknown ids come back with the 3 closest known ids. Several
+ * their cards, or with `detail` their bodies up to 6,000 words and 40,000 characters per response
+ * (the rest in `notReturned`; the first body always comes back). `query` → the top 8 search hits with their cards. Unknown ids come back with the 3 closest known ids. Several
  * inputs in one call are answered together in one payload.
  *
  * `Tool` is `@stability unstable` (roadmap decision 1: `effect` is pinned exactly).
@@ -28,13 +28,18 @@ export const DESCRIPTION =
   'Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. ' +
   'No arguments: the index (one card per chunk; examples by id and title; operations are not ' +
   'listed, `eligian_operations` has them). ' +
-  'ids (at most 6): their cards; with detail: true their full bodies, up to 6,000 words per ' +
-  'response, the rest listed in notReturned. query: the 8 best matching chunks with their ' +
+  'ids (at most 6): their cards; with detail: true their full bodies, up to 40,000 characters ' +
+  'per response, the rest listed in notReturned: ask for those in a next call. query: the 8 best matching chunks with their ' +
   'cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and ' +
   '`operations-index` before writing Eligian; never write it from memory.';
 
 /** The most words of chunk bodies one `detail` response returns (FR-019). */
 const BODY_WORD_CAP = 6000;
+/**
+ * The most characters of bodies, as JSON, in one `detail` response: Claude Code refuses a tool
+ * result of 68,000 characters, and 6,000 words of tables and code can be that long.
+ */
+const BODY_CHAR_CAP = 40_000;
 /** The closest known ids listed for an unknown id. */
 const CLOSEST = 3;
 
@@ -126,16 +131,25 @@ const indexItem = (entry: IndexEntry): typeof IndexItem.Type =>
     ? { id: entry.id, title: entry.title }
     : { id: entry.id, title: entry.title, kind: entry.kind, card: entry.card };
 
-/** The bodies that fit in the word cap, in request order; the rest by id. */
+/**
+ * The bodies that fit in both caps, in request order; the rest by id. The first body is returned
+ * whatever its size, so a chunk over the character cap can be read by asking for it alone.
+ */
 const bodiesOf = (knowledge: Knowledge, entries: readonly IndexEntry[]) => {
   const bodies: { id: string; title: string; body: string }[] = [];
   const notReturned: string[] = [];
   let words = 0;
+  let chars = 0;
   for (const entry of entries) {
     const body = knowledge.body(entry.id);
-    if (body !== undefined && words + entry.words <= BODY_WORD_CAP) {
+    const size = body === undefined ? 0 : JSON.stringify(body).length;
+    const fits =
+      bodies.length === 0 ||
+      (words + entry.words <= BODY_WORD_CAP && chars + size <= BODY_CHAR_CAP);
+    if (body !== undefined && fits) {
       bodies.push({ id: entry.id, title: entry.title, body });
       words += entry.words;
+      chars += size;
     } else {
       notReturned.push(entry.id);
     }

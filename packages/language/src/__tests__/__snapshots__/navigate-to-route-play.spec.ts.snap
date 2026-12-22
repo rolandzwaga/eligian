@@ -1,0 +1,214 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`navigate to route … play (spec 061 phase 4) > without play the compiled config equals the baseline 1`] = `
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "actions": [
+    {
+      "endOperations": [],
+      "id": "<id>",
+      "name": "__route__one",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "operationData": {
+            "routeName": "one",
+          },
+          "systemName": "navigateToRoute",
+        },
+      ],
+    },
+    {
+      "endOperations": [],
+      "id": "<id>",
+      "name": "__route__hub",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "operationData": {
+            "routeName": "hub",
+          },
+          "systemName": "navigateToRoute",
+        },
+      ],
+    },
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "label": "English",
+      "languageCode": "en-US",
+    },
+  ],
+  "containerSelector": "#eligius-container",
+  "cssFiles": [
+    "./routes.css",
+  ],
+  "engine": {
+    "systemName": "EligiusEngine",
+  },
+  "eventActions": [],
+  "id": "<id>",
+  "initActions": [],
+  "language": "en-US",
+  "layoutTemplate": "<div id="stage"></div>",
+  "locales": undefined,
+  "routes": [
+    {
+      "menu": false,
+      "name": "hub",
+      "position": 0,
+      "timelineUri": "Hub",
+    },
+    {
+      "name": "one",
+      "position": 0,
+      "timelineUri": "One",
+    },
+    {
+      "name": "two",
+      "position": 2,
+      "timelineUri": "One",
+    },
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource",
+      },
+    },
+  },
+  "timelines": [
+    {
+      "duration": 0,
+      "id": "<id>",
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "duration": {
+            "start": 0,
+          },
+          "endOperations": [],
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "operationData": {
+                "selector": "#go",
+              },
+              "systemName": "selectElement",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "systemName": "DOMEventListenerController",
+              },
+              "systemName": "getControllerInstance",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "actions": [
+                  "__route__one",
+                ],
+                "eventName": "click",
+              },
+              "systemName": "addControllerToElement",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "selector": "#stage",
+              },
+              "systemName": "selectElement",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "systemName": "KeyboardController",
+              },
+              "systemName": "getControllerInstance",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "actions": [
+                  "__route__one",
+                ],
+                "keys": "1",
+              },
+              "systemName": "addControllerToElement",
+            },
+          ],
+        },
+      ],
+      "type": "animation",
+      "uri": "Hub",
+    },
+    {
+      "duration": 4,
+      "id": "<id>",
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "duration": {
+            "start": 0,
+          },
+          "endOperations": [],
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "operationData": {
+                "selector": "#stage",
+              },
+              "systemName": "selectElement",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "systemName": "KeyboardController",
+              },
+              "systemName": "getControllerInstance",
+            },
+            {
+              "id": "<id>",
+              "operationData": {
+                "actions": [
+                  "__route__hub",
+                ],
+                "keys": "Escape",
+              },
+              "systemName": "addControllerToElement",
+            },
+          ],
+        },
+        {
+          "duration": {
+            "end": 4,
+            "start": 0,
+          },
+          "endOperations": [],
+          "id": "<id>",
+          "name": "timeline-action-0-4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "operationData": {
+                "selector": "#stage",
+              },
+              "systemName": "selectElement",
+            },
+          ],
+        },
+      ],
+      "type": "animation",
+      "uri": "One",
+    },
+  ],
+}
+`;

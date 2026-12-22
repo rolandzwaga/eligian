@@ -45,7 +45,7 @@ jobs:
       - name: Setup pnpm, Node.js and dependencies
         uses: ./.github/actions/setup
 
-      # The determinism step below takes ~5 min (the tour): it runs only when examples/ changed.
+      # The determinism step below takes ~2 min locally (the tour): it runs only when examples/ changed.
       # Pull request: base..merge commit; push: the previous tip..this one (a new branch or an
       # unknown previous tip counts as changed)
       - name: Did examples/ change

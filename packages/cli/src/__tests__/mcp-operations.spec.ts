@@ -91,12 +91,12 @@ describe('eligian_operations', () => {
     );
   });
 
-  it('kind controller: 11 with statuses', async () => {
+  it('kind controller: 10 with statuses', async () => {
     const result = await run({ kind: 'controller' });
-    expect(result.entries).toHaveLength(11);
+    expect(result.entries).toHaveLength(10);
     const description = (name: string) =>
       result.entries?.find(entry => entry.name === name)?.description ?? '';
-    expect(description('RoutingController')).toMatch(/^STATUS: do-not-use\n/);
+    expect(description('NavigationController')).toMatch(/^STATUS: do-not-use\n/);
     expect(description('LottieController')).toMatch(/^STATUS: constrained\n/);
     expect(description('LabelController')).toMatch(/^STATUS: recommended\n/);
     // no overlay in docs-mini: no status line
@@ -122,10 +122,10 @@ describe('eligian_operations', () => {
     }
   });
 
-  it('kind event: 42', async () => {
+  it('kind event: 33', async () => {
     const result = await run({ kind: 'event' });
-    expect(result.entries).toHaveLength(42);
-    expect(result.entries?.map(entry => entry.name)).toContain('before-request-timeline-uri');
+    expect(result.entries).toHaveLength(33);
+    expect(result.entries?.map(entry => entry.name)).toContain('timeline-route-change');
     for (const entry of result.entries ?? []) expect(entry.name).not.toContain('\n');
   });
 

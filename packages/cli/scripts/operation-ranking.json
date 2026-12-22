@@ -5,12 +5,12 @@
       "count": 90
     },
     {
-      "name": "removeControllerFromElement",
-      "count": 44
-    },
-    {
       "name": "removeClass",
       "count": 41
+    },
+    {
+      "name": "removeControllerFromElement",
+      "count": 37
     },
     {
       "name": "addClass",
@@ -18,7 +18,7 @@
     },
     {
       "name": "addController",
-      "count": 13
+      "count": 14
     },
     {
       "name": "animate",
@@ -55,8 +55,8 @@
   ],
   "selection": [
     "selectElement",
-    "removeControllerFromElement",
     "removeClass",
+    "removeControllerFromElement",
     "addClass",
     "addController",
     "animate",

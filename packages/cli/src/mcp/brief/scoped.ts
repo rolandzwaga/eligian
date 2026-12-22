@@ -4,8 +4,8 @@
  *
  * - a view `<name>`: S4 (the rows into or out of `<name>`, or `none`), S5, S6 (records: the
  *   table's columns without `view`), V1–V6 (templates the engine expands over `Facts.views`), I4
- *   (only when the presentation then has more than one view), D5 (a record) and A1–A6 (Phase 1's
- *   rules over the addition's own assets: its V3 and S6);
+ *   and I6 (only when the presentation then has more than one view), D5 (a record) and A1–A6
+ *   (Phase 1's rules over the addition's own assets: its V3 and S6);
  * - a language `<code>`: L2 (a record: `supplier`, `when`), L3, L4, L5;
  * - a host module: H1 (not `none`), H2, H3, H4.
  *
@@ -40,7 +40,7 @@ export interface ScopeContext {
    * `S2`, `V3:Hub`); `undefined` when there is neither.
    */
   readonly get: (id: string) => AnswerValue | undefined;
-  /** The timeline names the record knows for the directory's programs (I4's view count). */
+  /** The timeline names the record knows for the directory's programs (I4's and I6's view count). */
   readonly timelines?: readonly string[];
 }
 
@@ -57,6 +57,7 @@ const SCOPE_IDS: Readonly<Record<AdditionKind, readonly string[]>> = {
     'V5',
     'V6',
     'I4',
+    'I6',
     'D5',
     'A1',
     'A2',
@@ -188,6 +189,9 @@ const someNeed = (v: AnswerValue): string | undefined =>
 // ---------------------------------------------------------------------------------------------
 // scopedTree
 
+/** The questions of a view addition that a presentation with one view is not asked. */
+const MORE_THAN_ONE_VIEW: readonly string[] = ['I4', 'I6'];
+
 type Override = Partial<
   Pick<Question, 'shape' | 'needs' | 'reads' | 'appliesWhen' | 'when' | 'check'>
 >;
@@ -241,6 +245,7 @@ function overrides(scope: AdditionScope, context: ScopeContext): ReadonlyMap<str
         ['D5', record('D5')],
         // Present only when the presentation then has more than one view (filtered below).
         ['I4', { appliesWhen: ALWAYS, when: 'always' }],
+        ['I6', { appliesWhen: ALWAYS, when: 'always' }],
       ]);
     }
     case 'language': {
@@ -274,7 +279,7 @@ function overrides(scope: AdditionScope, context: ScopeContext): ReadonlyMap<str
 /** The questions of an addition (FR-036, P11): clones of `TREE`'s, in tree order. */
 export function scopedTree(scope: AdditionScope, context: ScopeContext): readonly Question[] {
   const ids = SCOPE_IDS[scope.addition].filter(
-    id => id !== 'I4' || viewsWith(scope.name, context) > 1
+    id => !MORE_THAN_ONE_VIEW.includes(id) || viewsWith(scope.name, context) > 1
   );
   const inScope: ReadonlySet<string> = new Set(ids);
   const reshaped = overrides(scope, context);

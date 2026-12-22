@@ -32,11 +32,11 @@ describe('Controller Transformation (Feature 035, User Story 1)', () => {
     });
   });
 
-  test('addController("NavigationController", {pages: ["home"]}) transforms to getControllerInstance + addControllerToElement (T008)', async () => {
+  test('addController("DOMEventListenerController", "click", [], {pages: ["home"]}) transforms to getControllerInstance + addControllerToElement (T008)', async () => {
     const code = minimalProgram({
       actionBody: `
         selectElement("#header")
-        addController("NavigationController", {pages: ["home"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["home"]})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });
@@ -57,21 +57,21 @@ describe('Controller Transformation (Feature 035, User Story 1)', () => {
     // Find getControllerInstance operation
     const getControllerOp = operations.find((op: any) => op.systemName === 'getControllerInstance');
     expect(getControllerOp).toBeDefined();
-    expect(getControllerOp.operationData.systemName).toBe('NavigationController');
+    expect(getControllerOp.operationData.systemName).toBe('DOMEventListenerController');
 
     // Find addControllerToElement operation (should come after getControllerInstance)
     const addControllerOp = operations.find(
       (op: any) => op.systemName === 'addControllerToElement'
     );
     expect(addControllerOp).toBeDefined();
-    expect(addControllerOp.operationData.json).toEqual({ pages: ['home'] });
+    expect(addControllerOp.operationData.actionOperationData).toEqual({ pages: ['home'] });
   });
 
-  test('addController("NavigationController", {json: data}) has correct structure (T008)', async () => {
+  test('addController("DOMEventListenerController", "click", [], {json: data}) has correct structure (T008)', async () => {
     const code = minimalProgram({
       actionBody: `
         selectElement("#header")
-        addController("NavigationController", {pages: ["home", "about"]})
+        addController("DOMEventListenerController", "click", [], {pages: ["home", "about"]})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });
@@ -89,21 +89,21 @@ describe('Controller Transformation (Feature 035, User Story 1)', () => {
     // Find getControllerInstance operation
     const getControllerOp = operations.find((op: any) => op.systemName === 'getControllerInstance');
     expect(getControllerOp).toBeDefined();
-    expect(getControllerOp.operationData.systemName).toBe('NavigationController');
+    expect(getControllerOp.operationData.systemName).toBe('DOMEventListenerController');
 
     // Find addControllerToElement operation
     const addControllerOp = operations.find(
       (op: any) => op.systemName === 'addControllerToElement'
     );
     expect(addControllerOp).toBeDefined();
-    expect(addControllerOp.operationData.json).toEqual({ pages: ['home', 'about'] });
+    expect(addControllerOp.operationData.actionOperationData).toEqual({ pages: ['home', 'about'] });
   });
 
   test('Parameter mapping: JSON object parameter maps correctly (T008)', async () => {
     const code = minimalProgram({
       actionBody: `
         selectElement("#header")
-        addController("NavigationController", {pages: ["home", "about"], loop: true})
+        addController("DOMEventListenerController", "click", [], {pages: ["home", "about"], loop: true})
       `,
       timelineBody: 'at 0s..1s testAction()',
     });
@@ -125,7 +125,7 @@ describe('Controller Transformation (Feature 035, User Story 1)', () => {
     expect(addControllerOp).toBeDefined();
 
     // Verify parameter mapping: JSON object parameter maps correctly
-    expect(addControllerOp.operationData.json).toEqual({
+    expect(addControllerOp.operationData.actionOperationData).toEqual({
       pages: ['home', 'about'],
       loop: true,
     });

@@ -1,7 +1,7 @@
 import type { ValidationAcceptor } from 'langium';
 import { getOperationSignature } from '../../compiler/index.js';
 import { findSimilarClasses } from '../../css/levenshtein.js';
-import { calledAction, parameterRoles } from '../../css/parameter-roles.js';
+import { argumentRole, calledAction, parameterRoles } from '../../css/parameter-roles.js';
 import { reportNotInLayout, selectorNames } from '../../css/selector-sources.js';
 import { reportSelectorIssues } from '../../css/selector-validation.js';
 import { isStringLiteral, type OperationCall } from '../../generated/ast.js';
@@ -67,6 +67,9 @@ export class CssParameterValidator extends BaseValidator {
    * - addClass(className)
    * - removeClass(className)
    * - toggleClass(className)
+   *
+   * Also the className parameters of the controller of an `addController` call
+   * (`currentClass` of `NavigationController`, spec 061 FR-042).
    */
   checkClassNameParameter(operation: OperationCall, accept: ValidationAcceptor): void {
     if (!this.services) return; // No services available
@@ -93,6 +96,11 @@ export class CssParameterValidator extends BaseValidator {
 
     // Find className parameter indices
     const classNameParamIndices: number[] = [];
+    if (operationName === 'addController') {
+      operation.args.forEach((_, index) => {
+        if (argumentRole(operation, index) === 'className') classNameParamIndices.push(index);
+      });
+    }
     for (let i = 0; i < operationSignature.parameters.length; i++) {
       const param = operationSignature.parameters[i];
       // Check if parameter type array includes 'ParameterType:className'

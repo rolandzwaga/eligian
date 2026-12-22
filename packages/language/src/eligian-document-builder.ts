@@ -33,6 +33,11 @@
  * Relinking also follows library imports transitively (see {@link shouldRelink}):
  * diagnostics such as `circular_library_import` depend on libraries a document
  * only reaches through other libraries, which Langium's reference-based check misses.
+ *
+ * The other direction too: a library gets diagnostics from the programs that import
+ * it (`route-unknown`), so when a program changes or is deleted, the libraries it
+ * imported (`shouldRelink`) and the ones it imports now
+ * ({@link EligianDocumentBuilder.revalidateImportedLibraries}) are validated again.
  */
 
 import {
@@ -44,6 +49,7 @@ import {
   isOperationCancelled,
   type LangiumDocument,
   type LangiumSharedCoreServices,
+  URI,
 } from 'langium';
 import { resolveLibraryPath } from './compiler/pipeline.js';
 import { isLibrary, isProgram } from './generated/ast.js';
@@ -70,6 +76,7 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
     cancelToken: CancellationToken
   ): Promise<void> {
     await super.buildDocuments(documents, options, cancelToken);
+    const built = new Set(documents);
 
     // Build the libraries loaded by that build. Building them runs the parse
     // phase listener again, which only loads libraries not loaded yet, so this
@@ -84,8 +91,51 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
         );
       if (libraries.length > 0) {
         await super.buildDocuments(libraries, options, cancelToken);
+        for (const library of libraries) {
+          built.add(library);
+        }
       }
     }
+
+    if (options.validation) {
+      await this.revalidateImportedLibraries(documents, built, options, cancelToken);
+    }
+  }
+
+  /**
+   * Validate again the libraries that the programs among `documents` import, directly
+   * or through other libraries, and that this build did not validate itself (`built`).
+   * Only programs seed it, so building a library does not cascade.
+   */
+  private async revalidateImportedLibraries(
+    documents: readonly LangiumDocument[],
+    built: ReadonlySet<LangiumDocument>,
+    options: BuildOptions,
+    cancelToken: CancellationToken
+  ): Promise<void> {
+    const libraries = new Set<LangiumDocument>();
+    for (const document of documents) {
+      if (!isProgram(document.parseResult?.value)) {
+        continue;
+      }
+      for (const uri of this.importedLibraryUris(document)) {
+        const library = this.langiumDocuments.getDocument(uri);
+        if (
+          library?.state === DocumentState.Validated &&
+          isLibrary(library.parseResult.value) &&
+          !built.has(library)
+        ) {
+          libraries.add(library);
+        }
+      }
+    }
+    if (libraries.size === 0) {
+      return;
+    }
+    for (const library of libraries) {
+      this.resetToState(library, DocumentState.IndexedReferences);
+    }
+    await super.buildDocuments([...libraries], options, cancelToken);
   }
 
   /**
@@ -94,15 +144,58 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
    * linking errors or references into the changed documents, so e.g. a program importing
    * `a`, where `a → b → a` is a cycle, kept its `circular_library_import` error after
    * `b` dropped its import of `a`.
+   *
+   * A library is also relinked when a program that imported it changed or was deleted.
    */
   protected override shouldRelink(document: LangiumDocument, changedUris: Set<string>): boolean {
     return (
-      super.shouldRelink(document, changedUris) || this.importsChangedLibrary(document, changedUris)
+      super.shouldRelink(document, changedUris) ||
+      this.importsAny(document, changedUris) ||
+      this.importedByChangedProgram(document, changedUris)
     );
   }
 
-  /** Whether `document` transitively imports a library whose URI is in `changedUris`. */
-  private importsChangedLibrary(document: LangiumDocument, changedUris: Set<string>): boolean {
+  /** Whether `document` imports, directly or through other libraries, one of `uris`. */
+  private importsAny(document: LangiumDocument, uris: ReadonlySet<string>): boolean {
+    for (const uri of this.importedLibraryUris(document)) {
+      if (uris.has(uri.toString())) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Whether `document` is a library that a program in `changedUris` imported before
+   * the change: a changed document keeps its old AST until the build parses it again.
+   * The imports of a deleted document are gone with it, so a deletion counts for
+   * every library.
+   */
+  private importedByChangedProgram(
+    document: LangiumDocument,
+    changedUris: ReadonlySet<string>
+  ): boolean {
+    if (!isLibrary(document.parseResult?.value)) {
+      return false;
+    }
+    const self = new Set([document.uri.toString()]);
+    for (const changedUri of changedUris) {
+      const changed = this.langiumDocuments.getDocument(URI.parse(changedUri));
+      if (!changed) {
+        return true;
+      }
+      if (isProgram(changed.parseResult?.value) && this.importsAny(changed, self)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The URIs of the libraries `document` imports, directly or through other loaded
+   * libraries, each once and whether it is loaded or not.
+   */
+  private *importedLibraryUris(document: LangiumDocument): Generator<URI> {
     const visited = new Set<string>([document.uri.toString()]);
     const queue: LangiumDocument[] = [document];
     for (let current = queue.shift(); current; current = queue.shift()) {
@@ -112,24 +205,21 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
       }
       for (const libraryImport of getLibraryImportsOf(root)) {
         if (!libraryImport.path) {
-          continue;
+          continue; // Partial AST while typing `import { a } from`
         }
         const uri = resolveLibraryPath(current.uri, libraryImport.path);
         const key = uri.toString();
-        if (changedUris.has(key)) {
-          return true;
-        }
         if (visited.has(key)) {
           continue;
         }
         visited.add(key);
+        yield uri;
         const library = this.langiumDocuments.getDocument(uri);
         if (library) {
           queue.push(library);
         }
       }
     }
-    return false;
   }
 
   /**

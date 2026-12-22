@@ -17,13 +17,16 @@
  *     switches by timeline `uri`, see {@link timelineUri}),
  *     `timeline-play-request`, `timeline-pause-request`,
  *     `timeline-play-toggle-request`, `timeline-stop-request` and
- *     `timeline-seek-request` [position]. `run` names the called action itself
- *     and passes its arguments as the listener's `actionOperationData`.
+ *     `timeline-seek-request` [position]. `navigate to route "<name>"` runs
+ *     the engine's `navigateToRoute` operation instead, no broadcast (spec 061).
+ *     `run` names the called action itself and passes its arguments as the
+ *     listener's `actionOperationData`.
  *
  * The synthetic action name must match between the call-site expansion
  * (operation-transformer) and the central action generator (ast-transformer),
  * which never share state — so it is derived purely from the verb, target and
- * position via {@link interactionActionName}.
+ * position via {@link interactionActionName}, or from the route name and its
+ * `play` suffix via {@link routeActionName}.
  */
 import { Effect } from 'effect';
 import { AstUtils } from 'langium';
@@ -32,18 +35,16 @@ import {
   type TimeExpression as AstTimeExpression,
   type InteractionStatement,
   isProgram,
-  isSequenceItem,
   isTimeline,
-  type LabeledEvent,
   type Program,
   type Timeline,
 } from '../../generated/ast.js';
 import { getTimelines } from '../../utils/program-helpers.js';
-import { labeledEvents } from '../../utils/time-constants.js';
+import { ROUTE_ACTION_PREFIX } from '../constants.js';
 import type { SourceLocation } from '../types/common.js';
 import type { EndableActionIR, JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { getSourceLocation } from './source-location.js';
-import { resolveTimelineTimes } from './time-resolver.js';
+import { labelSpans, resolveTimelineTimes } from './time-resolver.js';
 import {
   type EventLabelTimes,
   evaluateTimeExpression,
@@ -191,6 +192,15 @@ export function interactionActionName(
 }
 
 /**
+ * The synthetic action name of `navigate to route "<name>"` (spec 061 FR-005):
+ * `__route__<name>`, and `__route__<name>:play` with the suffix `play`. A route
+ * name cannot contain `:`, so the two never collide with another route's.
+ */
+export function routeActionName(routeName: string, play = false): string {
+  return `${ROUTE_ACTION_PREFIX}${routeName}${play ? ':play' : ''}`;
+}
+
+/**
  * The labels a position may use, with their times: for `seek` those of the
  * timeline the statement is in (the engine seeks the current timeline), for
  * `navigate` those of the target timeline. Labels whose time cannot be
@@ -198,19 +208,13 @@ export function interactionActionName(
  */
 export function interactionLabelTimes(statement: InteractionStatement): EventLabelTimes {
   const timeline = labelTimeline(statement);
-  const times = new Map<LabeledEvent, { start: number; end?: number }>();
-  if (!timeline) return times;
-  const resolved = resolveTimelineTimes(timeline);
-  for (const label of labeledEvents(timeline)) {
-    const span = isSequenceItem(label)
-      ? resolved.sequenceItems.get(label)
-      : resolved.events.get(label)?.[0];
-    if (span) times.set(label, span);
-  }
-  return times;
+  return timeline ? labelSpans(timeline, resolveTimelineTimes(timeline)) : new Map();
 }
 
-/** The timeline whose labels an interaction position refers to (see {@link interactionLabelTimes}). */
+/**
+ * The timeline whose labels an interaction position refers to (see
+ * {@link interactionLabelTimes}); the route form has no labels.
+ */
 export function labelTimeline(statement: InteractionStatement): Timeline | undefined {
   if (statement.verb === 'seek') return AstUtils.getContainerOfType(statement, isTimeline);
   if (statement.verb !== 'navigate' || statement.target === undefined) return undefined;
@@ -338,6 +342,32 @@ export function buildNavTargetAction(
         id: crypto.randomUUID(),
         systemName: 'broadcastEvent',
         operationData: { eventName: REQUEST_TIMELINE_URI, eventArgs: [uri, position] },
+        sourceLocation,
+        origin: 'interaction',
+      },
+    ],
+    endOperations: [],
+    sourceLocation,
+  };
+}
+
+/**
+ * The synthetic action that navigates to a route: one `navigateToRoute` start
+ * operation (spec 061 FR-007), with `play: true` for the suffix `play`.
+ */
+export function buildRouteAction(
+  routeName: string,
+  sourceLocation: SourceLocation,
+  play = false
+): EndableActionIR {
+  return {
+    id: crypto.randomUUID(),
+    name: routeActionName(routeName, play),
+    startOperations: [
+      {
+        id: crypto.randomUUID(),
+        systemName: 'navigateToRoute',
+        operationData: play ? { routeName, play: true } : { routeName },
         sourceLocation,
         origin: 'interaction',
       },

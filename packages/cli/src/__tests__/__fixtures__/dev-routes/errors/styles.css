@@ -1,0 +1,18 @@
+#stage {
+  position: relative;
+}
+#other {
+  color: black;
+}
+#ev {
+  color: black;
+}
+#to-b {
+  color: black;
+}
+#box {
+  color: black;
+}
+.on {
+  color: red;
+}

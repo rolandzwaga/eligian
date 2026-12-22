@@ -1,6 +1,6 @@
 /**
  * Spec 059 Phase 1 (FR-018, tool half): the next write of an unconfirmed brief records the current
- * tree version. The tree module is replaced by a version-2 tree (`TREE` plus `P6`, `since: 2`, as
+ * tree version. The tree module is replaced by a version-3 tree (`TREE` plus `P6`, `since: 3`, as
  * in `__fixtures__/mcp/brief/tree-v2.ts`, which cannot be imported here: it imports the mocked
  * module), so a `- tree: 1` file is older than the server's tree.
  */
@@ -24,12 +24,12 @@ vi.mock('../mcp/brief/tree.js', async importOriginal => {
     when: 'always',
     docs: [],
     facts: [],
-    since: 2,
+    since: 3,
   };
   const afterP5 = actual.TREE.findIndex(q => q.id === 'P5') + 1;
   return {
     ...actual,
-    TREE_VERSION: 2,
+    TREE_VERSION: 3,
     TREE: [...actual.TREE.slice(0, afterP5), p6, ...actual.TREE.slice(afterP5)],
   };
 });
@@ -64,10 +64,10 @@ describe('eligian_brief tree version (FR-018)', () => {
       .split('\n')
       .find(line => line.startsWith('- tree: '));
 
-  it('an unconfirmed brief written under version 1 records version 2 on the next write', async () => {
+  it('an unconfirmed brief written under version 1 records version 3 on the next write', async () => {
     await ok({ action: 'status', idea: 'A kiosk that shows the support hours.' });
-    expect(treeLine()).toBe('- tree: 2');
-    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- tree: 2', '- tree: 1'));
+    expect(treeLine()).toBe('- tree: 3');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('- tree: 3', '- tree: 1'));
 
     // A call that writes nothing leaves the version line as it is (FR-028).
     const status = await ok({ action: 'status', max: 20 });
@@ -76,6 +76,6 @@ describe('eligian_brief tree version (FR-018)', () => {
 
     const answered = await ok({ action: 'answer', answers: [{ id: 'C1', value: 'self-paced' }] });
     expect(answered.rejected).toEqual([]);
-    expect(treeLine()).toBe('- tree: 2');
+    expect(treeLine()).toBe('- tree: 3');
   });
 });

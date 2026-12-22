@@ -68,7 +68,7 @@ const ONE_VIEW_TABLES: readonly AnswerInput[] = [
   { id: 'D5', value: [{ view: 'hours', layout: 'title' }] },
 ];
 
-/** Terse with a second view `faq`: S3 (delegated), S4, I4, X3 apply, V1–V6 for faq. */
+/** Terse with a second view `faq`: S3 (delegated), S4, I4, I6, X3 apply, V1–V6 for faq. */
 const TWO_VIEWS = withAnswers(TERSE_ANSWERS, [
   {
     id: 'S2',
@@ -101,6 +101,7 @@ const TWO_VIEWS = withAnswers(TERSE_ANSWERS, [
     ],
   },
   { id: 'I4', value: 'restart' },
+  { id: 'I6', value: false },
   { id: 'X3', value: { focus: 'yes', announce: 'yes' } },
   { id: 'V1:faq', value: 'Most questions have short answers.' },
   { id: 'V2:faq', value: 'Questions\nWhen are you open? On weekdays.' },

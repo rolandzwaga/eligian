@@ -32,9 +32,10 @@ is validated against the layout.
 `#progress-fill`; `on leave [ leaveChapter("#chc", "#cc-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it, so every output line is hidden
 again) and removes every controller `on enter` attached (three KeyboardControllers on `#stage`, the back button's
-listener, the ProgressbarController). The chapter attaches nothing else. Hub card `#card-chc` (and key `8`)
-`navigate`s to `"The Command Line"`; the hub's `on leave` (`hubUnwire()`) removes that card's listener and the key's
-KeyboardController with the others (eight keys, eight cards).
+listener, the ProgressbarController). The chapter attaches nothing else. The hub's menu opens the chapter
+from the card `#card-chc` (`data-route="the-command-line"`), key `8` with `navigate to route "the-command-line" play`;
+the hub's `on leave` (`hubUnwire()`) removes the menu's NavigationController and the key's KeyboardController with the
+others (eight keys, one menu for the eight cards).
 
 ### Shared actions
 
@@ -90,10 +91,12 @@ ranges, then eleven open staggers and the end card:
 
 ```eligian
 timeline "The Command Line" in "#stage" using raf duration t11.start + 7s {
+  route "the-command-line" at 0s label "The Command Line"
+
   on enter [
     enterChapter("#chc")
-    on click "#cc-to-hub" navigate "Hub"
-    on key "Escape" navigate "Hub"
+    on click "#cc-to-hub" navigate to route "hub"
+    on key "Escape" navigate to route "hub"
     on key "space" toggle
     on key "r" run replayChapter("#chc")
   ]
@@ -306,14 +309,15 @@ timeline "T" in "#stage" using raf {
   `examples/eligian-tour/presentation.eligian (library: nothing to play)` / `examples/eligian-tour/tour.eligian` /
   `  timeline 'Hub': 1 position ok` / `  timeline 'Timeline & Time': 9 positions ok` / `  timeline 'Actions': 9
   positions ok` / `  timeline 'Logic': 11 positions ok` / `  timeline 'Timeline Power Tools': 16 positions ok` /
-  `  timeline 'Files & Imports': 9 positions ok` / `  timeline 'Engine Reach': 12 positions ok` /
+  `  timeline 'Files & Imports': 9 positions ok` / `  timeline 'Engine Reach': 13 positions ok` /
   `  timeline 'The Editor': 45 positions ok` / `  timeline 'The Command Line': 161 positions ok` /
   `2 files, 9 timelines played, 0 errors, 0 warnings` · `$ eligian smoke boom.eligian` → `boom.eligian` /
   `  timeline 'Logic': 3 positions FAIL (1)` / `  error  start operation selectElement (in boom): selectElement:
   selector is either empty or not defined.` / `         boom.eligian:3:17 — 'Logic' at 9s` /
   `1 file, 1 timeline played, 1 error, 0 warnings` (exit 1).
 - **Re-captured** after the tour's reveals and staggers became open ranges (the counts were `Logic': 13`,
-  `Timeline Power Tools': 19`, `Engine Reach': 10` and `The Command Line': 254` before). This chapter's 161 positions are the distinct times at which one of its events starts or ends, most of them the
+  `Timeline Power Tools': 19`, `Engine Reach': 10` and `The Command Line': 254` before), and
+  `Engine Reach` again with its beat 11 (it was 12). This chapter's 161 positions are the distinct times at which one of its events starts or ends, most of them the
   148 stagger items' starts (open items have no end).
 - **Source:** `smoke/` (`smoke-command.ts`).
 
@@ -384,7 +388,7 @@ timeline "T" in "#stage" using raf {
    reports `timeline 'The Command Line': 161 positions ok`, `eligian smoke --determinism` finds every position the
    same by play, straight seek and seek back, and the compiled timeline's duration is 87 s.
 2. The controller-balance test (`tour-controllers.spec.ts`) passes: the chapter attaches only the skeleton's
-   controllers, and the hub's eight keys and eight cards are all removed by `hubUnwire()`.
+   controllers, and the hub's eight keys and the menu's NavigationController are all removed by `hubUnwire()`.
 3. **Every output line is verbatim**: equal to a run of `node packages/cli/bin/cli.js` (eligian 1.0.1) on the tour or
    on the scratch files of §1 (npm's lines: a real `npm install -g` into a scratch prefix). Lines left out are marked
    `…`; the illustrative parts are only the times of beats 1, 4 and 9.
@@ -441,17 +445,19 @@ Notes and findings (recorded, not changed here):
   hides it again only when a seek goes back before its start, so every position shows the same lines however it was
   reached. (They used to have no end block and a `for` sized to end by the beat's end.) A later command's line is an item of its beat's stagger, so it types after the output above it.
 - **No chapter-local actions, no new library actions:** frames and lines are driven by classes alone.
-- **Timeline name / uri:** `"The Command Line"`. Hub card label: "The Command Line" (`08`).
+- **Timeline name / uri:** `"The Command Line"`; route `"the-command-line"`, address `#/the-command-line`. Hub card
+  and route label: "The Command Line" (`08`).
 
 ## 5. Files
 
 ```
 examples/eligian-tour/
 ├── tour.eligian    # the "The Command Line" timeline (skeleton lifecycle, 10 labelled items + the open beat 11,
-│                   #   the open reveals, 11 open staggers, the end card); hub card #card-chc + key 8 navigate
-│                   #   "The Command Line"; hubUnwire removes both
+│                   #   the open reveals, 11 open staggers, the end card); key 8: navigate to route
+│                   #   "the-command-line" play; hubUnwire removes it and the menu
 ├── layout.html     # #chc: chrome, eleven code blocks (#cc-code-*), eleven terminal frames (#cc-fx-*.fx.term) with
-│                   #   their lines (#cc-out-*, #cc-cmd-*) + the done card, eleven callout chips; hub card #card-chc;
+│                   #   their lines (#cc-out-*, #cc-cmd-*) + the done card, eleven callout chips; hub card #card-chc
+│                   #   (data-route="the-command-line");
 │                   #   the editor chapter's navigate-target list and completion list end with "The Command Line"
 └── tour.css        # the Mock terminal section (.fx.term, .term-*), anchors #cc-tok-* → --cc-cl-t1 … t11, fallback
                     #   rows 1–11, #card-chc in the live-card list

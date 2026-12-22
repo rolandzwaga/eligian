@@ -1,0 +1,700 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`project starters > baseline (spec 061 phase 4) > blank without routes 1`] = `
+{
+  "README.md": "# Demo Talk
+
+An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: Blank).
+
+- \`main.eligian\` — the presentation: timelines, actions and events
+- \`layout.html\` — the HTML the presentation runs in
+- \`styles.css\` — the styles (the editor checks class names and selectors against it)
+- \`locales.json\` — the texts, per language
+
+## Commands
+
+\`\`\`
+npm run check   # report errors and warnings
+npm run build   # bundle into main.bundle/ (index.html + bundle.js)
+npm run fmt     # format main.eligian
+\`\`\`
+
+In VS Code with the Eligian extension, *Eligian: Preview Timeline* (Ctrl+K V) shows the
+presentation next to the source.
+",
+  "layout.html": "<div id="stage">
+  <h1 id="title" class="title"></h1>
+  <p id="beat-1" class="beat">Every event has a start and an end time.</p>
+  <p id="beat-2" class="beat">Its start operations run at the start…</p>
+  <p id="beat-3" class="beat">…and its end operations at the end.</p>
+  <div class="controls">
+    <button id="play">Play / pause</button>
+    <button id="restart">Restart</button>
+  </div>
+</div>
+",
+  "locales.json": "{
+  "en-US": {
+    "title": "Demo Talk"
+  },
+  "nl-NL": {
+    "title": "Demo Talk"
+  }
+}
+",
+  "main.eligian": "languages {
+  * "en-US" "English"
+    "nl-NL" "Nederlands"
+}
+
+layout "./layout.html"
+styles "./styles.css"
+locales "./locales.json"
+
+/** Show an element: selects it and adds .is-visible */
+action reveal(selector: string) [
+  selectElement(selector)
+  addClass("is-visible")
+]
+
+/** Hide an element again */
+action conceal(selector: string) [
+  selectElement(selector)
+  removeClass("is-visible")
+]
+
+timeline "Demo Talk" in "#stage" using raf {
+  // Runs once when the timeline starts: texts and the playback buttons
+  on enter [
+    selectElement("#title")
+    addController("LabelController", "title")
+    on click "#play" toggle
+    on click "#restart" seek 0s
+  ]
+  // Runs once when the timeline is left: removes what on enter added
+  on leave [
+    selectElement("#play")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#restart")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#title")
+    removeControllerFromElement("LabelController")
+  ]
+
+  // Each beat is shown from its start to its end
+  at 1s..6s [ reveal("#beat-1") ] [ conceal("#beat-1") ]
+  at +0s for 5s [ reveal("#beat-2") ] [ conceal("#beat-2") ]
+  at +0s for 5s [ reveal("#beat-3") ] [ conceal("#beat-3") ]
+}
+",
+  "package.json": "{
+  "name": "demo-talk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "eligian check main.eligian",
+    "build": "eligian main.eligian --bundle --force",
+    "fmt": "eligian fmt --write main.eligian"
+  },
+  "devDependencies": {
+    "eligian": "^1.1.0"
+  }
+}
+",
+  "styles.css": "/* The element the presentation runs in */
+#stage {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+
+.title {
+  margin: 0;
+  padding: 2rem 2rem 0;
+  font-size: 2.5rem;
+}
+
+/* Hidden until an event adds .is-visible */
+.beat {
+  margin: 1rem 2rem;
+  font-size: 1.5rem;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.controls {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+",
+}
+`;
+
+exports[`project starters > baseline (spec 061 phase 4) > chapters without routes 1`] = `
+{
+  "README.md": "# Demo Talk
+
+An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: Chapters).
+
+- \`main.eligian\` — the presentation: timelines, actions and events
+- \`layout.html\` — the HTML the presentation runs in
+- \`styles.css\` — the styles (the editor checks class names and selectors against it)
+- \`locales.json\` — the texts, per language
+
+## Commands
+
+\`\`\`
+npm run check   # report errors and warnings
+npm run build   # bundle into main.bundle/ (index.html + bundle.js)
+npm run fmt     # format main.eligian
+\`\`\`
+
+In VS Code with the Eligian extension, *Eligian: Preview Timeline* (Ctrl+K V) shows the
+presentation next to the source.
+",
+  "layout.html": "<div id="stage">
+  <section id="hub" class="view">
+    <h1 id="hub-title" class="title"></h1>
+    <div class="cards">
+      <button id="card-1" class="card">Chapter 1</button>
+      <button id="card-2" class="card">Chapter 2</button>
+    </div>
+  </section>
+
+  <section id="chapter-1" class="view">
+    <h1 class="title">Chapter 1</h1>
+    <p id="c1-beat-1" class="beat">Press → to skip to the next beat.</p>
+    <p id="c1-beat-2" class="beat">Press Esc to go back to the hub.</p>
+    <div class="controls"><button id="back-1">Back to the hub</button></div>
+  </section>
+
+  <section id="chapter-2" class="view">
+    <h1 class="title">Chapter 2</h1>
+    <p id="c2-beat-1" class="beat">Each chapter is a timeline of its own.</p>
+    <div class="controls"><button id="back-2">Back to the hub</button></div>
+  </section>
+</div>
+",
+  "locales.json": "{
+  "en-US": {
+    "hub": {
+      "title": "Demo Talk"
+    }
+  },
+  "nl-NL": {
+    "hub": {
+      "title": "Demo Talk"
+    }
+  }
+}
+",
+  "main.eligian": "languages {
+  * "en-US" "English"
+    "nl-NL" "Nederlands"
+}
+
+layout "./layout.html"
+styles "./styles.css"
+locales "./locales.json"
+
+/** Show a view: selects it and adds .is-active */
+action showView(selector: string) [
+  selectElement(selector)
+  addClass("is-active")
+]
+
+/** Hide a view again */
+action hideView(selector: string) [
+  selectElement(selector)
+  removeClass("is-active")
+]
+
+action reveal(selector: string) [
+  selectElement(selector)
+  addClass("is-visible")
+]
+
+action conceal(selector: string) [
+  selectElement(selector)
+  removeClass("is-visible")
+]
+
+// The hub: a menu of chapters. It has no timed events, so it waits for a click.
+timeline "Hub" in "#stage" using raf {
+  on enter [
+    showView("#hub")
+    selectElement("#hub-title")
+    addController("LabelController", "hub.title")
+    on click "#card-1" navigate "Chapter 1"
+    on click "#card-2" navigate "Chapter 2"
+  ]
+  // on leave removes every controller on enter added
+  on leave [
+    hideView("#hub")
+    selectElement("#card-1")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#card-2")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#hub-title")
+    removeControllerFromElement("LabelController")
+  ]
+}
+
+timeline "Chapter 1" in "#stage" using raf {
+  on enter [
+    showView("#chapter-1")
+    on click "#back-1" navigate "Hub"
+    on key "Escape" navigate "Hub"
+    // The right arrow skips to the second beat (a label of this timeline)
+    on key "ArrowRight" seek second.start
+  ]
+  on leave [
+    hideView("#chapter-1")
+    selectElement("#back-1")
+    removeControllerFromElement("DOMEventListenerController")
+    // One KeyboardController per on key, on the timeline's container
+    selectElement("#stage")
+    removeControllerFromElement("KeyboardController")
+    removeControllerFromElement("KeyboardController")
+  ]
+
+  at 0s for 4s as first [ reveal("#c1-beat-1") ] [ conceal("#c1-beat-1") ]
+  at first.end for 4s as second [ reveal("#c1-beat-2") ] [ conceal("#c1-beat-2") ]
+}
+
+timeline "Chapter 2" in "#stage" using raf {
+  on enter [
+    showView("#chapter-2")
+    on click "#back-2" navigate "Hub"
+    on key "Escape" navigate "Hub"
+  ]
+  on leave [
+    hideView("#chapter-2")
+    selectElement("#back-2")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#stage")
+    removeControllerFromElement("KeyboardController")
+  ]
+
+  at 0s for 4s [ reveal("#c2-beat-1") ] [ conceal("#c2-beat-1") ]
+}
+",
+  "package.json": "{
+  "name": "demo-talk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "eligian check main.eligian",
+    "build": "eligian main.eligian --bundle --force",
+    "fmt": "eligian fmt --write main.eligian"
+  },
+  "devDependencies": {
+    "eligian": "^1.1.0"
+  }
+}
+",
+  "styles.css": "/* The element the presentation runs in */
+#stage {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+
+.title {
+  margin: 0;
+  padding: 2rem 2rem 0;
+  font-size: 2.5rem;
+}
+
+/* Hidden until an event adds .is-visible */
+.beat {
+  margin: 1rem 2rem;
+  font-size: 1.5rem;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.controls {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+
+/* One view at a time: a timeline shows its own view on enter */
+.view {
+  display: none;
+}
+
+.is-active {
+  display: block;
+}
+
+.cards {
+  display: flex;
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.card {
+  padding: 2rem 3rem;
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+",
+}
+`;
+
+exports[`project starters > baseline (spec 061 phase 4) > library without routes 1`] = `
+{
+  "README.md": "# Demo Talk
+
+An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: Library).
+
+- \`main.eligian\` — the presentation: timelines, actions and events
+- \`layout.html\` — the HTML the presentation runs in
+- \`styles.css\` — the styles (the editor checks class names and selectors against it)
+- \`locales.json\` — the texts, per language
+- \`lib/effects.eligian\` — reusable actions, imported by main.eligian
+
+## Commands
+
+\`\`\`
+npm run check   # report errors and warnings
+npm run build   # bundle into main.bundle/ (index.html + bundle.js)
+npm run fmt     # format main.eligian
+\`\`\`
+
+In VS Code with the Eligian extension, *Eligian: Preview Timeline* (Ctrl+K V) shows the
+presentation next to the source.
+",
+  "layout.html": "<div id="stage">
+  <h1 id="title" class="title"></h1>
+  <p id="beat-1" class="beat">reveal and conceal come from lib/effects.eligian.</p>
+  <p id="beat-2" class="beat">A library holds only actions.</p>
+  <div class="controls"><button id="play">Play / pause</button></div>
+</div>
+",
+  "lib/effects.eligian": "library effects
+
+/** Show an element (adds .is-visible) */
+action reveal(selector: string) [
+  setClass(selector, "is-visible", true)
+]
+
+/** Hide an element again */
+action conceal(selector: string) [
+  setClass(selector, "is-visible", false)
+]
+
+/**
+ * A private helper: callable inside this library only. It selects the element
+ * itself, because what an action selects stays in that action.
+ */
+private action setClass(selector: string, className: string, visible: boolean) [
+  selectElement(selector)
+  if (visible) {
+    addClass(className)
+  } else {
+    removeClass(className)
+  }
+]
+",
+  "locales.json": "{
+  "en-US": {
+    "title": "Demo Talk"
+  },
+  "nl-NL": {
+    "title": "Demo Talk"
+  }
+}
+",
+  "main.eligian": "languages {
+  * "en-US" "English"
+    "nl-NL" "Nederlands"
+}
+
+layout "./layout.html"
+styles "./styles.css"
+locales "./locales.json"
+
+// Actions from a library file: reusable across presentations
+import { reveal, conceal } from "./lib/effects.eligian"
+
+timeline "Demo Talk" in "#stage" using raf {
+  on enter [
+    selectElement("#title")
+    addController("LabelController", "title")
+    on click "#play" toggle
+  ]
+  on leave [
+    selectElement("#play")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#title")
+    removeControllerFromElement("LabelController")
+  ]
+
+  at 1s..5s [ reveal("#beat-1") ] [ conceal("#beat-1") ]
+  at +0s for 4s [ reveal("#beat-2") ] [ conceal("#beat-2") ]
+}
+",
+  "package.json": "{
+  "name": "demo-talk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "eligian check main.eligian",
+    "build": "eligian main.eligian --bundle --force",
+    "fmt": "eligian fmt --write main.eligian"
+  },
+  "devDependencies": {
+    "eligian": "^1.1.0"
+  }
+}
+",
+  "styles.css": "/* The element the presentation runs in */
+#stage {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+
+.title {
+  margin: 0;
+  padding: 2rem 2rem 0;
+  font-size: 2.5rem;
+}
+
+/* Hidden until an event adds .is-visible */
+.beat {
+  margin: 1rem 2rem;
+  font-size: 1.5rem;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.controls {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+",
+}
+`;
+
+exports[`project starters > baseline (spec 061 phase 4) > video without routes 1`] = `
+{
+  "README.md": "# Demo Talk
+
+An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: Video).
+
+- \`main.eligian\` — the presentation: timelines, actions and events
+- \`layout.html\` — the HTML the presentation runs in
+- \`styles.css\` — the styles (the editor checks class names and selectors against it)
+- \`locales.json\` — the texts, per language
+- \`media/intro.mp4\` — the video (add your own)
+
+## Commands
+
+\`\`\`
+npm run check   # report errors and warnings
+npm run build   # bundle into main.bundle/ (index.html + bundle.js)
+npm run fmt     # format main.eligian
+\`\`\`
+
+In VS Code with the Eligian extension, *Eligian: Preview Timeline* (Ctrl+K V) shows the
+presentation next to the source.
+",
+  "layout.html": "<div id="stage">
+  <div id="player"></div>
+  <p id="caption" class="beat caption"></p>
+  <div class="controls">
+    <button id="play">Play / pause</button>
+    <button id="restart">Restart</button>
+  </div>
+</div>
+",
+  "locales.json": "{
+  "en-US": {
+    "captions": {
+      "first": "The video drives the timeline.",
+      "second": "Captions follow it."
+    }
+  },
+  "nl-NL": {
+    "captions": {
+      "first": "De video stuurt de tijdlijn.",
+      "second": "Ondertitels volgen hem."
+    }
+  }
+}
+",
+  "main.eligian": "languages {
+  * "en-US" "English"
+    "nl-NL" "Nederlands"
+}
+
+layout "./layout.html"
+styles "./styles.css"
+locales "./locales.json"
+
+action caption(key: string) [
+  selectElement("#caption")
+  addController("LabelController", key)
+  addClass("is-visible")
+]
+
+action clearCaption() [
+  selectElement("#caption")
+  removeClass("is-visible")
+]
+
+// The video plays in #player; its playback position drives the events
+timeline "Demo Talk" in "#player" using video from "./media/intro.mp4" {
+  on enter [
+    on click "#play" toggle
+    on click "#restart" seek 0s
+    on key "space" toggle
+  ]
+  // Runs once when the timeline is left: removes what on enter added
+  on leave [
+    selectElement("#play")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#restart")
+    removeControllerFromElement("DOMEventListenerController")
+    selectElement("#player")
+    removeControllerFromElement("KeyboardController")
+  ]
+
+  at 1s..4s [ caption("captions.first") ] [ clearCaption() ]
+  at 5s..8s [ caption("captions.second") ] [ clearCaption() ]
+}
+",
+  "package.json": "{
+  "name": "demo-talk",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "check": "eligian check main.eligian",
+    "build": "eligian main.eligian --bundle --force",
+    "fmt": "eligian fmt --write main.eligian"
+  },
+  "devDependencies": {
+    "eligian": "^1.1.0"
+  }
+}
+",
+  "styles.css": "/* The element the presentation runs in */
+#stage {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1d2433;
+  background: #f6f7fb;
+}
+
+.title {
+  margin: 0;
+  padding: 2rem 2rem 0;
+  font-size: 2.5rem;
+}
+
+/* Hidden until an event adds .is-visible */
+.beat {
+  margin: 1rem 2rem;
+  font-size: 1.5rem;
+  opacity: 0;
+  transform: translateY(0.5rem);
+  transition: opacity 0.4s, transform 0.4s;
+}
+
+.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.controls {
+  position: absolute;
+  right: 2rem;
+  bottom: 2rem;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+
+/* Eligius renders a <video class="eligius-video"> into #player; give it a size */
+#player .eligius-video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.caption {
+  position: absolute;
+  left: 2rem;
+  bottom: 5rem;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  background: rgb(0 0 0 / 60%);
+}
+",
+}
+`;

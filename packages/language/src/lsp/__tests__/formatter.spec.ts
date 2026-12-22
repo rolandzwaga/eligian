@@ -217,6 +217,56 @@ describe('formatter (audit idea #15)', () => {
     expect((await formatSource(formatted)).text).toBe(formatted);
   });
 
+  test('route lines: spacing, options, one per line, idempotent (spec 061)', async () => {
+    const event = '  at 0s..10s [ selectElement("#a") ] []';
+    const cases: Array<[string, string[]]> = [
+      ['  route   "x"  at  5s   label  key "k"', ['  route "x" at 5s label key "k"']],
+      ['  route "x" at 5s   unlisted', ['  route "x" at 5s unlisted']],
+      ['  route "a" at 1s route "b" at 2s', ['  route "a" at 1s', '  route "b" at 2s']],
+      [
+        '  at 1s..2s selectElement("#a") at 2s..3s selectElement("#b")',
+        ['  at 1s..2s selectElement("#a")', '  at 2s..3s selectElement("#b")'],
+      ],
+      [
+        '  sequence { selectElement("#a") for 1s } sequence { selectElement("#b") for 1s }',
+        ['  sequence { selectElement("#a") for 1s }', '  sequence { selectElement("#b") for 1s }'],
+      ],
+    ];
+    for (const [routeLine, expected] of cases) {
+      const source = ['timeline "t" in "#a" using raf {', event, routeLine, '}'].join('\n');
+      const once = await formatSource(source);
+      expect(once.errors).toEqual([]);
+      const lines = once.text.split('\n');
+      for (const line of expected) expect(lines).toContain(line);
+      expect((await formatSource(once.text)).text).toBe(once.text);
+    }
+  });
+
+  test('navigate to route spacing, idempotent (spec 061 phase 2)', async () => {
+    const source = [
+      'timeline "t" in "#a" using raf {',
+      '  on enter [ on click "#a"   navigate   to   route   "x" ]',
+      '  at 0s..1s [ selectElement("#a") ] []',
+      '}',
+    ].join('\n');
+    const once = await formatSource(source);
+    expect(once.errors).toEqual([]);
+    const line = once.text.split('\n').find(text => text.includes('navigate'));
+    expect(line).toContain('on click "#a" navigate to route "x"');
+    expect((await formatSource(once.text)).text).toBe(once.text);
+
+    // Only the spacing of `to` itself joins a `route` written on the next line
+    const broken = await formatSource(source.replace('to   route', 'to\n    route'));
+    expect(broken.errors).toEqual([]);
+    expect(broken.text).toContain('on click "#a" navigate to route "x"');
+
+    // `to` as a property name is not the keyword
+    const property = 'action a() [ setOperationData({ from: 0, to: 1 }) ]';
+    const formatted = await formatSource(property);
+    expect(formatted.errors).toEqual([]);
+    expect(formatted.text).toBe(property);
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

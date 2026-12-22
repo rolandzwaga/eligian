@@ -443,8 +443,10 @@ interface ExampleSource {
 function exampleSources(tourDir: string): ExampleSource[] {
   const tour = fs.existsSync(tourDir)
     ? fs
-        .readdirSync(tourDir)
-        .filter(name => name.endsWith('.eligian'))
+        .readdirSync(tourDir, { withFileTypes: true })
+        // Files only: `eligian mcp` and `eligian dev` write a `.eligian/` directory
+        .filter(entry => entry.isFile() && entry.name.endsWith('.eligian'))
+        .map(entry => entry.name)
         .sort(byText)
         .map(name => ({
           file: path.join(tourDir, name),
@@ -1005,6 +1007,7 @@ function syntaxCheatsheetChunk(): Chunk {
       '| several steps back to back, each with its own duration | `sequence { call() for 2s  for 1s [ ops ] [ ops ] }`, `sequence each [ prelude ] then [ postlude ] { … }` |',
       '| ops when the timeline is entered / left | `on enter [ ops ]` / `on leave [ ops ]` |',
       '| a click or a key that navigates, plays, pauses, seeks or runs an action | `on click "#sel" navigate "Other"`, `on key "ArrowRight" navigate "Next"`, `on click "#sel" run act(args)` |',
+      '| a link or button to a view that has an address of its own, with Back | `route "<name>" at 0s` and `on click "#sel" navigate to route "<name>" play` |',
       '| select, then operate on the selection | `with "#sel" { ops }` |',
       '',
       '## Rules',
@@ -1117,8 +1120,10 @@ function configShapeChunk(): Chunk {
       '  the `locales` import.',
       '- `timelineProviderSettings` has one entry per timeline type used: `animation` (RafPositionSource)',
       '  for `raf`, `scroll` and `custom`; `mediaplayer` (VideoPositionSource) for `video` and `audio`.',
+      '- `routes` has one entry per `route` line, in program order: `name`, `timelineUri`, `position`, and',
+      '  `label`, `translationKey` or `menu: false` when given. A program without routes has no `routes`.',
+      '  With it, the bundle turns on `routeHistory`, so the URL follows (`map-routes`).',
       '- The compiled JSON also carries `$schema`.',
-      '- `timelineFlow` is never emitted.',
       '- Every `id` (the configuration, actions, operations, languages) is a random UUID, new on every',
       '  compile: never reference one, and compare compiled output with the ids left out.',
       '',

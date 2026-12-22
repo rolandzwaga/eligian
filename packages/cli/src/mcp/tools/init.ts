@@ -142,7 +142,10 @@ export const handle = (
     const program = path.join(target, STARTER_ENTRY);
     const [gate] = yield* checkPrograms(root, [program], context.gate, { init: true });
     const title = params.title?.trim() || titleFromDirectory(target);
-    const files = starterFiles(params.template, { title });
+    // Spec 061 phase 4 (FR-017): routes only when an approved brief asks for them.
+    const approved = gate?.input.brief;
+    const routes = approved?.state === 'approved' && approved.routes;
+    const files = starterFiles(params.template, { title, routes });
     const starter = Object.keys(files);
 
     const outcome = yield* Effect.tryPromise({
@@ -154,6 +157,7 @@ export const handle = (
           cwd: root.root,
           agents: params.agents === false ? [] : (params.client ?? ['claude']),
           docsRoot: context.docsRoot,
+          routes,
         }),
       catch: toToolError('write', target),
     });
@@ -167,7 +171,6 @@ export const handle = (
 
     // FR-061: under an approved brief the written program enters the record (P16: a forced
     // re-init of work no approved brief governs leaves its entry as it is).
-    const approved = gate?.input.brief;
     if (approved?.state === 'approved') {
       const entry = writtenEntry(root.root, program, approved.approvedSet, files[STARTER_ENTRY]);
       yield* context.gate.record.update(root.root, [entry]);

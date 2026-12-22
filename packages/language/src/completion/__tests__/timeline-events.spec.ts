@@ -144,23 +144,28 @@ describe('extension snippets (packages/extension/snippets/eligian.json)', () => 
       .replace(/\$\{\d+\}/g, '')
       .replace(/\$\d+/g, '');
 
+  /** A program around a snippet's code, so that it stands where it is meant to be used. */
+  const programFor = (name: string, code: string): string => {
+    if (name === 'Route') return `timeline "t" in ".c" using raf {\n${code}\n}`;
+    if (name === 'Navigate to route') {
+      return `timeline "t" in ".c" using raf {\non enter [\n${code}\n]\n}`;
+    }
+    if (name === 'Library' || name.includes('imeline')) return code;
+    // Program snippets other than timelines need a timeline next to them
+    return `${code}\ntimeline "t" in ".c" using raf {}`;
+  };
+
   test.each(Object.entries(snippets))(
     '%s expands to code the grammar accepts',
     async (name, snippet) => {
-      const code = expand(snippet.body);
-      // Program snippets other than timelines need a timeline next to them
-      const program =
-        name === 'Library' || name.includes('imeline')
-          ? code
-          : `${code}\ntimeline "t" in ".c" using raf {}`;
-      const document = await ctx.parse(program);
+      const document = await ctx.parse(programFor(name, expand(snippet.body)));
       expect(document.parseResult.lexerErrors).toEqual([]);
       expect(document.parseResult.parserErrors).toEqual([]);
     }
   );
 
   test('the canvas snippets', () => {
-    expect(Object.keys(snippets)).toHaveLength(9);
+    expect(Object.keys(snippets)).toHaveLength(11);
     expect(Object.keys(snippets)).toContain('Init block');
     expect(Object.keys(snippets)).toContain('Canvas');
     expect(snippets['Init block'].prefix).toBe('init');
@@ -170,5 +175,11 @@ describe('extension snippets (packages/extension/snippets/eligian.json)', () => 
     expect(canvas).toContain('init [');
     expect(canvas).toContain('addController("CanvasController"');
     expect(canvas).toContain('addController("PinnedLabelController"');
+  });
+
+  test('the route snippets', () => {
+    expect(snippets.Route?.prefix).toBe('route');
+    expect(snippets['Navigate to route']?.prefix).toBe('navigate to route');
+    expect(snippets['Navigate to route']?.body.join('\n')).toMatch(/play$/);
   });
 });
