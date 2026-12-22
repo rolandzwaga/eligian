@@ -317,6 +317,12 @@ const isRanged = (action: TimelineActionLike): boolean =>
   typeof action.duration?.end === 'number' &&
   action.duration.end >= 0;
 
+/** An open range, `at 3s.. [ … ] [ … ]`: active until its timeline is left. */
+const isOpen = (action: TimelineActionLike): boolean =>
+  action.name !== LIFECYCLE_ACTION &&
+  typeof action.duration?.start === 'number' &&
+  action.duration.end === undefined;
+
 /** Every operation list of the config. */
 function operationLists(config: ConfigLike): (readonly Operation[])[] {
   const actions = [
@@ -333,8 +339,12 @@ const everyOperation = (config: ConfigLike): Operation[] => operationLists(confi
 const ranged = (timeline: TimelineLike): TimelineActionLike[] =>
   timeline.timelineActions.filter(isRanged);
 
-const rangedCount = (timelines: readonly TimelineLike[]): number =>
-  timelines.reduce((n, timeline) => n + ranged(timeline).length, 0);
+/** The beats of the timelines: closed and open ranges, not the lifecycle actions. */
+const beatCount = (timelines: readonly TimelineLike[]): number =>
+  timelines.reduce(
+    (n, timeline) => n + timeline.timelineActions.filter(a => isRanged(a) || isOpen(a)).length,
+    0
+  );
 
 /** The selectors a timeline action touches in its start or end operations. */
 function touched(action: ActionLike, actions: ReadonlyMap<string, ActionBody>): Set<string> {
@@ -601,6 +611,13 @@ const parseSeconds = (text: string): number | undefined => {
   return m === null ? undefined : Number(m[1]);
 };
 
+/** Whether the action is active from `start` to `end`; an open range is when the beat ends with its timeline. */
+function covers(action: TimelineActionLike, timeline: TimelineLike, start: number, end: number) {
+  if ((action.duration?.start ?? 0) > start + POSITION_TOLERANCE_S) return false;
+  if (isOpen(action)) return Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
+  return isRanged(action) && (action.duration?.end ?? 0) >= end - POSITION_TOLERANCE_S;
+}
+
 /** Why a beat row is not covered; undefined when it is. */
 function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
@@ -608,11 +625,8 @@ function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const start = parseSeconds(row.start);
   const end = parseSeconds(row.end);
   if (start === undefined || end === undefined) return 'start / end are not seconds';
-  const covering = ranged(ctx.timelines[index]).filter(
-    action =>
-      (action.duration?.start ?? 0) <= start + POSITION_TOLERANCE_S &&
-      (action.duration?.end ?? Number.NEGATIVE_INFINITY) >= end - POSITION_TOLERANCE_S
-  );
+  const timeline = ctx.timelines[index];
+  const covering = timeline.timelineActions.filter(action => covers(action, timeline, start, end));
   if (covering.length === 0) return `no timeline action covers ${start}..${end}`;
   return covering.some(action => touched(action, ctx.actions).has(row.selector))
     ? undefined
@@ -1431,8 +1445,8 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
     } else {
       n = num(a, 'n') ?? 0;
     }
-    const count = rangedCount(ctx.timelines);
-    const what = `${count} ranged timeline actions, expected at least ${n}`;
+    const count = beatCount(ctx.timelines);
+    const what = `${count} timeline actions with a beat, expected at least ${n}`;
     return count >= n ? { pass: true, detail: what } : fail(what);
   },
 

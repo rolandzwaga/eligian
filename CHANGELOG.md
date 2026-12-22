@@ -25,6 +25,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Fixed
 
 - **Event names with a long description.** `on event "engine-error"`, `"engine-command-error"`, `"timeline-route-change"` and the request events (`"request-translation"`, …) were reported as unknown events and missing from completion: the metadata generator took the whole Eligius description as the name.
+- **`eligian_docs` responses stay readable for the client.** With `detail: true` it returned up to 6,000 words, which for pages with much code came to 68,000 characters, and Claude Code refuses a result of that size. It now returns at most 40,000 characters and names the other pages in `notReturned`; the first page asked for always comes back.
 - **`eligian mcp` waits for its project scan on close**, so a client that deletes the project folder right after closing the server no longer races the scan's `.eligian/` writes.
 
 ## CLI 1.3.0 and extension 1.2.0 (2026-12-21)

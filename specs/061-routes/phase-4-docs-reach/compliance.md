@@ -2,12 +2,26 @@
 
 **Overall status: COMPLETE.** 68 items: 68 pass, 0 fail or partial (33 FR, 25 SC, 10 constraint rows). The verdicts and the evidence are those of the compliance agents, handed to this report stage; it did not re-run the gates.
 
-COMPLETE does not mean everything has been run. The real-agent eval `pnpm evals:mcp --case deep-links --runs 3` is `pending user` (SC-020 asks for that record, and FR-036 leaves the run to the user).
+COMPLETE does not mean everything has been run. The real-agent eval `pnpm evals:mcp --case deep-links --runs 3` was `pending user` at that point; the user ran it on 2026-12-22, and its result is under SC-020 below.
 
 ## Records the spec asks for
 
 - **SC-020**: `pnpm evals:mcp --case deep-links --runs 3`: `pending user`. It was not run in this
   phase (local `claude -p` runs under the user's subscription), so there is no result to report.
+  **Result of the user's run, 2026-12-22** (`2026-12-22T18-52-19-010Z`, HEAD `e463621`, sonnet):
+  0 of 3, rubric 4 / 5 / 5.
+  - Steps 1, 2, 3 and 5 pass in all three runs; run 1 also passes step 4.
+  - Step 4 failed in runs 2 and 3 through a gap in the grader: `storyboard.beatsCovered` and
+    `beats.min` did not count open ranges (`at 0s.. target …`), which `map-routes` recommends.
+    Fixed in `assert.ts` (spec 058 phase 3, FR-012 and FR-013). Re-graded with the fix, without new
+    agent runs, the three saved projects pass steps 1–5.
+  - Step 6, "no tool-call budget": no case has a budget yet, so the default `--call-budget enforce`
+    fails every case. Use `--call-budget off` until `--write-budgets` has run.
+  - Step 6, `channelChars` 83,322 / 127,212 / 88,394 against the limit of 80,000: open. Runs 2 and 3
+    each asked for `storyboard`, `map-routes` and `presentation-patterns` in one `eligian_docs` call;
+    the 68,203 characters are within the tool's cap of 6,000 words, but Claude Code refused them as
+    too large, so the agent had to read the docs again. `eligian_docs` now also stops at 40,000
+    characters (spec 058 phase 1, FR-019). Not measured in a new eval run.
 - **SC-023**: the follow-up for Eligius in `specs/061-routes/roadmap.md` §7, quoted:
 
   > Open, for Eligius: an option to start playback when the engine follows the URL (Back, Forward, a typed address). Following the URL keeps the play state, so today a chapter reached that way from an ended hub stays stopped at its start (phase 4, FR-004 and FR-037).
@@ -123,5 +137,5 @@ T001 to T035 are all reported `done`. Tasks not named here reported no deviation
 ## Remaining steps for the human loop
 
 1. Review the diff on `chore/eligius-4.5.0`.
-2. Run `pnpm evals:mcp --case deep-links --runs 3` and record the result under SC-020.
+2. Done 2026-12-22: `pnpm evals:mcp --case deep-links --runs 3`; the result is under SC-020.
 3. Commit. The workflow never commits.

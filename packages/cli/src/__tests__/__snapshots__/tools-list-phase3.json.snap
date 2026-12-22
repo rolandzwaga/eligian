@@ -738,7 +738,7 @@
   },
   {
     "name": "eligian_docs",
-    "description": "Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. No arguments: the index (one card per chunk; examples by id and title; operations are not listed, `eligian_operations` has them). ids (at most 6): their cards; with detail: true their full bodies, up to 6,000 words per response, the rest listed in notReturned. query: the 8 best matching chunks with their cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and `operations-index` before writing Eligian; never write it from memory.",
+    "description": "Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. No arguments: the index (one card per chunk; examples by id and title; operations are not listed, `eligian_operations` has them). ids (at most 6): their cards; with detail: true their full bodies, up to 40,000 characters per response, the rest listed in notReturned: ask for those in a next call. query: the 8 best matching chunks with their cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and `operations-index` before writing Eligian; never write it from memory.",
     "inputSchema": {
       "type": "object",
       "properties": {

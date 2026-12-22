@@ -268,7 +268,7 @@ General:
     - Per-code diagnostics overlays (`curriculum/diagnostics/<code>.md`) are overlays, not chunks: they are not `index.json` entries and are served only inlined by `eligian_check` (FR-015).
   - `{ ids }` without `detail`: the cards of those ids.
   - `ids` has at most 6 items in the parameters schema (`maxItems: 6`). A call with 7 or more ids is refused by parameter validation with an error result, and returns no cards or bodies. The "not returned" list exists only for the 6,000-word body cap.
-  - `{ ids, detail: true }`: the bodies, up to 6 ids and 6,000 words per response. Any overflow is listed as "not returned".
+  - `{ ids, detail: true }`: the bodies, up to 6 ids and 6,000 words per response. Any overflow is listed as "not returned". *(Ruling 2026-12-22, spec 061 eval run)* Also at most 40,000 characters of bodies, counted as JSON: 6,000 words of tables and code came to 68,203 characters, which Claude Code refuses. The first body is returned whatever its size, so every chunk can be read.
   - `{ query }`: the top 8 entries from `knowledge/search.ts` (a tokenised keyword search over the index), each with its best-matching heading and its card. No bodies.
   - Unknown ids are listed together with the closest known ids.
 

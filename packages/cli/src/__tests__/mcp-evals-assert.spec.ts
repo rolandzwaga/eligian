@@ -65,6 +65,14 @@ const lifecycle = (startOperations: Op[], endOperations: Op[] = []) => ({
   startOperations,
   endOperations,
 });
+/** `at <start>s.. [ … ] [ … ]`: no end */
+const openRange = (start: number, startOperations: Op[], endOperations: Op[] = []) => ({
+  id: `open-${start}`,
+  name: `timeline-action-${start}-open`,
+  duration: { start },
+  startOperations,
+  endOperations,
+});
 const timeline = (uri: string, timelineActions: unknown[], extra: Data = {}) => ({
   id: `timeline-${uri}`,
   uri,
@@ -1276,6 +1284,35 @@ describe('storyboard.beatsCovered', () => {
     expect(result.pass).toBe(false);
     expect(result.detail).toContain('#intro');
   });
+  it('an open range covers a beat that ends with the timeline, and no other', () => {
+    // `at 3s.. target "#tip" [ … ] [ … ]` on a timeline of 8s
+    const withDuration = (duration: number) =>
+      inputOf(
+        configOf({
+          timelines: [
+            timeline(
+              'Grind',
+              [
+                lifecycle([op('selectElement', { selector: '#grind' })]),
+                openRange(3, [op('selectElement', { selector: '#tip' })]),
+              ],
+              { duration }
+            ),
+          ],
+        })
+      );
+    const row = (start: number, end: number, selector: string) =>
+      `| Grind | ${start} | ${end} | ${selector} | addClass in | removeClass in |`;
+    expect(covered([row(3, 8, '#tip')], [], withDuration(8)).pass).toBe(true);
+    // it would still be on screen after 5s
+    expect(covered([row(3, 5, '#tip')], [], withDuration(8)).pass).toBe(false);
+    // it starts too late, touches another element, or is only the lifecycle action
+    expect(covered([row(0, 8, '#tip')], [], withDuration(8)).pass).toBe(false);
+    expect(covered([row(3, 8, '#text')], [], withDuration(8)).pass).toBe(false);
+    expect(covered([row(0, 8, '#grind')], [], withDuration(8)).pass).toBe(false);
+    // without a duration the timeline ends at 0s, so 3s is never reached
+    expect(covered([row(3, 8, '#tip')], [], withDuration(0)).pass).toBe(false);
+  });
   it('a run row matches its declared action', () => {
     expect(covered([], ['| click #restart | replay() | run | Intro |']).pass).toBe(true);
     expect(covered([], ['| click #restart | resetView() | run | Intro |']).pass).toBe(false);
@@ -1456,6 +1493,13 @@ describe('beats.min', () => {
     });
     expect(evaluate(inputOf(config), { kind: 'beats.min', n: 1 }).pass).toBe(true);
     expect(evaluate(inputOf(config), { kind: 'beats.min', n: 2 }).pass).toBe(false);
+  });
+  it('counts open ranges', () => {
+    const config = configOf({
+      timelines: [timeline('Intro', [lifecycle([op('wait')]), ranged(0, 2, []), openRange(3, [])])],
+    });
+    expect(evaluate(inputOf(config), { kind: 'beats.min', n: 2 }).pass).toBe(true);
+    expect(evaluate(inputOf(config), { kind: 'beats.min', n: 3 }).pass).toBe(false);
   });
   it("n: 'storyboard' uses the beat count", () => {
     const row = '| Intro | 1 | 2 | #box | addClass visible | removeClass visible |';

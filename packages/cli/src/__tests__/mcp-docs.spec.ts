@@ -21,6 +21,7 @@ import {
 } from './mcp-test-client.js';
 
 const BODY_WORD_CAP = 6000;
+const BODY_CHAR_CAP = 40_000;
 
 /** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
 const expectFailure = (result: ToolCallResult, kind: string) => {
@@ -195,6 +196,32 @@ describe('eligian_docs', () => {
       expect(body.body).toBe(knowledge.body(body.id));
     }
     expect(payload.cards).toBeUndefined();
+  });
+
+  // The call Claude Code refused in the deep-links eval: 68,203 characters, under 6,000 words
+  it('detail: at most 40,000 characters of bodies, the rest in notReturned', async () => {
+    const ids = ['storyboard', 'map-routes', 'presentation-patterns'];
+    expect(ids.reduce((sum, id) => sum + entry(id).words, 0)).toBeLessThanOrEqual(BODY_WORD_CAP);
+
+    const payload = await call({ ids, detail: true });
+
+    expect(payload.bodies?.map(b => b.id)).toEqual(['storyboard', 'map-routes']);
+    expect(payload.notReturned).toEqual(['presentation-patterns']);
+    expect(JSON.stringify(payload.bodies?.map(b => b.body)).length).toBeLessThanOrEqual(
+      BODY_CHAR_CAP
+    );
+  });
+
+  it('detail: a chunk over the character cap comes back when it is asked for first', async () => {
+    expect(JSON.stringify(knowledge.body('controllers')).length).toBeGreaterThan(BODY_CHAR_CAP);
+
+    const first = await call({ ids: ['controllers', 'storyboard'], detail: true });
+    expect(first.bodies?.map(b => b.id)).toEqual(['controllers']);
+    expect(first.notReturned).toEqual(['storyboard']);
+
+    const second = await call({ ids: ['storyboard', 'controllers'], detail: true });
+    expect(second.bodies?.map(b => b.id)).toEqual(['storyboard']);
+    expect(second.notReturned).toEqual(['controllers']);
   });
 
   it('diagnostics returned whole with detail', async () => {
