@@ -555,6 +555,88 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
     });
   });
 
+  describe('routes (spec 061 phase 3)', () => {
+    const ROUTE = { name: 'a', timelineUri: 'main', position: 0 };
+
+    /** A config whose init action creates the controller, as a route menu does. */
+    const controllerConfig = (controller: string, route: { translationKey?: string }) => ({
+      ...buildConfig({
+        containerSelector: '#app',
+        initActions: [
+          {
+            name: 'init',
+            startOperations: [
+              { systemName: 'selectElement', operationData: { selector: '#menu' } },
+              { systemName: 'getControllerInstance', operationData: { systemName: controller } },
+              { systemName: 'addControllerToElement', operationData: {} },
+            ],
+          },
+        ],
+        actions: [],
+        timelines: [{ uri: 'main', timelineActions: [] }],
+      }),
+      routes: [{ ...ROUTE, ...route }],
+    });
+
+    it('turns the URL sync on for a program with routes', () => {
+      const entry = generateEntryPoint({ ...createMinimalConfig(), routes: [ROUTE] }, [
+        'selectElement',
+      ]);
+
+      expect(entry).toContain(
+        'new EngineFactory(createBundleImporter(), window, { routeHistory: true });'
+      );
+      expect(entry.split('{ routeHistory: true }')).toHaveLength(2);
+    });
+
+    it('leaves the entry alone for an empty routes array', () => {
+      const entry = generateEntryPoint({ ...createMinimalConfig(), routes: [] }, ['selectElement']);
+
+      expect(entry).not.toContain('routeHistory');
+      expect(entry.split('\n').map(l => l.trim())).toContain(
+        'const factory = new EngineFactory(createBundleImporter(), window);'
+      );
+    });
+
+    it('keeps navigateToRoute of a __route__ action', () => {
+      const config = buildConfig({
+        containerSelector: '#app',
+        initActions: [],
+        actions: [
+          {
+            name: '__route__a',
+            startOperations: [{ systemName: 'navigateToRoute', operationData: { routeName: 'a' } }],
+          },
+        ],
+        timelines: [{ uri: 'main', timelineActions: [] }],
+      });
+
+      expect(extractUsedOperations({ ...config, routes: [ROUTE] })).toContain('navigateToRoute');
+    });
+
+    it('imports LabelController for a translated route menu', () => {
+      const config = controllerConfig('NavigationController', { translationKey: 'menu.a' });
+
+      expect(extractUsedSystemEntries(config).controllers).toContain('LabelController');
+      const lines = generateEntryPoint(config, extractUsedOperations(config)).split('\n');
+      expect(lines[lines.indexOf('// Controllers') + 1]).toBe(
+        "import { NavigationController, LabelController } from 'eligius/runtime';"
+      );
+    });
+
+    it('no LabelController without NavigationController', () => {
+      const config = controllerConfig('DOMEventListenerController', { translationKey: 'menu.a' });
+
+      expect(extractUsedSystemEntries(config).controllers).toEqual(['DOMEventListenerController']);
+    });
+
+    it('no LabelController without a translationKey', () => {
+      const config = controllerConfig('NavigationController', {});
+
+      expect(extractUsedSystemEntries(config).controllers).toEqual(['NavigationController']);
+    });
+  });
+
   // NOTE: bundleRuntime tests require 'eligius' and 'jquery' packages to be installed
   // These packages are available in the monorepo root dependencies
   describe('bundleRuntime (integration - requires eligius package)', () => {

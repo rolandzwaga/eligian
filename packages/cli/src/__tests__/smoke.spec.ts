@@ -5,9 +5,15 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { isLibrary, runSmoke, smokeFile } from '../smoke/smoke-command.js';
-import { boundaries, SMOKE_CODES } from '../smoke/smoke-runner.js';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadEligius } from '../smoke/dom-environment.js';
+import {
+  isLibrary,
+  runSmoke,
+  type SmokeCommandOptions,
+  smokeFile,
+} from '../smoke/smoke-command.js';
+import { boundaries, SMOKE_CODES, type SmokeResult } from '../smoke/smoke-runner.js';
 
 /** The FR-033 fixture: a host operation that returns undefined, called twice after a selectElement. */
 const HOST_UNDEFINED = path.join(__dirname, '__fixtures__', 'mcp', 'scenario', 'host-undefined');
@@ -303,5 +309,148 @@ timeline "Shared" in "#stage" using raf {
         ],
       } as never)
     ).toEqual([0, 1, 3, 4, 5]);
+  });
+});
+
+/** Spec 061 phase 3: `Main` navigates to the route `target` of `Other` by click, key and call. */
+const ROUTE_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'smoke-routes');
+
+const smokeRoutes = (
+  file: string,
+  options: Pick<SmokeCommandOptions, 'timelines' | 'determinism' | 'scenario'>
+): Promise<SmokeResult> =>
+  smokeFile(path.join(ROUTE_FIXTURES, file), {
+    format: 'json',
+    strict: false,
+    cwd: ROUTE_FIXTURES,
+    ...options,
+  });
+
+describe('--timeline with routes (spec 061 phase 3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    { how: 'the walk', determinism: false },
+    { how: 'the walk and --determinism', determinism: true },
+  ])('$how leaves out the routes of a left-out timeline', async ({ determinism }) => {
+    const result = await smokeRoutes('main.eligian', { timelines: ['Main'], determinism });
+    expect(result.problems).toEqual([]);
+    expect(result.timelines.map(timeline => timeline.name)).toEqual(['Main']);
+  });
+
+  it('a scenario click reaches a route of a left-out timeline', async () => {
+    const result = await smokeRoutes('main.eligian', {
+      timelines: ['Main'],
+      scenario: {
+        steps: [{ click: '#to-other' }],
+        assertions: [{ after: 0, timeline: 'Other', position: 1 }],
+      },
+    });
+    expect(result.problems).toEqual([]);
+  });
+
+  it('no routes key when none remain', async () => {
+    const { EngineFactory } = await loadEligius();
+    const createEngine = vi.spyOn(EngineFactory.prototype, 'createEngine');
+    const result = await smokeRoutes('one-sided.eligian', { timelines: ['Main'] });
+    expect(createEngine).toHaveBeenCalled();
+    expect(createEngine.mock.calls[0][0]).not.toHaveProperty('routes');
+    expect(result.problems).toEqual([]);
+  });
+});
+
+describe('scenario clicks to routes (spec 061 phase 3)', () => {
+  const programs = [
+    { file: 'main.eligian', position: 1 },
+    { file: 'scroll.eligian', position: 3 },
+  ];
+  const steps = [
+    { how: 'a click', step: { click: '#to-other' } },
+    { how: 'a key press', step: { key: 'n' } },
+    { how: 'a direct navigateToRoute', step: { click: '#jump' } },
+  ];
+
+  it.each(programs.flatMap(program => steps.map(step => ({ ...program, ...step }))))(
+    '$file: $how lands on the route',
+    async ({ file, position, step }) => {
+      const result = await smokeRoutes(file, {
+        scenario: {
+          steps: [step],
+          assertions: [{ after: 0, timeline: 'Other', position }],
+        },
+      });
+      expect(result.problems).toEqual([]);
+    }
+  );
+});
+
+describe('route errors (spec 061 phase 3)', () => {
+  const FILE = path.join(ROUTE_FIXTURES, 'errors.eligian');
+  const UNKNOWN =
+    "navigateToRoute: cannot navigate to route 'gone'. " +
+    "EngineServices.navigateToRoute('gone'): unknown route. Known routes: 'a', 'b'";
+  const TEXT = (name: string) =>
+    `Error reported by DOMEventListenerController: DOMEventListenerController: action '${name}' (start) failed for DOM event 'click'`;
+
+  const problemsOfClick = async (selector: string) => {
+    const result = await smokeRoutes('errors.eligian', {
+      scenario: { steps: [{ click: selector }] },
+    });
+    return result.problems;
+  };
+
+  /** Where the `navigateToRoute` call of the action `name` is. */
+  const callOf = (name: string) => {
+    const lines = fs.readFileSync(FILE, 'utf-8').split(/\r?\n/);
+    const index = lines.findIndex(line => line.includes(`action ${name}(`));
+    const column = lines[index].indexOf('navigateToRoute(') + 1;
+    expect(column).toBeGreaterThan(0);
+    return expect.objectContaining({ file: FILE, line: index + 1, column });
+  };
+
+  it('a click whose action navigates to an unknown route: the call, and the route name', async () => {
+    const problems = await problemsOfClick('#go');
+    expect(problems).toEqual([
+      expect.objectContaining({
+        code: 'smoke-console-error',
+        severity: 'error',
+        message: `${TEXT('go')}: ${UNKNOWN}`,
+        location: callOf('go'),
+      }),
+    ]);
+    expect(problems[0].message.split('unknown route')).toHaveLength(2);
+  });
+
+  it('the second of two such actions: its own call, no other candidate', async () => {
+    const problems = await problemsOfClick('#other');
+    expect(problems).toEqual([
+      expect.objectContaining({ code: 'smoke-console-error', location: callOf('other') }),
+    ]);
+    expect(problems[0].message).not.toContain('[or at');
+  });
+
+  it('the same in an event action: its call, the message unchanged', async () => {
+    expect(await problemsOfClick('#emit')).toEqual([
+      expect.objectContaining({
+        code: 'smoke-console-error',
+        severity: 'error',
+        message: `Error in eventbus listener for "dom-mutation": ${UNKNOWN}`,
+        location: callOf('jump'),
+      }),
+    ]);
+  });
+
+  it('another failure behind a click keeps its message and has no location', async () => {
+    const problems = await problemsOfClick('#bad');
+    expect(problems).toEqual([
+      expect.objectContaining({
+        code: 'smoke-console-error',
+        severity: 'error',
+        message: TEXT('bad'),
+      }),
+    ]);
+    expect(problems[0]).not.toHaveProperty('location');
   });
 });

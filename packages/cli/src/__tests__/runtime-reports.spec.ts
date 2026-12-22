@@ -77,6 +77,52 @@ describe('parseRuntimeReport', () => {
     }
   );
 
+  it.each(['console-error', 'console-warn', 'unhandled-rejection'] as const)(
+    'keeps the cause and the operation of a page error: %s',
+    kind => {
+      const body = {
+        kind,
+        buildId: 'b1',
+        message: 'outer failed',
+        cause: "unknown route 'gone'",
+        operationSystemName: 'navigateToRoute',
+        operationIndex: 1,
+        operationPath: [
+          { systemName: 'startAction', index: 2 },
+          { systemName: 'navigateToRoute', index: 1 },
+        ],
+      };
+      expect(parseRuntimeReport(body)).toEqual(body);
+    }
+  );
+
+  it('refuses a malformed operationPath on a page kind', () => {
+    const body = { kind: 'console-error', buildId: 'b1', message: 'x' };
+    expect(parseRuntimeReport({ ...body, operationPath: [{ systemName: 'x' }] })).toBeUndefined();
+    expect(parseRuntimeReport({ ...body, operationPath: 'x' })).toBeUndefined();
+  });
+
+  it('refuses a cause that is not a string on a page kind', () => {
+    expect(
+      parseRuntimeReport({ kind: 'console-error', buildId: 'b1', message: 'x', cause: 42 })
+    ).toBeUndefined();
+  });
+
+  it('truncates a cause over 4,000 chars to 4,000', () => {
+    const report = parseRuntimeReport({
+      kind: 'console-error',
+      buildId: 'b1',
+      message: 'x',
+      cause: 'c'.repeat(4001),
+    });
+    expect(report).toEqual({
+      kind: 'console-error',
+      buildId: 'b1',
+      message: 'x',
+      cause: 'c'.repeat(4000),
+    });
+  });
+
   it('accepts a selector-miss', () => {
     const body = {
       kind: 'selector-miss',

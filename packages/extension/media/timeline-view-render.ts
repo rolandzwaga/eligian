@@ -58,7 +58,7 @@ function axisHtml(duration: number): string {
 }
 
 function routeHtml(route: GanttRoute, timeline: number, index: number, axisEnd: number): string {
-  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source`;
+  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source · Double-click: preview from ${seconds(route.position)}`;
   return `<div class="route" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
 }
 

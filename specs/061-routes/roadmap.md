@@ -72,6 +72,8 @@ Exit: as phase 1, plus a compiled program whose `navigate to route` click pushes
 
 ### Phase 3: runtimes
 
+**Status: ✅ COMPLETE (2026-12-22)** — see specs/061-routes/phase-3-runtimes/compliance.md
+
 1. **Bundler** (H5 step 4): `new EngineFactory(importer, window, {routeHistory: true})` in `bundler/runtime-bundler.ts` when `CONFIG.routes` is non-empty; `navigateToRoute` reaches the bundle's `createImporter` operations (check the collector picks it up from synthetic actions). A bundle opened at `#/<route>` lands there and plays from it.
 2. **`eligian dev`**: the reload that resumes the timeline / position must not fight the URL hash (decide which wins after a rebuild); the page's runtime reports locate route errors.
 3. **Preview**: no `routeHistory`; a way to start the preview at a route (for example *Eligian: Preview at Route…*, or the existing `eligian.previewAt` from the route's position) if the spec finds it worth it.
@@ -95,7 +97,7 @@ Parser keywords (`route`, `to`) as names (P1, P2); the name pattern, duplicates,
 ## 6. Risks
 
 - **Keyword growth** (`route`, `to`): existing programs that use them as names. The keyword-as-identifier rules and regression tests cover it; run `check:examples` after each grammar change.
-- **Deep links skip history** (H4): a route shows only what actions covering its position (or open ranges) put on screen. The tour already passes `--determinism`, which is the same property; new examples must too.
+- **Deep links skip history** (H4): a route shows only what actions covering its position (or open ranges) put on screen. `eligian smoke --determinism` covers this through its `route` path (phase 3), which jumps to each route on a fresh engine; a program can pass the other paths and still fail that one. The tour must pass it once it has routes (phase 4), and so must new examples.
 - **One URL owner per window**: the preview and smoke never enable `routeHistory`; `eligian dev` serves one page per engine.
 - **MCP knowledge budgets**: the AGENTS.md block and the `controllers` chunk are near their caps (spec 060 roadmap §2); a new chunk needs room made first.
 

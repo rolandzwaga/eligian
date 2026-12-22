@@ -1,6 +1,8 @@
 /**
  * "▶ Preview from 22s" CodeLenses (audit feature idea #5).
  */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, test } from 'vitest';
 import type { CodeLens } from 'vscode-languageserver';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
@@ -67,14 +69,61 @@ timeline "clip" in ".v" using video from "./clip.mp4" {
     expect(result).toEqual(['0: ▶ Preview -> t 0']);
   });
 
+  test('a lens per route at its resolved time (spec 061 phase 3)', async () => {
+    const result = await lenses(`timeline "main" in ".c" using raf {
+  route "home" at 0s
+  at 0s..5s as intro [ selectElement("#a") ]
+  route "next" at intro.end
+}
+timeline "clip" in ".v" using video from "./clip.mp4" {
+  route "scene" at 2s
+}`);
+
+    // Per timeline: its header, its events, then its routes
+    expect(result).toEqual([
+      '0: ▶ Preview -> main 0',
+      '2: ▶ Preview from 0s -> main 0',
+      '1: ▶ Preview from 0s -> main 0',
+      '3: ▶ Preview from 5s -> main 5',
+      '5: ▶ Preview -> ./clip.mp4 0',
+      '6: ▶ Preview from 2s -> ./clip.mp4 2',
+    ]);
+  });
+
+  test('no lens for a route whose time does not resolve', async () => {
+    const result = await lenses(`timeline "t" in ".c" using raf {
+  at 0s..1s [ selectElement("#a") ]
+  route "x" at 1s / 0
+}`);
+    expect(result).toEqual(['0: ▶ Preview -> t 0', '1: ▶ Preview from 0s -> t 0']);
+  });
+
   test('the eligian.codeLens.preview setting turns the lenses off', async () => {
     provider().applySettings({ preview: false });
     try {
       expect(
-        await lenses('timeline "t" in ".c" using raf { at 0s..1s [ selectElement("#a") ] }')
+        await lenses(
+          'timeline "t" in ".c" using raf { at 0s..1s [ selectElement("#a") ] route "home" at 0s }'
+        )
       ).toEqual([]);
     } finally {
       provider().applySettings({});
     }
+  });
+
+  test('the setting names routes', () => {
+    const manifest = JSON.parse(
+      readFileSync(
+        fileURLToPath(new URL('../../../../extension/package.json', import.meta.url)),
+        'utf8'
+      )
+    );
+    const sections: { properties?: Record<string, { description?: string }> }[] = [
+      manifest.contributes.configuration,
+    ].flat();
+    const setting = sections
+      .map(section => section.properties?.['eligian.codeLens.preview'])
+      .find(property => property !== undefined);
+    expect(setting?.description).toMatch(/route/);
   });
 });

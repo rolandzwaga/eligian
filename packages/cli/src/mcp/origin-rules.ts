@@ -3,6 +3,9 @@
  * `eligian_compile`'s `explain`. Each rule is at most 300 characters and names the curriculum
  * chunk to read (`docs`, an `index.json` id); the drift test in `mcp-knowledge.spec.ts` checks
  * both against `OPERATION_ORIGINS` and the generated index.
+ *
+ * Spec 061 phase 3 (FR-041, FR-042): `ROUTE_RULE` is the rule behind `explain.routes`. A route
+ * is a declaration, not an operation, so it is not an `OperationOrigin` and not in the table.
  */
 import type { OperationOrigin } from '@eligian/language';
 
@@ -80,4 +83,9 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     rule: "In the program's init block: the init action named init, after init-globaldata; its start list runs once in engine.init(), its end list once in destroy(), not on stop, loop, seek or a timeline switch.",
     docs: 'map-program-and-config',
   },
+};
+
+export const ROUTE_RULE: OriginRule = {
+  rule: 'A `route "<name>" at <time>` in a timeline body: one entry of `routes`, in program order (the first is the home route), with the timeline uri and the position in seconds resolved at compile time; `label`, `label key` and `unlisted` become `label`, `translationKey` and `menu: false`.',
+  docs: 'map-program-and-config',
 };

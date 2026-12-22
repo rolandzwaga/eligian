@@ -15,6 +15,9 @@
  * own functions, over `record.peek`: the tool never starts a scan, never writes and is never
  * gated.
  *
+ * Spec 061 Phase 3 (FR-040): each section's `routes` are the declared routes in program order,
+ * read from the AST, so a program that does not compile has them too.
+ *
  * `Tool` is `@stability unstable`; the server is built on it (roadmap §2, decision 1: `effect` is
  * pinned exactly).
  */
@@ -40,6 +43,8 @@ import {
   hostRenderers,
   layoutElementsOf,
   parameterRoles,
+  programRoutes,
+  resolveRouteTime,
   selectorNames,
   timelineFindings,
   timelineNamed,
@@ -68,6 +73,8 @@ export const DESCRIPTION =
   'layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines ' +
   '(container, provider, `from`, compiled duration) with their events at resolved times, the ' +
   'actions with the role of each parameter, event actions, constants and named imports. ' +
+  '`routes` lists every declared route in program order (the first is the home route) with its ' +
+  'timeline and resolved position. ' +
   '`assets.problems` names missing media and named-import files, media timelines sharing one ' +
   'file and timeline containers missing from the layout. `storyboard` compares the beat rows ' +
   'of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when ' +
@@ -148,6 +155,19 @@ const StoryboardSummary = Schema.Struct({
   ignoredRows: Schema.Int,
 });
 
+const ProjectRoute = Schema.Struct({
+  name: Schema.String,
+  /** The timeline's source name */
+  timeline: Schema.String,
+  /** Seconds; null when the time does not resolve */
+  position: Schema.NullOr(Schema.Finite),
+  line: Schema.Int,
+  label: Schema.optionalKey(Schema.String),
+  labelKey: Schema.optionalKey(Schema.String),
+  unlisted: Schema.optionalKey(Schema.Literal(true)),
+});
+type ProjectRoute = typeof ProjectRoute.Type;
+
 const ProjectProgram = Schema.Struct({
   file: Schema.String,
   files: Schema.Array(ProjectFile),
@@ -169,6 +189,7 @@ const ProjectProgram = Schema.Struct({
   }),
   /** `{ kind, name, detail?, line, children? }` nodes; recursive, so not spelled out here */
   outline: Schema.Array(Schema.Unknown),
+  routes: Schema.Array(ProjectRoute),
   assets: Schema.Struct({ problems: Schema.Array(Problem) }),
   storyboard: Schema.NullOr(StoryboardSummary),
   /** Spec 059 Phase 2 FR-056: `briefStatusOf`'s `ProjectBrief` (`brief/gate.ts`). */
@@ -221,13 +242,14 @@ const header = (context: ToolContext, resolvedPath: string): string =>
 
 type Statement = Program['statements'][number];
 type StatementOf<T extends Statement['$type']> = Extract<Statement, { readonly $type: T }>;
+type Route = ReturnType<typeof programRoutes>[number];
 type Symbol = ReturnType<EligianDocumentSymbolProvider['getSymbols']>[number];
 
 const statementsOf = <T extends Statement['$type']>(program: Program, type: T): StatementOf<T>[] =>
   program.statements.filter((statement): statement is StatementOf<T> => statement.$type === type);
 
 /** The 1-based start of a node's source. */
-const startOf = (node: Statement): { line: number; column: number } => {
+const startOf = (node: Statement | Route): { line: number; column: number } => {
   const start = node.$cstNode?.range.start;
   return { line: (start?.line ?? 0) + 1, column: (start?.character ?? 0) + 1 };
 };
@@ -376,6 +398,20 @@ function readLocales(
   }
 }
 
+/** The declared routes in program order; one with a syntax error is left out, as in the outline. */
+const routesOf = (program: Program): ProjectRoute[] =>
+  programRoutes(program)
+    .filter(route => route.name !== undefined && route.time !== undefined)
+    .map(route => ({
+      name: route.name,
+      timeline: route.$container.name,
+      position: resolveRouteTime(route) ?? null,
+      line: startOf(route).line,
+      ...(route.label === undefined ? {} : { label: route.label }),
+      ...(route.translationKey === undefined ? {} : { labelKey: route.translationKey }),
+      ...(route.unlisted ? { unlisted: true } : {}),
+    }));
+
 /** Everything read from the loaded documents (inside `withLoadedDocuments`). */
 function inspect(
   loaded: LoadedDocuments,
@@ -489,6 +525,7 @@ function inspect(
         functions: hostFunctions(program).map(hostEntry),
         renderers: hostRenderers(program).map(hostEntry),
       },
+      routes: routesOf(program),
       assets: { problems },
     },
     outline: new EligianDocumentSymbolProvider()

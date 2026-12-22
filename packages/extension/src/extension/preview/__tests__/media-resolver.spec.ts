@@ -157,6 +157,36 @@ describe('MediaResolver.resolveMediaPaths', () => {
     );
   });
 
+  test('a route on a media timeline gets the timeline uri (spec 061 phase 3)', () => {
+    const video = touch('media/clip.mp4');
+
+    const result = resolver().resolveMediaPaths(
+      asConfig({
+        timelines: [{ type: 'mediaplayer', uri: './media/clip.mp4' }],
+        routes: [{ name: 'clip', timelineUri: './media/clip.mp4', position: 2 }],
+      })
+    ) as any;
+
+    expect(webviewPathOf(result.timelines[0].uri)).toBe(path.resolve(video));
+    expect(result.routes[0].timelineUri).toBe(result.timelines[0].uri);
+  });
+
+  test('a missing file is listed once', () => {
+    const media = resolver();
+
+    media.resolveMediaPaths(
+      asConfig({
+        timelines: [{ uri: './missing.mp4' }],
+        routes: [
+          { name: 'start', timelineUri: './missing.mp4', position: 0 },
+          { name: 'later', timelineUri: './missing.mp4', position: 5 },
+        ],
+      })
+    );
+
+    expect(media.getMissingFiles()).toEqual(['./missing.mp4']);
+  });
+
   test('resets the missing-file list on every call and does not mutate the input', () => {
     const media = resolver();
     const config = asConfig({ timelines: [{ uri: './missing.mp4' }] });

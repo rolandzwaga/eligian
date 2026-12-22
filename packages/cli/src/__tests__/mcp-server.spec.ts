@@ -232,6 +232,14 @@ describe('the MCP server', () => {
       }
     });
 
+    it('project, compile and smoke name the routes (spec 061 phase 3)', async () => {
+      const tools = await listTools();
+
+      for (const name of [project.NAME, compile.NAME, smoke.NAME]) {
+        expect(tools.find(tool => tool.name === name)?.description, name).toMatch(/route/i);
+      }
+    });
+
     // Planned red until the curriculum ships its chunks (Group 22; T053 confirms green).
     it('backticked tokens are tools or index ids', () => {
       const tokens = [...INSTRUCTIONS[MCP_PHASE].matchAll(/`([^`]+)`/g)]

@@ -42,7 +42,7 @@ export interface SmokeCommandOptions {
   readonly scenario?: Scenario;
   /**
    * `--determinism` (FR-033): also compare linear play, a straight seek and a seek back from the
-   * end at every boundary (`position-nondeterministic`)
+   * end at every boundary, and a jump to each route on a fresh page (`position-nondeterministic`)
    */
   readonly determinism?: boolean;
   /** ndjson: called with each line as it is produced (without one, the lines are the output) */

@@ -39,6 +39,11 @@ export interface PageErrorReport {
   readonly source?: string;
   readonly line?: number;
   readonly column?: number;
+  /** What the reported error carries beyond its message (spec 061 phase 3, FR-012) */
+  readonly cause?: string;
+  readonly operationSystemName?: string;
+  readonly operationIndex?: number;
+  readonly operationPath?: readonly { readonly systemName: string; readonly index: number }[];
 }
 
 export interface SelectorMissReport {
@@ -173,6 +178,10 @@ export function parseRuntimeReport(body: unknown): RuntimeReport | undefined {
       source: optStr(body.source),
       line: optNum(body.line),
       column: optNum(body.column),
+      cause: optStr(body.cause),
+      operationSystemName: optStr(body.operationSystemName),
+      operationIndex: optNum(body.operationIndex),
+      operationPath: optPath(body.operationPath),
     });
   }
   return undefined;

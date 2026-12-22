@@ -1,0 +1,16 @@
+// dev-routes/resume (spec 061 phase 3, SC-004): routes on two timelines, B has a place before its route
+layout "./layout.html"
+styles "./styles.css"
+
+timeline "A" in "#stage" using raf {
+  route "start" at 0s
+  route "middle" at 3s
+  on enter [ on click "#to-b" navigate to route "b" ]
+  on leave [ with "#to-b" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..6s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}
+
+timeline "B" in "#stage" using raf {
+  route "b" at 2s
+  at 0s..5s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}

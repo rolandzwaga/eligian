@@ -483,7 +483,7 @@ export default function main(): void {
     )
     .option(
       '--determinism',
-      'also compare the DOM at every boundary reached by linear play, a straight seek and a seek back from the end (position-nondeterministic)',
+      'also compare the DOM at every boundary reached by linear play, a straight seek and a seek back from the end, and at every route reached by a jump on a fresh page (position-nondeterministic)',
       false
     )
     .action(async (patterns: string[], cmdOptions: Record<string, unknown>) => {

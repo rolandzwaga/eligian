@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { timelineNames } from '@eligian/language/mcp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
+import { smokeWindow } from '../smoke/dom-environment.js';
 import { timelineLocations } from '../smoke/smoke-command.js';
 import {
   type SmokeOptions,
@@ -197,6 +198,72 @@ describe('smoke --determinism', () => {
     expect(nondeterministic(result)).toEqual([]);
     expect(result.problems).toEqual([]);
     expect(result.engines).toBe(0);
+  });
+});
+
+describe('the route path (spec 061 phase 3)', () => {
+  const actualKeys = (problem: SmokeProblem): string[] =>
+    Object.keys(JSON.parse(problem.actual as string)).sort();
+
+  it('a class from a range the jump skips → one problem at the route, located at the range', async () => {
+    const result = await smoke('route-jump');
+    expect(result.problems).toHaveLength(1);
+    const [problem] = result.problems;
+    expect(problem).toMatchObject({
+      code: 'position-nondeterministic',
+      severity: 'error',
+      timeline: 'second',
+      time: 3,
+    });
+    expect(problem.message).toContain('after the route path');
+    expect(problem.location?.line).toBe(lineOf('route-jump', 'at 0s..2s'));
+    expect(actualKeys(problem)).toEqual(['end-back', 'fresh', 'route']);
+  });
+
+  it('an inverse end block → none', async () => {
+    const result = await smoke('route-jump-inverse');
+    expect(result.problems).toEqual([]);
+  });
+
+  it('a second route whose range adds the same class does not hide the first', async () => {
+    const result = await smoke('route-jump-twice');
+    expect(result.problems).toHaveLength(1);
+    const [problem] = result.problems;
+    expect(problem).toMatchObject({
+      code: 'position-nondeterministic',
+      timeline: 'second',
+      time: 3,
+    });
+    expect(problem.message).toContain("class 'o'");
+    expect(problem.message).toContain('after the route path');
+    expect(problem.location?.line).toBe(lineOf('route-jump-twice', 'at 0s..2s'));
+  });
+
+  it('a difference first seen where no route is has no route value', async () => {
+    const result = await smoke('route-not-to-blame');
+    expect(result.problems).toHaveLength(1);
+    const [problem] = result.problems;
+    expect(problem).toMatchObject({
+      code: 'position-nondeterministic',
+      timeline: 'second',
+      time: 10,
+    });
+    expect(actualKeys(problem)).toEqual(['end-back', 'fresh']);
+  });
+
+  it('one engine per route position', async () => {
+    const one = await smoke('route-jump', { timelines: ['second'] });
+    expect(one.engines).toBe(4);
+    const two = await smoke('route-jump-twice', { timelines: ['second'] });
+    expect(two.engines).toBe(5);
+  });
+
+  it('leaves the URL alone', async () => {
+    const window = await smokeWindow();
+    const entries = window.history.length;
+    await smoke('route-jump');
+    expect(window.location.hash).toBe('');
+    expect(window.history.length).toBe(entries);
   });
 });
 

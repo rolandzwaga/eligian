@@ -40,6 +40,7 @@ import {
   type Timeline,
 } from '../../generated/ast.js';
 import { getTimelines } from '../../utils/program-helpers.js';
+import { ROUTE_ACTION_PREFIX } from '../constants.js';
 import type { SourceLocation } from '../types/common.js';
 import type { EndableActionIR, JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { getSourceLocation } from './source-location.js';
@@ -192,7 +193,7 @@ export function interactionActionName(
 
 /** The synthetic action name of `navigate to route "<name>"` (spec 061 FR-005): `__route__<name>`. */
 export function routeActionName(routeName: string): string {
-  return `__route__${routeName}`;
+  return `${ROUTE_ACTION_PREFIX}${routeName}`;
 }
 
 /**

@@ -77,7 +77,7 @@ export interface UsedSystemEntries {
  *   override (`ScrollPositionSource` for `using scroll`).
  * - **Controllers**: the `systemName` in `getControllerInstance` operation data
  *   (e.g. `DOMEventListenerController`, which interactions and `addController`
- *   emit).
+ *   emit), and `LabelController` for a route menu with translated labels.
  *
  * They stay apart because `createImporter` checks each map's shape (a
  * position source is not a controller).
@@ -125,6 +125,15 @@ export function extractUsedSystemEntries(config: IEngineConfiguration): UsedSyst
       walkControllers(timelineAction.startOperations);
       walkControllers(timelineAction.endOperations);
     }
+  }
+
+  // NavigationController creates a LabelController by name for a translated route
+  // (engine :11374), so no operation names it (spec 061)
+  if (
+    controllers.has('NavigationController') &&
+    config.routes?.some(route => route.translationKey !== undefined)
+  ) {
+    controllers.add('LabelController');
   }
 
   return { providers: [...providers], controllers: [...controllers] };
@@ -257,7 +266,12 @@ export function generateEntryPoint(
   lines.push('// Initialization');
   lines.push('function init(containerOrSelector) {');
   lines.push('  return Promise.resolve().then(() => {');
-  lines.push('    const factory = new EngineFactory(createBundleImporter(), window);');
+  // spec 061: with routes, the URL hash is the presentation's address (deep links, Back and
+  // Forward); no option without routes, so every other entry is byte-identical
+  const routeOptions = (config.routes?.length ?? 0) > 0 ? ', { routeHistory: true }' : '';
+  lines.push(
+    `    const factory = new EngineFactory(createBundleImporter(), window${routeOptions});`
+  );
   lines.push('    const { engine } = factory.createEngine(CONFIG);');
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
   lines.push('    return engine.init().then(() => engine.start()).then(() => engine);');

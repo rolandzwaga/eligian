@@ -39,6 +39,8 @@ export {
   locateConfigPath,
   locateEngineError,
   locateInitFailure,
+  locateOperationPath,
+  type OperationPathQuery,
 } from './eligian-map.js';
 // Error formatting exports
 export { formatErrors } from './error-reporter.js';

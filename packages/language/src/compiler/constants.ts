@@ -32,3 +32,6 @@
  * Research Decision: RT-002
  */
 export const LANGUAGE_CODE_REGEX = /^[a-z]{2,3}-[A-Z]{2,3}$/;
+
+/** Name prefix of the generated `navigate to route` actions (spec 061) */
+export const ROUTE_ACTION_PREFIX = '__route__';

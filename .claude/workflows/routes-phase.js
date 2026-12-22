@@ -29,17 +29,17 @@ export const meta = {
   description: 'Three-stage speckit-style pipeline for one phase of the routes roadmap, the Eligius 4.5.0 integration (route declarations, navigate to route, route menu, deep links in the bundle; specs/061-routes/roadmap.md): specify (spec→challenge→clarify-scan), plan (encode answers→plan→challenge→tasks), build (implement→gate→comply→report). Adversarial agents check every artifact; the user answers clarifications between specify and plan.',
   whenToUse: 'When building a phase of spec 061 routes and deep links from specs/061-routes/roadmap.md §4. Flow: (1) run args {phase: N, stage: "specify"} — returns clarification questions; (2) the MAIN LOOP asks the user (AskUserQuestion, multiple choice) until every question is resolved; (3) run {phase: N, stage: "plan", clarifications: {Q1: "...", ...}}; (4) user reviews spec/plan/tasks; (5) run {phase: N, stage: "build"}. Artifacts land in specs/061-routes/phase-N-<slug>/. Nothing commits.',
   phases: [
-    { title: 'Specify', detail: 'spec.md with FR/SC from the roadmap phase', model: 'opus' },
-    { title: 'Challenge Spec', detail: 'parallel skeptics + bounded revision loop', model: 'opus' },
-    { title: 'Clarify Scan', detail: 'ambiguity questionnaire for the user', model: 'opus' },
+    { title: 'Specify', detail: 'spec.md with FR/SC from the roadmap phase', model: 'claude-opus-5-6' },
+    { title: 'Challenge Spec', detail: 'parallel skeptics + bounded revision loop', model: 'claude-opus-5-6' },
+    { title: 'Clarify Scan', detail: 'ambiguity questionnaire for the user', model: 'claude-opus-5-6' },
     { title: 'Encode Clarifications', detail: 'integrate answers into FR/SC rows, gate on unresolved', model: 'sonnet' },
-    { title: 'Plan', detail: 'plan.md, reused APIs verified with typegraph', model: 'opus' },
-    { title: 'Challenge Plan', detail: 'coverage / Effect+bundle / reuse-reality skeptics + revision', model: 'opus' },
-    { title: 'Tasks', detail: 'dependency-ordered tasks.md with parallel groups', model: 'opus' },
+    { title: 'Plan', detail: 'plan.md, reused APIs verified with typegraph', model: 'claude-opus-5-6' },
+    { title: 'Challenge Plan', detail: 'coverage / Effect+bundle / reuse-reality skeptics + revision', model: 'claude-opus-5-6' },
+    { title: 'Tasks', detail: 'dependency-ordered tasks.md with parallel groups', model: 'claude-opus-5-6' },
     { title: 'Dispatch', detail: 'parse tasks.md into executable groups', model: 'sonnet' },
-    { title: 'Implement', detail: 'one agent per task, test first, disjoint files', model: 'opus' },
-    { title: 'Gate', detail: 'typecheck + biome ci + scoped vitest (+ effect:check, examples) per group; bounded fixer loop', model: 'opus' },
-    { title: 'Comply', detail: 'adversarial FR/SC verification, real output only', model: 'opus' },
+    { title: 'Implement', detail: 'one agent per task, test first, disjoint files', model: 'claude-opus-5-6' },
+    { title: 'Gate', detail: 'typecheck + biome ci + scoped vitest (+ effect:check, examples) per group; bounded fixer loop', model: 'claude-opus-5-6' },
+    { title: 'Comply', detail: 'adversarial FR/SC verification, real output only', model: 'claude-opus-5-6' },
     { title: 'Report', detail: 'compliance.md + honest gap list; roadmap marked done if COMPLETE', model: 'sonnet' },
   ],
 }
@@ -156,12 +156,12 @@ DISCIPLINE: report only what you actually observed; quote real output verbatim, 
 
 // ---------------------------------------------------------------------------
 // Model policy (as in iterum, tiered):
-// - AUTHOR (opus): authoring, judgment and verification roles; errors here are silent.
+// - AUTHOR (Opus 5.6, pinned: the `opus` alias also resolved to 5.5): authoring, judgment and verification roles; errors here are silent.
 // - MECH (sonnet): transcription, reporting, gate roles; errors here are loud (schema mismatch,
 //   red gate, reviewable diff). Never add effort:'low' to the gate reporter.
 // - TRIVIAL (haiku): one-line edits with a self-contained prompt.
 // ---------------------------------------------------------------------------
-const AUTHOR = 'opus'
+const AUTHOR = 'claude-opus-5-6'
 const MECH = 'sonnet'
 const TRIVIAL = 'haiku'
 const run = (prompt, opts) => agent(prompt, { model: AUTHOR, ...opts })

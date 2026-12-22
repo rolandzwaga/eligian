@@ -128,6 +128,7 @@ describe('timeline view rendering', () => {
       ['0%', 'a'],
       ['50%', 'b'],
     ]);
+    expect(routes[1].title).toContain('Double-click: preview from 5s');
   });
 
   test('a route past the duration stretches the axis and the playhead', () => {
@@ -208,6 +209,33 @@ describe('timeline view webview script', () => {
     });
     document.querySelector('.route')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(posted).toContainEqual({ type: 'reveal', range: range(7) });
+  });
+
+  test('a double-click on a route marker previews from it (spec 061 phase 3)', () => {
+    send({
+      type: 'update',
+      fileName: 'main.eligian',
+      timelines: [
+        {
+          ...MAIN,
+          routes: [
+            { name: 'b', position: 5, range: range(7) },
+            { name: 'a', position: 0, range: range(6) },
+          ],
+        },
+      ],
+    });
+    const fire = (element: Element, type: string) => {
+      posted.length = 0;
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+      return [...posted];
+    };
+    const [b, a] = Array.from(document.querySelectorAll('.route'));
+    expect(fire(b, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 5 }]);
+    expect(fire(b, 'click')).toEqual([{ type: 'reveal', range: range(7) }]);
+    // Position 0 is a position, not "nothing hit"
+    expect(fire(a, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 0 }]);
+    expect(fire(document.querySelector('.name')!, 'dblclick')).toEqual([]);
   });
 
   test('an empty message', () => {

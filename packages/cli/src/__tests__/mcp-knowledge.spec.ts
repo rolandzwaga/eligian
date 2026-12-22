@@ -53,7 +53,7 @@ import { chunkFile } from '../mcp/instructions.js';
 import { ELIGIUS_LINT_RULES } from '../mcp/knowledge/lint-rules.js';
 import { eventName } from '../mcp/knowledge/render.js';
 import type { IndexEntry, Overlays } from '../mcp/knowledge/types.js';
-import { ORIGIN_RULES } from '../mcp/origin-rules.js';
+import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle as docsHandle } from '../mcp/tools/docs.js';
 import { SMOKE_CODES } from '../smoke/smoke-runner.js';
@@ -1603,6 +1603,16 @@ describe('origin rules', () => {
       expect(rule.length, origin).toBeLessThanOrEqual(300);
     }
   });
+
+  it('ROUTE_RULE: 1 to 300 chars, its docs id exists (spec 061 phase 3)', () => {
+    if (!fs.existsSync(DIST_INDEX)) {
+      throw new Error(`${DIST_INDEX} is missing: run pnpm -C packages/cli build`);
+    }
+    const ids = (JSON.parse(readText(DIST_INDEX)) as IndexEntry[]).map(entry => entry.id);
+    expect(ids).toContain(ROUTE_RULE.docs);
+    expect(ROUTE_RULE.rule.length).toBeGreaterThan(0);
+    expect(ROUTE_RULE.rule.length).toBeLessThanOrEqual(300);
+  });
 });
 
 // Spec 058 Phase 3 (FR-052, SC-013 ladder part): determinism on the ladder, the clock's limits
@@ -1677,5 +1687,38 @@ describe('Lottie D-L3', () => {
     for (const stale of ['not copy', 'serves only its build output', 'yourself']) {
       expect(flat(overlay)).not.toContain(stale);
     }
+  });
+});
+
+describe('route pages (spec 061 phase 3)', () => {
+  it('route-home-not-at-start names an unknown route and Back', () => {
+    const text = readText(path.join(OVERLAYS_DIR, 'route-home-not-at-start.md'));
+    expect(text).toContain('unknown');
+    expect(text).toContain('Back');
+    expect(text).not.toContain('an empty hash and an unknown');
+    expect(wordCount(chunkOf(text).body)).toBeLessThanOrEqual(120);
+  });
+
+  // FR-039, A-3 (SC-017): the fourth path of `smoke --determinism`
+  it('the determinism pages and the README name the route path', () => {
+    /** From the line that starts with `heading` to the next one that starts with `next`. */
+    const section = (text: string, heading: string, next: string): string => {
+      const start = text.indexOf(`\n${heading}`);
+      expect(start, heading).toBeGreaterThan(-1);
+      const end = text.indexOf(`\n${next}`, start + 1);
+      expect(end, heading).toBeGreaterThan(start);
+      return text.slice(start, end);
+    };
+    const ladder = readText(path.join(CURRICULUM, 'verification-ladder.md'));
+    const readme = section(
+      readText(path.join(HERE, '..', '..', 'README.md')),
+      '#### Determinism',
+      '#### '
+    );
+    expect(readText(path.join(OVERLAYS_DIR, 'position-nondeterministic.md'))).toMatch(/route/i);
+    expect(section(ladder, '## 5. determinism', '## ')).toMatch(/route/i);
+    expect(readme).toMatch(/route/i);
+    expect(readme).not.toContain('Three fresh engines');
+    expect(readme).not.toContain('three more times');
   });
 });

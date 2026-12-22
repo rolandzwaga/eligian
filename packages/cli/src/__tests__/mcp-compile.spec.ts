@@ -21,7 +21,7 @@ import { CompilerLockLive } from '../mcp/compiler-lock.js';
 import { withoutIds } from '../mcp/config-fragment.js';
 import { toMcpDiagnostics } from '../mcp/diagnostics.js';
 import type { Overlays } from '../mcp/knowledge/types.js';
-import { ORIGIN_RULES } from '../mcp/origin-rules.js';
+import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
 import {
   DESCRIPTION,
@@ -50,6 +50,11 @@ const EXPLAIN_ERRORS = path.join(EXPLAIN, 'errors');
 const EXPLAIN_INIT = path.join(EXPLAIN, 'init');
 /** Spec 060 phase 4: a program with one shader import (`dots.frag`) */
 const SHADERS_SMOKE = path.join(HERE, '__fixtures__', 'shaders-smoke');
+/** Spec 061: the route programs, `main.eligian` with a `jump` action that runs navigateToRoute */
+const SMOKE_ROUTES = path.join(HERE, '__fixtures__', 'mcp', 'smoke-routes');
+/** Spec 061: five routes on "Main" and "Clip"; the program navigates to none of them */
+const ROUTES = path.resolve(HERE, '../../../language/src/compiler/__tests__/__fixtures__/routes');
+const ROUTES_PROGRAM = 'two-timelines.eligian';
 /** The generated docs the build writes (`generate-knowledge`, run by esbuild.mjs). */
 const DIST_DOCS = path.resolve(HERE, '..', '..', 'dist', 'docs');
 
@@ -630,6 +635,137 @@ describe('eligian_compile', () => {
       for (const params of cases) {
         expect(await compile(CLEAN, params), JSON.stringify(params)).not.toHaveProperty('explain');
       }
+    });
+
+    // Spec 061 phase 3 (FR-041, FR-042; SC-012): the declarations behind config.routes
+    describe('routes (spec 061 phase 3)', () => {
+      /** A temp copy, made before the first call: the brief gate may write into the project. */
+      const copyOf = (fixture: string): string => {
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-compile-routes-'));
+        tempDirs.push(dir);
+        fs.cpSync(fixture, dir, { recursive: true });
+        return dir;
+      };
+      const ROUTE_LINE = /^\s*route\s+"([^"]+)"/;
+      /** The declared routes of the copy's program: name and 1-based line, in source order. */
+      const declaredRoutes = (dir: string): { name: string; line: number }[] =>
+        fs
+          .readFileSync(path.join(dir, ROUTES_PROGRAM), 'utf8')
+          .split('\n')
+          .flatMap((text, i) => {
+            const name = ROUTE_LINE.exec(text)?.[1];
+            return name === undefined ? [] : [{ name, line: i + 1 }];
+          });
+
+      it('lists the routes: full and summary', async () => {
+        const dir = copyOf(ROUTES);
+        const declared = declaredRoutes(dir);
+        expect(declared).toHaveLength(5);
+        const full = await compile(dir, { path: ROUTES_PROGRAM, view: 'full', explain: true });
+        const summary = await compile(dir, {
+          path: ROUTES_PROGRAM,
+          view: 'summary',
+          explain: true,
+        });
+        for (const result of [full, summary]) {
+          const routes = result.explain!.routes!;
+          expect(routes).toHaveLength(declared.length);
+          declared.forEach(({ name, line }, i) => {
+            expect(routes[i]).toEqual({
+              path: `routes[${i}]`,
+              name,
+              origin: 'route',
+              location: expect.objectContaining({ line }),
+            });
+          });
+          for (const entry of routes) {
+            expect(at(full.config, entry.path), entry.path).toMatchObject({ name: entry.name });
+          }
+          expect(result.explain!.rules.route).toEqual(ROUTE_RULE);
+          expect(() => Schema.decodeUnknownSync(Success)(result)).not.toThrow();
+        }
+      });
+
+      it('a timeline fragment lists only its own', async () => {
+        const dir = copyOf(ROUTES);
+        const result = await compile(dir, {
+          path: ROUTES_PROGRAM,
+          select: { timeline: 'Clip' },
+          explain: true,
+        });
+        expect(result.explain!.routes).toEqual([
+          {
+            path: 'routes[4]',
+            name: 'clip',
+            origin: 'route',
+            location: expect.objectContaining({ line: declaredRoutes(dir)[4]!.line }),
+          },
+        ]);
+        expect(result.explain!.rules.route).toEqual(ROUTE_RULE);
+        expect(result.fragment).not.toHaveProperty('routes');
+      });
+
+      it('counts operations only', async () => {
+        const dir = copyOf(ROUTES);
+        const bare = copyOf(ROUTES);
+        const program = path.join(bare, ROUTES_PROGRAM);
+        const source = fs.readFileSync(program, 'utf8');
+        fs.writeFileSync(
+          program,
+          source
+            .split('\n')
+            .filter(line => !ROUTE_LINE.test(line))
+            .join('\n')
+        );
+        const params: Params = { path: ROUTES_PROGRAM, view: 'summary', explain: true };
+        const withRoutes = (await compile(dir, params)).explain!;
+        const withoutRoutes = (await compile(bare, params)).explain!;
+        expect(withRoutes.counts).not.toHaveProperty('route');
+        expect(withRoutes.counts).toEqual(withoutRoutes.counts);
+        expect(withRoutes).toHaveProperty('routes');
+        expect(withoutRoutes).not.toHaveProperty('routes');
+      });
+
+      it('no routes and no route rule without a route', async () => {
+        const cases: readonly (readonly [string, Params])[] = [
+          [CLEAN, { path: 'main.eligian', view: 'summary' }],
+          [CLEAN, { path: 'main.eligian', view: 'full' }],
+          [CLEAN, { path: 'main.eligian', select: { timeline: 'intro' } }],
+          [copyOf(SMOKE_ROUTES), { path: 'main.eligian', select: { action: 'jump' } }],
+        ];
+        for (const [cwd, params] of cases) {
+          const explained = (await compile(cwd, { ...params, explain: true })).explain!;
+          expect(explained, JSON.stringify(params)).not.toHaveProperty('routes');
+          expect(explained.rules, JSON.stringify(params)).not.toHaveProperty('route');
+        }
+      });
+
+      it('the route rule resolves through eligian_docs', async () => {
+        if (!fs.existsSync(path.join(DIST_DOCS, 'index.json'))) {
+          throw new Error(`${DIST_DOCS} is missing: run pnpm -C packages/cli build`);
+        }
+        const payload = await Effect.runPromise(
+          docsHandle(
+            { ids: [ROUTE_RULE.docs] },
+            { ai, cwd: CLEAN, docsRoot: DIST_DOCS, versions, requestId: '1' }
+          )
+        );
+        expect(payload.unknown ?? []).toEqual([]);
+        expect((payload.cards ?? []).map(card => card.id)).toEqual([ROUTE_RULE.docs]);
+      });
+
+      it('without explain there is no explain key', async () => {
+        const dir = copyOf(ROUTES);
+        for (const view of ['summary', 'full'] as const) {
+          const result = await compile(dir, { path: ROUTES_PROGRAM, view });
+          expect(result.ok).toBe(true);
+          expect(result).not.toHaveProperty('explain');
+        }
+      });
+
+      it('the description names explain.routes', () => {
+        expect(DESCRIPTION).toContain('`explain.routes`');
+      });
     });
 
     it('travels the wire', async () => {

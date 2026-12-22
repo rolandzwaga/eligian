@@ -29,6 +29,7 @@ import {
   locateConfigPath,
   locateEngineError,
   locateInitFailure,
+  locateOperationPath,
 } from '../eligian-map.js';
 import { lintCompiledConfig } from '../eligius-lint.js';
 import { compileWithMap, emitJSON, optimize, typeCheck } from '../pipeline.js';
@@ -482,6 +483,124 @@ ${INIT_TIMELINE}`;
       })
     ).toBeUndefined();
     expect(locateInitFailure(map, { phase: 'start' })).toBeUndefined();
+  });
+});
+
+// Spec 061 phase 3 (FR-013): a failing operation known by its path only, with no action id
+describe('locateOperationPath (spec 061 phase 3)', () => {
+  const ROUTES = `action go(name) [ navigateToRoute(name) ]
+action other(name) [ navigateToRoute(name) ]
+endable action both(name) [ navigateToRoute(name) ] [ navigateToRoute(name) ]
+action direct() [ navigateToRoute("b") ]
+action viaA() [ go("x") ]
+action viaB() [ go("x") ]
+on event "dom-mutation" action jump(name) [ navigateToRoute(name) ]
+timeline "t" in "#stage" using raf {
+  route "b" at 0s
+  on enter [
+    on click "#to-b" navigate to route "b"
+  ]
+  at 0s..1s [ selectElement("#stage") ]
+}`;
+  const lines = ROUTES.split('\n');
+  const lineOf = (text: string) => lines.findIndex(l => l.includes(text)) + 1;
+  /** The (first) navigateToRoute call on the line of `text` */
+  const callAt = (text: string) => ({
+    line: lineOf(text),
+    column: columnOf(ROUTES, lineOf(text), 'navigateToRoute'),
+  });
+  /** A call that reads a parameter: setOperationData (0), navigateToRoute (1) */
+  const parameterCall = [{ systemName: 'navigateToRoute', index: 1 }];
+  const literalCall = [{ systemName: 'navigateToRoute', index: 0 }];
+
+  test('by action name', async () => {
+    const { map } = await compiled(ROUTES);
+    const query = { operationPath: parameterCall, actionKind: 'action', phase: 'start' } as const;
+
+    expect(locateOperationPath(map, { ...query, actionName: 'other' })).toMatchObject({
+      action: { kind: 'action', name: 'other' },
+      operation: { systemName: 'navigateToRoute' },
+      location: callAt('action other'),
+      exact: true,
+      alternatives: [],
+    });
+    expect(locateOperationPath(map, { ...query, actionName: 'nope' })).toBeUndefined();
+  });
+
+  test('by phase', async () => {
+    const { map } = await compiled(ROUTES);
+    const query = { operationPath: parameterCall, actionName: 'both' };
+    const line = lineOf('action both');
+    const endCall = { line, column: lines[line - 1].lastIndexOf('navigateToRoute') + 1 };
+
+    expect(locateOperationPath(map, { ...query, phase: 'end' })).toMatchObject({
+      location: endCall,
+      exact: true,
+      alternatives: [],
+    });
+
+    const either = locateOperationPath(map, query);
+    expect(either).toMatchObject({ location: callAt('action both'), exact: false });
+    expect(either?.alternatives).toHaveLength(1);
+    expect(either?.alternatives[0].operation.location).toMatchObject(endCall);
+  });
+
+  test('by kind', async () => {
+    const { map } = await compiled(ROUTES);
+
+    expect(
+      locateOperationPath(map, { operationPath: parameterCall, actionKind: 'event' })
+    ).toMatchObject({
+      action: { kind: 'event' },
+      location: callAt('action jump'),
+      exact: true,
+      alternatives: [],
+    });
+  });
+
+  test('without __route__ actions', async () => {
+    const { map } = await compiled(ROUTES);
+
+    expect(
+      locateOperationPath(map, { operationPath: literalCall, skipRouteActions: true })
+    ).toMatchObject({
+      action: { name: 'direct' },
+      location: callAt('action direct'),
+      exact: true,
+      alternatives: [],
+    });
+
+    const all = locateOperationPath(map, { operationPath: literalCall });
+    expect(all?.exact).toBe(false);
+    expect(all?.alternatives.map(a => a.operation.location?.line)).toContain(
+      lineOf('navigate to route')
+    );
+  });
+
+  test('the same operation counts once', async () => {
+    const { map } = await compiled(ROUTES);
+
+    expect(
+      locateOperationPath(map, {
+        operationPath: [{ systemName: 'startAction', index: 1 }, ...parameterCall],
+      })
+    ).toMatchObject({
+      via: ['go'],
+      location: callAt('action go'),
+      exact: true,
+      alternatives: [],
+    });
+  });
+
+  test('the name and index as a one-entry path', async () => {
+    const { map } = await compiled(ROUTES);
+    const byPath = locateOperationPath(map, { operationPath: parameterCall });
+
+    expect(byPath).toBeDefined();
+    expect(
+      locateOperationPath(map, { operationSystemName: 'navigateToRoute', operationIndex: 1 })
+    ).toEqual(byPath);
+    expect(locateOperationPath(map, {})).toBeUndefined();
   });
 });
 

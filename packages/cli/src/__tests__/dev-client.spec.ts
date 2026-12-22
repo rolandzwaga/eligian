@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEV_CLIENT_SCRIPT } from '../dev/client-runtime.js';
 import { parseRuntimeReport } from '../dev/runtime-reports.js';
 import { SELECTOR_MISS } from '../smoke/engine-error-format.js';
+import { ERROR_DETAILS_CASES } from './error-details-cases.js';
 import { createFakeEventSource } from './fake-event-source.js';
 
 let listeners: ReturnType<typeof createFakeEventSource>['listeners'];
@@ -20,6 +21,9 @@ function fakeEngine(state: Partial<Record<string, unknown>> = {}) {
     switchTimeline: vi.fn().mockResolvedValue(undefined),
     seek: vi.fn().mockResolvedValue(undefined),
     pause: vi.fn(),
+    routes: [] as { name: string }[],
+    currentRoute: undefined as { name: string } | undefined,
+    navigate: vi.fn().mockResolvedValue(undefined),
     ...state,
   };
 }
@@ -114,6 +118,180 @@ describe('eligian dev client', () => {
     listeners['build-error']({ data: JSON.stringify({ message: 'again' }) });
     listeners.ok({ data: '{}' });
     expect(document.getElementById('eligian-dev-overlay')).toBeNull();
+  });
+});
+
+describe('resume with a route hash (spec 061 phase 3)', () => {
+  const KEY = 'eligian-dev-playhead';
+  const win = window as unknown as Record<string, unknown>;
+  let warn: ReturnType<typeof vi.spyOn>;
+
+  const setUrl = (url: string) => history.replaceState({ k: 1 }, '', url);
+  const setReady = (ready: Promise<unknown>) => {
+    ready.catch(() => {}); // handled at once, as in the bundle's entry
+    win.EligiusBundled = { ready };
+  };
+  const save = (playhead: { uri: string; position: number; playing: boolean }) => {
+    const saved = JSON.stringify(playhead);
+    sessionStorage.setItem(KEY, saved);
+    return saved;
+  };
+
+  beforeEach(() => {
+    const fake = createFakeEventSource();
+    listeners = fake.listeners;
+    sessionStorage.clear();
+    document.body.innerHTML = '';
+    vi.stubGlobal('EventSource', fake.FakeEventSource);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve())
+    );
+    // Installed before run(): the wrapper captures the original at run time
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    setUrl('/?x=1#/b');
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    vi.unstubAllGlobals();
+    delete win.EligiusBundled;
+    history.replaceState(null, '', '/');
+  });
+
+  it('takes the hash away before the engine starts', async () => {
+    setReady(Promise.resolve(fakeEngine()));
+    save({ uri: 'Hub', position: 3, playing: true });
+    const length = history.length;
+    run();
+    expect(location.hash).toBe('');
+    expect(location.search).toBe('?x=1');
+    expect(history.length).toBe(length);
+    expect(history.state).toEqual({ k: 1 });
+    await flush(); // the deferred resume ends inside this test
+  });
+
+  it('keeps another hash', async () => {
+    const engine = fakeEngine();
+    setReady(Promise.resolve(engine));
+    setUrl('/?x=1#section');
+    save({ uri: 'Hub', position: 3, playing: true });
+    run();
+    expect(location.hash).toBe('#section');
+    await flush();
+    expect(engine.seek).toHaveBeenCalledWith(3);
+    expect(location.hash).toBe('#section');
+  });
+
+  it('leaves the URL alone without a playhead', async () => {
+    setReady(Promise.resolve(fakeEngine()));
+    const href = location.href;
+    run();
+    expect(location.href).toBe(href);
+    await flush();
+    expect(location.href).toBe(href);
+  });
+
+  it.each([
+    { name: 'takes the hash away again when no route is current', route: undefined, hash: '' },
+    { name: 'keeps the hash of the current route', route: { name: 'start' }, hash: '#/start' },
+  ])('$name', async ({ route, hash }) => {
+    // Eligius writes the 0s route of the first timeline during init()
+    const seek = vi.fn(async () => setUrl('/?x=1#/start'));
+    setReady(Promise.resolve(fakeEngine({ seek, currentRoute: route })));
+    save({ uri: 'Hub', position: 3, playing: true });
+    const length = history.length;
+    run();
+    await flush();
+    expect(seek).toHaveBeenCalledWith(3);
+    expect(location.hash).toBe(hash);
+    expect(location.search).toBe('?x=1');
+    expect(history.length).toBe(length);
+    expect(history.state).toEqual({ k: 1 });
+  });
+
+  it('keeps the playhead and the hash when the engine fails to start', async () => {
+    setReady(Promise.reject(new Error('x')));
+    const saved = save({ uri: 'Chapter', position: 14.2, playing: false });
+    const length = history.length;
+    run();
+    expect(location.hash).toBe('');
+    await flush();
+    expect(sessionStorage.getItem(KEY)).toBe(saved);
+    expect(location.hash).toBe('#/b');
+    expect(location.search).toBe('?x=1');
+    expect(history.length).toBe(length);
+    // jsdom does not implement reload and says so on console.error
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await listeners.reload({ data: '{}' });
+    consoleError.mockRestore();
+    expect(sessionStorage.getItem(KEY)).toBe(saved);
+  });
+
+  it('a failed start leaves no hash when there was none', async () => {
+    setReady(Promise.reject(new Error('x')));
+    setUrl('/?x=1');
+    const saved = save({ uri: 'Chapter', position: 14.2, playing: false });
+    run();
+    // The engine wrote a route before it failed
+    setUrl('/?x=1#/start');
+    await flush();
+    expect(sessionStorage.getItem(KEY)).toBe(saved);
+    expect(location.hash).toBe('');
+    expect(location.search).toBe('?x=1');
+  });
+
+  /** Resumes at a timeline that the rebuilt configuration no longer has. */
+  async function resumeAtGoneTimeline(playing: boolean, routes: { name: string }[]) {
+    const engine = fakeEngine({
+      switchTimeline: vi.fn().mockRejectedValue(new Error('no such timeline')),
+      routes,
+    });
+    setReady(Promise.resolve(engine));
+    save({ uri: 'Chapter', position: 14.2, playing });
+    run();
+    await flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0]).startsWith('[eligian dev] could not resume')).toBe(true);
+    return engine;
+  }
+
+  it('a gone timeline goes to the route the hash named and stays paused', async () => {
+    const engine = await resumeAtGoneTimeline(false, [{ name: 'b' }]);
+    expect(engine.navigate).toHaveBeenCalledTimes(1);
+    expect(engine.navigate).toHaveBeenCalledWith('b', { history: 'replace' });
+    expect(engine.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('a gone timeline keeps playing when it was playing', async () => {
+    const engine = await resumeAtGoneTimeline(true, [{ name: 'b' }]);
+    expect(engine.navigate).toHaveBeenCalledTimes(1);
+    expect(engine.navigate).toHaveBeenCalledWith('b', { history: 'replace' });
+    expect(engine.pause).not.toHaveBeenCalled();
+  });
+
+  it('a gone timeline and a failing route: warns twice and stays paused', async () => {
+    const engine = fakeEngine({
+      switchTimeline: vi.fn().mockRejectedValue(new Error('no such timeline')),
+      navigate: vi.fn().mockRejectedValue(new Error('beyond the duration')),
+      routes: [{ name: 'b' }],
+    });
+    setReady(Promise.resolve(engine));
+    save({ uri: 'Chapter', position: 14.2, playing: false });
+    run();
+    await flush();
+    expect(engine.navigate).toHaveBeenCalledWith('b', { history: 'replace' });
+    expect(warn.mock.calls.map((call: unknown[]) => (call[1] as Error).message)).toEqual([
+      'no such timeline',
+      'beyond the duration',
+    ]);
+    expect(engine.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('a gone timeline and a gone route: stays at the start', async () => {
+    const engine = await resumeAtGoneTimeline(false, []);
+    expect(engine.navigate).not.toHaveBeenCalled();
+    expect(engine.pause).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -261,6 +439,51 @@ describe('runtime reports', () => {
     window.dispatchEvent(rejection);
     expect(posts()).toHaveLength(2);
     expect(posts()[1]).toEqual({ kind: 'unhandled-rejection', message: 'r1', buildId: 'b1' });
+  });
+
+  describe('posts what an error carries (spec 061 phase 3)', () => {
+    /** One post, exactly this object, and the server accepts it. */
+    function expectPosted(expected: Report) {
+      expect(posts()).toEqual([{ ...expected, buildId: 'b1' }]);
+      expect(parseRuntimeReport(posts()[0])).toBeDefined();
+    }
+
+    it.each(ERROR_DETAILS_CASES)('console.error: $name', ({ values, message, expected }) => {
+      run();
+      console.error(...values());
+      expectPosted({ kind: 'console-error', message, ...expected });
+    });
+
+    it.each(ERROR_DETAILS_CASES)('console.warn: $name', ({ values, message, expected }) => {
+      run();
+      console.warn(...values());
+      expectPosted({ kind: 'console-warn', message, ...expected });
+    });
+
+    // A rejection has one reason
+    it.each(ERROR_DETAILS_CASES.filter(({ values }) => values().length === 1))(
+      'unhandledrejection: $name',
+      ({ values, message, expected }) => {
+        run();
+        window.dispatchEvent(
+          Object.assign(new window.Event('unhandledrejection'), { reason: values()[0] })
+        );
+        expectPosted({ kind: 'unhandled-rejection', message, ...expected });
+      }
+    );
+
+    it("a selector miss with an error carrying a cause posts exactly today's object", () => {
+      run();
+      const message = "selector '#x' wasn't found!";
+      console.warn(
+        Object.assign(new Error(message), {
+          cause: new Error('c'),
+          operationSystemName: 'selectElement',
+          operationIndex: 0,
+        })
+      );
+      expectPosted({ kind: 'selector-miss', message, selector: '#x' });
+    });
   });
 
   it('caps at 50 posts plus one notice', () => {

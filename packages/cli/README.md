@@ -365,12 +365,15 @@ eligian smoke main.eligian --determinism
 
 The DOM of a presentation should be a function of the position: whatever the viewer did, the
 page at 5 s should look the same. `--determinism` checks that, after the walk, for every
-played timeline (video / audio included). Three fresh engines each switch to the timeline and
-reach every start and end time by a different path:
+played timeline (video / audio included). It compares the page at every start and end time and
+at every route position of the timeline, reached by different paths. Each path has a fresh
+engine of its own, and `route` has one per distinct route position:
 
 - **linear**: seeks to every time in ascending order (what playing does to the DOM);
 - **fresh**: a seek to 0 s, then straight to the time;
-- **end-back**: a seek to the end of the timeline, then back to the time.
+- **end-back**: a seek to the end of the timeline, then back to the time;
+- **route**: on a fresh page, a jump to the route (what opening `#/<route>` does). Only at route
+  positions.
 
 The state of every element of the layout HTML that has an id (not only those inside the
 timeline's container) is compared at each time: its classes, its text, its `style` and whether
@@ -392,7 +395,8 @@ does not remove: an empty end block is the usual cause, and the fix is the inver
 there (`removeClass("in")`). A change made outside the timeline (a click handler, an event
 action) is not a timeline's range and is not flagged. `--determinism` combines with
 `--timeline`, `--scenario`, `--strict` and every format (`json` and `ndjson` carry the code);
-it plays each timeline three more times, so pass `--timeline` for a subset of a long program.
+it makes the run about three times slower, plus one engine per route position, so pass
+`--timeline` for a subset of a long program.
 
 #### Limits
 
@@ -483,7 +487,7 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. Read-only. |
-| `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower; pass `timelines` for a subset). Read-only. |
+| `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). Read-only. |
 | `eligian_fmt` | Formats like `eligian fmt`: checks by default (a line diff per unformatted file), rewrites with `write: true`. |
 | `eligian_init` | Writes a starter project like `eligian init`, plus the agent files of each `client` (default `claude`; `agents: false` writes none). Existing agent files are merged as by `eligian agents setup`. |
 

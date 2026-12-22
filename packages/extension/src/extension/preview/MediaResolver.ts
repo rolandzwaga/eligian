@@ -220,7 +220,7 @@ export class MediaResolver {
   private resolveMediaPath(mediaPath: string): vscode.Uri | null {
     const absolutePath = resolvePath(mediaPath, path.dirname(this.documentUri.fsPath));
 
-    if (!fs.existsSync(absolutePath)) {
+    if (!this.missingFiles.includes(mediaPath) && !fs.existsSync(absolutePath)) {
       this.missingFiles.push(mediaPath);
     }
 

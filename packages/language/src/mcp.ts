@@ -31,6 +31,7 @@ export {
   interactionActionName,
   type PlaybackVerb,
 } from './compiler/transformers/navigate-operations.js';
+export { programRoutes, resolveRouteTime } from './compiler/transformers/route-times.js';
 export { SELF_RESOLVED } from './compiler/transformers/runtime-values.js';
 export {
   COMMON_HTML_ATTRIBUTES,

@@ -247,6 +247,121 @@ describe('eligian_project', () => {
     ]);
   });
 
+  describe('routes (spec 061 phase 3)', () => {
+    type ProjectResult = Awaited<ReturnType<typeof projectOf>>;
+
+    /** The one program section of `source`, written as `main.eligian` in a temp project. */
+    const projectOf = async (source: string) => {
+      const dir = fs.realpathSync(
+        fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-project-routes-'))
+      );
+      tempDirs.push(dir);
+      fs.writeFileSync(path.join(dir, 'main.eligian'), source);
+      fs.writeFileSync(
+        path.join(dir, 'locales.json'),
+        '{ "en-US": { "menu": { "outro": "The end" } } }\n'
+      );
+      const result = await project({ path: 'main.eligian' }, dir);
+      expect(Schema.encodeUnknownSync(Success)(result)).toEqual(result);
+      expect(result.programs).toHaveLength(1);
+      return result.programs[0]!;
+    };
+
+    /** The `route …` nodes of the outline, in order, with the timeline node they are under. */
+    const outlineRoutes = (program: ProjectResult) =>
+      (
+        program.outline as readonly {
+          readonly name: string;
+          readonly children?: readonly {
+            readonly name: string;
+            readonly detail?: string;
+            readonly line: number;
+          }[];
+        }[]
+      ).flatMap(node =>
+        (node.children ?? [])
+          .filter(child => child.name.startsWith('route '))
+          .map(({ name, detail, line }) => ({ timeline: node.name, name, detail, line }))
+      );
+
+    /** What the outline shows for the entries of `routes`; `written` is the time of a `null`. */
+    const asOutline = (program: ProjectResult, written?: string) =>
+      program.routes.map(route => ({
+        timeline: `timeline "${route.timeline}"`,
+        name: `route "${route.name}"`,
+        detail: route.position === null ? written : `${route.position}s`,
+        line: route.line,
+      }));
+
+    const TWO_TIMELINES = `languages {
+  * "en-US" "English"
+}
+locales "./locales.json"
+
+timeline "Main" in "#stage" using raf {
+  route "intro" at 0s
+  at 0s..5.5s as opening [ selectElement("#stage") ] []
+  route "chapter-2" at opening.end label "Chapter 2"
+  at 5.5s..10s [ selectElement("#stage") ] []
+  route "credits" at 10s unlisted
+}
+
+timeline "Second" in "#stage" using raf {
+  at 0s..4s [ selectElement("#stage") ] []
+  route "outro" at 1s label key "menu.outro"
+}
+`;
+    const TWO_TIMELINES_ROUTES = [
+      { name: 'intro', timeline: 'Main', position: 0, line: 7 },
+      { name: 'chapter-2', timeline: 'Main', position: 5.5, line: 9, label: 'Chapter 2' },
+      { name: 'credits', timeline: 'Main', position: 10, line: 11, unlisted: true },
+      { name: 'outro', timeline: 'Second', position: 1, line: 16, labelKey: 'menu.outro' },
+    ];
+
+    /** One timeline with `routes` before its event. */
+    const oneTimeline = (routes: string): string =>
+      `timeline "Main" in "#stage" using raf {\n${routes}  at 0s..5s [ selectElement("#stage") ] []\n}\n`;
+
+    it('lists every route in program order, as the outline shows them', async () => {
+      const program = await projectOf(TWO_TIMELINES);
+      expect(program.routes).toEqual(TWO_TIMELINES_ROUTES);
+      expect(outlineRoutes(program)).toEqual(asOutline(program));
+    });
+
+    it('lists the same routes when the program does not compile', async () => {
+      const program = await projectOf(
+        `${TWO_TIMELINES}\naction broken() [ noSuchOperation("x") ]\n`
+      );
+      expect(program.outline).toContainEqual(
+        expect.objectContaining({ name: 'timeline "Main"', duration: null })
+      );
+      expect(program.routes).toEqual(TWO_TIMELINES_ROUTES);
+      expect(outlineRoutes(program)).toEqual(asOutline(program));
+    });
+
+    it('a time that does not resolve → position null', async () => {
+      const program = await projectOf(oneTimeline('  route "x" at 1s / 0\n'));
+      expect(program.routes).toEqual([{ name: 'x', timeline: 'Main', position: null, line: 2 }]);
+      expect(outlineRoutes(program)).toEqual(asOutline(program, '1s / 0'));
+    });
+
+    it('leaves out a route with a syntax error', async () => {
+      // Last in the body: before an event, `b` would take the event's `at 0s` as its time
+      const program = await projectOf(
+        'timeline "Main" in "#stage" using raf {\n  route "a" at 1s\n' +
+          '  at 0s..5s [ selectElement("#stage") ] []\n  route "b"\n}\n'
+      );
+      expect(program.routes).toEqual([{ name: 'a', timeline: 'Main', position: 1, line: 2 }]);
+      expect(outlineRoutes(program)).toEqual(asOutline(program));
+    });
+
+    it('no routes → []', async () => {
+      const program = await projectOf(oneTimeline(''));
+      expect(program.routes).toEqual([]);
+      expect(outlineRoutes(program)).toEqual([]);
+    });
+  });
+
   it('assets.problems is exactly the seeded three', async () => {
     const program = await programOf('main.eligian');
     expect(program.assets.problems.map(p => [p.code, p.path, p.line, p.column])).toEqual([

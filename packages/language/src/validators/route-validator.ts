@@ -330,7 +330,7 @@ export class RouteValidator extends BaseValidator {
     if (home.$container === firstTimeline && position === 0) return;
     accept(
       'warning',
-      `Route '${home.name}' is the home route (the first route of the program): with routeHistory an empty or unknown #/ hash opens it. Declare a route at 0s on the first timeline ("${firstTimeline.name}") first, so the home route is where the presentation starts`,
+      `Route '${home.name}' is the home route (the first route of the program): with routeHistory, an unknown #/ name in the URL, and Back to an entry without a hash, open it. Declare a route at 0s on the first timeline ("${firstTimeline.name}") first, so the home route is where the presentation starts`,
       { node: home, property: 'time', code: diagnosticCode('route-home-not-at-start') }
     );
   }

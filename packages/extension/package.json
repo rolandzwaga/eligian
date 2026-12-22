@@ -102,7 +102,7 @@
         "eligian.codeLens.preview": {
           "type": "boolean",
           "default": true,
-          "description": "Show '▶ Preview' and '▶ Preview from 22s' above timelines, timed events, sequence items and stagger blocks: opens the preview there and plays."
+          "description": "Show '▶ Preview' and '▶ Preview from 22s' above timelines, timed events, sequence items, stagger blocks and routes: opens the preview there and plays."
         },
         "eligian.codeLens.cssReferences": {
           "type": "boolean",

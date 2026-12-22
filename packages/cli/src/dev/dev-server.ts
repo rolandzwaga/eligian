@@ -19,12 +19,22 @@ import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { type EligianMap, locateEngineError, locateInitFailure } from '@eligian/language';
+import {
+  type EligianMap,
+  type EngineErrorCandidate,
+  locateEngineError,
+  locateInitFailure,
+} from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
 import { AssetError, CompilationError, ParseError } from '../compile-file.js';
-import { engineErrorText, inFile, selectorLocation } from '../smoke/engine-error-format.js';
+import {
+  describeRouteError,
+  engineErrorText,
+  inFile,
+  selectorLocation,
+} from '../smoke/engine-error-format.js';
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
 import {
   addError,
@@ -446,8 +456,8 @@ export function describeFailure(cause: Cause.Cause<unknown>): string {
 /**
  * A runtime report's terminal line and dev-errors.json entry (FR-017, FR-040): engine errors in
  * smoke's words, located with the build's map; selector misses at their `selectElement`; the
- * page kinds with their prefix and no location. The line has paths relative to `root`, the
- * entry absolute ones.
+ * page kinds with their prefix, and a location only for route errors (spec 061 phase 3, FR-014).
+ * The line has paths relative to `root`, the entry absolute ones.
  */
 function describeReport(
   report: RuntimeReport,
@@ -486,12 +496,6 @@ function describeReport(
       report.timelineUri !== undefined && report.position !== undefined
         ? ` (timeline ${report.timelineUri} at ${report.position}s)`
         : '';
-    const alternatives = located?.alternatives.flatMap(alternative => {
-      const where = inFile(alternative.operation.location, build.map);
-      return where
-        ? [{ file: where.file, line: where.line, column: where.column, via: alternative.via }]
-        : [];
-    });
     return {
       line: `runtime error: ${message}${location ? at(location) : ' (no source location)'}${timeline}`,
       error: {
@@ -506,7 +510,7 @@ function describeReport(
         operation: located?.operation?.systemName ?? report.operationSystemName,
         via: located?.via,
         exact: located?.exact,
-        alternatives: alternatives && alternatives.length > 0 ? alternatives : undefined,
+        alternatives: alternativesOf(located?.alternatives, build.map),
       },
     };
   }
@@ -524,10 +528,38 @@ function describeReport(
       },
     };
   }
+  const route = describeRouteError(build.map, report);
+  if (route) {
+    const location = route.located?.location;
+    return {
+      line: `${PAGE_PREFIX[report.kind]}${route.message}${at(location)}`,
+      error: {
+        kind: report.kind,
+        message: route.message,
+        file: location?.file,
+        line: location?.line,
+        column: location?.column,
+        exact: route.located?.exact,
+        alternatives: alternativesOf(route.located?.alternatives, build.map),
+      },
+    };
+  }
   return {
     line: `${PAGE_PREFIX[report.kind]}${report.message}`,
     error: { kind: report.kind, message: report.message },
   };
+}
+
+/** The other places that fit a report, for its `dev-errors.json` entry; undefined when none. */
+function alternativesOf(
+  candidates: readonly EngineErrorCandidate[] | undefined,
+  map: EligianMap
+): DevError['alternatives'] {
+  const places = (candidates ?? []).flatMap(({ operation, via }) => {
+    const where = inFile(operation.location, map);
+    return where ? [{ file: where.file, line: where.line, column: where.column, via }] : [];
+  });
+  return places.length > 0 ? places : undefined;
 }
 
 /** A request body as text, or undefined once it passes `limit` bytes (the rest is discarded). */

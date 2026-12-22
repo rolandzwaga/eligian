@@ -1,0 +1,38 @@
+// smoke-routes/errors (spec 061 phase 3, SC-015): an unknown route name that reaches navigateToRoute
+// through a parameter, behind a click and in an event action, and a host operation that throws
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation boom()
+}
+
+action go(name) [ navigateToRoute(name) ]
+
+action other(name) [ navigateToRoute(name) ]
+
+action emit() [ broadcastEvent(["gone"], "dom-mutation") ]
+
+on event "dom-mutation" action jump(name) [ navigateToRoute(name) ]
+
+action bad() [ boom() ]
+
+timeline "Main" in "#stage" using raf {
+  route "a" at 0s
+  route "b" at 3s
+  on enter [
+    on click "#go" run go("gone")
+    on click "#other" run other("gone")
+    on click "#emit" run emit()
+    on click "#bad" run bad()
+    on click "#to-b" navigate to route "b"
+  ]
+  on leave [
+    with "#go" { removeControllerFromElement("DOMEventListenerController") }
+    with "#other" { removeControllerFromElement("DOMEventListenerController") }
+    with "#emit" { removeControllerFromElement("DOMEventListenerController") }
+    with "#bad" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-b" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+  at 0s..5s [ selectElement("#box") addClass("on") ] [ selectElement("#box") removeClass("on") ]
+}

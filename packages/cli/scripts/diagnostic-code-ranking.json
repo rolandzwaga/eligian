@@ -10,7 +10,7 @@
     },
     {
       "code": "class-never-removed",
-      "count": 38
+      "count": 42
     },
     {
       "code": "syntax-error",
@@ -29,20 +29,20 @@
       "count": 20
     },
     {
+      "code": "entry-timeline-without-enter",
+      "count": 15
+    },
+    {
       "code": "timeline-empty",
       "count": 14
     },
     {
-      "code": "entry-timeline-without-enter",
+      "code": "media-file-missing",
       "count": 11
     },
     {
       "code": "missing-dependency",
       "count": 11
-    },
-    {
-      "code": "media-file-missing",
-      "count": 9
     },
     {
       "code": "host-operation-in-block-without-select",
@@ -118,6 +118,14 @@
     },
     {
       "code": "recursive_action_call",
+      "count": 2
+    },
+    {
+      "code": "route-navigation-reruns",
+      "count": 2
+    },
+    {
+      "code": "route-unknown",
       "count": 2
     },
     {
@@ -225,6 +233,10 @@
       "count": 1
     },
     {
+      "code": "route-home-not-at-start",
+      "count": 1
+    },
+    {
       "code": "scroll_container_not_scrollable",
       "count": 1
     },
@@ -283,10 +295,10 @@
     "class-never-removed",
     "unknown_css_class_in_selector",
     "controller-imbalance",
-    "timeline-empty",
     "entry-timeline-without-enter",
-    "missing-dependency",
+    "timeline-empty",
     "media-file-missing",
+    "missing-dependency",
     "host-operation-in-block-without-select",
     "timeline-provider-invalid",
     "timeline-required",

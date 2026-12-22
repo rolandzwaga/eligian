@@ -365,6 +365,15 @@ describe('route validation (spec 061, SC-007)', () => {
       expect(count(getErrors(document), 'route-home-not-at-start')).toBe(0);
     });
 
+    it('the message names an unknown route and Back, not an empty hash (spec 061 phase 3)', async () => {
+      const { document } = await ctx.parseAndValidate(program(raf('Main', ['route "a" at 5s'])));
+
+      const [warning] = withCode(getWarnings(document), 'route-home-not-at-start');
+      expect(warning.message).toContain('unknown');
+      expect(warning.message).toContain('Back');
+      expect(warning.message).not.toContain('empty or unknown');
+    });
+
     it('the first route on the second timeline: one warning', async () => {
       const { diagnostics } = await ctx.parseAndValidate(
         program(raf('A', []) + raf('B', ['route "b" at 0s']))

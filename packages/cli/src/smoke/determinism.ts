@@ -8,7 +8,14 @@
  * - end-back: for each t, a seek to the end, then back to t
  * and the state of every layout id (classes, text, style, visible) is compared at each t.
  *
- * The two jump paths visit the boundaries in DESCENDING order (ruling of 2026-11-05 on T015): a
+ * A timeline with routes (spec 061 phase 3, FR-033) also compares its route positions, and has a
+ * fourth path there:
+ * - route: `init`, then `navigate(name)` straight to the route, as a shared link does; no visit
+ *   to 0 or to another route comes first
+ * Each route position gets an engine of its own: what a jump to one route left in the DOM can hide
+ * what a jump to another one misses.
+ *
+ * The fresh and end-back paths visit the boundaries in DESCENDING order (2026-11-05, T015): a
  * seek never resets the DOM, so what an earlier visit left behind is still there at a later one.
  * Visiting the latest t first, each t is reached before any visit that could leave something on
  * the elements the ranges before t touch, and a difference is reported at the first boundary the
@@ -26,7 +33,9 @@ import { elementSnapshot } from './scenario.js';
 import { boundaries, type SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
 
-export type PathKind = 'linear' | 'fresh' | 'end-back';
+export type PathKind = 'linear' | 'fresh' | 'end-back' | 'route';
+/** The paths that walk one engine over many positions */
+type SeekPathKind = Exclude<PathKind, 'route'>;
 
 /** The compared state of one element (FR-031): ElementSnapshot without `exists` and `controllers`. */
 export interface ComparedState {
@@ -54,7 +63,7 @@ const QUIESCE_INTERVAL_MS = 25;
 /** P8: … for at most this long; then the last one is compared */
 const QUIESCE_MAX_MS = 1000;
 
-const OTHER_PATHS = ['fresh', 'end-back'] as const;
+const OTHER_PATHS = ['fresh', 'end-back', 'route'] as const;
 
 /** The name of the timeline's `on enter` / `on leave` action (open from 0, not a range). */
 const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
@@ -82,11 +91,43 @@ async function quiescentState(env: DeterminismEnvironment): Promise<LayoutState>
   return previous;
 }
 
+/**
+ * One fresh engine over a reset body with the program's CSS: `init`, `run`, `stop`, `destroy`.
+ */
+async function onFreshEngine(
+  env: DeterminismEnvironment,
+  kind: PathKind,
+  run: (engine: IEligiusEngine) => Promise<void>
+): Promise<void> {
+  const { step } = env;
+  env.resetBody();
+  const removeStyles = injectStyles(env.window, env.css);
+  const engine = env.createEngine();
+  try {
+    await step(
+      `determinism (${kind}) init`,
+      initPhase('start', () => engine.init())
+    );
+    await run(engine);
+    await step(`determinism (${kind}) stop`, () => engine.stop());
+    await step(
+      `determinism (${kind}) destroy`,
+      initPhase('end', () => engine.destroy())
+    );
+  } catch (error) {
+    // A started engine keeps playing until it is destroyed
+    engine.destroy().catch(() => {});
+    throw error;
+  } finally {
+    removeStyles();
+  }
+}
+
 /** The state at each of `positions`, reached on one fresh engine by `kind`: init, switchTimeline(uri, 0), the path. */
 export async function pathStates(
   env: DeterminismEnvironment,
   timeline: ITimelineConfiguration,
-  kind: PathKind,
+  kind: SeekPathKind,
   positions: readonly number[]
 ): Promise<ReadonlyMap<number, LayoutState>> {
   const { step } = env;
@@ -103,15 +144,8 @@ export async function pathStates(
         )
       : [...wanted].reverse();
 
-  env.resetBody();
-  const removeStyles = injectStyles(env.window, env.css);
-  const engine = env.createEngine();
   const states = new Map<number, LayoutState>();
-  try {
-    await step(
-      `determinism (${kind}) init`,
-      initPhase('start', () => engine.init())
-    );
+  await onFreshEngine(env, kind, async engine => {
     // Paused at once (switchTimeline plays unless pause() follows the call): only the
     // seeks move the playhead, so a clock-driven element (a ProgressbarController's
     // width) shows the seeked position, not wherever the clock was at the snapshot
@@ -128,24 +162,62 @@ export async function pathStates(
       await step(`determinism (${kind}) seek ${t}s in '${name}'`, () => engine.seek(t));
       if (wanted.includes(t)) states.set(t, await quiescentState(env));
     }
-    await step(`determinism (${kind}) stop`, () => engine.stop());
-    await step(
-      `determinism (${kind}) destroy`,
-      initPhase('end', () => engine.destroy())
-    );
-  } catch (error) {
-    // A started engine keeps playing until it is destroyed
-    engine.destroy().catch(() => {});
-    throw error;
-  } finally {
-    removeStyles();
+  });
+  return states;
+}
+
+/**
+ * The state at each route position (`routes`: position → route name), each reached by a jump on a
+ * fresh engine of its own (see the header). `history: 'none'`: a smoke run leaves the URL alone.
+ */
+async function routeStates(
+  env: DeterminismEnvironment,
+  timeline: ITimelineConfiguration,
+  routes: ReadonlyMap<number, string>
+): Promise<ReadonlyMap<number, LayoutState>> {
+  const states = new Map<number, LayoutState>();
+  for (const [position, name] of routes) {
+    await onFreshEngine(env, 'route', async engine => {
+      // Paused at once, as the switch of the other paths
+      await env.step(`determinism (route) navigate to '${name}' in '${timeline.uri}'`, () => {
+        const navigated = engine.navigate(name, { history: 'none' });
+        engine.pause();
+        return navigated;
+      });
+      states.set(position, await quiescentState(env));
+    });
   }
   return states;
 }
 
-type PathValues<T> = { readonly linear: T; readonly fresh: T; readonly 'end-back': T };
+/** The first route name at each route position of `timeline`. */
+function routesByPosition(
+  timeline: ITimelineConfiguration,
+  config: IEngineConfiguration
+): ReadonlyMap<number, string> {
+  const routes = new Map<number, string>();
+  for (const { name, timelineUri, position } of config.routes ?? []) {
+    if (timelineUri !== timeline.uri || position === undefined || routes.has(position)) continue;
+    routes.set(position, name);
+  }
+  return routes;
+}
 
-/** One difference at one boundary: its FR-032 key (without the timeline) and the three values. */
+/** A value per path; `route` only at a route position. */
+type PathValues<T> = {
+  readonly linear: T;
+  readonly fresh: T;
+  readonly 'end-back': T;
+  readonly route?: T;
+};
+
+/** Whether `kind` has a value that is not linear play's. */
+const differsFromLinear = (
+  values: PathValues<string | boolean>,
+  kind: (typeof OTHER_PATHS)[number]
+): boolean => values[kind] !== undefined && values[kind] !== values.linear;
+
+/** One difference at one boundary: its FR-032 key (without the timeline) and each path's value. */
 interface Difference {
   readonly key: string;
   readonly id: string;
@@ -158,17 +230,19 @@ interface Difference {
 function differences(id: string, states: PathValues<ComparedState>): Difference[] {
   const found: Difference[] = [];
   const differs = (values: PathValues<string | boolean>) =>
-    OTHER_PATHS.some(kind => values[kind] !== values.linear);
+    OTHER_PATHS.some(kind => differsFromLinear(values, kind));
   const classes = new Set([
     ...states.linear.classes,
     ...states.fresh.classes,
     ...states['end-back'].classes,
+    ...(states.route?.classes ?? []),
   ]);
   for (const className of [...classes].sort()) {
     const values = {
       linear: states.linear.classes.includes(className),
       fresh: states.fresh.classes.includes(className),
       'end-back': states['end-back'].classes.includes(className),
+      route: states.route?.classes.includes(className),
     };
     if (differs(values))
       found.push({
@@ -184,6 +258,7 @@ function differences(id: string, states: PathValues<ComparedState>): Difference[
       linear: states.linear[property],
       fresh: states.fresh[property],
       'end-back': states['end-back'][property],
+      route: states.route?.[property],
     };
     if (differs(values)) found.push({ key: property, id, what: property, values });
   }
@@ -195,11 +270,12 @@ function message(difference: Difference, at: number, recurs: number): string {
   const { id, what, className, values } = difference;
   const show = (value: string | boolean) =>
     className !== undefined ? (value ? 'present' : 'absent') : JSON.stringify(value);
-  const differing = OTHER_PATHS.filter(kind => values[kind] !== values.linear);
   // Paths that agree with each other are named together
   const groups = new Map<string, string[]>();
-  for (const kind of differing) {
-    const shown = show(values[kind]);
+  for (const kind of OTHER_PATHS) {
+    const value = values[kind];
+    if (value === undefined || !differsFromLinear(values, kind)) continue;
+    const shown = show(value);
     groups.set(shown, [...(groups.get(shown) ?? []), kind]);
   }
   const others = [...groups].map(
@@ -251,7 +327,7 @@ function rangeLocation(
 /**
  * FR-030–FR-032: one problem per (timeline, element, class | property), at the first boundary the
  * jump paths visit (the latest), with the recurrence count over the others. A timeline's problems
- * are reported once its three paths are compared, before the next timeline's engines are built
+ * are reported once its paths are compared, before the next timeline's engines are built
  * (FR-033: `ndjson` streams each one as soon as it is found).
  */
 export async function checkDeterminism(
@@ -269,20 +345,30 @@ export async function checkDeterminism(
   for (const timeline of options.timelines) {
     const index = config.timelines.indexOf(timeline);
     const name = options.names[index] ?? timeline.uri;
-    const positions = boundaries(timeline);
-    const states: PathValues<ReadonlyMap<number, LayoutState>> = {
+    const routes = routesByPosition(timeline, config);
+    const positions = [...new Set([...boundaries(timeline), ...routes.keys()])].sort(
+      (a, b) => a - b
+    );
+    const states = {
       linear: await pathStates(env, timeline, 'linear', positions),
       fresh: await pathStates(env, timeline, 'fresh', positions),
       'end-back': await pathStates(env, timeline, 'end-back', positions),
+      route: await routeStates(env, timeline, routes),
     };
     const found = new Map<string, { difference: Difference; at: number; recurs: number }>();
     for (const at of [...positions].reverse()) {
       const linear = states.linear.get(at);
       const fresh = states.fresh.get(at);
       const endBack = states['end-back'].get(at);
+      const route = states.route.get(at);
       if (!linear || !fresh || !endBack) continue;
       for (const id of env.layoutIds) {
-        const element = { linear: linear[id], fresh: fresh[id], 'end-back': endBack[id] };
+        const element = {
+          linear: linear[id],
+          fresh: fresh[id],
+          'end-back': endBack[id],
+          route: route?.[id],
+        };
         for (const difference of differences(id, element)) {
           const key = `${id}\u0000${difference.key}`;
           const seen = found.get(key);
@@ -305,7 +391,12 @@ export async function checkDeterminism(
         time: at,
         ...(location ? { location } : {}),
         expected: JSON.stringify(values.linear),
-        actual: JSON.stringify({ fresh: values.fresh, 'end-back': values['end-back'] }),
+        // JSON leaves out an undefined `route` (not a route position)
+        actual: JSON.stringify({
+          fresh: values.fresh,
+          'end-back': values['end-back'],
+          route: values.route,
+        }),
       });
     }
   }

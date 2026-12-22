@@ -8,7 +8,7 @@
  *
  * Messages to the extension:
  * - `{ type: 'reveal', range }`: a bar, route marker or timeline name was clicked
- * - `{ type: 'preview', timelineUri, seconds }`: a bar was double-clicked
+ * - `{ type: 'preview', timelineUri, seconds }`: a bar or route marker was double-clicked
  * - `{ type: 'ready' }`: the script runs (the extension then sends an update)
  */
 import type { GanttTimeline } from '@eligian/language';
@@ -87,8 +87,9 @@ root.addEventListener('click', event => {
 
 root.addEventListener('dblclick', event => {
   const hit = target(event);
-  if (!hit?.bar) return;
-  vscode.postMessage({ type: 'preview', timelineUri: hit.timeline.uri, seconds: hit.bar.start });
+  const seconds = hit?.bar?.start ?? hit?.route?.position;
+  if (!hit || seconds === undefined) return;
+  vscode.postMessage({ type: 'preview', timelineUri: hit.timeline.uri, seconds });
 });
 
 vscode.postMessage({ type: 'ready' });

@@ -17,6 +17,7 @@
  * searches the called actions for the name and index.
  */
 import type { IEngineConfiguration, IOperationConfiguration, TOperationData } from 'eligius';
+import { ROUTE_ACTION_PREFIX } from './constants.js';
 import type { SourceLocation } from './types/common.js';
 import type { EligiusIR } from './types/eligius-ir.js';
 import type { OperationOrigin } from './types/operation-origin.js';
@@ -262,29 +263,88 @@ export function locateInitFailure(
   map: EligianMap,
   failure: InitFailureInfo
 ): LocatedEngineError | undefined {
-  const { operationPath, operationSystemName: systemName, operationIndex: index } = failure;
+  return locatedFit(
+    fittingOperations(map, {
+      ...failure,
+      actionKind: 'init',
+      phase: failure.phase === 'end' ? 'end' : 'start',
+    })
+  );
+}
+
+/** A failing operation known by its path (or its name and index) only, and what narrows it. */
+export interface OperationPathQuery {
+  readonly operationPath?: EngineErrorInfo['operationPath'];
+  readonly operationSystemName?: string;
+  readonly operationIndex?: number;
+  /** Only this phase; without it, the start and then the end operations of each action */
+  readonly phase?: 'start' | 'end';
+  readonly actionName?: string;
+  readonly actionKind?: EligianMapActionKind;
+  /** Leave out the generated `__route__*` actions */
+  readonly skipRouteActions?: boolean;
+}
+
+/**
+ * Spec 061 phase 3 (FR-013): the source of a failing operation that was reported without an
+ * action id, over all actions the query allows. Paths that lead to the same operation count
+ * once. One operation left: exact; several: the first (map order), the others as
+ * alternatives; none: undefined.
+ */
+export function locateOperationPath(
+  map: EligianMap,
+  query: OperationPathQuery
+): LocatedEngineError | undefined {
+  const seen = new Set<EligianMapOperation>();
+  return locatedFit(
+    fittingOperations(map, query).filter(({ candidate: { operation } }) => {
+      if (seen.has(operation)) return false;
+      seen.add(operation);
+      return true;
+    })
+  );
+}
+
+/** An action whose operations an operation path fits, with the operation it leads to. */
+interface OperationPathFit {
+  readonly action: EligianMapAction;
+  readonly candidate: EngineErrorCandidate;
+}
+
+/** Every action the query allows that its path fits, in map order, once per fitting phase. */
+function fittingOperations(map: EligianMap, query: OperationPathQuery): OperationPathFit[] {
+  const { operationPath, operationSystemName: systemName, operationIndex: index } = query;
   const path =
     Array.isArray(operationPath) && operationPath.length > 0
       ? operationPath
       : systemName !== undefined && index !== undefined
         ? [{ systemName, index }]
         : undefined;
-  if (!path) return undefined;
+  if (!path) return [];
   const byName = callableActions(map);
-  const fits: { action: EligianMapAction; candidate: EngineErrorCandidate }[] = [];
+  const phases = query.phase ? [query.phase] : (['start', 'end'] as const);
+  const fits: OperationPathFit[] = [];
   for (const action of Object.values(map.actions)) {
-    if (action.kind !== 'init') continue;
-    const phaseOps = failure.phase === 'end' ? action.end : action.start;
-    const candidate = followOperationPath(phaseOps, path, byName);
-    if (candidate) fits.push({ action, candidate });
+    if (query.actionKind !== undefined && action.kind !== query.actionKind) continue;
+    if (query.actionName !== undefined && action.name !== query.actionName) continue;
+    if (query.skipRouteActions && action.name.startsWith(ROUTE_ACTION_PREFIX)) continue;
+    for (const phase of phases) {
+      const candidate = followOperationPath(action[phase], path, byName);
+      if (candidate) fits.push({ action, candidate });
+    }
   }
+  return fits;
+}
+
+/** The first fit as the located error (exact when it is the only one), the others as alternatives. */
+function locatedFit(fits: readonly OperationPathFit[]): LocatedEngineError | undefined {
   const [first, ...rest] = fits;
   if (!first) return undefined;
   return {
     action: first.action,
     operation: first.candidate.operation,
     via: first.candidate.via,
-    exact: fits.length === 1,
+    exact: rest.length === 0,
     location: first.candidate.operation.location ?? first.action.location,
     alternatives: rest.map(fit => fit.candidate),
   };

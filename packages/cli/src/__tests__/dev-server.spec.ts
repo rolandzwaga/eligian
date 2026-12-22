@@ -1125,6 +1125,400 @@ describe('eligian dev runtime reports', () => {
   }, 60000);
 });
 
+/** The files of the `dev-routes/errors` fixture (spec 061 phase 3). */
+const ROUTE_ERRORS_FILES = (() => {
+  const fixture = path.join(__dirname, '__fixtures__', 'dev-routes', 'errors');
+  return Object.fromEntries(
+    fs.readdirSync(fixture).map(name => [name, fs.readFileSync(path.join(fixture, name), 'utf8')])
+  );
+})();
+
+/** 1-based line and column of `text` in that program, searched from the first `after`. */
+const positionOf = (text: string, after = '') => {
+  const source = ROUTE_ERRORS_FILES['main.eligian'];
+  const from = source.indexOf(after);
+  const offset = source.indexOf(text, from);
+  if (from < 0 || offset < 0) throw new Error(`'${after}' … '${text}' is not in the fixture`);
+  const before = source.slice(0, offset).split('\n');
+  return { line: before.length, column: before[before.length - 1].length + 1 };
+};
+/** The navigateToRoute call of the action or event action `name`. */
+const callOf = (name: string) => positionOf('navigateToRoute(name)', `action ${name}(`);
+const placeOf = ({ line, column }: { line: number; column: number }) =>
+  `main.eligian:${line}:${column}`;
+
+/**
+ * Spec 061 phase 3 (FR-014, FR-015, SC-005): the reports of a failing `navigateToRoute`, posted as
+ * the dev client does, are printed and stored at their source.
+ */
+describe('eligian dev route errors (spec 061 phase 3)', () => {
+  const { project, buildIdOf, post, file, servedActions } = devProject(
+    'eligian dev route errors',
+    ROUTE_ERRORS_FILES
+  );
+
+  const UNKNOWN =
+    "navigateToRoute: cannot navigate to route 'gone'. EngineServices.navigateToRoute('gone'): unknown route. Known routes: 'a', 'b'";
+  const OP = {
+    operationSystemName: 'navigateToRoute',
+    operationIndex: 1,
+    operationPath: [{ systemName: 'navigateToRoute', index: 1 }],
+  };
+
+  /** Post a report of the served build; the one line it prints and the one entry it adds. */
+  const reported = async (report: { kind: string; message: string; [key: string]: unknown }) => {
+    const printed = project.lines.length;
+    const stored = fs.existsSync(path.join(project.dir, '.eligian', 'dev-errors.json'))
+      ? file().errors.length
+      : 0;
+    expect(await post({ buildId: await buildIdOf(), ...report })).toBe(204);
+    await project.server!.idle();
+    const lines = project.lines.slice(printed);
+    const entries = file().errors.slice(stored);
+    expect(lines).toHaveLength(1);
+    expect(entries).toHaveLength(1);
+    return { line: lines[0], entry: entries[0] };
+  };
+
+  const expectNoLocation = (entry: StoredError) => {
+    for (const key of ['file', 'line', 'column', 'exact', 'alternatives']) {
+      expect(entry).not.toHaveProperty(key);
+    }
+  };
+
+  it('a failing navigateToRoute behind a click', async () => {
+    const message =
+      "Error reported by DOMEventListenerController: DOMEventListenerController: action 'other' (start) failed for DOM event 'click'";
+    const { line, entry } = await reported({
+      kind: 'console-error',
+      message,
+      cause: UNKNOWN,
+      ...OP,
+    });
+    expect(line).toBe(`console error: ${message}: ${UNKNOWN} at ${placeOf(callOf('other'))}`);
+    expect(entry).toMatchObject({
+      kind: 'console-error',
+      message: `${message}: ${UNKNOWN}`,
+      file: path.join(project.dir, 'main.eligian'),
+      ...callOf('other'),
+      exact: true,
+    });
+    expect(entry).not.toHaveProperty('alternatives');
+  });
+
+  it('the same in an event action', async () => {
+    const message = `Error in eventbus listener for "dom-mutation": ${UNKNOWN}`;
+    const { line, entry } = await reported({ kind: 'console-error', message, ...OP });
+    expect(line).toBe(`console error: ${message} at ${placeOf(callOf('jump'))}`);
+    expect(entry).toMatchObject({
+      file: path.join(project.dir, 'main.eligian'),
+      ...callOf('jump'),
+      exact: true,
+    });
+    expect(entry).not.toHaveProperty('alternatives');
+  });
+
+  it('several calls fit', async () => {
+    const { line, entry } = await reported({
+      kind: 'unhandled-rejection',
+      message: UNKNOWN,
+      ...OP,
+    });
+    expect(line.startsWith(`unhandled rejection: ${UNKNOWN} [or at main.eligian:`)).toBe(true);
+    expect(line.endsWith(` at ${placeOf(callOf('go'))}`)).toBe(true);
+    expect(entry).toMatchObject({
+      file: path.join(project.dir, 'main.eligian'),
+      ...callOf('go'),
+      exact: false,
+    });
+    expect(entry.alternatives).toContainEqual({
+      file: path.join(project.dir, 'main.eligian'),
+      ...callOf('other'),
+      via: expect.any(Array),
+    });
+  });
+
+  it('an unreachable route', async () => {
+    const message =
+      "[EngineServices] navigateToRoute('b'): engine.navigate() failed EligiusEngine.navigate('b'): route 'b' at 3s is beyond the timeline duration of 2s of timeline 'Main'";
+    const { line, entry } = await reported({ kind: 'console-error', message });
+    const declaration = positionOf('route "b" at');
+    expect(line).toBe(`console error: ${message} at ${placeOf(declaration)}`);
+    expect(entry).toMatchObject({
+      file: path.join(project.dir, 'main.eligian'),
+      ...declaration,
+      exact: true,
+    });
+  });
+
+  it('an unknown name in the URL has no location', async () => {
+    const message =
+      "[RouteHistoryAdapter] The URL names an unknown route 'zz'; going to the home route 'a' instead. Known routes: 'a', 'b'";
+    const { line, entry } = await reported({ kind: 'console-warn', message });
+    expect(line).toBe(`console warning: ${message}`);
+    expect(entry.message).toBe(message);
+    expectNoLocation(entry);
+  });
+
+  it('an engine-error stays located', async () => {
+    const action = (await servedActions()).find(a =>
+      a.startOperations.some(op => op.systemName === 'startAction')
+    )!;
+    const { line, entry } = await reported({
+      kind: 'engine-error',
+      message: UNKNOWN,
+      actionId: action.id,
+      phase: 'start',
+      operationSystemName: 'navigateToRoute',
+      operationIndex: 1,
+      operationPath: [
+        { systemName: 'startAction', index: 1 },
+        { systemName: 'navigateToRoute', index: 1 },
+      ],
+    });
+    expect(line.startsWith('runtime error: ')).toBe(true);
+    expect(line).toContain(placeOf(callOf('go')));
+    expect(entry).toMatchObject({
+      file: path.join(project.dir, 'main.eligian'),
+      ...callOf('go'),
+      exact: true,
+    });
+  });
+
+  it('a cause that is not a route error', async () => {
+    const { line, entry } = await reported({
+      kind: 'console-error',
+      message: 'x',
+      cause: 'y',
+      operationSystemName: 'addClass',
+      operationIndex: 1,
+    });
+    expect(line).toBe('console error: x');
+    expect(entry.message).toBe('x');
+    expectNoLocation(entry);
+  });
+});
+
+/**
+ * Spec 061 phase 3 (FR-012 to FR-014, SC-005): the served page, client and bundle on the real
+ * engine. A failing `navigateToRoute` behind a real click, and one in a real event action, are
+ * printed at their source. On a server of its own: a line is printed once per merge key, so the
+ * server of the posted reports above would stay silent.
+ */
+describe('eligian dev route errors, end to end (spec 061 phase 3)', () => {
+  const { project } = devProject('eligian dev route errors, end to end', ROUTE_ERRORS_FILES);
+
+  interface StartedEngine {
+    seek(position: number): Promise<unknown>;
+    destroy(): Promise<void>;
+  }
+  let dom: JSDOM | undefined;
+  let engine: StartedEngine | undefined;
+
+  beforeAll(async () => {
+    const url = project.server!.url;
+    const page = await getText(url);
+    const clientText = await getText(`${url}__eligian/client.js`);
+    const bundleText = await getText(`${url}bundle.js`);
+    dom = new JSDOM(page, {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url,
+      virtualConsole: new VirtualConsole(),
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    // jsdom fires its own DOMContentLoaded while readyState is already "interactive"; only after
+    // it ("complete") does the dispatch below start exactly one engine
+    await vi.waitFor(() => expect(window.document.readyState).toBe('complete'));
+    stubMissingBrowserApis(window);
+    (window as unknown as { EventSource: unknown }).EventSource =
+      createFakeEventSource().FakeEventSource;
+    (
+      window.navigator as unknown as { sendBeacon: (url: unknown, body: unknown) => boolean }
+    ).sendBeacon = (_url, body) => {
+      void postRuntime(url, undefined, { raw: String(body), origin: new URL(url).origin });
+      return true;
+    };
+    dom.window.eval(clientText);
+    dom.window.eval(bundleText);
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
+    engine = await (window as unknown as { EligiusBundled: { ready: Promise<StartedEngine> } })
+      .EligiusBundled.ready;
+    // The class of the event at 1s shows that `on enter` has attached the listeners
+    await engine.seek(1);
+    await vi.waitFor(
+      () => expect(window.document.querySelector('#box')?.classList.contains('on')).toBe(true),
+      { timeout: 10000, interval: 50 }
+    );
+  }, 30000);
+
+  afterAll(async () => {
+    await engine?.destroy();
+    dom?.window.close();
+  });
+
+  /** Clicks the element; waits for the console error about the route 'gone' that ends at `place`. */
+  const expectLocatedClick = async (selector: string, place: string) => {
+    const from = project.lines.length;
+    const { document, MouseEvent } = dom!.window;
+    document.querySelector(selector)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    // The event at 0s prints a `runtime error: ` line about the same route: not this one
+    await vi.waitFor(
+      () => {
+        const printed = project.lines.slice(from).filter(l => l.startsWith('console error: '));
+        expect(
+          printed.filter(l => l.includes("'gone'") && l.endsWith(` at ${place}`))
+        ).toHaveLength(1);
+      },
+      { timeout: 10000, interval: 50 }
+    );
+  };
+
+  it('locates a click', async () => {
+    await expectLocatedClick('#other', placeOf(callOf('other')));
+  }, 15000);
+
+  it('locates an event action', async () => {
+    await expectLocatedClick('#ev', placeOf(callOf('jump')));
+  }, 15000);
+});
+
+/**
+ * Spec 061 phase 3 (FR-010, FR-016, SC-004): the served client and bundle together. The kept
+ * playhead wins over the route hash, and the URL ends at the current route or at none.
+ */
+describe('eligian dev resumes on a real bundle with routes (spec 061 phase 3)', () => {
+  const fixture = path.join(__dirname, '__fixtures__', 'dev-routes', 'resume');
+  const { project } = devProject(
+    'eligian dev resume with routes',
+    Object.fromEntries(
+      fs.readdirSync(fixture).map(name => [name, fs.readFileSync(path.join(fixture, name), 'utf8')])
+    )
+  );
+
+  interface ResumedEngine {
+    currentTimelineUri: string;
+    position: number;
+    playState: string;
+    destroy(): Promise<void>;
+  }
+
+  /**
+   * Opens the served page at `hash` with a kept playhead, waits until the engine is at `expected`
+   * and Eligius' coalesced URL writes are done, and returns what the page then shows.
+   */
+  async function resumeAt(
+    hash: string,
+    saved: { uri: string; position: number; playing: boolean },
+    expected: { uri: string; position: number }
+  ) {
+    const url = project.server!.url;
+    const page = await getText(url);
+    const clientText = await getText(`${url}__eligian/client.js`);
+    const bundleText = await getText(`${url}bundle.js`);
+    const posted: { kind: string; message: string }[] = [];
+    const dom = new JSDOM(page, {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: url + hash,
+      virtualConsole: new VirtualConsole(),
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    let engine: ResumedEngine | undefined;
+    try {
+      // jsdom fires its own DOMContentLoaded while readyState is already "interactive"; only after
+      // it ("complete") does the dispatch below start exactly one engine
+      await vi.waitFor(() => expect(window.document.readyState).toBe('complete'));
+      stubMissingBrowserApis(window);
+      (window as unknown as { EventSource: unknown }).EventSource =
+        createFakeEventSource().FakeEventSource;
+      (
+        window.navigator as unknown as { sendBeacon: (url: unknown, body: unknown) => boolean }
+      ).sendBeacon = (_url, body) => {
+        posted.push(JSON.parse(String(body)));
+        return true;
+      };
+      window.sessionStorage.setItem('eligian-dev-playhead', JSON.stringify(saved));
+      const historyBefore = window.history.length;
+
+      // No await in between: the client's deferred resume must find the engine being started
+      dom.window.eval(clientText);
+      dom.window.eval(bundleText);
+      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+
+      const started = await (
+        window as unknown as { EligiusBundled: { ready: Promise<ResumedEngine> } }
+      ).EligiusBundled.ready;
+      engine = started;
+      await vi.waitFor(
+        () => {
+          expect(started.currentTimelineUri).toBe(expected.uri);
+          expect(Math.abs(started.position - expected.position)).toBeLessThanOrEqual(0.1);
+        },
+        { timeout: 10000, interval: 50 }
+      );
+      // Eligius coalesces URL writes for 250 ms
+      await new Promise(resolve => setTimeout(resolve, 300));
+      return {
+        uri: started.currentTimelineUri,
+        offset: Math.abs(started.position - expected.position),
+        playState: started.playState,
+        hash: window.location.hash,
+        historyGrowth: window.history.length - historyBefore,
+        posted,
+      };
+    } finally {
+      await engine?.destroy();
+      dom.window.close();
+    }
+  }
+
+  it.each(['#/gone', '#/b'])(
+    'the kept playhead wins over %s',
+    async hash => {
+      const saved = { uri: 'A', position: 3.2, playing: false };
+      const page = await resumeAt(hash, saved, saved);
+      expect(page.uri).toBe('A');
+      expect(page.offset).toBeLessThanOrEqual(0.1);
+      expect(page.playState).not.toBe('playing');
+      expect(page.posted).toEqual([]);
+      expect(page.hash).toBe('#/middle');
+      expect(page.historyGrowth).toBe(0);
+    },
+    30000
+  );
+
+  it('a position before the first route of its timeline leaves no hash', async () => {
+    const saved = { uri: 'B', position: 1, playing: false };
+    const page = await resumeAt('', saved, saved);
+    expect(page.uri).toBe('B');
+    expect(page.offset).toBeLessThanOrEqual(0.1);
+    expect(page.playState).not.toBe('playing');
+    expect(page.hash).toBe('');
+    expect(page.historyGrowth).toBe(0);
+  }, 30000);
+
+  it.each([
+    { hash: '#/b', at: { uri: 'B', position: 2 }, route: '#/b' },
+    { hash: '#/gone', at: { uri: 'A', position: 0 }, route: '#/start' },
+  ])(
+    'a gone timeline with $hash ends at $route',
+    async ({ hash, at, route }) => {
+      const page = await resumeAt(hash, { uri: 'Removed', position: 4, playing: false }, at);
+      expect(page.posted.map(report => report.message)).toEqual([
+        expect.stringContaining('[eligian dev] could not resume:'),
+      ]);
+      expect(page.uri).toBe(at.uri);
+      expect(page.offset).toBeLessThanOrEqual(0.1);
+      expect(page.playState).not.toBe('playing');
+      expect(page.hash).toBe(route);
+      expect(page.historyGrowth).toBe(0);
+    },
+    30000
+  );
+});
+
 /**
  * Spec 060 FR-022 (SC-017): a rejected engine.init() arrives as an `engine-error` without an
  * `actionId`; the server locates it in the map's init actions, prints it at its source and
