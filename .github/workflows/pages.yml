@@ -1,13 +1,15 @@
-name: Deploy Eligian Tour to GitHub Pages
+name: Deploy website to GitHub Pages
 
-# Compiles examples/eligian-tour into a standalone bundle with the CLI and
-# publishes it as the repository's GitHub Pages site. Runs when the tour or the
-# toolchain that compiles it changes, and on demand.
+# Builds the website (website/build.mjs: the landing page, and the tour of
+# examples/eligian-tour under /tour/, both bundled with the CLI) and publishes it
+# as the repository's GitHub Pages site. Runs when the website, the tour or the
+# toolchain that compiles them changes, and on demand.
 on:
   push:
     branches:
       - main
     paths:
+      - 'website/**'
       - 'examples/eligian-tour/**'
       - 'packages/cli/**'
       - 'packages/language/**'
@@ -27,7 +29,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build tour bundle
+    name: Build website
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -58,13 +60,15 @@ jobs:
       - name: Build CLI
         run: pnpm --filter "{./packages/cli}..." build
 
-      - name: Bundle the tour
-        run: node packages/cli/bin/cli.js examples/eligian-tour/tour.eligian --bundle -o "$RUNNER_TEMP/site"
+      # Also runs `check`, `smoke`, `--bundle` and the MCP server on the landing page and shows what
+      # they answer; a failing one stops the build, so the site that is live stays as it is.
+      - name: Build the website
+        run: node website/build.mjs
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: ${{ runner.temp }}/site
+          path: website/dist/site
 
   deploy:
     name: Deploy to GitHub Pages

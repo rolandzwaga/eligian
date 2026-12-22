@@ -1,0 +1,467 @@
+// Builds the website into website/dist/site: the landing page (website/index.eligian) and the
+// tour (examples/eligian-tour) under /tour/. Both are bundled by the Eligian CLI; this script
+// writes the cues into the landing page and adds what the bundler does not: the head for
+// search engines and link previews, the sitemap and the redirect of the tour's old deep links.
+//
+//   pnpm -C packages/cli build      (once: the CLI must be built)
+//   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
+import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.dirname(here);
+const source = path.join(here, 'dist', 'src');
+const site = path.join(here, 'dist', 'site');
+const read = (...parts) => readFileSync(path.join(...parts), 'utf8').replaceAll('\r\n', '\n');
+
+const URL_BASE = 'https://rolandzwaga.github.io/eligian/';
+const TITLE = 'Eligian: a language for presentations that tell a story';
+const DESCRIPTION =
+  'Write who does what, and when. Eligian turns it into a timed, animated web presentation. With a VS Code extension, a CLI and an MCP server for AI agents.';
+
+const escapeHtml = text =>
+  text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+/** Replaces exactly one occurrence, so a changed template fails the build */
+function replaceOnce(text, find, replacement) {
+  if (text.split(find).length !== 2) throw new Error(`Expected "${find}" exactly once`);
+  return text.replace(find, () => replacement);
+}
+
+// ---- The cues of index.eligian ---------------------------------------------
+
+const program = read(here, 'index.eligian');
+const region = name => {
+  const match = program.match(new RegExp(`// @${name}\\n([\\s\\S]*?)\\n\\s*// @end`));
+  if (!match) throw new Error(`index.eligian has no @${name} region`);
+  return match[1];
+};
+const duration = Number(program.match(/duration (\d+)s \{/)?.[1]);
+const cuesOf = name =>
+  region(name)
+    .split('\n')
+    .map(line => {
+      const match = line.match(/^\s*(at ([\d.]+?)s\.\.([\d.]+)s (\w+)\("(\w+)"\))$/);
+      if (!match) throw new Error(`Not a cue: ${line}`);
+      const [, code, from, to, who, what] = match;
+      return { code, from: Number(from), to: Number(to), who, what, id: `${who}-${what}` };
+    });
+const cues = cuesOf('script');
+const acts = cuesOf('acts');
+const vscode = cuesOf('vscode');
+const agent = cuesOf('agent');
+const shell = cuesOf('shell');
+
+// Act three's change to the script: the nap lasts until the end and the sprint is gone
+const nap = cues.find(cue => cue.id === 'hare-naps');
+const sprint = cues.find(cue => cue.id === 'hare-sprints');
+
+// The race's own time (see index.eligian), and the check of the cues that the later acts repeat
+const keys = program
+  .match(/"Playhead", \d+, "([^"]+)"/)[1]
+  .split(' ')
+  .map(key => key.split(':').map(Number));
+const raceLength = Math.max(...keys.map(([, race]) => race));
+const raceAt = position => {
+  const i = keys.findIndex(([page]) => page >= position);
+  const [[p0, r0], [p1, r1]] = [keys[i - 1], keys[i]];
+  return Number((r0 + ((position - p0) / (p1 - p0)) * (r1 - r0)).toFixed(3));
+};
+if (acts[acts.length - 1].to !== duration) throw new Error('The last act ends before the page');
+const longNap = { ...nap, to: raceLength, code: nap.code.replace(`${nap.to}s`, `${raceLength}s`) };
+const overslept = cues.filter(cue => cue !== sprint).map(cue => (cue === nap ? longNap : cue));
+/** A repeated cue starts and ends where the script has it, or is cut off by its act */
+function checkRepeats(repeats, script, actName) {
+  const act = acts.find(cue => cue.what === actName);
+  for (const cue of repeats.filter(({ who }) => lanes.includes(who))) {
+    const original = script.find(({ id }) => id === cue.id);
+    const [from, to] = [raceAt(cue.from), raceAt(cue.to)];
+    const starts = from === original?.from || (cue.from === act.from && from > original?.from);
+    const ends = to === original?.to || (cue.to === act.to && to < original?.to);
+    if (!starts || !ends) throw new Error(`"${cue.code}" is not where the race has ${original?.code}`);
+  }
+}
+const lanes = ['narrator', 'hare', 'tortoise'];
+checkRepeats(vscode, cues, 'vscode');
+checkRepeats(agent, overslept, 'agent');
+checkRepeats(shell, overslept, 'shell');
+const changedProgram = replaceOnce(
+  replaceOnce(program, `  ${sprint.code}\n`, ''),
+  nap.code,
+  longNap.code
+);
+
+// Act two's typo, and what the tools really say about it: `eligian check` runs on a copy
+const typo = { right: 'hare', half: 'ha', wrong: 'haer' };
+const slipped = cues.find(cue => cue.who === typo.right);
+const lineOf = cue => program.slice(0, program.indexOf(cue.code)).split('\n').length;
+const complaint = () => {
+  const file = path.join(source, 'typo.eligian');
+  writeFileSync(file, replaceOnce(program, slipped.code, slipped.code.replace(typo.right, typo.wrong)));
+  const { stdout } = spawnSync(
+    process.execPath,
+    [path.join(root, 'packages/cli/bin/cli.js'), 'check', '--format', 'json', file],
+    { encoding: 'utf8' }
+  );
+  rmSync(file);
+  const found = JSON.parse(stdout).files[0].diagnostics[0];
+  if (found?.line !== lineOf(slipped)) throw new Error(`The typo is not reported: ${stdout}`);
+  return found;
+};
+
+// Act three: the agent's change, made to a copy, and what the MCP server answers about it. The
+// question of the smoke run (is the hare asleep just before the end?) has to fail on the script
+// as it was, or the answer would mean nothing.
+const lateNap = { at: raceLength - 1, selector: '#hare-asleep', hasClass: 'on' };
+async function askMcpServer() {
+  const changed = path.join(source, 'overslept.eligian');
+  const before = path.join(source, 'before.eligian');
+  writeFileSync(before, program);
+  writeFileSync(changed, changedProgram);
+  const server = spawn(process.execPath, [path.join(root, 'packages/cli/bin/cli.js'), 'mcp'], {
+    cwd: source,
+    stdio: ['pipe', 'pipe', 'ignore'],
+  });
+  const waiting = new Map();
+  let rest = '';
+  server.stdout.setEncoding('utf8').on('data', data => {
+    const lines = (rest + data).split('\n');
+    rest = lines.pop();
+    for (const line of lines.filter(Boolean)) {
+      const { id, result, error } = JSON.parse(line);
+      if (error) throw new Error(`eligian mcp: ${error.message}`);
+      waiting.get(id)?.(result);
+    }
+  });
+  const send = message => server.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
+  const request = (method, params) =>
+    new Promise(resolve => {
+      const id = waiting.size + 1;
+      waiting.set(id, resolve);
+      send({ id, method, params });
+    });
+  const call = async (name, args) =>
+    (await request('tools/call', { name, arguments: args })).structuredContent;
+  const smoke = file =>
+    call('eligian_smoke', {
+      paths: [path.basename(file)],
+      scenario: [{ seek: lateNap.at }],
+      assertions: [{ after: 0, selector: lateNap.selector, hasClass: lateNap.hasClass }],
+    });
+  const clientInfo = { name: 'website-build', version: '1.0.0' };
+  await request('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo });
+  send({ method: 'notifications/initialized' });
+  const [check, played, playedBefore] = await Promise.all([
+    call('eligian_check', { paths: [path.basename(changed)] }),
+    smoke(changed),
+    smoke(before),
+  ]);
+  server.kill();
+  rmSync(changed);
+  rmSync(before);
+  if (!check?.ok || !played?.ok) {
+    const problems = [...(check?.diagnostics ?? []), ...(played?.problems ?? [])];
+    throw new Error(`The change fails: ${JSON.stringify(problems.map(({ message }) => message))}`);
+  };
+  if (playedBefore.problems[0]?.code !== 'scenario-assertion-failed') {
+    throw new Error(`The hare already oversleeps: ${JSON.stringify(playedBefore.problems)}`);
+  }
+  return { check: check.summary.match(/\d+ errors, \d+ warnings/)[0], smoke: `ok, ${played.problems.length} problems` };
+}
+
+// Act four: the changed script in a folder of its own, and what the command line prints there
+async function runCommands() {
+  const folder = path.join(here, 'dist', 'changed');
+  cpSync(source, folder, { recursive: true });
+  writeFileSync(path.join(folder, 'index.eligian'), changedProgram);
+  const commands = {
+    checks: ['check', 'index.eligian'],
+    rehearses: ['smoke', 'index.eligian'],
+    bundles: ['index.eligian', '--bundle', '-o', 'site'],
+  };
+  const run = promisify(execFile);
+  const runs = Object.entries(commands).map(async ([what, args]) => {
+    const cli = path.join(root, 'packages/cli/bin/cli.js');
+    // A command that fails rejects, and stops the build
+    const { stdout } = await run(process.execPath, [cli, ...args], { cwd: folder });
+    const lines = stdout.split('\n').map(line => line.trim()).filter(Boolean);
+    return { what, command: `npx eligian ${args.join(' ')}`, lines };
+  });
+  const [checks, rehearses, bundles] = await Promise.all(runs);
+  rmSync(folder, { recursive: true });
+  // Of the rehearsal the line of the timeline, of the bundle all but the time it took
+  rehearses.lines = rehearses.lines.filter(line => line.startsWith('timeline '));
+  bundles.lines = bundles.lines.filter(line => !line.startsWith('Time:'));
+  for (const { command, lines } of [checks, rehearses, bundles]) {
+    if (!lines.length) throw new Error(`"${command}" printed nothing to show`);
+  }
+  return [checks, rehearses, bundles];
+}
+const laneClass = who => (who === 'narrator' ? who : `${who}-lane`);
+const span = cue => `--a:${cue.from};--b:${cue.to}`;
+
+const scriptHtml = [
+  '<ol>',
+  ...cues.map(
+    cue =>
+      `<li class="${laneClass(cue.who)}" data-cue="${cue.id}">${escapeHtml(cue.code).replace(cue.who, `<b>${cue.who}</b>`)}</li>`
+  ),
+  '</ol>',
+  `<pre><code>${escapeHtml(region('actions'))}</code></pre>`,
+].join('\n');
+
+const lanesHtml = lanes
+  .map((who, i) => {
+    const clips = cues
+      .filter(cue => cue.who === who)
+      .map(
+        cue =>
+          `<i class="clip${cue === sprint ? ' cut' : ''}" data-cue="${cue.id}" style="${span(cue)}${cue === nap ? `;--more:${longNap.to - nap.to}` : ''}"><span>${cue.what}</span></i>`
+      );
+    return `<div class="lane ${laneClass(who)}" style="--i:${i}" aria-hidden="true"><b>${who}</b><div>${clips.join('')}</div></div>`;
+  })
+  .join('\n');
+
+rmSync(path.join(here, 'dist'), { recursive: true, force: true });
+mkdirSync(source, { recursive: true });
+cpSync(path.join(here, 'static'), source, { recursive: true });
+for (const name of ['fonts', 'host.mjs']) {
+  cpSync(path.join(here, name), path.join(source, name), { recursive: true });
+}
+writeFileSync(path.join(source, 'layout.html'), read(here, 'layout.html'));
+writeFileSync(path.join(source, 'styles.css'), read(here, 'styles.css'));
+
+const error = complaint();
+const editorLine = cue => {
+  const [, at, from, to, who, what] = cue.code.match(/^(at) (\d+s)\.\.(\d+s) (\w+)\((".*")\)$/);
+  const name =
+    cue === slipped
+      ? `<span class="typo"><s>${typo.right}</s><s>${typo.half}</s><s>${typo.wrong}</s></span>`
+      : who;
+  const label = `<em>  ▶ ${from}..${to}</em>`;
+  return `<li data-cue="${cue.id}" value="${lineOf(cue)}"${cue === slipped ? ' class="slipped"' : ''}><u>${at}</u> <b>${from}</b>..<b>${to}</b> <q>${name}</q>(<i>${escapeHtml(what)}</i>)${label}</li>`;
+};
+const place = `[Ln ${error.line}, Col ${error.column}]`;
+const editorHtml = `<ol>
+${cues.map(editorLine).join('\n')}
+</ol>
+<div class="problems"><b>Problems</b><p class="none">No problems have been detected in the workspace.</p><p class="problem" data-cue="editor-breaks">${escapeHtml(error.message)} <small>${error.code} ${place}</small></p></div>`;
+const failureHtml = `<div class="failure" data-cue="editor-breaks" aria-hidden="true"><b>Compilation Errors in index.eligian</b><div><strong>❌ Error</strong><p>${escapeHtml(error.message)}</p><small>Line ${error.line}, Column ${error.column}</small></div></div>`;
+
+let layout = read(here, 'layout.html');
+layout = replaceOnce(layout, '<!-- build:editor -->', editorHtml);
+layout = replaceOnce(layout, '<!-- build:failure -->', failureHtml);
+layout = replaceOnce(layout, '<!-- build:script -->', scriptHtml);
+layout = replaceOnce(layout, '<!-- build:lanes -->', lanesHtml);
+layout = replaceOnce(layout, 'max="36"', `max="${raceLength}"`);
+for (const who of lanes) {
+  const first = cues.find(cue => cue.who === who);
+  layout = replaceOnce(layout, `data-first="${who}"`, `style="${span(first)}"`);
+}
+const ramp = (cue, clock) =>
+  `  --${cue.id}: clamp(0, (var(--${clock}) - ${cue.from}) / ${cue.to - cue.from}, 1);`;
+const progress = [
+  `  --duration: ${duration};`,
+  `  --race-length: ${raceLength};`,
+  ...cues.map(cue => ramp(cue, 'race')),
+  ...[...agent, ...shell].filter(({ who }) => !lanes.includes(who)).map(cue => ramp(cue, 't')),
+  ...acts.map(cue => `${ramp(cue, 't')}\n  --${cue.id}-from: ${cue.from};`),
+].join('\n');
+
+writeFileSync(path.join(source, 'index.eligian'), program);
+writeFileSync(path.join(source, 'layout.html'), layout);
+writeFileSync(
+  path.join(source, 'styles.css'),
+  `${read(here, 'styles.css')}\n/* One progress variable per cue (build.mjs) */\n#page {\n${progress}\n}\n`
+);
+
+// The page is complete but for what the tools say about it, so they can play it now
+const [answers, commands] = await Promise.all([askMcpServer(), runCommands()]);
+const termHtml = commands
+  .map(
+    ({ what, command, lines }) =>
+      `<div class="run ${what}"><kbd>${escapeHtml(command).replace(/--\w+|-o \w+/g, '<span>$&</span>')}</kbd><samp>${lines.map(line => `<span>${escapeHtml(line)}</span>`).join('\n')}</samp></div>`
+  )
+  .join('\n');
+const chatHtml = `<p class="ask">Let the hare oversleep.</p>
+<div class="diff"><b>index.eligian</b><del>${escapeHtml(nap.code)}</del><ins>${escapeHtml(longNap.code)}</ins><del>${escapeHtml(sprint.code)}</del></div>
+<p class="call"><b>eligian_check</b> <span>${escapeHtml(answers.check)}</span></p>
+<p class="call"><b>eligian_smoke</b> <span>${escapeHtml(answers.smoke)}</span> <small>seek ${lateNap.at}s, ${lateNap.selector} hasClass "${lateNap.hasClass}"</small></p>
+<p class="answer">Done. At ${lateNap.at}s the hare is still asleep.</p>`;
+
+layout = replaceOnce(layout, '<!-- build:chat -->', chatHtml);
+layout = replaceOnce(layout, '<!-- build:term -->', termHtml);
+layout = replaceOnce(layout, '<!-- build:address -->', URL_BASE.replace(/^https:\/\/|\/$/g, ''));
+writeFileSync(path.join(source, 'layout.html'), layout);
+
+// ---- The two bundles --------------------------------------------------------
+
+const eligian = (...args) =>
+  execFileSync(process.execPath, [path.join(root, 'packages/cli/bin/cli.js'), ...args], {
+    stdio: 'inherit',
+  });
+eligian('check', path.join(source, 'index.eligian'));
+eligian(path.join(source, 'index.eligian'), '--bundle', '--minify', '--inline-threshold', '0', '-o', site);
+eligian(
+  path.join(root, 'examples/eligian-tour/tour.eligian'),
+  ...['--bundle', '--minify', '-o', path.join(site, 'tour')]
+);
+cpSync(path.join(here, 'static'), site, { recursive: true });
+
+// ---- The head: search engines and link previews ------------------------------
+
+const head = ({ title, description, url, up, jsonLd, extra = '' }) => `<title>${escapeHtml(title)}</title>
+  <meta name="description" content="${escapeHtml(description)}">
+  <link rel="canonical" href="${url}">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#1e1b4b">
+  <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="${up}icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Eligian">
+  <meta property="og:title" content="${escapeHtml(title)}">
+  <meta property="og:description" content="${escapeHtml(description)}">
+  <meta property="og:url" content="${url}">
+  <meta property="og:image" content="${URL_BASE}og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${extra}`;
+
+const cliVersion = JSON.parse(read(root, 'packages/cli/package.json')).version;
+const landingLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${URL_BASE}#site`, name: 'Eligian', url: URL_BASE },
+    {
+      '@type': 'SoftwareApplication',
+      name: 'Eligian',
+      description: DESCRIPTION,
+      url: URL_BASE,
+      image: `${URL_BASE}og.png`,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'Windows, macOS, Linux',
+      softwareVersion: cliVersion,
+      license: 'https://opensource.org/licenses/MIT',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+      author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+      sameAs: [
+        'https://github.com/rolandzwaga/eligian',
+        'https://www.npmjs.com/package/eligian',
+        'https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian',
+      ],
+    },
+  ],
+};
+
+const tourTitle = 'The Eligian tour: learn the language by watching it run';
+const tourDescription =
+  'Eight short chapters about Eligian, each a presentation written in Eligian: timelines, actions, logic, imports, the VS Code extension and the command line.';
+
+/** Rewrites the <title> the bundler wrote into the whole head */
+function writeHead(file, options) {
+  const html = read(file);
+  if (!/<title>[^<]*<\/title>/.test(html)) throw new Error(`${file} has no <title>`);
+  writeFileSync(file, html.replace(/<title>[^<]*<\/title>/, () => head(options)));
+}
+
+// Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
+// for visitors who have scripts and do not ask for reduced motion.
+const landingScript = `
+  <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    if (location.hash.startsWith('#/')) location.replace('tour/' + location.hash);
+    let motion = new URLSearchParams(location.search).has('motion');
+    try {
+      // Asked for once, the animated version stays for the visit (also when coming back from the tour)
+      if (motion) sessionStorage.setItem('motion', '1');
+      motion ||= sessionStorage.getItem('motion') === '1';
+    } catch {}
+    document.documentElement.classList.add(motion || !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : 'still');
+  </script>`;
+
+writeHead(path.join(site, 'index.html'), {
+  title: TITLE,
+  description: DESCRIPTION,
+  url: URL_BASE,
+  up: './',
+  jsonLd: landingLd,
+  extra: landingScript,
+});
+writeHead(path.join(site, 'tour', 'index.html'), {
+  title: tourTitle,
+  description: tourDescription,
+  url: `${URL_BASE}tour/`,
+  up: '../',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: tourTitle,
+    description: tourDescription,
+    url: `${URL_BASE}tour/`,
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+});
+
+// The tour's way back to the landing page. It is added here, not in the tour's layout: the tour
+// also runs on its own (`eligian dev`), where there is no landing page. It sits outside the
+// engine's container, on every view; the chapters' header makes room for it.
+const homeButton = `
+  <style>
+    #site-home { position: fixed; z-index: 10; top: 22px; left: 1.5rem; box-sizing: border-box; width: 94px; height: 36px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid #30363d; border-radius: 8px; background: #0e1116; color: #e6edf3; font: .85rem ui-sans-serif, system-ui, sans-serif; text-decoration: none; }
+    #site-home::after { content: ""; position: absolute; inset: -5px; }
+    #site-home:hover { border-color: #58a6ff; }
+    #site-home:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+    .chrome { padding-left: 106px; }
+    @media (max-height: 520px) and (min-width: 761px) { #site-home { top: 10px; left: 1rem; } }
+    @media (max-width: 760px) {
+      #site-home { top: 9px; left: .75rem; }
+      .chrome { padding-left: 46px; }
+      .chrome > .pulse-dot { flex: none; }
+      body:not(:has(#hub.is-active)) #site-home { width: 36px; border-color: transparent; }
+      body:not(:has(#hub.is-active)) #site-home span { display: none; }
+    }
+  </style>
+  <a id="site-home" href="../" aria-label="Eligian home"><img src="../icon.svg" alt="" width="22" height="22"><span>Home</span></a>`;
+const tourFile = path.join(site, 'tour', 'index.html');
+writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
+
+writeFileSync(
+  path.join(site, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${URL_BASE}</loc></url>
+  <url><loc>${URL_BASE}tour/</loc></url>
+</urlset>
+`
+);
+console.log(`Website: ${site}`);
+
+if (process.argv.includes('--serve')) {
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml' };
+  createServer((request, response) => {
+    // Under /eligian/, as on GitHub Pages
+    const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+    if (name === '/' || name === '/eligian') {
+      response.writeHead(302, { location: '/eligian/' }).end();
+      return;
+    }
+    const file = path.join(site, name.slice(9), name.endsWith('/') ? 'index.html' : '');
+    try {
+      if (!name.startsWith('/eligian/')) throw new Error('outside the site');
+      if (!file.startsWith(site)) throw new Error('outside the site');
+      const body = readFileSync(file);
+      response.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
+      response.end(body);
+    } catch {
+      response.writeHead(404).end('Not found');
+    }
+  }).listen(4321, process.argv.includes('--lan') ? '0.0.0.0' : 'localhost', () => console.log('http://localhost:4321/eligian/'));
+}

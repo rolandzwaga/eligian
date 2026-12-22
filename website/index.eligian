@@ -1,0 +1,170 @@
+/**
+ * The Eligian website: the tortoise and the hare, played by the scroll position, in acts.
+ *
+ * website/build.mjs reads the cues between the markers and writes them into the page: the
+ * script on the left, the clips on the timeline strip and a CSS progress variable per cue
+ * (`--hare-runs`: 0 before the cue, 1 after it). Change a time here and all of them follow.
+ *
+ * Act one plays the race at its own times. Later acts play parts of it again, so the page has
+ * two clocks: the position of this timeline, and the race's own time. The second argument of
+ * the Playhead controller maps the one to the other ("page:race", straight lines in between);
+ * the build checks that every repeated cue falls where that map says.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.mjs" {
+  controller Playhead(duration: number, race: string)
+}
+
+// @actions
+/** Lights a cue everywhere it appears */
+endable action hare(does: string) [
+  selectElement("[data-cue='hare-" + does + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='hare-" + does + "']")
+  removeClass("on")
+]
+// @end
+
+/** The same for the tortoise. */
+endable action tortoise(does: string) [
+  selectElement("[data-cue='tortoise-" + does + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='tortoise-" + does + "']")
+  removeClass("on")
+]
+
+/** The same for the narrator's lines. */
+endable action narrator(says: string) [
+  selectElement("[data-cue='narrator-" + says + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='narrator-" + says + "']")
+  removeClass("on")
+]
+
+/** An act of the page: its button in the header is lit */
+endable action act(name: string) [
+  selectElement("[data-cue='act-" + name + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='act-" + name + "']")
+  removeClass("on")
+]
+
+/** What happens in the VS Code window, with the caption that goes with it */
+endable action editor(shows: string) [
+  selectElement("[data-cue='editor-" + shows + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='editor-" + shows + "']")
+  removeClass("on")
+]
+
+/** What the visitor's AI agent does, with the caption that goes with it */
+endable action agent(does: string) [
+  selectElement("[data-cue='agent-" + does + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='agent-" + does + "']")
+  removeClass("on")
+]
+
+/** What the command line does, with the caption that goes with it */
+endable action shell(does: string) [
+  selectElement("[data-cue='shell-" + does + "']")
+  addClass("on")
+] [
+  selectElement("[data-cue='shell-" + does + "']")
+  removeClass("on")
+]
+
+timeline "The race" in "#page" using scroll "#scroller" duration 130s {
+  on enter [
+    selectElement("#scroller")
+    addController("Playhead", 130, "0:0 36:36 39:8 51:8 62:19 64:27 80:27 89:36 90:36 93:0 99:0 108:36 130:36")
+    on click "#to-race" seek 4s
+    on click "#to-vscode" seek 39s
+    on click "#to-agent" seek 65s
+    on click "#to-shell" seek 93s
+    on click "#to-cast" seek 128s
+  ]
+  on leave [
+    selectElement("#scroller")
+    removeControllerFromElement("Playhead")
+    with "#to-race" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-vscode" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-agent" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-shell" { removeControllerFromElement("DOMEventListenerController") }
+    with "#to-cast" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+
+  // @acts
+  at 0s..36s act("race")
+  at 36s..62s act("vscode")
+  at 62s..90s act("agent")
+  at 90s..124s act("shell")
+  at 124s..130s act("cast")
+  // @end
+
+  // The headline is out of the way (and out of the tab order) once the race is set up
+  at 2s.. target "#hero" [ addClass("gone") ] [ removeClass("gone") ]
+
+  // @script
+  at 4s..10s narrator("once")
+  at 10s..16s hare("runs")
+  at 10s..30s tortoise("walks")
+  at 11s..16s narrator("gone")
+  at 16s..29s hare("naps")
+  at 17s..22s narrator("nap")
+  at 22s..28s narrator("steady")
+  at 29s..33s hare("sprints")
+  at 30s..34s tortoise("wins")
+  at 30s..35s narrator("late")
+  // @end
+
+  // Act two: a typo in the hare's first line. It has to be fixed before the race can go on.
+  // @vscode
+  at 37s..43s editor("opens")
+  at 43s..45s editor("slips")
+  at 45s..50s editor("breaks")
+  at 50s..51s editor("corrects")
+  at 51s..62s editor("plays")
+  at 53s..59s hare("runs")
+  at 53s..62s tortoise("walks")
+  at 59s..62s hare("naps")
+  // @end
+
+  // Act three: "Let the hare oversleep." The agent makes the nap longer and drops the sprint
+  // (build.mjs makes the same change to a copy and has the MCP server check it), so here the
+  // hare naps past its old time and never sprints.
+  // @agent
+  at 63s..67s agent("opens")
+  at 67s..70s agent("asks")
+  at 70s..75s agent("edits")
+  at 75s..80s agent("checks")
+  at 80s..90s agent("plays")
+  at 62s..90s hare("naps")
+  at 62s..83s tortoise("walks")
+  at 83s..87s tortoise("wins")
+  // @end
+
+  // Act four: the changed script on the command line. The rehearsal plays the whole race, four
+  // times as fast; the bundle turns the picture into a web page.
+  // @shell
+  at 91s..95s shell("opens")
+  at 95s..98s shell("checks")
+  at 98s..109s shell("rehearses")
+  at 109s..116s shell("bundles")
+  at 116s..127s shell("ships")
+  at 101.5s..103s hare("runs")
+  at 101.5s..106.5s tortoise("walks")
+  at 103s..127s hare("naps")
+  at 106.5s..107.5s tortoise("wins")
+  // @end
+
+  at 124s.. target "#cast" [ addClass("on") ] [ removeClass("on") ]
+}

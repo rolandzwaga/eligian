@@ -1,11 +1,15 @@
 import type { ValidationAcceptor } from 'langium';
-import { hasOperation, validateOperationExists } from '../../compiler/index.js';
+import {
+  getAllOperationNames,
+  hasOperation,
+  validateOperationExists,
+} from '../../compiler/index.js';
 import type { OperationCall, TimedEvent } from '../../generated/ast.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
-import { findCallableActionByName } from './action-resolution.js';
+import { findCallableActionByName, suggestCallNames } from './action-resolution.js';
 
 /**
  * Validates that an operation call resolves to a known operation or action, and
@@ -18,11 +22,19 @@ import { findCallableActionByName } from './action-resolution.js';
 export class OperationExistenceValidator extends BaseValidator {
   /**
    * Validate that an operation exists in the Eligius registry.
-   * Provides typo suggestions for similar operation names.
+   * Provides typo suggestions: the callable actions and the operations with a
+   * similar name.
+   *
+   * A direct timeline call is left to {@link checkTimelineOperationCall}: only
+   * an action can be called there, so one typo gets one diagnostic.
    *
    * This gives instant IDE feedback with red squiggles and helpful suggestions.
    */
   checkOperationExists(operation: OperationCall, accept: ValidationAcceptor): void {
+    if (this.isDirectTimelineCall(operation)) {
+      return;
+    }
+
     const opName = getOperationCallName(operation);
 
     // T020: Skip operation validation if this is an action call: a local
@@ -34,7 +46,9 @@ export class OperationExistenceValidator extends BaseValidator {
     }
 
     // Use compiler validation logic
-    const error = validateOperationExists(opName, operation);
+    const error = validateOperationExists(opName, operation, name =>
+      suggestCallNames(this.services, name, operation, getAllOperationNames())
+    );
 
     if (error) {
       const message = formatValidationMessage(error.message, error.hint);
@@ -92,15 +106,17 @@ export class OperationExistenceValidator extends BaseValidator {
     }
 
     // Unknown - neither action nor operation
-    accept(
-      'error',
-      `Unknown action: ${callName}. Define this action before using it in timeline events.`,
-      {
-        node: call,
-        property: 'operationName',
-        code: diagnosticCode('unknown-action-in-timeline-event'),
-      }
-    );
+    const suggestions = suggestCallNames(this.services, callName, call);
+    const hint =
+      suggestions.length > 0
+        ? `Did you mean: ${suggestions.join(', ')}?`
+        : 'Define this action before using it in timeline events.';
+    accept('error', `Unknown action: ${callName}. ${hint}`, {
+      node: call,
+      property: 'operationName',
+      code: diagnosticCode('unknown-action-in-timeline-event'),
+      data: { suggestions },
+    });
   }
 
   /**
