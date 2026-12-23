@@ -30,6 +30,14 @@ updates:
     cooldown:
       default-days: 5
       semver-major-days: 7
+      # @effect/tsgo only runs on the TypeScript versions it lists, and adds a new one a few
+      # days after TypeScript publishes it. With the same cooldown on both, TypeScript comes
+      # out of it first and gets a PR alone, which fails `effect:check` (#235 on 2026-12-22:
+      # TypeScript 7.1.2 with @effect/tsgo 0.78.0). Without a cooldown here, the matching
+      # @effect/tsgo is normally available by the time TypeScript's ends.
+      # pnpm-workspace.yaml (minimumReleaseAgeExclude) exempts it too.
+      exclude:
+        - "@effect/tsgo"
     # The langium toolchain must move in lockstep: langium-cli generates code
     # (src/generated/ast.ts) against the langium *runtime* type definitions, and
     # the runtime is capped by typir-langium (0.3.4 depends on `langium ~4.4.0`).
@@ -81,6 +89,13 @@ updates:
           - "langium-cli"
           - "typir"
           - "typir-langium"
+      # TypeScript and the Effect build of it move together (see cooldown above), in a PR
+      # of their own so that a mismatch does not hold up the other development bumps.
+      typescript-toolchain:
+        applies-to: version-updates
+        patterns:
+          - "typescript"
+          - "@effect/tsgo"
       # Bundle low-risk minor/patch bumps so they land as a single PR.
       production-minor-patch:
         applies-to: version-updates
