@@ -291,7 +291,7 @@ for (const { code } of languages) {
 
 // The source of the page as VS Code shows it: the colours of its Dark Modern theme, brackets by how
 // deep they are, and with every event the time it runs (host.mjs marks the ones that are playing)
-const grammar = JSON.parse(read(root, 'packages/extension/syntaxes/eligian.tmLanguage.json'));
+const grammar = JSON.parse(read(root, 'packages/language/syntaxes/eligian.tmLanguage.json'));
 const themeOf = classFrom([
   ['comment', 'c'],
   ['string', 's'],
