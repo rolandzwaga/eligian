@@ -57,6 +57,8 @@ callout + effect panel. The chapter is one sequence of labelled items, and the p
 ```eligian
 languages {
   * "en-US" "English"
+    "fr-FR" "Français"
+    "de-DE" "Deutsch"
     "nl-NL" "Nederlands"
 }
 
@@ -145,15 +147,17 @@ scoped to this timeline.
   ```eligian
   languages {
     * "en-US" "English"
+      "fr-FR" "Français"
+      "de-DE" "Deutsch"
       "nl-NL" "Nederlands"
   }
   ```
 - **Spot / callout:** `#cf-tok-star` (on `*`); `#cf-cl-languages` "xx-XX codes, unique; compiles to language +
   availableLanguages".
-- **Effect pane** `#cf-fx-languages`: chips `en-US ★` `nl-NL`.
+- **Effect pane** `#cf-fx-languages`: chips `en-US ★` `fr-FR` `de-DE` `nl-NL`.
 - **Real code:** the tour's own block, the first declaration of `tour.eligian` (the grammar puts it before every
   statement). It compiles to `language: "en-US"` and `availableLanguages: [{ languageCode: "en-US", label: "English" },
-  { languageCode: "nl-NL", label: "Nederlands" }]` (each with an id).
+  …, { languageCode: "nl-NL", label: "Nederlands" }]` (each with an id).
 
 ### Beat 3 — default imports (14–22 s, `as b3`)
 
@@ -257,8 +261,8 @@ scoped to this timeline.
   // a line comment
   /* a block comment */
   /**
-   * Swap the narration line.
-   * @param {string} line Subtitle text for this beat
+   * Show one line of the narration.
+   * @param {string} line CSS selector of the line
    */
   action narrate(line: string) [ … ]
   ```
@@ -269,10 +273,10 @@ scoped to this timeline.
   ```
   ### narrate
 
-  Swap the narration line.
+  Show one line of the narration.
 
   **Parameters:**
-  - `line` (`string`) - Subtitle text for this beat
+  - `line` (`string`) - CSS selector of the line
   ```
   The `(string)` comes from the JSDoc `{string}`; without braces the hover says `unknown`
   (`jsdoc/jsdoc-formatter.ts`).
@@ -344,9 +348,9 @@ examples/eligian-tour/
 ├── layout.html     # #chf: chrome, eight code blocks, eight effect panels, eight callout chips; #card-chf
 │                   #   (data-route="files-and-imports")
 ├── tour.css        # anchors (#cf-tok-*), fallback rows, #card-chf in the live-card list, the 4-column hub, .hint
-├── hint.html       # the named asset import (one <p class="hint">)
-├── host.js         # the host module: operations.stampTime, functions.shout, renderers.Orbit (no controllers)
-└── locales.json    # en-US / nl-NL (the locales import of Beat 3; hub title and tagline)
+├── hint.html       # the named asset import (a <p class="hint"> per language; tour.css shows the one of <html lang>)
+├── host.js         # the host module: operations.stampTime, functions.shout, controllers.Languages, renderers.Orbit
+└── locales.json    # the texts in four languages (the locales import of Beat 3)
 ```
 
 `presentation.eligian` is unchanged.

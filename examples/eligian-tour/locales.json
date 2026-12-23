@@ -1,17 +1,1503 @@
 {
   "en-US": {
+    "page": {
+      "title": "The Eligian tour: learn the language by watching it run",
+      "description": "Eight short chapters about Eligian, each a presentation written in Eligian: timelines, actions, logic, imports, the VS Code extension and the command line."
+    },
     "hub": {
       "title": "The Eligian Tour",
-      "tagline": "A presentation that teaches the language it is written in."
+      "tagline": "A presentation that teaches the language it is written in.",
+      "hint": "Click a card or press 1–8 · Esc returns here · space pauses · r replays",
+      "languages": "Choose a language"
+    },
+    "chapters": {
+      "rail": "Chapters",
+      "time": "Timeline & Time",
+      "actions": "Actions & Composition",
+      "logic": "Logic & Data",
+      "power": "Timeline Power Tools",
+      "files": "Files & Imports",
+      "engine": "Engine Reach",
+      "editor": "The Editor",
+      "cli": "The Command Line"
+    },
+    "time": {
+      "open": {
+        "say": "An Eligian presentation is one or more timelines. Here's the one you're watching.",
+        "note": "its name — also what navigate and the engine's uri use"
+      },
+      "providers": {
+        "say": "What advances the timeline? Its provider — and the header can loop it or fix its duration.",
+        "note": "raf = animation clock · video / audio drive from media · scroll = the scroll position · custom"
+      },
+      "ranges": {
+        "say": "Inside a timeline, at schedules work over a time range: start to end, or start for a duration.",
+        "note": "a time range: start .. end — or start for duration"
+      },
+      "units": {
+        "say": "Times take units. No unit means seconds — and in arithmetic a bare number is a factor.",
+        "note": "42 = 42s · 500ms · 2s · 1.5m · 0.5h"
+      },
+      "arith": {
+        "say": "Ranges can compute — and chain off the previous event with a +.",
+        "note": "relative time — anchored to the previous event's end"
+      },
+      "constants": {
+        "say": "Name a time once with const, label an event with as, and later times refer to them. This chapter is timed exactly that way.",
+        "note": "@beat is a compile-time constant · open.end refers to an earlier event of this timeline"
+      },
+      "targets": {
+        "say": "target selects an element for a block's start and its end — and an inline end block is optional.",
+        "note": "selectElement at the head of both blocks; nothing carries from start to end"
+      },
+      "recap": {
+        "say": "That whole chapter? One timeline: on enter shows it, on leave cleans up, neither counts toward its 58 seconds, and its beats are timed with a constant and labels. Hub, space pauses, r replays.",
+        "note": "one open-ended action { start: 0 }, not counted in the duration · on leave runs on navigate / stop, not when the content ends"
+      },
+      "done": "Chapter 1 ✓"
+    },
+    "actions": {
+      "b1": {
+        "say": "An action is a named list of operations. Define once, call anywhere.",
+        "note": "declares a reusable action; its body runs top-to-bottom"
+      },
+      "b2": {
+        "say": "Actions take parameters. Annotate types when you want the compiler's help — or leave the type off.",
+        "note": "optional type — string · number · boolean · object · array; no annotation = unchecked"
+      },
+      "b3": {
+        "say": "Inside a block, calling your action looks exactly like calling a built-in operation.",
+        "note": "one syntax: action first, then built-in op; a bare operation is not a timeline event"
+      },
+      "b4": {
+        "say": "Parameters flow into operations by name — and when the names differ, the compiler bridges them.",
+        "note": "same name → passed straight through · other name → a setOperationData before the operation"
+      },
+      "b5": {
+        "say": "An endable action has two blocks: set up, then tear down — independently.",
+        "note": "start & end run separately — re-select in each, or use target"
+      },
+      "b6": {
+        "say": "The compiler knows what each block carries. Call an action that needs a selected element where there is none, and it tells you.",
+        "note": "an inferred contract — the hover says Requires from the caller"
+      },
+      "b7": {
+        "say": "selectElement consumes its selector. Your parameter survives anyway: the compiler saves and restores it.",
+        "note": "saved as __eligian_param_selector around the operation; found by eligian smoke · a parameter that reaches a selector is checked at every call (spec 056)"
+      },
+      "b8": {
+        "say": "Group actions into a library and import what you need — renamed if you like. Chapter 05 goes deeper. Hub."
+      },
+      "saved": "(saved) →",
+      "done": "Chapter 2 ✓"
+    },
+    "logic": {
+      "b1": {
+        "say": "const names a value. Known at compile time it is inlined wherever you write @name; a runtime value becomes a scope variable.",
+        "note": "@name reads a const · literal → folded in · runtime value → scope variable"
+      },
+      "b2": {
+        "say": "Values are literals: strings in either quote, numbers, booleans, null, objects and arrays.",
+        "note": "no negative literals: -2 is unary minus applied to 2"
+      },
+      "b3": {
+        "say": "Operators fold at compile time. On runtime values they belong in if conditions — except string +, which joins at runtime.",
+        "note": "** · unary - ! · * / % · + - · < <= > >= · == != · && · ||"
+      },
+      "b4": {
+        "say": "if / else if / else runs operations conditionally — when, otherwise, endWhen, nested.",
+        "note": "else if = else { if … }: a when nested in the otherwise"
+      },
+      "b5": {
+        "say": "for iterates a collection — and this list is being revealed by one right now.",
+        "note": "@@p is the loop item (= @@currentItem); @@loopIndex / @@loopLength count"
+      },
+      "b6": {
+        "say": "continue skips an item, break leaves the loop — only inside a for. Watch 0 skipped and the run stop at 12.",
+        "note": "continue → continueForEach · break → breakForEach · outside a for: compile error"
+      },
+      "b7": {
+        "say": "with selects an element for a block, in any action or event — this tour's clearSpots is two with blocks.",
+        "note": "the selection stays after the block — there is nothing to restore"
+      },
+      "b8": {
+        "say": "Where data lives: $operationdata, $globaldata, $scope — and the short forms you have been reading. Hub."
+      },
+      "inlined": "\"dark\" (inlined)",
+      "branches": "if / else branches",
+      "loops": "for iterates a collection",
+      "control": "break / continue steer it",
+      "done": "Chapter 3 ✓"
+    },
+    "power": {
+      "b1": {
+        "say": "Scheduling a chain of events by hand means recomputing every time you tweak one.",
+        "note": "change one length and every later time is re-done by hand"
+      },
+      "b2": {
+        "say": "'sequence' lays events back-to-back automatically — each runs 'for' a duration.",
+        "note": "start = previous end → 0s..5s · 5s..15s · 15s..18s"
+      },
+      "editBeat": {
+        "say": "Because starts are computed, changing one duration shifts everything after it.",
+        "note": "shorten 'main' and 'outro' slides left — no re-numbering"
+      },
+      "b4": {
+        "say": "'stagger' fans one effect across a collection — each item starts a little after the last.",
+        "note": "200ms between starts · the item is the action's first argument · at editBeat.end anchors the first item"
+      },
+      "b5": {
+        "say": "A sequence item can be an inline block, labelled with as; each runs before every item, then after it. each clears the spotlights and unlights this dot, then lights it: between items they cancel out, so it lights when the last item ends.",
+        "note": "each → before every item's start ops · then → after every item's end ops, in the same instant as the next each · editBeat.end usable later"
+      },
+      "waveBeat": {
+        "say": "The inline stagger form has its own start and end blocks, and at anchors the first item on a time instead of the previous event. Watch the wave.",
+        "note": "every block starts empty: selectElement(@@item) first · at +2s would count from the previous event"
+      },
+      "b7": {
+        "say": "sequence for distinct back-to-back steps; stagger for one effect across many items. Hub."
+      },
+      "card1": "card one",
+      "card2": "card two",
+      "card3": "card three",
+      "wave1": "wave 1 · 41s",
+      "wave2": "wave 2 · 41.15s",
+      "wave3": "wave 3 · 41.3s",
+      "done": "Chapter 4 ✓"
+    },
+    "files": {
+      "b1": {
+        "say": "An .eligian file is a program — timelines, actions, imports — or a library that starts with library and holds only actions.",
+        "note": "a library may import other libraries; no timelines, consts, init or assets; it cannot be compiled on its own"
+      },
+      "b2": {
+        "say": "languages comes first: the codes, their labels, and a star on the default. One entry is its own default.",
+        "note": "xx-XX codes, unique; compiles to language + availableLanguages"
+      },
+      "b3": {
+        "say": "Four default imports, one of each: layout, styles, provider, locales. Paths are relative to the file.",
+        "note": "one of each per file; ./ or ../ only — no absolute paths or URLs"
+      },
+      "b4": {
+        "say": "A named import gives an asset a name. An HTML file becomes a string you can place with @name.",
+        "note": "names are unique per file; contextual keywords allowed as names"
+      },
+      "b5": {
+        "say": "import { … } from a library: public actions by name, renamed with as. private keeps a helper at home.",
+        "note": "errors: private import, missing action, name clash with an operation or a local action, circular libraries"
+      },
+      "b6": {
+        "say": "extensions declares your own JavaScript: operations, controllers and functions the module exports. The compiler trusts the declaration; the bundle carries the module.",
+        "note": "one per program; .js .mjs .ts .mts .jsx .tsx; no Eligius names; params name, name?, name: type"
+      },
+      "b7": {
+        "say": "Comments: // and /* */. A /** doc */ with @param above an action becomes hover documentation.",
+        "note": "typing /** + Enter above an action fills the template (Chapter 07)"
+      },
+      "b8": {
+        "say": "Sixteen reserved words can't be names. Every other keyword is contextual — fine as a parameter or const; action names are stricter. Hub.",
+        "note": "reserved: action break const continue else endable false for if import null on sequence stagger timeline true · action names accept fewer: plain names and the verbs (play, toggle, run, key, …), so action loop() fails (Chapter 07)"
+      },
+      "program": "tour.eligian · program",
+      "library": "presentation.eligian · library",
+      "done": "Chapter 5 ✓"
+    },
+    "engine": {
+      "b1": {
+        "say": "Everything so far fired on the clock. A presentation also reacts — to clicks, keys, events, and to your own code. That's engine reach.",
+        "note": "five doors past the clock"
+      },
+      "b2": {
+        "say": "broadcastEvent puts a message on the engine's bus. Whoever listens for that name reacts: your on event handlers, controllers — and the engine itself.",
+        "note": "one bus, many listeners; request-timeline-uri is a broadcast the engine answers by switching"
+      },
+      "b3": {
+        "say": "An on event action runs when its event fires, not at a time. Click the button: it broadcasts tour-ping, and this handler reveals the panel.",
+        "note": "params map to eventArgs by position · topic \"x\" namespaces · parentheses optional with no params"
+      },
+      "b4": {
+        "say": "on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an action. This button is written that way; the hub cards are a route menu.",
+        "note": "any DOM event name; run arguments must be compile-time values; the action starts with eventTarget, eventKey and its arguments — nothing from the surrounding block"
+      },
+      "b5": {
+        "say": "on key binds keyboard shortcuts — Escape takes you to the hub, space pauses, r replays, in every chapter.",
+        "note": "a KeyboardController; unknown names are errors; input fields are ignored"
+      },
+      "b6": {
+        "say": "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of ten.",
+        "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController"
+      },
+      "b7": {
+        "say": "locales make text translatable: a LabelController renders a key in the active language. Every text of this tour is one: pick a language, and they all switch.",
+        "note": "completion and did-you-mean on the key; Chapter 07 has the editor"
+      },
+      "b8": {
+        "say": "Your own JavaScript reaches in too: a host operation is called like a built-in. Click the clock: host.js stamps it.",
+        "note": "bundled by --bundle, dev, smoke and the preview (trusted workspaces)"
+      },
+      "b9": {
+        "say": "A canvas, drawn by your own code: a renderer declared in extensions, exported by host.js, attached once in init — drawn by host.js right now.",
+        "note": "a CanvasController creates the canvas; init attaches it once, so loops and seeks never recreate it"
+      },
+      "b10": {
+        "say": "The timeline drives the renderer: animateParameter in this beat drives angle; the moon label follows the point the renderer projects.",
+        "note": "setParameter sets once, animateParameter tweens over the event; a PinnedLabelController pins an element to an anchor"
+      },
+      "b11": {
+        "say": "Every chapter has an address: a route names a place in the program. Click the link: it opens Logic, and the browser's Back button returns here.",
+        "note": "the bundle and eligian dev keep the current route in the URL: share it or bookmark it"
+      },
+      "b12": {
+        "say": "Eventbus, on event, interactions, controllers, locales, host code, a canvas, routes — the hub, its title and every click you made were built from these. Hub."
+      },
+      "interactions": "interactions",
+      "controllers": "controllers",
+      "host": "host code",
+      "answered": "handler answered — panel revealed",
+      "moon": "moon",
+      "done": "Chapter 6 ✓"
+    },
+    "editor": {
+      "e1": {
+        "say": "The other half of Eligian is the editor. Install the extension and every .eligian file gets highlighting, checking, completion, hover, a preview — all of which wrote this tour. What follows is a mock-up with the real texts.",
+        "note": "one extension: highlighting, diagnostics, completion, hovers, preview, Timeline view, Locale Editor"
+      },
+      "e2": {
+        "say": "Syntax errors speak plainly, and every semantic rule — imports, names, arguments, events, timelines — lands in Problems while you type.",
+        "note": "one line per syntax error: a keyword used as a name is explained, expected tokens read as words"
+      },
+      "e3": {
+        "say": "Every class and selector is checked against your CSS and your layout — even when it travels through an action parameter. Typo one: a squiggle, a suggestion, a one-click fix.",
+        "note": "CSS ∪ layout for selectors; CSS only for class names · eligian.validation.selectorNotInLayout"
+      },
+      "e4": {
+        "say": "The dataflow check knows what each block carries. A missing selected element gets a fix: Insert selectElement, or Add target.",
+        "note": "an action's hover lists what it needs from the caller"
+      },
+      "e5": {
+        "say": "Type and the editor knows what fits: operations, your actions, controllers, CSS classes and ids, DOM events, keys, timeline names, label keys, even whole event skeletons.",
+        "note": "the list depends on the place: a call, a navigate target, a key, a controller name"
+      },
+      "e6": {
+        "say": "Inside a call the signature follows your cursor; resolved times and parameter names sit in the code as inlay hints.",
+        "note": "settings: eligian.inlayHints.*"
+      },
+      "e7": {
+        "say": "Hover anything: an operation's docs from Eligius, your action's JSDoc, the CSS rule behind a class. Type /** above an action and the template writes itself.",
+        "note": "call: the JSDoc · definition: what call sites are checked for · timeline: its header"
+      },
+      "e8": {
+        "say": "F12 jumps from navigate to the timeline, from a selector to the CSS rule or the layout element. Shift+F12 finds references across .eligian, CSS and HTML; F2 renames a timeline everywhere.",
+        "note": "eligian.codeLens.cssReferences · Find Eligian References in CSS and HTML files"
+      },
+      "e9": {
+        "say": "The Outline lists timelines with their lifecycle blocks and events at their resolved times — Ctrl+Shift+O jumps to any beat.",
+        "note": "also the breadcrumbs and Go to Symbol"
+      },
+      "e10": {
+        "say": "Snippets scaffold an action, a timeline, a chapter. Format Document tidies whitespace only. And every start and end block is labelled in the margin; a range rewrites itself as start for duration in one click.",
+        "note": "the same rules as eligian fmt"
+      },
+      "e11": {
+        "say": "Ctrl+K V opens the preview: the real engine in a webview, recompiled on every save and keeping its place; CSS, layout, locale and host-module edits reload live. Scrub, pick a timeline or a language, or start from a line.",
+        "note": "eligian.preview.highlightActiveEvents · eligian.codeLens.preview"
+      },
+      "e12": {
+        "say": "An engine error during preview becomes a diagnostic on the operation that failed, with Go to Source; a compile error shows in the preview, with Retry Compilation. And Eligius' own lint runs 200 ms after you stop typing.",
+        "note": "source 'eligius-runtime' / 'Eligius lint'; setting eligian.validation.eligiusLint"
+      },
+      "e13": {
+        "say": "The Eligian panel draws each timeline as a Gantt chart: a bar per event at its resolved time, the preview's playhead moving through. Click a bar to jump to its source; double-click to preview from there.",
+        "note": "bars named by their labels; stagger rows by their item"
+      },
+      "e14": {
+        "say": "Edit translations in the Locale Editor — Ctrl+Click the locales path, or Open With. New Presentation writes a starter project; Compile Current File writes the JSON beside your file.",
+        "note": "label quick fixes: Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'"
+      },
+      "e15": {
+        "say": "Ten settings tune it: lint, selector checks, playhead highlights, CodeLenses, inlay hints. Concise, checked, live — that's Eligian in the editor. Hub.",
+        "note": "Settings › Extensions › Eligian"
+      },
+      "done": "Chapter 7 ✓"
+    },
+    "cli": {
+      "t1": {
+        "say": "The compiler is also a command: eligian on npm, Node 22.12 or later. Install it, or run it once with npx.",
+        "note": "two bins: eligian and eligian-cli · -V / --version · -h / --help · help [command]"
+      },
+      "t2": {
+        "say": "eligian init writes a starter that already checks clean: blank, chapters, video or library, with layout, styles, locales, a package.json and a README.",
+        "note": "-t / --template · --title (default: from the directory name) · --force overwrites"
+      },
+      "t3": {
+        "say": "eligian file.eligian compiles to Eligius JSON next to the file. Dash o picks the output, dash for stdout; --check only validates; --minify, --no-optimize, -q and -v adjust the rest.",
+        "note": "-o - writes the JSON to stdout · eligian file is short for eligian compile file"
+      },
+      "t4": {
+        "say": "--bundle writes a standalone presentation: index.html, bundle.js, your assets, small images inlined, only the Eligius pieces you use. --force overwrites, --sourcemap and --inline-threshold tune it.",
+        "note": "next to the input as tour.bundle/, or -o a directory · --inline-threshold in bytes (51200 by default)"
+      },
+      "t5": {
+        "say": "--eligian-map also writes the map from every compiled action and operation back to its source line — the same map the preview and smoke build in memory to point at the failing operation, written to a file for your own tools.",
+        "note": "compiled actions and operations → .eligian source locations"
+      },
+      "t6": {
+        "say": "eligian check reports every error and warning of many files — globs, directories, exclusions — and fails on warnings when you tell it to.",
+        "note": "patterns: files, directories, globs, !excludes; node_modules skipped"
+      },
+      "t7": {
+        "say": "Four output formats: pretty, json, sarif for code scanning, github for pull-request annotations. Eligius' own configuration lint runs too unless --no-lint; --selector-not-in-layout adds the layout check.",
+        "note": "sarif 2.1.0 · github workflow commands"
+      },
+      "t8": {
+        "say": "eligian smoke plays every timeline headlessly on the real engine: enter, every start and end, leave — and reports what fails at its source line. --strict also flags selectors that match nothing.",
+        "note": "--strict: selectElement selectors that match no element · --format pretty, github or json"
+      },
+      "t9": {
+        "say": "eligian dev serves the bundle and rebuilds on every change: a CSS edit swaps styles in place, anything else reloads and resumes at the same position. Build errors show as an overlay.",
+        "note": "only files under the entry's directory are watched · a taken --port moves to the next free one"
+      },
+      "t10": {
+        "say": "eligian fmt checks formatting — whitespace only, the editor's Format Document rules — and --write applies it. CI runs it on every example.",
+        "note": "--format text or github · a file with syntax errors is left alone (exit 2)"
+      },
+      "t11": {
+        "say": "Exit codes you can script on: 0 clean, 1 findings or a failed compile, 2 usage errors of check, smoke, fmt, dev and init, 3 I/O. The repo's CI checks, plays and format-checks every example this way. Hub.",
+        "note": "commander's own usage errors (a missing argument, an unknown option) exit 1"
+      },
+      "done": "Chapter 8 ✓ — the whole toolchain"
+    },
+    "scrubber": {
+      "label": "Position in the chapter",
+      "time": "{{seconds}} of {{total}} seconds"
     },
     "tour": {
       "greeting": "Hello from a LabelController"
     }
   },
-  "nl-NL": {
+  "fr-FR": {
+    "page": {
+      "title": "La visite d’Eligian : apprendre le langage en le regardant tourner",
+      "description": "Huit courts chapitres sur Eligian, chacun une présentation écrite en Eligian : timelines, actions, logique, imports, l’extension VS Code et la ligne de commande."
+    },
     "hub": {
-      "title": "De Eligian-rondleiding",
-      "tagline": "Een presentatie die de taal uitlegt waarin ze is geschreven."
+      "title": "La visite d’Eligian",
+      "tagline": "Une présentation qui enseigne le langage dans lequel elle est écrite.",
+      "hint": "Cliquez sur une carte ou appuyez sur 1–8 · Échap revient ici · espace met en pause · r rejoue",
+      "languages": "Choisir une langue"
+    },
+    "chapters": {
+      "rail": "Chapitres",
+      "time": "Timeline et temps",
+      "actions": "Actions et composition",
+      "logic": "Logique et données",
+      "power": "Timelines : outils avancés",
+      "files": "Fichiers et imports",
+      "engine": "Au cœur du moteur",
+      "editor": "L’éditeur",
+      "cli": "La ligne de commande"
+    },
+    "time": {
+      "open": {
+        "say": "Une présentation Eligian, c’est une ou plusieurs timelines. Voici celle que vous regardez.",
+        "note": "son nom : navigate et l’uri du moteur l’utilisent aussi"
+      },
+      "providers": {
+        "say": "Qu’est-ce qui fait avancer la timeline ? Son provider. L’en-tête peut aussi la mettre en boucle ou fixer sa durée.",
+        "note": "raf = horloge d’animation · video / audio suivent le média · scroll = la position de défilement · custom"
+      },
+      "ranges": {
+        "say": "Dans une timeline, at planifie du travail sur une plage de temps : d’un début à une fin, ou d’un début pour une durée.",
+        "note": "une plage de temps : début .. fin, ou début for durée"
+      },
+      "units": {
+        "say": "Les temps ont une unité. Sans unité, ce sont des secondes. Dans un calcul, un nombre seul est un facteur.",
+        "note": "42 = 42s · 500ms · 2s · 1.5m · 0.5h"
+      },
+      "arith": {
+        "say": "Les plages acceptent des calculs, et un + les enchaîne à l’événement précédent.",
+        "note": "temps relatif : il part de la fin de l’événement précédent"
+      },
+      "constants": {
+        "say": "Nommez un temps une fois avec const, étiquetez un événement avec as, et les temps suivants s’y réfèrent. Ce chapitre est réglé exactement ainsi.",
+        "note": "@beat est une constante de compilation · open.end renvoie à un événement antérieur de cette timeline"
+      },
+      "targets": {
+        "say": "target sélectionne un élément pour le début et la fin d’un bloc. Le bloc de fin est facultatif.",
+        "note": "selectElement en tête des deux blocs ; rien ne passe du début à la fin"
+      },
+      "recap": {
+        "say": "Tout ce chapitre ? Une seule timeline : on enter l’affiche, on leave fait le ménage, aucun des deux ne compte dans ses 58 secondes, et une constante et des étiquettes règlent ses temps. Hub, espace met en pause, r rejoue.",
+        "note": "une action ouverte { start: 0 }, hors de la durée · on leave s’exécute lors d’un navigate / stop, pas quand le contenu se termine"
+      },
+      "done": "Chapitre 1 ✓"
+    },
+    "actions": {
+      "b1": {
+        "say": "Une action est une liste d’opérations qui porte un nom. Définissez-la une fois, appelez-la partout.",
+        "note": "déclare une action réutilisable ; son corps s’exécute de haut en bas"
+      },
+      "b2": {
+        "say": "Les actions prennent des paramètres. Indiquez leur type si vous voulez l’aide du compilateur, ou laissez-le de côté.",
+        "note": "type facultatif : string · number · boolean · object · array ; sans annotation, pas de vérification"
+      },
+      "b3": {
+        "say": "Dans un bloc, appeler votre action s’écrit exactement comme appeler une opération intégrée.",
+        "note": "une seule syntaxe : d’abord l’action, puis l’opération intégrée ; une opération seule n’est pas un événement de timeline"
+      },
+      "b4": {
+        "say": "Les paramètres rejoignent les opérations par leur nom. Quand les noms diffèrent, le compilateur fait le pont.",
+        "note": "même nom → transmis tel quel · autre nom → un setOperationData avant l’opération"
+      },
+      "b5": {
+        "say": "Une action endable a deux blocs : l’un met en place, l’autre défait, chacun de son côté.",
+        "note": "début et fin s’exécutent séparément : resélectionnez dans chacun, ou utilisez target"
+      },
+      "b6": {
+        "say": "Le compilateur sait ce que contient chaque bloc. Appelez une action qui a besoin d’un élément sélectionné là où il n’y en a pas, et il vous le dit.",
+        "note": "un contrat déduit : l’infobulle indique Requires from the caller"
+      },
+      "b7": {
+        "say": "selectElement consomme son sélecteur. Votre paramètre survit quand même : le compilateur le sauvegarde et le restaure.",
+        "note": "gardé dans __eligian_param_selector le temps de l’opération ; repéré par eligian smoke · un paramètre qui aboutit à un sélecteur est vérifié à chaque appel (spec 056)"
+      },
+      "b8": {
+        "say": "Regroupez vos actions dans une bibliothèque et importez ce qu’il vous faut, sous un autre nom si vous voulez. Le chapitre 05 va plus loin. Hub."
+      },
+      "saved": "(sauvegardé) →",
+      "done": "Chapitre 2 ✓"
+    },
+    "logic": {
+      "b1": {
+        "say": "const donne un nom à une valeur. Connue à la compilation, elle est insérée partout où vous écrivez @name ; une valeur d’exécution devient une variable de portée.",
+        "note": "@name lit une const · littéral → intégré · valeur d’exécution → variable de portée"
+      },
+      "b2": {
+        "say": "Les valeurs sont des littéraux : chaînes entre guillemets simples ou doubles, nombres, booléens, null, objets et tableaux.",
+        "note": "pas de littéral négatif : -2 est un moins unaire appliqué à 2"
+      },
+      "b3": {
+        "say": "Les opérateurs sont calculés à la compilation. Sur des valeurs d’exécution, leur place est dans les conditions if ; seul le + des chaînes s’applique aussi à l’exécution.",
+        "note": "** · unaire - ! · * / % · + - · < <= > >= · == != · && · ||"
+      },
+      "b4": {
+        "say": "if / else if / else exécute des opérations sous condition : when, otherwise et endWhen, imbriqués.",
+        "note": "else if = else { if … } : un when imbriqué dans le otherwise"
+      },
+      "b5": {
+        "say": "for parcourt une collection. Cette liste est justement dévoilée par un for.",
+        "note": "@@p est l’élément de la boucle (= @@currentItem) ; @@loopIndex / @@loopLength comptent"
+      },
+      "b6": {
+        "say": "continue saute un élément, break quitte la boucle, uniquement dans un for. Regardez : 0 est sauté et tout s’arrête à 12.",
+        "note": "continue → continueForEach · break → breakForEach · hors d’un for : erreur de compilation"
+      },
+      "b7": {
+        "say": "with sélectionne un élément pour un bloc, dans toute action ou tout événement. clearSpots, dans cette visite, est fait de blocs with.",
+        "note": "la sélection reste après le bloc : il n’y a rien à restaurer"
+      },
+      "b8": {
+        "say": "Où vivent les données : $operationdata, $globaldata, $scope, et les formes courtes que vous venez de lire. Hub."
+      },
+      "inlined": "\"dark\" (inséré)",
+      "branches": "if / else choisit un chemin",
+      "loops": "for parcourt une collection",
+      "control": "break / continue la dirigent",
+      "done": "Chapitre 3 ✓"
+    },
+    "power": {
+      "b1": {
+        "say": "Planifier une suite d’événements à la main, c’est tout recalculer à chaque retouche.",
+        "note": "changez une durée et tous les temps suivants sont à refaire"
+      },
+      "b2": {
+        "say": "« sequence » enchaîne les événements tout seul : chacun dure le temps donné par « for ».",
+        "note": "début = fin du précédent → 0s..5s · 5s..15s · 15s..18s"
+      },
+      "editBeat": {
+        "say": "Les débuts sont calculés : changez une durée, et toute la suite se décale.",
+        "note": "raccourcissez « main » et « outro » glisse vers la gauche, sans rien renuméroter"
+      },
+      "b4": {
+        "say": "« stagger » déploie un effet sur une collection : chaque élément part un peu après le précédent.",
+        "note": "200ms entre les départs · l’élément est le premier argument de l’action · at editBeat.end ancre le premier élément"
+      },
+      "b5": {
+        "say": "Un élément de séquence peut être un bloc en ligne, étiqueté avec as ; each s’exécute avant chaque élément, then après. Ici, each efface les projecteurs et éteint ce point, then le rallume : entre deux éléments, ils s’annulent, et le point s’allume donc à la fin du dernier.",
+        "note": "each → avant les opérations de début de chaque élément · then → après ses opérations de fin, au même instant que le each suivant · editBeat.end est utilisable plus loin"
+      },
+      "waveBeat": {
+        "say": "La forme en ligne de stagger a ses propres blocs de début et de fin, et at ancre le premier élément à un temps plutôt qu’à l’événement précédent. Regardez la vague.",
+        "note": "chaque bloc démarre à vide : d’abord selectElement(@@item) · at +2s compterait depuis l’événement précédent"
+      },
+      "b7": {
+        "say": "sequence pour des étapes distinctes à la suite ; stagger pour un même effet sur beaucoup d’éléments. Hub."
+      },
+      "card1": "carte un",
+      "card2": "carte deux",
+      "card3": "carte trois",
+      "wave1": "vague 1 · 41s",
+      "wave2": "vague 2 · 41.15s",
+      "wave3": "vague 3 · 41.3s",
+      "done": "Chapitre 4 ✓"
+    },
+    "files": {
+      "b1": {
+        "say": "Un fichier .eligian est soit un programme (timelines, actions, imports), soit une bibliothèque, qui commence par library et ne contient que des actions.",
+        "note": "une bibliothèque peut en importer d’autres ; ni timelines, ni const, ni init, ni ressources ; elle ne se compile pas seule"
+      },
+      "b2": {
+        "say": "languages vient en premier : les codes, leurs noms, et une étoile sur la langue par défaut. S’il n’y en a qu’une, c’est elle.",
+        "note": "codes xx-XX, uniques ; compilé en language + availableLanguages"
+      },
+      "b3": {
+        "say": "Quatre imports par défaut, un de chaque : layout, styles, provider, locales. Les chemins partent du fichier.",
+        "note": "un de chaque par fichier ; ./ ou ../ seulement, ni chemin absolu ni URL"
+      },
+      "b4": {
+        "say": "Un import nommé donne un nom à une ressource. Un fichier HTML devient une chaîne que vous placez avec @name.",
+        "note": "noms uniques dans le fichier ; les mots-clés contextuels sont acceptés"
+      },
+      "b5": {
+        "say": "import { … } depuis une bibliothèque : les actions publiques par leur nom, renommées avec as. private garde une action utilitaire chez elle.",
+        "note": "erreurs : import privé, action absente, nom déjà pris par une opération ou une action locale, bibliothèques circulaires"
+      },
+      "b6": {
+        "say": "extensions déclare votre propre JavaScript : les opérations, contrôleurs et fonctions que le module exporte. Le compilateur se fie à la déclaration ; le bundle emporte le module.",
+        "note": "un seul par programme ; .js .mjs .ts .mts .jsx .tsx ; pas de noms d’Eligius ; paramètres name, name?, name: type"
+      },
+      "b7": {
+        "say": "Commentaires : // et /* */. Un /** doc */ avec @param au-dessus d’une action devient sa documentation au survol.",
+        "note": "tapez /** + Entrée au-dessus d’une action et le modèle se remplit (chapitre 07)"
+      },
+      "b8": {
+        "say": "Seize mots réservés ne peuvent pas servir de noms. Tous les autres mots-clés dépendent du contexte : libres pour un paramètre ou une const, plus stricts pour une action. Hub.",
+        "note": "réservés : action break const continue else endable false for if import null on sequence stagger timeline true · les noms d’action en acceptent moins : noms simples et verbes (play, toggle, run, key, …), donc action loop() échoue (chapitre 07)"
+      },
+      "program": "tour.eligian · programme",
+      "library": "presentation.eligian · bibliothèque",
+      "done": "Chapitre 5 ✓"
+    },
+    "engine": {
+      "b1": {
+        "say": "Jusqu’ici, tout partait de l’horloge. Une présentation réagit aussi aux clics, aux touches, aux événements et à votre propre code. C’est ce qui se passe au cœur du moteur.",
+        "note": "cinq portes au-delà de l’horloge"
+      },
+      "b2": {
+        "say": "broadcastEvent dépose un message sur le bus du moteur. Quiconque écoute ce nom réagit : vos actions on event, les contrôleurs et le moteur lui-même.",
+        "note": "un bus, beaucoup d’auditeurs ; request-timeline-uri est un message auquel le moteur répond en changeant de timeline"
+      },
+      "b3": {
+        "say": "Une action on event s’exécute quand son événement arrive, pas à un temps donné. Cliquez sur le bouton : il diffuse tour-ping, et ce gestionnaire dévoile le panneau.",
+        "note": "les paramètres suivent la position dans eventArgs · topic \"x\" sert d’espace de noms · parenthèses facultatives sans paramètre"
+      },
+      "b4": {
+        "say": "on &lt;event&gt; sur un élément lance un verbe : navigate, play, pause, toggle, stop, seek, ou run pour une action. Ce bouton est écrit ainsi ; les cartes du hub forment un menu de routes.",
+        "note": "tout nom d’événement DOM ; les arguments de run doivent être connus à la compilation ; l’action reçoit eventTarget, eventKey et ses arguments, rien du bloc autour"
+      },
+      "b5": {
+        "say": "on key définit des raccourcis clavier : Échap ramène au hub, espace met en pause, r rejoue, dans chaque chapitre.",
+        "note": "un KeyboardController ; un nom inconnu est une erreur ; les champs de saisie sont ignorés"
+      },
+      "b6": {
+        "say": "Sous ces deux formes se trouve un contrôleur : un comportement durable attaché à un élément sélectionné. Voici ce que devient on click : un contrôleur parmi dix.",
+        "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · nouveaux en 4.4 : CanvasController · PinnedLabelController"
+      },
+      "b7": {
+        "say": "locales rend les textes traduisibles : un LabelController affiche une clé dans la langue active. Tous les textes de cette visite fonctionnent ainsi : choisissez une langue, et ils changent tous.",
+        "note": "complétion et « vouliez-vous dire » sur la clé ; le chapitre 07 montre l’éditeur"
+      },
+      "b8": {
+        "say": "Votre propre JavaScript y accède aussi : une opération hôte s’appelle comme une opération intégrée. Cliquez sur l’horloge : host.js y inscrit l’heure.",
+        "note": "inclus par --bundle, dev, smoke et l’aperçu (espaces de travail approuvés)"
+      },
+      "b9": {
+        "say": "Un canvas dessiné par votre propre code : un renderer déclaré dans extensions, exporté par host.js, attaché une fois dans init, et dessiné par host.js en ce moment même.",
+        "note": "un CanvasController crée le canvas ; init l’attache une seule fois, donc boucles et sauts ne le recréent jamais"
+      },
+      "b10": {
+        "say": "La timeline pilote le renderer : ici, animateParameter fait varier angle ; l’étiquette de la lune suit le point que le renderer projette.",
+        "note": "setParameter fixe une valeur, animateParameter l’interpole pendant l’événement ; un PinnedLabelController épingle un élément à une ancre"
+      },
+      "b11": {
+        "say": "Chaque chapitre a une adresse : une route nomme un endroit du programme. Cliquez sur le lien : il ouvre Logique et données, et le bouton Retour du navigateur ramène ici.",
+        "note": "le bundle et eligian dev gardent la route en cours dans l’URL : partagez-la ou mettez-la en favori"
+      },
+      "b12": {
+        "say": "Bus d’événements, on event, interactions, contrôleurs, locales, code hôte, un canvas, des routes : le hub, son titre et chacun de vos clics en sont faits. Hub."
+      },
+      "interactions": "interactions",
+      "controllers": "contrôleurs",
+      "host": "code hôte",
+      "answered": "le gestionnaire a répondu : panneau dévoilé",
+      "moon": "lune",
+      "done": "Chapitre 6 ✓"
+    },
+    "editor": {
+      "e1": {
+        "say": "L’autre moitié d’Eligian, c’est l’éditeur. Installez l’extension et chaque fichier .eligian gagne coloration, vérification, complétion, infobulles et aperçu : tout ce qui a servi à écrire cette visite. Voici une maquette avec les vrais textes.",
+        "note": "une seule extension : coloration, diagnostics, complétion, infobulles, aperçu, vue Timeline, Locale Editor"
+      },
+      "e2": {
+        "say": "Les erreurs de syntaxe parlent clairement, et chaque règle sémantique (imports, noms, arguments, événements, timelines) arrive dans Problems pendant que vous tapez.",
+        "note": "une ligne par erreur de syntaxe : un mot-clé pris comme nom est expliqué, les éléments attendus se lisent en mots"
+      },
+      "e3": {
+        "say": "Chaque classe et chaque sélecteur est comparé à votre CSS et à votre layout, même à travers le paramètre d’une action. Une faute de frappe : un soulignement, une suggestion, une correction en un clic.",
+        "note": "CSS ∪ layout pour les sélecteurs ; CSS seul pour les classes · eligian.validation.selectorNotInLayout"
+      },
+      "e4": {
+        "say": "L’analyse du flux de données sait ce que contient chaque bloc. S’il manque un élément sélectionné, une correction est proposée : Insert selectElement ou Add target.",
+        "note": "l’infobulle d’une action liste ce qu’elle attend de l’appelant"
+      },
+      "e5": {
+        "say": "Tapez, et l’éditeur sait ce qui convient : opérations, vos actions, contrôleurs, classes et ids CSS, événements DOM, touches, noms de timelines, clés de textes, et même des événements entiers.",
+        "note": "la liste dépend de l’endroit : un appel, une cible de navigate, une touche, un nom de contrôleur"
+      },
+      "e6": {
+        "say": "Dans un appel, la signature suit votre curseur ; les temps calculés et les noms des paramètres s’affichent dans le code.",
+        "note": "réglages : eligian.inlayHints.*"
+      },
+      "e7": {
+        "say": "Survolez n’importe quoi : la doc Eligius d’une opération, le JSDoc de votre action, la règle CSS d’une classe. Tapez /** au-dessus d’une action et le modèle s’écrit tout seul.",
+        "note": "appel : le JSDoc · définition : ce qui est vérifié à chaque appel · timeline : son en-tête"
+      },
+      "e8": {
+        "say": "F12 mène de navigate à la timeline, d’un sélecteur à la règle CSS ou à l’élément du layout. Maj+F12 trouve les références dans les fichiers .eligian, CSS et HTML ; F2 renomme une timeline partout.",
+        "note": "eligian.codeLens.cssReferences · Find Eligian References dans les fichiers CSS et HTML"
+      },
+      "e9": {
+        "say": "L’Outline liste les timelines avec leurs blocs de cycle de vie et leurs événements, aux temps calculés. Ctrl+Maj+O saute à n’importe quel moment.",
+        "note": "c’est aussi le fil d’Ariane et Go to Symbol"
+      },
+      "e10": {
+        "say": "Des snippets créent une action, une timeline, un chapitre. Format Document ne touche qu’aux espaces. Chaque bloc de début et de fin est étiqueté dans la marge, et une plage se réécrit en début for durée d’un clic.",
+        "note": "les mêmes règles que eligian fmt"
+      },
+      "e11": {
+        "say": "Ctrl+K V ouvre l’aperçu : le vrai moteur dans une webview, recompilé à chaque enregistrement sans perdre sa place ; CSS, layout, textes et module hôte se rechargent en direct. Parcourez le temps, choisissez une timeline ou une langue, ou partez d’une ligne.",
+        "note": "eligian.preview.highlightActiveEvents · eligian.codeLens.preview"
+      },
+      "e12": {
+        "say": "Une erreur du moteur pendant l’aperçu devient un diagnostic sur l’opération fautive, avec Go to Source ; une erreur de compilation s’affiche dans l’aperçu, avec Retry Compilation. Et le lint d’Eligius passe 200 ms après votre dernière frappe.",
+        "note": "source « eligius-runtime » / « Eligius lint » ; réglage eligian.validation.eligiusLint"
+      },
+      "e13": {
+        "say": "Le panneau Eligian dessine chaque timeline en diagramme de Gantt : une barre par événement au temps calculé, traversée par la tête de lecture de l’aperçu. Un clic mène à la source ; un double-clic lance l’aperçu à cet endroit.",
+        "note": "les barres portent leur étiquette ; celles d’un stagger, leur élément"
+      },
+      "e14": {
+        "say": "Modifiez les traductions dans le Locale Editor : Ctrl+clic sur le chemin locales, ou Open With. New Presentation crée un projet de départ ; Compile Current File écrit le JSON à côté de votre fichier.",
+        "note": "corrections rapides : Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'"
+      },
+      "e15": {
+        "say": "Dix réglages l’ajustent : lint, vérification des sélecteurs, tête de lecture, CodeLens, indications dans le code. Concis, vérifié, en direct : voilà Eligian dans l’éditeur. Hub.",
+        "note": "Settings › Extensions › Eligian"
+      },
+      "done": "Chapitre 7 ✓"
+    },
+    "cli": {
+      "t1": {
+        "say": "Le compilateur est aussi une commande : eligian sur npm, Node 22.12 ou plus récent. Installez-la, ou lancez-la une fois avec npx.",
+        "note": "deux exécutables : eligian et eligian-cli · -V / --version · -h / --help · help [command]"
+      },
+      "t2": {
+        "say": "eligian init écrit un projet de départ sans aucune erreur : blank, chapters, video ou library, avec layout, styles, textes, un package.json et un README.",
+        "note": "-t / --template · --title (par défaut : d’après le nom du dossier) · --force écrase"
+      },
+      "t3": {
+        "say": "eligian file.eligian compile en JSON Eligius à côté du fichier. -o choisit la sortie, un tiret pour stdout ; --check ne fait que valider ; --minify, --no-optimize, -q et -v règlent le reste.",
+        "note": "-o - écrit le JSON sur stdout · eligian file est le raccourci de eligian compile file"
+      },
+      "t4": {
+        "say": "--bundle écrit une présentation autonome : index.html, bundle.js, vos ressources, les petites images intégrées, et seulement les parties d’Eligius utilisées. --force écrase, --sourcemap et --inline-threshold l’ajustent.",
+        "note": "à côté du fichier, dans tour.bundle/, ou un dossier avec -o · --inline-threshold en octets (51200 par défaut)"
+      },
+      "t5": {
+        "say": "--eligian-map écrit aussi la carte qui relie chaque action et opération compilée à sa ligne source : celle que l’aperçu et smoke construisent en mémoire pour montrer l’opération fautive, dans un fichier pour vos propres outils.",
+        "note": "actions et opérations compilées → emplacements dans le source .eligian"
+      },
+      "t6": {
+        "say": "eligian check signale chaque erreur et avertissement de nombreux fichiers (motifs glob, dossiers, exclusions) et échoue sur les avertissements si vous le demandez.",
+        "note": "motifs : fichiers, dossiers, globs, !exclusions ; node_modules est ignoré"
+      },
+      "t7": {
+        "say": "Quatre formats de sortie : pretty, json, sarif pour l’analyse de code, github pour annoter les pull requests. Le lint de configuration d’Eligius passe aussi, sauf avec --no-lint ; --selector-not-in-layout ajoute la vérification du layout.",
+        "note": "sarif 2.1.0 · commandes de workflow github"
+      },
+      "t8": {
+        "say": "eligian smoke joue chaque timeline sans navigateur sur le vrai moteur : entrée, chaque début et chaque fin, sortie. Il signale chaque échec à sa ligne source. --strict relève aussi les sélecteurs qui ne trouvent rien.",
+        "note": "--strict : les sélecteurs de selectElement sans aucun élément · --format pretty, github ou json"
+      },
+      "t9": {
+        "say": "eligian dev sert le bundle et le reconstruit à chaque changement : une retouche CSS remplace les styles sur place, le reste recharge et reprend au même endroit. Les erreurs de build s’affichent par-dessus.",
+        "note": "seuls les fichiers sous le dossier de l’entrée sont surveillés · un --port occupé passe au suivant libre"
+      },
+      "t10": {
+        "say": "eligian fmt vérifie la mise en forme : uniquement les espaces, avec les règles de Format Document dans l’éditeur. --write l’applique. La CI le lance sur chaque exemple.",
+        "note": "--format text ou github · un fichier avec des erreurs de syntaxe n’est pas touché (exit 2)"
+      },
+      "t11": {
+        "say": "Des codes de sortie pour vos scripts : 0 tout va bien, 1 des problèmes ou une compilation échouée, 2 une erreur d’usage de check, smoke, fmt, dev ou init, 3 E/S. La CI du dépôt vérifie, joue et contrôle ainsi chaque exemple. Hub.",
+        "note": "les erreurs d’usage de commander (argument manquant, option inconnue) donnent exit 1"
+      },
+      "done": "Chapitre 8 ✓ : tous les outils"
+    },
+    "scrubber": {
+      "label": "Position dans le chapitre",
+      "time": "{{seconds}} secondes sur {{total}}"
+    },
+    "tour": {
+      "greeting": "Bonjour de la part d’un LabelController"
+    }
+  },
+  "de-DE": {
+    "page": {
+      "title": "Die Eligian-Tour: die Sprache lernen, während sie läuft",
+      "description": "Acht kurze Kapitel über Eligian, jedes eine in Eligian geschriebene Präsentation: Timelines, Aktionen, Logik, Importe, die VS-Code-Erweiterung und die Kommandozeile."
+    },
+    "hub": {
+      "title": "Die Eligian-Tour",
+      "tagline": "Eine Präsentation, die die Sprache lehrt, in der sie geschrieben ist.",
+      "hint": "Klick auf eine Karte oder drück 1–8 · Esc führt hierher zurück · Leertaste hält an · r spielt neu ab",
+      "languages": "Sprache wählen"
+    },
+    "chapters": {
+      "rail": "Kapitel",
+      "time": "Timeline & Zeit",
+      "actions": "Aktionen & Komposition",
+      "logic": "Logik & Daten",
+      "power": "Timeline-Profiwerkzeug",
+      "files": "Dateien & Importe",
+      "engine": "Zugriff auf die Engine",
+      "editor": "Der Editor",
+      "cli": "Die Kommandozeile"
+    },
+    "time": {
+      "open": {
+        "say": "Eine Eligian-Präsentation besteht aus einer oder mehreren Timelines. Hier ist die, die du gerade siehst.",
+        "note": "ihr Name: auch navigate und die uri der Engine benutzen ihn"
+      },
+      "providers": {
+        "say": "Was treibt die Timeline an? Ihr Provider. Im Kopf kannst du sie auch in Schleife laufen lassen oder ihre Dauer festlegen.",
+        "note": "raf = Animationsuhr · video / audio folgen dem Medium · scroll = die Scrollposition · custom"
+      },
+      "ranges": {
+        "say": "In einer Timeline plant at etwas für einen Zeitraum: von Start bis Ende, oder ab Start für eine Dauer.",
+        "note": "ein Zeitraum: Start .. Ende, oder Start for Dauer"
+      },
+      "units": {
+        "say": "Zeiten haben Einheiten. Ohne Einheit sind es Sekunden, und beim Rechnen ist eine bloße Zahl ein Faktor.",
+        "note": "42 = 42s · 500ms · 2s · 1.5m · 0.5h"
+      },
+      "arith": {
+        "say": "In Zeiträumen darf gerechnet werden, und mit einem + schließen sie an das vorige Ereignis an.",
+        "note": "relative Zeit: ab dem Ende des vorigen Ereignisses"
+      },
+      "constants": {
+        "say": "Benenne eine Zeit einmal mit const, gib einem Ereignis mit as einen Namen, und spätere Zeiten beziehen sich darauf. Genau so ist dieses Kapitel getaktet.",
+        "note": "@beat ist eine Konstante zur Kompilierzeit · open.end verweist auf ein früheres Ereignis dieser Timeline"
+      },
+      "targets": {
+        "say": "target wählt ein Element für Start und Ende eines Blocks aus. Ein End-Block ist optional.",
+        "note": "selectElement am Anfang beider Blöcke; vom Start zum Ende wird nichts übernommen"
+      },
+      "recap": {
+        "say": "Das ganze Kapitel? Eine Timeline: on enter zeigt es, on leave räumt auf, beide zählen nicht zu den 58 Sekunden, und eine Konstante und Labels geben den Takt vor. Hub, Leertaste hält an, r spielt neu ab.",
+        "note": "eine offene Aktion { start: 0 }, zählt nicht zur Dauer · on leave läuft bei navigate / stop, nicht wenn der Inhalt endet"
+      },
+      "done": "Kapitel 1 ✓"
+    },
+    "actions": {
+      "b1": {
+        "say": "Eine Aktion ist eine benannte Liste von Operationen. Einmal definieren, überall aufrufen.",
+        "note": "deklariert eine wiederverwendbare Aktion; ihr Rumpf läuft von oben nach unten"
+      },
+      "b2": {
+        "say": "Aktionen haben Parameter. Gib Typen an, wenn der Compiler dir helfen soll, oder lass sie weg.",
+        "note": "optionaler Typ: string · number · boolean · object · array; ohne Angabe wird nicht geprüft"
+      },
+      "b3": {
+        "say": "In einem Block sieht der Aufruf deiner Aktion genauso aus wie der einer eingebauten Operation.",
+        "note": "eine Syntax: erst die Aktion, dann die eingebaute Operation; eine Operation allein ist kein Timeline-Ereignis"
+      },
+      "b4": {
+        "say": "Parameter gelangen über ihren Namen in die Operationen. Unterscheiden sich die Namen, schlägt der Compiler die Brücke.",
+        "note": "gleicher Name → direkt durchgereicht · anderer Name → ein setOperationData vor der Operation"
+      },
+      "b5": {
+        "say": "Eine endable-Aktion hat zwei Blöcke: aufbauen, dann abbauen, unabhängig voneinander.",
+        "note": "Start und Ende laufen getrennt: in jedem neu auswählen oder target verwenden"
+      },
+      "b6": {
+        "say": "Der Compiler weiß, was jeder Block mitbringt. Rufst du eine Aktion, die ein ausgewähltes Element braucht, dort auf, wo es keins gibt, sagt er es dir.",
+        "note": "ein abgeleiteter Vertrag: der Hover zeigt Requires from the caller"
+      },
+      "b7": {
+        "say": "selectElement verbraucht seinen Selektor. Dein Parameter überlebt trotzdem: der Compiler sichert ihn und stellt ihn wieder her.",
+        "note": "um die Operation herum als __eligian_param_selector gesichert; gefunden von eligian smoke · ein Parameter, der zum Selektor wird, wird bei jedem Aufruf geprüft (spec 056)"
+      },
+      "b8": {
+        "say": "Sammle Aktionen in einer Bibliothek und importiere, was du brauchst, auf Wunsch unter anderem Namen. Kapitel 05 geht tiefer. Hub."
+      },
+      "saved": "(gesichert) →",
+      "done": "Kapitel 2 ✓"
+    },
+    "logic": {
+      "b1": {
+        "say": "const gibt einem Wert einen Namen. Steht er beim Kompilieren fest, wird er überall eingesetzt, wo du @name schreibst; ein Laufzeitwert wird zur Scope-Variablen.",
+        "note": "@name liest eine const · Literal → eingesetzt · Laufzeitwert → Scope-Variable"
+      },
+      "b2": {
+        "say": "Werte sind Literale: Strings in einfachen oder doppelten Anführungszeichen, Zahlen, Booleans, null, Objekte und Arrays.",
+        "note": "keine negativen Literale: -2 ist ein unäres Minus vor der 2"
+      },
+      "b3": {
+        "say": "Operatoren werden beim Kompilieren ausgerechnet. Bei Laufzeitwerten gehören sie in if-Bedingungen; nur das + für Strings verbindet auch zur Laufzeit.",
+        "note": "** · unär - ! · * / % · + - · < <= > >= · == != · && · ||"
+      },
+      "b4": {
+        "say": "if / else if / else führt Operationen unter Bedingungen aus: when, otherwise und endWhen, verschachtelt.",
+        "note": "else if = else { if … }: ein when im otherwise"
+      },
+      "b5": {
+        "say": "for läuft über eine Sammlung. Diese Liste hier wird gerade von einem for aufgedeckt.",
+        "note": "@@p ist das Element der Schleife (= @@currentItem); @@loopIndex / @@loopLength zählen"
+      },
+      "b6": {
+        "say": "continue überspringt ein Element, break verlässt die Schleife, beides nur in einem for. Schau: 0 wird übersprungen, bei 12 ist Schluss.",
+        "note": "continue → continueForEach · break → breakForEach · außerhalb eines for: Compilerfehler"
+      },
+      "b7": {
+        "say": "with wählt ein Element für einen Block aus, in jeder Aktion und jedem Ereignis. clearSpots besteht in dieser Tour aus with-Blöcken.",
+        "note": "die Auswahl bleibt nach dem Block bestehen: es gibt nichts wiederherzustellen"
+      },
+      "b8": {
+        "say": "Wo Daten liegen: $operationdata, $globaldata, $scope und die Kurzformen, die du gerade gelesen hast. Hub."
+      },
+      "inlined": "\"dark\" (eingesetzt)",
+      "branches": "if / else verzweigt",
+      "loops": "for läuft über eine Sammlung",
+      "control": "break / continue steuern sie",
+      "done": "Kapitel 3 ✓"
+    },
+    "power": {
+      "b1": {
+        "say": "Wer eine Kette von Ereignissen von Hand plant, rechnet bei jeder Änderung alles neu.",
+        "note": "ändere eine Dauer, und alle späteren Zeiten sind neu zu rechnen"
+      },
+      "b2": {
+        "say": "„sequence“ reiht Ereignisse von selbst aneinander: jedes läuft „for“ eine Dauer.",
+        "note": "Start = voriges Ende → 0s..5s · 5s..15s · 15s..18s"
+      },
+      "editBeat": {
+        "say": "Die Startzeiten werden berechnet: änderst du eine Dauer, rückt alles danach mit.",
+        "note": "kürze „main“, und „outro“ rückt nach links, ganz ohne neue Zeiten"
+      },
+      "b4": {
+        "say": "„stagger“ fächert einen Effekt über eine Sammlung auf: jedes Element startet kurz nach dem vorigen.",
+        "note": "200ms zwischen den Starts · das Element ist das erste Argument der Aktion · at editBeat.end verankert das erste Element"
+      },
+      "b5": {
+        "say": "Ein Sequenz-Element kann ein Inline-Block sein, benannt mit as; each läuft vor jedem Element, then danach. Hier löscht each die Spotlights und diesen Punkt, then schaltet ihn ein: zwischen zwei Elementen heben sie sich auf, also leuchtet er erst, wenn das letzte endet.",
+        "note": "each → vor den Start-Operationen jedes Elements · then → nach seinen End-Operationen, im selben Moment wie das nächste each · editBeat.end ist später verwendbar"
+      },
+      "waveBeat": {
+        "say": "Die Inline-Form von stagger hat eigene Start- und End-Blöcke, und at verankert das erste Element an einer Zeit statt am vorigen Ereignis. Achte auf die Welle.",
+        "note": "jeder Block beginnt leer: zuerst selectElement(@@item) · at +2s würde ab dem vorigen Ereignis zählen"
+      },
+      "b7": {
+        "say": "sequence für verschiedene Schritte nacheinander; stagger für einen Effekt über viele Elemente. Hub."
+      },
+      "card1": "Karte eins",
+      "card2": "Karte zwei",
+      "card3": "Karte drei",
+      "wave1": "Welle 1 · 41s",
+      "wave2": "Welle 2 · 41.15s",
+      "wave3": "Welle 3 · 41.3s",
+      "done": "Kapitel 4 ✓"
+    },
+    "files": {
+      "b1": {
+        "say": "Eine .eligian-Datei ist entweder ein Programm (Timelines, Aktionen, Importe) oder eine Bibliothek, die mit library beginnt und nur Aktionen enthält.",
+        "note": "eine Bibliothek darf andere importieren; keine Timelines, consts, init oder Assets; sie lässt sich nicht allein kompilieren"
+      },
+      "b2": {
+        "say": "languages steht am Anfang: die Codes, ihre Namen und ein Stern beim Standard. Ein einziger Eintrag ist selbst der Standard.",
+        "note": "Codes der Form xx-XX, eindeutig; wird zu language + availableLanguages"
+      },
+      "b3": {
+        "say": "Vier Standard-Importe, je einer: layout, styles, provider, locales. Pfade gelten relativ zur Datei.",
+        "note": "je einer pro Datei; nur ./ oder ../, keine absoluten Pfade oder URLs"
+      },
+      "b4": {
+        "say": "Ein benannter Import gibt einem Asset einen Namen. Eine HTML-Datei wird zu einem String, den du mit @name platzierst.",
+        "note": "Namen sind pro Datei eindeutig; kontextabhängige Schlüsselwörter sind als Namen erlaubt"
+      },
+      "b5": {
+        "say": "import { … } aus einer Bibliothek: öffentliche Aktionen nach Namen, umbenannt mit as. private lässt einen Helfer zu Hause.",
+        "note": "Fehler: privater Import, fehlende Aktion, Name schon von Operation oder lokaler Aktion belegt, zirkuläre Bibliotheken"
+      },
+      "b6": {
+        "say": "extensions deklariert dein eigenes JavaScript: Operationen, Controller und Funktionen, die das Modul exportiert. Der Compiler vertraut der Deklaration; das Bundle bringt das Modul mit.",
+        "note": "einmal pro Programm; .js .mjs .ts .mts .jsx .tsx; keine Eligius-Namen; Parameter name, name?, name: type"
+      },
+      "b7": {
+        "say": "Kommentare: // und /* */. Ein /** doc */ mit @param über einer Aktion wird zu ihrer Hover-Dokumentation.",
+        "note": "/** + Enter über einer Aktion füllt die Vorlage aus (Kapitel 07)"
+      },
+      "b8": {
+        "say": "Sechzehn reservierte Wörter gehen nicht als Namen. Jedes andere Schlüsselwort hängt vom Kontext ab: erlaubt für Parameter und consts, bei Aktionsnamen strenger. Hub.",
+        "note": "reserviert: action break const continue else endable false for if import null on sequence stagger timeline true · Aktionsnamen erlauben weniger: einfache Namen und die Verben (play, toggle, run, key, …), also scheitert action loop() (Kapitel 07)"
+      },
+      "program": "tour.eligian · Programm",
+      "library": "presentation.eligian · Bibliothek",
+      "done": "Kapitel 5 ✓"
+    },
+    "engine": {
+      "b1": {
+        "say": "Bisher kam alles von der Uhr. Eine Präsentation reagiert auch: auf Klicks, Tasten, Ereignisse und deinen eigenen Code. Das ist der Zugriff auf die Engine.",
+        "note": "fünf Türen jenseits der Uhr"
+      },
+      "b2": {
+        "say": "broadcastEvent legt eine Nachricht auf den Bus der Engine. Wer auf diesen Namen hört, reagiert: deine on-event-Aktionen, Controller und die Engine selbst.",
+        "note": "ein Bus, viele Zuhörer; request-timeline-uri ist eine Nachricht, auf die die Engine mit einem Wechsel der Timeline antwortet"
+      },
+      "b3": {
+        "say": "Eine on-event-Aktion läuft, wenn ihr Ereignis eintritt, nicht zu einer Zeit. Klick auf den Button: er sendet tour-ping, und dieser Handler zeigt das Panel.",
+        "note": "Parameter folgen der Position in eventArgs · topic \"x\" dient als Namensraum · Klammern sind ohne Parameter optional"
+      },
+      "b4": {
+        "say": "on &lt;event&gt; an einem Element führt ein Verb aus: navigate, play, pause, toggle, stop, seek oder run für eine Aktion. Dieser Button ist so geschrieben; die Karten im Hub sind ein Routen-Menü.",
+        "note": "jeder DOM-Ereignisname; Argumente von run müssen beim Kompilieren feststehen; die Aktion startet mit eventTarget, eventKey und ihren Argumenten, nichts aus dem Block darum"
+      },
+      "b5": {
+        "say": "on key legt Tastenkürzel fest: Escape führt zum Hub, die Leertaste pausiert, r spielt neu ab, in jedem Kapitel.",
+        "note": "ein KeyboardController; unbekannte Namen sind Fehler; Eingabefelder werden ignoriert"
+      },
+      "b6": {
+        "say": "Unter beiden Formen steckt ein Controller: dauerhaftes Verhalten an einem ausgewählten Element. Das hier wird aus on click: einer von zehn.",
+        "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · neu in 4.4: CanvasController · PinnedLabelController"
+      },
+      "b7": {
+        "say": "locales macht Texte übersetzbar: ein LabelController zeigt einen Schlüssel in der aktiven Sprache. So funktioniert jeder Text dieser Tour: wähl eine Sprache, und alle wechseln.",
+        "note": "Vervollständigung und „Meintest du“ für den Schlüssel; Kapitel 07 zeigt den Editor"
+      },
+      "b8": {
+        "say": "Auch dein eigenes JavaScript reicht hinein: eine Host-Operation wird wie eine eingebaute aufgerufen. Klick auf die Uhr: host.js stempelt die Zeit.",
+        "note": "eingebunden von --bundle, dev, smoke und der Vorschau (vertrauenswürdige Workspaces)"
+      },
+      "b9": {
+        "say": "Ein Canvas, gezeichnet von deinem Code: ein renderer, deklariert in extensions, exportiert von host.js, einmal in init angehängt und gerade jetzt von host.js gezeichnet.",
+        "note": "ein CanvasController erzeugt das Canvas; init hängt es einmal an, Schleifen und Sprünge erzeugen es nie neu"
+      },
+      "b10": {
+        "say": "Die Timeline steuert den Renderer: animateParameter bewegt hier angle; das Mond-Label folgt dem Punkt, den der Renderer projiziert.",
+        "note": "setParameter setzt einmal, animateParameter animiert über das Ereignis; ein PinnedLabelController heftet ein Element an einen Anker"
+      },
+      "b11": {
+        "say": "Jedes Kapitel hat eine Adresse: eine Route benennt eine Stelle im Programm. Klick auf den Link: er öffnet Logik & Daten, und die Zurück-Taste des Browsers führt wieder hierher.",
+        "note": "das Bundle und eligian dev halten die aktuelle Route in der URL: teile sie oder setz ein Lesezeichen"
+      },
+      "b12": {
+        "say": "Eventbus, on event, Interaktionen, Controller, locales, Host-Code, ein Canvas, Routen: der Hub, sein Titel und jeder deiner Klicks bestehen daraus. Hub."
+      },
+      "interactions": "Interaktionen",
+      "controllers": "Controller",
+      "host": "Host-Code",
+      "answered": "der Handler hat geantwortet: Panel gezeigt",
+      "moon": "Mond",
+      "done": "Kapitel 6 ✓"
+    },
+    "editor": {
+      "e1": {
+        "say": "Die andere Hälfte von Eligian ist der Editor. Mit der Extension bekommt jede .eligian-Datei Hervorhebung, Prüfung, Vervollständigung, Hover und Vorschau: damit ist diese Tour entstanden. Was folgt, ist ein Modell mit den echten Texten.",
+        "note": "eine Extension: Hervorhebung, Diagnosen, Vervollständigung, Hover, Vorschau, Timeline-Ansicht, Locale Editor"
+      },
+      "e2": {
+        "say": "Syntaxfehler reden Klartext, und jede semantische Regel (Importe, Namen, Argumente, Ereignisse, Timelines) landet beim Tippen in Problems.",
+        "note": "eine Zeile pro Syntaxfehler: ein Schlüsselwort als Name wird erklärt, Erwartetes steht in Worten da"
+      },
+      "e3": {
+        "say": "Jede Klasse und jeder Selektor wird mit deinem CSS und deinem Layout verglichen, auch durch einen Aktionsparameter hindurch. Ein Tippfehler: Unterstreichung, Vorschlag, Korrektur mit einem Klick.",
+        "note": "CSS ∪ Layout für Selektoren; nur CSS für Klassennamen · eligian.validation.selectorNotInLayout"
+      },
+      "e4": {
+        "say": "Die Datenflussprüfung weiß, was jeder Block mitbringt. Fehlt ein ausgewähltes Element, gibt es eine Korrektur: Insert selectElement oder Add target.",
+        "note": "der Hover einer Aktion listet, was sie vom Aufrufer braucht"
+      },
+      "e5": {
+        "say": "Du tippst, und der Editor weiß, was passt: Operationen, deine Aktionen, Controller, CSS-Klassen und -IDs, DOM-Ereignisse, Tasten, Timeline-Namen, Textschlüssel, sogar ganze Ereignisgerüste.",
+        "note": "die Liste hängt von der Stelle ab: Aufruf, navigate-Ziel, Taste, Controller-Name"
+      },
+      "e6": {
+        "say": "In einem Aufruf folgt die Signatur deinem Cursor; berechnete Zeiten und Parameternamen stehen als Hinweise direkt im Code.",
+        "note": "Einstellungen: eligian.inlayHints.*"
+      },
+      "e7": {
+        "say": "Fahr über alles Mögliche: die Eligius-Doku einer Operation, das JSDoc deiner Aktion, die CSS-Regel hinter einer Klasse. Tipp /** über eine Aktion, und die Vorlage schreibt sich selbst.",
+        "note": "Aufruf: das JSDoc · Definition: was an jedem Aufruf geprüft wird · Timeline: ihr Kopf"
+      },
+      "e8": {
+        "say": "F12 springt von navigate zur Timeline, vom Selektor zur CSS-Regel oder zum Layout-Element. Umschalt+F12 findet Verweise in .eligian, CSS und HTML; F2 benennt eine Timeline überall um.",
+        "note": "eligian.codeLens.cssReferences · Find Eligian References in CSS- und HTML-Dateien"
+      },
+      "e9": {
+        "say": "Die Outline zeigt Timelines mit ihren Lebenszyklus-Blöcken und Ereignissen zu den berechneten Zeiten. Strg+Umschalt+O springt zu jeder Stelle.",
+        "note": "auch in den Breadcrumbs und in Go to Symbol"
+      },
+      "e10": {
+        "say": "Snippets legen eine Aktion, eine Timeline, ein Kapitel an. Format Document räumt nur Leerraum auf. Jeder Start- und End-Block ist am Rand beschriftet, und ein Zeitraum wird mit einem Klick zu Start for Dauer.",
+        "note": "dieselben Regeln wie eligian fmt"
+      },
+      "e11": {
+        "say": "Strg+K V öffnet die Vorschau: die echte Engine in einer Webview, bei jedem Speichern neu kompiliert, ohne die Stelle zu verlieren; CSS, Layout, Texte und Host-Modul laden live nach. Spul vor und zurück, wähl eine Timeline oder Sprache oder starte ab einer Zeile.",
+        "note": "eligian.preview.highlightActiveEvents · eligian.codeLens.preview"
+      },
+      "e12": {
+        "say": "Ein Engine-Fehler in der Vorschau wird zur Diagnose an der betroffenen Operation, mit Go to Source; ein Compilerfehler erscheint in der Vorschau, mit Retry Compilation. Und der Lint von Eligius läuft 200 ms nach dem letzten Tastendruck.",
+        "note": "Quelle „eligius-runtime“ / „Eligius lint“; Einstellung eligian.validation.eligiusLint"
+      },
+      "e13": {
+        "say": "Das Eligian-Panel zeichnet jede Timeline als Gantt-Diagramm: ein Balken pro Ereignis zur berechneten Zeit, und der Abspielkopf der Vorschau läuft hindurch. Klick springt zur Quelle; Doppelklick startet die Vorschau dort.",
+        "note": "Balken heißen wie ihre Labels; stagger-Zeilen wie ihr Element"
+      },
+      "e14": {
+        "say": "Bearbeite Übersetzungen im Locale Editor: Strg+Klick auf den locales-Pfad oder Open With. New Presentation legt ein Startprojekt an; Compile Current File schreibt das JSON neben deine Datei.",
+        "note": "Schnellkorrekturen: Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'"
+      },
+      "e15": {
+        "say": "Zehn Einstellungen passen alles an: Lint, Selektorprüfung, Abspielkopf, CodeLenses, Hinweise im Code. Knapp, geprüft, live: das ist Eligian im Editor. Hub.",
+        "note": "Settings › Extensions › Eligian"
+      },
+      "done": "Kapitel 7 ✓"
+    },
+    "cli": {
+      "t1": {
+        "say": "Der Compiler ist auch ein Befehl: eligian auf npm, ab Node 22.12. Installier ihn, oder starte ihn einmalig mit npx.",
+        "note": "zwei Programme: eligian und eligian-cli · -V / --version · -h / --help · help [command]"
+      },
+      "t2": {
+        "say": "eligian init schreibt ein Startprojekt, das schon fehlerfrei ist: blank, chapters, video oder library, mit Layout, Styles, Texten, package.json und README.",
+        "note": "-t / --template · --title (Standard: aus dem Verzeichnisnamen) · --force überschreibt"
+      },
+      "t3": {
+        "say": "eligian file.eligian kompiliert zu Eligius-JSON neben der Datei. -o wählt die Ausgabe, ein Strich steht für stdout; --check prüft nur; --minify, --no-optimize, -q und -v regeln den Rest.",
+        "note": "-o - schreibt das JSON auf stdout · eligian file ist kurz für eligian compile file"
+      },
+      "t4": {
+        "say": "--bundle schreibt eine eigenständige Präsentation: index.html, bundle.js, deine Assets, kleine Bilder eingebettet, nur die benutzten Teile von Eligius. --force überschreibt, --sourcemap und --inline-threshold passen sie an.",
+        "note": "neben der Datei als tour.bundle/ oder mit -o in ein Verzeichnis · --inline-threshold in Bytes (Standard 51200)"
+      },
+      "t5": {
+        "say": "--eligian-map schreibt auch die Karte von jeder kompilierten Aktion und Operation zurück zur Quellzeile: dieselbe, die Vorschau und smoke im Speicher aufbauen, um auf die fehlerhafte Operation zu zeigen, als Datei für deine eigenen Werkzeuge.",
+        "note": "kompilierte Aktionen und Operationen → Stellen im .eligian-Quelltext"
+      },
+      "t6": {
+        "say": "eligian check meldet jeden Fehler und jede Warnung vieler Dateien (Globs, Verzeichnisse, Ausschlüsse) und schlägt auf Wunsch auch bei Warnungen fehl.",
+        "note": "Muster: Dateien, Verzeichnisse, Globs, !Ausschlüsse; node_modules wird übersprungen"
+      },
+      "t7": {
+        "say": "Vier Ausgabeformate: pretty, json, sarif für Code-Scanning, github für Anmerkungen in Pull Requests. Der Konfigurations-Lint von Eligius läuft mit, außer bei --no-lint; --selector-not-in-layout ergänzt die Layout-Prüfung.",
+        "note": "sarif 2.1.0 · github-Workflow-Befehle"
+      },
+      "t8": {
+        "say": "eligian smoke spielt jede Timeline ohne Browser auf der echten Engine: Betreten, jeder Start und jedes Ende, Verlassen. Fehler meldet es an ihrer Quellzeile. --strict meldet auch Selektoren, die nichts treffen.",
+        "note": "--strict: selectElement-Selektoren, die kein Element treffen · --format pretty, github oder json"
+      },
+      "t9": {
+        "say": "eligian dev liefert das Bundle aus und baut es bei jeder Änderung neu: CSS wird an Ort und Stelle getauscht, alles andere lädt neu und macht an derselben Stelle weiter. Build-Fehler erscheinen als Overlay.",
+        "note": "überwacht werden nur Dateien unter dem Verzeichnis des Einstiegs · ein belegter --port weicht auf den nächsten freien aus"
+      },
+      "t10": {
+        "say": "eligian fmt prüft die Formatierung: nur Leerraum, nach den Regeln von Format Document im Editor. --write wendet sie an. Die CI führt es für jedes Beispiel aus.",
+        "note": "--format text oder github · eine Datei mit Syntaxfehlern bleibt unberührt (exit 2)"
+      },
+      "t11": {
+        "say": "Exit-Codes für deine Skripte: 0 sauber, 1 Funde oder ein fehlgeschlagener Build, 2 falsche Benutzung von check, smoke, fmt, dev und init, 3 Ein-/Ausgabe. Die CI des Repos prüft, spielt und kontrolliert so jedes Beispiel. Hub.",
+        "note": "Benutzungsfehler von commander selbst (fehlendes Argument, unbekannte Option) enden mit exit 1"
+      },
+      "done": "Kapitel 8 ✓: alle Werkzeuge"
+    },
+    "scrubber": {
+      "label": "Position im Kapitel",
+      "time": "{{seconds}} von {{total}} Sekunden"
+    },
+    "tour": {
+      "greeting": "Hallo von einem LabelController"
+    }
+  },
+  "nl-NL": {
+    "page": {
+      "title": "De Eligian-tour: leer de taal door haar te zien draaien",
+      "description": "Acht korte hoofdstukken over Eligian, elk een presentatie in Eligian zelf: tijdlijnen, acties, logica, imports, de VS Code-extensie en de opdrachtregel."
+    },
+    "hub": {
+      "title": "De Eligian-tour",
+      "tagline": "Een presentatie die de taal uitlegt waarin ze is geschreven.",
+      "hint": "Klik op een kaart of druk op 1–8 · Esc brengt je hier terug · spatie pauzeert · r speelt opnieuw",
+      "languages": "Kies een taal"
+    },
+    "chapters": {
+      "rail": "Hoofdstukken",
+      "time": "Tijdlijn en tijd",
+      "actions": "Acties en compositie",
+      "logic": "Logica en data",
+      "power": "Tijdlijn voor gevorderden",
+      "files": "Bestanden en imports",
+      "engine": "Grip op de engine",
+      "editor": "De editor",
+      "cli": "De opdrachtregel"
+    },
+    "time": {
+      "open": {
+        "say": "Een Eligian-presentatie bestaat uit één of meer tijdlijnen. Dit is de tijdlijn die je nu bekijkt.",
+        "note": "de naam: ook navigate en de uri van de engine gebruiken die"
+      },
+      "providers": {
+        "say": "Wat drijft de tijdlijn aan? De provider. In de kop kun je haar ook laten herhalen of de duur vastzetten.",
+        "note": "raf = animatieklok · video / audio volgen de media · scroll = de scrolpositie · custom"
+      },
+      "ranges": {
+        "say": "In een tijdlijn plant at iets in over een tijdsbereik: van begin tot eind, of vanaf een begin voor een bepaalde duur.",
+        "note": "een tijdsbereik: begin .. eind, of begin for duur"
+      },
+      "units": {
+        "say": "Tijden hebben een eenheid. Zonder eenheid zijn het seconden, en in een berekening is een los getal een factor.",
+        "note": "42 = 42s · 500ms · 2s · 1.5m · 0.5h"
+      },
+      "arith": {
+        "say": "In een bereik mag je rekenen, en met een + sluit het aan op de vorige gebeurtenis.",
+        "note": "relatieve tijd: vanaf het einde van de vorige gebeurtenis"
+      },
+      "constants": {
+        "say": "Geef een tijd één keer een naam met const, label een gebeurtenis met as, en latere tijden verwijzen ernaar. Precies zo is dit hoofdstuk getimed.",
+        "note": "@beat is een constante tijdens het compileren · open.end verwijst naar een eerdere gebeurtenis in deze tijdlijn"
+      },
+      "targets": {
+        "say": "target selecteert een element voor het begin en het eind van een blok. Een eindblok is niet verplicht.",
+        "note": "selectElement aan het begin van beide blokken; er gaat niets mee van begin naar eind"
+      },
+      "recap": {
+        "say": "Dat hele hoofdstuk? Eén tijdlijn: on enter toont het, on leave ruimt op, geen van beide telt mee voor de 58 seconden, en een constante en labels bepalen de timing. Hub, spatie pauzeert, r speelt opnieuw.",
+        "note": "één open actie { start: 0 }, telt niet mee in de duur · on leave draait bij navigate / stop, niet als de inhoud afloopt"
+      },
+      "done": "Hoofdstuk 1 ✓"
+    },
+    "actions": {
+      "b1": {
+        "say": "Een actie is een lijst operaties met een naam. Eén keer definiëren, overal aanroepen.",
+        "note": "declareert een herbruikbare actie; de inhoud loopt van boven naar beneden"
+      },
+      "b2": {
+        "say": "Acties hebben parameters. Geef er een type bij als je hulp van de compiler wilt, of laat het weg.",
+        "note": "optioneel type: string · number · boolean · object · array; zonder type geen controle"
+      },
+      "b3": {
+        "say": "In een blok roep je je eigen actie precies zo aan als een ingebouwde operatie.",
+        "note": "één syntaxis: eerst de actie, dan de ingebouwde operatie; een losse operatie is geen gebeurtenis op de tijdlijn"
+      },
+      "b4": {
+        "say": "Parameters komen op naam bij de operaties terecht. Verschillen de namen, dan slaat de compiler de brug.",
+        "note": "zelfde naam → direct doorgegeven · andere naam → een setOperationData vóór de operatie"
+      },
+      "b5": {
+        "say": "Een endable actie heeft twee blokken: opzetten en weer opruimen, los van elkaar.",
+        "note": "begin en eind draaien apart: selecteer in elk blok opnieuw, of gebruik target"
+      },
+      "b6": {
+        "say": "De compiler weet wat elk blok bij zich heeft. Roep je een actie aan die een geselecteerd element nodig heeft terwijl dat er niet is, dan zegt hij het.",
+        "note": "een afgeleid contract: de hover toont Requires from the caller"
+      },
+      "b7": {
+        "say": "selectElement verbruikt zijn selector. Je parameter overleeft het toch: de compiler bewaart hem en zet hem terug.",
+        "note": "rond de operatie bewaard als __eligian_param_selector; gevonden door eligian smoke · een parameter die een selector wordt, wordt bij elke aanroep gecontroleerd (spec 056)"
+      },
+      "b8": {
+        "say": "Bundel acties in een bibliotheek en importeer wat je nodig hebt, desgewenst onder een andere naam. Hoofdstuk 05 gaat dieper. Hub."
+      },
+      "saved": "(bewaard) →",
+      "done": "Hoofdstuk 2 ✓"
+    },
+    "logic": {
+      "b1": {
+        "say": "const geeft een waarde een naam. Is die bij het compileren bekend, dan komt ze overal waar je @name schrijft; een runtimewaarde wordt een scopevariabele.",
+        "note": "@name leest een const · literal → ingevuld · runtimewaarde → scopevariabele"
+      },
+      "b2": {
+        "say": "Waarden zijn literals: strings met enkele of dubbele aanhalingstekens, getallen, booleans, null, objecten en arrays.",
+        "note": "geen negatieve literals: -2 is een unaire min voor 2"
+      },
+      "b3": {
+        "say": "Operatoren worden bij het compileren uitgerekend. Bij runtimewaarden horen ze in if-voorwaarden; alleen de + voor strings werkt ook tijdens het afspelen.",
+        "note": "** · unair - ! · * / % · + - · < <= > >= · == != · && · ||"
+      },
+      "b4": {
+        "say": "if / else if / else voert operaties onder voorwaarden uit: when, otherwise en endWhen, genest.",
+        "note": "else if = else { if … }: een when in de otherwise"
+      },
+      "b5": {
+        "say": "for doorloopt een verzameling. Deze lijst wordt nu door een for onthuld.",
+        "note": "@@p is het item van de lus (= @@currentItem); @@loopIndex / @@loopLength tellen"
+      },
+      "b6": {
+        "say": "continue slaat een item over, break verlaat de lus, allebei alleen in een for. Kijk: 0 wordt overgeslagen en bij 12 stopt het.",
+        "note": "continue → continueForEach · break → breakForEach · buiten een for: compileerfout"
+      },
+      "b7": {
+        "say": "with selecteert een element voor een blok, in elke actie of gebeurtenis. clearSpots bestaat in deze tour uit with-blokken.",
+        "note": "de selectie blijft na het blok staan: er valt niets terug te zetten"
+      },
+      "b8": {
+        "say": "Waar data staat: $operationdata, $globaldata, $scope, en de korte vormen die je net las. Hub."
+      },
+      "inlined": "\"dark\" (ingevuld)",
+      "branches": "if / else kiest een pad",
+      "loops": "for doorloopt een verzameling",
+      "control": "break / continue sturen de lus",
+      "done": "Hoofdstuk 3 ✓"
+    },
+    "power": {
+      "b1": {
+        "say": "Plan je een reeks gebeurtenissen met de hand, dan reken je bij elke wijziging alles opnieuw uit.",
+        "note": "verander één duur en je past elke latere tijd met de hand aan"
+      },
+      "b2": {
+        "say": "‘sequence’ zet gebeurtenissen vanzelf achter elkaar: elk duurt zolang ‘for’ aangeeft.",
+        "note": "begin = vorige eind → 0s..5s · 5s..15s · 15s..18s"
+      },
+      "editBeat": {
+        "say": "De begintijden worden berekend: verander één duur en alles erna schuift mee.",
+        "note": "maak ‘main’ korter en ‘outro’ schuift naar links, zonder nieuwe tijden"
+      },
+      "b4": {
+        "say": "‘stagger’ waaiert één effect uit over een verzameling: elk item begint iets na het vorige.",
+        "note": "200ms tussen de starts · het item is het eerste argument van de actie · at editBeat.end legt het eerste item vast"
+      },
+      "b5": {
+        "say": "Een item in een sequence kan een inline blok zijn, gelabeld met as; each draait vóór elk item, then erna. Hier wist each de spotlights en dooft deze stip, then steekt hem aan: tussen items heffen ze elkaar op, dus hij brandt pas als het laatste item eindigt.",
+        "note": "each → vóór de beginoperaties van elk item · then → na de eindoperaties, op hetzelfde moment als de volgende each · editBeat.end is later te gebruiken"
+      },
+      "waveBeat": {
+        "say": "De inline vorm van stagger heeft een eigen begin- en eindblok, en at legt het eerste item vast op een tijd in plaats van op de vorige gebeurtenis. Let op de golf.",
+        "note": "elk blok begint leeg: eerst selectElement(@@item) · at +2s zou vanaf de vorige gebeurtenis tellen"
+      },
+      "b7": {
+        "say": "sequence voor verschillende stappen na elkaar; stagger voor één effect over veel items. Hub."
+      },
+      "card1": "kaart één",
+      "card2": "kaart twee",
+      "card3": "kaart drie",
+      "wave1": "golf 1 · 41s",
+      "wave2": "golf 2 · 41.15s",
+      "wave3": "golf 3 · 41.3s",
+      "done": "Hoofdstuk 4 ✓"
+    },
+    "files": {
+      "b1": {
+        "say": "Een .eligian-bestand is een programma (tijdlijnen, acties, imports) of een bibliotheek, die met library begint en alleen acties bevat.",
+        "note": "een bibliotheek mag andere importeren; geen tijdlijnen, consts, init of assets; los compileren kan niet"
+      },
+      "b2": {
+        "say": "languages komt eerst: de codes, hun namen en een ster bij de standaardtaal. Is er maar één, dan is dat de standaard.",
+        "note": "codes als xx-XX, uniek; wordt language + availableLanguages"
+      },
+      "b3": {
+        "say": "Vier standaardimports, van elk één: layout, styles, provider, locales. Paden gelden vanaf het bestand.",
+        "note": "van elk één per bestand; alleen ./ of ../, geen absolute paden of URL’s"
+      },
+      "b4": {
+        "say": "Een import met naam geeft een asset een naam. Een HTML-bestand wordt een string die je met @name plaatst.",
+        "note": "namen zijn uniek per bestand; contextuele trefwoorden mogen als naam"
+      },
+      "b5": {
+        "say": "import { … } uit een bibliotheek: openbare acties op naam, hernoemd met as. private houdt een hulpactie binnenshuis.",
+        "note": "fouten: private import, ontbrekende actie, naam al gebruikt door een operatie of lokale actie, circulaire bibliotheken"
+      },
+      "b6": {
+        "say": "extensions declareert je eigen JavaScript: operaties, controllers en functies die de module exporteert. De compiler vertrouwt de declaratie; de bundle neemt de module mee.",
+        "note": "één per programma; .js .mjs .ts .mts .jsx .tsx; geen namen van Eligius; parameters name, name?, name: type"
+      },
+      "b7": {
+        "say": "Commentaar: // en /* */. Een /** doc */ met @param boven een actie wordt haar hoverdocumentatie.",
+        "note": "typ /** + Enter boven een actie en het sjabloon vult zichzelf in (hoofdstuk 07)"
+      },
+      "b8": {
+        "say": "Zestien gereserveerde woorden mogen geen naam zijn. Elk ander trefwoord hangt af van de context: prima voor een parameter of const, strenger voor een actie. Hub.",
+        "note": "gereserveerd: action break const continue else endable false for if import null on sequence stagger timeline true · actienamen staan minder toe: gewone namen en de werkwoorden (play, toggle, run, key, …), dus action loop() mislukt (hoofdstuk 07)"
+      },
+      "program": "tour.eligian · programma",
+      "library": "presentation.eligian · bibliotheek",
+      "done": "Hoofdstuk 5 ✓"
+    },
+    "engine": {
+      "b1": {
+        "say": "Tot nu toe bepaalde de klok alles. Een presentatie reageert ook: op klikken, toetsen, gebeurtenissen en je eigen code. Dat is grip op de engine.",
+        "note": "vijf deuren voorbij de klok"
+      },
+      "b2": {
+        "say": "broadcastEvent zet een bericht op de bus van de engine. Wie naar die naam luistert, reageert: je on event-acties, controllers en de engine zelf.",
+        "note": "één bus, veel luisteraars; request-timeline-uri is een bericht waarop de engine van tijdlijn wisselt"
+      },
+      "b3": {
+        "say": "Een on event-actie draait als haar gebeurtenis komt, niet op een tijd. Klik op de knop: die zendt tour-ping uit en deze handler toont het paneel.",
+        "note": "parameters volgen de plek in eventArgs · topic \"x\" is een naamruimte · haakjes zijn optioneel zonder parameters"
+      },
+      "b4": {
+        "say": "on &lt;event&gt; op een element voert een werkwoord uit: navigate, play, pause, toggle, stop, seek, of run voor een actie. Deze knop is zo geschreven; de kaarten in de hub zijn een routemenu.",
+        "note": "elke DOM-eventnaam; argumenten van run moeten bij het compileren vaststaan; de actie begint met eventTarget, eventKey en haar argumenten, niets uit het blok eromheen"
+      },
+      "b5": {
+        "say": "on key legt sneltoetsen vast: Escape brengt je naar de hub, spatie pauzeert, r speelt opnieuw af, in elk hoofdstuk.",
+        "note": "een KeyboardController; een onbekende naam is een fout; invoervelden tellen niet mee"
+      },
+      "b6": {
+        "say": "Onder beide vormen zit een controller: blijvend gedrag aan een geselecteerd element. Dit wordt er van on click: één van de tien.",
+        "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · nieuw in 4.4: CanvasController · PinnedLabelController"
+      },
+      "b7": {
+        "say": "locales maakt teksten vertaalbaar: een LabelController toont een sleutel in de actieve taal. Zo werkt elke tekst in deze tour: kies een taal en ze wisselen allemaal.",
+        "note": "aanvulling en ‘bedoelde je’ op de sleutel; hoofdstuk 07 toont de editor"
+      },
+      "b8": {
+        "say": "Ook je eigen JavaScript kan erbij: een hostoperatie roep je aan als een ingebouwde. Klik op de klok: host.js zet de tijd erin.",
+        "note": "meegebundeld door --bundle, dev, smoke en de preview (vertrouwde werkruimten)"
+      },
+      "b9": {
+        "say": "Een canvas, getekend door je eigen code: een renderer, gedeclareerd in extensions, geëxporteerd door host.js, één keer gekoppeld in init en nu door host.js getekend.",
+        "note": "een CanvasController maakt het canvas; init koppelt het één keer, dus lussen en sprongen maken het nooit opnieuw"
+      },
+      "b10": {
+        "say": "De tijdlijn stuurt de renderer aan: animateParameter verandert hier angle; het label van de maan volgt het punt dat de renderer projecteert.",
+        "note": "setParameter zet één keer, animateParameter animeert over de gebeurtenis; een PinnedLabelController prikt een element op een anker"
+      },
+      "b11": {
+        "say": "Elk hoofdstuk heeft een adres: een route geeft een plek in het programma een naam. Klik op de link: die opent Logica en data, en de terugknop van de browser brengt je hier terug.",
+        "note": "de bundle en eligian dev houden de huidige route in de URL: deel haar of maak er een bladwijzer van"
+      },
+      "b12": {
+        "say": "Eventbus, on event, interacties, controllers, locales, hostcode, een canvas, routes: de hub, de titel en elke klik die je deed, zijn hiermee gemaakt. Hub."
+      },
+      "interactions": "interacties",
+      "controllers": "controllers",
+      "host": "hostcode",
+      "answered": "de handler antwoordde: paneel getoond",
+      "moon": "maan",
+      "done": "Hoofdstuk 6 ✓"
+    },
+    "editor": {
+      "e1": {
+        "say": "De andere helft van Eligian is de editor. Installeer de extensie en elk .eligian-bestand krijgt kleur, controle, aanvulling, hovers en een preview: daarmee is deze tour geschreven. Wat volgt is een nagebouwde editor met de echte teksten.",
+        "note": "één extensie: kleuring, meldingen, aanvulling, hovers, preview, Timeline-weergave, Locale Editor"
+      },
+      "e2": {
+        "say": "Syntaxisfouten spreken klare taal, en elke semantische regel (imports, namen, argumenten, gebeurtenissen, tijdlijnen) komt tijdens het typen in Problems.",
+        "note": "één regel per syntaxisfout: een trefwoord als naam wordt uitgelegd, wat er hoort te staan lees je in woorden"
+      },
+      "e3": {
+        "say": "Elke klasse en selector wordt vergeleken met je CSS en je layout, ook via een parameter van een actie. Eén typefout: een onderstreping, een suggestie, een oplossing in één klik.",
+        "note": "CSS ∪ layout voor selectors; alleen CSS voor klassen · eligian.validation.selectorNotInLayout"
+      },
+      "e4": {
+        "say": "De dataflowcontrole weet wat elk blok bij zich heeft. Ontbreekt een geselecteerd element, dan is er een oplossing: Insert selectElement of Add target.",
+        "note": "de hover van een actie noemt wat ze van de aanroeper nodig heeft"
+      },
+      "e5": {
+        "say": "Typ, en de editor weet wat past: operaties, je acties, controllers, CSS-klassen en id’s, DOM-events, toetsen, namen van tijdlijnen, tekstsleutels, zelfs hele gebeurtenissen.",
+        "note": "de lijst hangt af van de plek: een aanroep, een navigate-doel, een toets, een controllernaam"
+      },
+      "e6": {
+        "say": "In een aanroep volgt de signatuur je cursor; berekende tijden en parameternamen staan als hints in de code.",
+        "note": "instellingen: eligian.inlayHints.*"
+      },
+      "e7": {
+        "say": "Wijs iets aan: de Eligius-documentatie van een operatie, de JSDoc van je actie, de CSS-regel achter een klasse. Typ /** boven een actie en het sjabloon schrijft zichzelf.",
+        "note": "aanroep: de JSDoc · definitie: wat er bij elke aanroep wordt gecontroleerd · tijdlijn: haar kop"
+      },
+      "e8": {
+        "say": "F12 springt van navigate naar de tijdlijn, van een selector naar de CSS-regel of het element in de layout. Shift+F12 vindt verwijzingen in .eligian, CSS en HTML; F2 hernoemt een tijdlijn overal.",
+        "note": "eligian.codeLens.cssReferences · Find Eligian References in CSS- en HTML-bestanden"
+      },
+      "e9": {
+        "say": "De Outline toont tijdlijnen met hun levenscyclusblokken en gebeurtenissen op de berekende tijden. Ctrl+Shift+O springt naar elk moment.",
+        "note": "ook in de breadcrumbs en Go to Symbol"
+      },
+      "e10": {
+        "say": "Snippets zetten een actie, een tijdlijn, een hoofdstuk klaar. Format Document raakt alleen witruimte aan. Elk begin- en eindblok is in de marge gelabeld, en een bereik wordt met één klik begin for duur.",
+        "note": "dezelfde regels als eligian fmt"
+      },
+      "e11": {
+        "say": "Ctrl+K V opent de preview: de echte engine in een webview, bij elke keer opslaan opnieuw gecompileerd, op dezelfde plek; CSS, layout, teksten en hostmodule herladen live. Spoel door, kies een tijdlijn of een taal, of begin bij een regel.",
+        "note": "eligian.preview.highlightActiveEvents · eligian.codeLens.preview"
+      },
+      "e12": {
+        "say": "Een enginefout tijdens de preview wordt een melding op de operatie die misging, met Go to Source; een compileerfout zie je in de preview, met Retry Compilation. En de lint van Eligius draait 200 ms nadat je stopt met typen.",
+        "note": "bron ‘eligius-runtime’ / ‘Eligius lint’; instelling eligian.validation.eligiusLint"
+      },
+      "e13": {
+        "say": "Het Eligian-paneel tekent elke tijdlijn als Gantt-diagram: een balk per gebeurtenis op de berekende tijd, en de afspeelkop van de preview loopt erdoorheen. Klik voor de bron; dubbelklik om de preview daar te starten.",
+        "note": "balken heten naar hun label; stagger-rijen naar hun item"
+      },
+      "e14": {
+        "say": "Bewerk vertalingen in de Locale Editor: Ctrl+klik op het locales-pad, of Open With. New Presentation maakt een startproject; Compile Current File schrijft de JSON naast je bestand.",
+        "note": "snelle oplossingen: Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'"
+      },
+      "e15": {
+        "say": "Met tien instellingen stel je alles bij: lint, selectorcontrole, afspeelkop, CodeLenses, hints in de code. Beknopt, gecontroleerd, live: dat is Eligian in de editor. Hub.",
+        "note": "Settings › Extensions › Eligian"
+      },
+      "done": "Hoofdstuk 7 ✓"
+    },
+    "cli": {
+      "t1": {
+        "say": "De compiler is ook een commando: eligian op npm, Node 22.12 of nieuwer. Installeer het, of draai het één keer met npx.",
+        "note": "twee programma’s: eligian en eligian-cli · -V / --version · -h / --help · help [command]"
+      },
+      "t2": {
+        "say": "eligian init schrijft een startproject dat meteen foutloos is: blank, chapters, video of library, met layout, styles, teksten, een package.json en een README.",
+        "note": "-t / --template · --title (standaard: uit de mapnaam) · --force overschrijft"
+      },
+      "t3": {
+        "say": "eligian file.eligian compileert naar Eligius-JSON naast het bestand. -o kiest de uitvoer, een streepje staat voor stdout; --check controleert alleen; --minify, --no-optimize, -q en -v regelen de rest.",
+        "note": "-o - schrijft de JSON naar stdout · eligian file is kort voor eligian compile file"
+      },
+      "t4": {
+        "say": "--bundle schrijft een zelfstandige presentatie: index.html, bundle.js, je assets, kleine afbeeldingen ingebed, alleen de delen van Eligius die je gebruikt. --force overschrijft, --sourcemap en --inline-threshold stellen haar bij.",
+        "note": "naast het bestand als tour.bundle/, of met -o een map · --inline-threshold in bytes (standaard 51200)"
+      },
+      "t5": {
+        "say": "--eligian-map schrijft ook de kaart van elke gecompileerde actie en operatie terug naar haar bronregel: dezelfde die preview en smoke in het geheugen opbouwen om de foute operatie aan te wijzen, nu als bestand voor je eigen tools.",
+        "note": "gecompileerde acties en operaties → plekken in de .eligian-bron"
+      },
+      "t6": {
+        "say": "eligian check meldt elke fout en waarschuwing van veel bestanden (globs, mappen, uitsluitingen) en faalt op waarschuwingen als jij dat zegt.",
+        "note": "patronen: bestanden, mappen, globs, !uitsluitingen; node_modules wordt overgeslagen"
+      },
+      "t7": {
+        "say": "Vier uitvoerformaten: pretty, json, sarif voor codescanning, github voor notities bij pull requests. De configuratielint van Eligius draait mee, behalve met --no-lint; --selector-not-in-layout voegt de layoutcontrole toe.",
+        "note": "sarif 2.1.0 · github-workflowcommando’s"
+      },
+      "t8": {
+        "say": "eligian smoke speelt elke tijdlijn zonder browser af op de echte engine: binnenkomen, elk begin en eind, verlaten. Wat misgaat meldt het bij de bronregel. --strict meldt ook selectors die niets vinden.",
+        "note": "--strict: selectors van selectElement die geen element vinden · --format pretty, github of json"
+      },
+      "t9": {
+        "say": "eligian dev serveert de bundle en bouwt haar bij elke wijziging opnieuw: CSS wisselt ter plekke, al het andere herlaadt en gaat verder op dezelfde plek. Buildfouten zie je als overlay.",
+        "note": "alleen bestanden onder de map van het startbestand worden gevolgd · een bezette --port schuift door naar de volgende vrije"
+      },
+      "t10": {
+        "say": "eligian fmt controleert de opmaak: alleen witruimte, volgens de regels van Format Document in de editor. --write past ze toe. De CI draait het op elk voorbeeld.",
+        "note": "--format text of github · een bestand met syntaxisfouten blijft ongemoeid (exit 2)"
+      },
+      "t11": {
+        "say": "Exitcodes voor je scripts: 0 schoon, 1 bevindingen of een mislukte compilatie, 2 verkeerd gebruik van check, smoke, fmt, dev en init, 3 I/O. De CI van de repo controleert en speelt zo elk voorbeeld af. Hub.",
+        "note": "gebruiksfouten van commander zelf (ontbrekend argument, onbekende optie) geven exit 1"
+      },
+      "done": "Hoofdstuk 8 ✓: alle gereedschap"
+    },
+    "scrubber": {
+      "label": "Positie in het hoofdstuk",
+      "time": "{{seconds}} van {{total}} seconden"
     },
     "tour": {
       "greeting": "Hallo van een LabelController"

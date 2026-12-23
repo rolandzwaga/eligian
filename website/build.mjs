@@ -18,7 +18,7 @@ const source = path.join(here, 'dist', 'src');
 const site = path.join(here, 'dist', 'site');
 const read = (...parts) => readFileSync(path.join(...parts), 'utf8').replaceAll('\r\n', '\n');
 
-const URL_BASE = 'https://rolandzwaga.github.io/eligian/';
+const URL_BASE = 'https://eligian.dev/';
 
 // ---- The languages ----------------------------------------------------------
 
@@ -42,7 +42,7 @@ const fill = html =>
     usedKeys.add(key);
     return escapeHtml(textOf(key));
   });
-const addressOf = ({ lang }) => (lang === languages[0].lang ? URL_BASE : `${URL_BASE}?lang=${lang}`);
+const addressOf = ({ lang }, page = URL_BASE) => (lang === languages[0].lang ? page : `${page}?lang=${lang}`);
 
 const escapeHtml = text =>
   text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -406,9 +406,8 @@ const landingLd = {
   ],
 };
 
-const tourTitle = 'The Eligian tour: learn the language by watching it run';
-const tourDescription =
-  'Eight short chapters about Eligian, each a presentation written in Eligian: timelines, actions, logic, imports, the VS Code extension and the command line.';
+const tourPage = Object.values(JSON.parse(read(root, 'examples/eligian-tour/locales.json')))[0].page;
+const [tourTitle, tourDescription] = [tourPage.title, tourPage.description];
 
 /** Rewrites the <title> the bundler wrote into the whole head */
 function writeHead(file, options) {
@@ -417,19 +416,35 @@ function writeHead(file, options) {
   writeFileSync(file, html.replace(/<title>[^<]*<\/title>/, () => head(options)));
 }
 
-// Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
-// for visitors who have scripts and do not ask for reduced motion. The language of the address, or
-// else of the last visit, is applied by the Languages controller; the texts wait for it. Each
-// language is its own canonical address, so the link is written here and not in the HTML.
-const alternates = [
-  ...languages.map(language => ({ hreflang: language.lang, href: addressOf(language) })),
-  { hreflang: 'x-default', href: URL_BASE },
+// Both pages speak every language, switched by the engine at runtime. Each language of a page is an
+// address of its own (?lang=fr) for search engines and links.
+const tourUrl = `${URL_BASE}tour/`;
+const alternatesOf = page => [
+  ...languages.map(language => ({ hreflang: language.lang, href: addressOf(language, page) })),
+  { hreflang: 'x-default', href: page },
 ];
 const ogLocale = ({ code }) => code.replace('-', '_');
-const landingScript = `
-  ${alternates.map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}">`).join('\n  ')}
+const languageLinks = page => `
+  ${alternatesOf(page).map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}">`).join('\n  ')}
   <meta property="og:locale" content="${ogLocale(languages[0])}">
-  ${languages.slice(1).map(language => `<meta property="og:locale:alternate" content="${ogLocale(language)}">`).join('\n  ')}
+  ${languages.slice(1).map(language => `<meta property="og:locale:alternate" content="${ogLocale(language)}">`).join('\n  ')}`;
+// The language of the address, or else of the last visit, is applied by the Languages controller of
+// each program. The canonical address depends on it, so it is written here and not in the HTML.
+const languageScript = (page, translated = '') => `let language = new URLSearchParams(location.search).get('lang');
+    try {
+      language ??= localStorage.getItem('language');
+    } catch {}
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = '${page}';
+    if (${JSON.stringify(languages.slice(1).map(({ lang }) => lang)).replaceAll('"', "'")}.includes(language)) {${translated}
+      canonical.href += '?lang=' + language;
+    }
+    document.head.append(canonical);`;
+
+// Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
+// for visitors who have scripts and do not ask for reduced motion. The texts wait for their language.
+const landingScript = `${languageLinks(URL_BASE)}
   <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -440,19 +455,9 @@ const landingScript = `
       if (motion) sessionStorage.setItem('motion', '1');
       motion ||= sessionStorage.getItem('motion') === '1';
     } catch {}
-    let language = new URLSearchParams(location.search).get('lang');
-    try {
-      language ??= localStorage.getItem('language');
-    } catch {}
-    const canonical = document.createElement('link');
-    canonical.rel = 'canonical';
-    canonical.href = '${URL_BASE}';
-    if (${JSON.stringify(languages.slice(1).map(({ lang }) => lang)).replaceAll('"', "'")}.includes(language)) {
+    ${languageScript(URL_BASE, `
       document.documentElement.dataset.language = language;
-      document.documentElement.classList.add('translating');
-      canonical.href += '?lang=' + language;
-    }
-    document.head.append(canonical);
+      document.documentElement.classList.add('translating');`)}
     document.documentElement.classList.add(motion || !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : 'still');
   </script>`;
 
@@ -468,14 +473,20 @@ writeHead(path.join(site, 'index.html'), {
 writeHead(path.join(site, 'tour', 'index.html'), {
   title: tourTitle,
   description: tourDescription,
-  url: `${URL_BASE}tour/`,
+  url: tourUrl,
   up: '../',
+  canonical: false,
+  extra: `${languageLinks(tourUrl)}
+  <script>
+    ${languageScript(tourUrl)}
+  </script>`,
   jsonLd: {
     '@context': 'https://schema.org',
     '@type': 'LearningResource',
     name: tourTitle,
     description: tourDescription,
-    url: `${URL_BASE}tour/`,
+    url: tourUrl,
+    inLanguage: languages.map(({ lang }) => lang),
     isPartOf: { '@id': `${URL_BASE}#site` },
   },
 });
@@ -489,17 +500,21 @@ const homeButton = `
     #site-home::after { content: ""; position: absolute; inset: -5px; }
     #site-home:hover { border-color: #58a6ff; }
     #site-home:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+    #site-home b { font-weight: 400; }
+    #site-home span, #site-home :lang(en) { display: none; }
+    html:not(:lang(fr), :lang(de), :lang(nl)) #site-home :lang(en), html:lang(fr) #site-home :lang(fr), html:lang(de) #site-home :lang(de), html:lang(nl) #site-home :lang(nl) { display: inline; }
     .chrome { padding-left: 106px; }
     @media (max-height: 520px) and (min-width: 761px) { #site-home { top: 10px; left: 1rem; } }
     @media (max-width: 760px) {
       #site-home { top: 9px; left: .75rem; }
       .chrome { padding-left: 46px; }
+      #hub { padding-top: 56px; }
       .chrome > .pulse-dot { flex: none; }
       body:not(:has(#hub.is-active)) #site-home { width: 36px; border-color: transparent; }
-      body:not(:has(#hub.is-active)) #site-home span { display: none; }
+      body:not(:has(#hub.is-active)) #site-home b { width: 1px; overflow: hidden; position: absolute; clip-path: inset(50%); }
     }
   </style>
-  <a id="site-home" href="../" aria-label="Eligian home"><img src="../icon.svg" alt="" width="22" height="22"><span>Home</span></a>`;
+  <a id="site-home" href="../"><img src="../icon.svg" alt="" width="22" height="22"><b><span lang="en">Home</span><span lang="fr">Accueil</span><span lang="de">Start</span><span lang="nl">Home</span></b></a>`;
 const tourFile = path.join(site, 'tour', 'index.html');
 writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
 
@@ -507,13 +522,13 @@ writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${languages
+${[URL_BASE, tourUrl]
+  .flatMap(page => languages.map(language => [page, language]))
   .map(
-    language =>
-      `  <url><loc>${addressOf(language)}</loc>${alternates.map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
+    ([page, language]) =>
+      `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
   )
   .join('\n')}
-  <url><loc>${URL_BASE}tour/</loc></url>
 </urlset>
 `
 );

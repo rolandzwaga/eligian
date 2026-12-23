@@ -16,13 +16,14 @@
       #chc        (.view .chapter)   08 · The Command Line (mock terminal)
       #narration                     SHARED subtitle bar (toggled per chapter)
       #progress                      SHARED chapter progress bar (ProgressbarController)
+      #scrubber                      SHARED the area to drag its handle in (Scrubber, host.js)
 
   Each chapter is a self-contained view with its own chrome / .code-pane /
   .effect-pane / .callout-layer. Structural panes are CLASSES shared across
   chapters; only leaf elements the .eligian selects keep ids (namespaced #cN-…).
   Switching timelines toggles which view is .is-active (showView / hideView).
   Code is PRE-TOKENIZED here (spans with .tok + an id per highlightable token);
-  the library only toggles classes / sets text at runtime — no runtime tokenizer.
+  the library only toggles classes at runtime — no runtime tokenizer.
   Ids come from this file, classes from tour.css; the compiler validates both,
   also when they reach an operation through an action parameter (spec 056).
   Chapters 07 and 08 reenact the editor and the terminal: their frames are
@@ -34,11 +35,10 @@
   <!-- ============================ HUB VIEW ============================ -->
   <section id="hub" class="view">
     <div id="hub-inner">
-      <!-- data-fallback: the title and tagline are filled by LabelControllers
-           (hub.title / hub.tagline in locales.json; en-US: "The Eligian Tour",
-           "A presentation that teaches the language it is written in.") -->
-      <h1 id="hub-title"></h1>
-      <p id="hub-tagline"></p>
+      <!-- The texts are LabelControllers over locales.json (labelHub, labelChapter1–8
+           in tour.eligian); what stands here is what shows before the engine runs -->
+      <h1 id="hub-title">The Eligian Tour</h1>
+      <p id="hub-tagline">A presentation that teaches the language it is written in.</p>
       <ul id="hub-cards">
         <li id="card-ch1" class="card" data-route="timeline-and-time"><span class="card-num">01</span><span class="card-name">Timeline &amp; Time</span></li>
         <li id="card-ch2" class="card" data-route="actions"><span class="card-num">02</span><span class="card-name">Actions &amp; Composition</span></li>
@@ -50,6 +50,14 @@
         <li id="card-chc" class="card" data-route="the-command-line"><span class="card-num">08</span><span class="card-name">The Command Line</span></li>
       </ul>
       <p id="hub-hint">Click a card or press 1–8 · Esc returns here · space pauses · r replays</p>
+      <!-- The languages: each button broadcasts language-change (speak); the Languages
+           controller of host.js marks the current one and remembers it -->
+      <div id="languages" role="group" aria-label="Choose a language">
+        <button id="lang-en" type="button" value="en-US" lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>English</button>
+        <button id="lang-fr" type="button" value="fr-FR" lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg>Français</button>
+        <button id="lang-de" type="button" value="de-DE" lang="de"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#111" d="M0 0h30v7H0z"/><path fill="#d00" d="M0 6.67h30v7H0z"/><path fill="#ffce00" d="M0 13.33h30V20H0z"/></svg>Deutsch</button>
+        <button id="lang-nl" type="button" value="nl-NL" lang="nl"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#ae1c28" d="M0 0h30v6.67H0z"/><path fill="#21468b" d="M0 13.33h30V20H0z"/></svg>Nederlands</button>
+      </div>
     </div>
   </section>
 
@@ -58,11 +66,11 @@
 
     <header class="chrome">
       <button id="c1-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot is-current"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">01 · Timeline &amp; Time</span>
+      <span class="chapter-label">01 · <span class="chapter-name">Timeline &amp; Time</span></span>
     </header>
 
     <section class="code-pane">
@@ -143,11 +151,11 @@
 
     <header class="chrome">
       <button id="c2-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot is-current"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">02 · Actions &amp; Composition</span>
+      <span class="chapter-label">02 · <span class="chapter-name">Actions &amp; Composition</span></span>
     </header>
 
     <section class="code-pane">
@@ -165,7 +173,7 @@
       <pre id="c2-code-call" class="code"><code><span class="tok kw">at</span> <span class="tok num">0s</span>..<span class="tok num">5s</span> <span class="tok fn" id="c2-tok-call">fadeIn</span>(<span class="tok str">"#hero"</span>, <span class="tok num">400</span>)                 <span class="tok com">// your action</span>
 <span class="tok kw">at</span> <span class="tok num">0s</span>..<span class="tok num">5s</span> <span class="tok kw">target</span> <span class="tok str">"#hero"</span> [ <span class="tok fn">addClass</span>(<span class="tok str">"on"</span>) ]   <span class="tok com">// built-in op, in a block</span></code></pre>
 
-      <pre id="c2-code-byname" class="code"><code><span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok" id="c2-tok-template">template</span>) [ <span class="tok fn">selectElement</span>(<span class="tok str">"#narration"</span>) <span class="tok fn">setElementContent</span>(<span class="tok">template</span>) ]   <span class="tok com">// same name: forwarded</span>
+      <pre id="c2-code-byname" class="code"><code><span class="tok kw">action</span> <span class="tok fn">caption</span>(<span class="tok" id="c2-tok-template">template</span>) [ <span class="tok fn">selectElement</span>(<span class="tok str">"#narration"</span>) <span class="tok fn">setElementContent</span>(<span class="tok">template</span>) ]   <span class="tok com">// same name: forwarded</span>
 <span class="tok kw">action</span> <span class="tok fn">say</span>(<span class="tok">text</span>) [ <span class="tok fn">selectElement</span>(<span class="tok str">"#narration"</span>) <span class="tok fn">setElementContent</span>(<span class="tok">text</span>) ]               <span class="tok com">// bridged by setOperationData</span></code></pre>
 
       <pre id="c2-code-endable" class="code"><code><span class="tok kw" id="c2-tok-endable">endable</span> <span class="tok kw">action</span> <span class="tok fn">highlight</span>(<span class="tok">selector</span>) [
@@ -233,11 +241,11 @@
 
     <header class="chrome">
       <button id="c3-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot is-current"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">03 · Logic &amp; Data</span>
+      <span class="chapter-label">03 · <span class="chapter-name">Logic &amp; Data</span></span>
     </header>
 
     <section class="code-pane">
@@ -342,11 +350,11 @@
            beats the two run in the same instant and cancel out, so the dot lights once,
            when the sequence ends (beat 7, 49 s) -->
       <span id="c4-pulse" class="pulse-dot" title="each unlights it, then lights it: lit when the sequence ends"></span>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">04 · Timeline Power Tools</span>
+      <span class="chapter-label">04 · <span class="chapter-name">Timeline Power Tools</span></span>
     </header>
 
     <section class="code-pane">
@@ -364,7 +372,7 @@
 
       <pre id="c4-code-items" class="code"><code><span class="tok kw">sequence</span> <span class="tok kw" id="c4-tok-each">each</span> [ <span class="tok fn">clearSpots</span>() <span class="tok kw">with</span> <span class="tok str">"#c4-pulse"</span> { <span class="tok fn">removeClass</span>(<span class="tok str">"lit"</span>) } ]
          <span class="tok kw">then</span> [ <span class="tok kw">with</span> <span class="tok str">"#c4-pulse"</span> { <span class="tok fn">addClass</span>(<span class="tok str">"lit"</span>) } ] {
-  <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ <span class="tok fn">narrate</span>(<span class="tok str">"…"</span>) <span class="tok fn">callout</span>(<span class="tok str">"#c4-cl-edit"</span>, <span class="tok str">"…"</span>) ]   <span class="tok com">// inline, labelled</span>
+  <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ <span class="tok fn">narrate</span>(<span class="tok str">"…"</span>) <span class="tok fn">callout</span>(<span class="tok str">"#c4-cl-edit"</span>) ]   <span class="tok com">// inline, labelled</span>
   <span class="tok fn">revealCard</span>(<span class="tok str">"#c4-card-1"</span>) <span class="tok kw">for</span> <span class="tok num">2s</span>
 }</code></pre>
 
@@ -422,11 +430,11 @@
 
     <header class="chrome">
       <button id="cf-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot is-current"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">05 · Files &amp; Imports</span>
+      <span class="chapter-label">05 · <span class="chapter-name">Files &amp; Imports</span></span>
     </header>
 
     <section class="code-pane">
@@ -442,6 +450,8 @@
 
       <pre id="cf-code-languages" class="code"><code><span class="tok kw">languages</span> {
   <span class="tok op" id="cf-tok-star">*</span> <span class="tok str">"en-US"</span> <span class="tok str">"English"</span>
+    <span class="tok str">"fr-FR"</span> <span class="tok str">"Français"</span>
+    <span class="tok str">"de-DE"</span> <span class="tok str">"Deutsch"</span>
     <span class="tok str">"nl-NL"</span> <span class="tok str">"Nederlands"</span>
 }</code></pre>
 
@@ -472,8 +482,8 @@
       <pre id="cf-code-doc" class="code"><code><span class="tok com">// a line comment</span>
 <span class="tok com">/* a block comment */</span>
 <span class="tok com" id="cf-tok-jsdoc">/**
- * Swap the narration line.
- * @param {string} line Subtitle text for this beat
+ * Show one line of the narration.
+ * @param {string} line CSS selector of the line
  */</span>
 <span class="tok kw">action</span> <span class="tok fn">narrate</span>(<span class="tok">line</span><span class="tok op">:</span> <span class="tok kw">string</span>) [ … ]</code></pre>
 
@@ -490,7 +500,7 @@
         <span class="fx-frame">presentation.eligian · library</span>
       </div>
       <div id="cf-fx-languages" class="fx">
-        <span class="fx-chip">en-US ★</span><span class="fx-chip">nl-NL</span>
+        <span class="fx-chip">en-US ★</span><span class="fx-chip">fr-FR</span><span class="fx-chip">de-DE</span><span class="fx-chip">nl-NL</span>
       </div>
       <div id="cf-fx-defaults" class="fx">
         <span class="fx-chip">layout</span><span class="fx-chip">styles</span><span class="fx-chip">provider</span><span class="fx-chip">locales</span>
@@ -507,7 +517,7 @@
       </div>
       <!-- Beat 7: the hover a call to narrate shows (the markdown, verbatim from the hover provider) -->
       <div id="cf-fx-doc" class="fx">
-        <div class="hover-card">### narrate<br/><br/>Swap the narration line.<br/><br/>**Parameters:**<br/>- `line` (`string`) - Subtitle text for this beat</div>
+        <div class="hover-card">### narrate<br/><br/>Show one line of the narration.<br/><br/>**Parameters:**<br/>- `line` (`string`) - CSS selector of the line</div>
       </div>
       <div id="cf-fx-done" class="fx"><span class="fx-done">Chapter 5 ✓</span></div>
     </section>
@@ -529,11 +539,11 @@
 
     <header class="chrome">
       <button id="c5-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot is-current"></span><span class="dot"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">06 · Engine Reach</span>
+      <span class="chapter-label">06 · <span class="chapter-name">Engine Reach</span></span>
     </header>
 
     <section class="code-pane">
@@ -574,7 +584,7 @@
 
 <span class="tok fn">selectElement</span>(<span class="tok str">"#c5-fx-label-text"</span>)
 <span class="tok fn">addController</span>(<span class="tok str">"LabelController"</span>, <span class="tok str">"tour.greeting"</span>)   <span class="tok com">// the key is validated against the file</span>
-<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#c5-fx-lang-nl"</span> <span class="tok kw">run</span> <span class="tok fn">ch5Dutch</span>()            <span class="tok com">// broadcastEvent(["nl-NL"], "language-change")</span></code></pre>
+<span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#c5-fx-lang-nl"</span> <span class="tok kw">run</span> <span class="tok fn">speak</span>(<span class="tok str">"nl-NL"</span>)        <span class="tok com">// broadcastEvent(["nl-NL"], "language-change")</span></code></pre>
 
       <pre id="c5-code-host" class="code"><code><span class="tok kw">extensions</span> <span class="tok str">"./host.js"</span> { <span class="tok kw">operation</span> <span class="tok fn" id="c5-tok-host">stampTime</span>(<span class="tok">selector</span><span class="tok op">:</span> <span class="tok kw">string</span>) }
 
@@ -634,6 +644,8 @@
       <div id="c5-fx-label" class="fx">
         <span id="c5-fx-label-text"></span>
         <button id="c5-fx-lang-en" class="ping-btn">en-US</button>
+        <button id="c5-fx-lang-fr" class="ping-btn">fr-FR</button>
+        <button id="c5-fx-lang-de" class="ping-btn">de-DE</button>
         <button id="c5-fx-lang-nl" class="ping-btn">nl-NL</button>
       </div>
       <!-- Beat 8: a click on the clock runs ch5Stamp() (on click "#c5-fx-clock" run ch5Stamp(),
@@ -682,11 +694,11 @@
 
     <header class="chrome">
       <button id="c6-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot is-current"></span><span class="dot"></span>
       </nav>
-      <span class="chapter-label">07 · The Editor</span>
+      <span class="chapter-label">07 · <span class="chapter-name">The Editor</span></span>
     </header>
 
     <section class="code-pane">
@@ -777,15 +789,17 @@
       <div id="c6-fx-editor" class="fx ide">
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span><span class="ide-tab">presentation.eligian</span><span class="ide-tab">tour.css</span></div>
         <div class="ide-editor">
-          <div class="ide-line"><span class="ide-gutter">25</span><span class="tok kw">languages</span> {</div>
-          <div class="ide-line"><span class="ide-gutter">26</span>  * <span class="tok str">"en-US"</span> <span class="tok str">"English"</span></div>
-          <div class="ide-line"><span class="ide-gutter">27</span>    <span class="tok str">"nl-NL"</span> <span class="tok str">"Nederlands"</span></div>
-          <div class="ide-line"><span class="ide-gutter">28</span>}</div>
-          <div class="ide-line"><span class="ide-gutter">29</span></div>
-          <div class="ide-line"><span class="ide-gutter">30</span><span class="tok kw">layout</span> <span class="tok str">"./layout.html"</span></div>
-          <div class="ide-line is-current"><span class="ide-gutter">31</span><span class="tok kw">styles</span> <span class="tok str">"./tour.css"</span><span class="ide-caret"></span></div>
+          <div class="ide-line"><span class="ide-gutter">27</span><span class="tok kw">languages</span> {</div>
+          <div class="ide-line"><span class="ide-gutter">28</span>  * <span class="tok str">"en-US"</span> <span class="tok str">"English"</span></div>
+          <div class="ide-line"><span class="ide-gutter">29</span>    <span class="tok str">"fr-FR"</span> <span class="tok str">"Français"</span></div>
+          <div class="ide-line"><span class="ide-gutter">30</span>    <span class="tok str">"de-DE"</span> <span class="tok str">"Deutsch"</span></div>
+          <div class="ide-line"><span class="ide-gutter">31</span>    <span class="tok str">"nl-NL"</span> <span class="tok str">"Nederlands"</span></div>
+          <div class="ide-line"><span class="ide-gutter">32</span>}</div>
+          <div class="ide-line"><span class="ide-gutter">33</span></div>
+          <div class="ide-line"><span class="ide-gutter">34</span><span class="tok kw">layout</span> <span class="tok str">"./layout.html"</span></div>
+          <div class="ide-line is-current"><span class="ide-gutter">35</span><span class="tok kw">styles</span> <span class="tok str">"./tour.css"</span><span class="ide-caret"></span></div>
         </div>
-        <div class="ide-status"><span>⊗ 0 ⚠ 0</span><span>Ln 31, Col 20</span><span>Eligian</span></div>
+        <div class="ide-status"><span>⊗ 0 ⚠ 0</span><span>Ln 35, Col 20</span><span>Eligian</span></div>
       </div>
 
       <!-- Beat 2: syntax and semantic errors in Problems (the real eligian check output for this file) -->
@@ -953,7 +967,7 @@
           <div class="ide-line is-current"><span class="tok fn">#tok-timeline</span> { <span class="tok kw">anchor-name</span>: --cl-name; }<span class="ide-caret"></span></div>
           <div id="c6-pop-nav-peek" class="ide-pop ide-palette">
             <div class="ide-palette-item">Eligian: Find Eligian References</div>
-            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">210</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
+            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">476</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
           </div>
         </div>
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span></div>
@@ -973,12 +987,12 @@
           <div class="ide-outline-item" data-depth="1">⚡ on enter <span class="ide-dim">enterChapter, navigate, toggle, …</span></div>
           <div class="ide-outline-item" data-depth="1">⚡ on leave <span class="ide-dim">leaveChapter</span></div>
           <div class="ide-outline-item" data-depth="1">▾ ⚡ sequence 0s..57s ×7</div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 0s..8s as b1 <span class="ide-dim">"const names a value. Known at compile t…" · narrate, spotlight, callout</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 8s..15s as b2 <span class="ide-dim">"Values are literals: strings in either…" · narrate, spotlight, callout</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 15s..24s as b3 <span class="ide-dim">"Operators fold at compile time. On runt…" · narrate, spotlight, callout</span></div>
-          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 24s..33s as b4 <span class="ide-dim">"if / else if / else runs operations con…" · narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 0s..8s as b1 <span class="ide-dim">narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 8s..15s as b2 <span class="ide-dim">narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 15s..24s as b3 <span class="ide-dim">narrate, spotlight, callout</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="2">⚡ 24s..33s as b4 <span class="ide-dim">narrate, spotlight, callout</span></div>
           <div class="ide-outline-item ide-pop" data-depth="2">⚡ …</div>
-          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 57s.. as b8 <span class="ide-dim">"Where data lives: $operationdata, $glob…" · clearSpots, narrate, spotlight</span></div>
+          <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 57s.. as b8 <span class="ide-dim">clearSpots, narrate, spotlight</span></div>
           <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 0s.. <span class="ide-dim">revealBlock</span></div>
           <div class="ide-outline-item ide-pop" data-depth="1">⚡ …</div>
           <div class="ide-outline-item ide-pop" data-depth="1">⚡ at 24s..28s <span class="ide-dim">ch3Badge</span></div>
@@ -1100,12 +1114,12 @@
             <div data-depth="1">▼ hub</div>
             <div data-depth="2" class="is-sel">📝 title</div>
             <div data-depth="2">📝 tagline</div>
-            <div data-depth="1">▼ tour</div>
-            <div data-depth="2">📝 greeting</div>
+            <div data-depth="2">📝 hint</div>
+            <div data-depth="2">📝 languages</div>
           </div>
           <table id="c6-pop-locale-table" class="ide-pop ide-locale-table">
-            <tr><th>Key</th><th>en-US</th><th>nl-NL</th></tr>
-            <tr><td>hub.title</td><td>The Eligian Tour</td><td>De Eligian-rondleiding</td></tr>
+            <tr><th>Key</th><th>en-US</th><th>fr-FR</th><th>de-DE</th><th>nl-NL</th></tr>
+            <tr><td>hub.title</td><td>The Eligian Tour</td><td>La visite d’Eligian</td><td>Die Eligian-Tour</td><td>De Eligian-tour</td></tr>
           </table>
         </div>
         <div id="c6-pop-starters" class="ide-pop ide-palette">
@@ -1119,7 +1133,7 @@
         <div id="c6-pop-langblock" class="ide-pop ide-editor">
           <div class="ide-line"><span class="ide-gutter">3</span><span class="squiggle tok kw">locales</span> <span class="tok str">"./locales.json"</span></div>
           <div class="ide-hover">Locales import requires a languages block to declare available languages. <span class="ide-dim">eligian</span></div>
-          <div class="ide-lightbulb"><span class="ide-bulb">💡</span> Generate language block (2 languages)</div>
+          <div class="ide-lightbulb"><span class="ide-bulb">💡</span> Generate language block (4 languages)</div>
         </div>
       </div>
 
@@ -1158,11 +1172,11 @@
 
     <header class="chrome">
       <button id="cc-to-hub" class="to-hub">&larr; Hub</button>
-      <nav class="progress-rail" aria-label="chapters">
+      <nav class="progress-rail" aria-label="Chapters">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span>
       </nav>
-      <span class="chapter-label">08 · The Command Line</span>
+      <span class="chapter-label">08 · <span class="chapter-name">The Command Line</span></span>
     </header>
 
     <section class="code-pane">
@@ -1471,12 +1485,93 @@
     </div>
   </section>
 
-  <!-- Shared narration subtitle (text set at runtime; toggled per chapter) -->
-  <footer id="narration"></footer>
+  <!-- Shared narration subtitle (texts from locales.json; toggled per chapter) -->
+  <footer id="narration">
+    <!-- one line per beat: narrate shows it, a LabelController fills it -->
+    <span id="c1-say-open" class="say"></span>
+    <span id="c1-say-providers" class="say"></span>
+    <span id="c1-say-ranges" class="say"></span>
+    <span id="c1-say-units" class="say"></span>
+    <span id="c1-say-arith" class="say"></span>
+    <span id="c1-say-constants" class="say"></span>
+    <span id="c1-say-targets" class="say"></span>
+    <span id="c1-say-recap" class="say"></span>
+    <span id="c2-say-b1" class="say"></span>
+    <span id="c2-say-b2" class="say"></span>
+    <span id="c2-say-b3" class="say"></span>
+    <span id="c2-say-b4" class="say"></span>
+    <span id="c2-say-b5" class="say"></span>
+    <span id="c2-say-b6" class="say"></span>
+    <span id="c2-say-b7" class="say"></span>
+    <span id="c2-say-b8" class="say"></span>
+    <span id="c3-say-b1" class="say"></span>
+    <span id="c3-say-b2" class="say"></span>
+    <span id="c3-say-b3" class="say"></span>
+    <span id="c3-say-b4" class="say"></span>
+    <span id="c3-say-b5" class="say"></span>
+    <span id="c3-say-b6" class="say"></span>
+    <span id="c3-say-b7" class="say"></span>
+    <span id="c3-say-b8" class="say"></span>
+    <span id="c4-say-b1" class="say"></span>
+    <span id="c4-say-b2" class="say"></span>
+    <span id="c4-say-editBeat" class="say"></span>
+    <span id="c4-say-b4" class="say"></span>
+    <span id="c4-say-b5" class="say"></span>
+    <span id="c4-say-waveBeat" class="say"></span>
+    <span id="c4-say-b7" class="say"></span>
+    <span id="cf-say-b1" class="say"></span>
+    <span id="cf-say-b2" class="say"></span>
+    <span id="cf-say-b3" class="say"></span>
+    <span id="cf-say-b4" class="say"></span>
+    <span id="cf-say-b5" class="say"></span>
+    <span id="cf-say-b6" class="say"></span>
+    <span id="cf-say-b7" class="say"></span>
+    <span id="cf-say-b8" class="say"></span>
+    <span id="c5-say-b1" class="say"></span>
+    <span id="c5-say-b2" class="say"></span>
+    <span id="c5-say-b3" class="say"></span>
+    <span id="c5-say-b4" class="say"></span>
+    <span id="c5-say-b5" class="say"></span>
+    <span id="c5-say-b6" class="say"></span>
+    <span id="c5-say-b7" class="say"></span>
+    <span id="c5-say-b8" class="say"></span>
+    <span id="c5-say-b9" class="say"></span>
+    <span id="c5-say-b10" class="say"></span>
+    <span id="c5-say-b11" class="say"></span>
+    <span id="c5-say-b12" class="say"></span>
+    <span id="c6-say-e1" class="say"></span>
+    <span id="c6-say-e2" class="say"></span>
+    <span id="c6-say-e3" class="say"></span>
+    <span id="c6-say-e4" class="say"></span>
+    <span id="c6-say-e5" class="say"></span>
+    <span id="c6-say-e6" class="say"></span>
+    <span id="c6-say-e7" class="say"></span>
+    <span id="c6-say-e8" class="say"></span>
+    <span id="c6-say-e9" class="say"></span>
+    <span id="c6-say-e10" class="say"></span>
+    <span id="c6-say-e11" class="say"></span>
+    <span id="c6-say-e12" class="say"></span>
+    <span id="c6-say-e13" class="say"></span>
+    <span id="c6-say-e14" class="say"></span>
+    <span id="c6-say-e15" class="say"></span>
+    <span id="cc-say-t1" class="say"></span>
+    <span id="cc-say-t2" class="say"></span>
+    <span id="cc-say-t3" class="say"></span>
+    <span id="cc-say-t4" class="say"></span>
+    <span id="cc-say-t5" class="say"></span>
+    <span id="cc-say-t6" class="say"></span>
+    <span id="cc-say-t7" class="say"></span>
+    <span id="cc-say-t8" class="say"></span>
+    <span id="cc-say-t9" class="say"></span>
+    <span id="cc-say-t10" class="say"></span>
+    <span id="cc-say-t11" class="say"></span>
+  </footer>
 
   <!-- Chapter progress, under the narration (filled by the ProgressbarController
-       enterChapter attaches; a click on the bar seeks). The inline style is what the
-       controller writes at 0s, so a jump to a chapter's start shows the same bar -->
+       enterChapter attaches). The inline style is what the controller writes at 0s, so a
+       jump to a chapter's start shows the same bar. #scrubber lies over it: the area to
+       drag in (host.js Scrubber); the handle you see is the end of the fill -->
   <div id="progress" aria-hidden="true"><div id="progress-fill" style="pointer-events: none; width: 0%;"></div></div>
+  <div id="scrubber" role="slider" tabindex="0" aria-label="Position in the chapter" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
 
 </div>

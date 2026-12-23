@@ -165,7 +165,7 @@
       "mcpRole": "Votre agent de code vous interroge, écrit la présentation, la vérifie et la joue en entier.",
       "cli": "La ligne de commande",
       "cliRole": "Vérifiez, jouez, puis faites-en une page web à héberger où vous voulez.",
-      "tour": "Faire la visite (en anglais)"
+      "tour": "Faire la visite"
     },
     "strip": {
       "label": "Timeline",
@@ -253,7 +253,7 @@
       "mcpRole": "Dein Coding-Agent befragt dich, schreibt die Präsentation, prüft sie und spielt sie durch.",
       "cli": "Die Kommandozeile",
       "cliRole": "Prüfen, abspielen und als Webseite bündeln, die überall läuft.",
-      "tour": "Zur Tour (auf Englisch)"
+      "tour": "Zur Tour"
     },
     "strip": {
       "label": "Timeline",
@@ -341,7 +341,7 @@
       "mcpRole": "Je programmeeragent interviewt je, schrijft de presentatie, controleert hem en speelt hem helemaal af.",
       "cli": "De opdrachtregel",
       "cliRole": "Controleer het, speel het af en maak er een webpagina van die je overal kunt hosten.",
-      "tour": "Doe de tour (in het Engels)"
+      "tour": "Doe de tour"
     },
     "strip": {
       "label": "Tijdlijn",

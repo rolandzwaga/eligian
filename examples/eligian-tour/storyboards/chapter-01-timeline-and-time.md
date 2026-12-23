@@ -59,9 +59,9 @@ every other navigation, so the browser's Back button works too.
 |---|---|---|
 | `revealBlock(selector)` | fade a code block in and sweep it (endable: the end part hides it again) | selectElement + addClass("in") + addClass("typing") + scrollToElement · end: selectElement + removeClass("typing") + removeClass("in") |
 | `spotlight(selector)` | highlight one token | selectElement + addClass("spot") |
-| `clearSpots()` | clear every spotlight, hide and empty the previous chip | `with ".tok" { removeClass("spot") }` + `with ".callout" { removeClass("show") setElementContent("") }` |
-| `callout(selector, template)` | show a chip with literal text on a token | selectElement + setElementContent + addClass("show") |
-| `narrate(line)` | swap the subtitle line (literal text, HTML) | selectElement("#narration") + `setElementContent("<span class=\"line\">" + line + "</span>")`: a new `span.line`, whose CSS entry animation runs once on insertion |
+| `clearSpots()` | clear every spotlight, hide the previous line and chip | `with ".tok" { removeClass("spot") }` + `with ".callout" { removeClass("show") }` + `with ".say" { removeClass("show") }` |
+| `callout(chip)` | show a chip on a token | selectElement + addClass("show") |
+| `narrate(line)` | show one line of the narration (`#c1-say-open`) | selectElement + addClass("show"): its CSS entry animation runs once when it appears |
 | `demo(selector)` | run the effect in the effect pane (endable: the end part deactivates it) | selectElement + addClass("active") + scrollToElement (the CSS fades it in: `.fx.active`, `@starting-style`) · end: selectElement + removeClass("active") |
 | `revealCard(selector)` | reveal one item (Chapter 4's stagger, Chapter 7's sub-steps; endable) | selectElement + addClass("in") · end: selectElement + removeClass("in") |
 | `showView(selector)` / `hideView(selector)` | show / hide a top-level view | selectElement + addClass / removeClass("is-active") |
@@ -70,14 +70,20 @@ every other navigation, so the browser's Back button works too.
 | `replayChapter(view)` | reset, then seek to 0 | resetChapter + broadcastEvent([0], "timeline-seek-request") |
 | `leaveChapter(view, back)` | hide, reset and unwire | hideView ×2 + resetChapter + one removeControllerFromElement per controller |
 
-`callout` and `narrate` take the literal text of the chip / subtitle line; there is no locale routing for the
-narration (the hub title and tagline are the tour's localized lines, Chapter 06).
+`callout` and `narrate` take a selector: every line and chip is an element of its own in `layout.html`, filled by a
+LabelController that `labelChapter1()`–`labelChapter8()` attach in `init`. The texts are in `locales.json` under
+`<chapter>.<beat>.say` and `.note`, in four languages; the storyboards quote the English ones. A language switch
+changes all of them at once, also in the middle of a beat.
+
+The progress bar has a handle on every chapter: `#scrubber` (host.js `Scrubber`, attached once in `init`) lies over
+the bar and turns a drag or an arrow key into `timeline-seek-request`. A drag pauses the chapter and plays on when
+let go, unless it was paused before. The reveals are open ranges, so dragging back shows what playing shows.
 
 `revealBlock`, `demo` and `revealCard` are `endable action`s, called as **open ranges** (`at open.start.. revealBlock("#code-ch1")`):
 a block comes in at its beat's start and stays until the chapter is left; a seek back before that start runs the
 end part, which hides it again. So every position looks the same whether it is reached by playing, by a straight
-seek or by a seek back from the end (`eligian smoke --determinism`). `narrate` needs no class or wait for the same
-reason: a new span animates in on insertion whatever path led to it.
+seek or by a seek back from the end (`eligian smoke --determinism`). `narrate` needs no wait for the same
+reason: a line animates in when it appears, whatever path led to it.
 
 ---
 

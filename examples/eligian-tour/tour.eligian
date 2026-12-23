@@ -21,11 +21,13 @@
  * Snippets in the code pane are hand-authored display assets, pre-tokenized in
  * layout.html; every one is grammar-valid Eligian or verbatim tool output (checked by
  * pasting it into `eligian check`). This file is the real machinery driving them. Also
- * here: host.js (the extensions module), locales.json (the hub title and tagline, the
- * Engine Reach label), hint.html (Chapter 05's named import).
+ * here: host.js (the extensions module), locales.json (the texts in four languages),
+ * hint.html (Chapter 05's named import).
  */
 languages {
   * "en-US" "English"
+    "fr-FR" "Français"
+    "de-DE" "Deutsch"
     "nl-NL" "Nederlands"
 }
 
@@ -34,7 +36,7 @@ styles "./tour.css"
 locales "./locales.json"
 
 // @mcp-example library-import Import actions from a library file
-import { revealBlock, spotlight, clearSpots, callout, narrate, demo, revealCard, showView, hideView, enterChapter, replayChapter, leaveChapter } from "./presentation.eligian"
+import { revealBlock, spotlight, clearSpots, narrate, callout, demo, revealCard, showView, hideView, enterChapter, replayChapter, leaveChapter } from "./presentation.eligian"
 // @mcp-end
 
 // Chapter 05's own subjects: a named asset import (placed by cfPlaceHint in
@@ -44,18 +46,260 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
+  controller Languages()
+  controller Scrubber()
   renderer Orbit
 }
 // @mcp-end
 
-// Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
-// so the canvas is not recreated on every loop or backward seek.
+// The texts: each is a LabelController over locales.json, attached once at engine.init(), so all
+// of them follow a language switch at any moment, also in the middle of a beat. A beat only says
+// which line and which chip are on screen (narrate, callout). Code and tool output stay as they are.
+action labelHub() [
+  with "#hub-title" { addController("LabelController", "hub.title") }
+  with "#hub-tagline" { addController("LabelController", "hub.tagline") }
+  with "#hub-hint" { addController("LabelController", "hub.hint") }
+  with "#languages" { addController("LabelController", "hub.languages", "aria-label") }
+  with ".progress-rail" { addController("LabelController", "chapters.rail", "aria-label") }
+  with "#scrubber" { addController("LabelController", "scrubber.label", "aria-label") }
+  with "#card-ch1 .card-name" { addController("LabelController", "chapters.time") }
+  with "#ch1 .chapter-name" { addController("LabelController", "chapters.time") }
+  with "#card-ch2 .card-name" { addController("LabelController", "chapters.actions") }
+  with "#ch2 .chapter-name" { addController("LabelController", "chapters.actions") }
+  with "#card-ch3 .card-name" { addController("LabelController", "chapters.logic") }
+  with "#ch3 .chapter-name" { addController("LabelController", "chapters.logic") }
+  with "#card-ch4 .card-name" { addController("LabelController", "chapters.power") }
+  with "#ch4 .chapter-name" { addController("LabelController", "chapters.power") }
+  with "#card-chf .card-name" { addController("LabelController", "chapters.files") }
+  with "#chf .chapter-name" { addController("LabelController", "chapters.files") }
+  with "#card-ch5 .card-name" { addController("LabelController", "chapters.engine") }
+  with "#ch5 .chapter-name" { addController("LabelController", "chapters.engine") }
+  with "#card-ch6 .card-name" { addController("LabelController", "chapters.editor") }
+  with "#ch6 .chapter-name" { addController("LabelController", "chapters.editor") }
+  with "#card-chc .card-name" { addController("LabelController", "chapters.cli") }
+  with "#chc .chapter-name" { addController("LabelController", "chapters.cli") }
+]
+
+action labelChapter1() [
+  with "#c1-say-open" { addController("LabelController", "time.open.say") }
+  with "#cl-name" { addController("LabelController", "time.open.note") }
+  with "#c1-say-providers" { addController("LabelController", "time.providers.say") }
+  with "#cl-provider" { addController("LabelController", "time.providers.note") }
+  with "#c1-say-ranges" { addController("LabelController", "time.ranges.say") }
+  with "#cl-range" { addController("LabelController", "time.ranges.note") }
+  with "#c1-say-units" { addController("LabelController", "time.units.say") }
+  with "#cl-units" { addController("LabelController", "time.units.note") }
+  with "#c1-say-arith" { addController("LabelController", "time.arith.say") }
+  with "#cl-relative" { addController("LabelController", "time.arith.note") }
+  with "#c1-say-constants" { addController("LabelController", "time.constants.say") }
+  with "#c1-cl-label" { addController("LabelController", "time.constants.note") }
+  with "#c1-say-targets" { addController("LabelController", "time.targets.say") }
+  with "#c1-cl-target" { addController("LabelController", "time.targets.note") }
+  with "#c1-say-recap" { addController("LabelController", "time.recap.say") }
+  with "#c1-cl-lifecycle" { addController("LabelController", "time.recap.note") }
+  with "#fx-endcard .fx-done" { addController("LabelController", "time.done") }
+]
+
+action labelChapter2() [
+  with "#c2-say-b1" { addController("LabelController", "actions.b1.say") }
+  with "#c2-cl-action" { addController("LabelController", "actions.b1.note") }
+  with "#c2-say-b2" { addController("LabelController", "actions.b2.say") }
+  with "#c2-cl-param" { addController("LabelController", "actions.b2.note") }
+  with "#c2-say-b3" { addController("LabelController", "actions.b3.say") }
+  with "#c2-cl-call" { addController("LabelController", "actions.b3.note") }
+  with "#c2-say-b4" { addController("LabelController", "actions.b4.say") }
+  with "#c2-cl-name" { addController("LabelController", "actions.b4.note") }
+  with "#c2-say-b5" { addController("LabelController", "actions.b5.say") }
+  with "#c2-cl-endable" { addController("LabelController", "actions.b5.note") }
+  with "#c2-say-b6" { addController("LabelController", "actions.b6.say") }
+  with "#c2-cl-contract" { addController("LabelController", "actions.b6.note") }
+  with "#c2-say-b7" { addController("LabelController", "actions.b7.say") }
+  with "#c2-cl-erased" { addController("LabelController", "actions.b7.note") }
+  with "#c2-say-b8" { addController("LabelController", "actions.b8.say") }
+  with "#c2-fx-erased .fx-chip:nth-child(3)" { addController("LabelController", "actions.saved") }
+  with "#c2-fx-lib .fx-done" { addController("LabelController", "actions.done") }
+]
+
+action labelChapter3() [
+  with "#c3-say-b1" { addController("LabelController", "logic.b1.say") }
+  with "#c3-cl-const" { addController("LabelController", "logic.b1.note") }
+  with "#c3-say-b2" { addController("LabelController", "logic.b2.say") }
+  with "#c3-cl-literal" { addController("LabelController", "logic.b2.note") }
+  with "#c3-say-b3" { addController("LabelController", "logic.b3.say") }
+  with "#c3-cl-expr" { addController("LabelController", "logic.b3.note") }
+  with "#c3-say-b4" { addController("LabelController", "logic.b4.say") }
+  with "#c3-cl-if" { addController("LabelController", "logic.b4.note") }
+  with "#c3-say-b5" { addController("LabelController", "logic.b5.say") }
+  with "#c3-cl-for" { addController("LabelController", "logic.b5.note") }
+  with "#c3-say-b6" { addController("LabelController", "logic.b6.say") }
+  with "#c3-cl-loopctl" { addController("LabelController", "logic.b6.note") }
+  with "#c3-say-b7" { addController("LabelController", "logic.b7.say") }
+  with "#c3-cl-with" { addController("LabelController", "logic.b7.note") }
+  with "#c3-say-b8" { addController("LabelController", "logic.b8.say") }
+  with "#c3-fx-scopes .fx-chip:first-child" { addController("LabelController", "logic.inlined") }
+  with "#c3-b1" { addController("LabelController", "logic.branches") }
+  with "#c3-b2" { addController("LabelController", "logic.loops") }
+  with "#c3-b3" { addController("LabelController", "logic.control") }
+  with "#c3-fx-sigils .fx-done" { addController("LabelController", "logic.done") }
+]
+
+action labelChapter4() [
+  with "#c4-say-b1" { addController("LabelController", "power.b1.say") }
+  with "#c4-cl-manual" { addController("LabelController", "power.b1.note") }
+  with "#c4-say-b2" { addController("LabelController", "power.b2.say") }
+  with "#c4-cl-seq" { addController("LabelController", "power.b2.note") }
+  with "#c4-say-editBeat" { addController("LabelController", "power.editBeat.say") }
+  with "#c4-cl-edit" { addController("LabelController", "power.editBeat.note") }
+  with "#c4-say-b4" { addController("LabelController", "power.b4.say") }
+  with "#c4-cl-stagger" { addController("LabelController", "power.b4.note") }
+  with "#c4-say-b5" { addController("LabelController", "power.b5.say") }
+  with "#c4-cl-items" { addController("LabelController", "power.b5.note") }
+  with "#c4-say-waveBeat" { addController("LabelController", "power.waveBeat.say") }
+  with "#c4-cl-inline" { addController("LabelController", "power.waveBeat.note") }
+  with "#c4-say-b7" { addController("LabelController", "power.b7.say") }
+  with "#c4-card-1" { addController("LabelController", "power.card1") }
+  with "#c4-card-2" { addController("LabelController", "power.card2") }
+  with "#c4-card-3" { addController("LabelController", "power.card3") }
+  with "#c4-wave-1" { addController("LabelController", "power.wave1") }
+  with "#c4-wave-2" { addController("LabelController", "power.wave2") }
+  with "#c4-wave-3" { addController("LabelController", "power.wave3") }
+  with "#c4-fx-done .fx-done" { addController("LabelController", "power.done") }
+]
+
+action labelChapter5() [
+  with "#cf-say-b1" { addController("LabelController", "files.b1.say") }
+  with "#cf-cl-files" { addController("LabelController", "files.b1.note") }
+  with "#cf-say-b2" { addController("LabelController", "files.b2.say") }
+  with "#cf-cl-languages" { addController("LabelController", "files.b2.note") }
+  with "#cf-say-b3" { addController("LabelController", "files.b3.say") }
+  with "#cf-cl-defaults" { addController("LabelController", "files.b3.note") }
+  with "#cf-say-b4" { addController("LabelController", "files.b4.say") }
+  with "#cf-cl-named" { addController("LabelController", "files.b4.note") }
+  with "#cf-say-b5" { addController("LabelController", "files.b5.say") }
+  with "#cf-cl-lib" { addController("LabelController", "files.b5.note") }
+  with "#cf-say-b6" { addController("LabelController", "files.b6.say") }
+  with "#cf-cl-ext" { addController("LabelController", "files.b6.note") }
+  with "#cf-say-b7" { addController("LabelController", "files.b7.say") }
+  with "#cf-cl-doc" { addController("LabelController", "files.b7.note") }
+  with "#cf-say-b8" { addController("LabelController", "files.b8.say") }
+  with "#cf-cl-keywords" { addController("LabelController", "files.b8.note") }
+  with "#cf-fx-files .fx-frame:first-child" { addController("LabelController", "files.program") }
+  with "#cf-fx-files .fx-frame:last-child" { addController("LabelController", "files.library") }
+  with "#cf-fx-done .fx-done" { addController("LabelController", "files.done") }
+]
+
+action labelChapter6() [
+  with "#c5-say-b1" { addController("LabelController", "engine.b1.say") }
+  with "#c5-cl-over" { addController("LabelController", "engine.b1.note") }
+  with "#c5-say-b2" { addController("LabelController", "engine.b2.say") }
+  with "#c5-cl-bus" { addController("LabelController", "engine.b2.note") }
+  with "#c5-say-b3" { addController("LabelController", "engine.b3.say") }
+  with "#c5-cl-on" { addController("LabelController", "engine.b3.note") }
+  with "#c5-say-b4" { addController("LabelController", "engine.b4.say") }
+  with "#c5-cl-interact" { addController("LabelController", "engine.b4.note") }
+  with "#c5-say-b5" { addController("LabelController", "engine.b5.say") }
+  with "#c5-cl-keys" { addController("LabelController", "engine.b5.note") }
+  with "#c5-say-b6" { addController("LabelController", "engine.b6.say") }
+  with "#c5-cl-ctrl" { addController("LabelController", "engine.b6.note") }
+  with "#c5-say-b7" { addController("LabelController", "engine.b7.say") }
+  with "#c5-cl-loc" { addController("LabelController", "engine.b7.note") }
+  with "#c5-say-b8" { addController("LabelController", "engine.b8.say") }
+  with "#c5-cl-host" { addController("LabelController", "engine.b8.note") }
+  with "#c5-say-b9" { addController("LabelController", "engine.b9.say") }
+  with "#c5-cl-canvas" { addController("LabelController", "engine.b9.note") }
+  with "#c5-say-b10" { addController("LabelController", "engine.b10.say") }
+  with "#c5-cl-param" { addController("LabelController", "engine.b10.note") }
+  with "#c5-say-b11" { addController("LabelController", "engine.b11.say") }
+  with "#c5-cl-deeplink" { addController("LabelController", "engine.b11.note") }
+  with "#c5-say-b12" { addController("LabelController", "engine.b12.say") }
+  with "#c5-fx-doors .fx-chip:nth-child(3)" { addController("LabelController", "engine.interactions") }
+  with "#c5-fx-doors .fx-chip:nth-child(4)" { addController("LabelController", "engine.controllers") }
+  with "#c5-fx-doors .fx-chip:nth-child(5)" { addController("LabelController", "engine.host") }
+  with "#c5-fx-panel" { addController("LabelController", "engine.answered") }
+  with "#c5-fx-pin" { addController("LabelController", "engine.moon") }
+  with "#c5-fx-done .fx-done" { addController("LabelController", "engine.done") }
+]
+
+action labelChapter7() [
+  with "#c6-say-e1" { addController("LabelController", "editor.e1.say") }
+  with "#c6-cl-e1" { addController("LabelController", "editor.e1.note") }
+  with "#c6-say-e2" { addController("LabelController", "editor.e2.say") }
+  with "#c6-cl-e2" { addController("LabelController", "editor.e2.note") }
+  with "#c6-say-e3" { addController("LabelController", "editor.e3.say") }
+  with "#c6-cl-e3" { addController("LabelController", "editor.e3.note") }
+  with "#c6-say-e4" { addController("LabelController", "editor.e4.say") }
+  with "#c6-cl-e4" { addController("LabelController", "editor.e4.note") }
+  with "#c6-say-e5" { addController("LabelController", "editor.e5.say") }
+  with "#c6-cl-e5" { addController("LabelController", "editor.e5.note") }
+  with "#c6-say-e6" { addController("LabelController", "editor.e6.say") }
+  with "#c6-cl-e6" { addController("LabelController", "editor.e6.note") }
+  with "#c6-say-e7" { addController("LabelController", "editor.e7.say") }
+  with "#c6-cl-e7" { addController("LabelController", "editor.e7.note") }
+  with "#c6-say-e8" { addController("LabelController", "editor.e8.say") }
+  with "#c6-cl-e8" { addController("LabelController", "editor.e8.note") }
+  with "#c6-say-e9" { addController("LabelController", "editor.e9.say") }
+  with "#c6-cl-e9" { addController("LabelController", "editor.e9.note") }
+  with "#c6-say-e10" { addController("LabelController", "editor.e10.say") }
+  with "#c6-cl-e10" { addController("LabelController", "editor.e10.note") }
+  with "#c6-say-e11" { addController("LabelController", "editor.e11.say") }
+  with "#c6-cl-e11" { addController("LabelController", "editor.e11.note") }
+  with "#c6-say-e12" { addController("LabelController", "editor.e12.say") }
+  with "#c6-cl-e12" { addController("LabelController", "editor.e12.note") }
+  with "#c6-say-e13" { addController("LabelController", "editor.e13.say") }
+  with "#c6-cl-e13" { addController("LabelController", "editor.e13.note") }
+  with "#c6-say-e14" { addController("LabelController", "editor.e14.say") }
+  with "#c6-cl-e14" { addController("LabelController", "editor.e14.note") }
+  with "#c6-say-e15" { addController("LabelController", "editor.e15.say") }
+  with "#c6-cl-e15" { addController("LabelController", "editor.e15.note") }
+  with "#c6-fx-done .fx-done" { addController("LabelController", "editor.done") }
+]
+
+action labelChapter8() [
+  with "#cc-say-t1" { addController("LabelController", "cli.t1.say") }
+  with "#cc-cl-t1" { addController("LabelController", "cli.t1.note") }
+  with "#cc-say-t2" { addController("LabelController", "cli.t2.say") }
+  with "#cc-cl-t2" { addController("LabelController", "cli.t2.note") }
+  with "#cc-say-t3" { addController("LabelController", "cli.t3.say") }
+  with "#cc-cl-t3" { addController("LabelController", "cli.t3.note") }
+  with "#cc-say-t4" { addController("LabelController", "cli.t4.say") }
+  with "#cc-cl-t4" { addController("LabelController", "cli.t4.note") }
+  with "#cc-say-t5" { addController("LabelController", "cli.t5.say") }
+  with "#cc-cl-t5" { addController("LabelController", "cli.t5.note") }
+  with "#cc-say-t6" { addController("LabelController", "cli.t6.say") }
+  with "#cc-cl-t6" { addController("LabelController", "cli.t6.note") }
+  with "#cc-say-t7" { addController("LabelController", "cli.t7.say") }
+  with "#cc-cl-t7" { addController("LabelController", "cli.t7.note") }
+  with "#cc-say-t8" { addController("LabelController", "cli.t8.say") }
+  with "#cc-cl-t8" { addController("LabelController", "cli.t8.note") }
+  with "#cc-say-t9" { addController("LabelController", "cli.t9.say") }
+  with "#cc-cl-t9" { addController("LabelController", "cli.t9.note") }
+  with "#cc-say-t10" { addController("LabelController", "cli.t10.say") }
+  with "#cc-cl-t10" { addController("LabelController", "cli.t10.note") }
+  with "#cc-say-t11" { addController("LabelController", "cli.t11.say") }
+  with "#cc-cl-t11" { addController("LabelController", "cli.t11.note") }
+  with "#cc-fx-done .fx-done" { addController("LabelController", "cli.done") }
+]
+
 init [
+  labelHub()
+  labelChapter1()
+  labelChapter2()
+  labelChapter3()
+  labelChapter4()
+  labelChapter5()
+  labelChapter6()
+  labelChapter7()
+  labelChapter8()
+  with "#languages" { addController("Languages") }
+  with "#scrubber" { addController("Scrubber") }   // the handle of the progress bar
+  // Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
+  // so the canvas is not recreated on every loop or backward seek.
   selectElement("#c5-fx-orbit")
   addController("CanvasController", "Orbit", "orbit")
   selectElement("#c5-fx-pin")
   addController("PinnedLabelController", "orbit", "moon")
 ]
+
 
 // Chapter 03 helpers: the executed code mirrors the taught snippets.
 // House rule: const lives in actions (or at program level), not in timeline
@@ -136,21 +380,19 @@ action ch5Stamp() [
 
 // The language buttons: the engine listens for language-change and sets the
 // locale; every LabelController re-renders.
-action ch5Dutch() [
-  broadcastEvent(["nl-NL"], "language-change")
-]
-
-action ch5English() [
-  broadcastEvent(["en-US"], "language-change")
+action speak(language: string) [
+  broadcastEvent([language], "language-change")
 ]
 
 // Hub unwiring — the engine never detaches controllers on a timeline switch, so
 // the hub's on leave removes every controller its on enter attached: one
-// LabelController per localized line, one KeyboardController per `on key`
+// listener per language button, one KeyboardController per `on key`
 // (on #stage, the timeline's container) and the cards' NavigationController.
 action hubUnwire() [
-  with "#hub-title" { removeControllerFromElement("LabelController") }
-  with "#hub-tagline" { removeControllerFromElement("LabelController") }
+  with "#lang-en" { removeControllerFromElement("DOMEventListenerController") }
+  with "#lang-fr" { removeControllerFromElement("DOMEventListenerController") }
+  with "#lang-de" { removeControllerFromElement("DOMEventListenerController") }
+  with "#lang-nl" { removeControllerFromElement("DOMEventListenerController") }
   with "#stage" {
     removeControllerFromElement("KeyboardController")
     removeControllerFromElement("KeyboardController")
@@ -169,17 +411,17 @@ action hubUnwire() [
 // chapter. The cards name their routes in layout.html (data-route), and one
 // NavigationController makes them the menu. The hub has no events, so it ends at
 // once: the menu (its argument true) and the keys (`play`) ask for playback.
-// The title and tagline are LabelControllers over locales.json.
+// The flags switch the language of the whole tour.
 // ===========================================================================
 // @mcp-example hub-navigation A hub timeline: a route menu and digit keys
 timeline "Hub" in "#stage" using raf {
   route "hub" at 0s unlisted
   on enter [
     showView("#hub")
-    selectElement("#hub-title")
-    addController("LabelController", "hub.title")
-    selectElement("#hub-tagline")
-    addController("LabelController", "hub.tagline")
+    on click "#lang-en" run speak("en-US")
+    on click "#lang-fr" run speak("fr-FR")
+    on click "#lang-de" run speak("de-DE")
+    on click "#lang-nl" run speak("nl-NL")
     with "#hub-cards" { addController("NavigationController", true) }
     on key "1" navigate to route "timeline-and-time" play
     on key "2" navigate to route "actions" play
@@ -230,9 +472,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 1 — open on the canvas (0–6 s)
   at 0s for @beat as open [
     clearSpots()
-    narrate("An Eligian presentation is one or more timelines. Here's the one you're watching.")
+    narrate("#c1-say-open")
     spotlight("#tok-timeline")
-    callout("#cl-name", "its name — also what navigate and the engine's uri use")
+    callout("#cl-name")
   ]
   at open.start.. revealBlock("#code-ch1")
   at open.start.. demo("#fx-stage")
@@ -240,9 +482,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 2 — pick a driver (provider) and the header options (6–12 s)
   at open.end for @beat as providers [
     clearSpots()
-    narrate("What advances the timeline? Its provider — and the header can loop it or fix its duration.")
+    narrate("#c1-say-providers")
     spotlight("#tok-raf")
-    callout("#cl-provider", "raf = animation clock · video / audio drive from media · scroll = the scroll position · custom")
+    callout("#cl-provider")
   ]
   at providers.start.. revealBlock("#c1-code-providers")
   at providers.start.. demo("#fx-providers")
@@ -251,9 +493,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 3 — make something happen over a range (12–20 s)
   at providers.end for @long as ranges [
     clearSpots()
-    narrate("Inside a timeline, at schedules work over a time range: start to end, or start for a duration.")
+    narrate("#c1-say-ranges")
     spotlight("#tok-at")
-    callout("#cl-range", "a time range: start .. end — or start for duration")
+    callout("#cl-range")
   ]
   at ranges.start.. revealBlock("#code-at")
   at ranges.start.. demo("#fx-hero")
@@ -261,8 +503,8 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 4 — time speaks four units (20–27 s)
   at ranges.end for 7s as units [
     clearSpots()
-    narrate("Times take units. No unit means seconds — and in arithmetic a bare number is a factor.")
-    callout("#cl-units", "42 = 42s · 500ms · 2s · 1.5m · 0.5h")
+    narrate("#c1-say-units")
+    callout("#cl-units")
   ]
   at units.start.. revealBlock("#code-units")
   at units.start.. demo("#fx-ruler")
@@ -270,9 +512,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 5 — arithmetic and relative time (27–35 s)
   at units.end for @long as arith [
     clearSpots()
-    narrate("Ranges can compute — and chain off the previous event with a +.")
+    narrate("#c1-say-arith")
     spotlight("#tok-plus")
-    callout("#cl-relative", "relative time — anchored to the previous event's end")
+    callout("#cl-relative")
   ]
   at arith.start.. revealBlock("#code-arith")
   at arith.start.. demo("#fx-chain")
@@ -281,9 +523,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // to beat 5's end, and every other beat is timed off @beat / @long and labels
   at +0s for @long as constants [
     clearSpots()
-    narrate("Name a time once with const, label an event with as, and later times refer to them. This chapter is timed exactly that way.")
+    narrate("#c1-say-constants")
     spotlight("#c1-tok-label")
-    callout("#c1-cl-label", "@beat is a compile-time constant · open.end refers to an earlier event of this timeline")
+    callout("#c1-cl-label")
   ]
   at constants.start.. revealBlock("#c1-code-labels")
   at constants.start.. demo("#c1-fx-labels")
@@ -294,9 +536,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   at constants.end for 7s as targets target "#c1-target-box" [
     addClass("lit")
     clearSpots()
-    narrate("target selects an element for a block's start and its end — and an inline end block is optional.")
+    narrate("#c1-say-targets")
     spotlight("#c1-tok-target")
-    callout("#c1-cl-target", "selectElement at the head of both blocks; nothing carries from start to end")
+    callout("#c1-cl-target")
   ] [
     removeClass("lit")
   ]
@@ -307,9 +549,9 @@ timeline "Timeline & Time" in "#stage" using raf duration recap.start + @long {
   // Beat 8 — recap: this timeline's own header and lifecycle blocks (50–58 s)
   at targets.end.. as recap [
     clearSpots()
-    narrate("That whole chapter? One timeline: on enter shows it, on leave cleans up, neither counts toward its 58 seconds, and its beats are timed with a constant and labels. Hub, space pauses, r replays.")
+    narrate("#c1-say-recap")
     spotlight("#c1-tok-enter")
-    callout("#c1-cl-lifecycle", "one open-ended action { start: 0 }, not counted in the duration · on leave runs on navigate / stop, not when the content ends")
+    callout("#c1-cl-lifecycle")
   ] [
     clearSpots()
   ]
@@ -342,58 +584,58 @@ timeline "Actions" in "#stage" using raf duration b8.start + 8s {
   sequence each [ clearSpots() ] {
     // Beat 1 — an action is a named list of operations (0–7 s)
     for 7s as b1 [
-      narrate("An action is a named list of operations. Define once, call anywhere.")
+      narrate("#c2-say-b1")
       spotlight("#c2-tok-action")
-      callout("#c2-cl-action", "declares a reusable action; its body runs top-to-bottom")
+      callout("#c2-cl-action")
     ]
 
     // Beat 2 — parameters and optional types (7–14 s)
     for 7s as b2 [
-      narrate("Actions take parameters. Annotate types when you want the compiler's help — or leave the type off.")
+      narrate("#c2-say-b2")
       spotlight("#c2-tok-param")
-      callout("#c2-cl-param", "optional type — string · number · boolean · object · array; no annotation = unchecked")
+      callout("#c2-cl-param")
     ]
 
     // Beat 3 — unified call syntax; a bare operation is not a timeline event (14–22 s)
     for 8s as b3 [
-      narrate("Inside a block, calling your action looks exactly like calling a built-in operation.")
+      narrate("#c2-say-b3")
       spotlight("#c2-tok-call")
-      callout("#c2-cl-call", "one syntax: action first, then built-in op; a bare operation is not a timeline event")
+      callout("#c2-cl-call")
     ]
 
     // Beat 4 — parameters reach operations by name, or through setOperationData (22–30 s)
     for 8s as b4 [
-      narrate("Parameters flow into operations by name — and when the names differ, the compiler bridges them.")
+      narrate("#c2-say-b4")
       spotlight("#c2-tok-template")
-      callout("#c2-cl-name", "same name → passed straight through · other name → a setOperationData before the operation")
+      callout("#c2-cl-name")
     ]
 
     // Beat 5 — endable actions: start and end are independent (30–38 s)
     for 8s as b5 [
-      narrate("An endable action has two blocks: set up, then tear down — independently.")
+      narrate("#c2-say-b5")
       spotlight("#c2-tok-endable")
-      callout("#c2-cl-endable", "start & end run separately — re-select in each, or use target")
+      callout("#c2-cl-endable")
     ]
 
     // Beat 6 — dataflow contracts: what a block carries (38–46 s)
     for 8s as b6 [
-      narrate("The compiler knows what each block carries. Call an action that needs a selected element where there is none, and it tells you.")
+      narrate("#c2-say-b6")
       spotlight("#c2-tok-contract")
-      callout("#c2-cl-contract", "an inferred contract — the hover says Requires from the caller")
+      callout("#c2-cl-contract")
     ]
 
     // Beat 7 — erased parameters are saved and restored (46–54 s)
     for 8s as b7 [
-      narrate("selectElement consumes its selector. Your parameter survives anyway: the compiler saves and restores it.")
+      narrate("#c2-say-b7")
       spotlight("#c2-tok-erased")
-      callout("#c2-cl-erased", "saved as __eligian_param_selector around the operation; found by eligian smoke · a parameter that reaches a selector is checked at every call (spec 056)")
+      callout("#c2-cl-erased")
     ]
   }
 
   // Beat 8 — libraries, imports and aliases (54–62 s)
   at b7.end.. as b8 [
     clearSpots()
-    narrate("Group actions into a library and import what you need — renamed if you like. Chapter 05 goes deeper. Hub.")
+    narrate("#c2-say-b8")
   ] [
     clearSpots()
   ]
@@ -446,59 +688,59 @@ timeline "Logic" in "#stage" using raf duration b8.start + 7s {
   sequence each [ clearSpots() ] {
     // Beat 1 — const: folded when known, a scope variable when not (0–8 s)
     for 8s as b1 [
-      narrate("const names a value. Known at compile time it is inlined wherever you write @name; a runtime value becomes a scope variable.")
+      narrate("#c3-say-b1")
       spotlight("#c3-tok-const")
-      callout("#c3-cl-const", "@name reads a const · literal → folded in · runtime value → scope variable")
+      callout("#c3-cl-const")
     ]
 
     // Beat 2 — literals (8–15 s)
     for 7s as b2 [
-      narrate("Values are literals: strings in either quote, numbers, booleans, null, objects and arrays.")
+      narrate("#c3-say-b2")
       spotlight("#c3-tok-literal")
-      callout("#c3-cl-literal", "no negative literals: -2 is unary minus applied to 2")
+      callout("#c3-cl-literal")
     ]
 
     // Beat 3 — operators fold at compile time (15–24 s)
     for 9s as b3 [
-      narrate("Operators fold at compile time. On runtime values they belong in if conditions — except string +, which joins at runtime.")
+      narrate("#c3-say-b3")
       spotlight("#c3-tok-expr")
-      callout("#c3-cl-expr", "** · unary - ! · * / % · + - · < <= > >= · == != · && · ||")
+      callout("#c3-cl-expr")
     ]
 
     // Beat 4 — if / else if / else: REAL, the badge goes active here, then
     // muted and plain in the two sub-steps after the sequence (24–33 s)
     for 9s as b4 [
-      narrate("if / else if / else runs operations conditionally — when, otherwise, endWhen, nested.")
+      narrate("#c3-say-b4")
       spotlight("#c3-tok-if")
-      callout("#c3-cl-if", "else if = else { if … }: a when nested in the otherwise")
+      callout("#c3-cl-if")
     ]
 
     // Beat 5 — for: REAL, a forEach reveals the bullet list ⭐ (33–42 s)
     for 9s as b5 [
-      narrate("for iterates a collection — and this list is being revealed by one right now.")
+      narrate("#c3-say-b5")
       spotlight("#c3-tok-for")
-      callout("#c3-cl-for", "@@p is the loop item (= @@currentItem); @@loopIndex / @@loopLength count")
+      callout("#c3-cl-for")
     ]
 
     // Beat 6 — break / continue: REAL, 0 is skipped, 3 and 7 light, 12 stops it (42–50 s)
     for 8s as b6 [
-      narrate("continue skips an item, break leaves the loop — only inside a for. Watch 0 skipped and the run stop at 12.")
+      narrate("#c3-say-b6")
       spotlight("#c3-tok-break")
-      callout("#c3-cl-loopctl", "continue → continueForEach · break → breakForEach · outside a for: compile error")
+      callout("#c3-cl-loopctl")
     ]
 
     // Beat 7 — with: REAL, the each prelude (clearSpots) is two with blocks (50–57 s)
     for 7s as b7 [
-      narrate("with selects an element for a block, in any action or event — this tour's clearSpots is two with blocks.")
+      narrate("#c3-say-b7")
       spotlight("#c3-tok-with")
-      callout("#c3-cl-with", "the selection stays after the block — there is nothing to restore")
+      callout("#c3-cl-with")
     ]
   }
 
   // Beat 8 — where data lives: the sigils and their short forms (57–64 s)
   at b7.end.. as b8 [
     clearSpots()
-    narrate("Where data lives: $operationdata, $globaldata, $scope — and the short forms you have been reading. Hub.")
+    narrate("#c3-say-b8")
     spotlight("#c3-tok-sigil")
   ] [
     clearSpots()
@@ -570,52 +812,52 @@ timeline "Timeline Power Tools" in "#stage" using raf duration b7.start + 8s {
   sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ] then [ with "#c4-pulse" { addClass("lit") } ] {
     // Beat 1 — timing by hand is brittle (0–7 s)
     for 7s as b1 [
-      narrate("Scheduling a chain of events by hand means recomputing every time you tweak one.")
-      callout("#c4-cl-manual", "change one length and every later time is re-done by hand")
+      narrate("#c4-say-b1")
+      callout("#c4-cl-manual")
     ]
 
     // Beat 2 — sequence: auto consecutive timing (7–15 s)
     for 8s as b2 [
-      narrate("'sequence' lays events back-to-back automatically — each runs 'for' a duration.")
+      narrate("#c4-say-b2")
       spotlight("#c4-tok-seq")
-      callout("#c4-cl-seq", "start = previous end → 0s..5s · 5s..15s · 15s..18s")
+      callout("#c4-cl-seq")
     ]
 
     // Beat 3 — edit one, the rest follow (15–22 s); labelled: the first
     // stagger after this sequence starts at its end
     for 7s as editBeat [
-      narrate("Because starts are computed, changing one duration shifts everything after it.")
-      callout("#c4-cl-edit", "shorten 'main' and 'outro' slides left — no re-numbering")
+      narrate("#c4-say-editBeat")
+      callout("#c4-cl-edit")
     ]
 
     // Beat 4 ⭐ — stagger; the card row is revealed by REAL stagger 1 below (22–31 s)
     for 9s as b4 [
-      narrate("'stagger' fans one effect across a collection — each item starts a little after the last.")
+      narrate("#c4-say-b4")
       spotlight("#c4-tok-stagger")
-      callout("#c4-cl-stagger", "200ms between starts · the item is the action's first argument · at editBeat.end anchors the first item")
+      callout("#c4-cl-stagger")
     ]
 
     // Beat 5 — sequence items: inline blocks, labels, each / then; REAL: this
     // sequence's own each and then (31–40 s)
     for 9s as b5 [
-      narrate("A sequence item can be an inline block, labelled with as; each runs before every item, then after it. each clears the spotlights and unlights this dot, then lights it: between items they cancel out, so it lights when the last item ends.")
+      narrate("#c4-say-b5")
       spotlight("#c4-tok-each")
-      callout("#c4-cl-items", "each → before every item's start ops · then → after every item's end ops, in the same instant as the next each · editBeat.end usable later")
+      callout("#c4-cl-items")
     ]
 
     // Beat 6 ⭐ — the inline stagger, anchored on this beat; the wave chips are
     // lit by REAL stagger 2 below (40–49 s)
     for 9s as waveBeat [
-      narrate("The inline stagger form has its own start and end blocks, and at anchors the first item on a time instead of the previous event. Watch the wave.")
+      narrate("#c4-say-waveBeat")
       spotlight("#c4-tok-anchor")
-      callout("#c4-cl-inline", "every block starts empty: selectElement(@@item) first · at +2s would count from the previous event")
+      callout("#c4-cl-inline")
     ]
   }
 
   // Beat 7 — which tool? recap + the end card (49–57 s)
   at waveBeat.end.. as b7 [
     clearSpots()
-    narrate("sequence for distinct back-to-back steps; stagger for one effect across many items. Hub.")
+    narrate("#c4-say-b7")
     spotlight("#c4-tok-recap")
   ] [
     clearSpots()
@@ -686,60 +928,60 @@ timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
   sequence each [ clearSpots() ] {
     // Beat 1 — two kinds of file: a program and a library (0–7 s)
     for 7s as b1 [
-      narrate("An .eligian file is a program — timelines, actions, imports — or a library that starts with library and holds only actions.")
+      narrate("#cf-say-b1")
       spotlight("#cf-tok-library")
-      callout("#cf-cl-files", "a library may import other libraries; no timelines, consts, init or assets; it cannot be compiled on its own")
+      callout("#cf-cl-files")
     ]
 
     // Beat 2 — languages: this file's own block (7–14 s)
     for 7s as b2 [
-      narrate("languages comes first: the codes, their labels, and a star on the default. One entry is its own default.")
+      narrate("#cf-say-b2")
       spotlight("#cf-tok-star")
-      callout("#cf-cl-languages", "xx-XX codes, unique; compiles to language + availableLanguages")
+      callout("#cf-cl-languages")
     ]
 
     // Beat 3 — default imports: this file's layout, styles and locales (14–22 s)
     for 8s as b3 [
-      narrate("Four default imports, one of each: layout, styles, provider, locales. Paths are relative to the file.")
+      narrate("#cf-say-b3")
       spotlight("#cf-tok-styles")
-      callout("#cf-cl-defaults", "one of each per file; ./ or ../ only — no absolute paths or URLs")
+      callout("#cf-cl-defaults")
     ]
 
     // Beat 4 — named imports: REAL, cfPlaceHint places @hint (22–30 s)
     for 8s as b4 [
-      narrate("A named import gives an asset a name. An HTML file becomes a string you can place with @name.")
+      narrate("#cf-say-b4")
       spotlight("#cf-tok-import")
-      callout("#cf-cl-named", "names are unique per file; contextual keywords allowed as names")
+      callout("#cf-cl-named")
     ]
 
     // Beat 5 — library imports, aliases and private actions (30–38 s)
     for 8s as b5 [
-      narrate("import { … } from a library: public actions by name, renamed with as. private keeps a helper at home.")
+      narrate("#cf-say-b5")
       spotlight("#cf-tok-private")
-      callout("#cf-cl-lib", "errors: private import, missing action, name clash with an operation or a local action, circular libraries")
+      callout("#cf-cl-lib")
     ]
 
     // Beat 6 — extensions: the host module this file declares (38–46 s)
     for 8s as b6 [
-      narrate("extensions declares your own JavaScript: operations, controllers and functions the module exports. The compiler trusts the declaration; the bundle carries the module.")
+      narrate("#cf-say-b6")
       spotlight("#cf-tok-ext")
-      callout("#cf-cl-ext", "one per program; .js .mjs .ts .mts .jsx .tsx; no Eligius names; params name, name?, name: type")
+      callout("#cf-cl-ext")
     ]
 
     // Beat 7 — comments and JSDoc (46–53 s)
     for 7s as b7 [
-      narrate("Comments: // and /* */. A /** doc */ with @param above an action becomes hover documentation.")
+      narrate("#cf-say-b7")
       spotlight("#cf-tok-jsdoc")
-      callout("#cf-cl-doc", "typing /** + Enter above an action fills the template (Chapter 07)")
+      callout("#cf-cl-doc")
     ]
   }
 
   // Beat 8 — keywords: reserved vs contextual (53–60 s)
   at b7.end.. as b8 [
     clearSpots()
-    narrate("Sixteen reserved words can't be names. Every other keyword is contextual — fine as a parameter or const; action names are stricter. Hub.")
+    narrate("#cf-say-b8")
     spotlight("#cf-tok-reserved")
-    callout("#cf-cl-keywords", "reserved: action break const continue else endable false for if import null on sequence stagger timeline true · action names accept fewer: plain names and the verbs (play, toggle, run, key, …), so action loop() fails (Chapter 07)")
+    callout("#cf-cl-keywords")
   ] [
     clearSpots()
   ]
@@ -776,20 +1018,19 @@ timeline "Files & Imports" in "#stage" using raf duration b8.start + 7s {
 // actions, interactions and `on key`, controllers (ten of them), locales with
 // a LabelController, a host operation, a host renderer and routes. REAL: the ping button
 // (wired in on enter with `run`, beat 3), the chapter's own interactions and keys
-// (beats 4–5), the greeting label and its two language buttons (beat 7), the clock
+// (beats 4–5), the greeting label and its four language buttons (beat 7), the clock
 // host.js stamps (beat 8), the orbit canvas host.js draws (beats 9–10) and the link
 // to Logic (beat 11).
-// Everything on enter attaches, on leave removes — and switches the language back
-// to en-US, which would persist otherwise. The canvas and its pinned label are
+// Everything on enter attaches, on leave removes; the language stays as chosen. The canvas and its pinned label are
 // attached once, in the program's init block, and stay.
 // ===========================================================================
 timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
   route "engine-reach" at 0s label "Engine Reach"
 
   // setup: show this chapter + narration + progress on enter; wire back, Esc,
-  // space and r, the ping button, the two language buttons, the clock and the greeting's
-  // LabelController. On leave: back to en-US, unwire the chapter's own
-  // controllers, then hide, reset the view and unwire the skeleton.
+  // space and r, the ping button, the four language buttons, the clock and the greeting's
+  // LabelController. On leave: unwire the chapter's own controllers (the
+  // language stays as chosen), then hide, reset the view and unwire the skeleton.
   // @mcp-example interaction-run Click interactions that run actions, unwired on leave
   on enter [
     enterChapter("#ch5")
@@ -798,17 +1039,20 @@ timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
     on key "space" toggle
     on key "r" run replayChapter("#ch5")
     on click "#c5-fx-ping" run ch5BroadcastPing() // the live button, wired once per visit
-    on click "#c5-fx-lang-nl" run ch5Dutch() // live language switch
-    on click "#c5-fx-lang-en" run ch5English()
+    on click "#c5-fx-lang-en" run speak("en-US") // live language switch
+    on click "#c5-fx-lang-fr" run speak("fr-FR")
+    on click "#c5-fx-lang-de" run speak("de-DE")
+    on click "#c5-fx-lang-nl" run speak("nl-NL")
     on click "#c5-fx-clock" run ch5Stamp() // the host operation, on a click: a stamped time differs on every run
     selectElement("#c5-fx-label-text") // the span, not the panel: LabelController replaces its element's content
     addController("LabelController", "tour.greeting") // real locales
   ]
   on leave [
-    broadcastEvent(["en-US"], "language-change") // the language persists across timelines: back to the default
     with "#c5-fx-ping" { removeControllerFromElement("DOMEventListenerController") }
-    with "#c5-fx-lang-nl" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-lang-en" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-fr" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-de" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-nl" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-clock" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-label-text" { removeControllerFromElement("LabelController") }
     leaveChapter("#ch5", "#c5-to-hub")
@@ -818,87 +1062,86 @@ timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
   sequence each [ clearSpots() ] {
     // Beat 1 — five doors past the clock (0–7 s)
     for 7s as b1 [
-      narrate("Everything so far fired on the clock. A presentation also reacts — to clicks, keys, events, and to your own code. That's engine reach.")
-      callout("#c5-cl-over", "five doors past the clock")
+      narrate("#c5-say-b1")
+      callout("#c5-cl-over")
     ]
 
     // Beat 2 — the eventbus: one bus, many listeners (7–15 s)
     for 8s as b2 [
-      narrate("broadcastEvent puts a message on the engine's bus. Whoever listens for that name reacts: your on event handlers, controllers — and the engine itself.")
+      narrate("#c5-say-b2")
       spotlight("#c5-tok-bcast")
-      callout("#c5-cl-bus", "one bus, many listeners; request-timeline-uri is a broadcast the engine answers by switching")
+      callout("#c5-cl-bus")
     ]
 
     // Beat 3 ⭐ — on event: REAL, the button is live since on enter (15–24 s)
     for 9s as b3 [
-      narrate("An on event action runs when its event fires, not at a time. Click the button: it broadcasts tour-ping, and this handler reveals the panel.")
+      narrate("#c5-say-b3")
       spotlight("#c5-tok-onevent")
-      callout("#c5-cl-on", 'params map to eventArgs by position · topic "x" namespaces · parentheses optional with no params')
+      callout("#c5-cl-on")
     ]
 
     // Beat 4 — interactions: this chapter's own on enter (24–32 s)
     for 8s as b4 [
-      // &lt; &gt;: narrate writes HTML, so a literal <event> would be a tag
-      narrate("on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an action. This button is written that way; the hub cards are a route menu.")
+      narrate("#c5-say-b4")
       spotlight("#c5-tok-run")
-      callout("#c5-cl-interact", "any DOM event name; run arguments must be compile-time values; the action starts with eventTarget, eventKey and its arguments — nothing from the surrounding block")
+      callout("#c5-cl-interact")
     ]
 
     // Beat 5 — keys: this chapter's own on key lines (32–40 s)
     for 8s as b5 [
-      narrate("on key binds keyboard shortcuts — Escape takes you to the hub, space pauses, r replays, in every chapter.")
+      narrate("#c5-say-b5")
       spotlight("#c5-tok-key")
-      callout("#c5-cl-keys", "a KeyboardController; unknown names are errors; input fields are ignored")
+      callout("#c5-cl-keys")
     ]
 
     // Beat 6 — controllers: what both forms desugar to (40–48 s)
     for 8s as b6 [
-      narrate("Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of ten.")
+      narrate("#c5-say-b6")
       spotlight("#c5-tok-ctrl")
-      callout("#c5-cl-ctrl", "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController")
+      callout("#c5-cl-ctrl")
     ]
 
     // Beat 7 ⭐ — locales: REAL, the LabelController on enter attached (48–57 s)
     for 9s as b7 [
-      narrate("locales make text translatable: a LabelController renders a key in the active language. This label — and the hub title — are real ones: click nl-NL and it switches.")
+      narrate("#c5-say-b7")
       spotlight("#c5-tok-loc")
-      callout("#c5-cl-loc", "completion and did-you-mean on the key; Chapter 07 has the editor")
+      callout("#c5-cl-loc")
     ]
 
     // Beat 8 — host code: REAL, a click on the clock runs ch5Stamp, which calls host.js (57–65 s)
     for 8s as b8 [
-      narrate("Your own JavaScript reaches in too: a host operation is called like a built-in. Click the clock: host.js stamps it.")
+      narrate("#c5-say-b8")
       spotlight("#c5-tok-host")
-      callout("#c5-cl-host", "bundled by --bundle, dev, smoke and the preview (trusted workspaces)")
+      callout("#c5-cl-host")
     ]
 
     // Beat 9 — canvas: a host renderer attached in init (65–73 s)
     for 8s as b9 [
-      narrate("A canvas, drawn by your own code: a renderer declared in extensions, exported by host.js, attached once in init — drawn by host.js right now.")
+      narrate("#c5-say-b9")
       spotlight("#c5-tok-canvas")
-      callout("#c5-cl-canvas", "a CanvasController creates the canvas; init attaches it once, so loops and seeks never recreate it")
+      callout("#c5-cl-canvas")
     ]
 
     // Beat 10 — frame parameters and a pinned label (73–81 s)
     for 8s as b10 [
-      narrate("The timeline drives the renderer: animateParameter in this beat drives angle; the moon label follows the point the renderer projects.")
+      narrate("#c5-say-b10")
       spotlight("#c5-tok-param")
-      callout("#c5-cl-param", "setParameter sets once, animateParameter tweens over the event; a PinnedLabelController pins an element to an anchor")
+      callout("#c5-cl-param")
       animateParameter("orbit", "angle", 0, 360, "easeInOutSine")
     ]
 
     // Beat 11 ⭐ — routes: REAL, a click on the link opens Logic by its address (81–89 s)
     for 8s as b11 [
-      narrate("Every chapter has an address: a route names a place in the program. Click the link: it opens Logic, and the browser's Back button returns here.")
+      narrate("#c5-say-b11")
       spotlight("#c5-tok-route")
-      callout("#c5-cl-deeplink", "the bundle and eligian dev keep the current route in the URL: share it or bookmark it")
+      callout("#c5-cl-deeplink")
     ]
   }
 
   // Beat 12 — recap: the hub was built from these (89–97 s)
   at b11.end.. as b12 [
     clearSpots()
-    narrate("Eventbus, on event, interactions, controllers, locales, host code, a canvas, routes — the hub, its title and every click you made were built from these. Hub.")
+    narrate("#c5-say-b12")
     spotlight("#c5-tok-recap")
   ] [
     clearSpots()
@@ -964,110 +1207,110 @@ timeline "The Editor" in "#stage" using raf duration e15.start + 7s {
   sequence each [ clearSpots() ] {
     // Beat 1 — install: the editor is the other half (0–8 s)
     for 8s as e1 [
-      narrate("The other half of Eligian is the editor. Install the extension and every .eligian file gets highlighting, checking, completion, hover, a preview — all of which wrote this tour. What follows is a mock-up with the real texts.")
+      narrate("#c6-say-e1")
       spotlight("#c6-tok-why")
-      callout("#c6-cl-e1", "one extension: highlighting, diagnostics, completion, hovers, preview, Timeline view, Locale Editor")
+      callout("#c6-cl-e1")
     ]
 
     // Beat 2 — validation + Problems (8–15 s)
     for 7s as e2 [
-      narrate("Syntax errors speak plainly, and every semantic rule — imports, names, arguments, events, timelines — lands in Problems while you type.")
+      narrate("#c6-say-e2")
       spotlight("#c6-tok-syntax")
-      callout("#c6-cl-e2", "one line per syntax error: a keyword used as a name is explained, expected tokens read as words")
+      callout("#c6-cl-e2")
     ]
 
     // Beat 3 ⭐ — CSS & selectors (15–22 s)
     for 7s as e3 [
-      narrate("Every class and selector is checked against your CSS and your layout — even when it travels through an action parameter. Typo one: a squiggle, a suggestion, a one-click fix.")
+      narrate("#c6-say-e3")
       spotlight("#c6-tok-css")
-      callout("#c6-cl-e3", "CSS ∪ layout for selectors; CSS only for class names · eligian.validation.selectorNotInLayout")
+      callout("#c6-cl-e3")
     ]
 
     // Beat 4 — dataflow + quick fix (22–29 s)
     for 7s as e4 [
-      narrate("The dataflow check knows what each block carries. A missing selected element gets a fix: Insert selectElement, or Add target.")
+      narrate("#c6-say-e4")
       spotlight("#c6-tok-dataflow")
-      callout("#c6-cl-e4", "an action's hover lists what it needs from the caller")
+      callout("#c6-cl-e4")
     ]
 
     // Beat 5 — completion (29–36 s)
     for 7s as e5 [
-      narrate("Type and the editor knows what fits: operations, your actions, controllers, CSS classes and ids, DOM events, keys, timeline names, label keys, even whole event skeletons.")
+      narrate("#c6-say-e5")
       spotlight("#c6-tok-complete")
-      callout("#c6-cl-e5", "the list depends on the place: a call, a navigate target, a key, a controller name")
+      callout("#c6-cl-e5")
     ]
 
     // Beat 6 — signature help + inlay hints (36–43 s)
     for 7s as e6 [
-      narrate("Inside a call the signature follows your cursor; resolved times and parameter names sit in the code as inlay hints.")
+      narrate("#c6-say-e6")
       spotlight("#c6-tok-hints")
-      callout("#c6-cl-e6", "settings: eligian.inlayHints.*")
+      callout("#c6-cl-e6")
     ]
 
     // Beat 7 — hover + JSDoc (43–50 s)
     for 7s as e7 [
-      narrate("Hover anything: an operation's docs from Eligius, your action's JSDoc, the CSS rule behind a class. Type /** above an action and the template writes itself.")
+      narrate("#c6-say-e7")
       spotlight("#c6-tok-jsdoc")
-      callout("#c6-cl-e7", "call: the JSDoc · definition: what call sites are checked for · timeline: its header")
+      callout("#c6-cl-e7")
     ]
 
     // Beat 8 — navigation (50–57 s)
     for 7s as e8 [
-      narrate("F12 jumps from navigate to the timeline, from a selector to the CSS rule or the layout element. Shift+F12 finds references across .eligian, CSS and HTML; F2 renames a timeline everywhere.")
+      narrate("#c6-say-e8")
       spotlight("#c6-tok-nav")
-      callout("#c6-cl-e8", "eligian.codeLens.cssReferences · Find Eligian References in CSS and HTML files")
+      callout("#c6-cl-e8")
     ]
 
     // Beat 9 — outline (57–64 s)
     for 7s as e9 [
-      narrate("The Outline lists timelines with their lifecycle blocks and events at their resolved times — Ctrl+Shift+O jumps to any beat.")
+      narrate("#c6-say-e9")
       spotlight("#c6-tok-outline")
-      callout("#c6-cl-e9", "also the breadcrumbs and Go to Symbol")
+      callout("#c6-cl-e9")
     ]
 
     // Beat 10 — snippets, format, block labels (64–71 s)
     for 7s as e10 [
-      narrate("Snippets scaffold an action, a timeline, a chapter. Format Document tidies whitespace only. And every start and end block is labelled in the margin; a range rewrites itself as start for duration in one click.")
+      narrate("#c6-say-e10")
       spotlight("#c6-tok-format")
-      callout("#c6-cl-e10", "the same rules as eligian fmt")
+      callout("#c6-cl-e10")
     ]
 
     // Beat 11 — preview (71–78 s); hot reload is told, not shown
     for 7s as e11 [
-      narrate("Ctrl+K V opens the preview: the real engine in a webview, recompiled on every save and keeping its place; CSS, layout, locale and host-module edits reload live. Scrub, pick a timeline or a language, or start from a line.")
+      narrate("#c6-say-e11")
       spotlight("#c6-tok-preview")
-      callout("#c6-cl-e11", "eligian.preview.highlightActiveEvents · eligian.codeLens.preview")
+      callout("#c6-cl-e11")
     ]
 
     // Beat 12 — runtime errors + lint (78–85 s)
     for 7s as e12 [
-      narrate("An engine error during preview becomes a diagnostic on the operation that failed, with Go to Source; a compile error shows in the preview, with Retry Compilation. And Eligius' own lint runs 200 ms after you stop typing.")
+      narrate("#c6-say-e12")
       spotlight("#c6-tok-runtime")
-      callout("#c6-cl-e12", "source 'eligius-runtime' / 'Eligius lint'; setting eligian.validation.eligiusLint")
+      callout("#c6-cl-e12")
     ]
 
     // Beat 13 — timeline view (85–92 s)
     for 7s as e13 [
-      narrate("The Eligian panel draws each timeline as a Gantt chart: a bar per event at its resolved time, the preview's playhead moving through. Click a bar to jump to its source; double-click to preview from there.")
+      narrate("#c6-say-e13")
       spotlight("#c6-tok-gantt")
-      callout("#c6-cl-e13", "bars named by their labels; stagger rows by their item")
+      callout("#c6-cl-e13")
     ]
 
     // Beat 14 — locales, new presentation, compile (92–99 s)
     for 7s as e14 [
-      narrate("Edit translations in the Locale Editor — Ctrl+Click the locales path, or Open With. New Presentation writes a starter project; Compile Current File writes the JSON beside your file.")
+      narrate("#c6-say-e14")
       spotlight("#c6-tok-locales")
       // &lt; &gt;: callout writes HTML, so a literal <key> would be a tag
-      callout("#c6-cl-e14", "label quick fixes: Create labels file · Create label entry 'hub.title' · Use '&lt;key&gt;'")
+      callout("#c6-cl-e14")
     ]
   }
 
   // Beat 15 — settings + recap (99–106 s)
   at e14.end.. as e15 [
     clearSpots()
-    narrate("Ten settings tune it: lint, selector checks, playhead highlights, CodeLenses, inlay hints. Concise, checked, live — that's Eligian in the editor. Hub.")
+    narrate("#c6-say-e15")
     spotlight("#c6-tok-recap")
-    callout("#c6-cl-e15", "Settings › Extensions › Eligian")
+    callout("#c6-cl-e15")
   ] [
     clearSpots()
   ]
@@ -1171,81 +1414,81 @@ timeline "The Command Line" in "#stage" using raf duration t11.start + 7s {
   sequence each [ clearSpots() ] {
     // Beat 1 — install: npm, the two bins, version and help (0–7 s)
     for 7s as t1 [
-      narrate("The compiler is also a command: eligian on npm, Node 22.12 or later. Install it, or run it once with npx.")
+      narrate("#cc-say-t1")
       spotlight("#cc-tok-install")
-      callout("#cc-cl-t1", "two bins: eligian and eligian-cli · -V / --version · -h / --help · help [command]")
+      callout("#cc-cl-t1")
     ]
 
     // Beat 2 — init: a starter project, and the refusal to overwrite one (7–15 s)
     for 8s as t2 [
-      narrate("eligian init writes a starter that already checks clean: blank, chapters, video or library, with layout, styles, locales, a package.json and a README.")
+      narrate("#cc-say-t2")
       spotlight("#cc-tok-init")
-      callout("#cc-cl-t2", "-t / --template · --title (default: from the directory name) · --force overwrites")
+      callout("#cc-cl-t2")
     ]
 
     // Beat 3 — compile: the default command, --check, and a parse error (15–23 s)
     for 8s as t3 [
-      narrate("eligian file.eligian compiles to Eligius JSON next to the file. Dash o picks the output, dash for stdout; --check only validates; --minify, --no-optimize, -q and -v adjust the rest.")
+      narrate("#cc-say-t3")
       spotlight("#cc-tok-compile")
-      callout("#cc-cl-t3", "-o - writes the JSON to stdout · eligian file is short for eligian compile file")
+      callout("#cc-cl-t3")
     ]
 
     // Beat 4 — bundle: a standalone presentation directory (23–31 s)
     for 8s as t4 [
-      narrate("--bundle writes a standalone presentation: index.html, bundle.js, your assets, small images inlined, only the Eligius pieces you use. --force overwrites, --sourcemap and --inline-threshold tune it.")
+      narrate("#cc-say-t4")
       spotlight("#cc-tok-bundle")
-      callout("#cc-cl-t4", "next to the input as tour.bundle/, or -o a directory · --inline-threshold in bytes (51200 by default)")
+      callout("#cc-cl-t4")
     ]
 
     // Beat 5 — the eligian map: compiled ids back to source lines (31–38 s)
     for 7s as t5 [
-      narrate("--eligian-map also writes the map from every compiled action and operation back to its source line — the same map the preview and smoke build in memory to point at the failing operation, written to a file for your own tools.")
+      narrate("#cc-say-t5")
       spotlight("#cc-tok-map")
-      callout("#cc-cl-t5", "compiled actions and operations → .eligian source locations")
+      callout("#cc-cl-t5")
     ]
 
     // Beat 6 — check: every error and warning of many files (38–47 s)
     for 9s as t6 [
-      narrate("eligian check reports every error and warning of many files — globs, directories, exclusions — and fails on warnings when you tell it to.")
+      narrate("#cc-say-t6")
       spotlight("#cc-tok-check")
-      callout("#cc-cl-t6", "patterns: files, directories, globs, !excludes; node_modules skipped")
+      callout("#cc-cl-t6")
     ]
 
     // Beat 7 — check formats and Eligius lint (47–55 s)
     for 8s as t7 [
-      narrate("Four output formats: pretty, json, sarif for code scanning, github for pull-request annotations. Eligius' own configuration lint runs too unless --no-lint; --selector-not-in-layout adds the layout check.")
+      narrate("#cc-say-t7")
       spotlight("#cc-tok-formats")
-      callout("#cc-cl-t7", "sarif 2.1.0 · github workflow commands")
+      callout("#cc-cl-t7")
     ]
 
     // Beat 8 — smoke: every timeline played headlessly on the real engine (55–64 s)
     for 9s as t8 [
-      narrate("eligian smoke plays every timeline headlessly on the real engine: enter, every start and end, leave — and reports what fails at its source line. --strict also flags selectors that match nothing.")
+      narrate("#cc-say-t8")
       spotlight("#cc-tok-smoke")
-      callout("#cc-cl-t8", "--strict: selectElement selectors that match no element · --format pretty, github or json")
+      callout("#cc-cl-t8")
     ]
 
     // Beat 9 — dev: the bundle in the browser, rebuilt on change (64–72 s)
     for 8s as t9 [
-      narrate("eligian dev serves the bundle and rebuilds on every change: a CSS edit swaps styles in place, anything else reloads and resumes at the same position. Build errors show as an overlay.")
+      narrate("#cc-say-t9")
       spotlight("#cc-tok-dev")
-      callout("#cc-cl-t9", "only files under the entry's directory are watched · a taken --port moves to the next free one")
+      callout("#cc-cl-t9")
     ]
 
     // Beat 10 — fmt: whitespace only, --check by default (72–80 s)
     for 8s as t10 [
-      narrate("eligian fmt checks formatting — whitespace only, the editor's Format Document rules — and --write applies it. CI runs it on every example.")
+      narrate("#cc-say-t10")
       spotlight("#cc-tok-fmt")
-      callout("#cc-cl-t10", "--format text or github · a file with syntax errors is left alone (exit 2)")
+      callout("#cc-cl-t10")
     ]
   }
 
   // Beat 11 — exit codes (80–87 s)
   at t10.end.. as t11 [
     clearSpots()
-    narrate("Exit codes you can script on: 0 clean, 1 findings or a failed compile, 2 usage errors of check, smoke, fmt, dev and init, 3 I/O. The repo's CI checks, plays and format-checks every example this way. Hub.")
+    narrate("#cc-say-t11")
     spotlight("#cc-tok-exit")
-    callout("#cc-cl-t11", "commander's own usage errors (a missing argument, an unknown option) exit 1")
+    callout("#cc-cl-t11")
   ] [
     clearSpots()
   ]

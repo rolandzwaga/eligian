@@ -1,24 +1,24 @@
 {
   "counts": [
     {
+      "name": "addController",
+      "count": 212
+    },
+    {
       "name": "selectElement",
-      "count": 90
+      "count": 88
     },
     {
       "name": "removeClass",
-      "count": 41
+      "count": 43
     },
     {
       "name": "removeControllerFromElement",
-      "count": 37
+      "count": 41
     },
     {
       "name": "addClass",
-      "count": 33
-    },
-    {
-      "name": "addController",
-      "count": 14
+      "count": 34
     },
     {
       "name": "animate",
@@ -29,12 +29,12 @@
       "count": 8
     },
     {
-      "name": "setElementContent",
-      "count": 6
+      "name": "broadcastEvent",
+      "count": 3
     },
     {
-      "name": "broadcastEvent",
-      "count": 5
+      "name": "setElementContent",
+      "count": 3
     },
     {
       "name": "animateParameter",
@@ -54,15 +54,15 @@
     }
   ],
   "selection": [
+    "addController",
     "selectElement",
     "removeClass",
     "removeControllerFromElement",
     "addClass",
-    "addController",
     "animate",
     "setStyle",
-    "setElementContent",
     "broadcastEvent",
+    "setElementContent",
     "animateParameter",
     "scrollToElement",
     "log",

@@ -51,6 +51,11 @@ const REMOTE_VIDEO = path.join(ADOPT, 'remote-video');
 /** Loading the tour and compiling it takes a few seconds. */
 const SLOW = 60_000;
 
+/** The interactions of the tour's hub: a button per language */
+const HUB_INTERACTIONS = ['en-US', 'fr-FR', 'de-DE', 'nl-NL']
+  .map(code => `on click "#lang-${code.slice(0, 2)}" run speak("${code}")`)
+  .join('\n');
+
 let tmp: string;
 let stateDir: string;
 let tourRoot: string;
@@ -110,7 +115,7 @@ const CHAPTER_ROUTES = [
 ];
 
 describe('readCodeFacts', () => {
-  it('tour: views are the 9 timeline names of tour.eligian in order; providers 9 raf with source -; languages en-US (default) and nl-NL; keys include Escape and space; host names non-empty; program tour.eligian', () => {
+  it('tour: views are the 9 timeline names of tour.eligian in order; providers 9 raf with source -; languages en-US (default), fr-FR, de-DE and nl-NL; keys include Escape and space; host names non-empty; program tour.eligian', () => {
     const { facts } = tour;
     const names = tourTimelines();
     expect(names).toHaveLength(9);
@@ -118,6 +123,8 @@ describe('readCodeFacts', () => {
     expect(facts.providers).toEqual(names.map(view => ({ view, provider: 'raf', source: '-' })));
     expect(facts.languages).toEqual([
       { code: 'en-US', default: 'yes' },
+      { code: 'fr-FR', default: 'no' },
+      { code: 'de-DE', default: 'no' },
       { code: 'nl-NL', default: 'no' },
     ]);
     const keys = facts.keys.map(row => row.key);
@@ -312,7 +319,7 @@ describe('factAnswers', () => {
       );
     }
     // The hub's cards are a NavigationController, which is no interaction
-    expect(byId.get('V6:Hub')).toBe('none');
+    expect(byId.get('V6:Hub')).toBe(HUB_INTERACTIONS);
     expect(byId.get('V6:Logic')).toContain('on click "#c3-to-hub" navigate to route "hub"');
   });
 
@@ -659,7 +666,7 @@ describe('tour', () => {
     adopted = await adopt(project);
   }, SLOW);
 
-  it('status with scope adopt: BRIEF.md has - scope: adopt; S2 9 names in order, S6 9 raf, L1 en-US default + nl-NL, S3 Hub, I2 has Escape and space, H1 not none, R3 tour.eligian, all by: code', () => {
+  it('status with scope adopt: BRIEF.md has - scope: adopt; S2 9 names in order, S6 9 raf, L1 en-US default + fr-FR, de-DE and nl-NL, S3 Hub, I2 has Escape and space, H1 not none, R3 tour.eligian, all by: code', () => {
     expect(adopted.refused).toBeUndefined();
     const text = briefText(project.root);
     expect(text).toMatch(new RegExp(`^- tree: ${TREE_VERSION}\\n- scope: adopt$`, 'm'));
@@ -672,6 +679,8 @@ describe('tour', () => {
     );
     expect(answers.get('L1')?.value).toEqual([
       { code: 'en-US', default: 'yes' },
+      { code: 'fr-FR', default: 'no' },
+      { code: 'de-DE', default: 'no' },
       { code: 'nl-NL', default: 'no' },
     ]);
     expect(answers.get('S3')?.value).toBe('Hub');
@@ -686,7 +695,7 @@ describe('tour', () => {
     }
   });
 
-  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub none (its cards are a route menu), V6 of Logic lists its back button; counts.fromCode > 0', () => {
+  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub its language buttons only (its cards are a route menu), V6 of Logic lists its back button; counts.fromCode > 0', () => {
     const answers = answersOf(project.root);
     expect(answers.get('I1')?.value).not.toBe('none');
     for (const view of tourTimelines()) {
@@ -698,7 +707,7 @@ describe('tour', () => {
           : { duration: 'none', pacing: 'none', 'cues-from': '-' }
       );
     }
-    expect(answers.get('V6:Hub')?.value).toBe('none');
+    expect(answers.get('V6:Hub')?.value).toBe(HUB_INTERACTIONS);
     expect(answers.get('V6:Logic')?.value).toContain(
       'on click "#c3-to-hub" navigate to route "hub"'
     );

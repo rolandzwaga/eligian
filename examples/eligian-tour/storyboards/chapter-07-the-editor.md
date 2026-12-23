@@ -328,8 +328,8 @@ source alone (`eligian`).
 - **Spot / callout:** `#c6-tok-outline`; `#c6-cl-e9` "also the breadcrumbs and Go to Symbol".
 - **Frame** `#c6-fx-outline`: the provider's symbols for the tour's Logic timeline: `timeline "Logic"` `raf ·
   0s..64s`, `on enter` `enterChapter, navigate, toggle, …`, `on leave` `leaveChapter`, `sequence 0s..57s ×7`; +2 s the
-  items `0s..8s as b1` `"const names a value. Known at compile t…" · narrate, spotlight, callout` … `24s..33s as b4` …,
-  the open last beat `at 57s.. as b8` `"Where data lives: $operationdata, $glob…" · clearSpots, narrate, spotlight`,
+  items `0s..8s as b1` `narrate, spotlight, callout` … `24s..33s as b4` …,
+  the open last beat `at 57s.. as b8` `clearSpots, narrate, spotlight`,
   the first open reveal `at 0s..` `revealBlock` …, the badge's two ranges `at 24s..28s` / `at 28s..30s` `ch3Badge` and
   the open loop `at 33s..` `ch3RevealBullets` (an open range reads `at 24s..`, with nothing after the dots).
 - **Source:** `lsp/eligian-document-symbol-provider.ts:95-156`.
@@ -425,10 +425,10 @@ source alone (`eligian`).
   Locales` / `> Eligian: New Presentation…   blank · chapters · video · library` / `> Eligian: Compile Current File →
   tour.json`.
 - **Spot / callout:** `#c6-tok-locales`; `#c6-cl-e14` "label quick fixes: Create labels file · Create label entry
-  'hub.title' · Use '&lt;key&gt;'" (escaped: `callout` writes HTML).
+  'hub.title' · Use '&lt;key&gt;'" (escaped: a LabelController writes HTML).
 - **Frame** `#c6-fx-locale`: tab `locales.json · Locale Editor` (custom editor `eligian.localeEditor`, files
-  `**/*locale*.json`); tree `▼ locale keys` `▼ hub` `📝 title` `📝 tagline` `▼ tour` `📝 greeting`; +2 s the table
-  `Key │ en-US │ nl-NL` / `hub.title │ The Eligian Tour │ De Eligian-rondleiding` (the tour's `locales.json`); +4 s
+  `**/*locale*.json`); tree `▼ locale keys` `▼ hub` `📝 title` `📝 tagline` `📝 hint` `📝 languages`; +2 s the table
+  `Key │ en-US │ fr-FR │ de-DE │ nl-NL` / `hub.title │ The Eligian Tour │ … │ De Eligian-tour` (the tour's `locales.json`); +4 s
   the quick pick `Eligian: New Presentation` / `Choose a starter` / `Blank` `One timeline with a title, a few timed
   events and play / pause buttons` … `Library` `A presentation whose reusable actions live in a library file`;
   +5.5 s on a file whose `locales` import has no `languages` block: `Locales import requires a languages block to

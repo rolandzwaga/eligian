@@ -161,7 +161,7 @@ instant and cancel out, at 49 s (the end of the sequence) `then` lights `#c4-pul
   ```eligian
   sequence each [ clearSpots() with "#c4-pulse" { removeClass("lit") } ]
            then [ with "#c4-pulse" { addClass("lit") } ] {
-    for 7s as editBeat [ narrate("…") callout("#c4-cl-edit", "…") ]   // inline, labelled
+    for 7s as editBeat [ narrate("…") callout("#c4-cl-edit") ]   // inline, labelled
     revealCard("#c4-card-1") for 2s
   }
   ```

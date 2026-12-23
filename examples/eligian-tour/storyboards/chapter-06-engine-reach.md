@@ -35,9 +35,9 @@ parameters (spec 056).
 `#progress-fill`; `on leave [ … leaveChapter("#ch5", "#c5-to-hub") ]` hides them, resets the view (`resetChapter`:
 removes `.in`, `.typing`, `.active`, `.show`, `.spot`, `.lit`, `.muted` inside it) and removes every controller of the
 skeleton (three KeyboardControllers on `#stage`, the back button's listener, the ProgressbarController). This chapter
-attaches five more controllers in `on enter` (the ping button's, the two language buttons' and the clock's listeners,
-the greeting's LabelController) and removes them itself in `on leave`, before `leaveChapter`; first it switches the
-language back to en-US, because the language otherwise persists into the hub. The canvas's two controllers (the
+attaches seven more controllers in `on enter` (the ping button's, the four language buttons' and the clock's listeners,
+the greeting's LabelController) and removes them itself in `on leave`, before `leaveChapter`; the
+language stays as chosen. The canvas's two controllers (the
 `CanvasController` on `#c5-fx-orbit`, the `PinnedLabelController` on `#c5-fx-pin`) are not the chapter's: the
 program's `init` block attaches them once, at `engine.init()`, and they stay, so neither a loop, a backward seek nor a
 second visit recreates the canvas. The hub's menu opens the chapter from the card `#card-ch5`
@@ -63,8 +63,7 @@ on event "tour-ping" action ch5OnPing(target) [   // target ← eventArgs[0]
 
 action ch5Stamp() [ stampTime("#c5-fx-clock") ]   // a host operation (host.js), run by a click on the clock
 
-action ch5Dutch() [ broadcastEvent(["nl-NL"], "language-change") ]     // LabelControllers re-render
-action ch5English() [ broadcastEvent(["en-US"], "language-change") ]
+action speak(language: string) [ broadcastEvent([language], "language-change") ]   // LabelControllers re-render; also the hub's flags
 ```
 
 `stampTime` is declared in the program head (`extensions "./host.js" { operation stampTime(selector: string)
@@ -105,17 +104,20 @@ timeline "Engine Reach" in "#stage" using raf duration b12.start + 8s {
     on key "space" toggle
     on key "r" run replayChapter("#ch5")
     on click "#c5-fx-ping" run ch5BroadcastPing() // the live button, wired once per visit
-    on click "#c5-fx-lang-nl" run ch5Dutch() // live language switch
-    on click "#c5-fx-lang-en" run ch5English()
+    on click "#c5-fx-lang-en" run speak("en-US") // live language switch
+    on click "#c5-fx-lang-fr" run speak("fr-FR")
+    on click "#c5-fx-lang-de" run speak("de-DE")
+    on click "#c5-fx-lang-nl" run speak("nl-NL")
     on click "#c5-fx-clock" run ch5Stamp() // the host operation, on a click: a stamped time differs on every run
     selectElement("#c5-fx-label-text") // the span, not the panel: LabelController replaces its element's content
     addController("LabelController", "tour.greeting") // real locales
   ]
   on leave [
-    broadcastEvent(["en-US"], "language-change") // the language persists across timelines: back to the default
     with "#c5-fx-ping" { removeControllerFromElement("DOMEventListenerController") }
-    with "#c5-fx-lang-nl" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-lang-en" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-fr" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-de" { removeControllerFromElement("DOMEventListenerController") }
+    with "#c5-fx-lang-nl" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-clock" { removeControllerFromElement("DOMEventListenerController") }
     with "#c5-fx-label-text" { removeControllerFromElement("LabelController") }
     leaveChapter("#ch5", "#c5-to-hub")
@@ -220,8 +222,8 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 ### Beat 4 — interactions (24–32 s, `as b4`) **new**
 
 - **Narration:** "on &lt;event&gt; on an element runs a verb: navigate, play, pause, toggle, stop, seek, or run an
-  action. This button is written that way; the hub cards are a route menu." (The narration is written with `&lt;` /
-  `&gt;`: `narrate` writes HTML, so a literal `<event>` would be an element.)
+  action. This button is written that way; the hub cards are a route menu." (`locales.json` has `&lt;` /
+  `&gt;`: a LabelController writes HTML, so a literal `<event>` would be an element.)
 - **Code** `#c5-code-interact`:
   ```eligian
   on click "#c5-to-hub" navigate to route "hub"        // a route, by its name
@@ -290,26 +292,26 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 
 ### Beat 7 — locales (48–57 s, `as b7`) ⭐ self-demo
 
-- **Narration:** "locales make text translatable: a LabelController renders a key in the active language. This label —
-  and the hub title — are real ones: click nl-NL and it switches."
+- **Narration:** "locales make text translatable: a LabelController renders a key in the active language. Every text
+  of this tour is one: pick a language, and they all switch."
 - **Code** `#c5-code-label`:
   ```eligian
   locales "./locales.json"                            // every language, keyed by code
 
   selectElement("#c5-fx-label-text")
   addController("LabelController", "tour.greeting")   // the key is validated against the file
-  on click "#c5-fx-lang-nl" run ch5Dutch()            // broadcastEvent(["nl-NL"], "language-change")
+  on click "#c5-fx-lang-nl" run speak("nl-NL")        // broadcastEvent(["nl-NL"], "language-change")
   ```
 - **Spot / callout:** `#c5-tok-loc`; `#c5-cl-loc` "completion and did-you-mean on the key; Chapter 07 has the editor".
 - **Effect pane** `#c5-fx-label` (REAL): `span#c5-fx-label-text`, filled by the LabelController `on enter` attached
-  (`Hello from a LabelController`), and the sibling buttons `button#c5-fx-lang-en` (`en-US`) and
-  `button#c5-fx-lang-nl` (`nl-NL`). A click on `nl-NL` runs `ch5Dutch`, whose `language-change` broadcast makes the
+  (`Hello from a LabelController`), and four sibling buttons, `button#c5-fx-lang-en` (`en-US`) to
+  `button#c5-fx-lang-nl` (`nl-NL`). A click on `nl-NL` runs `speak("nl-NL")`, whose `language-change` broadcast makes the
   engine's LocaleEventbusAdapter set the locale; every LabelController re-renders, so the span reads
   `Hallo van een LabelController`. The controller sits on the span, not on the panel, because it renders with
-  `selectedElement.html(text)`, which would wipe the buttons. `on leave` broadcasts `language-change` with `en-US`,
-  so the hub title is English again.
-- **`locales.json`** (one file, every language keyed by its code): `en-US` / `nl-NL` with `hub.title`, `hub.tagline`
-  (the hub's LabelControllers) and `tour.greeting`. A typo in the key reports
+  `selectedElement.html(text)`, which would wipe the buttons. The language stays as
+  chosen: the host controller `Languages` keeps it in `<html lang>`, the address (`?lang=nl`) and the next visit.
+- **`locales.json`** (one file, every language keyed by its code): every text of the tour, and
+  `tour.greeting` for this beat. A typo in the key reports
   `Unknown translation key: 'tour.greetin'. Did you mean: 'tour.greeting'?` (`unknown_label_id`).
 
 ### Beat 8 — host code (57–65 s, `as b8`) **new**
@@ -430,7 +432,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
    the program's `init` block and stay attached; they are not part of this balance.
 3. In the browser: a click on the ping button during beat 3 reveals the panel; leaving and re-entering, a click is
    still one reveal. A click on `nl-NL` makes the label read `Hallo van een LabelController` and the language buttons
-   stay; leaving shows the hub title in English. A click on `#c5-fx-clock` shows the time of the click. In the bundle and
+   stay; the hub keeps the language. A click on `#c5-fx-clock` shows the time of the click. In the bundle and
    `eligian dev`, a click on `#/logic` opens Logic, and Back returns to this chapter.
 4. The canvas (`tour-canvas.spec.ts`, its scenario `__fixtures__/tour-canvas.scenario.json`): seeking to 75 s, the
    `CanvasController` is attached to `#c5-fx-orbit`, the `PinnedLabelController` to `#c5-fx-pin`, `#c5-code-canvas`
@@ -453,10 +455,9 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 
 - **Compiled lifecycle** (re-checked in the compiled config): `on enter` adds the back button's listener, three
   KeyboardControllers on `#stage` (`Escape` → `__route__hub`, `space` → `__on__toggle`, `r` →
-  `replayChapter` with `{ view: "#ch5" }`), the listeners on `#c5-fx-ping` (`ch5BroadcastPing`), `#c5-fx-lang-nl`
-  (`ch5Dutch`), `#c5-fx-lang-en` (`ch5English`) and `#c5-fx-clock` (`ch5Stamp`) and the LabelController
-  (`translationKey: "tour.greeting"`) on `#c5-fx-label-text`; `on leave` starts with
-  `broadcastEvent { eventArgs: ["en-US"], eventName: "language-change" }`, removes the five chapter controllers and
+  `replayChapter` with `{ view: "#ch5" }`), the listeners on `#c5-fx-ping` (`ch5BroadcastPing`), the four
+  `#c5-fx-lang-*` buttons (`speak`) and `#c5-fx-clock` (`ch5Stamp`) and the LabelController
+  (`translationKey: "tour.greeting"`) on `#c5-fx-label-text`; `on leave` removes the seven chapter controllers and
   calls `leaveChapter`.
 - **Live language switch:** settled from the engine source: the `language-change` broadcast makes the
   LocaleEventbusAdapter call `setLocale`, and LabelController re-renders on it; the preview's language picker sends
@@ -490,7 +491,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 - **The canvas attaches in `init`, not in `on enter`:** a `CanvasController` attached per visit would create a new
   canvas on every entry, loop and backward seek; `init` runs once, at `engine.init()`. The tour uses no shader (a
   2D renderer needs none; shaders as templates are shown by `examples/canvas-globe`).
-- **The language goes back to en-US on leave**, so the hub and the other chapters never inherit Dutch.
+- **The language stays as chosen**: the whole tour speaks it, and the hub's flags change it too.
 - **Timeline name / uri:** `"Engine Reach"`; route `"engine-reach"`, address `#/engine-reach`. Hub card and route
   label: "Engine Reach".
 
@@ -499,14 +500,14 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 ```
 examples/eligian-tour/
 ├── tour.eligian    # renderer Orbit in extensions and the init block (CanvasController, PinnedLabelController);
-│                   #   ch5BroadcastPing, ch5OnPing, ch5Stamp, ch5Dutch, ch5English, the "Engine Reach" timeline
+│                   #   ch5BroadcastPing, ch5OnPing, ch5Stamp, speak, the "Engine Reach" timeline
 │                   #   (its route, on enter / on leave per §1, beats 1–12); key 6 (and its removal in hubUnwire)
 ├── layout.html     # #ch5: chrome, twelve code blocks, nine effect panels (+ the done card), eleven callout chips;
 │                   #   ten controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
 │                   #   #c5-fx-deeplink (the link); #card-ch5 (data-route="engine-reach")
 ├── tour.css        # anchors (#c5-tok-*), fallback rows 1–11, .keycap, the #c5-fx-label layout, .ping-btn,
 │                   #   the #c5-fx-orbit size, the #c5-fx-pin label and the #c5-fx-deeplink link
-├── locales.json    # en-US / nl-NL: hub.title, hub.tagline, tour.greeting
+├── locales.json    # the texts in four languages; tour.greeting is beat 7's
 └── host.js         # the host module: operations.stampTime (beat 8), functions.shout, renderers.Orbit (beats 9–10)
 ```
 

@@ -5,7 +5,7 @@
  * lifting (fades, clip-sweep "typing", spotlights) is done in tour.css via the
  * classes toggled here. Names deliberately avoid built-in operation names.
  *
- *   beats:    revealBlock, spotlight, clearSpots, callout, narrate, demo, revealCard
+ *   beats:    revealBlock, spotlight, clearSpots, narrate, callout, demo, revealCard
  *   views:    showView, hideView
  *   chapters: enterChapter (on enter), leaveChapter (on leave), replayChapter (r),
  *             resetChapter (used by both; not imported by tour.eligian)
@@ -43,44 +43,34 @@ action spotlight(selector: string) [
 
 // @mcp-example with-blocks with blocks around operations
 /**
- * Clear every token spotlight and hide and empty the previous beat's callout
- * chip (emptied too, so a callout's text depends only on the beat at the
- * playhead, not on the beats a seek skipped).
+ * Clear every token spotlight and hide the previous beat's line and callout chip.
  */
 action clearSpots() [
   with ".tok" { removeClass("spot") }
-  with ".callout" {
-    removeClass("show")
-    setElementContent("")
-  }
+  with ".callout" { removeClass("show") }
+  with ".say" { removeClass("show") }
 ]
 // @mcp-end
 
+// The texts of narrate and callout are labels (LabelControllers of the tour's init
+// block), so a line or a chip on screen follows a language switch. clearSpots, at
+// the start of every beat, hides the last ones.
 /**
- * Animate an arrow+label callout chip onto a token.
- *
- * NOTE: the content param is named `template` so it is forwarded to
- * setElementContent without an extra operation (any name works: the compiler
- * inserts setOperationData otherwise).
- * @param {string} selector CSS selector for the callout chip
- * @param {string} template Label text to show
+ * Show one line of the narration.
+ * @param {string} line CSS selector of the line
  */
-action callout(selector: string, template: string) [
-  selectElement(selector)
-  setElementContent(template)
+action narrate(line: string) [
+  selectElement(line)
   addClass("show")
 ]
 
 /**
- * Swap the narration subtitle line and animate the new line in: the text is
- * written as a new span, whose CSS entry animation runs once when it is
- * inserted (no class to toggle and no wait, so the line is the same at every
- * position however the playhead got there).
- * @param {string} line Subtitle text for this beat (HTML)
+ * Show a callout chip on a token (its place comes from tour.css).
+ * @param {string} chip CSS selector of the callout chip
  */
-action narrate(line: string) [
-  selectElement("#narration")
-  setElementContent("<span class=\"line\">" + line + "</span>")
+action callout(chip: string) [
+  selectElement(chip)
+  addClass("show")
 ]
 
 /**
@@ -189,6 +179,7 @@ action replayChapter(view: string) [
 action leaveChapter(view: string, back: string) [
   hideView(view)
   hideView("#narration")
+  with "#narration *" { removeClass("show") }
   resetChapter(view)
   with "#stage" {
     removeControllerFromElement("KeyboardController")
