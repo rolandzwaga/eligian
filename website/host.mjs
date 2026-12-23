@@ -4,6 +4,7 @@
 // or `--race` (the race's own time, which later acts rewind and play again), so it runs
 // backwards as well as forwards. The controller also makes the timeline strip draggable and plays the story
 // in real time by scrolling it; any scroll, touch or key of the visitor takes over.
+// A second controller, at the end, keeps what is outside the page's own labels in its language.
 class Playhead {
   name = 'Playhead';
   duration = 0;
@@ -51,6 +52,7 @@ class Playhead {
       return places.sort((a, b) => Math.abs(a - now) - Math.abs(b - now))[0] ?? now;
     };
 
+    const text = (key, values) => eventbus.request('request-translation', key, values);
     let now = 0;
     const show = position => {
       now = position;
@@ -58,7 +60,7 @@ class Playhead {
       page.style.setProperty('--t', position.toFixed(3));
       page.style.setProperty('--race', race.toFixed(3));
       seekbar.value = String(race);
-      seekbar.setAttribute('aria-valuetext', `${Math.round(race)} seconds`);
+      seekbar.setAttribute('aria-valuetext', text('strip.seconds', { seconds: Math.round(race) }));
       clock.textContent = `${race.toFixed(1)}s`;
     };
     this.cleanups.push(eventbus.on('timeline-time', show));
@@ -67,7 +69,7 @@ class Playhead {
     const setPlaying = playing => {
       page.classList.toggle('playing', playing);
       for (const toggle of toggles) {
-        toggle.setAttribute('aria-label', playing ? 'Pause the story' : 'Play the story');
+        toggle.setAttribute('aria-label', text(playing ? 'strip.pause' : 'strip.play'));
       }
     };
     const pause = () => {
@@ -89,6 +91,12 @@ class Playhead {
       frame = requestAnimationFrame(step);
     };
     this.cleanups.push(pause);
+    this.cleanups.push(
+      eventbus.on('language-change', () => {
+        setPlaying(frame !== 0);
+        show(now);
+      })
+    );
 
     for (const toggle of toggles) listen(toggle, 'click', () => (frame ? pause() : play()));
     listen(seekbar, 'input', () => {
@@ -109,4 +117,78 @@ class Playhead {
   }
 }
 
-export const controllers = { Playhead };
+// The language picker, on the menu with a button per language. The labels are the program's; this
+// keeps the document in step: its language, title, description and address (`?lang=fr`, so that
+// every language can be linked to and found), and the visitor's choice for the next visit.
+class Languages {
+  name = 'Languages';
+  menu = null;
+  cleanups = [];
+
+  init(operationData) {
+    this.menu = operationData.selectedElement[0];
+  }
+
+  attach(eventbus) {
+    const { menu } = this;
+    const root = document.documentElement;
+    const choices = [...menu.querySelectorAll('button')];
+    const show = code => {
+      const { lang } = choices.find(({ value }) => value === code);
+      root.lang = lang;
+      document.title = eventbus.request('request-translation', 'page.title');
+      document
+        .querySelector('meta[name="description"]')
+        ?.setAttribute('content', eventbus.request('request-translation', 'page.description'));
+      for (const choice of choices) {
+        if (choice.value === code) choice.setAttribute('aria-current', 'true');
+        else choice.removeAttribute('aria-current');
+      }
+      root.classList.remove('translating');
+      const query = new URLSearchParams(location.search);
+      if (lang === choices[0].lang) query.delete('lang');
+      else query.set('lang', lang);
+      const canonical = document.querySelector('link[rel="canonical"]');
+      if (canonical) {
+        canonical.href = canonical.href.split('?')[0] + (query.has('lang') ? `?lang=${lang}` : '');
+      }
+      try {
+        const search = query.size ? `?${query}` : '';
+        history.replaceState(history.state, '', location.pathname + search + location.hash);
+        if (query.has('lang') || localStorage.getItem('language')) {
+          localStorage.setItem('language', lang);
+        }
+      } catch {
+        // No storage: the choice lasts as long as the page
+      }
+    };
+    this.cleanups.push(eventbus.on('language-change', show));
+
+    const button = document.querySelector('#language');
+    const place = () => {
+      const { bottom, right } = button.getBoundingClientRect();
+      menu.style.top = `${bottom + 4}px`;
+      menu.style.right = `${root.clientWidth - right}px`;
+    };
+    const close = () => menu.hidePopover?.();
+    menu.addEventListener('beforetoggle', place);
+    menu.addEventListener('click', close);
+    window.addEventListener('resize', close);
+    this.cleanups.push(() => {
+      menu.removeEventListener('beforetoggle', place);
+      menu.removeEventListener('click', close);
+      window.removeEventListener('resize', close);
+    });
+
+    // The language of the address, or of the last visit (see the head, in build.mjs)
+    const first = choices.find(({ lang }) => lang === root.dataset.language);
+    if (first) eventbus.broadcast('language-change', [first.value]);
+    else show(choices[0].value);
+  }
+
+  detach() {
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+}
+
+export const controllers = { Playhead, Languages };

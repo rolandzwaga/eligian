@@ -19,9 +19,30 @@ const site = path.join(here, 'dist', 'site');
 const read = (...parts) => readFileSync(path.join(...parts), 'utf8').replaceAll('\r\n', '\n');
 
 const URL_BASE = 'https://rolandzwaga.github.io/eligian/';
-const TITLE = 'Eligian: a language for presentations that tell a story';
-const DESCRIPTION =
-  'Write who does what, and when. Eligian turns it into a timed, animated web presentation. With a VS Code extension, a CLI and an MCP server for AI agents.';
+
+// ---- The languages ----------------------------------------------------------
+
+// All languages are one page: the engine switches the labels (index.eligian). The page itself is
+// written in the first language, for search engines and for visitors without scripts.
+const locales = JSON.parse(read(here, 'locales.json'));
+const languages = Object.keys(locales).map(code => ({ code, lang: code.slice(0, 2) }));
+const english = locales[languages[0].code];
+const TITLE = english.page.title;
+const DESCRIPTION = english.page.description;
+const keysOf = (texts, path = '') =>
+  Object.entries(texts).flatMap(([key, text]) =>
+    typeof text === 'string' ? [path + key] : keysOf(text, `${path}${key}.`)
+  );
+const textOf = key => key.split('.').reduce((texts, part) => texts?.[part], english);
+const usedKeys = new Set();
+/** Puts the English text in the place of every {{key}} */
+const fill = html =>
+  html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
+    if (typeof textOf(key) !== 'string') throw new Error(`locales.json has no "${key}"`);
+    usedKeys.add(key);
+    return escapeHtml(textOf(key));
+  });
+const addressOf = ({ lang }) => (lang === languages[0].lang ? URL_BASE : `${URL_BASE}?lang=${lang}`);
 
 const escapeHtml = text =>
   text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -35,6 +56,11 @@ function replaceOnce(text, find, replacement) {
 // ---- The cues of index.eligian ---------------------------------------------
 
 const program = read(here, 'index.eligian');
+for (const { code } of languages) {
+  const [own, all] = [keysOf(locales[code]), keysOf(english)];
+  const odd = [...own.filter(key => !all.includes(key)), ...all.filter(key => !own.includes(key))];
+  if (odd.length) throw new Error(`${code} differs from ${languages[0].code}: ${odd.join(', ')}`);
+}
 const region = name => {
   const match = program.match(new RegExp(`// @${name}\\n([\\s\\S]*?)\\n\\s*// @end`));
   if (!match) throw new Error(`index.eligian has no @${name} region`);
@@ -229,10 +255,10 @@ const lanesHtml = lanes
 rmSync(path.join(here, 'dist'), { recursive: true, force: true });
 mkdirSync(source, { recursive: true });
 cpSync(path.join(here, 'static'), source, { recursive: true });
-for (const name of ['fonts', 'host.mjs']) {
+for (const name of ['fonts', 'host.mjs', 'locales.json']) {
   cpSync(path.join(here, name), path.join(source, name), { recursive: true });
 }
-writeFileSync(path.join(source, 'layout.html'), read(here, 'layout.html'));
+writeFileSync(path.join(source, 'layout.html'), fill(read(here, 'layout.html')));
 writeFileSync(path.join(source, 'styles.css'), read(here, 'styles.css'));
 
 const error = complaint();
@@ -252,7 +278,19 @@ ${cues.map(editorLine).join('\n')}
 <div class="problems"><b>Problems</b><p class="none">No problems have been detected in the workspace.</p><p class="problem" data-cue="editor-breaks">${escapeHtml(error.message)} <small>${error.code} ${place}</small></p></div>`;
 const failureHtml = `<div class="failure" data-cue="editor-breaks" aria-hidden="true"><b>Compilation Errors in index.eligian</b><div><strong>❌ Error</strong><p>${escapeHtml(error.message)}</p><small>Line ${error.line}, Column ${error.column}</small></div></div>`;
 
-let layout = read(here, 'layout.html');
+const chatHtml = `<p class="ask">{{agent.ask}}</p>
+<div class="diff"><b>index.eligian</b><del>${escapeHtml(nap.code)}</del><ins>${escapeHtml(longNap.code)}</ins><del>${escapeHtml(sprint.code)}</del></div>
+<p class="call"><b>eligian_check</b> <span><!-- build:check --></span></p>
+<p class="call"><b>eligian_smoke</b> <span><!-- build:smoke --></span> <small>seek ${lateNap.at}s, ${lateNap.selector} hasClass "${lateNap.hasClass}"</small></p>
+<p class="answer">{{agent.answer}}</p>`;
+for (const { code } of languages) {
+  if (!locales[code].agent.answer.includes(`${lateNap.at}s`)) {
+    throw new Error(`${code}: the agent's answer is not about ${lateNap.at}s`);
+  }
+}
+
+let layout = fill(read(here, 'layout.html'));
+layout = replaceOnce(layout, '<!-- build:chat -->', fill(chatHtml));
 layout = replaceOnce(layout, '<!-- build:editor -->', editorHtml);
 layout = replaceOnce(layout, '<!-- build:failure -->', failureHtml);
 layout = replaceOnce(layout, '<!-- build:script -->', scriptHtml);
@@ -287,16 +325,19 @@ const termHtml = commands
       `<div class="run ${what}"><kbd>${escapeHtml(command).replace(/--\w+|-o \w+/g, '<span>$&</span>')}</kbd><samp>${lines.map(line => `<span>${escapeHtml(line)}</span>`).join('\n')}</samp></div>`
   )
   .join('\n');
-const chatHtml = `<p class="ask">Let the hare oversleep.</p>
-<div class="diff"><b>index.eligian</b><del>${escapeHtml(nap.code)}</del><ins>${escapeHtml(longNap.code)}</ins><del>${escapeHtml(sprint.code)}</del></div>
-<p class="call"><b>eligian_check</b> <span>${escapeHtml(answers.check)}</span></p>
-<p class="call"><b>eligian_smoke</b> <span>${escapeHtml(answers.smoke)}</span> <small>seek ${lateNap.at}s, ${lateNap.selector} hasClass "${lateNap.hasClass}"</small></p>
-<p class="answer">Done. At ${lateNap.at}s the hare is still asleep.</p>`;
 
-layout = replaceOnce(layout, '<!-- build:chat -->', chatHtml);
+layout = replaceOnce(layout, '<!-- build:check -->', escapeHtml(answers.check));
+layout = replaceOnce(layout, '<!-- build:smoke -->', escapeHtml(answers.smoke));
 layout = replaceOnce(layout, '<!-- build:term -->', termHtml);
 layout = replaceOnce(layout, '<!-- build:address -->', URL_BASE.replace(/^https:\/\/|\/$/g, ''));
 writeFileSync(path.join(source, 'layout.html'), layout);
+
+// Every text has a place: in the page, in the head, or in host.mjs
+const elsewhere = read(here, 'host.mjs');
+const unused = keysOf(english).filter(key => !usedKeys.has(key) && !elsewhere.includes(`'${key}'`));
+const unlabelled = [...usedKeys].filter(key => !program.includes(`"${key}"`) && !elsewhere.includes(`'${key}'`));
+if (unused.length) throw new Error(`Texts that nothing shows: ${unused.join(', ')}`);
+if (unlabelled.length) throw new Error(`Texts that stay English: ${unlabelled.join(', ')}`);
 
 // ---- The two bundles --------------------------------------------------------
 
@@ -314,10 +355,9 @@ cpSync(path.join(here, 'static'), site, { recursive: true });
 
 // ---- The head: search engines and link previews ------------------------------
 
-const head = ({ title, description, url, up, jsonLd, extra = '' }) => `<title>${escapeHtml(title)}</title>
+const head = ({ title, description, url, up, jsonLd, canonical = true, extra = '' }) => `<title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${url}">
-  <meta name="robots" content="index, follow, max-image-preview:large">
+${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#1e1b4b">
   <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="${up}icon.png">
@@ -337,7 +377,13 @@ const cliVersion = JSON.parse(read(root, 'packages/cli/package.json')).version;
 const landingLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${URL_BASE}#site`, name: 'Eligian', url: URL_BASE },
+    {
+      '@type': 'WebSite',
+      '@id': `${URL_BASE}#site`,
+      name: 'Eligian',
+      url: URL_BASE,
+      inLanguage: languages.map(({ lang }) => lang),
+    },
     {
       '@type': 'SoftwareApplication',
       name: 'Eligian',
@@ -372,8 +418,18 @@ function writeHead(file, options) {
 }
 
 // Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
-// for visitors who have scripts and do not ask for reduced motion.
+// for visitors who have scripts and do not ask for reduced motion. The language of the address, or
+// else of the last visit, is applied by the Languages controller; the texts wait for it. Each
+// language is its own canonical address, so the link is written here and not in the HTML.
+const alternates = [
+  ...languages.map(language => ({ hreflang: language.lang, href: addressOf(language) })),
+  { hreflang: 'x-default', href: URL_BASE },
+];
+const ogLocale = ({ code }) => code.replace('-', '_');
 const landingScript = `
+  ${alternates.map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}">`).join('\n  ')}
+  <meta property="og:locale" content="${ogLocale(languages[0])}">
+  ${languages.slice(1).map(language => `<meta property="og:locale:alternate" content="${ogLocale(language)}">`).join('\n  ')}
   <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -384,6 +440,19 @@ const landingScript = `
       if (motion) sessionStorage.setItem('motion', '1');
       motion ||= sessionStorage.getItem('motion') === '1';
     } catch {}
+    let language = new URLSearchParams(location.search).get('lang');
+    try {
+      language ??= localStorage.getItem('language');
+    } catch {}
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = '${URL_BASE}';
+    if (${JSON.stringify(languages.slice(1).map(({ lang }) => lang)).replaceAll('"', "'")}.includes(language)) {
+      document.documentElement.dataset.language = language;
+      document.documentElement.classList.add('translating');
+      canonical.href += '?lang=' + language;
+    }
+    document.head.append(canonical);
     document.documentElement.classList.add(motion || !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : 'still');
   </script>`;
 
@@ -393,6 +462,7 @@ writeHead(path.join(site, 'index.html'), {
   url: URL_BASE,
   up: './',
   jsonLd: landingLd,
+  canonical: false,
   extra: landingScript,
 });
 writeHead(path.join(site, 'tour', 'index.html'), {
@@ -436,8 +506,13 @@ writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButto
 writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${URL_BASE}</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${languages
+  .map(
+    language =>
+      `  <url><loc>${addressOf(language)}</loc>${alternates.map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
+  )
+  .join('\n')}
   <url><loc>${URL_BASE}tour/</loc></url>
 </urlset>
 `

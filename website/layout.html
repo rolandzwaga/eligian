@@ -1,9 +1,15 @@
 <div id="page">
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="flag-en" viewBox="0 0 30 20"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></symbol>
+  <symbol id="flag-fr" viewBox="0 0 30 20"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></symbol>
+  <symbol id="flag-de" viewBox="0 0 30 20"><path fill="#111" d="M0 0h30v7H0z"/><path fill="#d00" d="M0 6.67h30v7H0z"/><path fill="#ffce00" d="M0 13.33h30V20H0z"/></symbol>
+  <symbol id="flag-nl" viewBox="0 0 30 20"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#ae1c28" d="M0 0h30v6.67H0z"/><path fill="#21468b" d="M0 13.33h30V20H0z"/></symbol>
+</svg>
 <main id="scroller" tabindex="-1">
   <div id="track">
     <div id="stage">
       <div class="tile">
-        <svg class="scene" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="A hare and a tortoise race along a hill road at dusk. The hare falls asleep under a tree and the tortoise reaches the finish first.">
+        <svg class="scene" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" role="img" aria-label="{{story.scene}}">
           <path fill="#4640b8" d="M0 330C90 262 180 268 270 316S470 250 580 282 730 330 800 286V520H0Z"/>
           <path fill="#322d8f" d="M0 392C120 332 230 366 340 372S560 320 660 346 760 372 800 360V520H0Z"/>
           <g class="tree" transform="translate(-44 0)">
@@ -15,6 +21,7 @@
           <path fill="#2a2573" d="M0 424C150 408 300 430 460 426S700 414 800 424V430C700 420 620 432 460 432S150 414 0 430Z"/>
           <g class="post" transform="translate(-36 0)">
             <rect x="706" y="262" width="9" height="200" rx="4.5" fill="#fbbf24"/>
+            <svg class="now flag" x="659" y="280" width="48" height="32" viewBox="0 0 30 20"><use class="en" href="#flag-en"/><use class="fr" href="#flag-fr"/><use class="de" href="#flag-de"/><use class="nl" href="#flag-nl"/></svg>
             <circle cx="710.5" cy="262" r="14" fill="#fbbf24"/>
           </g>
           <g class="hare">
@@ -53,53 +60,60 @@
           </g>
         </svg>
         <div class="captions">
-          <p data-cue="narrator-once">A hare once laughed at a tortoise for being slow. The tortoise suggested a race.</p>
-          <p data-cue="narrator-gone">The hare was out of sight in no time.</p>
-          <p data-cue="narrator-nap">So far ahead, it thought, that there was time for a nap.</p>
-          <p data-cue="narrator-steady">The tortoise kept walking.</p>
-          <p data-cue="narrator-late">By the time the hare woke up, the race was over.</p>
+          <p data-cue="narrator-once">{{story.once}}</p>
+          <p data-cue="narrator-gone">{{story.gone}}</p>
+          <p data-cue="narrator-nap">{{story.nap}}</p>
+          <p data-cue="narrator-steady">{{story.steady}}</p>
+          <p data-cue="narrator-late">{{story.late}}</p>
         </div>
       </div>
 
       <h1>
         <span class="name"><img src="./icon.svg" alt="" width="36" height="36">Eligian</span>
-        <span class="bar b1" data-first="narrator"><span>Write</span></span>
-        <span class="bar b2" data-first="hare"><span>what happens,</span></span>
-        <span class="bar b3" data-first="tortoise"><span>and when.</span></span>
+        <span class="bar b1" data-first="narrator"><span>{{headline.write}}</span></span>
+        <span class="bar b2" data-first="hare"><span>{{headline.what}}</span></span>
+        <span class="bar b3" data-first="tortoise"><span>{{headline.when}}</span></span>
       </h1>
-      <nav aria-label="Main">
-        <a href="./tour/">Tour</a>
-        <a href="https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md">Docs</a>
+      <nav aria-label="{{nav.label}}">
+        <a href="./tour/">{{nav.tour}}</a>
+        <a href="https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md">{{nav.docs}}</a>
         <a href="https://github.com/rolandzwaga/eligian">GitHub</a>
+        <button type="button" id="language" popovertarget="languages" aria-label="{{language.current}}"><svg class="now" viewBox="0 0 30 20" aria-hidden="true"><use class="en" href="#flag-en"/><use class="fr" href="#flag-fr"/><use class="de" href="#flag-de"/><use class="nl" href="#flag-nl"/></svg></button>
       </nav>
-      <div class="acts" role="group" aria-label="Acts">
-        <button type="button" id="to-race" data-cue="act-race" aria-label="The race"><span>The race</span></button>
-        <button type="button" id="to-vscode" data-cue="act-vscode" aria-label="VS Code"><span>VS Code</span></button>
-        <button type="button" id="to-agent" data-cue="act-agent" aria-label="AI agent"><span>AI agent</span></button>
-        <button type="button" id="to-shell" data-cue="act-shell" aria-label="Terminal"><span>Terminal</span></button>
-        <button type="button" id="to-cast" data-cue="act-cast" aria-label="The cast"><span>The cast</span></button>
+      <div class="acts" role="group" aria-label="{{acts.label}}">
+        <button type="button" id="to-race" data-cue="act-race"><span>{{acts.race}}</span></button>
+        <button type="button" id="to-vscode" data-cue="act-vscode"><span>VS Code</span></button>
+        <button type="button" id="to-agent" data-cue="act-agent"><span>{{acts.agent}}</span></button>
+        <button type="button" id="to-shell" data-cue="act-shell"><span>Terminal</span></button>
+        <button type="button" id="to-cast" data-cue="act-cast"><span>{{acts.cast}}</span></button>
       </div>
-      <a id="animate" href="?motion">Your device asks for less motion, so this is the still version. Play the animated one.</a>
+      <div id="languages" popover role="group" aria-label="{{language.choose}}">
+          <button type="button" id="speak-en" value="en-GB" lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><use href="#flag-en"/></svg>English</button>
+          <button type="button" id="speak-fr" value="fr-FR" lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><use href="#flag-fr"/></svg>Français</button>
+          <button type="button" id="speak-de" value="de-DE" lang="de"><svg viewBox="0 0 30 20" aria-hidden="true"><use href="#flag-de"/></svg>Deutsch</button>
+          <button type="button" id="speak-nl" value="nl-NL" lang="nl"><svg viewBox="0 0 30 20" aria-hidden="true"><use href="#flag-nl"/></svg>Nederlands</button>
+      </div>
+      <a id="animate" href="?motion">{{hero.animate}}</a>
       <div id="hero">
-        <p>Eligian is a small language for presentations that play: timed, animated, interactive stories in the browser.</p>
-        <button type="button" data-play aria-label="Play the story"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z"/></svg>Play, or scroll</button>
+        <p>{{hero.what}}</p>
+        <button type="button" data-play aria-label="{{strip.play}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2.5v15l13-7.5z"/></svg><span>{{hero.play}}</span></button>
       </div>
 
       <section id="script" aria-labelledby="script-title">
-        <h2 id="script-title">The race, as written</h2>
+        <h2 id="script-title">{{story.script}}</h2>
         <!-- build:script -->
       </section>
 
       <section id="vscode" aria-labelledby="vscode-title">
         <div class="captions">
-          <div data-cue="editor-opens"><h2 id="vscode-title">The same race, in VS Code</h2><p>Script, preview and timeline, in one window.</p></div>
-          <p data-cue="editor-slips">One slip of the fingers…</p>
-          <p data-cue="editor-breaks">…and there is no race. The editor says why.</p>
+          <div data-cue="editor-opens"><h2 id="vscode-title">{{vscode.title}}</h2><p>{{vscode.intro}}</p></div>
+          <p data-cue="editor-slips">{{vscode.slips}}</p>
+          <p data-cue="editor-breaks">{{vscode.breaks}}</p>
           <i class="correcting" data-cue="editor-corrects"></i>
-          <p data-cue="editor-plays">Fixed. Save, and it plays on, with the running lines marked.</p>
+          <p data-cue="editor-plays">{{vscode.plays}}</p>
         </div>
         <div class="window">
-          <div class="tabs"><span>index.eligian<i></i></span><a href="https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian">Get the extension</a></div>
+          <div class="tabs"><span>index.eligian<i></i></span><a href="https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian">{{vscode.get}}</a></div>
           <!-- build:editor -->
         </div>
         <div class="preview-tab" aria-hidden="true"><span>Preview: index.eligian</span></div>
@@ -108,14 +122,14 @@
 
       <section id="agent" aria-labelledby="agent-title">
         <div class="captions">
-          <div data-cue="agent-opens"><h2 id="agent-title">The same race, with your AI agent</h2><p>The MCP server teaches it Eligian.</p></div>
-          <p data-cue="agent-asks">Say what should happen.</p>
-          <p data-cue="agent-edits">Your agent rewrites the script…</p>
-          <p data-cue="agent-checks">…then checks it and plays it through.</p>
-          <p data-cue="agent-plays">This time the hare sleeps right through the finish.</p>
+          <div data-cue="agent-opens"><h2 id="agent-title">{{agent.title}}</h2><p>{{agent.intro}}</p></div>
+          <p data-cue="agent-asks">{{agent.asks}}</p>
+          <p data-cue="agent-edits">{{agent.edits}}</p>
+          <p data-cue="agent-checks">{{agent.checks}}</p>
+          <p data-cue="agent-plays">{{agent.plays}}</p>
         </div>
         <div class="chat">
-          <div class="chat-head"><b>Your agent</b><a href="https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#use-with-coding-agents-eligian-mcp">Connect the MCP server</a></div>
+          <div class="chat-head"><b>{{agent.name}}</b><a href="https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#use-with-coding-agents-eligian-mcp">{{agent.get}}</a></div>
           <!-- build:chat -->
         </div>
       </section>
@@ -123,35 +137,35 @@
       <section id="shell" aria-labelledby="shell-title">
         <div class="page-bar" aria-hidden="true"><span><!-- build:address --></span></div>
         <div class="captions">
-          <div data-cue="shell-opens"><h2 id="shell-title">The same race, from the command line</h2><p>One npm package, no editor needed.</p></div>
-          <p data-cue="shell-checks">Check the script…</p>
-          <p data-cue="shell-rehearses">…rehearse every cue, faster than anyone can watch…</p>
-          <p data-cue="shell-bundles">…and bundle it into a web page.</p>
-          <p data-cue="shell-ships">This page was made the same way.</p>
+          <div data-cue="shell-opens"><h2 id="shell-title">{{shell.title}}</h2><p>{{shell.intro}}</p></div>
+          <p data-cue="shell-checks">{{shell.checks}}</p>
+          <p data-cue="shell-rehearses">{{shell.rehearses}}</p>
+          <p data-cue="shell-bundles">{{shell.bundles}}</p>
+          <p data-cue="shell-ships">{{shell.ships}}</p>
         </div>
         <div class="term">
-          <div class="chat-head"><b>Terminal</b><a href="https://www.npmjs.com/package/eligian">Get it from npm</a></div>
+          <div class="chat-head"><b>Terminal</b><a href="https://www.npmjs.com/package/eligian">{{shell.get}}</a></div>
           <!-- build:term -->
         </div>
       </section>
 
       <section id="cast" aria-labelledby="cast-title">
         <div>
-          <h2 id="cast-title">The cast, in order of appearance</h2>
+          <h2 id="cast-title">{{cast.title}}</h2>
           <dl>
-            <div><dt><a href="https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md">The language</a></dt><dd>You write who does what, and when. It compiles to a timeline for the Eligius story telling engine, with types and checks.</dd></div>
-            <div><dt><a href="https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian">The VS Code extension</a></dt><dd>Checks your work as you type and previews it live, with the running lines marked in the editor.</dd></div>
-            <div><dt><a href="https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#use-with-coding-agents-eligian-mcp">The MCP server</a></dt><dd>Your coding agent interviews you, writes the presentation, checks it and plays it through.</dd></div>
-            <div><dt><a href="https://www.npmjs.com/package/eligian">The command line</a></dt><dd>Check it, play it, bundle it into a web page you can host anywhere.</dd></div>
+            <div><dt><a href="https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md">{{cast.language}}</a></dt><dd>{{cast.languageRole}}</dd></div>
+            <div><dt><a href="https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian">{{cast.extension}}</a></dt><dd>{{cast.extensionRole}}</dd></div>
+            <div><dt><a href="https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#use-with-coding-agents-eligian-mcp">{{cast.mcp}}</a></dt><dd>{{cast.mcpRole}}</dd></div>
+            <div><dt><a href="https://www.npmjs.com/package/eligian">{{cast.cli}}</a></dt><dd>{{cast.cliRole}}</dd></div>
           </dl>
-          <p class="next"><code>npx eligian init my-story</code> <a href="./tour/">Take the tour</a></p>
+          <p class="next"><code>npx eligian init my-story</code> <a href="./tour/">{{cast.tour}}</a></p>
         </div>
       </section>
 
-      <div id="strip" role="group" aria-label="Timeline">
-        <button type="button" data-play aria-label="Play the story"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M4 2.5v15l13-7.5z"/><path class="i-pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
+      <div id="strip" role="group" aria-label="{{strip.label}}">
+        <button type="button" data-play aria-label="{{strip.play}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M4 2.5v15l13-7.5z"/><path class="i-pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
         <!-- build:lanes -->
-        <input id="seekbar" type="range" min="0" max="36" step="0.01" value="0" aria-label="Position in the story">
+        <input id="seekbar" type="range" min="0" max="36" step="0.01" value="0" aria-label="{{strip.position}}">
       </div>
       <div class="playhead" aria-hidden="true"><i></i><output id="clock">0.0s</output></div>
     </div>

@@ -10,12 +10,85 @@
  * the Playhead controller maps the one to the other ("page:race", straight lines in between);
  * the build checks that every repeated cue falls where that map says.
  */
+languages {
+  * "en-GB" "English"
+    "fr-FR" "Français"
+    "de-DE" "Deutsch"
+    "nl-NL" "Nederlands"
+}
+
 layout "./layout.html"
 styles "./styles.css"
+locales "./locales.json"
 
 extensions "./host.mjs" {
   controller Playhead(duration: number, race: string)
+  controller Languages()
 }
+
+// Every text on the page, in the language of the moment. What is code or comes out of a tool
+// (the script, the editor, the terminal) is the same in every language. The build puts the
+// English texts into the page as well, for whoever reads it without scripts.
+init [
+  with ".b1 > span" { addController("LabelController", "headline.write") }
+  with ".b2 > span" { addController("LabelController", "headline.what") }
+  with ".b3 > span" { addController("LabelController", "headline.when") }
+  with "nav [href='./tour/']" { addController("LabelController", "nav.tour") }
+  with "nav [href$='SPEC.md']" { addController("LabelController", "nav.docs") }
+  with "#to-race > span" { addController("LabelController", "acts.race") }
+  with "#to-agent > span" { addController("LabelController", "acts.agent") }
+  with "#to-cast > span" { addController("LabelController", "acts.cast") }
+  with "#hero p" { addController("LabelController", "hero.what") }
+  with "#hero button > span" { addController("LabelController", "hero.play") }
+  with "#animate" { addController("LabelController", "hero.animate") }
+  with ".captions [data-cue='narrator-once']" { addController("LabelController", "story.once") }
+  with ".captions [data-cue='narrator-gone']" { addController("LabelController", "story.gone") }
+  with ".captions [data-cue='narrator-nap']" { addController("LabelController", "story.nap") }
+  with ".captions [data-cue='narrator-steady']" { addController("LabelController", "story.steady") }
+  with ".captions [data-cue='narrator-late']" { addController("LabelController", "story.late") }
+  with "#script-title" { addController("LabelController", "story.script") }
+  with "#vscode-title" { addController("LabelController", "vscode.title") }
+  with "#vscode-title + p" { addController("LabelController", "vscode.intro") }
+  with ".captions [data-cue='editor-slips']" { addController("LabelController", "vscode.slips") }
+  with ".captions [data-cue='editor-breaks']" { addController("LabelController", "vscode.breaks") }
+  with ".captions [data-cue='editor-plays']" { addController("LabelController", "vscode.plays") }
+  with ".tabs a" { addController("LabelController", "vscode.get") }
+  with "#agent-title" { addController("LabelController", "agent.title") }
+  with "#agent-title + p" { addController("LabelController", "agent.intro") }
+  with ".captions [data-cue='agent-asks']" { addController("LabelController", "agent.asks") }
+  with ".captions [data-cue='agent-edits']" { addController("LabelController", "agent.edits") }
+  with ".captions [data-cue='agent-checks']" { addController("LabelController", "agent.checks") }
+  with ".captions [data-cue='agent-plays']" { addController("LabelController", "agent.plays") }
+  with ".chat .chat-head b" { addController("LabelController", "agent.name") }
+  with ".ask" { addController("LabelController", "agent.ask") }
+  with ".answer" { addController("LabelController", "agent.answer") }
+  with ".chat .chat-head a" { addController("LabelController", "agent.get") }
+  with "#shell-title" { addController("LabelController", "shell.title") }
+  with "#shell-title + p" { addController("LabelController", "shell.intro") }
+  with ".captions [data-cue='shell-checks']" { addController("LabelController", "shell.checks") }
+  with ".captions [data-cue='shell-rehearses']" { addController("LabelController", "shell.rehearses") }
+  with ".captions [data-cue='shell-bundles']" { addController("LabelController", "shell.bundles") }
+  with ".captions [data-cue='shell-ships']" { addController("LabelController", "shell.ships") }
+  with ".term .chat-head a" { addController("LabelController", "shell.get") }
+  with "#cast-title" { addController("LabelController", "cast.title") }
+  with "#cast dl > :nth-child(1) a" { addController("LabelController", "cast.language") }
+  with "#cast dl > :nth-child(1) dd" { addController("LabelController", "cast.languageRole") }
+  with "#cast dl > :nth-child(2) a" { addController("LabelController", "cast.extension") }
+  with "#cast dl > :nth-child(2) dd" { addController("LabelController", "cast.extensionRole") }
+  with "#cast dl > :nth-child(3) a" { addController("LabelController", "cast.mcp") }
+  with "#cast dl > :nth-child(3) dd" { addController("LabelController", "cast.mcpRole") }
+  with "#cast dl > :nth-child(4) a" { addController("LabelController", "cast.cli") }
+  with "#cast dl > :nth-child(4) dd" { addController("LabelController", "cast.cliRole") }
+  with ".next a" { addController("LabelController", "cast.tour") }
+  with ".scene" { addController("LabelController", "story.scene", "aria-label") }
+  with "nav" { addController("LabelController", "nav.label", "aria-label") }
+  with "#language" { addController("LabelController", "language.current", "aria-label") }
+  with "#languages" { addController("LabelController", "language.choose", "aria-label") }
+  with ".acts" { addController("LabelController", "acts.label", "aria-label") }
+  with "#strip" { addController("LabelController", "strip.label", "aria-label") }
+  with "#seekbar" { addController("LabelController", "strip.position", "aria-label") }
+  with "#languages" { addController("Languages") }
+]
 
 // @actions
 /** Lights a cue everywhere it appears */
@@ -82,6 +155,11 @@ endable action shell(does: string) [
   removeClass("on")
 ]
 
+/** Every label follows this event, wherever the story is */
+action speak(language: string) [
+  broadcastEvent([language], "language-change")
+]
+
 timeline "The race" in "#page" using scroll "#scroller" duration 130s {
   on enter [
     selectElement("#scroller")
@@ -91,6 +169,10 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
     on click "#to-agent" seek 65s
     on click "#to-shell" seek 93s
     on click "#to-cast" seek 128s
+    on click "#speak-en" run speak("en-GB")
+    on click "#speak-fr" run speak("fr-FR")
+    on click "#speak-de" run speak("de-DE")
+    on click "#speak-nl" run speak("nl-NL")
   ]
   on leave [
     selectElement("#scroller")
@@ -100,6 +182,10 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
     with "#to-agent" { removeControllerFromElement("DOMEventListenerController") }
     with "#to-shell" { removeControllerFromElement("DOMEventListenerController") }
     with "#to-cast" { removeControllerFromElement("DOMEventListenerController") }
+    with "#speak-en" { removeControllerFromElement("DOMEventListenerController") }
+    with "#speak-fr" { removeControllerFromElement("DOMEventListenerController") }
+    with "#speak-de" { removeControllerFromElement("DOMEventListenerController") }
+    with "#speak-nl" { removeControllerFromElement("DOMEventListenerController") }
   ]
 
   // @acts

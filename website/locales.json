@@ -1,0 +1,354 @@
+{
+  "en-GB": {
+    "page": {
+      "title": "Eligian: a language for presentations that tell a story",
+      "description": "Write who does what, and when. Eligian turns it into a timed, animated web presentation. With a VS Code extension, a CLI and an MCP server for AI agents."
+    },
+    "headline": {
+      "write": "Write",
+      "what": "what happens,",
+      "when": "and when."
+    },
+    "nav": {
+      "label": "Main",
+      "tour": "Tour",
+      "docs": "Docs"
+    },
+    "language": {
+      "current": "Language: English",
+      "choose": "Choose a language"
+    },
+    "acts": {
+      "label": "Acts",
+      "race": "The race",
+      "agent": "AI agent",
+      "cast": "The cast"
+    },
+    "hero": {
+      "what": "Eligian is a small language for presentations that play: timed, animated, interactive stories in the browser.",
+      "play": "Play, or scroll",
+      "animate": "Your device asks for less motion, so this is the still version. Play the animated one."
+    },
+    "story": {
+      "scene": "A hare and a tortoise race along a hill road at dusk. The hare falls asleep under a tree and the tortoise reaches the finish first.",
+      "once": "A hare once laughed at a tortoise for being slow. The tortoise suggested a race.",
+      "gone": "The hare was out of sight in no time.",
+      "nap": "So far ahead, it thought, that there was time for a nap.",
+      "steady": "The tortoise kept walking.",
+      "late": "By the time the hare woke up, the race was over.",
+      "script": "The race, as written"
+    },
+    "vscode": {
+      "title": "The same race, in VS Code",
+      "intro": "Script, preview and timeline, in one window.",
+      "slips": "One slip of the fingers…",
+      "breaks": "…and there is no race. The editor says why.",
+      "plays": "Fixed. Save, and it plays on, with the running lines marked.",
+      "get": "Get the extension"
+    },
+    "agent": {
+      "title": "The same race, with your AI agent",
+      "intro": "The MCP server teaches it Eligian.",
+      "asks": "Say what should happen.",
+      "edits": "Your agent rewrites the script…",
+      "checks": "…then checks it and plays it through.",
+      "plays": "This time the hare sleeps right through the finish.",
+      "name": "Your agent",
+      "get": "Connect the MCP server",
+      "ask": "Let the hare oversleep.",
+      "answer": "Done. At 35s the hare is still asleep."
+    },
+    "shell": {
+      "title": "The same race, from the command line",
+      "intro": "One npm package, no editor needed.",
+      "checks": "Check the script…",
+      "rehearses": "…rehearse every cue, faster than anyone can watch…",
+      "bundles": "…and bundle it into a web page.",
+      "ships": "This page was made the same way.",
+      "get": "Get it from npm"
+    },
+    "cast": {
+      "title": "The cast, in order of appearance",
+      "language": "The language",
+      "languageRole": "You write who does what, and when. It compiles to a timeline for the Eligius story telling engine, with types and checks.",
+      "extension": "The VS Code extension",
+      "extensionRole": "Checks your work as you type and previews it live, with the running lines marked in the editor.",
+      "mcp": "The MCP server",
+      "mcpRole": "Your coding agent interviews you, writes the presentation, checks it and plays it through.",
+      "cli": "The command line",
+      "cliRole": "Check it, play it, bundle it into a web page you can host anywhere.",
+      "tour": "Take the tour"
+    },
+    "strip": {
+      "label": "Timeline",
+      "play": "Play the story",
+      "pause": "Pause the story",
+      "position": "Position in the story",
+      "seconds": "{{seconds}} seconds"
+    }
+  },
+  "fr-FR": {
+    "page": {
+      "title": "Eligian : un langage pour des présentations qui racontent une histoire",
+      "description": "Écrivez qui fait quoi, et quand. Eligian en fait une présentation web animée, réglée à la seconde. Avec une extension VS Code, une CLI et un serveur MCP pour agents IA."
+    },
+    "headline": {
+      "write": "Écrivez",
+      "what": "ce qui se passe,",
+      "when": "et quand."
+    },
+    "nav": {
+      "label": "Navigation principale",
+      "tour": "Visite",
+      "docs": "Docs"
+    },
+    "language": {
+      "current": "Langue : français",
+      "choose": "Choisir une langue"
+    },
+    "acts": {
+      "label": "Actes",
+      "race": "La course",
+      "agent": "Agent IA",
+      "cast": "Les rôles"
+    },
+    "hero": {
+      "what": "Eligian est un petit langage pour des présentations qui se jouent : des histoires rythmées, animées et interactives, dans le navigateur.",
+      "play": "Lancer, ou faire défiler",
+      "animate": "Votre appareil demande moins d’animations, voici donc la version fixe. Voir la version animée."
+    },
+    "story": {
+      "scene": "Un lièvre et une tortue font la course sur une route de colline, au crépuscule. Le lièvre s’endort sous un arbre et la tortue arrive la première.",
+      "once": "Un lièvre se moquait d’une tortue, si lente. La tortue lui proposa une course.",
+      "gone": "En un clin d’œil, le lièvre avait disparu.",
+      "nap": "Avec une telle avance, se dit-il, il avait bien le temps de faire une sieste.",
+      "steady": "La tortue, elle, continuait d’avancer.",
+      "late": "Quand le lièvre se réveilla, la course était finie.",
+      "script": "La course, noir sur blanc"
+    },
+    "vscode": {
+      "title": "La même course, dans VS Code",
+      "intro": "Script, aperçu et timeline, dans une seule fenêtre.",
+      "slips": "Une petite faute de frappe…",
+      "breaks": "…et plus de course. L’éditeur dit pourquoi.",
+      "plays": "Corrigé. On enregistre et ça repart, avec les lignes en cours surlignées.",
+      "get": "Installer l’extension"
+    },
+    "agent": {
+      "title": "La même course, avec votre agent IA",
+      "intro": "Le serveur MCP lui apprend Eligian.",
+      "asks": "Dites ce qui doit se passer.",
+      "edits": "Votre agent réécrit le script…",
+      "checks": "…puis le vérifie et le joue en entier.",
+      "plays": "Cette fois, le lièvre dort encore quand la course est finie.",
+      "name": "Votre agent",
+      "get": "Connecter le serveur MCP",
+      "ask": "Fais rater son réveil au lièvre.",
+      "answer": "C’est fait. À 35s, le lièvre dort encore."
+    },
+    "shell": {
+      "title": "La même course, en ligne de commande",
+      "intro": "Un seul paquet npm, sans éditeur.",
+      "checks": "Vérifiez le script…",
+      "rehearses": "…répétez toute la pièce, plus vite que l’œil ne peut suivre…",
+      "bundles": "…et faites-en une page web.",
+      "ships": "Cette page a été faite de la même façon.",
+      "get": "Le trouver sur npm"
+    },
+    "cast": {
+      "title": "Les rôles, par ordre d’apparition",
+      "language": "Le langage",
+      "languageRole": "Vous écrivez qui fait quoi, et quand. Il en fait une timeline pour Eligius, le moteur de narration, avec types et vérifications.",
+      "extension": "L’extension VS Code",
+      "extensionRole": "Vérifie votre travail pendant que vous tapez et le montre en direct, avec les lignes en cours surlignées dans l’éditeur.",
+      "mcp": "Le serveur MCP",
+      "mcpRole": "Votre agent de code vous interroge, écrit la présentation, la vérifie et la joue en entier.",
+      "cli": "La ligne de commande",
+      "cliRole": "Vérifiez, jouez, puis faites-en une page web à héberger où vous voulez.",
+      "tour": "Faire la visite (en anglais)"
+    },
+    "strip": {
+      "label": "Timeline",
+      "play": "Lancer l’histoire",
+      "pause": "Mettre l’histoire en pause",
+      "position": "Position dans l’histoire",
+      "seconds": "{{seconds}} secondes"
+    }
+  },
+  "de-DE": {
+    "page": {
+      "title": "Eligian: eine Sprache für Präsentationen, die Geschichten erzählen",
+      "description": "Schreib, wer was tut, und wann. Eligian macht daraus eine animierte Webpräsentation mit genauem Timing. Mit VS-Code-Erweiterung, CLI und MCP-Server für KI-Agenten."
+    },
+    "headline": {
+      "write": "Schreib,",
+      "what": "was passiert,",
+      "when": "und wann."
+    },
+    "nav": {
+      "label": "Hauptnavigation",
+      "tour": "Tour",
+      "docs": "Doku"
+    },
+    "language": {
+      "current": "Sprache: Deutsch",
+      "choose": "Sprache wählen"
+    },
+    "acts": {
+      "label": "Akte",
+      "race": "Das Rennen",
+      "agent": "KI-Agent",
+      "cast": "Die Rollen"
+    },
+    "hero": {
+      "what": "Eligian ist eine kleine Sprache für Präsentationen, die ablaufen wie ein Stück: animierte, interaktive Geschichten im Browser.",
+      "play": "Abspielen oder scrollen",
+      "animate": "Dein Gerät wünscht weniger Bewegung, deshalb siehst du die stehende Version. Zur animierten Version."
+    },
+    "story": {
+      "scene": "Ein Hase und eine Schildkröte laufen in der Dämmerung auf einer Hügelstraße um die Wette. Der Hase schläft unter einem Baum ein und die Schildkröte ist zuerst im Ziel.",
+      "once": "Ein Hase lachte über eine Schildkröte, weil sie so langsam war. Da schlug sie ein Wettrennen vor.",
+      "gone": "Der Hase war im Nu außer Sicht.",
+      "nap": "Bei dem Vorsprung, dachte er, ist Zeit für ein Nickerchen.",
+      "steady": "Die Schildkröte ging einfach weiter.",
+      "late": "Als der Hase aufwachte, war das Rennen vorbei.",
+      "script": "Das Rennen, schwarz auf weiß"
+    },
+    "vscode": {
+      "title": "Dasselbe Rennen, in VS Code",
+      "intro": "Skript, Vorschau und Timeline in einem Fenster.",
+      "slips": "Einmal vertippt…",
+      "breaks": "…und das Rennen fällt aus. Der Editor sagt, warum.",
+      "plays": "Korrigiert. Speichern, und es läuft weiter, die laufenden Zeilen markiert.",
+      "get": "Zur Erweiterung"
+    },
+    "agent": {
+      "title": "Dasselbe Rennen, mit deinem KI-Agenten",
+      "intro": "Der MCP-Server bringt ihm Eligian bei.",
+      "asks": "Sag, was passieren soll.",
+      "edits": "Dein Agent schreibt das Skript um…",
+      "checks": "…prüft es und spielt es einmal durch.",
+      "plays": "Diesmal verschläft der Hase sogar den Zieleinlauf.",
+      "name": "Dein Agent",
+      "get": "MCP-Server verbinden",
+      "ask": "Lass den Hasen verschlafen.",
+      "answer": "Erledigt. Bei 35s schläft der Hase noch."
+    },
+    "shell": {
+      "title": "Dasselbe Rennen, auf der Kommandozeile",
+      "intro": "Ein npm-Paket, ganz ohne Editor.",
+      "checks": "Prüf das Skript…",
+      "rehearses": "…prob jeden Einsatz, schneller, als man zusehen kann…",
+      "bundles": "…und mach eine Webseite daraus.",
+      "ships": "Diese Seite ist genauso entstanden.",
+      "get": "Auf npm holen"
+    },
+    "cast": {
+      "title": "Die Rollen, in der Reihenfolge ihres Auftritts",
+      "language": "Die Sprache",
+      "languageRole": "Du schreibst, wer was tut, und wann. Daraus wird eine Timeline für Eligius, die Engine für erzählte Geschichten, mit Typen und Prüfungen.",
+      "extension": "Die VS-Code-Erweiterung",
+      "extensionRole": "Prüft deine Arbeit beim Tippen und zeigt sie live, die laufenden Zeilen im Editor markiert.",
+      "mcp": "Der MCP-Server",
+      "mcpRole": "Dein Coding-Agent befragt dich, schreibt die Präsentation, prüft sie und spielt sie durch.",
+      "cli": "Die Kommandozeile",
+      "cliRole": "Prüfen, abspielen und als Webseite bündeln, die überall läuft.",
+      "tour": "Zur Tour (auf Englisch)"
+    },
+    "strip": {
+      "label": "Timeline",
+      "play": "Geschichte abspielen",
+      "pause": "Geschichte anhalten",
+      "position": "Position in der Geschichte",
+      "seconds": "{{seconds}} Sekunden"
+    }
+  },
+  "nl-NL": {
+    "page": {
+      "title": "Eligian: een taal voor presentaties die een verhaal vertellen",
+      "description": "Schrijf wie wat doet, en wanneer. Eligian maakt er een geanimeerde webpresentatie van, op de seconde getimed. Met een VS Code-extensie, een CLI en een MCP-server voor AI-agents."
+    },
+    "headline": {
+      "write": "Schrijf",
+      "what": "wat er gebeurt,",
+      "when": "en wanneer."
+    },
+    "nav": {
+      "label": "Hoofdmenu",
+      "tour": "Tour",
+      "docs": "Docs"
+    },
+    "language": {
+      "current": "Taal: Nederlands",
+      "choose": "Kies een taal"
+    },
+    "acts": {
+      "label": "Aktes",
+      "race": "De race",
+      "agent": "AI-agent",
+      "cast": "De rollen"
+    },
+    "hero": {
+      "what": "Eligian is een kleine taal voor presentaties die je afspeelt: getimede, geanimeerde, interactieve verhalen in de browser.",
+      "play": "Speel af, of scrol",
+      "animate": "Je apparaat vraagt om minder beweging, dus dit is de stilstaande versie. Speel de geanimeerde versie af."
+    },
+    "story": {
+      "scene": "Een haas en een schildpad rennen in de schemering om het hardst over een heuvelweg. De haas valt in slaap onder een boom en de schildpad is als eerste bij de finish.",
+      "once": "Een haas lachte een schildpad uit omdat ze zo traag was. De schildpad stelde een race voor.",
+      "gone": "De haas was in een mum van tijd uit het zicht.",
+      "nap": "Met zo’n voorsprong, dacht hij, is er best tijd voor een dutje.",
+      "steady": "De schildpad liep rustig door.",
+      "late": "Toen de haas wakker werd, was de race voorbij.",
+      "script": "De race, zwart op wit"
+    },
+    "vscode": {
+      "title": "Dezelfde race, in VS Code",
+      "intro": "Script, preview en tijdlijn, in één venster.",
+      "slips": "Eén tikfoutje…",
+      "breaks": "…en weg is de race. De editor zegt waarom.",
+      "plays": "Hersteld. Sla op en het speelt verder, met de lopende regels gemarkeerd.",
+      "get": "Haal de extensie"
+    },
+    "agent": {
+      "title": "Dezelfde race, met je AI-agent",
+      "intro": "De MCP-server leert hem Eligian.",
+      "asks": "Zeg wat er moet gebeuren.",
+      "edits": "Je agent herschrijft het script…",
+      "checks": "…controleert het en speelt het helemaal af.",
+      "plays": "Deze keer slaapt de haas dwars door de finish heen.",
+      "name": "Je agent",
+      "get": "Verbind de MCP-server",
+      "ask": "Laat de haas zich verslapen.",
+      "answer": "Klaar. Op 35s slaapt de haas nog steeds."
+    },
+    "shell": {
+      "title": "Dezelfde race, vanaf de opdrachtregel",
+      "intro": "Eén npm-pakket, geen editor nodig.",
+      "checks": "Controleer het script…",
+      "rehearses": "…repeteer het hele stuk, sneller dan iemand kan kijken…",
+      "bundles": "…en maak er een webpagina van.",
+      "ships": "Deze pagina is net zo gemaakt.",
+      "get": "Haal het van npm"
+    },
+    "cast": {
+      "title": "De rollen, in volgorde van opkomst",
+      "language": "De taal",
+      "languageRole": "Je schrijft wie wat doet, en wanneer. Dat wordt een tijdlijn voor Eligius, de engine die verhalen vertelt, met types en controles.",
+      "extension": "De VS Code-extensie",
+      "extensionRole": "Controleert je werk terwijl je typt en laat het live zien, met de lopende regels gemarkeerd in de editor.",
+      "mcp": "De MCP-server",
+      "mcpRole": "Je programmeeragent interviewt je, schrijft de presentatie, controleert hem en speelt hem helemaal af.",
+      "cli": "De opdrachtregel",
+      "cliRole": "Controleer het, speel het af en maak er een webpagina van die je overal kunt hosten.",
+      "tour": "Doe de tour (in het Engels)"
+    },
+    "strip": {
+      "label": "Tijdlijn",
+      "play": "Speel het verhaal af",
+      "pause": "Zet het verhaal op pauze",
+      "position": "Positie in het verhaal",
+      "seconds": "{{seconds}} seconden"
+    }
+  }
+}
