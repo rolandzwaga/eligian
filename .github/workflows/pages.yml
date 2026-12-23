@@ -13,7 +13,6 @@ on:
       - 'website/**'
       - 'examples/eligian-tour/**'
       - 'LANGUAGE_SPEC.md'
-      - 'packages/extension/syntaxes/**'
       - 'packages/cli/**'
       - 'packages/language/**'
       - 'packages/shared-utils/**'
