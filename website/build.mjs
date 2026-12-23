@@ -2,6 +2,7 @@
 // tour (examples/eligian-tour) under /tour/. Both are bundled by the Eligian CLI; this script
 // writes the cues into the landing page and adds what the bundler does not: the head for
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
+// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs).
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
@@ -11,6 +12,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { specsPage } from './specs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -518,6 +520,59 @@ const homeButton = `
 const tourFile = path.join(site, 'tour', 'index.html');
 writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
 
+// ---- The specification --------------------------------------------------------
+
+// In English only, so it has one address
+const specsUrl = `${URL_BASE}specs/`;
+const specs = specsPage({
+  markdown: read(root, 'LANGUAGE_SPEC.md'),
+  grammar: JSON.parse(read(root, 'packages/extension/syntaxes/eligian.tmLanguage.json')),
+  sourceUrl: 'https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md',
+});
+const specsTitle = 'Eligian language specification: syntax, types and grammar';
+const specsDescription =
+  'The complete reference of the Eligian language: imports, actions, timelines, time expressions, routes, types, scoping and the grammar, with examples.';
+const specsHead = head({
+  title: specsTitle,
+  description: specsDescription,
+  url: specsUrl,
+  up: '../',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: specsTitle,
+    description: specsDescription,
+    url: specsUrl,
+    image: `${URL_BASE}og.png`,
+    inLanguage: 'en',
+    version: specs.version,
+    dateModified: specs.updated,
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+  extra: `
+  <link rel="preload" href="../assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+${read(here, 'specs.css')}  </style>`,
+});
+mkdirSync(path.join(site, 'specs'));
+writeFileSync(
+  path.join(site, 'specs', 'index.html'),
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${specsHead}
+</head>
+<body>
+${specs.body}
+</body>
+</html>
+`
+);
+
 writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -529,6 +584,7 @@ ${[URL_BASE, tourUrl]
       `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
   )
   .join('\n')}
+  <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
 </urlset>
 `
 );

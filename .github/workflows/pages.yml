@@ -1,8 +1,9 @@
 name: Deploy website to GitHub Pages
 
 # Builds the website (website/build.mjs: the landing page, and the tour of
-# examples/eligian-tour under /tour/, both bundled with the CLI) and publishes it
-# as the repository's GitHub Pages site. Runs when the website, the tour or the
+# examples/eligian-tour under /tour/, both bundled with the CLI, and LANGUAGE_SPEC.md
+# as a page under /specs/) and publishes it
+# as the repository's GitHub Pages site. Runs when the website, the tour, the specification or the
 # toolchain that compiles them changes, and on demand.
 on:
   push:
@@ -11,6 +12,8 @@ on:
     paths:
       - 'website/**'
       - 'examples/eligian-tour/**'
+      - 'LANGUAGE_SPEC.md'
+      - 'packages/extension/syntaxes/**'
       - 'packages/cli/**'
       - 'packages/language/**'
       - 'packages/shared-utils/**'

@@ -175,7 +175,7 @@ JSDoc-style comments (`/** */`) are recognized as documentation comments when pl
 - `@param` tags with optional type and description: `@param {type} name description`
 - Markdown formatting in descriptions
 
-See [Section 4.4 Action Documentation](#44-action-documentation) for details.
+See [Section 4.5 Action Documentation](#45-action-documentation) for details.
 
 ### 2.2 Identifiers
 
@@ -2308,7 +2308,7 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
 `navigate`: the target must be the name of a timeline in the program. In the editor a target is a symbol of that
 timeline: Go to Definition, Find References and Rename (renaming a timeline updates every
 `navigate` to it) work on both, completion after `navigate` offers the timeline names, and an
-unknown target offers *Change to "<closest name>"* and *Create timeline "<name>"*.
+unknown target offers *Change to "\<closest name>"* and *Create timeline "\<name>"*.
 
 This replaces the `at 0s..3600s [ setup ] [ teardown ]` trick, which gave every timeline a
 duration of an hour and pushed relative times after it an hour out.
@@ -4339,6 +4339,8 @@ The preview HTML template includes CSP directives for CSS:
 ```
 
 ---
+
+## Appendix A: Grammar Summary
 
 ```
 EligianFile     := Program | Library

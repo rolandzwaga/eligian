@@ -12,7 +12,7 @@
     "nav": {
       "label": "Main",
       "tour": "Tour",
-      "docs": "Docs"
+      "specs": "Specs"
     },
     "language": {
       "current": "Language: English",
@@ -100,7 +100,7 @@
     "nav": {
       "label": "Navigation principale",
       "tour": "Visite",
-      "docs": "Docs"
+      "specs": "Specs"
     },
     "language": {
       "current": "Langue : français",
@@ -188,7 +188,7 @@
     "nav": {
       "label": "Hauptnavigation",
       "tour": "Tour",
-      "docs": "Doku"
+      "specs": "Specs"
     },
     "language": {
       "current": "Sprache: Deutsch",
@@ -276,7 +276,7 @@
     "nav": {
       "label": "Hoofdmenu",
       "tour": "Tour",
-      "docs": "Docs"
+      "specs": "Specs"
     },
     "language": {
       "current": "Taal: Nederlands",
