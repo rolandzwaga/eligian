@@ -31,6 +31,7 @@ body {
   background: var(--bg);
 }
 #stage {
+  --bar-bottom: 1rem; /* the progress bar */
   position: relative;
   height: 100vh;
   /* on phones, the height between the browser's bars */
@@ -69,7 +70,8 @@ body {
     "chrome chrome"
     "code   effect";
   gap: 1rem 1.5rem;
-  padding-bottom: 6rem; /* room for the narration plate (up to two lines) */
+  --caption-room: 6.4rem; /* the narration plate (up to two lines) */
+  padding-bottom: var(--caption-room);
 }
 
 /* ---- Chrome: back button + progress rail + chapter label ------------- */
@@ -128,6 +130,57 @@ body {
 .to-hub:hover {
   border-color: var(--accent);
   color: var(--ink);
+}
+/* the play / pause button (host.js PlayToggle sets data-state); its icon is one
+   shape of eight points: two bars that fold into a triangle */
+.play-toggle {
+  appearance: none;
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid #30363d;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+/* not on a touch screen, where the last tapped button would stay hovered */
+@media (hover: hover) {
+  .play-toggle:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+}
+.play-toggle::before {
+  content: "";
+  width: 0.7rem;
+  height: 0.8rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 50% 25%, 50% 75%, 50% 75%, 50% 25%, 100% 50%, 100% 50%, 0 100%);
+  translate: 1px 0; /* a triangle looks centered a little to the right */
+  transition: clip-path 0.2s var(--ease), translate 0.2s var(--ease);
+  forced-color-adjust: none;
+}
+.play-toggle[data-state="playing"]::before {
+  clip-path: polygon(0 0, 34% 0, 34% 100%, 66% 100%, 66% 0, 100% 0, 100% 100%, 0 100%);
+  translate: 0 0;
+}
+/* a finger gets more room than the circle shows */
+.play-toggle::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-toggle::before {
+    transition: none;
+  }
 }
 
 .code-pane {
@@ -189,13 +242,54 @@ body {
 }
 #hub-tagline {
   margin: 0.5rem 0 2.5rem;
+  text-wrap: balance;
   color: var(--muted);
   font-size: 1.05rem;
 }
 #hub-hint {
   margin: 1.5rem 0 0;
+  text-wrap: balance;
   color: var(--muted);
   font-size: 0.85rem;
+}
+/* The languages, under the hint: a flag and a name each */
+#languages {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+}
+#languages button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+#languages svg {
+  width: 24px;
+  height: 16px;
+  border-radius: 3px;
+}
+#languages button:hover {
+  color: var(--ink);
+}
+#languages [aria-current] {
+  border-color: #30363d;
+  background: var(--panel);
+  color: var(--ink);
+}
+#languages button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 #hub-cards {
   list-style: none;
@@ -306,6 +400,14 @@ body {
   transform: translateY(4px) scale(0.98);
   pointer-events: none;
   transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+/* Longer words than the English: a wider chip instead of a third line, which
+   would reach the narration */
+@media (min-width: 761px) {
+  :root:is(:lang(fr), :lang(de), :lang(nl)) .callout {
+    max-width: 25rem;
+  }
 }
 
 /* Anchoring: each chip points at the token spotlighted in the same beat (or,
@@ -461,9 +563,11 @@ body {
 
 @supports (anchor-name: --a) {
   /* Token chips sit just below their token, with an arrow pointing up at it;
-     when there is no room below they flip above it. */
+     when there is no room below, above the narration, they flip above it. */
   .callout {
     top: calc(anchor(bottom) + 8px);
+    bottom: calc(var(--caption-room) + 1rem);
+    align-self: start;
     left: anchor(left);
     position-try-fallbacks: flip-block;
     position-visibility: anchor-visible;
@@ -774,15 +878,24 @@ body {
   background: var(--accent);
   color: #0b1320;
 }
-/* Chapter 5 — the paragraph hint.html holds; cfPlaceHint writes it into
-   #cf-fx-hint (setElementContent(@hint)) when beat 4 starts. */
+/* Chapter 5 — the paragraphs hint.html holds, one per language: cfPlaceHint writes
+   them into #cf-fx-hint (setElementContent(@hint)) when beat 4 starts, and the
+   language of the page picks the one that shows. */
 .hint {
+  display: none;
   margin: 0;
   max-width: 28rem;
   color: var(--ink);
   font-size: 0.9rem;
   line-height: 1.5;
   text-align: center;
+}
+
+:root:not(:lang(fr), :lang(de), :lang(nl)) .hint[lang="en"],
+:root:lang(fr) .hint[lang="fr"],
+:root:lang(de) .hint[lang="de"],
+:root:lang(nl) .hint[lang="nl"] {
+  display: block;
 }
 
 /* Chapter 6 — live eventbus round-trip: a real button (wired in on enter with
@@ -838,10 +951,10 @@ body {
   font-family: ui-monospace, monospace;
   font-size: 0.9rem;
 }
-/* Chapter 6 — the LabelController's span on its own row, the two language
-   buttons (its siblings: the controller replaces the span's content) below it */
+/* Chapter 6 — the LabelController's span on its own row, the language buttons
+   (its siblings: the controller replaces the span's content) below it */
 #c5-fx-label {
-  grid-template-columns: repeat(2, auto);
+  grid-template-columns: repeat(4, auto);
 }
 #c5-fx-label-text {
   grid-column: 1 / -1;
@@ -891,6 +1004,7 @@ body {
   text-align: left;
 }
 .ide {
+  grid-template-columns: minmax(0, 1fr); /* long lines wrap or end in …, the frame does not grow */
   overflow: hidden;
   border: 1px solid #30363d;
   border-radius: 8px;
@@ -1234,7 +1348,7 @@ body {
 /* the Locale Editor: key tree + the selected key's table */
 .ide-locale {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.8rem;
   padding: 0.4rem 0.6rem;
 }
@@ -1253,7 +1367,7 @@ body {
 }
 .ide-locale-table th,
 .ide-locale-table td {
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem 0.35rem;
   border: 1px solid #30363d;
   text-align: left;
 }
@@ -1376,7 +1490,7 @@ body {
 #narration {
   position: absolute;
   left: 50%;
-  bottom: 1.5rem;
+  bottom: 1.9rem;
   translate: -50% 0;
   width: max-content;
   max-width: min(60rem, calc(100% - 3rem));
@@ -1402,10 +1516,13 @@ body {
   opacity: 1;
   visibility: visible;
 }
-/* A new line: narrate writes each beat's text as a new span.line, whose
-   animations run once when it is inserted: it fades in, rises into place and
+/* A new line (narrate shows one of the .say lines): its
+   animations run once when it appears: it fades in, rises into place and
    settles from the accent to the normal ink color. */
-#narration > .line {
+#narration > .say {
+  display: none;
+}
+#narration > .say.show {
   display: inline-block;
   animation:
     narration-line-rise 0.45s var(--ease) both,
@@ -1449,7 +1566,7 @@ body {
   #narration::before {
     animation: none;
   }
-  #narration > .line {
+  #narration > .say.show {
     animation: narration-line-ink 1.5s var(--ease) both;
   }
 }
@@ -1457,29 +1574,80 @@ body {
 /* ---- Chapter progress bar (under the narration) ----------------------- */
 /* enterChapter attaches the engine's ProgressbarController to #progress-fill:
    it sets the fill's width from the timeline's position and duration, so the
-   bar follows pause, seek and replay, and a click on #progress seeks. No
-   chapter length is kept here. */
+   bar follows pause, seek and replay. No chapter length is kept here. The handle
+   is the end of the fill; #scrubber (host.js) is the taller, invisible area over
+   the bar that is clicked and dragged. */
 #progress {
   position: absolute;
   left: 1.5rem;
   right: 1.5rem;
-  bottom: 0.85rem;
-  height: 2px;
+  bottom: var(--bar-bottom);
+  height: 3px;
   border-radius: 999px;
-  background: #21262d;
-  overflow: hidden;
+  background: #30363d;
   opacity: 0;
   transition: opacity 0.35s var(--ease);
 }
 #progress-fill {
+  position: relative;
   width: 0;
   height: 100%;
-  background: var(--accent);
-  opacity: 0.6;
+  border-radius: inherit;
+  background: #3f74b0;
   transition: width 0.25s linear;
+}
+#progress-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+  translate: 50% -50%;
+  transition: scale 0.15s var(--ease);
+}
+#scrubber {
+  position: absolute;
+  z-index: 3;
+  left: 1.5rem;
+  right: 1.5rem;
+  bottom: calc(var(--bar-bottom) + 1.5px - 1.125rem);
+  height: 2.25rem;
+  visibility: hidden;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* the handle can be grabbed at both ends of the bar, half of it outside */
+#scrubber::before {
+  content: "";
+  position: absolute;
+  inset: 0 -14px;
+}
+#scrubber[data-dragging] {
+  cursor: grabbing;
+}
+#progress:has(+ #scrubber:hover) #progress-fill::after,
+#progress:has(+ #scrubber[data-dragging]) #progress-fill::after {
+  scale: 1.3;
+}
+#progress:has(+ #scrubber:focus-visible) #progress-fill::after {
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
+}
+/* under the pointer, without the glide of normal playback */
+#progress:has(+ #scrubber[data-dragging]) #progress-fill {
+  transition: none;
 }
 #stage:has(.chapter.is-active) #progress {
   opacity: 1;
+}
+#stage:has(.chapter.is-active) #scrubber {
+  visibility: visible;
 }
 
 /* ---- State classes toggled by the presentation library --------------- */
@@ -1576,10 +1744,11 @@ body {
     scrollbar-width: thin;
     scrollbar-color: #30363d transparent;
     padding-top: 0;
-    padding-bottom: 7.6rem; /* the narration wraps to up to four lines here */
+    --caption-room: 7.9rem; /* the narration wraps to up to four lines here */
+    padding-bottom: var(--caption-room);
     /* revealBlock / demo scroll a new block into view: keep it clear of the
        pinned chrome above and the narration plate below */
-    scroll-padding: 3.5rem 0 7.6rem;
+    scroll-padding: 3.5rem 0 var(--caption-room);
   }
   .code-pane,
   .effect-pane {
@@ -1599,16 +1768,31 @@ body {
     position: sticky;
     top: 0;
     z-index: 3;
-    gap: 0.6rem;
+    /* the dots above the name: together as high as the buttons beside them */
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+    align-items: start; /* a name of two lines leaves the buttons in place */
+    gap: 0.2rem 0.5rem;
     padding: 0.75rem 0 0.6rem;
     background: var(--bg);
   }
+  .chrome > * {
+    grid-row: 1 / 3;
+  }
   .progress-rail {
+    grid-area: 1 / 4;
     gap: 0.3rem;
+    margin-top: 0.15rem;
+    justify-self: end;
   }
   .chapter-label {
+    grid-area: 2 / 4;
     font-size: 0.75rem;
+    line-height: 1.3;
     text-align: right;
+  }
+  .play-toggle {
+    grid-column: 5;
   }
 
   .code {
@@ -1630,17 +1814,50 @@ body {
     font-size: 0.75rem;
   }
 
+  /* the languages: flags only, on one line (their names stay for screen readers) */
+  #languages {
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+  }
+  #languages button {
+    gap: 0;
+    min-height: 2.75rem;
+    font-size: 0;
+  }
+  #languages svg {
+    width: 30px;
+    height: 20px;
+  }
+
   #narration {
-    bottom: 1.4rem;
+    bottom: 1.8rem;
     max-width: calc(100% - 1.5rem);
     padding: 0.4rem 0.8rem;
     font-size: 0.85rem;
     line-height: 1.4;
   }
-  #progress {
+  #stage {
+    --bar-bottom: 0.9rem;
+  }
+  #progress,
+  #scrubber {
     left: 0.75rem;
     right: 0.75rem;
-    bottom: 0.7rem;
+  }
+}
+
+/* The smallest phones: the hub on one screen */
+@media (max-width: 760px) and (max-height: 700px) {
+  #hub-tagline {
+    margin-bottom: 0.9rem;
+  }
+  #hub-hint {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+  }
+  .card {
+    gap: 0.15rem;
+    padding: 0.55rem 0.85rem;
   }
 }
 
@@ -1676,7 +1893,8 @@ body {
 
   .chapter {
     gap: 0.5rem 1rem;
-    padding-bottom: 4.4rem; /* up to two lines of narration */
+    --caption-room: 5.4rem; /* two lines of narration, and a chip below the last code line */
+    padding-bottom: var(--caption-room);
   }
   .code {
     padding: 0.75rem 1rem;
@@ -1689,15 +1907,30 @@ body {
   }
 
   #narration {
-    bottom: 1.1rem;
+    bottom: 1.5rem;
     padding: 0.3rem 0.9rem;
     font-size: 0.85rem;
     line-height: 1.35;
   }
-  #progress {
+  #stage {
+    --bar-bottom: 0.7rem;
+  }
+  #progress,
+  #scrubber {
     left: 1rem;
     right: 1rem;
-    bottom: 0.55rem;
+  }
+}
+
+/* Phones, upright and sideways: the mock Locale Editor has room for the first and
+   the last language */
+@media (max-width: 760px), (max-height: 520px) {
+  .ide-locale-table :is(th, td) {
+    padding: 0.1rem 0.25rem;
+  }
+  .ide-locale-table :is(th, td):nth-child(3),
+  .ide-locale-table :is(th, td):nth-child(4) {
+    display: none;
   }
 }
 

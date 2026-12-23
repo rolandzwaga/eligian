@@ -6,7 +6,7 @@
 > **erased parameters** (save / restore, selectors checked through parameters), and **libraries / imports**
 > (public vs private, `as` aliases).
 > **Self-demonstration:** every beat is driven by actions imported from `presentation.eligian`: this chapter *is* a
-> composition of the very library it explains, and its `callout` is the one-name-forwarding case Beat 4 shows.
+> composition of the very library it explains.
 
 ---
 
@@ -129,17 +129,13 @@ beat's start until the chapter is left, and a seek back before that start hides 
 - **Narration:** "Parameters flow into operations by name — and when the names differ, the compiler bridges them."
 - **Code** `#c2-code-byname`:
   ```eligian
-  action narrate(template) [ selectElement("#narration") setElementContent(template) ]   // same name: forwarded
+  action caption(template) [ selectElement("#narration") setElementContent(template) ]   // same name: forwarded
   action say(text) [ selectElement("#narration") setElementContent(text) ]               // bridged by setOperationData
   ```
 - **Spot / callout:** `#c2-tok-template`; `#c2-cl-name` "same name → passed straight through · other name → a setOperationData before the operation".
 - **Effect pane** `#c2-fx-slot`: chips `template → setElementContent` and `text → setOperationData → template`.
-- **Verified:** `narrate` compiles to `selectElement, setElementContent`; `say` to `selectElement`,
-  `setOperationData { properties: { template: "$operationdata.text" } }`, `setElementContent` (spec 046). The
-  library's `callout` keeps the name `template` so it needs no extra operation; its `narrate(line)` wraps the text,
-  `setElementContent("<span class=\"line\">" + line + "</span>")`, which compiles to
-  `setOperationData { properties: { strings: […] } }`, `concatenateStrings`,
-  `setOperationData { properties: { template: "$operationdata.result" } }`, `setElementContent`.
+- **Verified:** `caption` compiles to `selectElement, setElementContent`; `say` to `selectElement`,
+  `setOperationData { properties: { template: "$operationdata.text" } }`, `setElementContent` (spec 046).
 
 ### Beat 5 — "endable actions: start *and* end" (30–38 s, `as b5`)
 

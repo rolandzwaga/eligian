@@ -168,10 +168,10 @@ const timelineText = (name: string): string =>
 const appendTimeline = (file: string, name: string): void =>
   fs.appendFileSync(file, timelineText(name));
 
-/** `"de-DE"` added to the `languages` block (tour and demo both list `nl-NL`). */
-const addGerman = (file: string): void =>
+/** `"es-ES"` added to the `languages` block (tour and demo both list `nl-NL`). */
+const addSpanish = (file: string): void =>
   edit(file, text =>
-    text.replace('"nl-NL" "Nederlands"', '"nl-NL" "Nederlands"\n    "de-DE" "Deutsch"')
+    text.replace('"nl-NL" "Nederlands"', '"nl-NL" "Nederlands"\n    "es-ES" "Español"')
   );
 
 /** An `extensions` block after the default imports of the demo. */
@@ -214,7 +214,7 @@ type Values = Readonly<Record<string, unknown>>;
 type Scope = { readonly addition: 'view' | 'language' | 'host-module'; readonly name: string };
 
 const OUTRO: Scope = { addition: 'view', name: 'Outro' };
-const GERMAN: Scope = { addition: 'language', name: 'de-DE' };
+const SPANISH: Scope = { addition: 'language', name: 'es-ES' };
 const HOST: Scope = { addition: 'host-module', name: '' };
 
 /** The answers of the Outro view, by template id; S4 is the storyboard fixtures' row. */
@@ -233,7 +233,7 @@ const outroValues = (from: string): Values => ({
   D5: { layout: 'title' },
 });
 
-const GERMAN_VALUES: Values = {
+const SPANISH_VALUES: Values = {
   L2: { supplier: 'The agency', when: 'week 3' },
   L3: 'A menu in the corner.',
   L4: 'none',
@@ -408,14 +408,14 @@ describe('a view', () => {
 
 describe('a language', () => {
   it(
-    'de-DE added to the languages block → addition-not-briefed with the L2 round',
+    'es-ES added to the languages block → addition-not-briefed with the L2 round',
     async () => {
       const root = tourCopy();
       const project = await known(root, 'tour.eligian');
-      addGerman(path.join(root, 'tour.eligian'));
+      addSpanish(path.join(root, 'tour.eligian'));
       const gate = gateOf(await check(project, 'tour.eligian'));
       expect(gate.code).toBe('addition-not-briefed');
-      expect(gate.scope).toEqual(GERMAN);
+      expect(gate.scope).toEqual(SPANISH);
       expect(gate.round.map((item: { id: string }) => item.id)).toContain('L2');
     },
     SLOW
@@ -556,17 +556,17 @@ describe('later programs (FR-040)', () => {
 
 describe('several triggers', () => {
   it(
-    'on the demo copy, one edit adding timeline Outro, de-DE and an extensions block → additions in that order, scope { addition: view, name: Outro }',
+    'on the demo copy, one edit adding timeline Outro, es-ES and an extensions block → additions in that order, scope { addition: view, name: Outro }',
     async () => {
       const root = demoCopy();
       const project = await known(root, 'demo.eligian');
       const demo = path.join(root, 'demo.eligian');
-      addGerman(demo);
+      addSpanish(demo);
       addExtensions(demo);
       appendTimeline(demo, 'Outro');
       const gate = gateOf(await check(project, 'demo.eligian'));
       expect(gate.code).toBe('addition-not-briefed');
-      expect(gate.additions).toEqual([OUTRO, GERMAN, HOST]);
+      expect(gate.additions).toEqual([OUTRO, SPANISH, HOST]);
       expect(gate.scope).toEqual(OUTRO);
     },
     SLOW
@@ -578,7 +578,7 @@ describe('section storyboard (FR-039)', () => {
     ['addition-no-view-section.md', OUTRO, 'storyboard-views'],
     ['addition-no-end-block.md', OUTRO, 'storyboard-end-block'],
     ['addition-missing-s4-row.md', OUTRO, 'storyboard-interactions'],
-    ['addition-language-missing.md', GERMAN, 'storyboard-header'],
+    ['addition-language-missing.md', SPANISH, 'storyboard-header'],
     ['addition-host-module-none.md', HOST, 'storyboard-header'],
   ] as const)(
     '%s → storyboard-mismatch with exactly its code, nothing written',
@@ -586,7 +586,7 @@ describe('section storyboard (FR-039)', () => {
       const root = scope === HOST ? demoCopy() : tourCopy();
       const project = await known(root, scope === HOST ? 'demo.eligian' : 'tour.eligian');
       const values =
-        scope === OUTRO ? outroValues('Details') : scope === GERMAN ? GERMAN_VALUES : HOST_VALUES;
+        scope === OUTRO ? outroValues('Details') : scope === SPANISH ? SPANISH_VALUES : HOST_VALUES;
       await confirmedAddition(project, scope, values);
       fs.writeFileSync(path.join(root, 'STORYBOARD.md'), fixture(file));
       const before = snapshotFiles(root);

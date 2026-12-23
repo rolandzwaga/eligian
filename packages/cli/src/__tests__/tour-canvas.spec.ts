@@ -78,10 +78,18 @@ describe('the tour canvas (chapter 6)', () => {
     }
 
     const program = read('tour.eligian').split('\n');
-    const callout = program.find(line => line.includes('callout("#c5-cl-ctrl"'));
-    expect(callout, 'beat 6 callout').toBeDefined();
-    expect(callout).toContain('CanvasController');
-    expect(callout).toContain('PinnedLabelController');
+    // the texts are labels: callout / narrate name the element, locales.json has its text
+    const texts = Object.entries(
+      JSON.parse(read('locales.json')) as Record<
+        string,
+        { engine: Record<string, { say: string; note?: string }> }
+      >
+    );
+    expect(program.some(line => line.includes('callout("#c5-cl-ctrl")'))).toBe(true);
+    for (const [language, { engine }] of texts) {
+      expect(engine.b6.note, language).toContain('CanvasController');
+      expect(engine.b6.note, language).toContain('PinnedLabelController');
+    }
 
     // the recap beat: the event whose label the open range revealing #c5-code-recap
     // starts from (`at bN.start.. revealBlock("#c5-code-recap")`)
@@ -100,6 +108,9 @@ describe('the tour canvas (chapter 6)', () => {
       .slice(start, end)
       .find(line => !isComment(line) && line.includes('narrate('));
     expect(narrate, 'the recap narration').toBeDefined();
-    expect(narrate).toContain('canvas');
+    expect(narrate).toContain(`narrate("#c5-say-${label}")`);
+    for (const [language, { engine }] of texts) {
+      expect(engine[label ?? ''].say, language).toMatch(/canvas/i);
+    }
   });
 });

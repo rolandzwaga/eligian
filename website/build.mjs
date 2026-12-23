@@ -2,6 +2,7 @@
 // tour (examples/eligian-tour) under /tour/. Both are bundled by the Eligian CLI; this script
 // writes the cues into the landing page and adds what the bundler does not: the head for
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
+// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs).
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
@@ -11,6 +12,8 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
+import { specsPage } from './specs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.dirname(here);
@@ -18,13 +21,31 @@ const source = path.join(here, 'dist', 'src');
 const site = path.join(here, 'dist', 'site');
 const read = (...parts) => readFileSync(path.join(...parts), 'utf8').replaceAll('\r\n', '\n');
 
-const URL_BASE = 'https://rolandzwaga.github.io/eligian/';
-const TITLE = 'Eligian: a language for presentations that tell a story';
-const DESCRIPTION =
-  'Write who does what, and when. Eligian turns it into a timed, animated web presentation. With a VS Code extension, a CLI and an MCP server for AI agents.';
+const URL_BASE = 'https://eligian.dev/';
 
-const escapeHtml = text =>
-  text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+// ---- The languages ----------------------------------------------------------
+
+// All languages are one page: the engine switches the labels (index.eligian). The page itself is
+// written in the first language, for search engines and for visitors without scripts.
+const locales = JSON.parse(read(here, 'locales.json'));
+const languages = Object.keys(locales).map(code => ({ code, lang: code.slice(0, 2) }));
+const english = locales[languages[0].code];
+const TITLE = english.page.title;
+const DESCRIPTION = english.page.description;
+const keysOf = (texts, path = '') =>
+  Object.entries(texts).flatMap(([key, text]) =>
+    typeof text === 'string' ? [path + key] : keysOf(text, `${path}${key}.`)
+  );
+const textOf = key => key.split('.').reduce((texts, part) => texts?.[part], english);
+const usedKeys = new Set();
+/** Puts the English text in the place of every {{key}} */
+const fill = html =>
+  html.replace(/\{\{([\w.]+)\}\}/g, (_, key) => {
+    if (typeof textOf(key) !== 'string') throw new Error(`locales.json has no "${key}"`);
+    usedKeys.add(key);
+    return escapeHtml(textOf(key));
+  });
+const addressOf = ({ lang }, page = URL_BASE) => (lang === languages[0].lang ? page : `${page}?lang=${lang}`);
 
 /** Replaces exactly one occurrence, so a changed template fails the build */
 function replaceOnce(text, find, replacement) {
@@ -35,6 +56,11 @@ function replaceOnce(text, find, replacement) {
 // ---- The cues of index.eligian ---------------------------------------------
 
 const program = read(here, 'index.eligian');
+for (const { code } of languages) {
+  const [own, all] = [keysOf(locales[code]), keysOf(english)];
+  const odd = [...own.filter(key => !all.includes(key)), ...all.filter(key => !own.includes(key))];
+  if (odd.length) throw new Error(`${code} differs from ${languages[0].code}: ${odd.join(', ')}`);
+}
 const region = name => {
   const match = program.match(new RegExp(`// @${name}\\n([\\s\\S]*?)\\n\\s*// @end`));
   if (!match) throw new Error(`index.eligian has no @${name} region`);
@@ -229,10 +255,10 @@ const lanesHtml = lanes
 rmSync(path.join(here, 'dist'), { recursive: true, force: true });
 mkdirSync(source, { recursive: true });
 cpSync(path.join(here, 'static'), source, { recursive: true });
-for (const name of ['fonts', 'host.mjs']) {
+for (const name of ['fonts', 'host.mjs', 'locales.json']) {
   cpSync(path.join(here, name), path.join(source, name), { recursive: true });
 }
-writeFileSync(path.join(source, 'layout.html'), read(here, 'layout.html'));
+writeFileSync(path.join(source, 'layout.html'), fill(read(here, 'layout.html')));
 writeFileSync(path.join(source, 'styles.css'), read(here, 'styles.css'));
 
 const error = complaint();
@@ -252,11 +278,55 @@ ${cues.map(editorLine).join('\n')}
 <div class="problems"><b>Problems</b><p class="none">No problems have been detected in the workspace.</p><p class="problem" data-cue="editor-breaks">${escapeHtml(error.message)} <small>${error.code} ${place}</small></p></div>`;
 const failureHtml = `<div class="failure" data-cue="editor-breaks" aria-hidden="true"><b>Compilation Errors in index.eligian</b><div><strong>❌ Error</strong><p>${escapeHtml(error.message)}</p><small>Line ${error.line}, Column ${error.column}</small></div></div>`;
 
-let layout = read(here, 'layout.html');
+const chatHtml = `<p class="ask">{{agent.ask}}</p>
+<div class="diff"><b>index.eligian</b><del>${escapeHtml(nap.code)}</del><ins>${escapeHtml(longNap.code)}</ins><del>${escapeHtml(sprint.code)}</del></div>
+<p class="call"><b>eligian_check</b> <span><!-- build:check --></span></p>
+<p class="call"><b>eligian_smoke</b> <span><!-- build:smoke --></span> <small>seek ${lateNap.at}s, ${lateNap.selector} hasClass "${lateNap.hasClass}"</small></p>
+<p class="answer">{{agent.answer}}</p>`;
+for (const { code } of languages) {
+  if (!locales[code].agent.answer.includes(`${lateNap.at}s`)) {
+    throw new Error(`${code}: the agent's answer is not about ${lateNap.at}s`);
+  }
+}
+
+// The source of the page as VS Code shows it: the colours of its Dark Modern theme, brackets by how
+// deep they are, and with every event the time it runs (host.mjs marks the ones that are playing)
+const grammar = JSON.parse(read(root, 'packages/extension/syntaxes/eligian.tmLanguage.json'));
+const themeOf = classFrom([
+  ['comment', 'c'],
+  ['string', 's'],
+  ['constant.numeric', 'n'],
+  ['keyword.other.unit', 'n'],
+  ['constant.language', 'k'],
+  ['storage', 'k'],
+  ['variable.language', 'k'],
+  ['keyword.control', 't'],
+  ['entity.name.function', 'f'],
+  ['variable.other.constant', 'o'],
+  ['variable', 'v'],
+]);
+let depth = 0;
+const inEditor = (scope, text) => {
+  if (!scope.startsWith('punctuation.bracket')) return themeOf(scope);
+  return `pair-${('([{'.includes(text) ? depth++ : --depth) % 3}`;
+};
+const sourceHtml = highlight(program.trimEnd(), rulesOf(grammar), inEditor)
+  .split('\n')
+  .map((line, i) => {
+    const time = program.split('\n')[i].match(/^ +at ([\d.]+)s\.\.(?:([\d.]+)s)?/);
+    const runs = time ? ` data-from="${time[1]}" data-to="${time[2] ?? duration + 1}"` : '';
+    return `<li${runs}>${line}</li>`;
+  })
+  .join('\n');
+if (depth !== 0) throw new Error('The brackets of index.eligian do not match');
+
+let layout = fill(read(here, 'layout.html'));
+layout = replaceOnce(layout, '<!-- build:chat -->', fill(chatHtml));
 layout = replaceOnce(layout, '<!-- build:editor -->', editorHtml);
 layout = replaceOnce(layout, '<!-- build:failure -->', failureHtml);
 layout = replaceOnce(layout, '<!-- build:script -->', scriptHtml);
 layout = replaceOnce(layout, '<!-- build:lanes -->', lanesHtml);
+layout = replaceOnce(layout, '<!-- build:source -->', sourceHtml);
 layout = replaceOnce(layout, 'max="36"', `max="${raceLength}"`);
 for (const who of lanes) {
   const first = cues.find(cue => cue.who === who);
@@ -287,16 +357,19 @@ const termHtml = commands
       `<div class="run ${what}"><kbd>${escapeHtml(command).replace(/--\w+|-o \w+/g, '<span>$&</span>')}</kbd><samp>${lines.map(line => `<span>${escapeHtml(line)}</span>`).join('\n')}</samp></div>`
   )
   .join('\n');
-const chatHtml = `<p class="ask">Let the hare oversleep.</p>
-<div class="diff"><b>index.eligian</b><del>${escapeHtml(nap.code)}</del><ins>${escapeHtml(longNap.code)}</ins><del>${escapeHtml(sprint.code)}</del></div>
-<p class="call"><b>eligian_check</b> <span>${escapeHtml(answers.check)}</span></p>
-<p class="call"><b>eligian_smoke</b> <span>${escapeHtml(answers.smoke)}</span> <small>seek ${lateNap.at}s, ${lateNap.selector} hasClass "${lateNap.hasClass}"</small></p>
-<p class="answer">Done. At ${lateNap.at}s the hare is still asleep.</p>`;
 
-layout = replaceOnce(layout, '<!-- build:chat -->', chatHtml);
+layout = replaceOnce(layout, '<!-- build:check -->', escapeHtml(answers.check));
+layout = replaceOnce(layout, '<!-- build:smoke -->', escapeHtml(answers.smoke));
 layout = replaceOnce(layout, '<!-- build:term -->', termHtml);
 layout = replaceOnce(layout, '<!-- build:address -->', URL_BASE.replace(/^https:\/\/|\/$/g, ''));
 writeFileSync(path.join(source, 'layout.html'), layout);
+
+// Every text has a place: in the page, in the head, or in host.mjs
+const elsewhere = read(here, 'host.mjs');
+const unused = keysOf(english).filter(key => !usedKeys.has(key) && !elsewhere.includes(`'${key}'`));
+const unlabelled = [...usedKeys].filter(key => !program.includes(`"${key}"`) && !elsewhere.includes(`'${key}'`));
+if (unused.length) throw new Error(`Texts that nothing shows: ${unused.join(', ')}`);
+if (unlabelled.length) throw new Error(`Texts that stay English: ${unlabelled.join(', ')}`);
 
 // ---- The two bundles --------------------------------------------------------
 
@@ -314,10 +387,9 @@ cpSync(path.join(here, 'static'), site, { recursive: true });
 
 // ---- The head: search engines and link previews ------------------------------
 
-const head = ({ title, description, url, up, jsonLd, extra = '' }) => `<title>${escapeHtml(title)}</title>
+const head = ({ title, description, url, up, jsonLd, canonical = true, extra = '' }) => `<title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${url}">
-  <meta name="robots" content="index, follow, max-image-preview:large">
+${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#1e1b4b">
   <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="${up}icon.png">
@@ -337,7 +409,13 @@ const cliVersion = JSON.parse(read(root, 'packages/cli/package.json')).version;
 const landingLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${URL_BASE}#site`, name: 'Eligian', url: URL_BASE },
+    {
+      '@type': 'WebSite',
+      '@id': `${URL_BASE}#site`,
+      name: 'Eligian',
+      url: URL_BASE,
+      inLanguage: languages.map(({ lang }) => lang),
+    },
     {
       '@type': 'SoftwareApplication',
       name: 'Eligian',
@@ -360,9 +438,8 @@ const landingLd = {
   ],
 };
 
-const tourTitle = 'The Eligian tour: learn the language by watching it run';
-const tourDescription =
-  'Eight short chapters about Eligian, each a presentation written in Eligian: timelines, actions, logic, imports, the VS Code extension and the command line.';
+const tourPage = Object.values(JSON.parse(read(root, 'examples/eligian-tour/locales.json')))[0].page;
+const [tourTitle, tourDescription] = [tourPage.title, tourPage.description];
 
 /** Rewrites the <title> the bundler wrote into the whole head */
 function writeHead(file, options) {
@@ -371,9 +448,35 @@ function writeHead(file, options) {
   writeFileSync(file, html.replace(/<title>[^<]*<\/title>/, () => head(options)));
 }
 
+// Both pages speak every language, switched by the engine at runtime. Each language of a page is an
+// address of its own (?lang=fr) for search engines and links.
+const tourUrl = `${URL_BASE}tour/`;
+const alternatesOf = page => [
+  ...languages.map(language => ({ hreflang: language.lang, href: addressOf(language, page) })),
+  { hreflang: 'x-default', href: page },
+];
+const ogLocale = ({ code }) => code.replace('-', '_');
+const languageLinks = page => `
+  ${alternatesOf(page).map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}">`).join('\n  ')}
+  <meta property="og:locale" content="${ogLocale(languages[0])}">
+  ${languages.slice(1).map(language => `<meta property="og:locale:alternate" content="${ogLocale(language)}">`).join('\n  ')}`;
+// The language of the address, or else of the last visit, is applied by the Languages controller of
+// each program. The canonical address depends on it, so it is written here and not in the HTML.
+const languageScript = (page, translated = '') => `let language = new URLSearchParams(location.search).get('lang');
+    try {
+      language ??= localStorage.getItem('language');
+    } catch {}
+    const canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    canonical.href = '${page}';
+    if (${JSON.stringify(languages.slice(1).map(({ lang }) => lang)).replaceAll('"', "'")}.includes(language)) {${translated}
+      canonical.href += '?lang=' + language;
+    }
+    document.head.append(canonical);`;
+
 // Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
-// for visitors who have scripts and do not ask for reduced motion.
-const landingScript = `
+// for visitors who have scripts and do not ask for reduced motion. The texts wait for their language.
+const landingScript = `${languageLinks(URL_BASE)}
   <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -384,6 +487,9 @@ const landingScript = `
       if (motion) sessionStorage.setItem('motion', '1');
       motion ||= sessionStorage.getItem('motion') === '1';
     } catch {}
+    ${languageScript(URL_BASE, `
+      document.documentElement.dataset.language = language;
+      document.documentElement.classList.add('translating');`)}
     document.documentElement.classList.add(motion || !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : 'still');
   </script>`;
 
@@ -393,19 +499,26 @@ writeHead(path.join(site, 'index.html'), {
   url: URL_BASE,
   up: './',
   jsonLd: landingLd,
+  canonical: false,
   extra: landingScript,
 });
 writeHead(path.join(site, 'tour', 'index.html'), {
   title: tourTitle,
   description: tourDescription,
-  url: `${URL_BASE}tour/`,
+  url: tourUrl,
   up: '../',
+  canonical: false,
+  extra: `${languageLinks(tourUrl)}
+  <script>
+    ${languageScript(tourUrl)}
+  </script>`,
   jsonLd: {
     '@context': 'https://schema.org',
     '@type': 'LearningResource',
     name: tourTitle,
     description: tourDescription,
-    url: `${URL_BASE}tour/`,
+    url: tourUrl,
+    inLanguage: languages.map(({ lang }) => lang),
     isPartOf: { '@id': `${URL_BASE}#site` },
   },
 });
@@ -419,26 +532,89 @@ const homeButton = `
     #site-home::after { content: ""; position: absolute; inset: -5px; }
     #site-home:hover { border-color: #58a6ff; }
     #site-home:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
+    #site-home b { font-weight: 400; }
+    #site-home span, #site-home :lang(en) { display: none; }
+    html:not(:lang(fr), :lang(de), :lang(nl)) #site-home :lang(en), html:lang(fr) #site-home :lang(fr), html:lang(de) #site-home :lang(de), html:lang(nl) #site-home :lang(nl) { display: inline; }
     .chrome { padding-left: 106px; }
     @media (max-height: 520px) and (min-width: 761px) { #site-home { top: 10px; left: 1rem; } }
     @media (max-width: 760px) {
       #site-home { top: 9px; left: .75rem; }
       .chrome { padding-left: 46px; }
+      #hub { padding-top: 56px; }
       .chrome > .pulse-dot { flex: none; }
       body:not(:has(#hub.is-active)) #site-home { width: 36px; border-color: transparent; }
-      body:not(:has(#hub.is-active)) #site-home span { display: none; }
+      body:not(:has(#hub.is-active)) #site-home b { width: 1px; overflow: hidden; position: absolute; clip-path: inset(50%); }
     }
   </style>
-  <a id="site-home" href="../" aria-label="Eligian home"><img src="../icon.svg" alt="" width="22" height="22"><span>Home</span></a>`;
+  <a id="site-home" href="../"><img src="../icon.svg" alt="" width="22" height="22"><b><span lang="en">Home</span><span lang="fr">Accueil</span><span lang="de">Start</span><span lang="nl">Home</span></b></a>`;
 const tourFile = path.join(site, 'tour', 'index.html');
 writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
+
+// ---- The specification --------------------------------------------------------
+
+// In English only, so it has one address
+const specsUrl = `${URL_BASE}specs/`;
+const specs = specsPage({
+  markdown: read(root, 'LANGUAGE_SPEC.md'),
+  grammar,
+  sourceUrl: 'https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md',
+});
+const specsTitle = 'Eligian language specification: syntax, types and grammar';
+const specsDescription =
+  'The complete reference of the Eligian language: imports, actions, timelines, time expressions, routes, types, scoping and the grammar, with examples.';
+const specsHead = head({
+  title: specsTitle,
+  description: specsDescription,
+  url: specsUrl,
+  up: '../',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: specsTitle,
+    description: specsDescription,
+    url: specsUrl,
+    image: `${URL_BASE}og.png`,
+    inLanguage: 'en',
+    version: specs.version,
+    dateModified: specs.updated,
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+  extra: `
+  <link rel="preload" href="../assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+${read(here, 'specs.css')}  </style>`,
+});
+mkdirSync(path.join(site, 'specs'));
+writeFileSync(
+  path.join(site, 'specs', 'index.html'),
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${specsHead}
+</head>
+<body>
+${specs.body}
+</body>
+</html>
+`
+);
 
 writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>${URL_BASE}</loc></url>
-  <url><loc>${URL_BASE}tour/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[URL_BASE, tourUrl]
+  .flatMap(page => languages.map(language => [page, language]))
+  .map(
+    ([page, language]) =>
+      `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
+  )
+  .join('\n')}
+  <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
 </urlset>
 `
 );

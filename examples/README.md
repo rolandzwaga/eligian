@@ -12,11 +12,11 @@ reveals the snippet it explains, the effect pane runs it, and the chapter itself
 constructs it teaches. The editor and CLI chapters reenact VS Code and a terminal in CSS-built mock UI,
 with every string copied from the real tools.
 
-- Watch it: https://rolandzwaga.github.io/eligian/tour/ (built by `.github/workflows/pages.yml` with
+- Watch it: https://eligian.dev/tour/ (built by `.github/workflows/pages.yml` with
   `eligian … --bundle`), or locally with `eligian dev examples/eligian-tour/tour.eligian --open`
   (from the repo root: `node packages/cli/bin/cli.js dev examples/eligian-tour/tour.eligian --open`).
 - Every chapter has an address: Engine Reach is
-  https://rolandzwaga.github.io/eligian/tour/#/engine-reach, and the same hash works under `eligian dev`. Each timeline
+  https://eligian.dev/tour/#/engine-reach, and the same hash works under `eligian dev`. Each timeline
   declares a `route`, the hub's cards are the menu over those routes (a `NavigationController`), and the browser's
   Back and Forward buttons move between the chapters you visited.
 - Keys: `1`–`8` open a chapter from the hub, `Esc` returns, `space` pauses, `r` replays.

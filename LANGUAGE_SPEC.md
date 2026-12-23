@@ -110,8 +110,8 @@
 1. [Introduction](#1-introduction)
 2. [Lexical Structure](#2-lexical-structure)
 3. [Program Structure](#3-program-structure)
-   - 3.3 [Languages Declaration](#33-languages-declaration-feature-037)
    - 3.5 [The init Block](#35-the-init-block)
+   - 3.6 [Languages Declaration](#36-languages-declaration-feature-037)
 4. [Actions](#4-actions)
 5. [Event Actions](#5-event-actions)
    - 5.10 [Event Name Validation](#510-event-name-validation-feature-029)
@@ -175,7 +175,7 @@ JSDoc-style comments (`/** */`) are recognized as documentation comments when pl
 - `@param` tags with optional type and description: `@param {type} name description`
 - Markdown formatting in descriptions
 
-See [Section 4.4 Action Documentation](#44-action-documentation) for details.
+See [Section 4.5 Action Documentation](#45-action-documentation) for details.
 
 ### 2.2 Identifiers
 
@@ -507,7 +507,7 @@ locales "<path-to-json-file>"
 
 **Purpose**: Import translations for every declared language. The JSON is validated against a schema and assigned to the Eligius configuration's `locales` property (`ILocalesConfiguration`, Eligius 2.2+).
 
-**Prerequisite**: A `languages` block (section 3.3 Languages Declaration) must be present. Importing locales without one is an error.
+**Prerequisite**: A `languages` block (section 3.6 Languages Declaration) must be present. Importing locales without one is an error.
 
 **JSON Format**: An object keyed by locale code (`xx-XX`). Each value is a nested object of translation keys whose leaves are strings. Nested objects form dot-notation keys (`nav.home`). A locale value may instead be `{ "$ref": "./other.json" }` to load that locale from another file.
 
@@ -937,7 +937,82 @@ import { fadeIn as animate } from "./animations.eligian"
 3. **Actions** are registered (not executed until called)
 4. **Timelines** define event schedules (executed by Eligius runtime)
 
-### 3.3 Languages Declaration (Feature 037)
+### 3.5 The `init` Block
+
+The `init` block holds operations that run once for the life of the engine, not on every
+pass of a timeline.
+
+**Syntax**:
+```eligian
+init [
+  <operation>*
+] [
+  <operation>*
+]
+```
+
+The first list holds the **start operations**; the second list is optional and holds the
+**end operations**.
+
+**Example**:
+```eligian
+styles "./styles.css"
+layout "./layout.html"
+
+init [
+  selectElement("#stage")
+  addClass("ready")
+] [
+  selectElement("#stage")
+  removeClass("ready")
+]
+
+timeline "Intro" in "#stage" using raf {
+  at 0s..2s [ selectElement("#box") ]
+}
+```
+
+**Rules**:
+- **At most one per program.** A second block is an error (`duplicate-init-block`): "A program
+  has at most one 'init' block; merge the operations into the first one".
+- **Programs only.** A library file cannot contain an `init` block (a syntax error).
+- `init` is a contextual keyword: it stays usable as an action, parameter, `const`, `for`-item
+  and import name.
+- Both lists follow the rules of an action body: action and operation calls, `with`, `for`,
+  `if`, `const` and interactions; operation-data dependencies are checked as in any other
+  operation list.
+- `animateParameter` is an error in an `init` block: it works only in the start operations of
+  a timeline action.
+
+**When the lists run**:
+- The **start list** runs once at `engine.init()`, which waits for it, so the first timeline
+  starts after it has finished.
+- The **end list** runs once at `destroy()`, after the active timeline actions' end operations.
+  It does not run on stop, on a loop, on a seek or on a timeline switch. Controllers attached in
+  the start list and not removed in the end list are detached by `destroy()`.
+
+**Compilation**: the block compiles to one init action named `init`, placed after the
+`init-globaldata` action that holds the program-level globals:
+
+```json
+"initActions": [
+  { "name": "init-globaldata", "startOperations": [ ... ], "endOperations": [] },
+  { "name": "init", "startOperations": [ ... ], "endOperations": [ ... ] }
+]
+```
+
+Without program-level globals there is no `init-globaldata`, and `init` is the only init action.
+
+**Setup belongs in `init`**: a `CanvasController` attached in a timeline event (`at`,
+`sequence`, `stagger`) is a warning (`canvas-controller-in-timeline`), because a timeline action
+runs again on every loop wrap and backward seek. The quick fix *Move to init* moves the call into
+the `init` block.
+
+Why canvases go here: §8.1.2, **Attach canvases in `init`**.
+
+---
+
+### 3.6 Languages Declaration (Feature 037)
 
 The `languages` block declares the available presentation languages and default language for internationalization.
 
@@ -1049,81 +1124,6 @@ If no `languages` block is present, the compiler defaults to:
   ]
 }
 ```
-
----
-
-### 3.5 The `init` Block
-
-The `init` block holds operations that run once for the life of the engine, not on every
-pass of a timeline.
-
-**Syntax**:
-```eligian
-init [
-  <operation>*
-] [
-  <operation>*
-]
-```
-
-The first list holds the **start operations**; the second list is optional and holds the
-**end operations**.
-
-**Example**:
-```eligian
-styles "./styles.css"
-layout "./layout.html"
-
-init [
-  selectElement("#stage")
-  addClass("ready")
-] [
-  selectElement("#stage")
-  removeClass("ready")
-]
-
-timeline "Intro" in "#stage" using raf {
-  at 0s..2s [ selectElement("#box") ]
-}
-```
-
-**Rules**:
-- **At most one per program.** A second block is an error (`duplicate-init-block`): "A program
-  has at most one 'init' block; merge the operations into the first one".
-- **Programs only.** A library file cannot contain an `init` block (a syntax error).
-- `init` is a contextual keyword: it stays usable as an action, parameter, `const`, `for`-item
-  and import name.
-- Both lists follow the rules of an action body: action and operation calls, `with`, `for`,
-  `if`, `const` and interactions; operation-data dependencies are checked as in any other
-  operation list.
-- `animateParameter` is an error in an `init` block: it works only in the start operations of
-  a timeline action.
-
-**When the lists run**:
-- The **start list** runs once at `engine.init()`, which waits for it, so the first timeline
-  starts after it has finished.
-- The **end list** runs once at `destroy()`, after the active timeline actions' end operations.
-  It does not run on stop, on a loop, on a seek or on a timeline switch. Controllers attached in
-  the start list and not removed in the end list are detached by `destroy()`.
-
-**Compilation**: the block compiles to one init action named `init`, placed after the
-`init-globaldata` action that holds the program-level globals:
-
-```json
-"initActions": [
-  { "name": "init-globaldata", "startOperations": [ ... ], "endOperations": [] },
-  { "name": "init", "startOperations": [ ... ], "endOperations": [ ... ] }
-]
-```
-
-Without program-level globals there is no `init-globaldata`, and `init` is the only init action.
-
-**Setup belongs in `init`**: a `CanvasController` attached in a timeline event (`at`,
-`sequence`, `stagger`) is a warning (`canvas-controller-in-timeline`), because a timeline action
-runs again on every loop wrap and backward seek. The quick fix *Move to init* moves the call into
-the `init` block.
-
-Why canvases go here: §8.1.2, **Attach canvases in `init`**.
 
 ---
 
@@ -2308,7 +2308,7 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
 `navigate`: the target must be the name of a timeline in the program. In the editor a target is a symbol of that
 timeline: Go to Definition, Find References and Rename (renaming a timeline updates every
 `navigate` to it) work on both, completion after `navigate` offers the timeline names, and an
-unknown target offers *Change to "<closest name>"* and *Create timeline "<name>"*.
+unknown target offers *Change to "\<closest name>"* and *Create timeline "\<name>"*.
 
 This replaces the `at 0s..3600s [ setup ] [ teardown ]` trick, which gave every timeline a
 duration of an hour and pushed relative times after it an hour out.
@@ -4339,6 +4339,8 @@ The preview HTML template includes CSP directives for CSS:
 ```
 
 ---
+
+## Appendix A: Grammar Summary
 
 ```
 EligianFile     := Program | Library
