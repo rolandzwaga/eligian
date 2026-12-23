@@ -367,6 +367,11 @@
       },
       "done": "Chapter 8 ✓ — the whole toolchain"
     },
+    "playback": {
+      "pause": "Pause",
+      "play": "Play",
+      "again": "Play again"
+    },
     "scrubber": {
       "label": "Position in the chapter",
       "time": "{{seconds}} of {{total}} seconds"
@@ -742,6 +747,11 @@
         "note": "les erreurs d’usage de commander (argument manquant, option inconnue) donnent exit 1"
       },
       "done": "Chapitre 8 ✓ : tous les outils"
+    },
+    "playback": {
+      "pause": "Pause",
+      "play": "Lecture",
+      "again": "Revoir le chapitre"
     },
     "scrubber": {
       "label": "Position dans le chapitre",
@@ -1119,6 +1129,11 @@
       },
       "done": "Kapitel 8 ✓: alle Werkzeuge"
     },
+    "playback": {
+      "pause": "Pause",
+      "play": "Abspielen",
+      "again": "Noch einmal abspielen"
+    },
     "scrubber": {
       "label": "Position im Kapitel",
       "time": "{{seconds}} von {{total}} Sekunden"
@@ -1494,6 +1509,11 @@
         "note": "gebruiksfouten van commander zelf (ontbrekend argument, onbekende optie) geven exit 1"
       },
       "done": "Hoofdstuk 8 ✓: alle gereedschap"
+    },
+    "playback": {
+      "pause": "Pauzeren",
+      "play": "Afspelen",
+      "again": "Opnieuw afspelen"
     },
     "scrubber": {
       "label": "Positie in het hoofdstuk",

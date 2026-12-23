@@ -142,6 +142,7 @@ class Scrubber {
     on('timeline-current-timeline-change', () => {
       seeking = false;
       wanted = null;
+      playing = false;
       ended = false;
     });
     on('timeline-time', show);
@@ -214,7 +215,64 @@ class Scrubber {
   }
 }
 
-export const controllers = { Languages, Scrubber };
+/**
+ * The play / pause button at the end of every chapter's header. It shows what the engine does, so it
+ * also follows the space key, the handle and the end of the chapter. Attached once in init, to the
+ * buttons of all chapters together.
+ */
+class PlayToggle {
+  name = 'PlayToggle';
+  buttons = [];
+  cleanups = [];
+
+  init(operationData) {
+    this.buttons = [...operationData.selectedElement];
+  }
+
+  attach(eventbus) {
+    let state = 'paused';
+    const show = (next) => {
+      state = next;
+      const key = { playing: 'playback.pause', paused: 'playback.play', ended: 'playback.again' }[state];
+      const label = eventbus.request('request-translation', key);
+      for (const button of this.buttons) {
+        button.dataset.state = state;
+        if (!label) continue;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+      }
+    };
+    const on = (event, handler) => this.cleanups.push(eventbus.on(event, handler));
+    on('timeline-play', () => show('playing'));
+    on('timeline-pause', () => show('paused'));
+    on('timeline-stop', () => show('paused'));
+    // Another chapter: when it plays, timeline-play follows
+    on('timeline-current-timeline-change', () => show('paused'));
+    on('timeline-complete', () => show('ended'));
+    // Dragged back from the end, the chapter is only paused
+    on('timeline-seeked', () => state === 'ended' && show('paused'));
+    on('language-change', () => show(state));
+    show(state);
+
+    const listen = (button, type, handler) => {
+      button.addEventListener(type, handler);
+      this.cleanups.push(() => button.removeEventListener(type, handler));
+    };
+    for (const button of this.buttons) {
+      listen(button, 'click', () => eventbus.broadcast('timeline-play-toggle-request', []));
+      // The chapter's own space key has toggled already: no click on top of it (Firefox)
+      listen(button, 'keyup', (event) => {
+        if (event.key === ' ') event.preventDefault();
+      });
+    }
+  }
+
+  detach() {
+    for (const cleanup of this.cleanups.splice(0)) cleanup();
+  }
+}
+
+export const controllers = { Languages, Scrubber, PlayToggle };
 export const functions = { shout: (s) => String(s).toUpperCase() };
 
 const DEGREES = Math.PI / 180;

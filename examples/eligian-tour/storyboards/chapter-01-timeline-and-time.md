@@ -79,6 +79,9 @@ The progress bar has a handle on every chapter: `#scrubber` (host.js `Scrubber`,
 the bar and turns a drag or an arrow key into `timeline-seek-request`. A drag pauses the chapter and plays on when
 let go, unless it was paused before. The reveals are open ranges, so dragging back shows what playing shows.
 
+Every header ends with a play / pause button: `.play-toggle` (host.js `PlayToggle`, attached once in `init` to all
+eight). It does what `space` does, and shows what the engine does: pause, play, or play again at the end.
+
 `revealBlock`, `demo` and `revealCard` are `endable action`s, called as **open ranges** (`at open.start.. revealBlock("#code-ch1")`):
 a block comes in at its beat's start and stays until the chapter is left; a seek back before that start runs the
 end part, which hides it again. So every position looks the same whether it is reached by playing, by a straight

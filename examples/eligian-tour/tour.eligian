@@ -48,6 +48,7 @@ extensions "./host.js" {
   function shout
   controller Languages()
   controller Scrubber()
+  controller PlayToggle()
   renderer Orbit
 }
 // @mcp-end
@@ -292,6 +293,7 @@ init [
   labelChapter8()
   with "#languages" { addController("Languages") }
   with "#scrubber" { addController("Scrubber") }   // the handle of the progress bar
+  with ".play-toggle" { addController("PlayToggle") }   // the button at the end of every header
   // Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
   // so the canvas is not recreated on every loop or backward seek.
   selectElement("#c5-fx-orbit")

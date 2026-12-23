@@ -18,7 +18,8 @@
       #progress                      SHARED chapter progress bar (ProgressbarController)
       #scrubber                      SHARED the area to drag its handle in (Scrubber, host.js)
 
-  Each chapter is a self-contained view with its own chrome / .code-pane /
+  Each chapter is a self-contained view with its own chrome (Hub button, chapter
+  dots, name, and .play-toggle: PlayToggle, host.js) / .code-pane /
   .effect-pane / .callout-layer. Structural panes are CLASSES shared across
   chapters; only leaf elements the .eligian selects keep ids (namespaced #cN-…).
   Switching timelines toggles which view is .is-active (showView / hideView).
@@ -71,6 +72,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">01 · <span class="chapter-name">Timeline &amp; Time</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -156,6 +158,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">02 · <span class="chapter-name">Actions &amp; Composition</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -246,6 +249,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">03 · <span class="chapter-name">Logic &amp; Data</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -355,6 +359,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">04 · <span class="chapter-name">Timeline Power Tools</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -435,6 +440,7 @@
         <span class="dot is-current"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">05 · <span class="chapter-name">Files &amp; Imports</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -544,6 +550,7 @@
         <span class="dot"></span><span class="dot is-current"></span><span class="dot"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">06 · <span class="chapter-name">Engine Reach</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -699,6 +706,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot is-current"></span><span class="dot"></span>
       </nav>
       <span class="chapter-label">07 · <span class="chapter-name">The Editor</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
@@ -967,7 +975,7 @@
           <div class="ide-line is-current"><span class="tok fn">#tok-timeline</span> { <span class="tok kw">anchor-name</span>: --cl-name; }<span class="ide-caret"></span></div>
           <div id="c6-pop-nav-peek" class="ide-pop ide-palette">
             <div class="ide-palette-item">Eligian: Find Eligian References</div>
-            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">476</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
+            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">478</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
           </div>
         </div>
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span></div>
@@ -1177,6 +1185,7 @@
         <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot is-current"></span>
       </nav>
       <span class="chapter-label">08 · <span class="chapter-name">The Command Line</span></span>
+      <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
     <section class="code-pane">
