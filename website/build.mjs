@@ -6,6 +6,9 @@
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
+//
+// For the preview of the VS Code extension, open website/dist/src/index.eligian after a build:
+// website/index.eligian is the source, without the cues in the page.
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

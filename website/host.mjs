@@ -5,6 +5,28 @@
 // backwards as well as forwards. The controller also makes the timeline strip draggable and plays the story
 // in real time by scrolling it; any scroll, touch or key of the visitor takes over.
 // A second controller, at the end, keeps what is outside the page's own labels in its language.
+
+// The build puts a script in the head that picks the animated or the still version before the
+// first paint (build.mjs). The preview of the VS Code extension and `eligian dev` run the program
+// without that head, so there it is picked here, and the link to the animated version switches in
+// place. website/index.eligian itself, before the build filled in the cues, stays the plain page.
+function pickVersion() {
+  const root = document.documentElement;
+  if (root.matches('.motion, .still') || !document.querySelector('#script li')) return;
+  const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  root.classList.add(still ? 'still' : 'motion');
+  document.addEventListener(
+    'click',
+    event => {
+      if (!event.target.closest('#animate')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      root.classList.replace('still', 'motion');
+    },
+    { capture: true }
+  );
+}
+
 class Playhead {
   name = 'Playhead';
   duration = 0;
@@ -109,7 +131,7 @@ class Playhead {
     // The lines that are playing are marked, as the preview of the VS Code extension does.
     const source = find('#source');
     const code = source.querySelector('ol');
-    const moving = document.documentElement.classList.contains('motion');
+    const moving = () => document.documentElement.classList.contains('motion');
     let goesOn = false;
     const open = () => {
       goesOn = frame !== 0;
@@ -117,11 +139,11 @@ class Playhead {
       let running = null;
       for (const line of code.querySelectorAll('[data-from]')) {
         const { from, to } = line.dataset;
-        const on = moving && now >= Number(from) && now < Number(to);
+        const on = moving() && now >= Number(from) && now < Number(to);
         line.classList.toggle('running', on);
         if (on) running = line;
       }
-      source.querySelector('.status span').textContent = moving
+      source.querySelector('.status span').textContent = moving()
         ? text('source.running', { seconds: now.toFixed(1) })
         : '';
       source.showModal();
@@ -159,6 +181,7 @@ class Languages {
 
   init(operationData) {
     this.menu = operationData.selectedElement[0];
+    pickVersion();
   }
 
   attach(eventbus) {
