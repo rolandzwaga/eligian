@@ -553,7 +553,8 @@ writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButto
 
 // GitHub Pages lets a browser use a file for ten minutes without asking for a newer one. A refresh
 // asks for the page only, so a new page could run with the old script. With its contents in its
-// address, a changed script is a new file to the browser, and an unchanged one stays cached.
+// address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
+// writes new ids each time, so the contents differ even when no source changed.)
 for (const directory of [site, path.join(site, 'tour')]) {
   const page = path.join(directory, 'index.html');
   const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);
