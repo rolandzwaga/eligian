@@ -55,7 +55,7 @@ Research/reference (read-only, do NOT import):
 - `pnpm effect:check` (Effect LSP diagnostics; also `:language` / `:cli`) — see Effect LSP above
 
 ### CI (`.github/workflows/ci.yml`)
-The first job, *What to run*, picks the other jobs from the changed files. The rules are in `scripts/ci-scope.mjs` (tests: `node --test scripts/ci-scope.test.mjs`); a path without a rule runs everything, and so do the nightly run and a manual run. `node scripts/ci-scope.mjs origin/main` shows what the commits since `main` would run. The soak test runs on pull requests that change the CLI, the language or shared-utils (not only their tests) and every night, not on the push to `main`. **A test that starts to read a file outside its own package needs that file in a rule**, or a change of the file skips the test.
+The first job, *What to run*, picks the other jobs from the changed files. The rules are in `scripts/ci-scope.mjs` (tests: `node --test scripts/ci-scope.test.mjs`); a path without a rule runs everything, and so do the nightly run and a manual run. `node scripts/ci-scope.mjs origin/main` shows what the commits since `main` would run. The soak test runs on pull requests that change the CLI, the language or shared-utils (not only their tests), not on the push to `main`; the nightly run includes it only when a change of the last day needs it. **A test that starts to read a file outside its own package needs that file in a rule**, or a change of the file skips the test.
 
 ### Task completion checklist
 1. `pnpm build` and `pnpm typecheck:tests` clean (CI type-checks the test files too; the repo `lib` is ES2020, so no `Array#at`)

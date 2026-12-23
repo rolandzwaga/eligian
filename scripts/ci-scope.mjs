@@ -3,8 +3,9 @@
 //   node scripts/ci-scope.mjs          in CI: reads EVENT and BASE, writes the job's outputs
 //   node scripts/ci-scope.mjs <base>   locally: what the changes since <base> would run
 //
-// A path no rule knows runs everything, so a new folder costs time, never a missed test. The
-// nightly run, a manual run and an unknown base run everything as well.
+// A path no rule knows runs everything, so a new folder costs time, never a missed test. A manual
+// run and an unknown base run everything as well, and so does the nightly run, except for the soak
+// test: that runs only when a change of the last day needs it.
 //
 // When a test starts to read a file outside its own package, add that file to a rule here.
 import { execFileSync } from 'node:child_process';
@@ -75,10 +76,21 @@ export function partsOf(path) {
 
 /** The parts a change needs, in the order of PARTS. `paths` undefined: the change is unknown. */
 export function scopeOf({ event, paths }) {
-  const needed = new Set(paths ? paths.flatMap(partsOf) : PARTS);
-  // It ran on the pull request, and runs again in the night
-  if (event === 'push') needed.delete('soak');
+  const changed = new Set(paths ? paths.flatMap(partsOf) : PARTS);
+  const nightly = event === 'schedule';
+  const needed = new Set(nightly ? PARTS : changed);
+  // The soak test ran on the pull request, and runs in the night after a push that needs it
+  if (event === 'push' || (nightly && !changed.has('soak'))) needed.delete('soak');
   return PARTS.filter(part => needed.has(part));
+}
+
+/**
+ * The tip of main a day ago. Two hours more than a day: GitHub starts a nightly run up to an hour
+ * or so late, and a merge must not fall between two runs.
+ */
+function yesterday() {
+  const args = ['rev-list', '-1', '--first-parent', '--before=26 hours ago', 'HEAD'];
+  return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
 
 /** The paths changed since `base` (both names of a renamed file), undefined when unknown. */
@@ -95,8 +107,8 @@ function changedSince(base) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const event = process.env.EVENT ?? 'pull_request';
-  const full = event !== 'pull_request' && event !== 'push';
-  const paths = full ? undefined : changedSince(process.argv[2] ?? process.env.BASE);
+  const base = event === 'schedule' ? yesterday() : (process.argv[2] ?? process.env.BASE);
+  const paths = event === 'workflow_dispatch' ? undefined : changedSince(base);
   const scope = scopeOf({ event, paths });
 
   for (const path of paths ?? []) {

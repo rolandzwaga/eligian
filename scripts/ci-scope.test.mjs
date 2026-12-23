@@ -68,7 +68,7 @@ test('everything runs for the lockfile, the CI itself, an unknown path and an un
   ]) {
     assert.equal(pr(path), all, path);
   }
-  assert.equal(scopeOf({ event: 'schedule', paths: undefined }).join(' '), all);
+  assert.equal(scopeOf({ event: 'workflow_dispatch', paths: undefined }).join(' '), all);
 });
 
 test('one path among many decides for the whole change', () => {
@@ -79,6 +79,15 @@ test('a push leaves out the soak test only', () => {
   const push = paths => scopeOf({ event: 'push', paths }).join(' ');
   assert.equal(push(['packages/cli/src/mcp/server.ts']), 'lint examples cli website');
   assert.equal(push(undefined), PARTS.filter(part => part !== 'soak').join(' '));
+});
+
+test('the nightly run leaves out the soak test when no change of the last day needs it', () => {
+  const nightly = paths => scopeOf({ event: 'schedule', paths }).join(' ');
+  const withoutSoak = PARTS.filter(part => part !== 'soak').join(' ');
+  assert.equal(nightly([]), withoutSoak);
+  assert.equal(nightly(['website/host.mjs', 'packages/extension/media/preview.ts']), withoutSoak);
+  assert.equal(nightly(['packages/cli/src/mcp/server.ts']), all);
+  assert.equal(nightly(undefined), all);
 });
 
 test('ci.yml declares every part as an output, and uses each', () => {

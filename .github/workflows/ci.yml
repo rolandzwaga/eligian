@@ -12,8 +12,8 @@ on:
   pull_request:
     branches:
       - main
-  # Every night everything, whatever changed: what the rules of the scope job leave out, and the
-  # soak test, which does not run on a push
+  # Every night everything, whatever changed: what the rules of the scope job leave out. The soak
+  # test, which does not run on a push, only when a change of the last day needs it
   schedule:
     - cron: '17 3 * * *'
   # Everything, by hand
@@ -65,7 +65,8 @@ jobs:
       - name: Test the scope rules
         run: node --test scripts/ci-scope.test.mjs
 
-      # Pull request: base..merge commit; push: the previous tip..this one
+      # Pull request: base..merge commit; push: the previous tip..this one; the nightly run finds
+      # the tip of a day ago itself
       - name: Decide what to run
         id: scope
         env:
