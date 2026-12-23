@@ -1,0 +1,114 @@
+// Which parts of CI a change needs (.github/workflows/ci.yml, job `scope`).
+//
+//   node scripts/ci-scope.mjs          in CI: reads EVENT and BASE, writes the job's outputs
+//   node scripts/ci-scope.mjs <base>   locally: what the changes since <base> would run
+//
+// A path no rule knows runs everything, so a new folder costs time, never a missed test. The
+// nightly run, a manual run and an unknown base run everything as well.
+//
+// When a test starts to read a file outside its own package, add that file to a rule here.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+/** The parts of CI; each is an output of the `scope` job. */
+export const PARTS = [
+  'lint', // Biome, the type checks, the Effect diagnostics
+  'examples', // check, fmt and smoke on examples/
+  'determinism', // smoke --determinism on examples/ (~1 min 40 s)
+  'language', // the language tests
+  'extension', // the extension and shared-utils tests
+  'cli', // the CLI tests, the MCP inspector, the startup timings, the packed tarball
+  'soak', // the MCP soak test (5 to 8 min)
+  'website', // website/build.mjs
+];
+
+/** Compiled into the CLI and the extension, so everything built on it is tested. */
+const LIBRARY = ['lint', 'examples', 'language', 'extension', 'cli', 'soak', 'website'];
+
+/** The first rule that matches a path decides. */
+const RULES = [
+  // ---- The CLI ----
+  // The soak test and the helpers it runs on
+  [/^packages\/cli\/src\/__tests__\/mcp-(soak|tool-mix|test-client)/, ['lint', 'cli', 'soak']],
+  // The language tests check every fixture program and the MCP docs' snippets
+  [/^packages\/cli\/src\/__tests__\/__fixtures__\//, ['lint', 'language', 'cli']],
+  [/^packages\/cli\/src\/mcp\/knowledge\/curriculum\//, ['lint', 'language', 'cli']],
+  [/^packages\/cli\/src\/(.+\/)?__tests__\//, ['lint', 'cli']],
+  [/^packages\/cli\/[^/]+\.md$/, ['cli']],
+  [/^packages\/cli\//, ['lint', 'examples', 'cli', 'soak', 'website']],
+
+  // ---- The language and shared-utils ----
+  // CLI tests compile some of these fixtures
+  [/^packages\/language\/src\/(.+\/)?__fixtures__\//, ['lint', 'language', 'cli']],
+  [/^packages\/language\/src\/(.+\/)?__tests__\//, ['lint', 'language']],
+  [/^packages\/shared-utils\/(.+\/)?__tests__\//, ['lint', 'extension']],
+  [/^packages\/(language|shared-utils)\/[^/]+\.md$/, []],
+  [/^packages\/(language|shared-utils)\//, LIBRARY],
+
+  // ---- The extension ----
+  // Language tests read the manifest and the snippets
+  [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
+  [/^packages\/extension\//, ['lint', 'extension']],
+
+  // ---- Outside packages/ ----
+  // The tour is a page of the website
+  [/^examples\/eligian-tour\//, ['examples', 'determinism', 'language', 'cli', 'website']],
+  [/^examples\//, ['examples', 'determinism', 'language', 'cli']],
+  // Tests compare the language reference with the compiler; it is a page of the website
+  [/^LANGUAGE_SPEC\.md$/, ['language', 'cli', 'website']],
+  [/^(evals|plugins|\.claude-plugin)\//, ['cli']],
+  [/^\.github\/workflows\/publish-cli\.yml$/, ['cli']],
+  [/^(website\/|\.github\/workflows\/pages\.yml$)/, ['website']],
+  // Tests compare with these measurements
+  [/^specs\/058-mcp-server\/.+\/baseline\//, ['language', 'cli']],
+  [/^(specs|docs|research|\.claude|\.specify|\.vscode)\//, []],
+  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish)\.yml)$/, []],
+  [/^([^/]+\.md|LICENSE)$/, []],
+];
+
+/** The parts one path needs; everything when no rule knows it. */
+export function partsOf(path) {
+  const rule = RULES.find(([pattern]) => pattern.test(path));
+  return rule ? rule[1] : PARTS;
+}
+
+/** The parts a change needs, in the order of PARTS. `paths` undefined: the change is unknown. */
+export function scopeOf({ event, paths }) {
+  const needed = new Set(paths ? paths.flatMap(partsOf) : PARTS);
+  // It ran on the pull request, and runs again in the night
+  if (event === 'push') needed.delete('soak');
+  return PARTS.filter(part => needed.has(part));
+}
+
+/** The paths changed since `base` (both names of a renamed file), undefined when unknown. */
+function changedSince(base) {
+  if (!base || /^0+$/.test(base)) return undefined;
+  const git = args => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 << 20 });
+  try {
+    git(['cat-file', '-e', `${base}^{commit}`]);
+  } catch {
+    return undefined;
+  }
+  return git(['diff', '--name-only', '--no-renames', '-z', base, 'HEAD']).split('\0').filter(Boolean);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const event = process.env.EVENT ?? 'pull_request';
+  const full = event !== 'pull_request' && event !== 'push';
+  const paths = full ? undefined : changedSince(process.argv[2] ?? process.env.BASE);
+  const scope = scopeOf({ event, paths });
+
+  for (const path of paths ?? []) {
+    console.log(`  ${JSON.stringify(path)}: ${partsOf(path).join(' ') || 'nothing'}`);
+  }
+  const why = paths ? `${paths.length} changed files` : 'everything';
+  const skipped = PARTS.filter(part => !scope.includes(part));
+  const summary = `Runs (${why}): ${scope.join(', ') || 'nothing'}. Skipped: ${skipped.join(', ') || 'nothing'}.`;
+  console.log(summary);
+  if (process.env.GITHUB_OUTPUT) {
+    const lines = PARTS.map(part => `${part}=${scope.includes(part)}\n`);
+    appendFileSync(process.env.GITHUB_OUTPUT, lines.join(''));
+  }
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
+}

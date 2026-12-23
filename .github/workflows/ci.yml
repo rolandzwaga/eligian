@@ -12,14 +12,21 @@ on:
   pull_request:
     branches:
       - main
+  # Every night everything, whatever changed: what the rules of the scope job leave out, and the
+  # soak test, which does not run on a push
+  schedule:
+    - cron: '17 3 * * *'
+  # Everything, by hand
+  workflow_dispatch:
 
 # Least privilege by default: jobs only get read access unless they opt into more.
 permissions:
   contents: read
 
-# Cancel superseded runs on the same ref to save CI minutes and avoid stale results.
+# A new push to a pull request cancels its previous run. Every other run finishes: a push to main
+# is tested for its own changes only, so a cancelled run would leave its changes untested.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 # The jobs run in parallel, each on its own runner (4 vCPUs): one runner ran everything in a row
@@ -27,9 +34,49 @@ concurrency:
 # installs and builds on its own (cached install ~4 s, build ~9 s): cheaper than passing dist/
 # around as an artifact. Step names are unique across jobs except the shared Checkout / Build:
 # .claude/hooks/guard-ci-gates.cjs runs these steps before a commit, by name.
+#
+# The first job decides which of the others run, from the changed files: the rules are in
+# scripts/ci-scope.mjs. A skipped job counts as passed.
 jobs:
+  scope:
+    name: What to run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    outputs:
+      lint: ${{ steps.scope.outputs.lint }}
+      examples: ${{ steps.scope.outputs.examples }}
+      determinism: ${{ steps.scope.outputs.determinism }}
+      language: ${{ steps.scope.outputs.language }}
+      extension: ${{ steps.scope.outputs.extension }}
+      cli: ${{ steps.scope.outputs.cli }}
+      soak: ${{ steps.scope.outputs.soak }}
+      website: ${{ steps.scope.outputs.website }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Don't leave the GITHUB_TOKEN in .git/config; this job never pushes.
+          persist-credentials: false
+          # The whole history, to diff against the base
+          fetch-depth: 0
+
+      - name: Test the scope rules
+        run: node --test scripts/ci-scope.test.mjs
+
+      # Pull request: base..merge commit; push: the previous tip..this one
+      - name: Decide what to run
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: node scripts/ci-scope.mjs
+
   gates:
     name: Lint, types, examples, MCP
+    needs: scope
+    if: needs.scope.outputs.lint == 'true' || needs.scope.outputs.examples == 'true' || needs.scope.outputs.cli == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -39,29 +86,12 @@ jobs:
         with:
           # Don't leave the GITHUB_TOKEN in .git/config; this job never pushes.
           persist-credentials: false
-          # The whole history, so "Did examples/ change" can diff against the base
-          fetch-depth: 0
 
       - name: Setup pnpm, Node.js and dependencies
         uses: ./.github/actions/setup
 
-      # The determinism step below takes ~2 min locally (the tour): it runs only when examples/ changed.
-      # Pull request: base..merge commit; push: the previous tip..this one (a new branch or an
-      # unknown previous tip counts as changed)
-      - name: Did examples/ change
-        id: examples
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE" HEAD -- examples/; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Lint and format check (Biome ci)
+        if: needs.scope.outputs.lint == 'true'
         run: pnpm run ci
 
       - name: Build
@@ -70,6 +100,7 @@ jobs:
       # The MCP server (eligian mcp) over stdio, through the MCP Inspector CLI:
       # tools/list must name exactly the nine tools; resources/list must list the docs
       - name: MCP inspector gate
+        if: needs.scope.outputs.cli == 'true'
         run: |
           pnpm -C packages/cli exec mcp-inspector --cli --method tools/list --format json node bin/cli.js mcp \
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const names=JSON.parse(s).result.tools.map(t=>t.name).sort().join(' ');const want='eligian_brief eligian_check eligian_compile eligian_docs eligian_fmt eligian_init eligian_operations eligian_project eligian_smoke';if(names!==want){console.error('tools/list: '+names+' (want: '+want+')');process.exit(1)}console.log('tools/list: '+names)})"
@@ -77,43 +108,50 @@ jobs:
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const uris=JSON.parse(s).result.resources.map(r=>r.uri);if(!uris.includes('eligian://docs/storyboard')){console.error('resources/list lacks eligian://docs/storyboard ('+uris.length+' resources)');process.exit(1)}console.log('resources/list: '+uris.length+' resources')})"
 
       - name: Type check
+        if: needs.scope.outputs.lint == 'true'
         run: pnpm run typecheck
 
       # Type-check test files (specs, fixtures, helpers), which are excluded from the build
       # tsconfigs above. Must run after Build: cli/extension resolve @eligian/language via its output.
       - name: Type check tests
+        if: needs.scope.outputs.lint == 'true'
         run: pnpm run typecheck:tests
 
       # Effect LSP diagnostics (errors + warnings fail the build via --strict).
       # Must run after Build so Langium-generated sources exist; invisible to
       # tsc/Biome so CI is the only automated gate for these findings.
       - name: Effect LSP diagnostics
+        if: needs.scope.outputs.lint == 'true'
         run: pnpm run effect:check
 
       # Every example must check cleanly (examples that demonstrate errors are
       # excluded); problems show as pull-request annotations
       - name: Check examples (eligian check)
+        if: needs.scope.outputs.examples == 'true'
         run: pnpm run check:examples --format github
 
       # Every example must be formatted (eligian fmt, the editor's Format
       # Document rules); unformatted files show as pull-request annotations
       - name: Format examples (eligian fmt --check)
+        if: needs.scope.outputs.examples == 'true'
         run: pnpm run fmt:examples --format github
 
       # Every example's timelines must play on the real engine (jsdom) without
       # runtime failures; they show as pull-request annotations
       - name: Play examples (eligian smoke)
+        if: needs.scope.outputs.examples == 'true'
         run: pnpm run smoke:examples --format github
 
       # Every example's DOM must be a function of the position: the same after
-      # linear play, a straight seek and a seek back from the end. Only when examples/ changed
+      # linear play, a straight seek and a seek back from the end (~2 min, the tour)
       - name: Examples are seek-deterministic (eligian smoke --determinism)
-        if: steps.examples.outputs.changed == 'true'
+        if: needs.scope.outputs.determinism == 'true'
         run: pnpm run smoke:examples:determinism --format github
 
       # package-bin.spec.ts times the bundle's startup (spec 058 SC-001, SC-020): it runs on its
       # own, never next to the other test workers (no coverage; it spawns the bundle)
       - name: CLI bin tests (startup timings)
+        if: needs.scope.outputs.cli == 'true'
         run: pnpm -C packages/cli run test:bin
 
       # The MCP server as a user gets it: the packed tarball installed with npm,
@@ -121,6 +159,7 @@ jobs:
       # Last in the job: pack runs prepack (build:prod), which deletes and
       # rebuilds packages/cli/dist
       - name: MCP on the packed tarball
+        if: needs.scope.outputs.cli == 'true'
         env:
           PKG_DIR: ${{ runner.temp }}/eligian-pkg
         run: |
@@ -134,6 +173,8 @@ jobs:
 
   soak:
     name: MCP soak test
+    needs: scope
+    if: needs.scope.outputs.soak == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -156,6 +197,8 @@ jobs:
 
   cli-tests:
     name: CLI tests (${{ matrix.shard }}/3)
+    needs: scope
+    if: needs.scope.outputs.cli == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -225,6 +268,8 @@ jobs:
 
   language-tests:
     name: Language tests
+    needs: scope
+    if: needs.scope.outputs.language == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -262,6 +307,8 @@ jobs:
 
   extension-tests:
     name: Extension and shared-utils tests
+    needs: scope
+    if: needs.scope.outputs.extension == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -281,3 +328,27 @@ jobs:
         run: |
           pnpm -C packages/extension run test:coverage:ci
           pnpm -C packages/shared-utils run test:coverage:ci
+
+  # What pages.yml publishes after the merge: a site that does not build shows on the pull request
+  website:
+    name: Website
+    needs: scope
+    if: needs.scope.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
+
+      # Only what pages.yml builds, so a file the site needs from elsewhere is missed here too
+      - name: Build CLI
+        run: pnpm --filter "{./packages/cli}..." build
+
+      - name: Build the website
+        run: node website/build.mjs
