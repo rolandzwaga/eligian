@@ -104,6 +104,38 @@ class Playhead {
       goTo(pageAt(Number(seekbar.value)));
     });
     for (const act of page.querySelectorAll('.acts button')) listen(act, 'click', pause);
+
+    // The source of this page, in an editor window. The story waits, and goes on when it closes.
+    // The lines that are playing are marked, as the preview of the VS Code extension does.
+    const source = find('#source');
+    const code = source.querySelector('ol');
+    const moving = document.documentElement.classList.contains('motion');
+    let goesOn = false;
+    const open = () => {
+      goesOn = frame !== 0;
+      pause();
+      let running = null;
+      for (const line of code.querySelectorAll('[data-from]')) {
+        const { from, to } = line.dataset;
+        const on = moving && now >= Number(from) && now < Number(to);
+        line.classList.toggle('running', on);
+        if (on) running = line;
+      }
+      source.querySelector('.status span').textContent = moving
+        ? text('source.running', { seconds: now.toFixed(1) })
+        : '';
+      source.showModal();
+      if (running) code.scrollTop = running.offsetTop - code.offsetTop - code.clientHeight / 2;
+    };
+    for (const button of page.querySelectorAll('[data-source]')) listen(button, 'click', open);
+    listen(source, 'click', ({ target }) => {
+      // Outside the window is the dialog's backdrop
+      if (target === source || target.closest('[data-close]')) source.close();
+    });
+    listen(source, 'close', () => {
+      if (goesOn) play();
+      goesOn = false;
+    });
     for (const type of ['wheel', 'touchmove']) listen(scroller, type, pause, { passive: true });
     listen(page, 'keydown', event => {
       if (!event.target.closest('button, a')) pause();

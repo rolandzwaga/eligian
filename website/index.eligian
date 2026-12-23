@@ -87,6 +87,10 @@ init [
   with ".acts" { addController("LabelController", "acts.label", "aria-label") }
   with "#strip" { addController("LabelController", "strip.label", "aria-label") }
   with "#seekbar" { addController("LabelController", "strip.position", "aria-label") }
+  with "#script .see" { addController("LabelController", "source.open") }
+  with "#strip [data-source]" { addController("LabelController", "source.open", "aria-label") }
+  with "#strip [data-source]" { addController("LabelController", "source.open", "title") }
+  with "#source [data-close]" { addController("LabelController", "source.close", "aria-label") }
   with "#languages" { addController("Languages") }
 ]
 

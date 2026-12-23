@@ -2,14 +2,13 @@
 // text, the table of contents beside it, and code in the colours that the VS Code extension's
 // grammar gives it. A link to a heading that does not exist fails the build.
 import { Marked } from 'marked';
+import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 
-const escapeHtml = text =>
-  text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---- Code -------------------------------------------------------------------
 
 /** The scopes of a TextMate grammar that get a colour, by how they start */
-const COLOURS = [
+const colourOf = classFrom([
   ['comment', 'c'],
   ['string', 's'],
   ['constant', 'n'],
@@ -21,65 +20,7 @@ const COLOURS = [
   ['keyword', 'k'],
   ['storage', 'k'],
   ['support', 'k'],
-];
-const colourOf = scope => COLOURS.find(([start]) => scope?.startsWith(start))?.[1] ?? '';
-const paint = (text, colour) =>
-  colour && text ? `<i class="${colour}">${escapeHtml(text)}</i>` : escapeHtml(text);
-
-/** The rules of a TextMate grammar as one flat list, in the order in which they are tried */
-function rulesOf(grammar) {
-  const flat = patterns =>
-    patterns.flatMap(rule => {
-      if (rule.include) {
-        const included = grammar.repository[rule.include.slice(1)];
-        return flat(included.match || included.begin ? [included] : included.patterns);
-      }
-      const inner = rule.patterns ? flat(rule.patterns) : [];
-      return [{ ...rule, inner, start: new RegExp(rule.match ?? rule.begin, 'my') }];
-    });
-  return flat(grammar.patterns);
-}
-
-/** Colours code with the rules: at every position the first one that fits */
-function highlight(code, rules) {
-  const at = (regex, position) => {
-    regex.lastIndex = position;
-    return regex.exec(code);
-  };
-  let html = '';
-  let position = 0;
-  scan: while (position < code.length) {
-    for (const rule of rules) {
-      const match = at(rule.start, position);
-      if (!match?.[0]) continue;
-      let end = position + match[0].length;
-      if (rule.end) {
-        const last = new RegExp(rule.end, 'my');
-        while (end < code.length) {
-          const escape = rule.inner.map(({ start }) => at(start, end)).find(Boolean);
-          const closing = escape ? null : at(last, end);
-          if (closing) {
-            end += closing[0].length;
-            break;
-          }
-          end += escape?.[0].length || 1;
-        }
-        html += paint(code.slice(position, end), colourOf(rule.name));
-      } else if (rule.captures) {
-        // The groups of these rules follow each other and together are the whole match
-        const groups = match.slice(1).map(group => group ?? '');
-        if (groups.join('') !== match[0]) throw new Error(`Gap between the groups of ${rule.match}`);
-        html += groups.map((group, i) => paint(group, colourOf(rule.captures[i + 1]?.name))).join('');
-      } else {
-        html += paint(match[0], colourOf(rule.name));
-      }
-      position = end;
-      continue scan;
-    }
-    html += escapeHtml(code[position++]);
-  }
-  return html;
-}
+]);
 
 /** For the few blocks in other languages: names of properties, strings, numbers and comments */
 const plainRules = rulesOf({
@@ -145,7 +86,7 @@ export function specsPage({ markdown, grammar, sourceUrl }) {
       },
       code({ text, lang }) {
         const rules = { eligian, bnf: eligian, text: [], '': text.includes(' := ') ? grammarRules : [] };
-        return `<pre tabindex="0"><code>${highlight(text, rules[lang ?? ''] ?? plainRules)}</code></pre>\n`;
+        return `<pre tabindex="0"><code>${highlight(text, rules[lang ?? ''] ?? plainRules, colourOf)}</code></pre>\n`;
       },
       link({ href, tokens }) {
         links.push(href);

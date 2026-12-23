@@ -79,6 +79,11 @@
       "cliRole": "Check it, play it, bundle it into a web page you can host anywhere.",
       "tour": "Take the tour"
     },
+    "source": {
+      "open": "View the source",
+      "close": "Close",
+      "running": "The marked lines are playing at {{seconds}} s"
+    },
     "strip": {
       "label": "Timeline",
       "play": "Play the story",
@@ -166,6 +171,11 @@
       "cli": "La ligne de commande",
       "cliRole": "Vérifiez, jouez, puis faites-en une page web à héberger où vous voulez.",
       "tour": "Faire la visite"
+    },
+    "source": {
+      "open": "Voir le code source",
+      "close": "Fermer",
+      "running": "Les lignes marquées jouent à {{seconds}} s"
     },
     "strip": {
       "label": "Timeline",
@@ -255,6 +265,11 @@
       "cliRole": "Prüfen, abspielen und als Webseite bündeln, die überall läuft.",
       "tour": "Zur Tour"
     },
+    "source": {
+      "open": "Quellcode ansehen",
+      "close": "Schließen",
+      "running": "Die markierten Zeilen laufen bei {{seconds}} s"
+    },
     "strip": {
       "label": "Timeline",
       "play": "Geschichte abspielen",
@@ -342,6 +357,11 @@
       "cli": "De opdrachtregel",
       "cliRole": "Controleer het, speel het af en maak er een webpagina van die je overal kunt hosten.",
       "tour": "Doe de tour"
+    },
+    "source": {
+      "open": "Bekijk de broncode",
+      "close": "Sluiten",
+      "running": "De gemarkeerde regels spelen op {{seconds}} s"
     },
     "strip": {
       "label": "Tijdlijn",

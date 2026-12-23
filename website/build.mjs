@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 import { specsPage } from './specs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -45,9 +46,6 @@ const fill = html =>
     return escapeHtml(textOf(key));
   });
 const addressOf = ({ lang }, page = URL_BASE) => (lang === languages[0].lang ? page : `${page}?lang=${lang}`);
-
-const escapeHtml = text =>
-  text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 /** Replaces exactly one occurrence, so a changed template fails the build */
 function replaceOnce(text, find, replacement) {
@@ -291,12 +289,44 @@ for (const { code } of languages) {
   }
 }
 
+// The source of the page as VS Code shows it: the colours of its Dark Modern theme, brackets by how
+// deep they are, and with every event the time it runs (host.mjs marks the ones that are playing)
+const grammar = JSON.parse(read(root, 'packages/extension/syntaxes/eligian.tmLanguage.json'));
+const themeOf = classFrom([
+  ['comment', 'c'],
+  ['string', 's'],
+  ['constant.numeric', 'n'],
+  ['keyword.other.unit', 'n'],
+  ['constant.language', 'k'],
+  ['storage', 'k'],
+  ['variable.language', 'k'],
+  ['keyword.control', 't'],
+  ['entity.name.function', 'f'],
+  ['variable.other.constant', 'o'],
+  ['variable', 'v'],
+]);
+let depth = 0;
+const inEditor = (scope, text) => {
+  if (!scope.startsWith('punctuation.bracket')) return themeOf(scope);
+  return `pair-${('([{'.includes(text) ? depth++ : --depth) % 3}`;
+};
+const sourceHtml = highlight(program.trimEnd(), rulesOf(grammar), inEditor)
+  .split('\n')
+  .map((line, i) => {
+    const time = program.split('\n')[i].match(/^ +at ([\d.]+)s\.\.(?:([\d.]+)s)?/);
+    const runs = time ? ` data-from="${time[1]}" data-to="${time[2] ?? duration + 1}"` : '';
+    return `<li${runs}>${line}</li>`;
+  })
+  .join('\n');
+if (depth !== 0) throw new Error('The brackets of index.eligian do not match');
+
 let layout = fill(read(here, 'layout.html'));
 layout = replaceOnce(layout, '<!-- build:chat -->', fill(chatHtml));
 layout = replaceOnce(layout, '<!-- build:editor -->', editorHtml);
 layout = replaceOnce(layout, '<!-- build:failure -->', failureHtml);
 layout = replaceOnce(layout, '<!-- build:script -->', scriptHtml);
 layout = replaceOnce(layout, '<!-- build:lanes -->', lanesHtml);
+layout = replaceOnce(layout, '<!-- build:source -->', sourceHtml);
 layout = replaceOnce(layout, 'max="36"', `max="${raceLength}"`);
 for (const who of lanes) {
   const first = cues.find(cue => cue.who === who);
@@ -526,7 +556,7 @@ writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButto
 const specsUrl = `${URL_BASE}specs/`;
 const specs = specsPage({
   markdown: read(root, 'LANGUAGE_SPEC.md'),
-  grammar: JSON.parse(read(root, 'packages/extension/syntaxes/eligian.tmLanguage.json')),
+  grammar,
   sourceUrl: 'https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md',
 });
 const specsTitle = 'Eligian language specification: syntax, types and grammar';

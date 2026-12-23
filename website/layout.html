@@ -102,6 +102,7 @@
       <section id="script" aria-labelledby="script-title">
         <h2 id="script-title">{{story.script}}</h2>
         <!-- build:script -->
+        <button type="button" class="see" data-source>{{source.open}}</button>
       </section>
 
       <section id="vscode" aria-labelledby="vscode-title">
@@ -164,6 +165,7 @@
 
       <div id="strip" role="group" aria-label="{{strip.label}}">
         <button type="button" data-play aria-label="{{strip.play}}"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="i-play" d="M4 2.5v15l13-7.5z"/><path class="i-pause" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
+        <button type="button" data-source aria-label="{{source.open}}" title="{{source.open}}"><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M8 3.5 1.8 10 8 16.5M16 3.5 22.2 10 16 16.5M13.6 2 10.4 18"/></svg></button>
         <!-- build:lanes -->
         <input id="seekbar" type="range" min="0" max="36" step="0.01" value="0" aria-label="{{strip.position}}">
       </div>
@@ -171,4 +173,10 @@
     </div>
   </div>
 </main>
+<dialog id="source" aria-labelledby="source-name">
+  <div class="tab"><h2 id="source-name"><img src="./icon.svg" alt="" width="16" height="16">index.eligian</h2><button type="button" data-close aria-label="{{source.close}}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
+  <p class="path">website <i>›</i> index.eligian</p>
+  <ol tabindex="0" autofocus><!-- build:source --></ol>
+  <div class="status"><span></span><a href="https://github.com/rolandzwaga/eligian/blob/main/website/index.eligian">GitHub</a><b>Eligian</b></div>
+</dialog>
 </div>
