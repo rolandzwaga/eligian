@@ -52,6 +52,7 @@ import {
   renderErrorList,
 } from './preview-dom.js';
 import { scrollContainerProblem, scrollSelectorOf } from './scroll-check.js';
+import { createScrollPlayer } from './scroll-play.js';
 
 // Make jQuery available globally for Eligius operations
 (window as any).$ = $;
@@ -95,6 +96,41 @@ let pendingJump: PlayheadJump | undefined;
 let initializing = false;
 /** True while the user drags the scrubber: time updates do not move it */
 let scrubbing = false;
+
+/** The scroll container of the current timeline, when it is a scroll timeline */
+function scrollContainer(): Element | null | undefined {
+  const selector = engine && scrollSelectorOf(currentConfig?.timelines, engine.currentTimelineUri);
+  return selector ? document.querySelector(selector) : undefined;
+}
+
+/** Scrolls the container of a scroll timeline while the preview plays */
+const scrollPlayer = createScrollPlayer({
+  container: scrollContainer,
+  duration: () => engine?.duration,
+  loops: () =>
+    currentConfig?.timelines.find(({ uri }) => uri === engine?.currentTimelineUri)?.loop === true,
+});
+
+/** Play. A scroll timeline may be playing already (listening), but stand still: scroll on. */
+function requestPlay(): void {
+  eventbus.broadcast('timeline-play-request', []);
+  if (engine?.playState === 'playing') {
+    scrollPlayer.play();
+    updateControlStates(true);
+  }
+}
+
+/** The user scrolls, clicks or types in the presentation: it stops scrolling by itself. */
+function takeOver(event: Event): void {
+  if (!scrollPlayer.playing) return;
+  if ((event.target as Element | null)?.closest?.('#controls, #debug-viewer')) return;
+  scrollPlayer.stop();
+  // The timeline still follows the scroll position; Play scrolls on from here
+  updateControlStates(false);
+}
+for (const type of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
+  window.addEventListener(type, takeOver, { capture: true, passive: true });
+}
 
 /**
  * Initialize the Eligius engine with the given configuration.
@@ -225,6 +261,8 @@ function bindEngineListeners(current: IEligiusEngine): void {
       byId<HTMLSelectElement>('timeline-select').value = uri;
       refreshPlayhead();
       reportPlayhead(current, current.position, true);
+      scrollPlayer.stop();
+      if (current.playState === 'playing') scrollPlayer.play();
     }),
     // Idea #14: a timeline action that failed while the engine ran it. The
     // extension maps (action, phase, operation) back to the .eligian source.
@@ -277,6 +315,7 @@ function reportPlayhead(current: IEligiusEngine, position: number, now = false):
 }
 
 function removeEngineListeners(): void {
+  scrollPlayer.stop();
   if (engineListenerRemovers.length > 0) {
     // No engine runs any more: nothing is playing
     vscode.postMessage({ type: 'playhead', payload: null });
@@ -622,7 +661,7 @@ window.addEventListener('message', async event => {
     // in setupTimelineEventListeners() report the real state once Eligius acts,
     // so echoing would send a false confirmation before anything happened.
     case 'play':
-      eventbus.broadcast('timeline-play-request', []);
+      requestPlay();
       break;
 
     case 'pause':
@@ -802,23 +841,35 @@ function setupTimelineEventListeners(): void {
     // Listen for PLAY event - timeline has started
     eventbus.on('timeline-play', () => {
       updateControlStates(true);
+      // The presentation may have changed its layout since the engine started
+      if (currentConfig) reportScrollContainer(currentConfig);
+      scrollPlayer.play();
       vscode.postMessage({ type: 'playbackStarted' });
     }),
 
     // Listen for PAUSE event - timeline has paused
     eventbus.on('timeline-pause', () => {
+      scrollPlayer.stop();
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackPaused' });
     }),
 
     // Listen for STOP event - timeline has stopped
     eventbus.on('timeline-stop', () => {
+      scrollPlayer.stop();
+      // Back to the start, like any other timeline (Restart plays from there)
+      const container = scrollContainer();
+      if (container) {
+        container.scrollTo({ top: 0, behavior: 'instant' });
+        refreshPlayhead(0);
+      }
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackStopped' });
     }),
 
     // Listen for COMPLETE event - timeline has finished
     eventbus.on('timeline-complete', () => {
+      scrollPlayer.stop();
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackStopped' });
     }),
@@ -851,9 +902,7 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   // Wire up button click handlers to broadcast timeline control events
-  playBtn.addEventListener('click', () => {
-    eventbus.broadcast('timeline-play-request', []);
-  });
+  playBtn.addEventListener('click', requestPlay);
 
   pauseBtn.addEventListener('click', () => {
     eventbus.broadcast('timeline-pause-request', []);
