@@ -7,6 +7,7 @@
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
@@ -549,6 +550,16 @@ const homeButton = `
   <a id="site-home" href="../"><img src="../icon.svg" alt="" width="22" height="22"><b><span lang="en">Home</span><span lang="fr">Accueil</span><span lang="de">Start</span><span lang="nl">Home</span></b></a>`;
 const tourFile = path.join(site, 'tour', 'index.html');
 writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
+
+// GitHub Pages lets a browser use a file for ten minutes without asking for a newer one. A refresh
+// asks for the page only, so a new page could run with the old script. With its contents in its
+// address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
+// writes new ids each time, so the contents differ even when no source changed.)
+for (const directory of [site, path.join(site, 'tour')]) {
+  const page = path.join(directory, 'index.html');
+  const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);
+  writeFileSync(page, replaceOnce(read(page), 'src="bundle.js"', `src="bundle.js?v=${version}"`));
+}
 
 // ---- The specification --------------------------------------------------------
 
