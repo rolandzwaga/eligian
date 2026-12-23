@@ -4,6 +4,13 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Extension 1.4.1 (2026-12-23)
+
+### Fixed
+
+- **Play works for scroll timelines in the preview.** For a `using scroll` timeline, Play only made the preview follow the scroll position, so nothing moved. It now scrolls the container in real time, one second of the timeline per second. Scrolling, clicking or typing in the presentation takes over, and Play goes on from there; Stop and Restart go back to the start. The check whether the container can scroll runs again on every play.
+- **The preview of a program with a host module loads while the extension is debugged.** Started with F5 from the repository, the preview of a program with an `extensions` import stayed on "Compiling timeline...". The installed extension did not have this problem.
+
 ## CLI 1.5.0 and extension 1.4.0 (2026-12-23)
 
 ### Added

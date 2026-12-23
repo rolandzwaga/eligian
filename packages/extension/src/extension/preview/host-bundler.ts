@@ -65,6 +65,9 @@ export class HostBundler {
       path.join(this.extensionPath, 'out', 'extension', 'preview', 'host-bundler-worker.cjs'),
       {
         workerData: { wasmPath: path.join(this.extensionPath, 'out', 'esbuild.wasm') },
+        // Not the extension host's own flags: under the debugger (F5) those hold --inspect-brk,
+        // and a worker that inherits it stops on its first line, so the preview never loads
+        execArgv: [],
       }
     );
     worker.on('message', (reply: Reply) => {
