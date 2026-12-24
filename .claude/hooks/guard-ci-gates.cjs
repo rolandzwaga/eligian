@@ -34,10 +34,13 @@ const path = require('node:path');
  * - 'run': run the step's script as written.
  * - 'tests': replaced by `vitest related --run` on the changed files of each package, once for all
  *   the 'tests' steps (the full suites take ~8 min in a row; CI still runs them).
+ * - { part }: run as written, but only when scripts/ci-scope.mjs says the change needs that part
+ *   of CI.
  * - { skip: reason }: not run here.
  */
 const STEP_POLICY = {
-  'Did examples/ change': { skip: 'decides whether CI runs the determinism step' },
+  'Test the scope rules': 'run',
+  'Decide what to run': { skip: 'decides which CI jobs run' },
   'Lint and format check (Biome ci)': 'run',
   Build: 'run',
   'Soak test': { skip: '~5 min; run `pnpm -C packages/cli run test:soak` when touching src/mcp' },
@@ -56,6 +59,8 @@ const STEP_POLICY = {
   'CLI coverage thresholds (merged shards)': { skip: "merges the CI shards' blob reports" },
   'Language tests with coverage': 'tests',
   'Extension and shared-utils tests': 'tests',
+  'Build CLI': { skip: 'Build covers it' },
+  'Build the website': { part: 'website' },
   'MCP on the packed tarball': { skip: 'packs (rebuilds dist) and installs from the registry; CI only' },
 };
 
@@ -338,7 +343,7 @@ function readStdin() {
     process.stderr.write(
       'BLOCKED: .github/workflows/ci.yml has steps the commit gate has no policy for:\n\n' +
         unknown.map(n => `  - ${n}`).join('\n') +
-        "\n\nAdd each to STEP_POLICY in .claude/hooks/guard-ci-gates.cjs ('run', 'tests' or " +
+        "\n\nAdd each to STEP_POLICY in .claude/hooks/guard-ci-gates.cjs ('run', { part }, 'tests' or " +
         '{ skip: reason }), so a gate added to CI also runs before the commit.\n'
     );
     process.exit(2);
@@ -371,6 +376,15 @@ function readStdin() {
   const code = changed.filter(isCodePath);
   if (code.length === 0) process.exit(0);
 
+  let parts;
+  try {
+    const { partsOf } = await import('../../scripts/ci-scope.mjs');
+    parts = new Set(code.flatMap(partsOf));
+  } catch (error) {
+    process.stderr.write(`guard-ci-gates: skipped (${error.message})\n`);
+    process.exit(0);
+  }
+
   const plan = [];
   const planned = new Set();
   for (const step of steps) {
@@ -378,7 +392,7 @@ function readStdin() {
     const key = policy === 'tests' ? 'tests' : `${step.name}\n${step.script}`;
     if (planned.has(key)) continue;
     planned.add(key);
-    if (policy === 'run') plan.push(step);
+    if (policy === 'run' || parts.has(policy.part)) plan.push(step);
     else if (policy === 'tests') plan.push(...relatedTestScripts(root, code));
   }
 
