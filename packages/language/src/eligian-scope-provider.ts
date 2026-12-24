@@ -47,9 +47,15 @@ import {
   findCallableAction,
   getActionScopeRoot,
   getCallableActions,
+  getLibraryImportsOf,
   type LibraryResolver,
 } from './utils/action-scope.js';
-import { type LibraryHostNameUse, libraryHostNameUses } from './utils/library-host-names.js';
+import {
+  type LibraryCall,
+  type LibraryHostNameUse,
+  libraryCalls,
+  libraryHostNameUses,
+} from './utils/library-host-names.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -95,20 +101,11 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   private readonly projectionTargetsCache: WorkspaceCache<string, DeclaredTargets>;
 
   /**
-   * Memoizes {@link getLibraryRendererUses} per program URI (spec 060 FR-027).
-   * A `WorkspaceCache` for the same reason as `callableActionsCache`: the uses
+   * Memoizes {@link getLibraryCalls} per program URI (spec 060 FR-027).
+   * A `WorkspaceCache` for the same reason as `callableActionsCache`: the calls
    * are read from the imported libraries, so a library edit must evict them.
    */
-  private readonly libraryRenderersCache: WorkspaceCache<string, readonly LibraryHostNameUse[]>;
-
-  /** The same for {@link getLibraryChoreographyUses}. */
-  private readonly libraryChoreographiesCache: WorkspaceCache<
-    string,
-    readonly LibraryHostNameUse[]
-  >;
-
-  /** The same for {@link getLibraryControllerUses}. */
-  private readonly libraryControllersCache: WorkspaceCache<string, readonly LibraryHostNameUse[]>;
+  private readonly libraryCallsCache: WorkspaceCache<string, readonly LibraryCall[]>;
 
   constructor(services: EligianServices) {
     super(services);
@@ -116,9 +113,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     this.callableActionsCache = new WorkspaceCache(services.shared);
     this.parameterTargetsCache = new WorkspaceCache(services.shared);
     this.projectionTargetsCache = new WorkspaceCache(services.shared);
-    this.libraryRenderersCache = new WorkspaceCache(services.shared);
-    this.libraryChoreographiesCache = new WorkspaceCache(services.shared);
-    this.libraryControllersCache = new WorkspaceCache(services.shared);
+    this.libraryCallsCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -242,27 +237,24 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    * reaches through its imports (spec 060 FR-027).
    */
   public getLibraryRendererUses(program: Program): readonly LibraryHostNameUse[] {
-    return this.libraryUses(program, this.libraryRenderersCache, canvasRendererArgument);
+    return libraryHostNameUses(this.getLibraryCalls(program), canvasRendererArgument);
   }
 
   /** The `runChoreography` literals of the library actions `program` reaches. */
   public getLibraryChoreographyUses(program: Program): readonly LibraryHostNameUse[] {
-    return this.libraryUses(program, this.libraryChoreographiesCache, choreographyArgument);
+    return libraryHostNameUses(this.getLibraryCalls(program), choreographyArgument);
   }
 
   /** The `addController` literals of the library actions `program` reaches, built-in ones too. */
   public getLibraryControllerUses(program: Program): readonly LibraryHostNameUse[] {
-    return this.libraryUses(program, this.libraryControllersCache, controllerNameArgument);
+    return libraryHostNameUses(this.getLibraryCalls(program), controllerNameArgument);
   }
 
-  private libraryUses(
-    program: Program,
-    cache: WorkspaceCache<string, readonly LibraryHostNameUse[]>,
-    nameArgument: Parameters<typeof libraryHostNameUses>[2]
-  ): readonly LibraryHostNameUse[] {
-    const uses = () => libraryHostNameUses(program, this.resolveLibrary, nameArgument);
+  /** The calls in the library actions `program` reaches through its imports. */
+  public getLibraryCalls(program: Program): readonly LibraryCall[] {
+    const calls = () => libraryCalls(program, this.resolveLibrary);
     const cacheKey = AstUtils.getDocument(program).uri?.toString();
-    return cacheKey ? cache.get(cacheKey, uses) : uses();
+    return cacheKey ? this.libraryCallsCache.get(cacheKey, calls) : calls();
   }
 
   /**
@@ -271,6 +263,20 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   public findCallableAction(name: string, node: AstNode): ActionDefinition | undefined {
     return findCallableAction(name, this.getCallableActions(node))?.action;
+  }
+
+  /**
+   * Whether `name` is an action of a library that the root of `node` imports
+   * from. When it is not callable there it is private, not imported, or
+   * imported under another name.
+   */
+  public isActionOfImportedLibrary(name: string, node: AstNode): boolean {
+    const root = getActionScopeRoot(node);
+    if (!root) return false;
+    const from = AstUtils.getDocument(root).uri;
+    return getLibraryImportsOf(root).some(({ path }) =>
+      path ? this.resolveLibrary(from, path)?.actions?.some(a => a.name === name) : false
+    );
   }
 
   /** Resolve a library import path against this workspace's documents. */

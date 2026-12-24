@@ -18,7 +18,7 @@ const UNKNOWN_CODES = {
  */
 export function reportLibraryHostNames(
   node: LibraryImport,
-  kind: NamedHostKind,
+  kind: Exclude<NamedHostKind, 'operation'>,
   uses: readonly LibraryHostNameUse[],
   declared: readonly string[],
   modulePath: string | undefined,

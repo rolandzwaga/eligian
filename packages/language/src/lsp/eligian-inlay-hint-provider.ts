@@ -194,6 +194,12 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
       }
     }
 
+    if (this.timeHints.computedTimes) {
+      for (const [mark, time] of times.marks) {
+        if (mark.time.$type !== 'TimeLiteral') after(mark.time, `‹${seconds(time)}›`);
+      }
+    }
+
     for (const event of timeline.events) {
       const spans = times.events.get(event);
       if (!spans || spans.length === 0) continue;

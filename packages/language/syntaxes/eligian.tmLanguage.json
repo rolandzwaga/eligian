@@ -112,7 +112,7 @@
         },
         {
           "name": "keyword.control.timeline.eligian",
-          "match": "(?<![\\w.])(?:route|label|unlisted|step)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:route|label|unlisted|step|mark)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "keyword.control.import.eligian",

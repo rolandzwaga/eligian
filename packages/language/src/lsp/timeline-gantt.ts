@@ -50,11 +50,12 @@ export interface GanttBar {
   readonly range: Range;
 }
 
+/** A route or a mark: a named position. */
 export interface GanttRoute {
   readonly name: string;
   /** Resolved position in seconds */
   readonly position: number;
-  /** The `route …` declaration */
+  /** The `route …` / `mark …` declaration */
   readonly range: Range;
 }
 
@@ -73,6 +74,8 @@ export interface GanttTimeline {
   readonly unresolved: number;
   /** Routes whose position resolved, in source order */
   readonly routes: readonly GanttRoute[];
+  /** Marks whose time resolved, in source order */
+  readonly marks: readonly GanttRoute[];
   /** The timeline's `timeline "name"` header */
   readonly range: Range;
 }
@@ -118,6 +121,10 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
       return route.name !== undefined && position !== undefined && routeRange
         ? [{ name: route.name, position, range: routeRange }]
         : [];
+    }),
+    marks: [...times.marks].flatMap(([mark, position]) => {
+      const markRange = rangeOf(mark);
+      return markRange ? [{ name: mark.name, position, range: markRange }] : [];
     }),
     range,
   };

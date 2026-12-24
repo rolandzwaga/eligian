@@ -51,7 +51,7 @@ my-presentation/
 - **Ids** are kebab-case and say what and where: `#c1-beat-1`, `#card-2`, `#back-1`. One id per element a timeline touches.
 - **State classes** are adjectives with `is-`: `is-visible`, `is-active`. Elements start hidden in CSS and a class shows them.
 - **Actions** are camelCase verbs: `reveal`, `conceal`, `showView`, `hideView`. An action cannot take the name of a built-in operation. A pair that does and undoes something gets a matching pair of names.
-- **Labels** of events (`at 0s for 4s as first`) are short identifiers used as `first.start` / `first.end`.
+- **Labels** of events (`at 0s for 4s as first`) are short identifiers used as `first.start` / `first.end`. **Marks** (`mark vscode at 39s`) name the moments buttons jump to.
 
 ## When to split into a library
 

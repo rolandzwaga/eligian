@@ -75,7 +75,9 @@ function target(event: MouseEvent) {
     element.dataset.route === undefined
       ? undefined
       : timeline.routes[Number(element.dataset.route)];
-  return { timeline, bar, route };
+  const mark =
+    element.dataset.mark === undefined ? undefined : timeline.marks[Number(element.dataset.mark)];
+  return { timeline, bar, route: route ?? mark };
 }
 
 root.addEventListener('click', event => {

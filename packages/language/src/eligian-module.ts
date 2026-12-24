@@ -20,6 +20,7 @@ import { EligianDocumentBuilder } from './eligian-document-builder.js';
 import { EligianDocumentValidator } from './eligian-document-validator.js';
 import { EligianFormatter } from './eligian-formatter.js';
 import { EligianHoverProvider } from './eligian-hover-provider.js';
+import { createEligianCompletionParser, createEligianParser } from './eligian-parser.js';
 import { EligianParserErrorMessageProvider } from './eligian-parser-error-provider.js';
 import { EligianScopeComputation } from './eligian-scope-computation.js';
 import { EligianScopeProvider } from './eligian-scope-provider.js';
@@ -91,6 +92,9 @@ export const EligianModule: Module<EligianServices, PartialLangiumServices & Eli
     parser: {
       // `play(` is a call, not the keyword `play`
       TokenBuilder: () => new EligianTokenBuilder(),
+      // `at 5s.. show("#x")` is an open range, `at 5s..show` ends at the mark `show`
+      LangiumParser: services => createEligianParser(services),
+      CompletionParser: services => createEligianCompletionParser(services),
       // Readable syntax errors (no 50-line token lists)
       ParserErrorMessageProvider: services => new EligianParserErrorMessageProvider(services),
     },

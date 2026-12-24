@@ -4,7 +4,8 @@
  *
  * - Builds with the regular bundler (createBundle) into a temporary
  *   directory, and again (debounced) when a file under the entry's directory
- *   changes: the program, libraries, layout, styles, locales, media.
+ *   changes: the program, libraries, layout, styles, locales, media; also when
+ *   a file outside it that the program uses changes (outside-files.ts).
  * - Serves that directory over node:http, with the dev client
  *   (client-runtime.ts) added to index.html and server-sent events at
  *   `/__eligian/events`: `reload` (the page reloads and resumes at its
@@ -36,6 +37,7 @@ import {
   selectorLocation,
 } from '../smoke/engine-error-format.js';
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
+import { outsideFiles } from './outside-files.js';
 import {
   addError,
   type DevError,
@@ -135,6 +137,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   let building: Promise<void> = Promise.resolve();
   let pending = new Set<string>();
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let closed = false;
   /** The build a fresh page load gets (FR-033): undefined while the last build failed. */
   let current: CurrentBuild | undefined;
   /**
@@ -301,12 +304,52 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       // A crash in one rebuild must not stop the later ones
       building = building
         .then(() => build(changed))
+        .then(watchOutside)
         .catch(error => log(`rebuild failed: ${error instanceof Error ? error.message : error}`));
     }, options.debounceMs ?? 120);
   };
 
-  building = build([], true);
+  /** The used files outside `root`, and a watcher per directory that holds one of them. */
+  let outside = new Set<string>();
+  const outsideWatchers = new Map<string, FSWatcher>();
+  /**
+   * Follow the program's imports out of its directory. The directory of a file
+   * is watched, not the file: editors save by replacing it.
+   */
+  const watchOutside = async () => {
+    outside = await outsideFiles(input);
+    if (closed) return;
+    const directories = new Set([...outside].map(file => path.dirname(file)));
+    for (const [directory, watcher] of outsideWatchers) {
+      if (directories.has(directory)) continue;
+      watcher.close();
+      outsideWatchers.delete(directory);
+    }
+    for (const directory of directories) {
+      if (outsideWatchers.has(directory) || !existsSync(directory)) continue;
+      try {
+        const watcher = watch(directory, (_event, name) => {
+          const file = name ? path.join(directory, name.toString()) : undefined;
+          if (file && outside.has(file)) schedule(file);
+        });
+        // The directory itself may go away
+        watcher.on('error', () => {
+          watcher.close();
+          outsideWatchers.delete(directory);
+        });
+        outsideWatchers.set(directory, watcher);
+      } catch (error) {
+        log(`cannot watch ${directory}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  };
+
+  building = build([], true).then(watchOutside);
   await building;
+  if (outside.size > 0) {
+    const names = [...outsideWatchers.keys()].map(directory => path.relative(root, directory));
+    log(`also watching the files it uses in ${names.join(', ')}`);
+  }
 
   let watcher: FSWatcher | undefined;
   try {
@@ -403,9 +446,11 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       await writes;
     },
     close: async () => {
+      closed = true;
       clearInterval(keepAlive);
       if (timer) clearTimeout(timer);
       watcher?.close();
+      for (const outsideWatcher of outsideWatchers.values()) outsideWatcher.close();
       for (const client of clients) client.end();
       clients.clear();
       await new Promise<void>(resolve => server.close(() => resolve()));

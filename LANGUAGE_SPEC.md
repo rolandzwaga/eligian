@@ -1,10 +1,16 @@
 # Eligian Language Specification
 
-**Version**: 1.13.0
+**Version**: 1.14.0
 **Last Updated**: 2026-12-24
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.13.0):
+**Recent Changes** (v1.14.0):
+- Marks: `mark <name> at <time>` names a moment of a timeline, used by its name wherever a time
+  is written; an event label without an edge is the start of its event (section 6.3)
+- Routes and marks on `video` and `audio` timelines are checked against the length of the file
+- Keyword `mark` (contextual), grammar summary updated
+
+**Previous Changes** (v1.13.0):
 - The `keyboard` provider with the header option `step`: the arrow keys move the timeline
   (section 6.1, "Keyboard timelines")
 - Keywords `keyboard` and `step` (contextual), grammar summary updated
@@ -246,7 +252,7 @@ in          using       with        const       null
 init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
-keyboard    step
+keyboard    step        mark
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -262,7 +268,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 **Note**: Keywords are organized by category:
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
-- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header)
+- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header), `mark` (contextual, in a timeline body)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
@@ -681,9 +687,11 @@ elements marked with `data-flip-id` between two views. Declared at most once
   `PinnedLabelController` included, is `host_controller_builtin`. The renderer argument of
   `addController("CanvasController", …)` must be a string literal (`renderer-not-literal`) naming
   a renderer the extensions import declares (`unknown-renderer`, with a "did you mean" hint).
-- **Libraries:** a library has no extensions import, but its actions may use a host controller, a
-  renderer or a choreography. The program that imports the action declares it; a name it does not
-  declare is reported at the import entry. Host operations are only for the program itself.
+- **Libraries:** a library has no extensions import, but its actions may use a host operation, a
+  host controller, a renderer or a choreography. The program that imports the action declares it; a
+  name it does not declare is reported at the import entry, and so are arguments that do not fit the
+  declared parameters of an operation. In the library itself a call of an unknown operation is a
+  warning when its name is close to one that exists, and nothing otherwise.
   `examples/controls/controls.eligian` is such a library: the play button and the slider of eight
   examples.
 - **Bundling:** `--bundle`, `eligian dev` and `eligian smoke` bundle the module with esbuild
@@ -2356,9 +2364,10 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   presentation binds for playback (space, the arrow keys of a keyboard timeline) is taken over.
   The listener is attached to the `in` element, else to the container of the timeline the
   statement is in (in an action: of the first timeline).
-- **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the labels of the
-  timeline it is in, in any order (`seek intro.end`); a `navigate` position those of the target
-  timeline (`navigate "Chapter" at beat.start`).
+- **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the marks and
+  labels of the timeline it is in, in any order (`seek vscode`, `seek intro.end`); a `navigate`
+  position those of the target timeline (`navigate "Chapter" at vscode`). See
+  "Time Constants, Marks and Event Labels" in §6.3.
 - **`run`** starts an action (not an operation: wrap it in an action). The listener stores the
   arguments, so they must be known at compile time: literals and constants, not parameters,
   loop items or property chains. The action starts with only `eventTarget` (the element the
@@ -2398,11 +2407,12 @@ route "<name>" at <time> (label "<text>" | label key "<key>" | unlisted)?
 - **Name:** it stands in the URL as it is, so it matches `[A-Za-z0-9][A-Za-z0-9._~-]*`: letters,
   digits, `.`, `_`, `~` and `-`, starting with a letter or a digit. Names are unique in the whole
   program.
-- **Time:** resolved at compile time: literals, time constants (`@beat`), the labels of the same
-  timeline, in any order (`closing.start`), and arithmetic on them. A relative time (`+1s`) counts
+- **Time:** resolved at compile time: literals, time constants (`@beat`), the marks and labels of the
+  same timeline, in any order (`vscode`, `closing.start`), and arithmetic on them. A relative time (`+1s`) counts
   from the end of the timed events before the route in the body. The position lies within the
-  timeline; one exactly at its end is valid. For `video` and `audio` timelines the end is not
-  checked: the duration of the media is known only at run time.
+  timeline; one exactly at its end is valid. A `video` or `audio` timeline ends with its file,
+  whose length is read from an MP4, WebM, MP3 or WAV file; when it cannot be read (another kind of
+  file, a web address, a missing file) the end is not checked.
 - **Menu options** (at most one) say how the route appears in the menu of a `NavigationController`
   (§8.1.1):
   - `label "<text>"`: the text of the entry.
@@ -2821,7 +2831,7 @@ at 5s..          // From 5s until the timeline is left (open range, see 6.2)
   timeline header without `duration`. A time that depends on a runtime value (`$globaldata.end`),
   and any relative time after it, has no hint.
 
-#### Time Constants and Event Labels
+#### Time Constants, Marks and Event Labels
 
 A program-level `const` can hold a time, and an `at` event can be labeled with `as <name>`.
 Later times refer to them:
@@ -2842,10 +2852,28 @@ timeline "Tools" in "#stage" using raf duration closing.end + 1s {
   number constant used in a time counts in seconds, like a unitless time literal. A time constant only exists
   at compile time: it cannot be used in operation arguments, and a time like `7s` cannot appear
   outside a program-level const.
+- **Marks:** `mark <name> at <time>` in a timeline body names one moment. The name stands for its
+  time wherever a time of the timeline is written, so a position has a name instead of a number:
+
+  ```eligian fragment
+  at 36s..62s as editor show("vscode")
+  mark vscode at editor.start + 3s        // where the button jumps to
+
+  on click "#to-vscode" seek vscode
+  at vscode + 2s.. show("#hint")
+  ```
+
+  A mark compiles to nothing of its own: it is no event, it does not count in the duration, and a
+  relative time (`+1s`) after it still counts from the event before it. Its own time may be a
+  relative one. It must lie within the timeline (`mark-time-out-of-range`), one exactly at the
+  end included. For `video` and `audio` timelines the end is the length of the file, when it can
+  be read (see "Routes" in §6.1). A mark has no `.start` and `.end`: it is one moment.
 - **Event labels:** `at <range> as <name> [ ... ]` names a timed event. `<name>.start` and
-  `<name>.end` are its absolute times. A time can only refer to events **earlier** in the same
-  timeline (so times never depend on each other in a cycle); the timeline header's `duration` may
-  refer to any label. Labels are unique within a timeline.
+  `<name>.end` are its absolute times, and `<name>` on its own is its start.
+- **Which names a time can use:** in an event or a mark only marks and labels **earlier** in the
+  same timeline (so times never depend on each other in a cycle); in the timeline header's
+  `duration`, a `route` and a `seek` or `navigate` position any of them. Marks and labels share
+  their names, which are unique within a timeline.
 - The editor's inlay hints and `▶ Preview from …` CodeLenses resolve constants, labels and
   anchors the same way the compiler does.
 
@@ -4510,10 +4538,11 @@ TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
 Timeline        := 'timeline' STRING 'in' STRING 'using' Provider STRING?
                    ('step' TimeExpression)? ('from' STRING)? 'loop'? ('duration' TimeExpression)?
-                   '{' (Lifecycle | TimelineEvent | RouteDeclaration)* '}'
+                   '{' (Lifecycle | TimelineEvent | RouteDeclaration | MarkDeclaration)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
 RouteDeclaration := 'route' STRING 'at' TimeExpression
                    ('label' STRING | 'label' 'key' STRING | 'unlisted')?
+MarkDeclaration := 'mark' Identifier 'at' TimeExpression
 Provider        := 'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom'
 
 TimelineEvent   := TimedEvent | SequenceBlock | StaggerBlock
@@ -4533,7 +4562,7 @@ TimeRange       := TimeExpression '..' TimeExpression
                  | TimeExpression 'for' TimeExpression
                  | TimeExpression '..'                          // open range
 TimeExpression  := TimeLiteral | RelativeTimeLiteral | BinaryTimeExpr
-                 | '@' ConstName | EventLabel '.' ('start' | 'end')
+                 | '@' ConstName | MarkName | EventLabel ('.' ('start' | 'end'))?
 TimeLiteral     := NUMBER TimeUnit?
 RelativeTimeLiteral := '+' NUMBER TimeUnit?
 TimeUnit        := 'ms' | 's' | 'm' | 'h'
@@ -4593,6 +4622,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.14.0 | 2026-12-24 | **Marks** (section 6.3): `mark <name> at <time>` in a timeline body names a moment, used by its name wherever a time is written (`seek vscode`, `navigate "Hub" at cards`, `at vscode + 2s..`); an event label without an edge is the start of its event (`intro` = `intro.start`). New codes `mark-time-unknown` and `mark-time-out-of-range`. `mark` is a contextual keyword. Routes and marks of `video` and `audio` timelines are checked against the length of the file. |
 | 1.13.0 | 2026-12-24 | **Keyboard timelines** (section 6.1): the provider `keyboard` (KeyboardStepSource) with the header option `step`; the codes `timeline-step-not-keyboard` and `timeline-step-invalid`. Keywords `keyboard` and `step` (contextual); the grammar summary of `Timeline` gains the header options and `Provider` the names it lacked. |
 | 1.12.0 | 2026-12-24 | **Eligius 4.7 - GSAP animations**: the operations `tween`, `runChoreography` and `loadGsap` with the generated `init-gsap` action (section 8.1.4); `choreography Name` and `setup` in `extensions` (section 3.2.5); the codes `unknown-choreography`, `gsap-not-installed` and `eligius-E321`, `E340`, `E341`, `E342`. Keywords `choreography` and `setup` (contextual); grammar summary gains `HostChoreography` and `HostSetup`. |
 | 1.11.0 | 2026-12-22 | **Spec 061 - Routes and deep links** (Eligius 4.5 and 4.6; section 6.1, "Routes"): `route "<name>" at <time>` in a timeline body with the menu options `label`, `label key` and `unlisted`, compiled to `routes`; the verb `navigate to route "<name>"` with the suffix `play`; the URL hash `#/<name>` in a bundle and in `eligian dev`; the authoring rule for deep links; eleven diagnostic codes. `check` checks the types of literal `addController` arguments and the class names among them (section 8.1.1). Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary gains `RouteDeclaration` and `InteractionStatement`. |

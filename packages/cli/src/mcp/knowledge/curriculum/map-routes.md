@@ -25,8 +25,8 @@ route "<name>" at <time> (label "<text>" | label key "<key>" | unlisted)?
 
 - The name goes into the URL as it is: letters, digits, `.`, `_`, `~` and `-`, starting with a
   letter or a digit. Names are unique in the whole program.
-- The time is resolved at compile time: literals, constants, relative times and the labels of the
-  same timeline (`at closing.start`).
+- The time is resolved at compile time: literals, constants, relative times and the marks and
+  labels of the same timeline (`at closing.start`).
 - `label` is the text of the route in a menu, `label key` a key of the `locales` file. Without
   either the menu shows the name. `unlisted` keeps the route out of a rendered menu; its URL and
   navigation still work.

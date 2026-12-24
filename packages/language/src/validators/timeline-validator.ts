@@ -1,5 +1,11 @@
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { interactionLabelTimes } from '../compiler/transformers/navigate-operations.js';
+import {
+  markTimeUnknownMessage,
+  outsideTimeline,
+  reportedElsewhere,
+} from '../compiler/transformers/route-times.js';
+import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { propertyChainTimeMessage } from '../compiler/transformers/time-transformer.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
@@ -8,10 +14,11 @@ import {
   type EventTimeReference,
   isBinaryExpression,
   isBinaryTimeExpression,
+  isEventTimeReference,
   isInteractionStatement,
+  isMarkDeclaration,
   isProgram,
   isRouteDeclaration,
-  isSequenceBlock,
   isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
@@ -19,10 +26,9 @@ import {
   isTimeRange,
   isUnaryExpression,
   isVariableDeclaration,
-  type LabeledEvent,
+  type MarkDeclaration,
   type PropertyChainReference,
   type Timeline,
-  type TimelineEvent,
   type TimeValue,
   type VariableReference,
 } from '../generated/ast.js';
@@ -34,12 +40,13 @@ import {
 } from '../type-system-typir/utils/time-expression.js';
 import {
   eventEdgeMessage,
-  isEventEdge,
+  isLabelBefore,
   isOpenEvent,
   isTimeConstant,
   labeledEvents,
   laterEventMessage,
   openRangeEndMessage,
+  referencedEdge,
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
   timeConstantValue,
@@ -51,7 +58,7 @@ import {
 } from '../utils/time-units.js';
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../utils/timeline-lifecycle.js';
 import { BaseValidator } from './base-validator.js';
-import { diagnosticCode } from './codes.js';
+import { type DiagnosticCode, diagnosticCode } from './codes.js';
 import { ShaderValidator } from './shader-validator.js';
 
 /**
@@ -469,10 +476,11 @@ export class TimelineValidator extends BaseValidator {
 
   /**
    * Idea #10: `intro.start` / `intro.end` name an event labeled earlier in the
-   * same timeline (any label from the timeline header's `duration`).
+   * same timeline (any label from the timeline header's `duration`), and so
+   * does a mark (`vscode`).
    */
   checkEventTimeReference(node: EventTimeReference, accept: ValidationAcceptor): void {
-    if (!isEventEdge(node.edge)) {
+    if (!referencedEdge(node)) {
       accept('error', eventEdgeMessage(node), {
         node,
         property: 'edge',
@@ -506,13 +514,7 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
     const timeline = AstUtils.getContainerOfType(node, isTimeline);
-    if (!timeline) return;
-    const referencing = timeline.events.find(event =>
-      AstUtils.streamAst(event).some(child => child === node)
-    );
-    // Outside the events: the header's `duration`, evaluated after all events
-    if (!referencing) return;
-    if (!isBefore(target, referencing, node, timeline)) {
+    if (timeline && !isLabelBefore(target, node, timeline)) {
       accept('error', laterEventMessage(node.event?.$refText ?? '?'), {
         node,
         code: diagnosticCode('event_label_not_before'),
@@ -520,7 +522,7 @@ export class TimelineValidator extends BaseValidator {
     }
   }
 
-  /** Idea #10: event labels are unique within a timeline. */
+  /** Idea #10: event labels and marks share their names, unique within a timeline. */
   checkEventLabels(timeline: Timeline, accept: ValidationAcceptor): void {
     const seen = new Set<string>();
     // `at … as x` events and (idea #11) `… for 5s as x` sequence items
@@ -528,13 +530,34 @@ export class TimelineValidator extends BaseValidator {
     for (const event of labeled) {
       if (!event.name) continue;
       if (seen.has(event.name)) {
-        accept('error', `Duplicate event label '${event.name}' in this timeline`, {
+        const kind = isMarkDeclaration(event) ? 'mark' : 'event label';
+        accept('error', `Duplicate ${kind} '${event.name}' in this timeline`, {
           node: event,
           property: 'name',
           code: diagnosticCode('duplicate_event_label'),
         });
       }
       seen.add(event.name);
+    }
+  }
+
+  /** The time of a mark is known at compile time and lies within the timeline. */
+  checkMarks(timeline: Timeline, accept: ValidationAcceptor): void {
+    if (timeline.marks.length === 0) return;
+    const { marks, duration } = resolveTimelineTimes(timeline);
+    for (const mark of timeline.marks) {
+      if (mark.name === undefined || mark.time === undefined) continue;
+      const time = marks.get(mark);
+      const report = (message: string, code: DiagnosticCode) =>
+        accept('error', message, { node: mark, property: 'time', code: diagnosticCode(code) });
+      if (time === undefined) {
+        if (!reportedElsewhere(mark.time) && !refersToLater(mark, timeline)) {
+          report(markTimeUnknownMessage(mark.name), 'mark-time-unknown');
+        }
+      } else {
+        const outside = outsideTimeline(time, timeline, duration);
+        if (outside) report(`Mark '${mark.name}' ${outside}`, 'mark-time-out-of-range');
+      }
     }
   }
 
@@ -546,29 +569,15 @@ export class TimelineValidator extends BaseValidator {
   // and duplicated those diagnostics, so they were removed.
 }
 
-/** True when `node` sits where the grammar expects a TimeExpression. */
-/**
- * Whether the labeled `target` comes before the time `node` (inside the
- * timeline event `referencing`): an earlier event, or an earlier item of the
- * same sequence.
- */
-function isBefore(
-  target: LabeledEvent,
-  referencing: TimelineEvent,
-  node: AstNode,
-  timeline: Timeline
-): boolean {
-  const targetEvent: TimelineEvent = isSequenceItem(target) ? target.$container : target;
-  const at = timeline.events.indexOf(referencing);
-  const targetAt = timeline.events.indexOf(targetEvent);
-  if (at !== targetAt) return at > targetAt;
-  if (!isSequenceBlock(referencing) || !isSequenceItem(target)) return false;
-  const item = referencing.items.find(candidate =>
-    AstUtils.streamAst(candidate).some(child => child === node)
-  );
-  return item !== undefined && referencing.items.indexOf(item) > referencing.items.indexOf(target);
+/** Whether the time of `mark` uses a label that comes after it (reported at that label). */
+function refersToLater(mark: MarkDeclaration, timeline: Timeline): boolean {
+  return AstUtils.streamAst(mark.time).some(node => {
+    const target = isEventTimeReference(node) ? node.event?.ref : undefined;
+    return target !== undefined && !isLabelBefore(target, node, timeline);
+  });
 }
 
+/** True when `node` sits where the grammar expects a TimeExpression. */
 function isTimeSlot(node: AstNode): boolean {
   const container = node.$container;
   const property = node.$containerProperty;
@@ -582,6 +591,6 @@ function isTimeSlot(node: AstNode): boolean {
   if (isSequenceItem(container)) return property === 'duration';
   if (isInteractionStatement(container)) return property === 'position';
   if (isTimeline(container)) return property === 'duration' || property === 'step';
-  if (isRouteDeclaration(container)) return property === 'time';
+  if (isRouteDeclaration(container) || isMarkDeclaration(container)) return property === 'time';
   return false;
 }

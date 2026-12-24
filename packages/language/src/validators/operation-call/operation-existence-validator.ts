@@ -1,10 +1,16 @@
-import type { ValidationAcceptor } from 'langium';
+import { AstUtils, type ValidationAcceptor } from 'langium';
 import {
   getAllOperationNames,
   hasOperation,
   validateOperationExists,
 } from '../../compiler/index.js';
-import type { OperationCall, TimedEvent } from '../../generated/ast.js';
+import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
+import {
+  isInteractionStatement,
+  isLibrary,
+  type OperationCall,
+  type TimedEvent,
+} from '../../generated/ast.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
@@ -51,9 +57,17 @@ export class OperationExistenceValidator extends BaseValidator {
     );
 
     if (error) {
+      // A library declares no host operations: its programs check the name
+      // (checkLibraryOperations). Only one that looks like a slip is mentioned.
+      const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+      const maybeHostOperation =
+        isLibrary(AstUtils.findRootNode(operation)) &&
+        !isInteractionStatement(operation.$container) &&
+        !scope.isActionOfImportedLibrary(opName, operation);
+      if (maybeHostOperation && error.suggestions.length === 0) return;
       const message = formatValidationMessage(error.message, error.hint);
 
-      accept('error', message, {
+      accept(maybeHostOperation ? 'warning' : 'error', message, {
         node: operation,
         property: 'operationName',
         code: error.code.toLowerCase(),

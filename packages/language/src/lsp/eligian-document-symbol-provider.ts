@@ -43,6 +43,7 @@ import {
   isInlineEndableAction,
   isInteractionStatement,
   isLibrary,
+  isMarkDeclaration,
   isNamedImport,
   isOperationCall,
   isProgram,
@@ -53,6 +54,7 @@ import {
   isTimedEvent,
   isTimeline,
   isVariableDeclaration,
+  type MarkDeclaration,
   type NamedImport,
   type RouteDeclaration,
   type SequenceBlock,
@@ -105,15 +107,17 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     // A timeline without timed events (a hub waiting for a click) has no duration to show
     const duration = times.duration ? ` · 0s..${seconds(times.duration)}` : '';
     // Events and routes (spec 061) interleave in the body: merged back into source order
-    const body: Array<Timeline['events'][number] | RouteDeclaration> = [
+    const body: Array<Timeline['events'][number] | RouteDeclaration | MarkDeclaration> = [
       ...timeline.events,
       ...timeline.routes,
+      ...timeline.marks,
     ].sort((a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0));
     const children = [
       ...timeline.lifecycle.flatMap(block => this.lifecycle(block)),
-      ...body.flatMap(node =>
-        isRouteDeclaration(node) ? this.route(node, times) : this.event(node, times)
-      ),
+      ...body.flatMap(node => {
+        if (isRouteDeclaration(node)) return this.route(node, times);
+        return isMarkDeclaration(node) ? this.mark(node, times) : this.event(node, times);
+      }),
     ];
     return symbol(timeline, `timeline "${timeline.name}"`, SymbolKind.Module, {
       detail: `${timeline.provider}${duration}`,
@@ -143,6 +147,15 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return symbol(route, `route "${route.name}"`, SymbolKind.Key, {
       detail: position !== undefined ? seconds(position) : text(route.time),
       selection: property(route, 'name'),
+    });
+  }
+
+  private mark(mark: MarkDeclaration, times: ResolvedTimes): DocumentSymbol[] {
+    if (mark.name === undefined || mark.time === undefined) return [];
+    const time = times.marks.get(mark);
+    return symbol(mark, `mark ${mark.name}`, SymbolKind.Key, {
+      detail: time !== undefined ? seconds(time) : text(mark.time),
+      selection: property(mark, 'name'),
     });
   }
 

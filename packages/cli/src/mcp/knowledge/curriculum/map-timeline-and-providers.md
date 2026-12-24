@@ -38,7 +38,8 @@ a media timeline is reached through its `from` path. The compiler fills this in 
   `duration: { start: 2, end: 5 }`; the start list runs when the position enters the range, the
   end list when it leaves.
 - `at +1s for 2s` starts one second after the previous event ends.
-- `at ... as intro` labels an event: later times may use `intro.start` / `intro.end`.
+- `at ... as intro` labels an event: later times may use `intro.start` / `intro.end`; `intro` alone is its start.
+- `mark vscode at 39s` names a moment and compiles to nothing: write `vscode` where a time goes (`seek vscode`, `at vscode + 2s..`) instead of repeating the number.
 - `sequence { ... }` and `stagger ...` expand to plain ranges.
 - Times are seconds; operation arguments such as `wait` / `animate` durations are milliseconds.
 - Without `duration`, the timeline lasts until the end of its last event.

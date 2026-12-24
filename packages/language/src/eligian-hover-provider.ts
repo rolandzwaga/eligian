@@ -36,9 +36,11 @@ import {
   isDefaultImport,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isEventTimeReference,
   isInitBlock,
   isInteractionStatement,
   isLanguagesBlock,
+  isMarkDeclaration,
   isNamedImport,
   isOperationCall,
   isProgram,
@@ -57,7 +59,7 @@ import {
   buildOperationHoverMarkdown,
   buildShaderImportHover,
 } from './hover/hover-builders.js';
-import { buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
+import { buildMarkHover, buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
@@ -209,6 +211,12 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
         cstNode === GrammarUtils.findNodeForProperty(route.$cstNode, 'name'))
     ) {
       return buildRouteHover(route, route.$container.$container);
+    }
+
+    // 2.4b'. A mark: its keyword or name, and a reference to it in a time
+    const mark = isEventTimeReference(route) ? route.event?.ref : route;
+    if (isMarkDeclaration(mark) && (mark !== route || ['mark', mark.name].includes(cstNode.text))) {
+      return buildMarkHover(mark);
     }
 
     // 2.4c. A reference to a route by name (spec 061 FR-014); an unknown name, or one

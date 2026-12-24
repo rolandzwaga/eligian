@@ -8,6 +8,7 @@
  * and operation-sequence dependency validation.
  */
 import { Effect } from 'effect';
+import type { AstNode } from 'langium';
 import type { TransformError } from '../../errors/index.js';
 import type {
   ActionDefinition,
@@ -62,7 +63,9 @@ import { getProgram, getSourceLocation } from './source-location.js';
  */
 export const transformOperationCall = (
   opCall: OperationCall,
-  scope: ScopeContext = createEmptyScope()
+  scope: ScopeContext = createEmptyScope(),
+  // A library action uses the host operations of the program it is compiled for
+  declaring: AstNode = opCall
 ): Effect.Effect<OperationConfigIR, TransformError> =>
   Effect.gen(function* () {
     const operationName = getOperationCallName(opCall);
@@ -82,7 +85,7 @@ export const transformOperationCall = (
     }
 
     // T218: Validate operation before transforming
-    const validationResult = validateOperation(operationName, args.length, opCall);
+    const validationResult = validateOperation(operationName, args.length, declaring);
     if (!validationResult.success) {
       // Collect all validation errors and fail with first error
       const firstError = validationResult.errors[0];
@@ -95,7 +98,7 @@ export const transformOperationCall = (
     }
 
     // T223: Use parameter mapper to transform arguments to operationData
-    const signature = getOperationSignature(operationName, opCall);
+    const signature = getOperationSignature(operationName, declaring);
     if (!signature) {
       // This should never happen after validation, but handle defensively
       return yield* Effect.fail({
@@ -355,7 +358,7 @@ const transformStatement = (
         }
 
         // Not an action - treat as normal operation
-        const op = yield* transformOperationCall(stmt, scope);
+        const op = yield* transformOperationCall(stmt, scope, program ?? stmt);
         return [op];
       }
 
