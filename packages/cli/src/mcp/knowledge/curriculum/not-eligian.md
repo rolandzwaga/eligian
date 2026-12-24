@@ -35,8 +35,7 @@ Models write Eligian from their priors: TypeScript, CSS, GSAP, video players. Ev
 
 ## Navigation and time
 
-- **No relative seek.** `seek +5s` is accepted, but it goes to the absolute position 5 s, not 5 s ahead. For next / previous, label the events (`at 0s for 4s as first`, `at first.end for 4s as second`) and bind each key or button to a fixed target (`on key "ArrowRight" seek second.start`), or give each step its own timeline and `navigate` between them.
-- **No keyboard-stepped deck provider.** Eligius' keyboard step source is not reachable from Eligian. Build a deck as one timeline per slide, each with `on key "ArrowRight" navigate "Slide 2"` in `on enter`, removed in `on leave`.
+- **No relative seek.** `seek +5s` is accepted, but it goes to the absolute position 5 s, not 5 s ahead. For next / previous, step with the arrow keys (`using keyboard step 5s`), or name the positions (`mark second at 4s`, or the label of an event: `at 4s for 4s as second`) and bind each key or button to a fixed target (`on key "ArrowRight" seek second`), or give each step its own timeline and `navigate` between them.
 - **No playlists, timeline flow or container providers.** Eligian emits none of them. Chain views with `navigate` and event actions instead.
 
 ## Media

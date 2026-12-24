@@ -63,7 +63,7 @@ The engine's **event bus** carries its own requests (play, pause, seek, switch t
 
 ## What Eligian does not expose
 
-Eligius has features no Eligian construct emits: a timeline flow, playlists, container providers, the keyboard step source, and the `poster`, `muted` and load-timeout options of the video source. Do not plan a presentation around them; `not-eligian` gives the alternative for each.
+Eligius has features no Eligian construct emits: a timeline flow, playlists, container providers, and the `poster`, `muted` and load-timeout options of the video source. Do not plan a presentation around them; `not-eligian` gives the alternative for each.
 
 ## Where to go next
 

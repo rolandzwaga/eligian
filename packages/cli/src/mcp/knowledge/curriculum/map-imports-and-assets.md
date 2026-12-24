@@ -46,7 +46,8 @@ import { fadeIn, fadeOut as hide } from "./lib/animations.eligian"
 ```
 
 A library is a file that starts with `library <name>` and holds only action imports and actions.
-It may use a host controller, renderer or choreography that the importing program declares.
+It may call a host operation and use a host controller, renderer or choreography; the importing
+program declares them in its `extensions` block, and `check` reports a missing one on the import.
 `private action` keeps a helper inside its library (importing it is `import_private_action`).
 
 Eligius looks actions up by name in **one global namespace**, so the compiler decides which

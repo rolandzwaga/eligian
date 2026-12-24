@@ -293,6 +293,15 @@ describe('eligian_docs', () => {
     );
   });
 
+  describe('marks by query', () => {
+    it.each(['mark a named moment on a timeline', 'seek to a named position'])(
+      '%s → map-timeline-and-providers first',
+      query => {
+        expect(searchIndex(knowledge, query, 8)[0]?.id).toBe('map-timeline-and-providers');
+      }
+    );
+  });
+
   it('ids map-canvas-rendering, detail: true returns the body', async () => {
     const payload = await call({ ids: ['map-canvas-rendering'], detail: true });
     const text = JSON.stringify(payload);

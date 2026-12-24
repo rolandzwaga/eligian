@@ -1,10 +1,44 @@
 {
   "actions": {},
   "timelines": {
-    "Steps": {
+    "Hub": {
       "type": "animation",
-      "duration": 2,
+      "duration": 5,
       "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "addClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ]
+        },
         {
           "name": "timeline-action-0-2",
           "duration": {
@@ -41,43 +75,10 @@
           ]
         },
         {
-          "name": "timeline-action-1-open",
+          "name": "timeline-action-3-5",
           "duration": {
-            "start": 1
-          },
-          "startOperations": [
-            {
-              "systemName": "selectElement",
-              "operationData": {
-                "selector": "#panel"
-              }
-            },
-            {
-              "systemName": "addClass",
-              "operationData": {
-                "className": "visible"
-              }
-            }
-          ],
-          "endOperations": [
-            {
-              "systemName": "selectElement",
-              "operationData": {
-                "selector": "#panel"
-              }
-            },
-            {
-              "systemName": "removeClass",
-              "operationData": {
-                "className": "visible"
-              }
-            }
-          ]
-        },
-        {
-          "name": "stagger-inline-0-2-open",
-          "duration": {
-            "start": 2
+            "start": 3,
+            "end": 5
           },
           "startOperations": [
             {
@@ -107,23 +108,30 @@
               }
             }
           ]
-        },
+        }
+      ]
+    },
+    "./media/intro.mp4": {
+      "type": "mediaplayer",
+      "duration": 4,
+      "timelineActions": [
         {
-          "name": "stagger-inline-1-2.5-open",
+          "name": "timeline-action-0-4",
           "duration": {
-            "start": 2.5
+            "start": 0,
+            "end": 4
           },
           "startOperations": [
             {
               "systemName": "selectElement",
               "operationData": {
-                "selector": "#next"
+                "selector": "#title"
               }
             },
             {
               "systemName": "addClass",
               "operationData": {
-                "className": "active"
+                "className": "highlight"
               }
             }
           ],
@@ -131,13 +139,13 @@
             {
               "systemName": "selectElement",
               "operationData": {
-                "selector": "#next"
+                "selector": "#title"
               }
             },
             {
               "systemName": "removeClass",
               "operationData": {
-                "className": "active"
+                "className": "highlight"
               }
             }
           ]

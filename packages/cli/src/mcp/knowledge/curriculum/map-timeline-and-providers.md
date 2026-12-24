@@ -4,10 +4,11 @@ title: "Timelines and providers"
 kind: mapping
 use_cases:
   - "declare a timeline"
+  - "mark, a named moment or position to seek to"
 see:
   - "decisions"
   - "runtime-scheduling"
-card: "timeline … using <provider>: ranges, on enter / on leave, entry timeline."
+card: "timeline … using <provider>: ranges, marks (named moments to seek to), on enter / on leave, entry timeline."
 ---
 
 ## The declaration
@@ -39,10 +40,33 @@ a media timeline is reached through its `from` path. The compiler fills this in 
   end list when it leaves.
 - `at +1s for 2s` starts one second after the previous event ends.
 - `at ... as intro` labels an event: later times may use `intro.start` / `intro.end`; `intro` alone is its start.
-- `mark vscode at 39s` names a moment and compiles to nothing: write `vscode` where a time goes (`seek vscode`, `at vscode + 2s..`) instead of repeating the number.
 - `sequence { ... }` and `stagger ...` expand to plain ranges.
 - Times are seconds; operation arguments such as `wait` / `animate` durations are milliseconds.
 - Without `duration`, the timeline lasts until the end of its last event.
+
+## Marks: name a moment, seek to it by name
+
+`mark <name> at <time>` in the timeline body gives a position a name. Write the name wherever a
+time goes, instead of repeating a number of seconds: `seek <name>`, `navigate "Hub" at <name>`,
+`at <name> + 2s..`.
+
+```eligian probe
+styles "./probe.css"
+layout "./probe-layout.html"
+
+timeline "Story" in "#stage" using raf {
+  on enter [ on click "#next" seek details ]
+  on leave [ with "#next" { removeControllerFromElement("DOMEventListenerController") } ]
+  at 0s..4s as intro target "#title" [ addClass("visible") ] [ removeClass("visible") ]
+  at 4s..9s target "#box" [ addClass("visible") ] [ removeClass("visible") ]
+  mark details at intro.end + 1s
+}
+```
+
+Read the output: the seek goes to 5, and the mark itself left nothing in the configuration. It is
+no event: it does not count in the duration, and a relative time after it still counts from the
+event before it. An event or a mark may only use names above it; `seek`, `navigate` and `route`
+may use any. A mark outside its timeline is `mark-time-out-of-range`.
 
 ## on enter / on leave
 

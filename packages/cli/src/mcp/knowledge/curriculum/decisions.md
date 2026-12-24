@@ -23,7 +23,7 @@ Make these choices before writing timelines, and record them in the storyboard h
 
 ## One timeline per view
 
-**Rule:** a view the user navigates to (a slide, a chapter, a menu) is its own timeline, entered with `navigate "<name>"`. Within one view, steps are labelled ranges of one timeline (`as first`, `seek second.start`).
+**Rule:** a view the user navigates to (a slide, a chapter, a menu) is its own timeline, entered with `navigate "<name>"`. Within one view, steps are labelled ranges or marks of one timeline (`as second` or `mark second at 4s`, `seek second`).
 
 **Counter-example:** a whole deck as one long timeline with a seek per slide. Every seek must then reconstruct the slide's state from the ranges that cover it, and nothing marks which slide is "current" for the keyboard listeners.
 

@@ -1008,6 +1008,8 @@ function syntaxCheatsheetChunk(): Chunk {
       '| ops when the timeline is entered / left | `on enter [ ops ]` / `on leave [ ops ]` |',
       '| a click or a key that navigates, plays, pauses, seeks or runs an action | `on click "#sel" navigate "Other"`, `on key "ArrowRight" navigate "Next"`, `on click "#sel" run act(args)` |',
       '| a link or button to a view that has an address of its own, with Back | `route "<name>" at 0s` and `on click "#sel" navigate to route "<name>" play` |',
+      '| a named moment, so a button or an event does not repeat a number of seconds | `mark <name> at <time>` in the timeline body, then the name where a time goes: `on click "#sel" seek <name>`, `navigate "Other" at <name>`, `at <name> + 2s.. [ ops ]` |',
+      '| arrow keys step through one timeline | `timeline "Deck" in "#stage" using keyboard step 5s { … }` |',
       '| select, then operate on the selection | `with "#sel" { ops }` |',
       '',
       '## Rules',
