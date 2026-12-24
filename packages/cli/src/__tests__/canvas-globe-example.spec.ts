@@ -63,9 +63,12 @@ describe('examples/canvas-globe', () => {
   it('compiles rendererOptions to the template', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-canvas-globe-'));
     tempDirs.push(dir);
-    fs.cpSync(EXAMPLE, dir, { recursive: true });
+    // Its play button and slider are in ../controls
+    for (const folder of ['canvas-globe', 'controls']) {
+      fs.cpSync(path.join(EXAMPLE, '..', folder), path.join(dir, folder), { recursive: true });
+    }
 
-    const result = await compileFile(path.join(dir, 'main.eligian'));
+    const result = await compileFile(path.join(dir, 'canvas-globe', 'main.eligian'));
 
     const initActions = (result.config as unknown as { initActions?: unknown[] }).initActions;
     expect(initActions).toHaveLength(1);

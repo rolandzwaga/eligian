@@ -13,6 +13,7 @@ import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { validateImportPath } from './import-path-validator.js';
 import { ChoreographyValidator } from './operation-call/choreography-validator.js';
+import { LibraryControllerValidator } from './operation-call/library-controller-validator.js';
 import { RendererValidator } from './operation-call/renderer-validator.js';
 import { reportImportNameCollisions } from './program/import-name-collision-validator.js';
 import { ShaderValidator } from './shader-validator.js';
@@ -23,12 +24,14 @@ import { ShaderValidator } from './shader-validator.js';
 export class ImportValidator extends BaseValidator {
   private readonly renderers: RendererValidator;
   private readonly choreographies: ChoreographyValidator;
+  private readonly controllers: LibraryControllerValidator;
   private readonly shaders = new ShaderValidator();
 
   constructor(services: EligianServices) {
     super(services);
     this.renderers = new RendererValidator(services);
     this.choreographies = new ChoreographyValidator(services);
+    this.controllers = new LibraryControllerValidator(services);
   }
 
   /** Spec 060 FR-027: the renderers of the library actions an import reaches. */
@@ -39,6 +42,11 @@ export class ImportValidator extends BaseValidator {
   /** Eligius 4.7: the choreographies of the library actions an import reaches. */
   checkLibraryChoreographies(libraryImport: LibraryImport, accept: ValidationAcceptor): void {
     this.choreographies.checkLibraryChoreographies(libraryImport, accept);
+  }
+
+  /** The host controllers of the library actions an import reaches. */
+  checkLibraryControllers(libraryImport: LibraryImport, accept: ValidationAcceptor): void {
+    this.controllers.checkLibraryControllers(libraryImport, accept);
   }
 
   /** Spec 060 FR-009: a shader file used as HTML (`layout` or `as html`). */

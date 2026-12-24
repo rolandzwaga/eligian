@@ -2,6 +2,7 @@
  * The host module of the race: small controllers for what the language has no words for.
  */
 import type { IController, IEngineServices, IEventbus } from 'eligius';
+import { PlayButton, Scrubber } from '../controls/controls';
 
 interface IElementData {
   selectedElement: JQuery;
@@ -50,27 +51,6 @@ class CssParameters extends Part {
   }
 }
 
-/** Shows on a button whether the story plays; the click itself is in the program */
-class PlayState extends Part {
-  name = 'PlayState';
-
-  attach(eventbus: IEventbus): void {
-    const show = (playing: boolean) => {
-      this.element.classList.toggle('playing', playing);
-      this.element.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-    };
-    this.later(eventbus.on('timeline-play', () => show(true)));
-    for (const event of ['timeline-pause', 'timeline-stop', 'timeline-complete'] as const) {
-      this.later(eventbus.on(event, () => show(false)));
-    }
-    // The space key plays and pauses already: no click on the focused button on top of it
-    this.listen(this.element, 'keyup', event => {
-      if ((event as KeyboardEvent).key === ' ') event.preventDefault();
-    });
-    show(false);
-  }
-}
-
 /** Keys on the screen for who has no keyboard: a button presses the key in its data-key */
 class ScreenKeys extends Part {
   name = 'ScreenKeys';
@@ -100,4 +80,4 @@ class Clock extends Part {
   }
 }
 
-export const controllers = { CssParameters, PlayState, ScreenKeys, Clock };
+export const controllers = { PlayButton, Scrubber, CssParameters, ScreenKeys, Clock };

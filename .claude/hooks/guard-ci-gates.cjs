@@ -253,6 +253,17 @@ function runLinuxTests(root, code) {
   for (const pkg of fs.readdirSync(path.join(root, 'packages'))) {
     if (fs.existsSync(path.join(root, 'packages', pkg, 'dist'))) walk(`packages/${pkg}/dist`);
   }
+  // Git-ignored too, but the tests import them: the generated sources (parser, registries)
+  files.push(
+    ...execFileSync(
+      'git',
+      ['ls-files', '-o', '-i', '--exclude-standard', '-z', '--', 'packages/*/src/*'],
+      { cwd: root, maxBuffer: 64 << 20 }
+    )
+      .toString()
+      .split('\0')
+      .filter(p => /(^|\/)generated\/|\.generated\.ts$/.test(p))
+  );
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'eligian-linux-gate-'));
   const listFile = path.join(tmp, 'files');
   const commandsFile = path.join(tmp, 'commands.sh');

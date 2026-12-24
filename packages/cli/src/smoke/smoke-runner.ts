@@ -24,7 +24,6 @@
  * fresh engines, and one more per route position (spec 061 phase 3, FR-033), whose DOM states are
  * compared at every boundary and route position (determinism.ts).
  */
-import * as fs from 'node:fs/promises';
 import * as nodePath from 'node:path';
 import {
   type EligianMap,
@@ -35,6 +34,7 @@ import {
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
 import type { IEligiusResourceRegistrations, IEngineConfiguration } from 'eligius';
+import { inlineCssImports } from '../bundler/css-imports.js';
 import {
   type HostRegistrations,
   type LoadedHostModule,
@@ -504,9 +504,14 @@ function mergeRegistrations(
   return merged as IEligiusResourceRegistrations;
 }
 
-/** The texts of the config's CSS files, read relative to the program's directory (FR-034 item 2). */
+/**
+ * The texts of the config's CSS files, read relative to the program's directory (FR-034 item 2),
+ * with the local stylesheets they import.
+ */
 function readCssFiles(cssFiles: readonly string[], sourceDir = process.cwd()): Promise<string[]> {
-  return Promise.all(cssFiles.map(file => fs.readFile(nodePath.resolve(sourceDir, file), 'utf-8')));
+  return Promise.all(
+    cssFiles.map(async file => (await inlineCssImports(nodePath.resolve(sourceDir, file))).css)
+  );
 }
 
 /** 0, every start and end of the timeline's events, and its end, in order. */

@@ -2,11 +2,11 @@
   "counts": [
     {
       "code": "unknown_css_id_in_selector",
-      "count": 66
+      "count": 68
     },
     {
       "code": "unknown_css_class",
-      "count": 65
+      "count": 67
     },
     {
       "code": "class-never-removed",

@@ -1,0 +1,7 @@
+import { showControls } from "./controls.eligian"
+
+init [ showControls() ]
+
+timeline "Clip" in "#player" using video from "../media-present/media/clip.mp4" {
+  at 0s..1s target "#player" [ addClass("on") ] [ removeClass("on") ]
+}

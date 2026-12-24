@@ -111,6 +111,12 @@ describe('timelineFindings', () => {
     it('reports nothing with on click "#start" play in its on enter', async () => {
       expect(codesAndLines(await findingsOf('media-present'))).toEqual([]);
     });
+
+    it('reports nothing when init calls a library action that has the click', async () => {
+      const findings = await findingsOf('start-gesture-in-library', { exists: () => true });
+
+      expect(codesAndLines(findings)).toEqual([]);
+    });
   });
 
   describe('entry-timeline-without-enter', () => {

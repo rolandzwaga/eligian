@@ -38,7 +38,7 @@ the clock that moves them is another one each time:
 
 | Program | `using` | What moves it |
 | --- | --- | --- |
-| `play.eligian` | `raf` | a play button, and a bar that goes anywhere |
+| `play.eligian` | `raf` | a play button, and a handle to drag through the story |
 | `film.eligian` | `video` | `race.mp4`, with subtitles and labels in four languages |
 | `aloud.eligian` | `audio` | `fable.mp3`, with the words lit up as they are spoken |
 | `scroll.eligian` | `scroll` | the scroll position |
@@ -84,8 +84,9 @@ Three programs that hand the timeline something else to move:
 - **[languages/](languages/)**: a `languages` block, a locales file, and `LabelController`s that
   write a sentence again when the language changes.
 
-The drawings of the animals are in **[cast/](cast/)**. Watch any of them with `eligian dev`, for
-example `node packages/cli/bin/cli.js dev examples/quiz/main.eligian --open` from the repo root.
+The drawings of the animals are in **[cast/](cast/)**, and the play button and the slider
+under eight of the examples in **[controls/](controls/)**: a library with one action, its HTML and CSS,
+and two host controllers. Watch any of them with `eligian dev`, for example `node packages/cli/bin/cli.js dev examples/quiz/main.eligian --open` from the repo root.
 
 ## Files
 

@@ -11,6 +11,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
+import { maskLocalCssImports } from './css-imports.js';
 import {
   type AssetEntry,
   type AssetManifest,
@@ -580,7 +581,7 @@ export function collectAssets(
       });
 
       // Extract URLs from CSS with line numbers for better error reporting
-      const urlRefs = extractCSSUrlsWithLines(cssContent);
+      const urlRefs = extractCSSUrlsWithLines(maskLocalCssImports(cssContent));
 
       // Process each URL
       for (const { url: urlRef, line } of urlRefs) {

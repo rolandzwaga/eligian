@@ -15,14 +15,21 @@ layout "./layout.html"
 styles "./styles.css"
 locales "./tale.locales.json"
 
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
+
+extensions "../controls/controls.ts" {
+  controller PlayButton()
+  controller Scrubber()
+}
+
 init [
   on click "#en-US" run speak("en-US")
   on click "#nl-NL" run speak("nl-NL")
   on click "#de-DE" run speak("de-DE")
   on click "#fr-FR" run speak("fr-FR")
 
-  with "#fill" { addController("ProgressbarController") }
-  on click "#play" toggle
+  showControls(@controls)
 ]
 
 action speak(language: string) [

@@ -8,6 +8,8 @@ import { cardArt } from './example-art.mjs';
 import { mainNav } from './header.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 
+/** The play button and the slider that eight examples share: a library and what comes with it */
+const CONTROLS = ['controls.eligian', 'controls.html', 'controls.css', 'controls.ts'].map(file => `../controls/${file}`);
 const RACE = ['race.eligian', 'host.ts', 'race.css', 'scene.html'];
 
 /**
@@ -20,22 +22,22 @@ export const GROUPS = [
     text: 'The same story every time. Only what moves it along is different.',
     examples: [
       {
-        id: 'play', name: 'Play', file: 'race/play.eligian', files: ['play.html', 'story.html', ...RACE],
-        card: 'A play button and a progress bar.',
-        tip: 'Press play, then click anywhere in the bar. The race is right wherever you land.',
-        shows: 'The browser’s own clock, playing, pausing and seeking, and a progress bar that follows it.',
+        id: 'play', name: 'Play', file: 'race/play.eligian', files: ['play.html', 'story.html', ...RACE, ...CONTROLS],
+        card: 'A play button and a handle to drag.',
+        tip: 'Press play, then drag the handle through the story. The race is right wherever you land.',
+        shows: 'The browser’s own clock, playing, pausing and seeking. The controls come from a library, controls.eligian, that eight of these examples share.',
       },
       {
-        id: 'film', name: 'Film', file: 'race/film.eligian', files: ['film.html', 'film.locales.json', 'host.ts', 'race.css'],
+        id: 'film', name: 'Film', file: 'race/film.eligian', files: ['film.html', 'film.locales.json', 'host.ts', 'race.css', ...CONTROLS],
         card: 'A video with subtitles in four languages.',
         tip: 'Switch the language, then pause the film and drag it back. The subtitles, the tags and the lit lines go back with it.',
         shows: 'A video as the clock, and subtitles and labels that switch language while it plays.',
       },
       {
-        id: 'aloud', name: 'Read aloud', file: 'race/aloud.eligian', files: ['aloud.html', ...RACE],
+        id: 'aloud', name: 'Read aloud', file: 'race/aloud.eligian', files: ['aloud.html', ...RACE, ...CONTROLS],
         by: ' <small>by <a href="https://elevenlabs.io">elevenlabs.io</a></small>',
         card: 'A voice by elevenlabs.io, and words that light up.',
-        tip: 'Click a peak in the sound wave to hear that line again.',
+        tip: 'Drag the handle through the sound wave, or click a peak to hear that line again.',
         shows: 'A sound file as the clock, with every phrase timed to the voice.',
       },
       {
@@ -57,20 +59,20 @@ export const GROUPS = [
     text: 'Hand the timeline something else to move.',
     examples: [
       {
-        id: 'globe', name: 'Globe', file: 'canvas-globe/main.eligian', files: ['host.ts', 'globe.frag', 'world.ts', 'layout.html', 'styles.css'],
+        id: 'globe', name: 'Globe', file: 'canvas-globe/main.eligian', files: ['host.ts', ...CONTROLS, 'globe.frag', 'world.ts', 'layout.html', 'styles.css'],
         card: 'A race around the world on a canvas, with labels pinned to it.',
-        tip: 'Drag along the bar and turn the world with it. The names and the animals stay in their place on the map.',
+        tip: 'Drag the handle and turn the world with it. The names and the animals stay in their place on the map.',
         shows: 'A renderer of your own on a canvas, a shader file, parameters that the timeline moves, and labels in the page that follow the picture.',
       },
       {
-        id: 'cards', name: 'Cards', file: 'gsap-animations/main.eligian', files: ['host.ts', 'flip-jumps.ts', 'layout.html', 'styles.css'],
+        id: 'cards', name: 'Cards', file: 'gsap-animations/main.eligian', files: ['host.ts', ...CONTROLS, 'flip-jumps.ts', 'layout.html', 'styles.css'],
         by: ' <small>with <a href="https://gsap.com">GSAP</a></small>',
         card: 'GSAP deals the cast, and one card grows into a page.',
         tip: 'Click a card at any moment, also while another one is still growing.',
         shows: 'GSAP tweens and a choreography that pause and rewind with the timeline, and its Flip plugin for a layout that changes.',
       },
       {
-        id: 'lottie', name: 'Lottie', file: 'lottie/main.eligian', files: ['tortoise.json', 'layout.html', 'styles.css'],
+        id: 'lottie', name: 'Lottie', file: 'lottie/main.eligian', files: ['tortoise.json', ...CONTROLS, 'layout.html', 'styles.css'],
         by: ' <small>with <a href="https://github.com/airbnb/lottie-web">lottie-web</a></small>',
         card: 'A drawn animation that the timeline winds back and forth.',
         tip: 'Watch the tortoise come out again. That is the same animation, played backwards and slower.',
@@ -95,13 +97,13 @@ export const GROUPS = [
         shows: 'Buttons, a form, conditions, a score that all screens share, and a best score that is still there tomorrow. No JavaScript.',
       },
       {
-        id: 'chart', name: 'Live chart', file: 'live-chart/main.eligian', files: ['first-race.json', 'rematch.json', 'layout.html', 'styles.css'],
+        id: 'chart', name: 'Live chart', file: 'live-chart/main.eligian', files: ['first-race.json', 'rematch.json', ...CONTROLS, 'layout.html', 'styles.css'],
         card: 'Their speeds from a data file, one minute after the other.',
         tip: 'Choose the rematch while the chart is still growing.',
         shows: 'Data that is loaded while the program runs, a loop over it, and a timeline that shows it bit by bit.',
       },
       {
-        id: 'languages', name: 'Languages', file: 'languages/main.eligian', files: ['tale.locales.json', 'layout.html', 'styles.css'],
+        id: 'languages', name: 'Languages', file: 'languages/main.eligian', files: ['tale.locales.json', ...CONTROLS, 'layout.html', 'styles.css'],
         card: 'Switch language in the middle of a sentence.',
         tip: 'Wait for the first half of a sentence, then choose another language.',
         shows: 'Texts in a file with translations, and labels that change language while the story goes on.',
@@ -219,7 +221,7 @@ export function examplePages({ examples, mapOf, grammar, inEditor, repository })
     .replace('id="hare"', 'class="hare"')
     .replace('id="tortoise"', 'class="tortoise"');
   const race = read('race/race.css')
-    .match(/\/\* The animals\.[\s\S]*?(?=\n\/\* Play)/)[0]
+    .match(/\/\* The animals\.[\s\S]*?(?=\n\/\* Film)/)[0]
     .replaceAll('#hare', '.hare')
     .replaceAll('#tortoise', '.tortoise')
     .replaceAll('.asleep ', '&.asleep ')
@@ -310,10 +312,10 @@ ${beside}
   <div class="tab"><div role="tablist" aria-label="Files">${files
     .map(
       ({ file, extension }, i) =>
-        `<button type="button" role="tab" id="tab-${i}" aria-controls="file-${i}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''} data-language="${LANGUAGES[extension]}" data-file="${file}">${extension === '.eligian' ? '<img src="../../icon.svg" alt="" width="16" height="16">' : ''}${file}</button>`
+        `<button type="button" role="tab" id="tab-${i}" aria-controls="file-${i}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''} data-language="${LANGUAGES[extension]}" data-file="${path.posix.join(folder, file).replaceAll('/', ' › ')}">${extension === '.eligian' ? '<img src="../../icon.svg" alt="" width="16" height="16">' : ''}${path.posix.basename(file)}</button>`
     )
     .join('')}</div><button type="button" data-close aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></div>
-  <p class="path">examples <i>›</i> ${folder} <i>›</i> <span>${name}</span></p>
+  <p class="path">examples <i>›</i> <span>${folder} › ${name}</span></p>
 ${files
   .map(({ html }, i) => `  <ol id="file-${i}" role="tabpanel" aria-labelledby="tab-${i}" tabindex="0"${i ? ' hidden' : ''}>${html}</ol>`)
   .join('\n')}

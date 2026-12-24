@@ -13,6 +13,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Host choreographies.** `choreography Hop` in the `extensions` block declares a class of the host module that builds a GSAP timeline, and `runChoreography("Hop", { height: 60 })` runs it on the selection. Names are completed, hovered and checked (`unknown-choreography`, with a did-you-mean), also in library actions.
 - **Host code that gets the engine.** `setup` in the `extensions` block declares that the host module exports `setup({ engine, eventbus })`. It runs for every engine before `init()`, in the bundle, `eligian dev`, the preview and `eligian smoke`. With it a presentation can morph elements between views with GSAP's Flip plugin and the recipe Eligius ships; `examples/gsap-animations` shows a tween, a choreography and Flip.
 - **GSAP in the preview.** In a trusted workspace the VS Code preview runs the GSAP of the presentation's project; the extension does not contain it. In an untrusted workspace the presentation plays without these animations.
+- **Host controllers in libraries.** A library action can now attach a host controller, as it could already use a renderer or a choreography: `addController("Scrubber")`. The program that imports the action declares the controller in its `extensions` block. A name it does not declare is reported at the import (`unknown_controller`, with a did-you-mean). `examples/controls` is a library of a play button and a slider that eight examples share.
 - **GSAP for coding agents.** `eligian_docs` gains the chunk `map-gsap-animations` and pages for the three operations and the new codes, `eligian_project` lists `choreographies` and `setup` under `host`, and the brief asks about choreographed animations (question H5, tree version 4; a confirmed brief stays confirmed).
 
 ### Changed
@@ -22,6 +23,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **`@import` in a stylesheet works in a bundle.** `--bundle` and `eligian dev` left the `@import` as it was and did not take the file along, so its rules were missing. Now the imported rules, and the images they use, are in the bundle.
+- **No false warning about a play button.** `media-timeline-first-without-start-gesture` also counts an `on click … play` or `toggle` in `init`, and in an action that `init` or `on enter` calls.
 - **`eligian smoke` plays programs that load a data file.** `loadJson("./data.json")` failed there, because a smoke run has no server; now the file is read from the program's directory, as `--bundle` and `eligian dev` serve it. A file that is not there is still reported.
 - **`eligian smoke` has a browser storage.** `saveToStorage`, `loadFromStorage` and `clearStorage` failed there with `localStorage is not defined`. Every engine starts with an empty one.
 - **`eligian smoke` plays WebGL renderers that check their shaders.** The stand-in context now answers that a shader compiles and a program links; a renderer that asked, and stopped when they did not, was reported as an error.

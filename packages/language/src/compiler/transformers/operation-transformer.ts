@@ -223,8 +223,10 @@ const transformStatement = (
 
           const controllerName = args[0].value;
 
-          // Validate controller exists
-          if (!isKnownController(controllerName, stmt)) {
+          // Validate controller exists. A library action uses the host controllers of the
+          // program it is compiled for.
+          const declaring = program ?? stmt;
+          if (!isKnownController(controllerName, declaring)) {
             return yield* Effect.fail({
               _tag: 'TransformError' as const,
               kind: 'ValidationError' as const,
@@ -233,7 +235,7 @@ const transformStatement = (
             });
           }
 
-          const controller = controllerMetadata(controllerName, stmt);
+          const controller = controllerMetadata(controllerName, declaring);
           if (!controller) {
             return yield* Effect.fail({
               _tag: 'TransformError' as const,
@@ -245,6 +247,15 @@ const transformStatement = (
 
           // Transform remaining arguments (args[1+]) to parameter object
           const paramArgs = args.slice(1);
+          const missing = controller.parameters.slice(paramArgs.length).find(p => p.required);
+          if (missing) {
+            return yield* Effect.fail({
+              _tag: 'TransformError' as const,
+              kind: 'ValidationError' as const,
+              message: `Missing required parameter '${missing.name}' for controller '${controllerName}'`,
+              location: getSourceLocation(stmt),
+            });
+          }
           const parameterData: Record<string, JsonValue> = {};
 
           for (let i = 0; i < paramArgs.length; i++) {

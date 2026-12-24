@@ -1,3 +1,5 @@
+@import "../controls/controls.css";
+
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3); color: #fff; font: 400 18px/1.35 Sansita, "Trebuchet MS", sans-serif; }
@@ -20,9 +22,4 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3
 #hare.left { left: -45%; scale: -1 1; animation: back .9s linear; }
 @keyframes back { from { left: 130%; } }
 
-#controls { position: absolute; inset: auto 0 0; display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 18px; background: #1e1b4b; }
-#play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #fbbf24; color: #1e1b4b; cursor: pointer; }
-#play svg { width: 26px; fill: currentColor; }
-:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
-#bar { flex: 1; height: 44px; padding: 19px 0; cursor: pointer; background: linear-gradient(#ffffff40, #ffffff40) center / 100% 6px no-repeat; }
-#fill { width: 0; height: 6px; border-radius: 3px; background: #fbbf24; }
+#controls { position: absolute; inset: auto 0 0; }

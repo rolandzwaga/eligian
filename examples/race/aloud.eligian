@@ -6,30 +6,30 @@
 layout "./aloud.html"
 styles "./race.css"
 
+import { showControls } from "../controls/controls.eligian"
 import { narrate } from "./race.eligian"
+import controls from "../controls/controls.html"
 import scene from "./scene.html"
 
 extensions "./host.ts" {
   controller CssParameters()
-  controller PlayState()
+  controller PlayButton()
+  controller Scrubber()
   controller Clock()
 }
 
 init [
   with "#scene" { setElementContent(@scene) }
   with "#race" { addController("CssParameters") }
-  with "#play" { addController("PlayState") }
   with "#clock" { addController("Clock") }
   with "#fill" { addController("ProgressbarController") }
+  showControls(@controls)
 ]
 
 /** So many phrases have been spoken */
 action said(phrases: number) [ setParameter("race", "said", phrases) ]
 
 timeline "race" in "#voice" using audio from "./fable.mp3" duration 36s {
-  on enter [ on click "#play" toggle ]
-  on leave [ with "#play" { removeControllerFromElement("DOMEventListenerController") } ]
-
   // The hare waits, runs, naps, and wakes up too late
   at 0s..10s [ setParameter("race", "hare", 0) ]
   at 10s..16s [ animateParameter("race", "hare", 0, 232) ]

@@ -14,16 +14,20 @@
 layout "./layout.html"
 styles "./styles.css"
 
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
+
 extensions "./host.ts" {
   operation captureFlipState(selector?: string)
   operation playFlip(duration?: number, ease?: string)
   choreography Hop
+  controller PlayButton()
+  controller Scrubber()
   setup
 }
 
 init [
-  with "#fill" { addController("ProgressbarController") }
-  on click "#play" toggle
+  showControls(@controls)
   on click "#hare" navigate to route "hare" play
   on click "#tortoise" navigate to route "tortoise" play
   on click "#tree" navigate to route "tree" play

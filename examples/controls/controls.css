@@ -1,0 +1,18 @@
+/* The bar under the examples (controls.html). A program's own stylesheet imports this one. */
+#controls { display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 18px; background: #1e1b4b; color: #fff; }
+#player { display: contents; }
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+
+#play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: #fbbf24; color: #1e1b4b; cursor: pointer; }
+#play svg { width: 20px; fill: currentColor; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: inline; }
+
+/* The Scrubber writes --at, from 0 to 1: how far the amber part of the bar goes */
+#bar { --at: 0; --thumb: 22px; flex: 1; min-width: 0; height: 44px; margin: 0; appearance: none; background: linear-gradient(#fbbf24, #fbbf24) left / calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--at)) 6px no-repeat, linear-gradient(#ffffff40, #ffffff40) center / 100% 6px no-repeat; cursor: pointer; touch-action: none; }
+#bar::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 4px solid #fbbf24; border-radius: 50%; background: #fff; cursor: grab; }
+#bar::-moz-range-thumb { box-sizing: border-box; width: var(--thumb); height: var(--thumb); border: 4px solid #fbbf24; border-radius: 50%; background: #fff; cursor: grab; }
+#bar:active::-webkit-slider-thumb { cursor: grabbing; scale: 1.2; }
+#bar:active::-moz-range-thumb { cursor: grabbing; scale: 1.2; }
+
+@media (max-width: 480px) { #controls { gap: 10px; padding: 0 12px; } }

@@ -2,7 +2,7 @@
   "counts": [
     {
       "name": "addController",
-      "count": 249
+      "count": 241
     },
     {
       "name": "selectElement",
@@ -18,7 +18,7 @@
     },
     {
       "name": "removeControllerFromElement",
-      "count": 48
+      "count": 46
     },
     {
       "name": "setParameter",
@@ -30,7 +30,7 @@
     },
     {
       "name": "setElementContent",
-      "count": 19
+      "count": 20
     },
     {
       "name": "animate",

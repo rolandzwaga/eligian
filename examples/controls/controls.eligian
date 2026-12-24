@@ -1,0 +1,26 @@
+/**
+ * The controls under eight of the examples: a play button, and a handle to drag through the
+ * timeline. A library holds actions that more than one program uses. This one comes with a piece
+ * of HTML (controls.html), its CSS (controls.css) and two controllers (controls.ts).
+ *
+ * A program brings those along, has an element with the id "player", and calls one action:
+ *
+ *   import { showControls } from "../controls/controls.eligian"
+ *   import controls from "../controls/controls.html"
+ *
+ *   extensions "../controls/controls.ts" {
+ *     controller PlayButton()
+ *     controller Scrubber()
+ *   }
+ *
+ *   init [ showControls(@controls) ]
+ */
+library controls
+
+/** Puts the play button and the slider in #player, and connects them to the timeline */
+action showControls(html: string) [
+  with "#player" { setElementContent(html) }
+  with "#play" { addController("PlayButton") }
+  with "#bar" { addController("Scrubber") }
+  on click "#play" toggle
+]

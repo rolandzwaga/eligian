@@ -406,11 +406,12 @@ action fadeOut(selector: string, duration: number) [
 
 **Library Restrictions**:
 - ❌ Cannot contain timeline definitions
-- ❌ Cannot contain import statements (assets or other libraries)
+- ❌ Cannot contain asset or extensions imports; it can import actions of other libraries (section 3.3.5)
 - ❌ Cannot contain constant declarations
 - ✅ Can contain regular and endable actions
 - ✅ Can use `private` visibility modifier
 - ✅ Private actions can call other actions within same library
+- ✅ Can use host controllers, renderers and choreographies that the importing program declares (section 3.2.5)
 
 ### 3.2 Import Statements
 
@@ -434,7 +435,7 @@ locales "<path>"
 
 **Import Types**:
 - `layout` - HTML layout file (auto-assigned to `layoutTemplate`)
-- `styles` - CSS stylesheet file (registered for CSS validation/completion)
+- `styles` - CSS stylesheet file (registered for CSS validation/completion). A stylesheet can share another one with `@import "../shared/controls.css";` at its top: its classes and ids count too, and a bundle has its rules and its images
 - `provider` - Media file (auto-assigned to timeline provider source)
 - `locales` - Locales JSON file (auto-assigned to `locales` property, validated against schema; requires a `languages` block)
 
@@ -680,6 +681,11 @@ elements marked with `data-flip-id` between two views. Declared at most once
   `PinnedLabelController` included, is `host_controller_builtin`. The renderer argument of
   `addController("CanvasController", …)` must be a string literal (`renderer-not-literal`) naming
   a renderer the extensions import declares (`unknown-renderer`, with a "did you mean" hint).
+- **Libraries:** a library has no extensions import, but its actions may use a host controller, a
+  renderer or a choreography. The program that imports the action declares it; a name it does not
+  declare is reported at the import entry. Host operations are only for the program itself.
+  `examples/controls/controls.eligian` is such a library: the play button and the slider of eight
+  examples.
 - **Bundling:** `--bundle`, `eligian dev` and `eligian smoke` bundle the module with esbuild
   (TypeScript and npm imports included) and register the declared names with the engine.
   `smoke` reports a declared name the module does not export, and a `setup` that throws.

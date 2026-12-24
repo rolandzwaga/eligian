@@ -13,18 +13,21 @@ layout "./film.html"
 styles "./race.css"
 locales "./film.locales.json"
 
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
+
 extensions "./host.ts" {
-  controller PlayState()
+  controller PlayButton()
+  controller Scrubber()
 }
 
 init [
-  with "#play" { addController("PlayState") }
   with "#runs" { addController("LabelController", "tags.runs") }
   with "#naps" { addController("LabelController", "tags.naps") }
   with "#sprints" { addController("LabelController", "tags.sprints") }
   with "#walks" { addController("LabelController", "tags.walks") }
   with "#wins" { addController("LabelController", "tags.wins") }
-  with "#fill" { addController("ProgressbarController") }
+  showControls(@controls)
   with "#subtitles" {
     addController("SubtitlesController", "en-GB", [
       {
@@ -90,14 +93,12 @@ endable action show(tag: string) [
 
 timeline "race" in "#film" using video from "./race.mp4" duration 36s {
   on enter [
-    on click "#play" toggle
     on click "#en" run speak("en-GB", "#en")
     on click "#fr" run speak("fr-FR", "#fr")
     on click "#de" run speak("de-DE", "#de")
     on click "#nl" run speak("nl-NL", "#nl")
   ]
   on leave [
-    with "#play" { removeControllerFromElement("DOMEventListenerController") }
     with "#en" { removeControllerFromElement("DOMEventListenerController") }
     with "#fr" { removeControllerFromElement("DOMEventListenerController") }
     with "#de" { removeControllerFromElement("DOMEventListenerController") }

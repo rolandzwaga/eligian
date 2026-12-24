@@ -82,6 +82,8 @@ export class LabelParameterValidator extends BaseValidator {
 
     // Check if controller exists
     if (!isKnownController(controllerName, operation)) {
+      // A library declares no host controllers: its programs check the name (checkLibraryControllers)
+      if (!this.getProgram(operation)) return;
       accept('error', `Unknown controller: '${controllerName}'.`, {
         node: firstArg,
         data: { code: diagnosticCode('unknown_controller') },

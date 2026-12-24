@@ -58,6 +58,7 @@ import {
 import { isHtmlImport, isShaderImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
 import { choreographyArgument } from './validators/operation-call/choreography-validator.js';
+import { controllerNameArgument } from './validators/operation-call/library-controller-validator.js';
 import { canvasRendererArgument } from './validators/operation-call/renderer-validator.js';
 
 export class EligianScopeProvider extends DefaultScopeProvider {
@@ -106,6 +107,9 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     readonly LibraryHostNameUse[]
   >;
 
+  /** The same for {@link getLibraryControllerUses}. */
+  private readonly libraryControllersCache: WorkspaceCache<string, readonly LibraryHostNameUse[]>;
+
   constructor(services: EligianServices) {
     super(services);
     this.eligianServices = services;
@@ -114,6 +118,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     this.projectionTargetsCache = new WorkspaceCache(services.shared);
     this.libraryRenderersCache = new WorkspaceCache(services.shared);
     this.libraryChoreographiesCache = new WorkspaceCache(services.shared);
+    this.libraryControllersCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -243,6 +248,11 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   /** The `runChoreography` literals of the library actions `program` reaches. */
   public getLibraryChoreographyUses(program: Program): readonly LibraryHostNameUse[] {
     return this.libraryUses(program, this.libraryChoreographiesCache, choreographyArgument);
+  }
+
+  /** The `addController` literals of the library actions `program` reaches, built-in ones too. */
+  public getLibraryControllerUses(program: Program): readonly LibraryHostNameUse[] {
+    return this.libraryUses(program, this.libraryControllersCache, controllerNameArgument);
   }
 
   private libraryUses(

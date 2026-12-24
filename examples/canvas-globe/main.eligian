@@ -5,10 +5,14 @@
 layout "./layout.html"
 styles "./styles.css"
 
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
 import globeFrag from "./globe.frag"
 
 extensions "./host.ts" {
   renderer Globe
+  controller PlayButton()
+  controller Scrubber()
 }
 
 init [
@@ -28,8 +32,7 @@ init [
   with "#hare" { addController("PinnedLabelController", "globe", "hare") }
   with "#tortoise" { addController("PinnedLabelController", "globe", "tortoise") }
 
-  with "#fill" { addController("ProgressbarController") }
-  on click "#play" toggle
+  showControls(@controls)
 ]
 
 endable action say(line: string) [

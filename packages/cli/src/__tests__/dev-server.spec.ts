@@ -1838,8 +1838,8 @@ describe('eligian dev on examples/canvas-globe (spec 060 phase 4)', () => {
 
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-globe-'));
-    // Its layout shows the drawings in ../cast
-    for (const folder of ['canvas-globe', 'cast']) {
+    // Its layout shows the drawings in ../cast, and its host module imports ../controls
+    for (const folder of ['canvas-globe', 'cast', 'controls']) {
       fs.cpSync(path.join(examples, folder), path.join(dir, folder), { recursive: true });
     }
     server = await startDevServer(path.join(dir, 'canvas-globe', 'main.eligian'), {

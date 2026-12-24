@@ -6,12 +6,17 @@
  */
 import { existsSync } from 'node:fs';
 import * as path from 'node:path';
-import { AstUtils, type CstNode, GrammarUtils } from 'langium';
+import { type AstNode, AstUtils, type CstNode, GrammarUtils } from 'langium';
 import { parseSelector } from '../css/selector-parser.js';
-import { isInteractionStatement, type Program, type Timeline } from '../generated/ast.js';
+import {
+  isInteractionStatement,
+  isOperationCall,
+  type Program,
+  type Timeline,
+} from '../generated/ast.js';
 import { readLayoutHtml, scanLayoutElements } from '../html/layout-elements.js';
 import { resolveImportRelativePath } from '../utils/path-utils.js';
-import { getTimelines } from '../utils/program-helpers.js';
+import { getInitBlocks, getTimelines } from '../utils/program-helpers.js';
 
 export const TIMELINE_REVIEW_CODES = [
   'media-file-missing',
@@ -46,18 +51,35 @@ const isMedia = (timeline: Timeline): boolean =>
 /** Case-insensitive on Windows, where the file system is. */
 const comparable = (p: string): string => (process.platform === 'win32' ? p.toLowerCase() : p);
 
-/** Whether an `on enter` block of `timeline` holds `on click "<sel>" play` or `toggle`. */
-const hasStartGesture = (timeline: Timeline): boolean =>
-  timeline.lifecycle
-    .filter(block => block.kind === 'enter')
-    .some(block =>
-      AstUtils.streamAllContents(block).some(
-        node =>
-          isInteractionStatement(node) &&
-          node.event === 'click' &&
-          (node.verb === 'play' || node.verb === 'toggle')
-      )
-    );
+/**
+ * Whether a click plays or toggles from the start: `on click "<sel>" play` or
+ * `toggle` in the entry's `on enter`, in `init`, or in an action one of the two
+ * calls (a library's too).
+ */
+const hasStartGesture = (program: Program, entry: Timeline): boolean => {
+  const work: AstNode[] = [
+    ...entry.lifecycle.filter(block => block.kind === 'enter'),
+    ...getInitBlocks(program),
+  ];
+  const visited = new Set<AstNode>();
+  while (work.length > 0) {
+    const current = work.pop()!;
+    if (visited.has(current)) continue;
+    visited.add(current);
+    for (const node of AstUtils.streamAllContents(current)) {
+      if (
+        isInteractionStatement(node) &&
+        node.event === 'click' &&
+        (node.verb === 'play' || node.verb === 'toggle')
+      ) {
+        return true;
+      }
+      const action = isOperationCall(node) ? node.operationName?.ref : undefined;
+      if (action) work.push(action);
+    }
+  }
+  return false;
+};
 
 /** The 1-based range of `property` of `timeline` (the whole timeline when it has no CST for it). */
 function rangeOf(
@@ -152,12 +174,12 @@ export function timelineFindings(
 
   const entry = timelines[0];
   // media-timeline-first-without-start-gesture
-  if (entry && isMedia(entry) && !hasStartGesture(entry)) {
+  if (entry && isMedia(entry) && !hasStartGesture(program, entry)) {
     report(
       entry,
       'media-timeline-first-without-start-gesture',
       'name',
-      `The entry timeline "${entry.name}" is a ${entry.provider} timeline, but its 'on enter' holds no 'on click "<selector>" play' or 'toggle': browsers block media playback without a user gesture`
+      `The entry timeline "${entry.name}" is a ${entry.provider} timeline, but neither its 'on enter' nor 'init' has an 'on click "<selector>" play' or 'toggle': browsers block media playback without a user gesture`
     );
   }
 
