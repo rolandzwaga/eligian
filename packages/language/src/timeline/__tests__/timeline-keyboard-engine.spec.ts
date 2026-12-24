@@ -34,15 +34,8 @@ describe('the engine plays a compiled keyboard timeline', () => {
     engine = undefined;
   });
 
-  /**
-   * Compiles and starts a deck. Like the bundle, the preview and smoke, it then seeks to where the
-   * timeline stands (`sync`), since the source reports no position until a key moves it.
-   */
-  async function start(
-    header: string,
-    body = SLIDES,
-    options: { sync?: boolean } = {}
-  ): Promise<string> {
+  /** Compiles and starts a deck. */
+  async function start(header: string, body = SLIDES): Promise<string> {
     document.body.innerHTML = '<div id="app"></div>';
     const parse = parseHelper<Program>(createEligianServices(EmptyFileSystem).Eligian);
     const doc = await parse(`timeline "deck" in "#stage" using ${header} { ${body} }`);
@@ -62,7 +55,6 @@ describe('the engine plays a compiled keyboard timeline', () => {
     engine = new EngineFactory(new EligiusResourceImporter(), window).createEngine(runnable).engine;
     const source = await engine.init();
     await engine.start();
-    if (options.sync !== false) await engine.seek(engine.position);
     return source.constructor.name;
   }
 
@@ -90,14 +82,6 @@ describe('the engine plays a compiled keyboard timeline', () => {
     await press('ArrowLeft');
     expect(engine?.position).toBe(5);
     expect(shown()).toEqual(['b']);
-  });
-
-  // When this fails, Eligius reports the position at the start: remove the seek after `start` from
-  // the bundle (KEYBOARD_START_SNIPPET), the preview, smoke's scenario and this file.
-  test('Eligius itself shows nothing before the first key press', async () => {
-    await start('keyboard step 5s', SLIDES, { sync: false });
-    await new Promise(resolve => setTimeout(resolve, 100));
-    expect(shown()).toEqual([]);
   });
 
   test('time stands still between key presses', async () => {

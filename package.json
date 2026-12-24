@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "effect": "4.2.1",
-    "eligius": "4.7.0"
+    "eligius": "4.7.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
@@ -45,6 +45,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "esbuild": "0.28.2",
     "gsap": "3.15.1",
+    "lottie-web": "5.13.0",
     "marked": "18.4.0",
     "shx": "0.4.0",
     "tsx": "4.23.16",

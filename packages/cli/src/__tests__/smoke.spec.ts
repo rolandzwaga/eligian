@@ -315,11 +315,11 @@ timeline "Shared" in "#stage" using raf {
 /** Spec 061 phase 3: `Main` navigates to the route `target` of `Other` by click, key and call. */
 const ROUTE_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'smoke-routes');
 
-const smokeRoutes = (
+const smokeOne = (
   file: string,
   options: Pick<SmokeCommandOptions, 'timelines' | 'determinism' | 'scenario'>
 ): Promise<SmokeResult> =>
-  smokeFile(path.join(ROUTE_FIXTURES, file), {
+  smokeFile(path.resolve(ROUTE_FIXTURES, file), {
     format: 'json',
     strict: false,
     cwd: ROUTE_FIXTURES,
@@ -335,13 +335,13 @@ describe('--timeline with routes (spec 061 phase 3)', () => {
     { how: 'the walk', determinism: false },
     { how: 'the walk and --determinism', determinism: true },
   ])('$how leaves out the routes of a left-out timeline', async ({ determinism }) => {
-    const result = await smokeRoutes('main.eligian', { timelines: ['Main'], determinism });
+    const result = await smokeOne('main.eligian', { timelines: ['Main'], determinism });
     expect(result.problems).toEqual([]);
     expect(result.timelines.map(timeline => timeline.name)).toEqual(['Main']);
   });
 
   it('a scenario click reaches a route of a left-out timeline', async () => {
-    const result = await smokeRoutes('main.eligian', {
+    const result = await smokeOne('main.eligian', {
       timelines: ['Main'],
       scenario: {
         steps: [{ click: '#to-other' }],
@@ -354,7 +354,7 @@ describe('--timeline with routes (spec 061 phase 3)', () => {
   it('no routes key when none remain', async () => {
     const { EngineFactory } = await loadEligius();
     const createEngine = vi.spyOn(EngineFactory.prototype, 'createEngine');
-    const result = await smokeRoutes('one-sided.eligian', { timelines: ['Main'] });
+    const result = await smokeOne('one-sided.eligian', { timelines: ['Main'] });
     expect(createEngine).toHaveBeenCalled();
     expect(createEngine.mock.calls[0][0]).not.toHaveProperty('routes');
     expect(result.problems).toEqual([]);
@@ -375,7 +375,7 @@ describe('scenario clicks to routes (spec 061 phase 3)', () => {
   it.each(programs.flatMap(program => steps.map(step => ({ ...program, ...step }))))(
     '$file: $how lands on the route',
     async ({ file, position, step }) => {
-      const result = await smokeRoutes(file, {
+      const result = await smokeOne(file, {
         scenario: {
           steps: [step],
           assertions: [{ after: 0, timeline: 'Other', position }],
@@ -386,15 +386,93 @@ describe('scenario clicks to routes (spec 061 phase 3)', () => {
   );
 });
 
+describe('loadJson with a relative url', () => {
+  let dir: string;
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-smoke-json-'));
+    fs.writeFileSync(path.join(dir, 'layout.html'), LAYOUT);
+    fs.writeFileSync(path.join(dir, 'styles.css'), STYLES);
+    fs.writeFileSync(path.join(dir, 'speeds of all.json'), '{ "class": "on" }');
+    for (const [name, url] of [
+      ['there', './speeds of all.json'],
+      ['gone', './gone.json'],
+    ]) {
+      fs.writeFileSync(
+        path.join(dir, `${name}.eligian`),
+        `${HEADER}timeline "Data" in "#stage" using raf {
+  at 0s..1s [ loadJson("${url}") selectElement("#a") addClass($operationdata.json.class) ] [ selectElement("#a") removeClass("on") ]
+}
+`
+      );
+    }
+  });
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('reads the file from the directory of the program', async () => {
+    const result = await smokeOne(path.join(dir, 'there.eligian'), {
+      scenario: {
+        steps: [{ seek: 0.5 }],
+        assertions: [{ after: 0, selector: '#a', hasClass: 'on' }],
+      },
+    });
+    expect(result.problems).toEqual([]);
+  });
+
+  it('reports a file that is not there', async () => {
+    const result = await smokeOne(path.join(dir, 'gone.eligian'), {});
+    expect(result.problems.map(({ message }) => message)).toEqual([expect.stringContaining('404')]);
+  });
+});
+
+describe('browser storage', () => {
+  it('works, and is empty for every program', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-smoke-storage-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'layout.html'), LAYOUT);
+      fs.writeFileSync(path.join(dir, 'styles.css'), STYLES);
+      const file = path.join(dir, 'main.eligian');
+      fs.writeFileSync(
+        file,
+        `${HEADER}action visit [
+  loadFromStorage("visits", "local")
+  if ($operationdata.loadedValue == null) {
+    selectElement("#a")
+    addClass("on")
+  }
+  saveToStorage("visits", { count: 1 }, "local")
+]
+
+timeline "Data" in "#stage" using raf {
+  at 0s..1s [ visit() ] [ selectElement("#a") removeClass("on") ]
+}
+`
+      );
+      const scenario = {
+        steps: [{ seek: 0.5 }],
+        assertions: [{ after: 0, selector: '#a', hasClass: 'on' }],
+      };
+      for (let run = 0; run < 2; run++) {
+        expect((await smokeOne(file, { scenario })).problems).toEqual([]);
+      }
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('a keyboard timeline', () => {
   it('is walked, and is deterministic', async () => {
-    const result = await smokeRoutes('keyboard.eligian', { determinism: true });
+    const result = await smokeOne('keyboard.eligian', { determinism: true });
     expect(result.problems).toEqual([]);
     expect(result.timelines.map(timeline => timeline.name)).toEqual(['Deck']);
   });
 
   it('a scenario starts on its first event and steps with the arrow keys', async () => {
-    const result = await smokeRoutes('keyboard.eligian', {
+    const result = await smokeOne('keyboard.eligian', {
       scenario: {
         steps: [
           { snapshot: 'start' },
@@ -423,7 +501,7 @@ describe('route errors (spec 061 phase 3)', () => {
     `Error reported by DOMEventListenerController: DOMEventListenerController: action '${name}' (start) failed for DOM event 'click'`;
 
   const problemsOfClick = async (selector: string) => {
-    const result = await smokeRoutes('errors.eligian', {
+    const result = await smokeOne('errors.eligian', {
       scenario: { steps: [{ click: selector }] },
     });
     return result.problems;

@@ -425,10 +425,10 @@ it makes the run about three times slower, plus one engine per route position, s
   `media-timeline-first-without-start-gesture`). Verify playback in a
   browser with `eligian dev`.
 - **Lottie**: `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins), so a
-  `LottieController` whose animation is in the operation data smokes clean. One loaded with
-  `loadJson` from a relative url does not: smoke serves no fetch, so `loadJson` fails with a
-  `smoke-engine-error` and the run exits 1. This is a known limit of smoke, not a defect of the
-  program; verify it in a browser with `eligian dev`.
+  `LottieController` plays.
+- **Data files**: `loadJson` with a relative url (`./data.json`) reads the file from the program's
+  directory. A file that is not there is a `smoke-engine-error` (404), as it would be in the
+  browser. Other addresses (`https:`, `/api`) are requested as they are.
 - **Canvas renderers**: a `CanvasController`'s renderer runs against fake 2D / WebGL contexts
   under jsdom: its setup, the frame parameters (`setParameter`, `animateParameter`) and the
   projection behind pinned labels run, but nothing is drawn. Look at the result in `eligian dev`.

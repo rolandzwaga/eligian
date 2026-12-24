@@ -108,6 +108,14 @@ describe('canvas context stand-ins', () => {
     }
   });
 
+  it('webgl shaders compile and programs link', () => {
+    const gl = canvas().getContext('webgl') as unknown as WebGLRenderingContext;
+    expect(gl.createShader(gl.VERTEX_SHADER)).not.toBeNull();
+    expect(gl.getShaderParameter({}, gl.COMPILE_STATUS)).toBe(true);
+    expect(gl.getProgramParameter(gl.createProgram(), gl.LINK_STATUS)).toBe(true);
+    expect(gl.getError()).toBe(0);
+  });
+
   it('writes nothing', () => {
     const spies = [
       vi.spyOn(console, 'error'),

@@ -222,8 +222,17 @@ export function createBundle(
       minify: resolvedOptions.minify,
     }).pipe(Effect.mapError(e => new BundleError(`CSS processing failed: ${e.message}`)));
 
-    // Point media references in the embedded config at the copied bundle files
-    const bundleConfig = rewriteConfigAssetRefs(config, manifest, basePath);
+    // Rewrite asset URLs in the layout template to use bundled paths or data URIs
+    const rewrittenLayoutTemplate = layoutTemplate
+      ? rewriteHTMLUrls(layoutTemplate, layoutTemplatePath, manifest)
+      : '';
+
+    // Point media references in the embedded config at the copied bundle files. The layout
+    // too: the engine renders `layoutTemplate` into the container again when it starts.
+    const bundleConfig = {
+      ...rewriteConfigAssetRefs(config, manifest, basePath),
+      ...(layoutTemplate ? { layoutTemplate: rewrittenLayoutTemplate } : {}),
+    };
 
     // Bundle Eligius runtime with configuration. The temp directory is released
     // on every outcome (success, esbuild failure, interruption) so a failed run
@@ -269,11 +278,6 @@ export function createBundle(
 
     // Generate HTML with rewritten layout template URLs
     const containerSelector = config.containerSelector || '#app';
-
-    // Rewrite asset URLs in the layout template to use bundled paths or data URIs
-    const rewrittenLayoutTemplate = layoutTemplate
-      ? rewriteHTMLUrls(layoutTemplate, layoutTemplatePath, manifest)
-      : '';
 
     const html = generateHTML({
       title: deriveTitle(config, inputPath),

@@ -334,14 +334,7 @@ export async function runScenario(
     'scenario init',
     initPhase('start', () => engine.init())
   );
-  await step('scenario start', async () => {
-    await engine.start();
-    // As the bundle does: a keyboard timeline reports its position only when a key moves it
-    const entry = config.timelines.find(({ uri }) => uri === engine.currentTimelineUri);
-    if (entry?.positionSource?.systemName === 'KeyboardStepSource') {
-      await engine.seek(engine.position);
-    }
-  });
+  await step('scenario start', () => engine.start());
   const results: ScenarioStepResult[] = [];
   for (const [index, current] of scenario.steps.entries()) {
     await perform(current, index);

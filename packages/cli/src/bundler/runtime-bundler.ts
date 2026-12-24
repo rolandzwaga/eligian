@@ -283,7 +283,6 @@ export function generateEntryPoint(
   lines.push(`    const { engine${setup ? ', eventbus' : ''} } = factory.createEngine(CONFIG);`);
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
   if (setup) lines.push('    host.setup({ engine, eventbus });');
-  if (hasKeyboardTimeline(config)) lines.push(KEYBOARD_START_SNIPPET.slice(0, -1));
   const start = hasMediaTimeline(config) ? `engine.start()${MEDIA_START_CATCH}` : 'engine.start()';
   lines.push(`    return engine.init().then(() => ${start}).then(() => engine);`);
   lines.push('  });');
@@ -322,25 +321,6 @@ function hasMediaTimeline(config: IEngineConfiguration): boolean {
  */
 const MEDIA_START_CATCH =
   ".catch((error) => { if (error?.name !== 'NotAllowedError') throw error; })";
-
-/** Whether a timeline of the program is a `using keyboard` timeline. */
-function hasKeyboardTimeline(config: IEngineConfiguration): boolean {
-  return config.timelines.some(
-    ({ positionSource }) => positionSource?.systemName === 'KeyboardStepSource'
-  );
-}
-
-/**
- * Eligius' KeyboardStepSource reports no position when it starts, only when a key moves it: a
- * keyboard timeline that opens the presentation, or starts again after a stop, would stay blank
- * until the first key press (no `on enter`, no event at 0s). A seek to where it stands runs what is
- * due there. Only in the entry of a program with a keyboard timeline.
- */
-const KEYBOARD_START_SNIPPET = `    engine.on('start', () => {
-      const timeline = CONFIG.timelines.find(({ uri }) => uri === engine.currentTimelineUri);
-      if (timeline?.positionSource?.systemName === 'KeyboardStepSource') engine.seek(engine.position);
-    });
-`;
 
 /** The `templates:` lines of createImporter, names sorted; none for an empty or absent map. */
 function templateLines(templates: Readonly<Record<string, string>> | undefined): string[] {

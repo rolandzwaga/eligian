@@ -1,7 +1,7 @@
 ---
 controller: LottieController
 status: constrained
-card: "Plays a lottie-web animation in the selected element. Constrained: install lottie-web in the project (check warns lottie-web-not-installed until it resolves); load the animation with loadJson first (the controller needs the JSON, not a url); a local relative url such as ./anim.json travels with --bundle and dev; smoke plays it when the animation is in the operation data, but not one loaded with loadJson from a relative url (smoke serves no fetch)."
+card: "Plays a lottie-web animation in the selected element. Constrained: install lottie-web in the project (check warns lottie-web-not-installed until it resolves); load the animation with loadJson first (the controller needs the JSON, not a url); a local relative url such as ./anim.json travels with --bundle and dev; smoke plays it, and reads a relative url from the program's directory."
 ---
 
 ## Call
@@ -48,9 +48,7 @@ timeline "Animation" in "#stage" using raf {
   `compile --bundle` copies the file into the bundle and rewrites the url to it, and `eligian dev`
   serves it. An `http(s):`, `data:` or `/`-rooted url is left as it is and must be reachable
   where the presentation runs.
-- `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins) and plays a
-  `LottieController` whose animation is in the operation data. It cannot play one loaded with
-  `loadJson` from a relative url: smoke serves no fetch, so `loadJson` fails
-  (`loadJson: ./anim.json failed: Failed to parse URL …`), a `smoke-engine-error` (smoke exits 1).
-  This is a known limit of smoke, not a defect of the program; verify it in a browser (`dev`).
+- `eligian smoke` loads `lottie-web` under its jsdom (canvas stand-ins) and plays the
+  `LottieController`. `loadJson` with a relative url reads the file from the program's directory;
+  a file that is not there is a `smoke-engine-error` (404), as it would be in the browser.
 - Remove it in `on leave` like any controller.

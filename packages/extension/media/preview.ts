@@ -262,11 +262,6 @@ function bindEngineListeners(current: IEligiusEngine): void {
       if (!scrubbing) refreshPlayhead(position);
       reportPlayhead(current, position);
     }),
-    // Eligius' KeyboardStepSource reports no position until a key moves it: show what is due
-    // where the timeline stands (its on enter and first events), as the bundle does
-    current.on('start', () => {
-      if (onKeyboardTimeline()) void current.seek(current.position);
-    }),
     current.on('duration', () => refreshPlayhead()),
     current.on('seekComplete', position => {
       refreshPlayhead(position);

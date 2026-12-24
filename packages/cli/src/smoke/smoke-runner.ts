@@ -41,7 +41,14 @@ import {
   loadHostModule,
 } from '../dev/host-module.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
-import { injectStyles, loadEligius, smokeWindow, useProjectGsap } from './dom-environment.js';
+import {
+  clearBrowserStorage,
+  injectStyles,
+  loadEligius,
+  smokeWindow,
+  useProjectFiles,
+  useProjectGsap,
+} from './dom-environment.js';
 import {
   describeRouteError,
   engineErrorText,
@@ -179,6 +186,7 @@ export async function smokeConfig(
   const { EngineFactory, EligiusResourceImporter } = await loadEligius();
   // Eligius 4.7: tween and runChoreography use the gsap the presentation installed
   useProjectGsap(options.sourceDir);
+  useProjectFiles(options.sourceDir);
   const window = await smokeWindow();
   window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
 
@@ -276,6 +284,7 @@ export async function smokeConfig(
     );
     let setupFailed = false;
     const createEngine = (configuration: IEngineConfiguration) => {
+      clearBrowserStorage();
       const { engine, eventbus } = new EngineFactory(
         new EligiusResourceImporter(resources),
         window,

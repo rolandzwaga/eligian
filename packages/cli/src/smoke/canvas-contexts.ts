@@ -139,6 +139,14 @@ function createWebGLContext(canvas: HTMLCanvasElement): object {
     drawArrays: noop,
     isContextLost: () => lost,
     getExtension: (name: string) => (name === 'WEBGL_lose_context' ? loseContext : null),
+    // What a renderer checks before it draws: every shader compiles and every program links
+    createShader: () => ({}),
+    createProgram: () => ({}),
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    getShaderInfoLog: () => '',
+    getProgramInfoLog: () => '',
+    getError: () => 0,
   };
   return new Proxy(target, {
     get(object, property) {

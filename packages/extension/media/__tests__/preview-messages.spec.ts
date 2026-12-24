@@ -403,28 +403,6 @@ describe('preview.ts runtime errors and the playhead (audit idea #14)', () => {
   });
 });
 
-describe('preview.ts keyboard timelines', () => {
-  async function startWith(systemName: string): Promise<void> {
-    const inits = h.initCalls;
-    const timelines = [{ uri: 'intro', positionSource: { systemName } }];
-    send({ type: 'initialize', payload: { config: { id: 'c', timelines } } });
-    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
-    await vi.waitFor(() => expect(h.engineListeners.has('start')).toBe(true));
-    h.engineCalls.length = 0;
-    h.engineListeners.get('start')?.();
-  }
-
-  test('starting one shows what is due where it stands, before a key is pressed', async () => {
-    await startWith('KeyboardStepSource');
-    expect(h.engineCalls).toEqual([['seek', 0]]);
-  });
-
-  test('starting another timeline does not seek', async () => {
-    await startWith('ScrollPositionSource');
-    expect(h.engineCalls).toEqual([]);
-  });
-});
-
 describe('preview.ts exact playhead on pause and timelineComplete (spec 060 FR-021)', () => {
   const playheads = () => h.posted.filter(m => m.type === 'playhead');
   const fire = (event: string, ...args: unknown[]) => h.engineListeners.get(event)?.(...args);
