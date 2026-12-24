@@ -13,7 +13,7 @@
  * - tokens are described in words ("a string", "a number", "the end of the file")
  * - a short list of alternatives is spelled out, a long one is not:
  *     Expected a name here, but found '='.
- *     Expected 'video', 'audio', 'raf', 'scroll' or 'custom' here, but found 'banana'.
+ *     Expected 'video', 'audio', 'raf', 'scroll', 'keyboard' or 'custom' here, but found 'banana'.
  */
 import type { IToken, TokenType } from 'chevrotain';
 import {

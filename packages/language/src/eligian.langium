@@ -524,7 +524,8 @@ ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
-    | 'route' | 'label' | 'unlisted' | 'to';
+    | 'route' | 'label' | 'unlisted' | 'to'
+    | 'keyboard' | 'step';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -629,6 +630,8 @@ OperationCall:
  * Header options (Feature 049), in this order:
  *   using scroll "#scroller"   scroll-driven timeline; the selector is the scrollable
  *                              element (defaults to the container selector)
+ *   using keyboard step 5s     the arrow keys move the position, a step per press
+ *                              (`step` only for keyboard; 1s without it)
  *   loop                       restart the timeline when it ends
  *   duration 30s               explicit timeline duration (required for scroll)
  *
@@ -637,7 +640,7 @@ OperationCall:
  */
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
-    (scrollSelector=STRING)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
+    (scrollSelector=STRING)? ('step' step=TimeExpression)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
     '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration)* '}';
 
 /**
@@ -676,7 +679,7 @@ LifecycleKind returns string:
     'enter' | 'leave';
 
 TimelineProvider returns string:
-    'video' | 'audio' | 'raf' | 'scroll' | 'custom';
+    'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom';
 
 /**
  * Timeline Event - Endable action triggered at specific time range OR sequence block OR stagger block
@@ -1060,7 +1063,8 @@ ArrayLiteral:
  * statement only before `[`, `renderer`, `choreography` and `setup`, which are
  * host declarations only inside an `extensions` block, `shader`, which names an asset type only after
  * `as` in a named import, `route`, `label` and `unlisted`, which mean
- * something only in a timeline body (`route "x" at 5s label "…"`), `to`, which
+ * something only in a timeline body (`route "x" at 5s label "…"`), `keyboard` and
+ * `step`, which mean something only in a timeline header, `to`, which
  * means something only after `navigate` (`navigate to route "x"`), ...), so
  * `action f(event)`, `const s = 5`,
  * `const init = 1`, `const renderer = 1` and `for (from in items)` parse.
@@ -1089,7 +1093,8 @@ Identifier returns string:
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
-    | 'route' | 'label' | 'unlisted' | 'to';
+    | 'route' | 'label' | 'unlisted' | 'to'
+    | 'keyboard' | 'step';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

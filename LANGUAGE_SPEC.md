@@ -1,10 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.12.0
+**Version**: 1.13.0
 **Last Updated**: 2026-12-24
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.12.0):
+**Recent Changes** (v1.13.0):
+- The `keyboard` provider with the header option `step`: the arrow keys move the timeline
+  (section 6.1, "Keyboard timelines")
+- Keywords `keyboard` and `step` (contextual), grammar summary updated
+
+**Previous Changes** (v1.12.0):
 - GSAP animations (Eligius 4.7): the operations `tween`, `runChoreography` and `loadGsap`, and the
   generated init action `init-gsap` (section 8.1.4)
 - Host choreographies (`choreography Name`) and `setup`, host code that gets the engine before its
@@ -241,6 +246,7 @@ in          using       with        const       null
 init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
+keyboard    step
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -256,7 +262,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 **Note**: Keywords are organized by category:
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
-- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
+- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
@@ -2173,7 +2179,7 @@ timeline "demo" in "#app" using raf {
 ### 6.1 Timeline Declaration
 
 ```eligian
-timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [from <source>] [loop] [duration <time>] {
+timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [step <time>] [from <source>] [loop] [duration <time>] {
   <events>*
 }
 ```
@@ -2184,6 +2190,8 @@ timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [from
 - `provider`: Timeline provider type
 - `source`: (Optional) Source file for video/audio providers
 - `scrollSelector`: (Optional, `scroll` only) the scrollable element; defaults to `containerSelector`
+- `step <time>`: (Optional, `keyboard` only) how far one press of an arrow key moves the position;
+  1 second without it. It must be positive and not relative
 - `loop`: (Optional) restart the timeline when it ends (Feature 049)
 - `duration <time>`: (Optional) explicit timeline duration; without it, the end of the last event is used.
   It must be positive and not relative. Events that end after it get a warning (Feature 049)
@@ -2196,6 +2204,7 @@ The options come in the order shown.
 - `raf` - RequestAnimationFrame loop (no source)
 - `scroll` - Scroll-driven: the scroll progress of an element maps onto the timeline duration, which is required (Feature 049). Compiles to an animation timeline with its own `ScrollPositionSource`
   The scroll element must exist in the layout HTML or the imported CSS (error), and some CSS rule or inline style should make it scroll vertically (`overflow-y: auto`; a warning). The preview also checks that it really scrolls: computed overflow and content taller than the element.
+- `keyboard` - The arrow keys: the position stands still until a key is pressed, and moves one `step` per press (see below)
 - `custom` - Custom provider (no source)
 
 **Example**:
@@ -2217,9 +2226,35 @@ timeline "Story" in "#stage" using scroll "#scroller" duration 120s {
 timeline "Ambient" in "#bg" using raf loop duration 30s {
   at 0s..30s [ selectElement("#bg") addClass("glow") ]
 }
+
+timeline "Deck" in "#stage" using keyboard step 5s {
+  at 0s..5s [ selectElement("#one") addClass("visible") ] [ selectElement("#one") removeClass("visible") ]
+  at 5s..10s [ selectElement("#two") addClass("visible") ] [ selectElement("#two") removeClass("visible") ]
+}
 ```
 
-`loop`, `duration` and `scroll` are contextual keywords: they remain usable as parameter and
+**Keyboard timelines**: `using keyboard` compiles to an animation timeline with its own
+`KeyboardStepSource`.
+
+| Key | Moves |
+|-----|-------|
+| Right / Left | one `step` forwards / back |
+| Shift + Right / Left | ten steps |
+| Home / End | to the start / the end |
+| Down / Up | to the next / previous route of the timeline, when it has two or more; otherwise the keys keep scrolling the page |
+
+- At the start and the end the keys stop. With `loop` they go on at the other end: the end is shown
+  first, and one more press goes to the start.
+- Without `duration` the timeline ends where its last event ends, as with `raf`.
+- A key that an `on key` interaction or a `KeyboardController` handles is left to it, and keys typed
+  in a form field do nothing.
+- A step on another provider is the error `timeline-step-not-keyboard`; a step that is not
+  positive, or relative, is `timeline-step-invalid`.
+- A program that embeds the compiled configuration in a page of its own: Eligius 4.7 runs nothing on a
+  keyboard timeline that opens the presentation until a key is pressed. Call
+  `engine.seek(engine.position)` after `engine.start()`, as a bundle, `eligian dev` and the preview do.
+
+`loop`, `duration`, `scroll`, `keyboard` and `step` are contextual keywords: they remain usable as parameter and
 variable names. Hovering a timeline header shows its provider, effective duration and whether it
 loops.
 
@@ -4467,12 +4502,13 @@ EventActionDefinition := 'on' 'event' STRING ('topic' STRING)? 'action' ID '(' P
 Parameter       := ID (':' TypeAnnotation)?
 TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
-Timeline        := 'timeline' STRING 'in' STRING 'using' Provider ('from' STRING)?
+Timeline        := 'timeline' STRING 'in' STRING 'using' Provider STRING?
+                   ('step' TimeExpression)? ('from' STRING)? 'loop'? ('duration' TimeExpression)?
                    '{' (Lifecycle | TimelineEvent | RouteDeclaration)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
 RouteDeclaration := 'route' STRING 'at' TimeExpression
                    ('label' STRING | 'label' 'key' STRING | 'unlisted')?
-Provider        := 'video' | 'audio' | 'raf' | 'custom'
+Provider        := 'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom'
 
 TimelineEvent   := TimedEvent | SequenceBlock | StaggerBlock
 TimedEvent      := 'at' TimeRange ('as' Identifier)? ('target' STRING)? (NamedAction | InlineAction)
@@ -4551,6 +4587,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.13.0 | 2026-12-24 | **Keyboard timelines** (section 6.1): the provider `keyboard` (KeyboardStepSource) with the header option `step`; the codes `timeline-step-not-keyboard` and `timeline-step-invalid`. Keywords `keyboard` and `step` (contextual); the grammar summary of `Timeline` gains the header options and `Provider` the names it lacked. |
 | 1.12.0 | 2026-12-24 | **Eligius 4.7 - GSAP animations**: the operations `tween`, `runChoreography` and `loadGsap` with the generated `init-gsap` action (section 8.1.4); `choreography Name` and `setup` in `extensions` (section 3.2.5); the codes `unknown-choreography`, `gsap-not-installed` and `eligius-E321`, `E340`, `E341`, `E342`. Keywords `choreography` and `setup` (contextual); grammar summary gains `HostChoreography` and `HostSetup`. |
 | 1.11.0 | 2026-12-22 | **Spec 061 - Routes and deep links** (Eligius 4.5 and 4.6; section 6.1, "Routes"): `route "<name>" at <time>` in a timeline body with the menu options `label`, `label key` and `unlisted`, compiled to `routes`; the verb `navigate to route "<name>"` with the suffix `play`; the URL hash `#/<name>` in a bundle and in `eligian dev`; the authoring rule for deep links; eleven diagnostic codes. `check` checks the types of literal `addController` arguments and the class names among them (section 8.1.1). Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary gains `RouteDeclaration` and `InteractionStatement`. |
 | 1.10.2 | 2026-12-22 | **Eligius 4.6**: `NavigationController` takes the optional `play`, `itemTemplate` and `currentClass` (section 8.1). |

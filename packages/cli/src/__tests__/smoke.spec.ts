@@ -386,6 +386,34 @@ describe('scenario clicks to routes (spec 061 phase 3)', () => {
   );
 });
 
+describe('a keyboard timeline', () => {
+  it('is walked, and is deterministic', async () => {
+    const result = await smokeRoutes('keyboard.eligian', { determinism: true });
+    expect(result.problems).toEqual([]);
+    expect(result.timelines.map(timeline => timeline.name)).toEqual(['Deck']);
+  });
+
+  it('a scenario starts on its first event and steps with the arrow keys', async () => {
+    const result = await smokeRoutes('keyboard.eligian', {
+      scenario: {
+        steps: [
+          { snapshot: 'start' },
+          { key: 'ArrowRight' },
+          { key: 'ArrowDown' },
+          { key: 'ArrowLeft' },
+        ],
+        assertions: [
+          { after: 'start', selector: '#box', hasClass: 'on' },
+          { after: 1, position: 2 },
+          { after: 2, position: 4 },
+          { after: 3, position: 2 },
+        ],
+      },
+    });
+    expect(result.problems).toEqual([]);
+  });
+});
+
 describe('route errors (spec 061 phase 3)', () => {
   const FILE = path.join(ROUTE_FIXTURES, 'errors.eligian');
   const UNKNOWN =

@@ -112,7 +112,7 @@
         },
         {
           "name": "keyword.control.timeline.eligian",
-          "match": "(?<![\\w.])(?:route|label|unlisted)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:route|label|unlisted|step)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "keyword.control.import.eligian",
@@ -140,7 +140,7 @@
         },
         {
           "name": "support.constant.provider.eligian",
-          "match": "(?<![\\w.])(?:video|audio|raf|scroll|custom)(?![\\w])"
+          "match": "(?<![\\w.])(?:video|audio|raf|scroll|keyboard|custom)(?![\\w])"
         },
         {
           "name": "support.constant.asset-type.eligian",

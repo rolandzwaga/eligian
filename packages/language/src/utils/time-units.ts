@@ -35,6 +35,13 @@ export function convertTimeToSeconds(value: number, unit?: string): number {
 export const RELATIVE_DURATION_MESSAGE =
   "A duration cannot be a relative time: write 'for 2s', not 'for +2s'";
 
+/** How far an arrow key moves a keyboard timeline without a `step` option, in seconds (Eligius' own default). */
+export const DEFAULT_KEYBOARD_STEP = 1;
+
+/** Reported (by the IDE validator and the compiler) for a relative `step` header option. */
+export const RELATIVE_STEP_MESSAGE =
+  "The step of a keyboard timeline cannot be a relative time: write 'step 5s', not 'step +5s'";
+
 /** Reported for a `using scroll` timeline without a `duration` header option. */
 export const SCROLL_DURATION_REQUIRED_MESSAGE =
   'A scroll timeline needs a duration: the scroll range maps onto it (e.g. \'using scroll "#scroller" duration 120s\')';

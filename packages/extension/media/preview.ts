@@ -25,6 +25,7 @@ import {
 import $ from 'jquery';
 import { createEngineLifecycleQueue } from './engine-lifecycle-queue.js';
 import { type HostPayload, hostRegistrations, runHostSetup } from './host-registrations.js';
+import { isKeyboardTimeline } from './keyboard-timeline.js';
 import {
   capturePlayhead,
   jumpTo,
@@ -96,6 +97,11 @@ let pendingJump: PlayheadJump | undefined;
 let initializing = false;
 /** True while the user drags the scrubber: time updates do not move it */
 let scrubbing = false;
+
+/** Whether the current timeline is a keyboard timeline: the arrow keys move it, not the clock */
+function onKeyboardTimeline(): boolean {
+  return engine !== null && isKeyboardTimeline(currentConfig?.timelines, engine.currentTimelineUri);
+}
 
 /** The scroll container of the current timeline, when it is a scroll timeline */
 function scrollContainer(): Element | null | undefined {
@@ -256,6 +262,11 @@ function bindEngineListeners(current: IEligiusEngine): void {
       if (!scrubbing) refreshPlayhead(position);
       reportPlayhead(current, position);
     }),
+    // Eligius' KeyboardStepSource reports no position until a key moves it: show what is due
+    // where the timeline stands (its on enter and first events), as the bundle does
+    current.on('start', () => {
+      if (onKeyboardTimeline()) void current.seek(current.position);
+    }),
     current.on('duration', () => refreshPlayhead()),
     current.on('seekComplete', position => {
       refreshPlayhead(position);
@@ -264,6 +275,7 @@ function bindEngineListeners(current: IEligiusEngine): void {
     current.on('timelineChange', uri => {
       byId<HTMLSelectElement>('timeline-select').value = uri;
       refreshPlayhead();
+      showKeyboardHint(current.playState === 'playing');
       reportPlayhead(current, current.position, true);
       scrollPlayer.stop();
       if (current.playState === 'playing') scrollPlayer.play();
@@ -772,12 +784,22 @@ function updateControlStates(isPlaying: boolean): void {
 }
 
 /** Status messages next to the controls, by source; shown together. */
-const statusMessages: { playhead?: string; scroll?: string; runtime?: string } = {};
+const statusMessages: {
+  playhead?: string;
+  scroll?: string;
+  keyboard?: string;
+  runtime?: string;
+} = {};
 
 function renderStatus(): void {
   const status = document.getElementById('playhead-status');
   if (status) {
-    status.textContent = [statusMessages.runtime, statusMessages.playhead, statusMessages.scroll]
+    status.textContent = [
+      statusMessages.runtime,
+      statusMessages.playhead,
+      statusMessages.scroll,
+      statusMessages.keyboard,
+    ]
       .filter(Boolean)
       .join(' · ');
   }
@@ -786,6 +808,13 @@ function renderStatus(): void {
 /** Show (or clear, with undefined) the playhead status next to the controls. */
 function setPlayheadStatus(message: string | undefined): void {
   statusMessages.playhead = message;
+  renderStatus();
+}
+
+/** While a keyboard timeline plays, nothing moves until a key is pressed: say which. */
+function showKeyboardHint(playing: boolean): void {
+  statusMessages.keyboard =
+    playing && onKeyboardTimeline() ? 'Press → or ← to step through this timeline' : undefined;
   renderStatus();
 }
 
@@ -848,12 +877,14 @@ function setupTimelineEventListeners(): void {
       // The presentation may have changed its layout since the engine started
       if (currentConfig) reportScrollContainer(currentConfig);
       scrollPlayer.play();
+      showKeyboardHint(true);
       vscode.postMessage({ type: 'playbackStarted' });
     }),
 
     // Listen for PAUSE event - timeline has paused
     eventbus.on('timeline-pause', () => {
       scrollPlayer.stop();
+      showKeyboardHint(false);
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackPaused' });
     }),
@@ -867,12 +898,15 @@ function setupTimelineEventListeners(): void {
         container.scrollTo({ top: 0, behavior: 'instant' });
         refreshPlayhead(0);
       }
+      showKeyboardHint(false);
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackStopped' });
     }),
 
     // Listen for COMPLETE event - timeline has finished
     eventbus.on('timeline-complete', () => {
+      // A keyboard timeline that reached its end still listens to the keys
+      if (onKeyboardTimeline()) return;
       scrollPlayer.stop();
       updateControlStates(false);
       vscode.postMessage({ type: 'playbackStopped' });

@@ -62,7 +62,7 @@
     },
     {
       "code": "unknown_operation",
-      "count": 7
+      "count": 5
     },
     {
       "code": "locales-import-error",
@@ -262,6 +262,14 @@
     },
     {
       "code": "timeline-scroll-selector-not-scroll",
+      "count": 1
+    },
+    {
+      "code": "timeline-step-invalid",
+      "count": 1
+    },
+    {
+      "code": "timeline-step-not-keyboard",
       "count": 1
     },
     {

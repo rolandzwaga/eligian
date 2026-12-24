@@ -56,7 +56,7 @@ What the parts compile to:
 
 - The default imports `layout`, `styles` and `locales` (at most one of each, relative paths) become the configuration's layout template, CSS files and label data. The `languages` block lists the languages; `*` marks the default.
 - An `action` is a named list of operations. Calling it (`reveal("#headline")`) is written like an operation call; the compiler resolves the name to your action first, then to a built-in operation, and an action call compiles to `requestAction` + `startAction`.
-- A `timeline` names its container (`in "#stage"`) and its provider (`using raf`, `video`, `audio` or `scroll`). A program needs at least one.
+- A `timeline` names its container (`in "#stage"`) and its provider (`using raf`, `video`, `audio`, `scroll` or `keyboard`). A program needs at least one.
 - `at 1s..6s [ start ] [ end ]` is a timeline action: the first block runs at 1 s, the second at 6 s. `at +0s for 5s` starts where the previous event ended.
 - `on enter` and `on leave` are lifecycle blocks: they run when the timeline becomes active and when it is left.
 - `on click "#play" toggle` is an interaction: it compiles to a DOM event listener controller and a small action that broadcasts the play/pause request.

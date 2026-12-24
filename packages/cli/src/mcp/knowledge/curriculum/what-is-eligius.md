@@ -30,6 +30,7 @@ A **position source** moves the timeline's position:
 
 - `RafPositionSource` (requestAnimationFrame): the `raf` provider; an `animation` timeline;
 - `ScrollPositionSource`: the `scroll` provider; the scroll offset of an element is the position;
+- `KeyboardStepSource`: the `keyboard` provider; the arrow keys step the position;
 - `VideoPositionSource`: the `video` and `audio` providers; a `mediaplayer` timeline. It appends a `<video class="eligius-video">` without controls to the container. It plays browser-playable files (MP4, WebM, MP3); it is not an HLS or DASH player.
 
 A timeline can be played, paused, stopped and sought. A timeline action's start operations run at the start of its range and its end operations at the end; a seek ends the actions that no longer cover the new position and starts the ones that do, and a range the position jumps over runs neither.

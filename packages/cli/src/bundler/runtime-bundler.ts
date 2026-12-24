@@ -75,7 +75,8 @@ export interface UsedSystemEntries {
  * - **Providers**: the position source, container provider and playlist of
  *   each `timelineProviderSettings` entry (e.g. `RafPositionSource` for
  *   `using raf`), and a timeline's own `positionSource` / `containerProvider`
- *   override (`ScrollPositionSource` for `using scroll`).
+ *   override (`ScrollPositionSource` for `using scroll`, `KeyboardStepSource` for
+ *   `using keyboard`).
  * - **Controllers**: the `systemName` in `getControllerInstance` operation data
  *   (e.g. `DOMEventListenerController`, which interactions and `addController`
  *   emit), and `LabelController` for a route menu with translated labels.
@@ -282,6 +283,7 @@ export function generateEntryPoint(
   lines.push(`    const { engine${setup ? ', eventbus' : ''} } = factory.createEngine(CONFIG);`);
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
   if (setup) lines.push('    host.setup({ engine, eventbus });');
+  if (hasKeyboardTimeline(config)) lines.push(KEYBOARD_START_SNIPPET.slice(0, -1));
   lines.push('    return engine.init().then(() => engine.start()).then(() => engine);');
   lines.push('  });');
   lines.push('}');
@@ -307,6 +309,25 @@ export function generateEntryPoint(
 
   return lines.join('\n');
 }
+
+/** Whether a timeline of the program is a `using keyboard` timeline. */
+function hasKeyboardTimeline(config: IEngineConfiguration): boolean {
+  return config.timelines.some(
+    ({ positionSource }) => positionSource?.systemName === 'KeyboardStepSource'
+  );
+}
+
+/**
+ * Eligius' KeyboardStepSource reports no position when it starts, only when a key moves it: a
+ * keyboard timeline that opens the presentation, or starts again after a stop, would stay blank
+ * until the first key press (no `on enter`, no event at 0s). A seek to where it stands runs what is
+ * due there. Only in the entry of a program with a keyboard timeline.
+ */
+const KEYBOARD_START_SNIPPET = `    engine.on('start', () => {
+      const timeline = CONFIG.timelines.find(({ uri }) => uri === engine.currentTimelineUri);
+      if (timeline?.positionSource?.systemName === 'KeyboardStepSource') engine.seek(engine.position);
+    });
+`;
 
 /** The `templates:` lines of createImporter, names sorted; none for an empty or absent map. */
 function templateLines(templates: Readonly<Record<string, string>> | undefined): string[] {

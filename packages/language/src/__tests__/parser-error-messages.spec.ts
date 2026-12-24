@@ -52,7 +52,7 @@ describe('parser error messages', () => {
     ['timeline "t" using raf { }', "Expected 'in' here, but found 'using'."],
     [
       'timeline "t" in "#s" using banana { }',
-      "Expected 'video', 'audio', 'raf', 'scroll' or 'custom' here, but found 'banana'.",
+      "Expected 'video', 'audio', 'raf', 'scroll', 'keyboard' or 'custom' here, but found 'banana'.",
     ],
     ['action a() [ selectElement("#a" ]', "Expected ')' here, but found ']'."],
     ['action a() [ selectElement("#a") ', "Expected ']' here, but found the end of the file."],

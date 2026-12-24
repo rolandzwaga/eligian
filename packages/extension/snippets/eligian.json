@@ -18,7 +18,7 @@
     "prefix": "timeline",
     "description": "Timeline with one timed event",
     "body": [
-      "timeline \"${1:Main}\" in \"${2:#stage}\" using ${3|raf,video,audio,scroll|} {",
+      "timeline \"${1:Main}\" in \"${2:#stage}\" using ${3|raf,video,audio,scroll,keyboard|} {",
       "\tat 0s for ${4:5s} [",
       "\t\t$0",
       "\t]",

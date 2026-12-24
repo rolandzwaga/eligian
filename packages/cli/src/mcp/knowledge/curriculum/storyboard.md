@@ -32,7 +32,7 @@ The storyboard is the spec of the presentation. Draft it after the brief is conf
 # Storyboard: <title>
 
 - audience: <who watches, on what device>
-- provider: <raf | video | audio | scroll> (<why this one>)
+- provider: <raf | video | audio | scroll | keyboard> (<why this one>)
 - languages: <en-US (default), nl-NL, …> or none
 - assets: <media/intro.mp4, assets/logo.svg, …> or none
 - host module: <host.ts and what it adds> or none

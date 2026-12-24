@@ -23,7 +23,9 @@ import { containsRelativeTime } from '../../type-system-typir/utils/time-express
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { isOpenTimeRange } from '../../utils/time-constants.js';
 import {
+  DEFAULT_KEYBOARD_STEP,
   RELATIVE_DURATION_MESSAGE,
+  RELATIVE_STEP_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
 } from '../../utils/time-units.js';
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../../utils/timeline-lifecycle.js';
@@ -36,7 +38,11 @@ import type {
   TimelineConfigIR,
 } from '../types/eligius-ir.js';
 import { buildActionCallOperations } from './action-call-operations.js';
-import { mapProviderToTimelineType, mediaPositionSource } from './config-builder.js';
+import {
+  keyboardPositionSource,
+  mapProviderToTimelineType,
+  mediaPositionSource,
+} from './config-builder.js';
 import { transformExpression } from './expression-transformer.js';
 import { timelineUri } from './navigate-operations.js';
 import {
@@ -44,9 +50,11 @@ import {
   transformIfStatement,
   transformOperationStatement,
 } from './operation-transformer.js';
+import { resolveRouteTime } from './route-times.js';
 import { createRuntimeConcatCollector, lowerNodeOperations } from './runtime-values.js';
 import { createEmptyScope, type ScopeContext } from './scope.js';
 import { getSourceLocation } from './source-location.js';
+import { resolveTimelineTimes } from './time-resolver.js';
 import {
   type EventSpan,
   inferredDuration,
@@ -220,6 +228,20 @@ export const buildTimelineConfig = (
         location: getSourceLocation(timeline),
       });
     }
+    let step = DEFAULT_KEYBOARD_STEP;
+    if (timeline.provider === 'keyboard' && timeline.step) {
+      if (containsRelativeTime(timeline.step)) {
+        return yield* Effect.fail({
+          _tag: 'TransformError' as const,
+          kind: 'InvalidTimeline' as const,
+          message: RELATIVE_STEP_MESSAGE,
+          location: getSourceLocation(timeline.step),
+        });
+      }
+      step = roundTime(
+        evaluateTimeExpression(yield* transformTimeExpression(timeline.step, 0, labels))
+      );
+    }
     const positionSource =
       timeline.provider === 'scroll'
         ? {
@@ -227,7 +249,14 @@ export const buildTimelineConfig = (
             selector: timeline.scrollSelector ?? timeline.containerSelector,
             duration,
           }
-        : mediaPositionSource(timeline.provider, timeline.source, timeline.containerSelector);
+        : timeline.provider === 'keyboard'
+          ? keyboardPositionSource({
+              duration,
+              step,
+              loop: timeline.loop,
+              routes: routePositions(timeline),
+            })
+          : mediaPositionSource(timeline.provider, timeline.source, timeline.containerSelector);
 
     return {
       // Constitution VII: UUID v4 for globally unique timeline ID
@@ -242,6 +271,15 @@ export const buildTimelineConfig = (
       sourceLocation: getSourceLocation(timeline),
     };
   });
+
+/** The positions of the timeline's routes; one that is not known is reported by the route transformer. */
+function routePositions(timeline: Timeline): number[] {
+  if (timeline.routes.length === 0) return [];
+  const resolved = resolveTimelineTimes(timeline);
+  return timeline.routes
+    .map(route => resolveRouteTime(route, resolved))
+    .filter(position => position !== undefined);
+}
 
 /**
  * Timeline lifecycle blocks (audit idea #6):

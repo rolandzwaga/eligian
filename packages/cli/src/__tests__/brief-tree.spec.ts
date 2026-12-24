@@ -176,7 +176,7 @@ describe('the tree', () => {
       'Delivery',
       'Working agreement',
     ]);
-    expect(TREE_VERSION).toBe(4);
+    expect(TREE_VERSION).toBe(5);
   });
 
   it('ids are unique', () => {
@@ -278,7 +278,7 @@ describe('the tree', () => {
       'Which architecture: slide deck, hub and chapters, media annotation, scrollytelling, one timed piece?',
     ],
     ['S2', 'Which views are there: a name and a one-line purpose for each, in order?'],
-    ['S6', "What drives each view's time: `raf`, `video`, `audio`, `scroll`?"],
+    ['S6', "What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`?"],
     ['V3', 'What is on screen besides text: images, video, lists, figures, buttons?'],
   ])('titles equal the roadmap text: %s', (id, title) => {
     expect(question(id).title).toBe(title);
