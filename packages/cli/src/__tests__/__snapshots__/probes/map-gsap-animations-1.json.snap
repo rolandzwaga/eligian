@@ -1,0 +1,76 @@
+{
+  "actions": {},
+  "timelines": {
+    "Tweens": {
+      "type": "animation",
+      "duration": 4,
+      "timelineActions": [
+        {
+          "name": "timeline-action-0-2",
+          "duration": {
+            "start": 0,
+            "end": 2
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#title"
+              }
+            },
+            {
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "autoAlpha": 0,
+                  "y": -40,
+                  "ease": "power2.out"
+                }
+              }
+            }
+          ],
+          "endOperations": []
+        },
+        {
+          "name": "timeline-action-2-4",
+          "duration": {
+            "start": 2,
+            "end": 4
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "tween",
+              "operationData": {
+                "to": {
+                  "x": 120,
+                  "repeat": 1,
+                  "yoyo": true,
+                  "duration": 1
+                }
+              }
+            }
+          ],
+          "endOperations": []
+        }
+      ]
+    }
+  },
+  "initActions": [
+    {
+      "name": "init-gsap",
+      "startOperations": [
+        {
+          "systemName": "loadGsap",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ]
+}

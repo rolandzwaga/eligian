@@ -129,6 +129,8 @@ describe('eligian_project', () => {
       ],
       functions: [{ name: 'formatPrice', parameters: [] }],
       renderers: [],
+      choreographies: [],
+      setup: false,
     });
     expect(program.files).toEqual([
       { path: at('main.eligian'), kind: 'entry', exists: true },
@@ -151,6 +153,8 @@ describe('eligian_project', () => {
       controllers: [],
       functions: [],
       renderers: [],
+      choreographies: [],
+      setup: false,
     });
   });
 
@@ -173,6 +177,14 @@ describe('eligian_project', () => {
     expect(Schema.encodeUnknownSync(Success)(result)).toEqual(result);
     expect(result.programs).toHaveLength(1);
     expect(result.programs[0]!.host.renderers).toEqual([{ name: 'Globe', parameters: [] }]);
+  });
+
+  it('lists declared choreographies and setup', async () => {
+    const dir = hostProject('choreography Hop setup');
+    const result = await project({ path: 'main.eligian' }, dir);
+    expect(Schema.encodeUnknownSync(Success)(result)).toEqual(result);
+    expect(result.programs[0]!.host.choreographies).toEqual([{ name: 'Hop', parameters: [] }]);
+    expect(result.programs[0]!.host.setup).toBe(true);
   });
 
   it('no renderers: empty list', async () => {

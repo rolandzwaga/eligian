@@ -50,10 +50,13 @@ export const ENTRY_POINT_GOLDEN_OPERATIONS: string[] = [
   'track',
 ];
 
-/** One host operation, controller and function; no renderers key (the tests add `renderers: []`). */
+/** One host operation, controller and function; no renderers. */
 export const ENTRY_POINT_GOLDEN_HOST = {
   path: './host.ts',
   operations: ['track'],
   controllers: ['Confetti'],
   functions: ['formatPrice'],
+  renderers: [] as string[],
+  choreographies: [] as string[],
+  setup: false,
 };

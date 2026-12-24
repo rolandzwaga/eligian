@@ -164,6 +164,7 @@ const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
     'H4',
     'A rotating globe; the timeline drives spin from 0 to 1 over the first four seconds; labels on Amsterdam and Tokyo.',
   ],
+  ['H5', 'The three cards hop in turn from second 4 to 7, and move to the next view with Flip.'],
   ['X1', 'wcag-2.2-aa'],
   ['X2', true],
   ['X3', { focus: 'yes', announce: 'no' }],

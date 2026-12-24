@@ -48,6 +48,8 @@ export interface CodeFacts {
   readonly host?: readonly string[];
   /** H1: the declared renderers; absent when there are none. */
   readonly renderers?: readonly string[];
+  /** H1: the declared choreographies; absent when there are none. */
+  readonly choreographies?: readonly string[];
   /** V3 (media), V6 (reactions), V5 (seconds: the compiled duration; absent when not compiled). */
   readonly perView: ReadonlyMap<
     string,
@@ -231,8 +233,15 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     ...(host === undefined
       ? {}
       : {
-          host: [...host.operations, ...host.controllers, ...host.functions, ...host.renderers],
+          host: [
+            ...host.operations,
+            ...host.controllers,
+            ...host.functions,
+            ...host.renderers,
+            ...host.choreographies,
+          ],
           ...(host.renderers.length > 0 ? { renderers: host.renderers } : {}),
+          ...(host.choreographies.length > 0 ? { choreographies: host.choreographies } : {}),
         }),
     perView,
     entryImports,
@@ -304,17 +313,21 @@ function durationCell(seconds: number | undefined): string | undefined {
 
 /**
  * H1's rows for a program with an extensions block (spec 060 FR-021): a `canvas` row with the
- * renderers first, then an `other` row with the other host names, or with `the extensions block`
- * when there are neither names nor renderers.
+ * renderers and a `choreography` row with the choreographies first, then an `other` row with the
+ * other host names, or with `the extensions block` when there are no names at all.
  */
 function hostRows(
   host: readonly string[],
-  renderers: readonly string[] | undefined
+  renderers: readonly string[] = [],
+  choreographies: readonly string[] = []
 ): { need: string; detail: string }[] {
-  const others = host.filter(name => !renderers?.includes(name));
+  const others = host.filter(name => !renderers.includes(name) && !choreographies.includes(name));
   return [
-    ...(renderers === undefined ? [] : [{ need: 'canvas', detail: renderers.join(', ') }]),
-    ...(others.length > 0 || renderers === undefined
+    ...(renderers.length === 0 ? [] : [{ need: 'canvas', detail: renderers.join(', ') }]),
+    ...(choreographies.length === 0
+      ? []
+      : [{ need: 'choreography', detail: choreographies.join(', ') }]),
+    ...(others.length > 0 || host.length === 0
       ? [
           {
             need: 'other',
@@ -355,7 +368,10 @@ export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] 
       'I2',
       facts.keys.map(row => ({ ...row }))
     );
-  add('H1', facts.host === undefined ? 'none' : hostRows(facts.host, facts.renderers));
+  add(
+    'H1',
+    facts.host === undefined ? 'none' : hostRows(facts.host, facts.renderers, facts.choreographies)
+  );
   add('R3', facts.program);
 
   facts.views.forEach((view, index) => {

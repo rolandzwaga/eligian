@@ -60,17 +60,18 @@
     "chalk": "6.0.1",
     "commander": "15.1.0",
     "effect": "4.2.1",
-    "eligius": "4.6.1",
+    "eligius": "4.7.0",
     "esbuild": "0.28.2",
     "jquery": "4.1.0",
-    "tinyglobby": "0.2.17",
-    "jsdom": "31.3.0"
+    "jsdom": "31.3.0",
+    "tinyglobby": "0.2.17"
   },
   "devDependencies": {
     "@eligian/language": "workspace:*",
     "@eligian/shared-utils": "workspace:*",
     "@modelcontextprotocol/inspector": "2.20.0",
     "@types/jsdom": "30.0.0",
+    "gsap": "3.15.1",
     "tsx": "4.23.16"
   }
 }

@@ -29,8 +29,13 @@ export class HostBundler {
     private readonly outputDir = path.join(os.tmpdir(), 'eligian-preview-host')
   ) {}
 
-  async bundle(entry: string): Promise<HostBundle> {
-    const reply = await this.request(entry);
+  /**
+   * @param entry - The host module; none for a program that only needs GSAP
+   * @param gsapFrom - The program's directory, when the bundle must carry the GSAP installed there
+   *   (left out of the bundle when none is)
+   */
+  async bundle(entry: string | undefined, gsapFrom?: string): Promise<HostBundle> {
+    const reply = await this.request(entry, gsapFrom);
     if (reply.errors) return { errors: reply.errors };
     const code = reply.code ?? '';
     const file = path.join(
@@ -50,12 +55,12 @@ export class HostBundler {
     this.waiting.clear();
   }
 
-  private request(entry: string): Promise<Reply> {
+  private request(entry: string | undefined, gsapFrom: string | undefined): Promise<Reply> {
     const worker = this.start();
     const id = ++this.nextId;
     return new Promise(resolve => {
       this.waiting.set(id, resolve);
-      worker.postMessage({ id, entry });
+      worker.postMessage({ id, entry, gsapFrom });
     });
   }
 

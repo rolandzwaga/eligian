@@ -6,19 +6,19 @@
     },
     {
       "name": "selectElement",
-      "count": 88
+      "count": 92
     },
     {
       "name": "removeClass",
-      "count": 43
+      "count": 45
     },
     {
       "name": "removeControllerFromElement",
-      "count": 41
+      "count": 43
     },
     {
       "name": "addClass",
-      "count": 34
+      "count": 36
     },
     {
       "name": "animate",
@@ -27,6 +27,10 @@
     {
       "name": "setStyle",
       "count": 8
+    },
+    {
+      "name": "tween",
+      "count": 4
     },
     {
       "name": "broadcastEvent",
@@ -49,6 +53,10 @@
       "count": 1
     },
     {
+      "name": "runChoreography",
+      "count": 1
+    },
+    {
       "name": "toggleClass",
       "count": 1
     }
@@ -61,11 +69,13 @@
     "addClass",
     "animate",
     "setStyle",
+    "tween",
     "broadcastEvent",
     "setElementContent",
     "animateParameter",
     "scrollToElement",
     "log",
+    "runChoreography",
     "toggleClass"
   ]
 }

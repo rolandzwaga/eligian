@@ -161,6 +161,9 @@ const SOURCES = {
   'renderer-not-literal': 'validator',
   'host-name-clash': 'validator',
 
+  // Validator codes added with Eligius 4.7
+  'unknown-choreography': 'validator',
+
   // Validator codes added in spec 060 phase 4
   'shader-import-error': 'validator',
   'shader-outside-renderer-options': 'validator',

@@ -119,6 +119,8 @@ const NEW_CODES: readonly string[] = [
   // spec 061 phase 4
   'route-navigation-stays-stopped',
   'route-menu-unknown-route',
+  // eligius 4.7
+  'unknown-choreography',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

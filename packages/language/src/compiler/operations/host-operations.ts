@@ -1,7 +1,7 @@
 /**
- * Host operations, controllers, functions and renderers (audit idea #24;
- * renderers: spec 060 phase 3): the declarations of a program's
- * `extensions "./host.ts" { … }` import.
+ * Host operations, controllers, functions, renderers (audit idea #24;
+ * renderers: spec 060 phase 3), choreographies and the engine `setup` (Eligius
+ * 4.7): the declarations of a program's `extensions "./host.ts" { … }` import.
  *
  * Eligian learns their signatures from the declarations, so a host operation
  * is validated, completed and compiled like a built-in one. The lookups
@@ -15,16 +15,19 @@ import {
 } from '../../completion/metadata/controllers.generated.js';
 import {
   type ExtensionsImport,
+  type HostChoreography,
   type HostController,
   type HostFunction,
   type HostOperation,
   type HostParameter,
   type HostRenderer,
   isExtensionsImport,
+  isHostChoreography,
   isHostController,
   isHostFunction,
   isHostOperation,
   isHostRenderer,
+  isHostSetup,
   isProgram,
   type Program,
 } from '../../generated/ast.js';
@@ -54,6 +57,10 @@ export function hostFunctions(context: AstNode | undefined): HostFunction[] {
 
 export function hostRenderers(context: AstNode | undefined): HostRenderer[] {
   return (extensionsImportOf(context)?.declarations ?? []).filter(isHostRenderer);
+}
+
+export function hostChoreographies(context: AstNode | undefined): HostChoreography[] {
+  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostChoreography);
 }
 
 const TYPES: Record<string, ParameterType> = {
@@ -118,6 +125,14 @@ export function findHostRenderer(
   return hostRenderers(context).find(renderer => renderer.name === name);
 }
 
+/** The host choreography called `name` in the program of `context`. */
+export function findHostChoreography(
+  name: string,
+  context: AstNode | undefined
+): HostChoreography | undefined {
+  return hostChoreographies(context).find(choreography => choreography.name === name);
+}
+
 /** What the bundler and the preview need: the module and the declared names. */
 export interface HostModule {
   /** The import path as written (relative to the program) */
@@ -126,6 +141,9 @@ export interface HostModule {
   readonly controllers: readonly string[];
   readonly functions: readonly string[];
   readonly renderers: readonly string[];
+  readonly choreographies: readonly string[];
+  /** `setup` is declared: the module's `setup({ engine, eventbus })` runs before `engine.init()` */
+  readonly setup: boolean;
 }
 
 export function hostModuleOf(program: Program): HostModule | undefined {
@@ -139,6 +157,8 @@ export function hostModuleOf(program: Program): HostModule | undefined {
     controllers: names(isHostController),
     functions: names(isHostFunction),
     renderers: names(isHostRenderer),
+    choreographies: names(isHostChoreography),
+    setup: extensions.declarations.some(isHostSetup),
   };
 }
 

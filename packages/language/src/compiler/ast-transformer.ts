@@ -52,6 +52,7 @@ import {
   transformLanguagesBlock,
 } from './transformers/config-builder.js';
 import { transformExpression } from './transformers/expression-transformer.js';
+import { gsapInitAction } from './transformers/gsap-init.js';
 import { transformInitBlock } from './transformers/init-transformer.js';
 import { resolveActionScopes, resolveCompilerAction } from './transformers/library-imports.js';
 import {
@@ -264,7 +265,6 @@ export const transformAST = (
 
     // Spec 060 phase 2 (D1, D2): the program's init block, after init-globaldata
     const initBlock = yield* transformInitBlock(program, programScope, constantMap);
-    if (initBlock) initActions.push(initBlock);
 
     // Build TimelineConfigIR from all timeline nodes
     const timelines: TimelineConfigIR[] = [];
@@ -277,6 +277,11 @@ export const transformAST = (
       );
       timelines.push(timelineConfig);
     }
+
+    // Eligius 4.7: GSAP is loaded once before anything is shown, ahead of the init block
+    const gsapInit = gsapInitAction(timelines, initBlock);
+    if (gsapInit) initActions.push(gsapInit);
+    if (initBlock) initActions.push(initBlock);
 
     // Spec 061 (FR-011-FR-015): the program's routes, in program order
     const routeIRs = yield* transformRoutes(timelineNodes);

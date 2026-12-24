@@ -157,28 +157,32 @@ ImportStatement:
 
 /**
  * Extensions Import (audit idea #24) - app-specific JavaScript / TypeScript:
- * custom operations, controllers, functions and renderers, declared here so the
- * editor and the compiler know them, and bundled with the presentation.
+ * custom operations, controllers, functions, renderers and choreographies,
+ * declared here so the editor and the compiler know them, and bundled with the presentation.
  *
  *   extensions "./host.ts" {
  *     operation trackEvent(eventName: string, data?: object)
  *     controller Confetti(count: number)
  *     function formatPrice
  *     renderer Globe
+ *     choreography ChartIntro
+ *     setup
  *   }
  *
- * The module exports `operations`, `controllers`, `functions` and `renderers`
- * objects with those names (Eligius' resource registrations). A host operation
+ * The module exports `operations`, `controllers`, `functions`, `renderers` and
+ * `choreographies` objects with those names (Eligius' resource registrations). A host operation
  * is called like a built-in one (`trackEvent("intro")`), a controller with
  * `addController("Confetti", 5)`, a function with `customFunction("formatPrice")`,
  * a renderer is named by a CanvasController (`addController("CanvasController",
- * "Globe", ...)`). One per program.
+ * "Globe", ...)`), a choreography by `runChoreography("ChartIntro")`. `setup`
+ * declares that the module exports a function `setup({ engine, eventbus })`,
+ * called with every engine before its `init()`. One import per program.
  */
 ExtensionsImport:
     'extensions' path=STRING '{' (declarations += HostDeclaration)* '}';
 
 HostDeclaration:
-    HostOperation | HostController | HostFunction | HostRenderer;
+    HostOperation | HostController | HostFunction | HostRenderer | HostChoreography | HostSetup;
 
 HostOperation:
     'operation' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')';
@@ -192,6 +196,14 @@ HostFunction:
 /** A host renderer (spec 060 phase 3, H3): a class exported under `renderers`; no DSL parameters (its configuration is rendererOptions). */
 HostRenderer:
     'renderer' name=ActionName;
+
+/** A host choreography (Eligius 4.7): a class exported under `choreographies` whose `build` returns a GSAP animation; no DSL parameters (its settings are the options of runChoreography). */
+HostChoreography:
+    'choreography' name=ActionName;
+
+/** The module exports a function `setup({ engine, eventbus })`: host code that needs the engine itself (Flip jumps). */
+HostSetup:
+    name='setup';
 
 /** A host operation or controller parameter: `name`, `name?` (optional), `name: string`. */
 HostParameter:
@@ -511,6 +523,7 @@ ContinueStatement:
 ActionName returns string:
     ID | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to';
 
 /**
@@ -1044,8 +1057,8 @@ ArrayLiteral:
  * Besides plain IDs it accepts the grammar's *contextual* keywords, which only
  * have meaning in one fixed position (`event`, `from`, `at`, `in`, `html`,
  * `string`, the time units `s`/`m`/`h`/`ms`, `init`, which starts a program
- * statement only before `[`, `renderer`, which declares a host renderer only
- * inside an `extensions` block, `shader`, which names an asset type only after
+ * statement only before `[`, `renderer`, `choreography` and `setup`, which are
+ * host declarations only inside an `extensions` block, `shader`, which names an asset type only after
  * `as` in a named import, `route`, `label` and `unlisted`, which mean
  * something only in a timeline body (`route "x" at 5s label "…"`), `to`, which
  * means something only after `navigate` (`navigate to route "x"`), ...), so
@@ -1075,6 +1088,7 @@ Identifier returns string:
     | 'duration' | 'loop' | 'enter' | 'leave' | 'each' | 'then' | 'target'
     | 'play' | 'pause' | 'toggle' | 'stop' | 'seek' | 'run' | 'key'
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
+    | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to';
 
 /**

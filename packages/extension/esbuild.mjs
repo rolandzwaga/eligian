@@ -82,6 +82,8 @@ const webviewCtx = await esbuild.context({
   alias: {
     'node:fs': './media/empty-stub.ts',
     'node:path': './media/empty-stub.ts',
+    // GSAP comes from the presentation's project, never from the extension (its licence)
+    gsap: './media/gsap-shim.cjs',
   },
   plugins,
 });

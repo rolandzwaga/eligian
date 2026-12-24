@@ -34,6 +34,8 @@ interface CompileResult {
     controllers: string[];
     functions: string[];
     renderers: string[];
+    choreographies: string[];
+    setup: boolean;
   };
   templates?: Record<string, string>;
 }
@@ -200,6 +202,7 @@ vi.mock('../FileWatcher.js', () => ({
 
 import * as vscode from 'vscode';
 import { generateCSSId } from '../../css-loader.js';
+import { HostBundler } from '../host-bundler.js';
 import { PreviewPanel } from '../PreviewPanel.js';
 import { isPathWithin } from '../resource-roots.js';
 
@@ -517,6 +520,8 @@ describe('host renderers (spec 060 phase 3)', () => {
             controllers: [],
             functions: [],
             renderers: ['Globe'],
+            choreographies: [],
+            setup: false,
           },
         },
         w => initializeCount(w) === 1
@@ -526,6 +531,61 @@ describe('host renderers (spec 060 phase 3)', () => {
       expect(initialize?.payload.host.renderers).toEqual(['Globe']);
       expect(initialize?.payload.host.stub).toBe(true);
       expect(h.warnings.some(w => w.includes('renderers'))).toBe(true);
+    } finally {
+      h.trusted = true;
+    }
+  });
+});
+
+describe('GSAP of the project (Eligius 4.7)', () => {
+  const TWEENING = {
+    ...okResult({
+      id: 'cfg',
+      actions: [
+        { id: 'a', startOperations: [{ id: 'o', systemName: 'tween', operationData: {} }] },
+      ],
+    }),
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  test('trusted: bundled from the directory of the program, without a host module', async () => {
+    const bundle = vi
+      .spyOn(HostBundler.prototype, 'bundle')
+      .mockResolvedValue({ file: path.join(path.dirname(documentPath), 'gsap.js') });
+    const webview = openPanel();
+    await finishCompile(webview, 0, TWEENING, w => initializeCount(w) === 1);
+
+    expect(bundle).toHaveBeenCalledWith(undefined, path.dirname(documentPath));
+    const host = webview.messages().find(m => m.type === 'initialize')?.payload.host;
+    expect(host).toMatchObject({ operations: [], choreographies: [], setup: false });
+    expect(host?.stub).toBeUndefined();
+  });
+
+  test('a program without a GSAP operation bundles nothing', async () => {
+    const bundle = vi.spyOn(HostBundler.prototype, 'bundle');
+    const webview = openPanel();
+    await finishCompile(webview, 0, okResult({ id: 'cfg' }), w => initializeCount(w) === 1);
+
+    expect(bundle).not.toHaveBeenCalled();
+    expect(webview.messages().find(m => m.type === 'initialize')?.payload.host).toBeUndefined();
+  });
+
+  test('untrusted: a notice, and nothing runs', async () => {
+    const bundle = vi.spyOn(HostBundler.prototype, 'bundle');
+    h.trusted = false;
+    h.warnings.length = 0;
+    (PreviewPanel as unknown as { untrustedHostNoticeShown: boolean }).untrustedHostNoticeShown =
+      false;
+    try {
+      const webview = openPanel();
+      await finishCompile(webview, 0, TWEENING, w => initializeCount(w) === 1);
+
+      expect(bundle).not.toHaveBeenCalled();
+      expect(webview.messages().find(m => m.type === 'initialize')?.payload.host.stub).toBe(true);
+      expect(h.warnings).toEqual([expect.stringContaining('GSAP')]);
     } finally {
       h.trusted = true;
     }

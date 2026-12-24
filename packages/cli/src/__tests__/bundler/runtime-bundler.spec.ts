@@ -426,6 +426,8 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
         generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, {
           ...ENTRY_POINT_GOLDEN_HOST,
           renderers: ['Globe', 'Moon'],
+          choreographies: [],
+          setup: false,
         })
       );
 
@@ -488,6 +490,8 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
         generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, {
           ...ENTRY_POINT_GOLDEN_HOST,
           renderers: [],
+          choreographies: [],
+          setup: false,
         })
       );
 
@@ -496,7 +500,7 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
 
     it.each([
       ['no-host', undefined],
-      ['host-without-renderers', { ...ENTRY_POINT_GOLDEN_HOST, renderers: [] }],
+      ['host-without-renderers', ENTRY_POINT_GOLDEN_HOST],
     ] as const)('entry equals the golden: %s', (name, host) => {
       const golden = fsSync
         .readFileSync(
@@ -508,6 +512,37 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       expect(
         generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, host)
       ).toBe(golden);
+    });
+  });
+
+  describe('choreographies and setup (Eligius 4.7)', () => {
+    const entryLines = (host: Partial<typeof ENTRY_POINT_GOLDEN_HOST>) =>
+      generateEntryPoint(ENTRY_POINT_GOLDEN_CONFIG, ENTRY_POINT_GOLDEN_OPERATIONS, {
+        ...ENTRY_POINT_GOLDEN_HOST,
+        ...host,
+      })
+        .split('\n')
+        .map(l => l.trim());
+
+    it('declared choreographies are registered', () => {
+      const lines = entryLines({ choreographies: ['Orbit'] });
+      expect(lines).toContain('choreographies: {');
+      expect(lines).toContain('"Orbit": host.choreographies?.["Orbit"],');
+    });
+
+    it('setup runs after the engine is created and before init', () => {
+      const lines = entryLines({ setup: true });
+      const created = lines.indexOf('const { engine, eventbus } = factory.createEngine(CONFIG);');
+      const setup = lines.indexOf('host.setup({ engine, eventbus });');
+      const init = lines.findIndex(l => l.startsWith('return engine.init()'));
+      expect(created).toBeGreaterThan(0);
+      expect(setup).toBeGreaterThan(created);
+      expect(init).toBeGreaterThan(setup);
+    });
+
+    it('neither declared: no trace of them', () => {
+      const lines = entryLines({});
+      expect(lines.some(l => l.includes('choreographies') || l.includes('host.setup'))).toBe(false);
     });
   });
 

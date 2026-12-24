@@ -391,6 +391,19 @@ describe('renderers (spec 060 phase 3, FR-021)', () => {
   );
 
   it(
+    'choreographies become a choreography row (Eligius 4.7)',
+    async () => {
+      const facts = await hostFacts('choreography', ['renderer Globe', 'choreography Hop']);
+      expect(facts.choreographies).toEqual(['Hop']);
+      expect(factAnswers(facts, 1).find(a => a.id === 'H1')?.value).toEqual([
+        { need: 'canvas', detail: 'Globe' },
+        { need: 'choreography', detail: 'Hop' },
+      ]);
+    },
+    SLOW
+  );
+
+  it(
     'no renderer: no renderers key, H1 unchanged',
     async () => {
       const facts = await hostFacts('no-renderer', ['operation track()', 'function fmt']);

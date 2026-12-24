@@ -28,6 +28,11 @@ import type { SourceLocation } from './types/common.js';
  * E330 (a `navigateToRoute` name no route has) is the validator's
  * `route-unknown`, W331 (a `navigateToRoute` the engine runs on its own, again
  * on every seek) its `route-navigation-reruns` (spec 061 FR-015, FR-016).
+ *
+ * E321 (an undeclared choreography) stays: the validator reports a literal name
+ * (`unknown-choreography`, an error, and a program with errors is not linted),
+ * so what is left for the lint is a name that came from a constant. E340, E341
+ * and E342 (the GSAP operations) stay too: nothing else checks them.
  */
 export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111', 'E320', 'E330', 'W331'];
 
@@ -61,6 +66,7 @@ export function lintCompiledConfig(
     customControllers: host?.controllers ?? [],
     customFunctions: host?.functions ?? [],
     customRenderers: host?.renderers ?? [],
+    customChoreographies: host?.choreographies ?? [],
     templates: templates ?? [],
   })
     .filter(finding => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(finding.code))

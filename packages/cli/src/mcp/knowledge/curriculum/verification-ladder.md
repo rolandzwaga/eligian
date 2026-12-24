@@ -28,7 +28,7 @@ Warnings are not optional here: the review pass reports, in the compiled program
 - `controller-imbalance`: an `on enter` adds controllers its `on leave` does not remove (each `on click` / `on key` adds one);
 - `class-never-removed`: an `addClass` that no end block, later range or `on leave` removes;
 - `media-file-missing`, `media-from-duplicate`, `timeline-container-not-in-layout`, `media-timeline-first-without-start-gesture`, `entry-timeline-without-enter`: the timelines against the files and the layout;
-- `host-operation-in-block-without-select` and `lottie-web-not-installed`: host operations and LottieController.
+- `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
 
 Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well. Reach 0 / 0.
 

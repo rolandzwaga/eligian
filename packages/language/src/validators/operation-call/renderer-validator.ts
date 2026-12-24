@@ -1,6 +1,5 @@
 import type { ValidationAcceptor } from 'langium';
 import { extensionsImportOf, hostRenderers } from '../../compiler/operations/host-operations.js';
-import { findSimilar } from '../../compiler/utils/string-similarity.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
   type Expression,
@@ -12,6 +11,8 @@ import {
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
+import { unknownHostNameMessage } from './host-name-message.js';
+import { reportLibraryHostNames } from './library-host-names.js';
 
 const RENDERER_NOT_LITERAL_MESSAGE =
   'The renderer of a CanvasController must be a string literal naming a renderer declared in the extensions import (`renderer Name`)';
@@ -26,29 +27,6 @@ export function canvasRendererArgument(call: OperationCall): Expression | undefi
   const controller = call.args[0];
   if (!isStringLiteral(controller) || controller.value !== 'CanvasController') return undefined;
   return call.args[1];
-}
-
-/**
- * The message of `unknown-renderer` (FR-005, FR-027): names the literal (or
- * says it is empty), lists the declared renderers or shows the declaration to
- * add, and suggests similar declared names. `where` locates a library use.
- */
-export function unknownRendererMessage(
-  name: string,
-  declared: readonly string[],
-  modulePath: string | undefined,
-  where = ''
-): string {
-  const subject =
-    name === '' ? `The renderer name${where} is empty` : `Unknown renderer '${name}'${where}`;
-  const declaration = `extensions "${modulePath ?? './host.ts'}" { renderer ${name === '' ? 'Name' : name} }`;
-  const known =
-    declared.length > 0
-      ? `the extensions import declares ${declared.map(d => `'${d}'`).join(', ')}`
-      : `no renderer is declared; declare it in the extensions import (${declaration})`;
-  const suggestions = name === '' ? [] : findSimilar(name, declared);
-  const didYouMean = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
-  return `${subject}: ${known}.${didYouMean}`;
 }
 
 /** The renderer of a `CanvasController` (spec 060 phase 3, H4(a)). */
@@ -77,7 +55,12 @@ export class RendererValidator extends BaseValidator {
     if (renderer.value !== '' && declared.includes(renderer.value)) return;
     accept(
       'error',
-      unknownRendererMessage(renderer.value, declared, extensionsImportOf(operation)?.path),
+      unknownHostNameMessage(
+        'renderer',
+        renderer.value,
+        declared,
+        extensionsImportOf(operation)?.path
+      ),
       {
         node: operation,
         property: 'args',
@@ -98,27 +81,13 @@ export class RendererValidator extends BaseValidator {
     if (!isProgram(program)) return;
 
     const scope = this.services.references.ScopeProvider as EligianScopeProvider;
-    const uses = scope.getLibraryRendererUses(program).filter(u => u.libraryImport === node);
-    if (uses.length === 0) return;
-
-    const declared = hostRenderers(program).map(r => r.name);
-    const modulePath = extensionsImportOf(program)?.path;
-    const reported = new Set<string>();
-    for (const use of uses) {
-      if (use.renderer !== '' && declared.includes(use.renderer)) continue;
-      const key = `${node.actions.indexOf(use.entry)}:${use.renderer}`;
-      if (reported.has(key)) continue;
-      reported.add(key);
-      accept(
-        'error',
-        unknownRendererMessage(
-          use.renderer,
-          declared,
-          modulePath,
-          ` in action '${use.action.name}' (${use.libraryPath})`
-        ),
-        { node: use.entry, data: { code: diagnosticCode('unknown-renderer') } }
-      );
-    }
+    reportLibraryHostNames(
+      node,
+      'renderer',
+      scope.getLibraryRendererUses(program),
+      hostRenderers(program).map(r => r.name),
+      extensionsImportOf(program)?.path,
+      accept
+    );
   }
 }

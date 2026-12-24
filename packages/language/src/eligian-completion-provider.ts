@@ -34,6 +34,7 @@ import {
 import { type CallableActionSource, getActionCompletions } from './completion/actions.js';
 import {
   argumentValueCompletions,
+  choreographyItemsAt,
   parameterTargetItemsAt,
   rendererItemsAt,
 } from './completion/argument-value-completion.js';
@@ -176,10 +177,12 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
 
     // Otherwise, the default Langium completion
     const defaults = await super.getCompletion(document, params, cancelToken);
-    // Parameter targets (FR-014) and CanvasController renderers (phase 3 FR-008): disjoint positions
+    // Parameter targets (FR-014), CanvasController renderers (phase 3 FR-008) and
+    // choreographies: disjoint positions
     const targets = [
       ...parameterTargetItemsAt(document, offset, this.services),
       ...rendererItemsAt(document, offset),
+      ...choreographyItemsAt(document, offset),
     ];
     if (targets.length === 0) {
       return defaults;

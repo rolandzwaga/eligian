@@ -535,6 +535,8 @@ describe('preview.ts host renderers (spec 060 phase 3)', () => {
           controllers: [],
           functions: [],
           renderers: ['Globe'],
+          choreographies: [],
+          setup: false,
         },
       },
     });
@@ -550,8 +552,43 @@ describe('preview.ts host renderers (spec 060 phase 3)', () => {
   });
 });
 
+describe('preview.ts host setup (Eligius 4.7)', () => {
+  test('setup gets the engine before init()', async () => {
+    const page = globalThis as Record<string, unknown>;
+    page.initCalls = () => h.initCalls;
+    const inits = h.initCalls;
+    const module =
+      'export function setup({ engine, eventbus }) { globalThis.setupSeen = [typeof engine.seek, typeof eventbus.on, globalThis.initCalls()]; }';
+    send({
+      type: 'initialize',
+      payload: {
+        config: { id: 'cfg' },
+        host: {
+          path: './host.ts',
+          url: `data:text/javascript,${encodeURIComponent(module)}`,
+          operations: [],
+          controllers: [],
+          functions: [],
+          renderers: [],
+          choreographies: [],
+          setup: true,
+        },
+      },
+    });
+    await vi.waitFor(() => expect(h.initCalls).toBe(inits + 1));
+    expect(page.setupSeen).toEqual(['function', 'function', inits]);
+  });
+});
+
 describe('preview.ts shader templates (spec 060 phase 4)', () => {
-  const names = { operations: [], controllers: [], functions: [], renderers: [] };
+  const names = {
+    operations: [],
+    controllers: [],
+    functions: [],
+    renderers: [],
+    choreographies: [],
+    setup: false,
+  };
   const hosts: Record<string, unknown> = {
     // A bundled module that exports nothing the program declares
     'trusted host': {

@@ -79,6 +79,10 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     rule: 'Program-level variables: one setData in a generated init action named init-globaldata, which runs once when the engine starts and fills $globaldata.',
     docs: 'map-program-and-config',
   },
+  'init-gsap': {
+    rule: 'A timeline uses `tween` or `runChoreography`: one loadGsap in a generated init action named init-gsap, so GSAP is there before anything is shown, also on a deep link. A loadGsap in your own init block replaces it.',
+    docs: 'map-gsap-animations',
+  },
   init: {
     rule: "In the program's init block: the init action named init, after init-globaldata; its start list runs once in engine.init(), its end list once in destroy(), not on stop, loop, seek or a timeline switch.",
     docs: 'map-program-and-config',

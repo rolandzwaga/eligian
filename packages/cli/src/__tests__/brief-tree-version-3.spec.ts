@@ -54,14 +54,14 @@ describe('eligian_brief on a version-2 brief', () => {
     const complete = fs.readFileSync(file, 'utf8');
     const text = complete
       .replace(/^### I6: [\s\S]*?(?=^##)/m, '')
-      .replace(/^- tree: 3$/m, '- tree: 2');
+      .replace(/^- tree: 4$/m, '- tree: 2');
     expect(complete).toContain('### I6: ');
     expect(text).not.toContain('### I6: ');
     expect(text).toMatch(/^- tree: 2$/m);
     return text;
   };
 
-  it('an unconfirmed version-2 brief is asked I6 and records version 3', async () => {
+  it('an unconfirmed version-2 brief is asked I6 and records the current version', async () => {
     const text = await versionTwoBrief();
     fs.writeFileSync(file, text);
 
@@ -76,7 +76,7 @@ describe('eligian_brief on a version-2 brief', () => {
     // W1 depends on every other question, so only its review is left.
     expect(answered.round.map(item => item.id)).toEqual(['W1']);
     const written = fs.readFileSync(file, 'utf8');
-    expect(written).toMatch(/^- tree: 3$/m);
+    expect(written).toMatch(/^- tree: 4$/m);
     expect(written).toMatch(/^### I6: [^\n]*\n\n- by: user\n- round: \d+\n\nyes$/m);
   });
 });
@@ -151,7 +151,7 @@ describe('view additions', () => {
     const complete = fs.readFileSync(file, 'utf8');
     const text = complete
       .replace(/^### I6: [\s\S]*?(?=^##)/m, '')
-      .replace(/^- tree: 3$/m, '- tree: 2');
+      .replace(/^- tree: 4$/m, '- tree: 2');
     expect(complete).toContain('### I6: ');
     expect(text).not.toContain('### I6: ');
     expect(text).toMatch(/^- tree: 2$/m);
@@ -268,7 +268,7 @@ describe('view additions', () => {
     await expectApproved();
   });
 
-  it('an approved section of an adopted presentation stays approved after an answer to the main brief records version 3', async () => {
+  it('an approved section of an adopted presentation stays approved after an answer to the main brief records the current version', async () => {
     expect((await brief({ action: 'status', scope: 'adopt' })).refused).toBeUndefined();
     await versionTwoSection();
     await signSection('approved');
@@ -279,7 +279,7 @@ describe('view additions', () => {
     const answers = [{ id: 'C1', value: 'self-paced' }];
     expect((await brief({ action: 'answer', answers })).rejected).toEqual([]);
     const written = fs.readFileSync(file, 'utf8');
-    expect(written).toMatch(/^- tree: 3$/m);
+    expect(written).toMatch(/^- tree: 4$/m);
     expect(written.slice(written.indexOf(`## ${HEADING}`))).toMatch(/^- state: approved$/m);
     await expectApproved();
   });

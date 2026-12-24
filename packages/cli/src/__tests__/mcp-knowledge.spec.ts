@@ -478,7 +478,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(65);
+    expect(lines).toHaveLength(66);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -583,6 +583,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'map-shaders': 'mapping',
   // Spec 061 phase 4 FR-010: routes and deep links
   'map-routes': 'mapping',
+  // Eligius 4.7: tween, choreographies, Flip
+  'map-gsap-animations': 'mapping',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -718,7 +720,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 16, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 9 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -811,7 +813,7 @@ describe('probes', () => {
     const mapChunks = Object.keys(FR_039_CHUNKS)
       .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
       .sort();
-    expect(mapChunks).toHaveLength(17);
+    expect(mapChunks).toHaveLength(18);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -1014,6 +1016,7 @@ describe('overlays', () => {
       'class-never-removed',
       'controller-imbalance',
       'entry-timeline-without-enter',
+      'gsap-not-installed',
       'host-operation-in-block-without-select',
       'lottie-web-not-installed',
       'media-file-missing',
@@ -1301,7 +1304,7 @@ describe('phase 2 generator', () => {
     await expect(broken).rejects.toThrow(/noSuchOperation/);
   }, 120_000);
 
-  it('the diagnostics catalogue lists SMOKE_CODES (smoke), the nine REVIEW_CODES (review) and unknown-listener-action', async () => {
+  it('the diagnostics catalogue lists SMOKE_CODES (smoke), the ten REVIEW_CODES (review) and unknown-listener-action', async () => {
     const diagnostics = fs.readFileSync(
       path.join(await generatedDocs(), 'generated', 'diagnostics.md'),
       'utf8'
@@ -1315,7 +1318,7 @@ describe('phase 2 generator', () => {
     );
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     for (const code of SMOKE_CODES) expect(sources.get(code), code).toBe('smoke');
-    expect(REVIEW_CODES).toHaveLength(9);
+    expect(REVIEW_CODES).toHaveLength(10);
     for (const code of REVIEW_CODES) expect(sources.get(code), code).toBe('review');
     expect(sources.get('unknown-listener-action')).toBe('validator');
   }, 120_000);

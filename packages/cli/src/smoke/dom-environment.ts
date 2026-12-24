@@ -5,6 +5,9 @@
  * first loaded, so the window is created once and each file gets a fresh
  * body).
  */
+import * as nodeModule from 'node:module';
+import * as path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { JSDOM } from 'jsdom';
 import { installCanvasContexts } from './canvas-contexts.js';
 
@@ -41,6 +44,49 @@ export async function loadEligius(): Promise<Eligius> {
   await smokeWindow();
   eligius ??= import('eligius');
   return eligius;
+}
+
+/** The directory of the program being smoked, whose `gsap` Eligius gets. */
+let gsapProject: string | undefined;
+let gsapHooked = false;
+
+/**
+ * Eligius imports its optional peer `gsap` from where Eligius is installed. With a global or
+ * `npx` CLI that is not the presentation's project, so `gsap` is looked up from the program's
+ * directory first, as the bundler does. Node before 22.15 has no `registerHooks`: the lookup then
+ * stays Eligius' own.
+ */
+export function useProjectGsap(programDir: string | undefined): void {
+  gsapProject = programDir;
+  if (gsapHooked || typeof nodeModule.registerHooks !== 'function') return;
+  gsapHooked = true;
+  nodeModule.registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (specifier === 'gsap' && gsapProject !== undefined) {
+        try {
+          const parentURL = pathToFileURL(path.resolve(gsapProject, 'program.js')).href;
+          return nextResolve(specifier, { ...context, parentURL });
+        } catch {
+          // Not installed there: Eligius' own lookup below
+        }
+      }
+      return nextResolve(specifier, context);
+    },
+  });
+}
+
+/**
+ * Bring the GSAP animations that run on the wall clock to their end: the Flip morphs of a host
+ * module, not the tweens and choreographies of the timeline, which Eligius keeps paused and
+ * positions itself. An endless one is left alone.
+ */
+export async function finishFreeAnimations(): Promise<void> {
+  const module = await import('gsap').catch(() => undefined);
+  const gsap = module?.gsap ?? module?.default;
+  if (!gsap) return;
+  for (const animation of gsap.globalTimeline.getChildren(false)) {
+    if (!animation.paused() && animation.repeat() >= 0) animation.progress(1);
+  }
 }
 
 /**

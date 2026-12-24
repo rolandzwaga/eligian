@@ -38,6 +38,21 @@ export interface MappingError {
 }
 
 /**
+ * The parameters for which `null` means "not given" (Eligius 4.7): arguments are
+ * positional, so `tween(null, { x: 100 })` is the way to give only `to`, and
+ * Eligius refuses a `null` there. Everywhere else `null` is a value.
+ */
+const NULL_MEANS_OMITTED: ReadonlyMap<string, readonly string[]> = new Map([
+  ['tween', ['from', 'to']],
+  ['runChoreography', ['options']],
+]);
+
+/** Whether `null` at this parameter of this operation leaves the parameter out. */
+function nullMeansOmitted(operation: string, parameter: string): boolean {
+  return NULL_MEANS_OMITTED.get(operation)?.includes(parameter) ?? false;
+}
+
+/**
  * Map positional arguments to named parameters using operation signature.
  *
  * BUG-001 FIX (T323): Arguments are now pre-transformed JsonValue instead of Expression AST.
@@ -69,7 +84,9 @@ export function mapPositionalToNamed(
     const param = signature.parameters[i];
     const arg = args[i];
 
-    if (arg !== undefined) {
+    if (arg === null && nullMeansOmitted(signature.systemName, param.name)) {
+      // Skipped on purpose - omit from operationData
+    } else if (arg !== undefined) {
       // Argument provided - already transformed to JsonValue, just use it
       operationData[param.name] = arg;
     } else if (param.defaultValue !== undefined) {

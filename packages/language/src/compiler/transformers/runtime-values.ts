@@ -104,10 +104,12 @@ export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> 
   createElement: new Set(['elementName', 'attributes', 'text']),
   forEach: new Set(['collection']),
   math: new Set(['args', 'functionName']),
+  runChoreography: new Set(['options']),
   selectElement: new Set(['selector']),
   setStyle: new Set(['properties']),
   setData: '*',
   setOperationData: '*',
+  tween: new Set(['from', 'to']),
   when: '*',
   otherwise: '*',
 };

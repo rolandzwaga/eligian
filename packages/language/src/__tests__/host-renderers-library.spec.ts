@@ -228,7 +228,7 @@ describe('library renderers from the importing program (spec 060 FR-027)', () =>
       const scope = ctx.services.Eligian.references.ScopeProvider as EligianScopeProvider;
       return scope
         .getLibraryRendererUses(root)
-        .map(u => [u.entry.action.$refText, u.action.name, u.renderer, u.libraryPath]);
+        .map(u => [u.entry.action.$refText, u.action.name, u.name, u.libraryPath]);
     };
 
     it('alias entries', async () => {

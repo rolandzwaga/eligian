@@ -12,6 +12,7 @@ import { validateAssetType } from './asset-type-validator.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { validateImportPath } from './import-path-validator.js';
+import { ChoreographyValidator } from './operation-call/choreography-validator.js';
 import { RendererValidator } from './operation-call/renderer-validator.js';
 import { reportImportNameCollisions } from './program/import-name-collision-validator.js';
 import { ShaderValidator } from './shader-validator.js';
@@ -21,16 +22,23 @@ import { ShaderValidator } from './shader-validator.js';
  */
 export class ImportValidator extends BaseValidator {
   private readonly renderers: RendererValidator;
+  private readonly choreographies: ChoreographyValidator;
   private readonly shaders = new ShaderValidator();
 
   constructor(services: EligianServices) {
     super(services);
     this.renderers = new RendererValidator(services);
+    this.choreographies = new ChoreographyValidator(services);
   }
 
   /** Spec 060 FR-027: the renderers of the library actions an import reaches. */
   checkLibraryRenderers(libraryImport: LibraryImport, accept: ValidationAcceptor): void {
     this.renderers.checkLibraryRenderers(libraryImport, accept);
+  }
+
+  /** Eligius 4.7: the choreographies of the library actions an import reaches. */
+  checkLibraryChoreographies(libraryImport: LibraryImport, accept: ValidationAcceptor): void {
+    this.choreographies.checkLibraryChoreographies(libraryImport, accept);
   }
 
   /** Spec 060 FR-009: a shader file used as HTML (`layout` or `as html`). */

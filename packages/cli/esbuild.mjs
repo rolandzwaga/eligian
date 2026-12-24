@@ -113,7 +113,8 @@ const cliCtx = await esbuild.context({
     __ELIGIUS_VERSION__: JSON.stringify(eligiusVersion),
   },
   // This package's dependencies and their subpaths (eligius/lint, ...)
-  external: Object.keys(pkg.dependencies ?? {}).flatMap(name => [name, `${name}/*`]),
+  // gsap: the presentation's project installs it (its licence); smoke imports it from there
+  external: [...Object.keys(pkg.dependencies ?? {}).flatMap(name => [name, `${name}/*`]), 'gsap'],
   // Bundled CommonJS dependencies may call require() for Node built-ins
   banner: {
     js: "import { createRequire as __eligianCreateRequire } from 'node:module';\nconst require = __eligianCreateRequire(import.meta.url);",

@@ -9,7 +9,10 @@
  * relative paths with TypeScript / JavaScript extensions, and npm packages
  * through Node's resolution from the importing file.
  *
- * Messages: `{ id, entry }` in, `{ id, code }` or `{ id, errors }` out.
+ * With `gsapFrom` (a directory) the bundle also exports the GSAP installed there
+ * as `__eligianGsap`: one copy for the host module's plugins and for Eligius.
+ *
+ * Messages: `{ id, entry?, gsapFrom? }` in, `{ id, code }` or `{ id, errors }` out.
  */
 import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -59,11 +62,39 @@ function resolveFile(base: string): string | undefined {
   return undefined;
 }
 
-async function bundle(entry: string): Promise<{ code: string } | { errors: string[] }> {
+/** The path of the `gsap` that a file in `directory` would import, or undefined. */
+function installedGsap(directory: string): string | undefined {
+  try {
+    return createRequire(path.join(directory, 'index.js')).resolve('gsap');
+  } catch {
+    return undefined;
+  }
+}
+
+/** The path of the entry that joins the host module and GSAP: no file has it. */
+const JOINED_ENTRY = 'eligian-host-entry';
+
+interface BundleRequest {
+  readonly entry?: string;
+  readonly gsapFrom?: string;
+}
+
+async function bundle({
+  entry,
+  gsapFrom,
+}: BundleRequest): Promise<{ code: string } | { errors: string[] }> {
+  const gsap = gsapFrom === undefined ? undefined : installedGsap(gsapFrom);
+  if (entry === undefined && gsap === undefined) return { code: 'export {};\n' };
+  const joined = [
+    ...(entry === undefined ? [] : [`export * from ${JSON.stringify(entry)};`]),
+    ...(gsap === undefined
+      ? []
+      : [`export { gsap as __eligianGsap } from ${JSON.stringify(gsap)};`]),
+  ].join('\n');
   const api = await esbuild();
   try {
     const result = await api.build({
-      entryPoints: [entry],
+      entryPoints: [gsap === undefined ? (entry as string) : JOINED_ENTRY],
       bundle: true,
       format: 'esm',
       platform: 'browser',
@@ -75,9 +106,12 @@ async function bundle(entry: string): Promise<{ code: string } | { errors: strin
           name: 'eligian-host-fs',
           setup(build) {
             build.onResolve({ filter: /.*/ }, args => {
+              if (args.path === JOINED_ENTRY && args.kind === 'entry-point') {
+                return { path: JOINED_ENTRY, namespace: NAMESPACE };
+              }
               // From the importer's own path (as returned below): the browser build
               // reports resolveDir POSIX-style ('/C:\\…') on Windows
-              const from = args.importer ? path.dirname(args.importer) : path.dirname(entry);
+              const from = path.dirname(args.importer || entry || '');
               if (args.path.startsWith('.') || path.isAbsolute(args.path)) {
                 const file = resolveFile(path.resolve(from, args.path));
                 return file
@@ -91,11 +125,15 @@ async function bundle(entry: string): Promise<{ code: string } | { errors: strin
                 return { errors: [{ text: `Cannot find package '${args.path}' (from ${from})` }] };
               }
             });
-            build.onLoad({ filter: /.*/, namespace: NAMESPACE }, args => ({
-              contents: fs.readFileSync(args.path),
-              loader: LOADERS[path.extname(args.path).slice(1).toLowerCase()] ?? 'js',
-              resolveDir: path.dirname(args.path),
-            }));
+            build.onLoad({ filter: /.*/, namespace: NAMESPACE }, args =>
+              args.path === JOINED_ENTRY
+                ? { contents: joined, loader: 'js' }
+                : {
+                    contents: fs.readFileSync(args.path),
+                    loader: LOADERS[path.extname(args.path).slice(1).toLowerCase()] ?? 'js',
+                    resolveDir: path.dirname(args.path),
+                  }
+            );
           },
         },
       ],
@@ -115,6 +153,6 @@ async function bundle(entry: string): Promise<{ code: string } | { errors: strin
   }
 }
 
-parentPort?.on('message', (message: { id: number; entry: string }) => {
-  void bundle(message.entry).then(result => parentPort?.postMessage({ id: message.id, ...result }));
+parentPort?.on('message', (message: { id: number } & BundleRequest) => {
+  void bundle(message).then(result => parentPort?.postMessage({ id: message.id, ...result }));
 });

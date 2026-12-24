@@ -23,16 +23,20 @@ extensions "./host.ts" {
   controller Pulse(count: number)
   function formatPrice
   renderer Globe
+  choreography Hop
+  setup
 }
 ```
 
-One `extensions` import per program, path relative to the program. Parameters are `name`, `name?` (optional) or `name: string | number | boolean | object | array`; an untyped one accepts any of those types. A renderer takes no parameters. The module exports four objects, keyed by the declared names:
+One `extensions` import per program, path relative to the program. Parameters are `name`, `name?` (optional) or `name: string | number | boolean | object | array`; an untyped one accepts any of those types. A renderer and a choreography take no parameters. The module exports an object per kind, keyed by the declared names, and the function `setup` when that is declared:
 
 ```js
 export const operations = { stamp(operationData) { … } };
 export const controllers = { Pulse: class { … } };
 export const functions = { formatPrice(operationData) { … } };
 export const renderers = { Globe: class { … } };
+export const choreographies = { Hop: class { … } };
+export function setup({ engine, eventbus }) { … }
 ```
 
 The tour's `examples/eligian-tour/host.js` is a complete, working module. A declared name the module does not export is `smoke-host-export-missing` in `eligian smoke`.
@@ -131,8 +135,16 @@ export const renderers = {
 
 Read next: `map-canvas-rendering`, `map-pinned-labels`, `map-frame-parameters`, `map-shaders`.
 
+## Choreographies
+
+`choreography Hop` declares a class the module exports under `choreographies`; `runChoreography("Hop", { … })` runs it on the selection. Its `build({ gsap, element, elements, options, duration })` is a class method that returns one GSAP tween or timeline and does nothing else. The rules are in `map-gsap-animations`.
+
+## Setup: code that needs the engine
+
+`setup` (no name, no parameters, at most once) declares that the module exports a function `setup({ engine, eventbus })`. It runs for every engine after it is created and before `engine.init()`, in the bundle, `eligian dev`, the preview (trusted workspaces) and `eligian smoke`. It is synchronous: a returned Promise is not awaited. Use it for engine events the DSL has no words for, such as `jumpStart` / `jumpEnd` for Flip morphs (`map-gsap-animations`). Keep it to subscribing: the timeline stays the place for what happens when. A `setup` that throws is a runtime error in smoke.
+
 ## Checking it
 
-`eligian_check` checks the calls against the declarations (names, argument counts and types) and runs the review pass; a `CanvasController` whose renderer is not declared is `unknown-renderer`. `eligian_project` lists the host declarations under `host` (`operations`, `controllers`, `functions`, `renderers`). `eligian_smoke` runs the module for real in its child process and reports runtime errors at the calling line; renderers run on stand-in canvas contexts (`2d` and WebGL) that draw nothing. A declared name the module does not export, renderers included, is `smoke-host-export-missing`. Run smoke after every change to the module: the checker sees the declarations, never the code.
+`eligian_check` checks the calls against the declarations (names, argument counts and types) and runs the review pass; a `CanvasController` whose renderer is not declared is `unknown-renderer`. `eligian_project` lists the host declarations under `host` (`operations`, `controllers`, `functions`, `renderers`, `choreographies`, and whether `setup` is declared). `eligian_smoke` runs the module for real in its child process and reports runtime errors at the calling line; renderers run on stand-in canvas contexts (`2d` and WebGL) that draw nothing. A declared name the module does not export, renderers, choreographies and `setup` included, is `smoke-host-export-missing`. Run smoke after every change to the module: the checker sees the declarations, never the code.
 
 see: assets-and-host-modules, map-dataflow, map-controllers

@@ -11,7 +11,7 @@ import { TIMELINE_REVIEW_CODES } from '@eligian/language/mcp';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkPaths, isLibrary } from '../check/check-command.js';
-import { lottieInstalled, REVIEW_CODES, reviewConfig } from '../check/review.js';
+import { packageInstalled, REVIEW_CODES, reviewConfig } from '../check/review.js';
 import { compileFile } from '../compile-file.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');
@@ -71,8 +71,9 @@ describe('reviewConfig', () => {
       ...TIMELINE_REVIEW_CODES,
       'host-operation-in-block-without-select',
       'lottie-web-not-installed',
+      'gsap-not-installed',
     ]);
-    expect(REVIEW_CODES).toHaveLength(9);
+    expect(REVIEW_CODES).toHaveLength(10);
   });
 
   it('timeline findings become located warnings', async () => {
@@ -140,7 +141,7 @@ describe('reviewConfig', () => {
       const dir = lottieProject();
       try {
         const file = path.join(dir, 'main.eligian');
-        expect(lottieInstalled(dir)).toBe(false);
+        expect(packageInstalled('lottie-web', dir)).toBe(false);
 
         expect(await review(file)).toEqual([
           expect.objectContaining({
@@ -174,7 +175,7 @@ describe('reviewConfig', () => {
       }
     });
 
-    it('lottieInstalled walks up from the program directory', () => {
+    it('packageInstalled walks up from the program directory', () => {
       const root = path.resolve('/project');
       const marker = path.join(root, 'node_modules', 'lottie-web', 'package.json');
       const seen: string[] = [];
@@ -183,13 +184,64 @@ describe('reviewConfig', () => {
         return p === marker;
       };
 
-      expect(lottieInstalled(path.join(root, 'src', 'deck'), exists)).toBe(true);
+      expect(packageInstalled('lottie-web', path.join(root, 'src', 'deck'), exists)).toBe(true);
       expect(seen).toEqual([
         path.join(root, 'src', 'deck', 'node_modules', 'lottie-web', 'package.json'),
         path.join(root, 'src', 'node_modules', 'lottie-web', 'package.json'),
         marker,
       ]);
-      expect(lottieInstalled(path.join(root, 'src'), () => false)).toBe(false);
+      expect(packageInstalled('lottie-web', path.join(root, 'src'), () => false)).toBe(false);
+    });
+  });
+
+  describe('gsap-not-installed', () => {
+    /** A project under os.tmpdir(), where gsap does not resolve. */
+    function gsapProject(program: string): string {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-gsap-'));
+      fs.writeFileSync(path.join(dir, 'layout.html'), '<div id="stage"><div id="a"></div></div>\n');
+      fs.writeFileSync(path.join(dir, 'main.css'), '#stage {}\n#a {}\n.x {}\n');
+      fs.writeFileSync(
+        path.join(dir, 'main.eligian'),
+        `layout "./layout.html"\nstyles "./main.css"\n${program}`
+      );
+      return dir;
+    }
+    const timeline = (operations: string) =>
+      `timeline "t" in "#stage" using raf {\n  at 0s..1s target "#a" [ ${operations} ]\n}\n`;
+
+    it('one warning at the tween, none for the generated loadGsap', async () => {
+      const dir = gsapProject(timeline('tween({ opacity: 0 })'));
+      try {
+        const file = path.join(dir, 'main.eligian');
+        expect(await review(file)).toEqual([
+          expect.objectContaining({
+            file,
+            severity: 'warning',
+            code: 'gsap-not-installed',
+            line: 4,
+            message: expect.stringContaining('npm install gsap'),
+          }),
+        ]);
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('with node_modules/gsap/package.json, or without a GSAP operation: 0', async () => {
+      const dir = gsapProject(timeline('tween({ opacity: 0 })'));
+      const without = gsapProject(timeline('addClass("x")'));
+      try {
+        const gsap = path.join(dir, 'node_modules', 'gsap');
+        fs.mkdirSync(gsap, { recursive: true });
+        fs.writeFileSync(path.join(gsap, 'package.json'), '{ "name": "gsap" }');
+        for (const project of [dir, without]) {
+          const codes = (await review(path.join(project, 'main.eligian'))).map(d => d.code);
+          expect(codes).not.toContain('gsap-not-installed');
+        }
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(without, { recursive: true, force: true });
+      }
     });
   });
 

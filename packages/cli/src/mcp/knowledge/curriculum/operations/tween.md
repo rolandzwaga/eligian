@@ -1,0 +1,32 @@
+---
+operation: tween
+card: "Animates the selected elements with GSAP on the timeline's clock, so pause, seek and loop show the right picture: tween(from), tween(null, to) or tween(from, to). Only in the start operations of a timed event; the style is given back when the event ends. Needs gsap in the project."
+---
+
+## Example
+
+```eligian probe
+styles "./probe.css"
+layout "./probe-layout.html"
+
+timeline "main" in "#stage" using raf {
+  at 0s..3s target "#box" [
+    tween({ opacity: 0, x: -80 }, { opacity: 1, x: 0, duration: 1, ease: "power2.out" })
+  ]
+}
+```
+
+## Idioms
+
+- `tween({ autoAlpha: 0, y: 20 })` enters from there to the element's own style.
+- `tween(null, { x: 100 })` moves away from the own style; `null` stands for the side not given.
+- `stagger: 0.1` spreads the elements of one selection.
+
+## Pitfalls
+
+- Not in an `action` (also not one that a timed event calls) and not in end operations: `eligius-E340`.
+- With both sides, `duration`, `ease` and the other timing keys belong in `to`: `eligius-E341`.
+- An open event (`at 5s..`) needs a `duration`.
+- The tween is undone when its event ends; keep a lasting state in a class.
+- `duration` is in seconds here, unlike `animate`.
+- Install GSAP (`npm install gsap`); see `map-gsap-animations` for this, the allowed vars and the licence.

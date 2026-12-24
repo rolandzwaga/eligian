@@ -125,7 +125,13 @@ describe('the eligian npm package', () => {
       specifier.startsWith('node:') || builtinModules.includes(specifier);
     // A bundle has no relative imports: those are Eligian source in the starter templates
     const relative = (specifier: string) => specifier.startsWith('.');
-    expect([...specifiers].filter(s => !builtin(s) && !declared(s) && !relative(s))).toEqual([]);
+    // smoke's one optional import: the presentation's project installs gsap (its licence), and a
+    // project without it goes on without (finishFreeAnimations)
+    expect([...specifiers].filter(s => !builtin(s) && !declared(s) && !relative(s))).toEqual([
+      'gsap',
+    ]);
+    expect(code).toMatch(/\bimport\(\s*["']gsap["']\s*\)\.catch\(/);
+    expect(Object.keys(pkg.dependencies)).not.toContain('gsap');
   });
 
   test.skipIf(!built)('--version prints the package version', () => {
@@ -426,7 +432,7 @@ describe('the eligian npm package', () => {
       )) as Record<string, unknown>;
       expect(typeof evals.promotionEvidence).toBe('function');
       expect(typeof evals.renderPromotionEvidence).toBe('function');
-      expect(evals.REVIEW_CODES).toHaveLength(9);
+      expect(evals.REVIEW_CODES).toHaveLength(10);
     }
   );
 });

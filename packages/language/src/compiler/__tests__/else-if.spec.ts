@@ -196,6 +196,8 @@ timeline "t" in "#box" using raf {
         getCurrentRoute: unused('getCurrentRoute'),
         getRouteHref: unused('getRouteHref'),
         navigateToRoute: unused('navigateToRoute'),
+        getPosition: unused('getPosition'),
+        onDispose: unused('onDispose'),
         getEngineRoot: () => $(document.body),
       };
       const eventbus = new eligius.Eventbus();

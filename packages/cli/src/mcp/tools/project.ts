@@ -38,6 +38,7 @@ import {
 import {
   ASSET_REVIEW_CODES,
   EligianDocumentSymbolProvider,
+  hostChoreographies,
   hostControllers,
   hostFunctions,
   hostRenderers,
@@ -186,6 +187,9 @@ const ProjectProgram = Schema.Struct({
     controllers: Schema.Array(HostEntry),
     functions: Schema.Array(HostEntry),
     renderers: Schema.Array(HostEntry),
+    choreographies: Schema.Array(HostEntry),
+    /** `setup` is declared: the module's `setup({ engine, eventbus })` runs before `engine.init()` */
+    setup: Schema.Boolean,
   }),
   /** `{ kind, name, detail?, line, children? }` nodes; recursive, so not spelled out here */
   outline: Schema.Array(Schema.Unknown),
@@ -524,6 +528,8 @@ function inspect(
         controllers: hostControllers(program).map(hostEntry),
         functions: hostFunctions(program).map(hostEntry),
         renderers: hostRenderers(program).map(hostEntry),
+        choreographies: hostChoreographies(program).map(hostEntry),
+        setup: hostModuleOf(program)?.setup ?? false,
       },
       routes: routesOf(program),
       assets: { problems },

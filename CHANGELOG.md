@@ -4,6 +4,21 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Added
+
+- **GSAP animations (Eligius 4.7).** `tween({ opacity: 0, y: 20 })` in a timeline event animates the selected elements from there to their own style, `tween(null, { x: 100 })` away from it, and `tween(from, to)` between the two. The timeline owns the clock, so a pause, a seek and a loop show the right picture. The compiler loads GSAP once in a generated init action, so a deep link shows its animations at once. GSAP is not part of Eligius or Eligian: install it in the project with `npm install gsap` (see its [licence](https://gsap.com/standard-license)). `eligian check` warns `gsap-not-installed` when it is missing, and reports a misplaced tween or a refused var at its source (`eligius-E340`, `eligius-E341`, `eligius-E342`).
+- **Host choreographies.** `choreography Hop` in the `extensions` block declares a class of the host module that builds a GSAP timeline, and `runChoreography("Hop", { height: 60 })` runs it on the selection. Names are completed, hovered and checked (`unknown-choreography`, with a did-you-mean), also in library actions.
+- **Host code that gets the engine.** `setup` in the `extensions` block declares that the host module exports `setup({ engine, eventbus })`. It runs for every engine before `init()`, in the bundle, `eligian dev`, the preview and `eligian smoke`. With it a presentation can morph elements between views with GSAP's Flip plugin and the recipe Eligius ships; `examples/gsap-animations` shows a tween, a choreography and Flip.
+- **GSAP in the preview.** In a trusted workspace the VS Code preview runs the GSAP of the presentation's project; the extension does not contain it. In an untrusted workspace the presentation plays without these animations.
+- **GSAP for coding agents.** `eligian_docs` gains the chunk `map-gsap-animations` and pages for the three operations and the new codes, `eligian_project` lists `choreographies` and `setup` under `host`, and the brief asks about choreographed animations (question H5, tree version 4; a confirmed brief stays confirmed).
+
+### Changed
+
+- **Eligius 4.7.0.** The names `tween`, `loadGsap` and `runChoreography` are now built-in operations: an action or host operation with one of these names needs another name.
+- **`eligian smoke --determinism` compares a Flip morph where it ends**, and no longer reports a text that differs only in whitespace.
+
 ## Extension 1.4.1 (2026-12-23)
 
 ### Fixed

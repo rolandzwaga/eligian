@@ -10,8 +10,8 @@
  *
  * At argument 0 of `setParameter` / `animateParameter` the declared parameter
  * targets are offered ahead of the default list, which stays whole (FR-014); at
- * argument 1 of `addController("CanvasController", …)` the declared renderers (phase 3,
- * FR-008), and at argument 1 of `addController("PinnedLabelController", …)` the
+ * argument 0 of `runChoreography` the declared choreographies, at argument 1 of
+ * `addController("CanvasController", …)` the declared renderers (phase 3, FR-008), and at argument 1 of `addController("PinnedLabelController", …)` the
  * CanvasController targets (phase 3, FR-029).
  */
 
@@ -21,7 +21,7 @@ import {
   CompletionItemKind,
   type CompletionList,
 } from 'vscode-languageserver';
-import { hostRenderers } from '../compiler/operations/host-operations.js';
+import { hostChoreographies, hostRenderers } from '../compiler/operations/host-operations.js';
 import { getOperationSignature, hasOperation } from '../compiler/operations/index.js';
 import { type ConstantValue, isConstantValueArray } from '../compiler/operations/types.js';
 import type { EligianServices } from '../eligian-module.js';
@@ -113,6 +113,18 @@ export function rendererItemsAt(document: LangiumDocument, offset: number): Comp
   const text = document.textDocument.getText();
   const inString = endsInOpenString(text.slice(active.argumentStart, offset));
   return parameterTargetItems(names, inString, 'renderer');
+}
+
+/** Declared-choreography items at argument 0 of `runChoreography`; `[]` elsewhere. */
+export function choreographyItemsAt(document: LangiumDocument, offset: number): CompletionItem[] {
+  const active = findActiveCall(document, offset);
+  if (active?.activeParameter !== 0) return [];
+  if (getOperationCallName(active.call) !== 'runChoreography') return [];
+
+  const names = hostChoreographies(active.call).map(choreography => choreography.name);
+  const text = document.textDocument.getText();
+  const inString = endsInOpenString(text.slice(active.argumentStart, offset));
+  return parameterTargetItems(names, inString, 'choreography');
 }
 
 /**

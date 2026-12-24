@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 3;
+export const TREE_VERSION = 4;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -592,9 +592,10 @@ const DEFINITIONS: readonly Definition[] = [
   {
     id: 'D6',
     title: 'Which motion: kinds of transition, durations, easing, how expressive?',
+    ask: 'Which motion: kinds of transition, durations, easing, how expressive? Must any of it follow the timeline through pause and seek (a GSAP `tween`, docs `map-gsap-animations`)?',
     shape: TEXT,
     needs: ['P4'],
-    docs: CSS,
+    docs: [...CSS, 'map-gsap-animations'],
   },
   {
     id: 'D7',
@@ -738,8 +739,8 @@ const DEFINITIONS: readonly Definition[] = [
   {
     id: 'H1',
     title:
-      'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas?',
-    ask: 'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas? (docs `assets-and-host-modules`, `not-eligian`)',
+      'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas, a choreographed animation?',
+    ask: 'Does anything need code beyond the built-in operations: analytics, charts, form input, external data, gestures, a drawn or 3D scene on a canvas, a choreographed animation? A choreographed animation has several steps, or elements that morph between views. (docs `assets-and-host-modules`, `not-eligian`)',
     shape: table(
       [
         pick(
@@ -750,6 +751,7 @@ const DEFINITIONS: readonly Definition[] = [
           'external-data',
           'gestures',
           'canvas',
+          'choreography',
           'other'
         ),
         text('detail'),
@@ -790,6 +792,19 @@ const DEFINITIONS: readonly Definition[] = [
     docs: ['host-modules-contract', 'map-canvas-rendering', 'map-pinned-labels'],
     facts: ['eligian_project: the host renderers the project declares'],
     since: 2,
+  },
+  {
+    id: 'H5',
+    title:
+      'What does each choreographed animation do: which elements, in which steps, over which spans; and do elements morph between views?',
+    shape: TEXT,
+    needs: ['H1'],
+    reads: ['H1'],
+    appliesWhen: a => h1Lists(a, 'choreography'),
+    when: 'H1 lists choreography',
+    docs: ['map-gsap-animations', 'host-modules-contract'],
+    facts: ['eligian_project: the host choreographies the project declares'],
+    since: 4,
   },
 
   // X: accessibility.

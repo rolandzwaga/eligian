@@ -57,6 +57,8 @@ const GLOBE_HOST = {
   controllers: [],
   functions: [],
   renderers: ['Globe'],
+  choreographies: [],
+  setup: false,
 };
 
 describe('lintCompiledConfig (eligius/lint)', () => {
@@ -95,6 +97,8 @@ timeline "t" in "#stage" using raf { at 0s..1s [ track("x") ] }`;
       controllers: [],
       functions: [],
       renderers: [],
+      choreographies: [],
+      setup: false,
     };
     expect(await lint(source, host)).toEqual([]);
     expect((await lint(source)).map(f => f.rule)).toContain('E001');

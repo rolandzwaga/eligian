@@ -1,22 +1,23 @@
 /**
- * The CanvasController renderers a program reaches through its library
- * imports (spec 060 phase 3, FR-027).
+ * The host renderers and choreographies a program reaches through its library
+ * imports (renderers: spec 060 phase 3, FR-027).
  *
- * A library declares no renderers (it has no extensions import), so the
- * literal renderer names its actions attach are checked from every program
- * that imports them, against that program's extensions import.
+ * A library declares neither (it has no extensions import), so the literal
+ * names its actions use are checked from every program that imports them,
+ * against that program's extensions import.
  */
 
 import { AstUtils, type URI, UriUtils } from 'langium';
 import {
   type ActionDefinition,
   type ActionImport,
+  type Expression,
   isOperationCall,
   isStringLiteral,
   type LibraryImport,
+  type OperationCall,
   type Program,
 } from '../generated/ast.js';
-import { canvasRendererArgument } from '../validators/operation-call/renderer-validator.js';
 import {
   findCallableAction,
   getActionScopeRoot,
@@ -26,33 +27,34 @@ import {
 } from './action-scope.js';
 import { getOperationCallName } from './operation-call-utils.js';
 
-/** One literal renderer name a library action reached from a program attaches. */
-export interface LibraryRendererUse {
+/** One literal host name used by a library action that a program reaches. */
+export interface LibraryHostNameUse {
   /** The program's import statement and the entry the action is reached through. */
   readonly libraryImport: LibraryImport;
   readonly entry: ActionImport;
-  /** The library action that attaches the CanvasController. */
+  /** The library action that uses the name. */
   readonly action: ActionDefinition;
   /** That action's library, relative to the program, forward slashes ("./inner.eligian"). */
   readonly libraryPath: string;
-  /** The literal renderer name. */
-  readonly renderer: string;
+  /** The literal name. */
+  readonly name: string;
 }
 
 /**
- * The CanvasController renderer literals of every library action `program`
- * reaches: the actions its library imports name, and every action those call,
+ * The host name literals (`nameArgument` gives the argument of a call that
+ * holds one) of every library action `program` reaches: the actions its library imports name, and every action those call,
  * resolved as a call inside a library resolves (the callable actions of the
  * action's own root), through any depth. Pure: reads the ASTs only. Cycles
  * terminate (visited actions); an unresolved library or action contributes
- * nothing. Non-literal renderers are left to the library's own validation.
+ * nothing. Non-literal names are left to the library's own validation.
  */
-export function libraryRendererUses(
+export function libraryHostNameUses(
   program: Program,
-  resolveLibrary: LibraryResolver
-): readonly LibraryRendererUse[] {
+  resolveLibrary: LibraryResolver,
+  nameArgument: (call: OperationCall) => Expression | undefined
+): readonly LibraryHostNameUse[] {
   const programUri = AstUtils.getDocument(program).uri;
-  const uses: LibraryRendererUse[] = [];
+  const uses: LibraryHostNameUse[] = [];
 
   for (const libraryImport of getLibraryImportsOf(program)) {
     // `path` is undefined in a partial AST (`import { a } from` while typing)
@@ -79,15 +81,15 @@ export function libraryRendererUses(
         if (!root) continue;
         const callables = getCallableActions(root, resolveLibrary);
         for (const call of AstUtils.streamAllContents(action).filter(isOperationCall)) {
-          const renderer = canvasRendererArgument(call);
-          if (renderer) {
-            if (isStringLiteral(renderer)) {
+          const hostName = nameArgument(call);
+          if (hostName) {
+            if (isStringLiteral(hostName)) {
               uses.push({
                 libraryImport,
                 entry,
                 action,
                 libraryPath: libraryPathOf(programUri, action),
-                renderer: renderer.value,
+                name: hostName.value,
               });
             }
             continue;

@@ -5,6 +5,7 @@
  * into a single browser-compatible JavaScript file using esbuild.
  */
 
+import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { HostModule } from '@eligian/language';
@@ -179,6 +180,7 @@ export function generateEntryPoint(
   const hostControllers = host?.controllers ?? [];
   const hostFunctions = host?.functions ?? [];
   const hostRenderers = host?.renderers ?? [];
+  const hostChoreographies = host?.choreographies ?? [];
   const operations = allOperations.filter(op => !hostOperations.includes(op));
   const used = extractUsedSystemEntries(config);
   const controllers = used.controllers.filter(name => !hostControllers.includes(name));
@@ -205,7 +207,7 @@ export function generateEntryPoint(
     lines.push('');
   }
 
-  // Host module (idea #24): its operations, controllers and functions
+  // Host module (idea #24): its operations, controllers, functions, …
   if (host) {
     lines.push('// Host module (extensions import)');
     lines.push(`import * as host from ${JSON.stringify(host.path.split(path.sep).join('/'))};`);
@@ -243,6 +245,8 @@ export function generateEntryPoint(
     // extractUsedSystemEntries cannot see it); no key at all without one, so the entry of a
     // program without renderers is byte-identical to before
     ...(hostRenderers.length > 0 ? map('renderers', [], hostRenderers) : []),
+    // Eligius 4.7: the declared choreographies, by the same rule
+    ...(hostChoreographies.length > 0 ? map('choreographies', [], hostChoreographies) : []),
     // spec 060 FR-011: the program's shader templates (`template:shader/<path>` options resolve
     // against them); no key without a shader, so every other entry is byte-identical
     ...templateLines(templates),
@@ -272,8 +276,12 @@ export function generateEntryPoint(
   lines.push(
     `    const factory = new EngineFactory(createBundleImporter(), window${routeOptions});`
   );
-  lines.push('    const { engine } = factory.createEngine(CONFIG);');
+  // `setup` in the extensions import: host code that needs the engine (Flip jumps), before
+  // init() so that it also sees the navigation of a deep link
+  const setup = host?.setup === true;
+  lines.push(`    const { engine${setup ? ', eventbus' : ''} } = factory.createEngine(CONFIG);`);
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
+  if (setup) lines.push('    host.setup({ engine, eventbus });');
   lines.push('    return engine.init().then(() => engine.start()).then(() => engine);');
   lines.push('  });');
   lines.push('}');
@@ -314,6 +322,18 @@ function templateLines(templates: Readonly<Record<string, string>> | undefined):
     ...json.slice(1, -1).map(line => `  ${line}`),
     `  ${json[json.length - 1]},`,
   ];
+}
+
+/**
+ * One copy of GSAP in the bundle: Eligius' own `import('gsap')` and the host module's `gsap` and
+ * `gsap/<plugin>` resolve from different directories, and a plugin registers only with the copy it
+ * was imported next to. The first of `nodePaths` that has it wins (the project's before the CLI's).
+ */
+function gsapAlias(nodePaths: readonly string[]): Record<string, string> {
+  const installed = nodePaths
+    .map(directory => path.join(directory, 'gsap'))
+    .find(directory => existsSync(path.join(directory, 'package.json')));
+  return installed === undefined ? {} : { gsap: installed };
 }
 
 /**
@@ -378,6 +398,7 @@ export function bundleRuntime(
           },
           // Additional paths to search for node_modules (like NODE_PATH env var)
           nodePaths: nodePaths ?? [],
+          alias: gsapAlias(nodePaths ?? []),
           // Errors are returned in RuntimeBundleError and warnings printed below;
           // esbuild's own console output would report each of them twice
           logLevel: 'silent',

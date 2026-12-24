@@ -49,7 +49,7 @@ import {
   getCallableActions,
   type LibraryResolver,
 } from './utils/action-scope.js';
-import { type LibraryRendererUse, libraryRendererUses } from './utils/library-renderers.js';
+import { type LibraryHostNameUse, libraryHostNameUses } from './utils/library-host-names.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -57,6 +57,8 @@ import {
 } from './utils/parameter-targets.js';
 import { isHtmlImport, isShaderImport } from './utils/program-helpers.js';
 import { labeledEvents } from './utils/time-constants.js';
+import { choreographyArgument } from './validators/operation-call/choreography-validator.js';
+import { canvasRendererArgument } from './validators/operation-call/renderer-validator.js';
 
 export class EligianScopeProvider extends DefaultScopeProvider {
   private eligianServices: EligianServices;
@@ -96,7 +98,13 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    * A `WorkspaceCache` for the same reason as `callableActionsCache`: the uses
    * are read from the imported libraries, so a library edit must evict them.
    */
-  private readonly libraryRenderersCache: WorkspaceCache<string, readonly LibraryRendererUse[]>;
+  private readonly libraryRenderersCache: WorkspaceCache<string, readonly LibraryHostNameUse[]>;
+
+  /** The same for {@link getLibraryChoreographyUses}. */
+  private readonly libraryChoreographiesCache: WorkspaceCache<
+    string,
+    readonly LibraryHostNameUse[]
+  >;
 
   constructor(services: EligianServices) {
     super(services);
@@ -105,6 +113,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     this.parameterTargetsCache = new WorkspaceCache(services.shared);
     this.projectionTargetsCache = new WorkspaceCache(services.shared);
     this.libraryRenderersCache = new WorkspaceCache(services.shared);
+    this.libraryChoreographiesCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -227,14 +236,23 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    * The CanvasController renderer literals of the library actions `program`
    * reaches through its imports (spec 060 FR-027).
    */
-  public getLibraryRendererUses(program: Program): readonly LibraryRendererUse[] {
+  public getLibraryRendererUses(program: Program): readonly LibraryHostNameUse[] {
+    return this.libraryUses(program, this.libraryRenderersCache, canvasRendererArgument);
+  }
+
+  /** The `runChoreography` literals of the library actions `program` reaches. */
+  public getLibraryChoreographyUses(program: Program): readonly LibraryHostNameUse[] {
+    return this.libraryUses(program, this.libraryChoreographiesCache, choreographyArgument);
+  }
+
+  private libraryUses(
+    program: Program,
+    cache: WorkspaceCache<string, readonly LibraryHostNameUse[]>,
+    nameArgument: Parameters<typeof libraryHostNameUses>[2]
+  ): readonly LibraryHostNameUse[] {
+    const uses = () => libraryHostNameUses(program, this.resolveLibrary, nameArgument);
     const cacheKey = AstUtils.getDocument(program).uri?.toString();
-    if (!cacheKey) {
-      return libraryRendererUses(program, this.resolveLibrary);
-    }
-    return this.libraryRenderersCache.get(cacheKey, () =>
-      libraryRendererUses(program, this.resolveLibrary)
-    );
+    return cacheKey ? cache.get(cacheKey, uses) : uses();
   }
 
   /**

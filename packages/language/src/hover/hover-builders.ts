@@ -9,7 +9,11 @@
 
 import { type AstNode, AstUtils, type LangiumDocument } from 'langium';
 import type { Hover } from 'vscode-languageserver';
-import { extensionsImportOf, findHostRenderer } from '../compiler/operations/host-operations.js';
+import {
+  extensionsImportOf,
+  findHostChoreography,
+  findHostRenderer,
+} from '../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../compiler/operations/types.js';
 import { getController } from '../completion/metadata/controllers.generated.js';
 import type {
@@ -18,12 +22,13 @@ import type {
   LanguagesBlock,
   NamedImport,
 } from '../generated/ast.js';
-import { isDefaultImport, isOperationCall } from '../generated/ast.js';
+import { isDefaultImport, isOperationCall, isStringLiteral } from '../generated/ast.js';
 import { inferAssetTypeFromKeyword } from '../type-system-typir/inference/import-inference.js';
 import type { LabelRegistryService } from '../type-system-typir/utils/label-registry.js';
 import { inferAssetType } from '../utils/asset-type-inference.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { getFileExtension } from '../utils/path-utils.js';
 import { shaderTemplateName } from '../utils/shader-imports.js';
 
@@ -182,6 +187,28 @@ const RENDERER_CONTRACT =
   'A class exported under `renderers` in the host module, with prototype methods ' +
   '`setup(context)`, `render(frame)` and `dispose()`; it is configured by ' +
   '`rendererOptions`, which reaches `setup` as `context.options`.';
+
+/** What a host choreography must be (Eligius 4.7). */
+const CHOREOGRAPHY_CONTRACT =
+  'A class exported under `choreographies` in the host module, with a method ' +
+  '`build({ gsap, element, elements, options, duration })` that returns a GSAP tween or timeline; ' +
+  'the timeline position drives it, and everything is given back when the event ends.';
+
+/** Hover on the choreography name of `runChoreography("<name>", …)`; undefined elsewhere. */
+export function buildChoreographyHover(node: AstNode): Hover | undefined {
+  if (!isStringLiteral(node) || node.$containerIndex !== 0) return undefined;
+  const call = node.$container;
+  if (!isOperationCall(call) || getOperationCallName(call) !== 'runChoreography') return undefined;
+  // Undeclared: no hover here, so the provider falls back to the operation's
+  const choreography = findHostChoreography(node.value, call);
+  if (!choreography) return undefined;
+
+  const builder = new MarkdownBuilder();
+  builder.heading(3, choreography.name).blank();
+  builder.text(`Host choreography from \`${extensionsImportOf(call)?.path ?? '?'}\``).blank();
+  builder.text(CHOREOGRAPHY_CONTRACT);
+  return createMarkdownHover(builder.build());
+}
 
 /**
  * Build hover content for addController() calls

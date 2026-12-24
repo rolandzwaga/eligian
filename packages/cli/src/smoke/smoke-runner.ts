@@ -35,9 +35,13 @@ import {
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
 import type { IEligiusResourceRegistrations, IEngineConfiguration } from 'eligius';
-import { type HostRegistrations, loadHostModule } from '../dev/host-module.js';
+import {
+  type HostRegistrations,
+  type LoadedHostModule,
+  loadHostModule,
+} from '../dev/host-module.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
-import { injectStyles, loadEligius, smokeWindow } from './dom-environment.js';
+import { injectStyles, loadEligius, smokeWindow, useProjectGsap } from './dom-environment.js';
 import {
   describeRouteError,
   engineErrorText,
@@ -173,6 +177,8 @@ export async function smokeConfig(
   options: SmokeOptions = {}
 ): Promise<SmokeResult> {
   const { EngineFactory, EligiusResourceImporter } = await loadEligius();
+  // Eligius 4.7: tween and runChoreography use the gsap the presentation installed
+  useProjectGsap(options.sourceDir);
   const window = await smokeWindow();
   window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
 
@@ -243,8 +249,10 @@ export async function smokeConfig(
   try {
     // Idea #24: the declared host operations, controllers and functions
     let registrations: Partial<HostRegistrations> = {};
+    let hostSetup: LoadedHostModule['setup'];
     if (options.host) {
       const loaded = await loadHostModule(options.host);
+      hostSetup = loaded.setup;
       // FR-033: an operation that returns no object hands the next one an empty bag
       registrations = wrapHostOperations(loaded.registrations, name =>
         report({
@@ -266,10 +274,15 @@ export async function smokeConfig(
       { ...registrations, ...(options.templates ? { templates: options.templates } : {}) },
       options.registrations
     );
+    let setupFailed = false;
     const createEngine = (configuration: IEngineConfiguration) => {
-      const { engine } = new EngineFactory(new EligiusResourceImporter(resources), window, {
-        input: { playToggle: false, resize: false },
-      }).createEngine(configuration);
+      const { engine, eventbus } = new EngineFactory(
+        new EligiusResourceImporter(resources),
+        window,
+        {
+          input: { playToggle: false, resize: false },
+        }
+      ).createEngine(configuration);
       engine.on('error', error => {
         const info = error as unknown as EngineErrorInfo & { message: string; cause?: unknown };
         // Spec 060 FR-020: a detach during renderer setup is a teardown, not a problem
@@ -285,6 +298,19 @@ export async function smokeConfig(
           location: inFile(located?.location, map),
         });
       });
+      // The host module's setup, before init() as in the bundle; reported for the first engine only
+      try {
+        hostSetup?.({ engine, eventbus });
+      } catch (error) {
+        if (!setupFailed) {
+          report({
+            code: 'smoke-engine-error',
+            severity: 'error',
+            message: `the setup function of the extensions module ${options.host?.path} failed: ${describe(error)}`,
+          });
+        }
+        setupFailed = true;
+      }
       return engine;
     };
 
@@ -447,6 +473,7 @@ const RESOURCE_KINDS = [
   'controllers',
   'functions',
   'renderers',
+  'choreographies',
   'templates',
   'json',
 ] as const;

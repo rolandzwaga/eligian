@@ -217,13 +217,14 @@ describe('the rest', () => {
     expect(row).toContain('(#routes)');
   });
 
-  it('the version is 1.11.0 in the header, Recent Changes and Appendix C', () => {
-    expect(SPEC).toContain('**Version**: 1.11.0\n');
-    expect(SPEC).toContain('**Recent Changes** (v1.11.0):');
+  it('the header, Recent Changes and Appendix C agree on the version; 1.11.0 is in the history', () => {
+    const version = /^\*\*Version\*\*: (\S+)$/m.exec(SPEC)?.[1];
+    expect(SPEC).toContain(`**Recent Changes** (v${version}):`);
     const rows = sectionOf(SPEC, '## Appendix C')
       .split('\n')
       .filter(line => line.startsWith('|'));
     // The header row and the separator come first
-    expect(rows[2].startsWith('| 1.11.0 |')).toBe(true);
+    expect(rows[2].startsWith(`| ${version} |`)).toBe(true);
+    expect(rows.some(row => row.startsWith('| 1.11.0 |'))).toBe(true);
   });
 });

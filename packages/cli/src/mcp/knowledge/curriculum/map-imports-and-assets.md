@@ -36,7 +36,7 @@ Media for a `video` or `audio` timeline is attached by `from "<path>"`; `check` 
 `media-file-missing` when that file does not exist yet.
 
 `extensions "./host.ts" { … }` (one per program) declares host operations, controllers,
-functions and renderers (`map-canvas-rendering`); it adds nothing to the JSON, and `--bundle`, `dev` and `smoke` load the module
+functions, renderers (`map-canvas-rendering`) and choreographies (`map-gsap-animations`); it adds nothing to the JSON, and `--bundle`, `dev` and `smoke` load the module
 (`assets-and-host-modules`).
 
 ## Library imports

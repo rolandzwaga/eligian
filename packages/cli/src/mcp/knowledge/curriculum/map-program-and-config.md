@@ -44,7 +44,8 @@ A program needs at least one timeline (`check` reports `timeline-required`).
 | `on click … navigate to route "<name>"` | a generated entry of `actions` (`__route__<name>`), one per route name, running `navigateToRoute` |
 | `on event "<name>" action …` | one entry of `eventActions` |
 | program-level `const` | folded into every use at compile time (see below) |
-| `init [ … ] [ … ]` | the init action `init`, after `init-globaldata` (`initActions`) |
+| `tween` or `runChoreography` in a timeline | the init action `init-gsap` with one `loadGsap`, unless the `init` block has one (`map-gsap-animations`) |
+| `init [ … ] [ … ]` | the init action `init`, after `init-globaldata` and `init-gsap` (`initActions`) |
 | `layout "<file>"` | `layoutTemplate`, the file's HTML |
 | `styles "<file>"` | `cssFiles`, the path as written |
 | `languages`, `locales` | `language`, `availableLanguages`, `locales` (`map-locales-and-languages`) |
