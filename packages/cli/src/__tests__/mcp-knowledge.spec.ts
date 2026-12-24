@@ -1065,7 +1065,7 @@ describe('overlays', () => {
   }, 300_000);
 
   // FR-073 / I-9, ruling 2026-11-05 (T036): the selection is every operation the examples
-  // and starters call, at most 25 (13 today), not padded to 25
+  // and starters call, at most 25, not padded to 25
   it('the operation ranking equals a fresh run and every selected operation is counted', async () => {
     const ranking = await rankOperations();
     const committed: OperationRanking = JSON.parse(readText(OPERATION_RANKING_FILE));
@@ -1712,13 +1712,16 @@ describe('verification ladder', () => {
   });
 });
 
-// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)), corrected by spec 060 phase 1 (FR-018, FR-031): lottie-web loads; relative loadJson urls do not
+// Spec 058 Phase 3 (FR-065 D-L3, SC-017(2)), corrected by spec 060 phase 1 (FR-018, FR-031): lottie-web loads. Relative loadJson urls are read from the program's directory since the examples of the website
 describe('Lottie D-L3', () => {
   const README = path.join(HERE, '..', '..', 'README.md');
   const OVERLAY = path.join(CURRICULUM, 'controllers', 'LottieController.md');
   /** The text with every run of whitespace as one space (the prose wraps anywhere). */
   const flat = (text: string): string => text.replace(/\s+/g, ' ');
-  const D_L3_PHRASES = ['loads `lottie-web` under its jsdom', 'smoke serves no fetch'];
+  const D_L3_PHRASES = [
+    'loads `lottie-web` under its jsdom',
+    "reads the file from the program's directory",
+  ];
 
   it('the LottieController overlay and the README state the corrected D-L3 (spec 060 FR-031)', () => {
     const overlay = readText(OVERLAY);

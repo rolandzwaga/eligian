@@ -31,6 +31,7 @@ import type {
   TOperationData,
 } from '../types/eligius-ir.js';
 import type { OperationOrigin } from '../types/operation-origin.js';
+import { roundTime } from './time-schedule.js';
 import { evaluateTimeExpression } from './time-transformer.js';
 
 /**
@@ -581,6 +582,7 @@ export function mapProviderToTimelineType(provider: string): 'animation' | 'medi
   switch (provider) {
     case 'raf':
     case 'scroll': // ScrollPositionSource drives an animation timeline (Feature 049)
+    case 'keyboard': // and so does KeyboardStepSource
       return 'animation';
     case 'video':
     case 'audio':
@@ -634,6 +636,40 @@ export function mediaPositionSource(
     return undefined;
   }
   return { selector, sources: [{ src: source, type: mediaMimeType(source, provider) }] };
+}
+
+/** Shift + an arrow key moves this many steps: Eligius' own ratio (1 s and 10 s). */
+const LARGE_STEP_FACTOR = 10;
+
+/**
+ * The `KeyboardStepSource` settings of a `using keyboard` timeline.
+ *
+ * - Shift + an arrow key is ten steps, so a position it reaches is one the
+ *   plain arrow keys reach too, whatever the step is.
+ * - Past an end the position wraps to the other end only with `loop`. The source
+ *   ignores the engine's `loop` flag, and the engine does nothing with it on the
+ *   `'end'` this source reports; a wrap comes one press after the end was shown.
+ * - Up and Down go to the previous and the next route. That takes two places
+ *   to go between; with fewer they keep scrolling the page.
+ */
+export function keyboardPositionSource(options: {
+  readonly duration: number;
+  readonly step: number;
+  readonly loop: boolean;
+  /** The positions of the timeline's routes, in any order */
+  readonly routes: readonly number[];
+}): TimelineConfigIR['positionSource'] {
+  const markers = [...new Set(options.routes)].sort((a, b) => a - b);
+  return {
+    systemName: 'KeyboardStepSource',
+    duration: options.duration,
+    stepSize: options.step,
+    largeStepSize: roundTime(options.step * LARGE_STEP_FACTOR),
+    wrapNavigation: options.loop,
+    ...(markers.length > 1
+      ? { verticalMode: 'chapter-navigation', markers }
+      : { verticalMode: 'disabled' }),
+  };
 }
 
 /**

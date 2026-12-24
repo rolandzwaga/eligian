@@ -22,7 +22,7 @@ an error, `ABSOLUTE_PATH`). A file that cannot be read is an error at the import
 | Import | Effect on the configuration |
 | --- | --- |
 | `layout "./layout.html"` | its HTML becomes `layoutTemplate`; at most one |
-| `styles "./styles.css"` | its path goes into `cssFiles`; at most one |
+| `styles "./styles.css"` | its path goes into `cssFiles`; at most one, which can `@import` shared stylesheets |
 | `locales "./locales.json"` | its content becomes `locales`; needs a `languages` block (`map-locales-and-languages`) |
 | `import name from "./x.html"` | a compile-time constant: `@name` is replaced by the file's text |
 | `import name from "./x.css"` | its path is added to `cssFiles` |
@@ -45,7 +45,8 @@ functions, renderers (`map-canvas-rendering`) and choreographies (`map-gsap-anim
 import { fadeIn, fadeOut as hide } from "./lib/animations.eligian"
 ```
 
-A library is a file that starts with `library <name>` and holds only imports and actions.
+A library is a file that starts with `library <name>` and holds only action imports and actions.
+It may use a host controller, renderer or choreography that the importing program declares.
 `private action` keeps a helper inside its library (importing it is `import_private_action`).
 
 Eligius looks actions up by name in **one global namespace**, so the compiler decides which

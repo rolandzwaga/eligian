@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 4;
+export const TREE_VERSION = 5;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -398,10 +398,14 @@ const DEFINITIONS: readonly Definition[] = [
   },
   {
     id: 'S6',
-    title: "What drives each view's time: `raf`, `video`, `audio`, `scroll`?",
-    ask: "What drives each view's time: `raf`, `video`, `audio`, `scroll`? (doc `provider-choice`)",
+    title: "What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`?",
+    ask: "What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`? (doc `provider-choice`)",
     shape: table(
-      [view('view'), pick('provider', 'raf', 'video', 'audio', 'scroll'), pathOrDash('source')],
+      [
+        view('view'),
+        pick('provider', 'raf', 'video', 'audio', 'scroll', 'keyboard'),
+        pathOrDash('source'),
+      ],
       { rows: 'one-per-view' }
     ),
     needs: ['S2', 'C4'],

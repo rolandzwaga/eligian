@@ -53,9 +53,8 @@ const RULES = [
   [/^packages\/extension\//, ['lint', 'extension']],
 
   // ---- Outside packages/ ----
-  // The tour is a page of the website
-  [/^examples\/eligian-tour\//, ['examples', 'determinism', 'language', 'cli', 'website']],
-  [/^examples\//, ['examples', 'determinism', 'language', 'cli']],
+  // The tour and most examples are pages of the website
+  [/^examples\//, ['examples', 'determinism', 'language', 'cli', 'website']],
   // Tests compare the language reference with the compiler; it is a page of the website
   [/^LANGUAGE_SPEC\.md$/, ['language', 'cli', 'website']],
   [/^(evals|plugins|\.claude-plugin)\//, ['cli']],

@@ -1,0 +1,113 @@
+/**
+ * Film: a video is the clock. The subtitles follow it in four languages, and so do the tags that
+ * the program puts over the picture: pause the film or drag it back, and they go along.
+ */
+languages {
+  * "en-GB" "English"
+    "fr-FR" "Français"
+    "de-DE" "Deutsch"
+    "nl-NL" "Nederlands"
+}
+
+layout "./film.html"
+styles "./race.css"
+locales "./film.locales.json"
+
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
+
+extensions "./host.ts" {
+  controller PlayButton()
+  controller Scrubber()
+}
+
+init [
+  with "#runs" { addController("LabelController", "tags.runs") }
+  with "#naps" { addController("LabelController", "tags.naps") }
+  with "#sprints" { addController("LabelController", "tags.sprints") }
+  with "#walks" { addController("LabelController", "tags.walks") }
+  with "#wins" { addController("LabelController", "tags.wins") }
+  showControls(@controls)
+  with "#subtitles" {
+    addController("SubtitlesController", "en-GB", [
+      {
+        languageCode: "en-GB",
+        titles: [
+          { id: "once", duration: { start: 4, end: 10 }, text: "A hare once laughed at a tortoise for being slow. The tortoise suggested a race." },
+          { id: "gone", duration: { start: 11, end: 16 }, text: "The hare was out of sight in no time." },
+          { id: "nap", duration: { start: 17, end: 22 }, text: "So far ahead, it thought, that there was time for a nap." },
+          { id: "steady", duration: { start: 22, end: 28 }, text: "The tortoise kept walking." },
+          { id: "late", duration: { start: 30, end: 35 }, text: "By the time the hare woke up, the race was over." }
+        ]
+      },
+      {
+        languageCode: "fr-FR",
+        titles: [
+          { id: "once", duration: { start: 4, end: 10 }, text: "Un lièvre se moquait d’une tortue, si lente. La tortue lui proposa une course." },
+          { id: "gone", duration: { start: 11, end: 16 }, text: "En un clin d’œil, le lièvre avait disparu." },
+          { id: "nap", duration: { start: 17, end: 22 }, text: "Avec une telle avance, se dit-il, il avait bien le temps de faire une sieste." },
+          { id: "steady", duration: { start: 22, end: 28 }, text: "La tortue, elle, continuait d’avancer." },
+          { id: "late", duration: { start: 30, end: 35 }, text: "Quand le lièvre se réveilla, la course était finie." }
+        ]
+      },
+      {
+        languageCode: "de-DE",
+        titles: [
+          { id: "once", duration: { start: 4, end: 10 }, text: "Ein Hase lachte über eine Schildkröte, weil sie so langsam war. Da schlug sie ein Wettrennen vor." },
+          { id: "gone", duration: { start: 11, end: 16 }, text: "Der Hase war im Nu außer Sicht." },
+          { id: "nap", duration: { start: 17, end: 22 }, text: "Bei dem Vorsprung, dachte er, ist Zeit für ein Nickerchen." },
+          { id: "steady", duration: { start: 22, end: 28 }, text: "Die Schildkröte ging einfach weiter." },
+          { id: "late", duration: { start: 30, end: 35 }, text: "Als der Hase aufwachte, war das Rennen vorbei." }
+        ]
+      },
+      {
+        languageCode: "nl-NL",
+        titles: [
+          { id: "once", duration: { start: 4, end: 10 }, text: "Een haas lachte een schildpad uit omdat ze zo traag was. De schildpad stelde een race voor." },
+          { id: "gone", duration: { start: 11, end: 16 }, text: "De haas was in een mum van tijd uit het zicht." },
+          { id: "nap", duration: { start: 17, end: 22 }, text: "Met zo’n voorsprong, dacht hij, is er best tijd voor een dutje." },
+          { id: "steady", duration: { start: 22, end: 28 }, text: "De schildpad liep rustig door." },
+          { id: "late", duration: { start: 30, end: 35 }, text: "Toen de haas wakker werd, was de race voorbij." }
+        ]
+      }
+    ])
+  }
+]
+
+/** Switches the subtitles and the tags, wherever the film is */
+action speak(language: string, button: string) [
+  selectElement("#languages button")
+  removeClass("current")
+  selectElement(button)
+  addClass("current")
+  broadcastEvent([language], "language-change")
+]
+
+endable action show(tag: string) [
+  selectElement(tag)
+  addClass("on")
+] [
+  selectElement(tag)
+  removeClass("on")
+]
+
+timeline "race" in "#film" using video from "./race.mp4" duration 36s {
+  on enter [
+    on click "#en" run speak("en-GB", "#en")
+    on click "#fr" run speak("fr-FR", "#fr")
+    on click "#de" run speak("de-DE", "#de")
+    on click "#nl" run speak("nl-NL", "#nl")
+  ]
+  on leave [
+    with "#en" { removeControllerFromElement("DOMEventListenerController") }
+    with "#fr" { removeControllerFromElement("DOMEventListenerController") }
+    with "#de" { removeControllerFromElement("DOMEventListenerController") }
+    with "#nl" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+
+  at 10s..16s show("#runs")
+  at 10s..32s show("#walks")
+  at 16s..29s show("#naps")
+  at 29s..33s show("#sprints")
+  at 32s..36s show("#wins")
+}

@@ -1,0 +1,14 @@
+/**
+ * What the five programs of the race share. Each of them has its own copy of the timeline, so
+ * that you can compare them: only the line with `using` really differs.
+ */
+library race
+
+/** Shows a line of the narrator (story.html) for as long as the event lasts */
+endable action narrate(line: string) [
+  selectElement("[data-line='" + line + "']")
+  addClass("on")
+] [
+  selectElement("[data-line='" + line + "']")
+  removeClass("on")
+]

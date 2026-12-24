@@ -179,6 +179,12 @@ describe('TextMate grammar', () => {
     expect(scopeOf('label("#a", "k")', 'label')).toBe('entity.name.function.eligian');
   });
 
+  test('keyboard is a provider; step is a keyword, step( a call', () => {
+    expect(scopeOf('using keyboard step 5s', 'keyboard')).toBe('support.constant.provider.eligian');
+    expect(scopeOf('using keyboard step 5s', 'step')).toBe('keyword.control.timeline.eligian');
+    expect(scopeOf('step()', 'step')).toBe('entity.name.function.eligian');
+  });
+
   test('shader after as is an asset type', () => {
     expect(scopeOf('import a from "./a.txt" as shader', 'shader')).toBe(
       'support.constant.asset-type.eligian'

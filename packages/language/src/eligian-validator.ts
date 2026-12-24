@@ -142,6 +142,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkImportAliasCollision, // T073: US5 - Validate aliases don't conflict with built-ins
       v.imports.checkLibraryRenderers, // spec 060 FR-027
       v.imports.checkLibraryChoreographies, // Eligius 4.7
+      v.imports.checkLibraryControllers, // Host controllers used by library actions
     ],
     DefaultImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for default imports

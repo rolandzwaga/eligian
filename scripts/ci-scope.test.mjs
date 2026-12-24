@@ -47,7 +47,7 @@ test('the soak test runs for its own files', () => {
 
 test('the website and the examples run their own checks', () => {
   assert.equal(pr('website/host.mjs'), 'website');
-  assert.equal(pr('examples/demo.eligian'), 'examples determinism language cli');
+  assert.equal(pr('examples/demo.eligian'), 'examples determinism language cli website');
   assert.equal(pr('examples/eligian-tour/a.css'), 'examples determinism language cli website');
 });
 

@@ -1831,15 +1831,18 @@ describe('eligian dev serves the shader templates (spec 060 phase 4)', () => {
  * `examples/canvas-globe` (so `.eligian/dev-errors.json` is not written into the repository).
  */
 describe('eligian dev on examples/canvas-globe (spec 060 phase 4)', () => {
-  const example = path.resolve(__dirname, '..', '..', '..', '..', 'examples', 'canvas-globe');
+  const examples = path.resolve(__dirname, '..', '..', '..', '..', 'examples');
   let dir: string;
   let server: DevServer;
   const lines: string[] = [];
 
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-globe-'));
-    fs.cpSync(example, dir, { recursive: true });
-    server = await startDevServer(path.join(dir, 'main.eligian'), {
+    // Its layout shows the drawings in ../cast, and its host module imports ../controls
+    for (const folder of ['canvas-globe', 'cast', 'controls']) {
+      fs.cpSync(path.join(examples, folder), path.join(dir, folder), { recursive: true });
+    }
+    server = await startDevServer(path.join(dir, 'canvas-globe', 'main.eligian'), {
       port: 0,
       debounceMs: 50,
       log: line => lines.push(line),

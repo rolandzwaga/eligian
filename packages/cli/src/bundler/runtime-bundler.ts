@@ -75,7 +75,8 @@ export interface UsedSystemEntries {
  * - **Providers**: the position source, container provider and playlist of
  *   each `timelineProviderSettings` entry (e.g. `RafPositionSource` for
  *   `using raf`), and a timeline's own `positionSource` / `containerProvider`
- *   override (`ScrollPositionSource` for `using scroll`).
+ *   override (`ScrollPositionSource` for `using scroll`, `KeyboardStepSource` for
+ *   `using keyboard`).
  * - **Controllers**: the `systemName` in `getControllerInstance` operation data
  *   (e.g. `DOMEventListenerController`, which interactions and `addController`
  *   emit), and `LabelController` for a route menu with translated labels.
@@ -282,7 +283,8 @@ export function generateEntryPoint(
   lines.push(`    const { engine${setup ? ', eventbus' : ''} } = factory.createEngine(CONFIG);`);
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
   if (setup) lines.push('    host.setup({ engine, eventbus });');
-  lines.push('    return engine.init().then(() => engine.start()).then(() => engine);');
+  const start = hasMediaTimeline(config) ? `engine.start()${MEDIA_START_CATCH}` : 'engine.start()';
+  lines.push(`    return engine.init().then(() => ${start}).then(() => engine);`);
   lines.push('  });');
   lines.push('}');
   lines.push('');
@@ -307,6 +309,18 @@ export function generateEntryPoint(
 
   return lines.join('\n');
 }
+
+/** Whether a timeline of the program follows a video or a recording. */
+function hasMediaTimeline(config: IEngineConfiguration): boolean {
+  return config.timelines.some(({ type }) => type === 'mediaplayer');
+}
+
+/**
+ * A browser plays media with sound only after the visitor clicked in the page. The presentation is
+ * then ready, waiting for its play button, and not broken: `ready` gives the engine as always.
+ */
+const MEDIA_START_CATCH =
+  ".catch((error) => { if (error?.name !== 'NotAllowedError') throw error; })";
 
 /** The `templates:` lines of createImporter, names sorted; none for an empty or absent map. */
 function templateLines(templates: Readonly<Record<string, string>> | undefined): string[] {

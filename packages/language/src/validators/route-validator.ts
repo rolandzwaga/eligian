@@ -71,6 +71,8 @@ function stoppedHubOf(node: AstNode): Timeline | undefined {
   if (!timeline || timeline.events.length > 0) return undefined;
   if (timeline.duration !== undefined || timeline.loop) return undefined;
   if (mapProviderToTimelineType(timeline.provider) !== 'animation') return undefined;
+  // A keyboard timeline keeps listening to the arrow keys: it is never stopped by its end
+  if (timeline.provider === 'keyboard') return undefined;
   const block = AstUtils.getContainerOfType(node, isTimelineLifecycle);
   return block?.kind === 'leave' ? undefined : timeline;
 }

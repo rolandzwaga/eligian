@@ -6,9 +6,9 @@
  * Optionally minifies the combined CSS output.
  */
 
-import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Effect } from 'effect';
+import { inlineCssImports } from './css-imports.js';
 import { type AssetManifest, CSSProcessError } from './types.js';
 import { isDataUri, isExternalUrl, isFragmentOnlyUrl, resolveCssUrlFile } from './url-utils.js';
 
@@ -104,7 +104,7 @@ export function rewriteCSSUrls(
  * Process CSS files: combine, rewrite URLs, optionally minify
  *
  * Combines multiple CSS files in order, adding source comments for debugging,
- * rewrites all url() references based on the asset manifest, and optionally
+ * writes the local stylesheets they `@import` out in their place, rewrites all url() references based on the asset manifest, and optionally
  * minifies the output.
  *
  * @param cssFiles - Array of absolute CSS file paths (in order)
@@ -125,14 +125,19 @@ export function processCSS(
     }
 
     const parts: string[] = [];
+    const remoteImports: string[] = [];
 
     for (const cssFilePath of cssFiles) {
-      // Read CSS file
-      const cssContent = yield* Effect.tryPromise({
-        try: () => fs.readFile(cssFilePath, 'utf-8'),
+      // Read the CSS file and what it imports, rewriting the URLs of each
+      const inlined = yield* Effect.tryPromise({
+        try: () =>
+          inlineCssImports(cssFilePath, (css, file) => rewriteCSSUrls(css, file, manifest)),
         catch: error =>
-          new CSSProcessError(`Failed to read CSS file: ${cssFilePath}: ${error}`, cssFilePath),
+          error instanceof CSSProcessError
+            ? error
+            : new CSSProcessError(`Failed to process ${cssFilePath}: ${error}`, cssFilePath),
       });
+      remoteImports.push(...inlined.remoteImports);
 
       // Get filename for source comment (only if not minifying)
       if (!options?.minify) {
@@ -140,9 +145,7 @@ export function processCSS(
         parts.push(`/* === Source: ${fileName} === */`);
       }
 
-      // Rewrite URLs and add content
-      const processedContent = rewriteCSSUrls(cssContent, cssFilePath, manifest);
-      parts.push(processedContent);
+      parts.push(inlined.css);
 
       // Add spacing between files (only if not minifying)
       if (!options?.minify) {
@@ -150,7 +153,8 @@ export function processCSS(
       }
     }
 
-    let result = parts.join('\n').trim();
+    // An @import only counts before every other rule
+    let result = [...new Set(remoteImports), ...parts].join('\n').trim();
 
     // Minify if requested
     if (options?.minify) {

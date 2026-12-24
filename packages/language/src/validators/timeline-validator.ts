@@ -46,6 +46,7 @@ import {
 } from '../utils/time-constants.js';
 import {
   RELATIVE_DURATION_MESSAGE,
+  RELATIVE_STEP_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
 } from '../utils/time-units.js';
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../utils/timeline-lifecycle.js';
@@ -67,10 +68,10 @@ export class TimelineValidator extends BaseValidator {
   /**
    * Validate that the timeline provider is one of the supported types.
    *
-   * Valid providers: video, audio, raf (RequestAnimationFrame), custom
+   * Valid providers: video, audio, raf (RequestAnimationFrame), scroll, keyboard, custom
    */
   checkValidProvider(timeline: Timeline, accept: ValidationAcceptor): void {
-    const validProviders: string[] = ['video', 'audio', 'raf', 'scroll', 'custom'];
+    const validProviders: string[] = ['video', 'audio', 'raf', 'scroll', 'keyboard', 'custom'];
 
     if (!validProviders.includes(timeline.provider)) {
       accept(
@@ -115,15 +116,8 @@ export class TimelineValidator extends BaseValidator {
   }
 
   /**
-   * Header options (Feature 049): `using scroll "<selector>"`, `loop`, `duration <time>`.
-   *
-   * - A scroll timeline needs a duration (its scroll range maps onto it), the
-   *   compiler rejects it otherwise.
-   * - Only scroll timelines take a scroll selector.
-   * - The duration must be a positive, non-relative time.
-   * - Events that end after an explicit duration are never reached: a warning.
+   * Audit idea #6: at most one `on enter` and one `on leave` block per timeline.
    */
-  /** Audit idea #6: at most one `on enter` and one `on leave` block per timeline. */
   checkTimelineLifecycle(timeline: Timeline, accept: ValidationAcceptor): void {
     for (const block of lifecycleBlocks(timeline).duplicates) {
       accept('error', duplicateLifecycleMessage(block.kind), {
@@ -134,6 +128,16 @@ export class TimelineValidator extends BaseValidator {
     }
   }
 
+  /**
+   * Header options (Feature 049): `using scroll "<selector>"`, `using keyboard step <time>`,
+   * `loop`, `duration <time>`.
+   *
+   * - A scroll timeline needs a duration (its scroll range maps onto it), the
+   *   compiler rejects it otherwise.
+   * - Only scroll timelines take a scroll selector, only keyboard timelines a step.
+   * - The duration and the step must be positive, non-relative times.
+   * - Events that end after an explicit duration are never reached: a warning.
+   */
   checkTimelineOptions(timeline: Timeline, accept: ValidationAcceptor): void {
     if (timeline.provider === 'scroll' && !timeline.duration) {
       accept('error', SCROLL_DURATION_REQUIRED_MESSAGE, {
@@ -153,6 +157,8 @@ export class TimelineValidator extends BaseValidator {
         }
       );
     }
+
+    this.checkTimelineStep(timeline, accept);
 
     if (!timeline.duration) return;
     if (containsRelativeTime(timeline.duration)) {
@@ -184,6 +190,31 @@ export class TimelineValidator extends BaseValidator {
           { node: event, property: 'timeRange', code: diagnosticCode('event-ends-after-timeline') }
         );
       }
+    }
+  }
+
+  /** `step <time>`: how far an arrow key moves a keyboard timeline; for that provider only. */
+  private checkTimelineStep(timeline: Timeline, accept: ValidationAcceptor): void {
+    if (!timeline.step) return;
+    const step = extractTimeValue(timeline.step);
+    if (timeline.provider !== 'keyboard') {
+      accept(
+        'error',
+        `Only keyboard timelines take a step ('using keyboard step 5s'); remove it from this '${timeline.provider}' timeline`,
+        { node: timeline, property: 'step', code: diagnosticCode('timeline-step-not-keyboard') }
+      );
+    } else if (containsRelativeTime(timeline.step)) {
+      accept('error', RELATIVE_STEP_MESSAGE, {
+        node: timeline,
+        property: 'step',
+        code: diagnosticCode('timeline-step-invalid'),
+      });
+    } else if (step !== undefined && step <= 0) {
+      accept('error', `The step of a timeline must be greater than 0 (got ${step}s)`, {
+        node: timeline,
+        property: 'step',
+        code: diagnosticCode('timeline-step-invalid'),
+      });
     }
   }
 
@@ -550,7 +581,7 @@ function isTimeSlot(node: AstNode): boolean {
   }
   if (isSequenceItem(container)) return property === 'duration';
   if (isInteractionStatement(container)) return property === 'position';
-  if (isTimeline(container)) return property === 'duration';
+  if (isTimeline(container)) return property === 'duration' || property === 'step';
   if (isRouteDeclaration(container)) return property === 'time';
   return false;
 }

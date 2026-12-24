@@ -1,0 +1,47 @@
+<div id="quiz">
+  <section id="bet">
+    <h1>Who wins the race?</h1>
+    <div class="choices">
+      <button type="button" id="hare-wins"><img src="../cast/hare.svg" alt="">The hare</button>
+      <button type="button" id="tortoise-wins"><img src="../cast/tortoise.svg" alt="">The tortoise</button>
+    </div>
+  </section>
+
+  <section id="race">
+    <h2 id="clock"></h2>
+    <div id="field">
+      <div id="hare"><img class="awake" src="../cast/hare.svg" alt="The hare"><img class="asleep" src="../cast/nap.svg" alt="The hare, asleep"></div>
+      <img id="tortoise" src="../cast/tortoise.svg" alt="The tortoise">
+      <div id="post"></div>
+    </div>
+    <p class="verdict" role="status"></p>
+    <button type="button" id="to-nap" class="next">Next question</button>
+  </section>
+
+  <section id="nap">
+    <h2>How many minutes did the hare sleep?</h2>
+    <form method="dialog">
+      <input type="number" name="minutes" min="0" max="10" value="1" aria-label="Minutes">
+      <button type="submit">That long</button>
+    </form>
+    <p class="verdict" role="status"></p>
+    <button type="button" id="to-why" class="next">Last question</button>
+  </section>
+
+  <section id="why">
+    <h2>Why did the tortoise win?</h2>
+    <div class="answers">
+      <button type="button" id="cheated">It cheated</button>
+      <button type="button" id="never-stopped">It never stopped</button>
+      <button type="button" id="lucky">It was lucky</button>
+    </div>
+    <p class="verdict" role="status"></p>
+    <button type="button" id="to-score" class="next">My score</button>
+  </section>
+
+  <section id="score">
+    <h2><span id="points">0</span> out of 3</h2>
+    <p id="best"></p>
+    <button type="button" id="again">Play again</button>
+  </section>
+</div>

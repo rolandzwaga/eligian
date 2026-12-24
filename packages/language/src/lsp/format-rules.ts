@@ -84,6 +84,7 @@ const SPACED_KEYWORDS = [
   'sequence',
   'setup',
   'stagger',
+  'step',
   'stop',
   'styles',
   'target',

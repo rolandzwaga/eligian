@@ -192,7 +192,8 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
     const headerNode = cstNode.astNode;
     if (
       isTimeline(headerNode) ||
-      (isTimeline(headerNode.$container) && headerNode.$containerProperty === 'duration')
+      (isTimeline(headerNode.$container) &&
+        (headerNode.$containerProperty === 'duration' || headerNode.$containerProperty === 'step'))
     ) {
       const timeline = isTimeline(headerNode) ? headerNode : (headerNode.$container as Timeline);
       // Partial headers while typing (no name or provider yet) get no hover

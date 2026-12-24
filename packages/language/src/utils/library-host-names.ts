@@ -1,8 +1,8 @@
 /**
- * The host renderers and choreographies a program reaches through its library
+ * The host renderers, choreographies and controllers a program reaches through its library
  * imports (renderers: spec 060 phase 3, FR-027).
  *
- * A library declares neither (it has no extensions import), so the literal
+ * A library declares none (it has no extensions import), so the literal
  * names its actions use are checked from every program that imports them,
  * against that program's extensions import.
  */

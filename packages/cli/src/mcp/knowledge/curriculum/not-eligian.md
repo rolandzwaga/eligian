@@ -47,7 +47,7 @@ Models write Eligian from their priors: TypeScript, CSS, GSAP, video players. Ev
 
 ## Providers
 
-- **`using custom` gives you no custom position source.** It is accepted with no diagnostic and compiles as an `animation` timeline driven by requestAnimationFrame, exactly like `raf`. Eligian has no way to register your own position source for it yet. Use `raf` for time-driven views, `video` / `audio` for media, and `scroll` (with a `duration`) for scroll-driven stories.
+- **`using custom` gives you no custom position source.** It is accepted with no diagnostic and compiles as an `animation` timeline driven by requestAnimationFrame, exactly like `raf`. Eligian has no way to register your own position source for it yet. Use `raf` for time-driven views, `video` / `audio` for media, `scroll` (with a `duration`) for scroll-driven stories, and `keyboard` for stepping with the arrow keys.
 
 ## Selectors and files
 

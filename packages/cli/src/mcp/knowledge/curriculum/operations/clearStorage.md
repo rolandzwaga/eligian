@@ -37,5 +37,5 @@ timeline "main" in "#stage" using raf {
   pass the key.
 - A key that is present but empty, blank or not a string throws at runtime instead of
   clearing everything; `check` does not catch an empty string.
-- `eligian smoke` plays in jsdom without browser storage: a played `clearStorage` fails there
-  with `localStorage is not defined` (`sessionStorage …` for `"session"`).
+- `eligian smoke` starts every engine with an empty browser storage, so nothing that an earlier
+  run saved is there.

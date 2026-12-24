@@ -14,7 +14,7 @@ card: "timeline … using <provider>: ranges, on enter / on leave, entry timelin
 
 ```
 timeline "<name>" in "<container selector>" using <provider> ["<scroll selector>"]
-  [from "<media path>"] [loop] [duration <time>] { ... }
+  [step <time>] [from "<media path>"] [loop] [duration <time>] { ... }
 ```
 
 The options come in this order. `<container selector>` is the element the timeline's content
@@ -26,6 +26,7 @@ lives in; it must exist in the layout.
 | `video` | `mediaplayer` | the `from` path | `from` is required |
 | `audio` | `mediaplayer` | the `from` path | also plays through a `<video>` element |
 | `scroll` | `animation` | the name unless `from` is given | scroll progress of the element drives the position; `duration` is required |
+| `keyboard` | `animation` | the name unless `from` is given | the arrow keys move the position by `step` (1 s without it); a `KeyboardStepSource` with `wrapNavigation` = `loop`, and the timeline's routes as `markers` when there are two or more |
 | `custom` | `animation` | the name unless `from` is given | accepted, compiled like `raf`; see `not-eligian` |
 
 The `uri` matters for navigation: `navigate "<name>"` broadcasts the target timeline's uri, so

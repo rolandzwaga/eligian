@@ -5,6 +5,7 @@
 import type { IChoreography, IChoreographyContext, IEligiusEngine, IEventbus } from 'eligius';
 import { gsap } from 'gsap';
 import { Flip } from 'gsap/Flip';
+import { PlayButton, Scrubber } from '../controls/controls';
 import { createFlipJumps } from './flip-jumps';
 
 /** Each selected element hops up in turn, tilts and lands: three steps `tween` cannot sequence. */
@@ -24,6 +25,7 @@ class Hop implements IChoreography {
 }
 
 export const choreographies = { Hop };
+export const controllers = { PlayButton, Scrubber };
 
 gsap.registerPlugin(Flip);
 

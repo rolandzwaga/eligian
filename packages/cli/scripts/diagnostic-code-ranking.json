@@ -2,11 +2,11 @@
   "counts": [
     {
       "code": "unknown_css_id_in_selector",
-      "count": 66
+      "count": 68
     },
     {
       "code": "unknown_css_class",
-      "count": 65
+      "count": 67
     },
     {
       "code": "class-never-removed",
@@ -62,7 +62,7 @@
     },
     {
       "code": "unknown_operation",
-      "count": 7
+      "count": 5
     },
     {
       "code": "locales-import-error",
@@ -262,6 +262,14 @@
     },
     {
       "code": "timeline-scroll-selector-not-scroll",
+      "count": 1
+    },
+    {
+      "code": "timeline-step-invalid",
+      "count": 1
+    },
+    {
+      "code": "timeline-step-not-keyboard",
       "count": 1
     },
     {

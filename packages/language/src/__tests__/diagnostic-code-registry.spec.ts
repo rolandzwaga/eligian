@@ -121,6 +121,9 @@ const NEW_CODES: readonly string[] = [
   'route-menu-unknown-route',
   // eligius 4.7
   'unknown-choreography',
+  // the keyboard provider
+  'timeline-step-not-keyboard',
+  'timeline-step-invalid',
   // compiler
   'compile-parse-error',
   'compile-validation-error',

@@ -1,0 +1,133 @@
+/**
+ * Quiz: place your bet. The story answers, and keeps the score.
+ *
+ * Every screen is a timeline of its own, and a click takes you to the next. The score is in the
+ * global data, which all timelines share, and the best score is in the storage of the browser.
+ * There is no line of JavaScript in it.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+endable action show(selector: string) [
+  selectElement(selector)
+  addClass("on")
+] [
+  selectElement(selector)
+  removeClass("on")
+]
+
+endable action count(minute: string) [
+  selectElement("#clock")
+  setElementContent("Minute " + minute)
+] [
+  selectElement("#clock")
+  setElementContent("")
+]
+
+/** Says what it was, and adds a point for a good answer */
+action answer(place: string, right: boolean, text: string) [
+  if (right) {
+    calc($globaldata.points, 1, "+")
+    setData({ "$globaldata.points": $operationdata.calculationResult })
+  }
+  selectElement(place + " .verdict")
+  setElementContent(text)
+  selectElement(place)
+  addClass("answered")
+]
+
+action ask(place: string) [
+  selectElement(place)
+  removeClass("answered")
+  selectElement(place + " .verdict")
+  setElementContent("")
+]
+
+action bet(animal: string) [
+  setData({ "$globaldata.points": 0, "$globaldata.bet": animal })
+]
+
+action settle [
+  if ($globaldata.bet == "tortoise") {
+    answer("#race", true, "The tortoise, just as you said. One point!")
+  } else {
+    answer("#race", false, "The tortoise! Your hare has some explaining to do.")
+  }
+]
+
+action guess [
+  selectElement("#nap form")
+  getFormData()
+  calc($operationdata.formData.minutes, 5, "-")
+  math([$operationdata.calculationResult], "abs")
+  if ($operationdata.mathResult == 0) {
+    answer("#nap", true, "Five minutes, exactly. You were paying attention!")
+  } else {
+    if ($operationdata.mathResult == 1) {
+      answer("#nap", true, "It was five minutes. Close enough for a point.")
+    } else {
+      answer("#nap", false, "It was five minutes: from minute three to minute eight.")
+    }
+  }
+]
+
+action total [
+  selectElement("#points")
+  setElementContent("" + $globaldata.points)
+  loadFromStorage("race-quiz-best", "local")
+  math([$globaldata.points, $operationdata.loadedValue], "max")
+  saveToStorage("race-quiz-best", $operationdata.mathResult, "local")
+  selectElement("#best")
+  setElementContent("Your best so far: " + $operationdata.mathResult)
+]
+
+init [
+  on click "#hare-wins" run bet("hare")
+  on click "#hare-wins" navigate to route "race" play
+  on click "#tortoise-wins" run bet("tortoise")
+  on click "#tortoise-wins" navigate to route "race" play
+  on click "#to-nap" navigate to route "nap" play
+  on submit "#nap form" run guess()
+  on click "#to-why" navigate to route "why" play
+  on click "#cheated" run answer("#why", false, "It did not. It just never stopped.")
+  on click "#never-stopped" run answer("#why", true, "Yes. That is all there is to it.")
+  on click "#lucky" run answer("#why", false, "No luck needed. It just never stopped.")
+  on click "#to-score" navigate to route "score" play
+  on click "#again" navigate to route "bet" play
+]
+
+timeline "bet" in "#quiz" using raf duration 1s {
+  route "bet" at 0s
+  on enter [ bet("nobody") ]
+  at 0s.. show("#bet")
+}
+
+timeline "race" in "#quiz" using raf duration 9s {
+  route "race" at 0s
+  at 0s.. show("#race")
+  stagger 700ms ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"] at 0.5s with count() for 700ms
+
+  at 0.5s.. target "#tortoise" [ addClass("walks") ] [ removeClass("walks") ]
+  at 0.5s.. target "#hare" [ addClass("runs") ] [ removeClass("runs") ]
+  at 1.9s..5.4s target "#hare" [ addClass("naps") ] [ removeClass("naps") ]
+  at 5.4s.. target "#hare" [ addClass("sprints") ] [ removeClass("sprints") ]
+  at 7.5s.. [ settle() ] [ ask("#race") ]
+}
+
+timeline "nap" in "#quiz" using raf duration 1s {
+  route "nap" at 0s
+  on enter [ ask("#nap") ]
+  at 0s.. show("#nap")
+}
+
+timeline "why" in "#quiz" using raf duration 1s {
+  route "why" at 0s
+  on enter [ ask("#why") ]
+  at 0s.. show("#why")
+}
+
+timeline "score" in "#quiz" using raf duration 1s {
+  route "score" at 0s
+  on enter [ total() ]
+  at 0s.. show("#score")
+}

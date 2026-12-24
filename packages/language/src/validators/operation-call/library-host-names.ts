@@ -8,12 +8,13 @@ import { type NamedHostKind, unknownHostNameMessage } from './host-name-message.
 const UNKNOWN_CODES = {
   renderer: 'unknown-renderer',
   choreography: 'unknown-choreography',
+  controller: 'unknown_controller',
 } as const;
 
 /**
  * Reports the host names the library actions behind `node` use and the
  * program's extensions import does not declare, on the import entry, one per
- * entry and name.
+ * entry and name. `builtIn` names need no declaration.
  */
 export function reportLibraryHostNames(
   node: LibraryImport,
@@ -21,12 +22,13 @@ export function reportLibraryHostNames(
   uses: readonly LibraryHostNameUse[],
   declared: readonly string[],
   modulePath: string | undefined,
-  accept: ValidationAcceptor
+  accept: ValidationAcceptor,
+  builtIn: readonly string[] = []
 ): void {
   const reported = new Set<string>();
   for (const use of uses) {
     if (use.libraryImport !== node) continue;
-    if (use.name !== '' && declared.includes(use.name)) continue;
+    if (use.name !== '' && (declared.includes(use.name) || builtIn.includes(use.name))) continue;
     const key = `${node.actions.indexOf(use.entry)}:${use.name}`;
     if (reported.has(key)) continue;
     reported.add(key);
@@ -37,7 +39,8 @@ export function reportLibraryHostNames(
         use.name,
         declared,
         modulePath,
-        ` in action '${use.action.name}' (${use.libraryPath})`
+        ` in action '${use.action.name}' (${use.libraryPath})`,
+        builtIn
       ),
       { node: use.entry, data: { code: diagnosticCode(UNKNOWN_CODES[kind]) } }
     );

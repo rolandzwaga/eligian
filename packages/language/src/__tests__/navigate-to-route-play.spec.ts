@@ -418,6 +418,7 @@ describe('route-navigation-stays-stopped: the verb', () => {
     { name: 'a timed event in the hub', program: { enter: VERB, events: TIMED_EVENT } },
     { name: 'a duration on the hub', program: { enter: VERB, header: 'raf duration 5s' } },
     { name: 'loop on the hub', program: { enter: VERB, header: 'raf loop' } },
+    { name: 'a keyboard hub', program: { enter: VERB, header: 'keyboard' } },
     { name: 'a video hub', program: { enter: VERB, header: 'video from "./a.mp4"' } },
     { name: 'the verb in on leave', program: { leave: VERB } },
     {

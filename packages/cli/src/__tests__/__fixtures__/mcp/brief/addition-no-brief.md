@@ -13,7 +13,7 @@
 - confirmation: none
 - approval: none
 
-### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`?
+### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`?
 
 - by: user
 - round: 1

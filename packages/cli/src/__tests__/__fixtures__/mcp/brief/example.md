@@ -62,7 +62,7 @@ slide-deck
 | demo | The product at work |
 | signup | The call to action |
 
-### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`?
+### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`?
 
 - by: user
 - round: 4

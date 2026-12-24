@@ -1,0 +1,74 @@
+{
+  "en-US": {
+    "slow": {
+      "first": "I may be slow,",
+      "then": "but I never stop."
+    },
+    "asleep": {
+      "first": "The hare is faster,",
+      "then": "and fast asleep."
+    },
+    "step": {
+      "first": "One step, one more,",
+      "then": "and there is the finish."
+    },
+    "morning": {
+      "first": "Good morning, hare!",
+      "then": "You came second."
+    }
+  },
+  "nl-NL": {
+    "slow": {
+      "first": "Ik ben misschien traag,",
+      "then": "maar ik stop nooit."
+    },
+    "asleep": {
+      "first": "De haas is sneller,",
+      "then": "en diep in slaap."
+    },
+    "step": {
+      "first": "Eén stap, nog een stap,",
+      "then": "en daar is de finish."
+    },
+    "morning": {
+      "first": "Goedemorgen, haas!",
+      "then": "Je bent tweede."
+    }
+  },
+  "de-DE": {
+    "slow": {
+      "first": "Ich bin vielleicht langsam,",
+      "then": "aber ich bleibe nie stehen."
+    },
+    "asleep": {
+      "first": "Der Hase ist schneller,",
+      "then": "und schläft tief und fest."
+    },
+    "step": {
+      "first": "Ein Schritt, noch ein Schritt,",
+      "then": "und da ist das Ziel."
+    },
+    "morning": {
+      "first": "Guten Morgen, Hase!",
+      "then": "Du bist Zweiter."
+    }
+  },
+  "fr-FR": {
+    "slow": {
+      "first": "Je suis peut-être lente,",
+      "then": "mais je ne m’arrête jamais."
+    },
+    "asleep": {
+      "first": "Le lièvre est plus rapide,",
+      "then": "et il dort profondément."
+    },
+    "step": {
+      "first": "Un pas, encore un pas,",
+      "then": "et voilà l’arrivée."
+    },
+    "morning": {
+      "first": "Bonjour, lièvre !",
+      "then": "Tu es deuxième."
+    }
+  }
+}

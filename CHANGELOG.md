@@ -8,16 +8,28 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Added
 
+- **Keyboard timelines.** `timeline "Deck" in "#stage" using keyboard step 5s { … }` is moved by the arrow keys instead of a clock: Right and Left go one step (a second without `step`), with Shift ten steps, Home and End to the start and the end, and Down and Up to the next and previous `route`. With `loop` the keys go on past the end. It works in the bundle, `eligian dev`, `eligian smoke` and the preview, which says that it waits for a key. New codes: `timeline-step-not-keyboard` and `timeline-step-invalid`. The brief's question on what drives a view's time offers `keyboard` (tree version 5; a confirmed brief stays confirmed). It needs Eligius 4.7.1, which this version uses.
 - **GSAP animations (Eligius 4.7).** `tween({ opacity: 0, y: 20 })` in a timeline event animates the selected elements from there to their own style, `tween(null, { x: 100 })` away from it, and `tween(from, to)` between the two. The timeline owns the clock, so a pause, a seek and a loop show the right picture. The compiler loads GSAP once in a generated init action, so a deep link shows its animations at once. GSAP is not part of Eligius or Eligian: install it in the project with `npm install gsap` (see its [licence](https://gsap.com/standard-license)). `eligian check` warns `gsap-not-installed` when it is missing, and reports a misplaced tween or a refused var at its source (`eligius-E340`, `eligius-E341`, `eligius-E342`).
 - **Host choreographies.** `choreography Hop` in the `extensions` block declares a class of the host module that builds a GSAP timeline, and `runChoreography("Hop", { height: 60 })` runs it on the selection. Names are completed, hovered and checked (`unknown-choreography`, with a did-you-mean), also in library actions.
 - **Host code that gets the engine.** `setup` in the `extensions` block declares that the host module exports `setup({ engine, eventbus })`. It runs for every engine before `init()`, in the bundle, `eligian dev`, the preview and `eligian smoke`. With it a presentation can morph elements between views with GSAP's Flip plugin and the recipe Eligius ships; `examples/gsap-animations` shows a tween, a choreography and Flip.
 - **GSAP in the preview.** In a trusted workspace the VS Code preview runs the GSAP of the presentation's project; the extension does not contain it. In an untrusted workspace the presentation plays without these animations.
+- **Host controllers in libraries.** A library action can now attach a host controller, as it could already use a renderer or a choreography: `addController("Scrubber")`. The program that imports the action declares the controller in its `extensions` block. A name it does not declare is reported at the import (`unknown_controller`, with a did-you-mean). `examples/controls` is a library of a play button and a slider that eight examples share.
 - **GSAP for coding agents.** `eligian_docs` gains the chunk `map-gsap-animations` and pages for the three operations and the new codes, `eligian_project` lists `choreographies` and `setup` under `host`, and the brief asks about choreographed animations (question H5, tree version 4; a confirmed brief stays confirmed).
 
 ### Changed
 
-- **Eligius 4.7.0.** The names `tween`, `loadGsap` and `runChoreography` are now built-in operations: an action or host operation with one of these names needs another name.
+- **Eligius 4.7.1.** A `setParameter` where an `animateParameter` of the same parameter ends keeps its value, also after a jump, and a keyboard timeline shows what is due before the first key press. The names `tween`, `loadGsap` and `runChoreography` are now built-in operations: an action or host operation with one of these names needs another name.
 - **`eligian smoke --determinism` compares a Flip morph where it ends**, and no longer reports a text that differs only in whitespace.
+
+### Fixed
+
+- **`@import` in a stylesheet works in a bundle.** `--bundle` and `eligian dev` left the `@import` as it was and did not take the file along, so its rules were missing. Now the imported rules, and the images they use, are in the bundle.
+- **No false warning about a play button.** `media-timeline-first-without-start-gesture` also counts an `on click … play` or `toggle` in `init`, and in an action that `init` or `on enter` calls.
+- **`eligian smoke` plays programs that load a data file.** `loadJson("./data.json")` failed there, because a smoke run has no server; now the file is read from the program's directory, as `--bundle` and `eligian dev` serve it. A file that is not there is still reported.
+- **`eligian smoke` has a browser storage.** `saveToStorage`, `loadFromStorage` and `clearStorage` failed there with `localStorage is not defined`. Every engine starts with an empty one.
+- **`eligian smoke` plays WebGL renderers that check their shaders.** The stand-in context now answers that a shader compiles and a program links; a renderer that asked, and stopped when they did not, was reported as an error.
+- **Images of a layout in a bundle.** `--bundle` copied the images and wrote their new address in `index.html`, but the engine draws the layout again from `bundle.js`, which still had the old one. The images disappeared once the presentation started.
+- **A bundle that opens with a video or a recording no longer reports an error.** A browser plays sound only after a click, so the bundle logged `NotAllowedError` and `window.EligiusBundled.ready` failed, although the play button worked. `ready` now gives the engine, which waits for that click.
 
 ## Extension 1.4.1 (2026-12-23)
 

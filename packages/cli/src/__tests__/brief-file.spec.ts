@@ -577,7 +577,7 @@ describe('addition sections', () => {
       '- confirmation-message: "Yes, that is the outro."',
       `- approval: elicitation 2026-11-20T09:31:45.003Z ${HMAC('b')}`,
       '',
-      "### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`?",
+      "### S6: What drives each view's time: `raf`, `video`, `audio`, `scroll`, `keyboard`?",
       '',
     ]);
     expect(at('### V1: Outro: What is the one thing this view says?')).toBeGreaterThan(heading);

@@ -14,6 +14,7 @@ import type { IEngineConfiguration } from 'eligius';
 import { CompileError, compileFile } from '../compile-file.js';
 import { deriveDefaultOutputPath, isSamePath } from '../output-path.js';
 import { type CollectOptions, collectAssets, rewriteConfigAssetRefs } from './asset-collector.js';
+import { inlineCssImports } from './css-imports.js';
 import { processCSS } from './css-processor.js';
 import { generateHTML, rewriteHTMLUrls } from './html-generator.js';
 import { calculateInlineOverhead } from './inline-overhead.js';
@@ -199,6 +200,13 @@ export function createBundle(
     // Resolve CSS file paths to absolute paths
     const absoluteCssPaths = cssFilePaths.map(cssFile => path.resolve(basePath, cssFile));
 
+    // With the stylesheets those import: their assets belong to the bundle too
+    const cssSources = yield* Effect.tryPromise({
+      try: () => Promise.all(absoluteCssPaths.map(file => inlineCssImports(file))),
+      catch: e => new BundleError(`CSS processing failed: ${e instanceof Error ? e.message : e}`),
+    });
+    const cssSourcePaths = [...new Set(cssSources.flatMap(({ files }) => files))];
+
     // Get layout template for asset collection
     const layoutTemplate = config.layoutTemplate ?? '';
 
@@ -213,7 +221,7 @@ export function createBundle(
       layoutTemplatePath: layoutTemplate ? layoutTemplatePath : undefined,
     };
 
-    const manifest = yield* collectAssets(config, absoluteCssPaths, basePath, collectOptions).pipe(
+    const manifest = yield* collectAssets(config, cssSourcePaths, basePath, collectOptions).pipe(
       Effect.mapError(e => new BundleError(`Asset collection failed: ${e.message}`))
     );
 
@@ -222,8 +230,17 @@ export function createBundle(
       minify: resolvedOptions.minify,
     }).pipe(Effect.mapError(e => new BundleError(`CSS processing failed: ${e.message}`)));
 
-    // Point media references in the embedded config at the copied bundle files
-    const bundleConfig = rewriteConfigAssetRefs(config, manifest, basePath);
+    // Rewrite asset URLs in the layout template to use bundled paths or data URIs
+    const rewrittenLayoutTemplate = layoutTemplate
+      ? rewriteHTMLUrls(layoutTemplate, layoutTemplatePath, manifest)
+      : '';
+
+    // Point media references in the embedded config at the copied bundle files. The layout
+    // too: the engine renders `layoutTemplate` into the container again when it starts.
+    const bundleConfig = {
+      ...rewriteConfigAssetRefs(config, manifest, basePath),
+      ...(layoutTemplate ? { layoutTemplate: rewrittenLayoutTemplate } : {}),
+    };
 
     // Bundle Eligius runtime with configuration. The temp directory is released
     // on every outcome (success, esbuild failure, interruption) so a failed run
@@ -269,11 +286,6 @@ export function createBundle(
 
     // Generate HTML with rewritten layout template URLs
     const containerSelector = config.containerSelector || '#app';
-
-    // Rewrite asset URLs in the layout template to use bundled paths or data URIs
-    const rewrittenLayoutTemplate = layoutTemplate
-      ? rewriteHTMLUrls(layoutTemplate, layoutTemplatePath, manifest)
-      : '';
 
     const html = generateHTML({
       title: deriveTitle(config, inputPath),

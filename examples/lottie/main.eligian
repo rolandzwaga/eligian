@@ -1,0 +1,67 @@
+/**
+ * Lottie: a drawn animation that the timeline winds back and forth.
+ *
+ * tortoise.json is an animation of two seconds: the tortoise looks up and hides in its shell.
+ * Its `progress` is a parameter from 0 to 1. The timeline sets it, so the same two seconds can run
+ * forward, stand still, and run backward as slowly as it likes.
+ *
+ * lottie-web is not part of Eligius: `npm install lottie-web`.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+import { showControls } from "../controls/controls.eligian"
+import controls from "../controls/controls.html"
+
+extensions "../controls/controls.ts" {
+  controller PlayButton()
+  controller Scrubber()
+}
+
+init [
+  selectElement("#drawing")
+  loadJson("./tortoise.json")
+  addController("LottieController", "./tortoise.json", "tortoise")
+
+  showControls(@controls)
+]
+
+endable action show(selector: string) [
+  selectElement(selector)
+  addClass("on")
+] [
+  selectElement(selector)
+  removeClass("on")
+]
+
+timeline "in the shell" in "#stage" using raf duration 20s {
+  // Forward: what is that? Quick, inside
+  at 0s..2s [ setParameter("tortoise", "progress", 0) ]
+  at 2s..3.5s [ animateParameter("tortoise", "progress", 0, 1) ]
+  at 3.5s..7s [ setParameter("tortoise", "progress", 1) ]
+
+  // Backward, slowly: is it gone?
+  at 7s..11s [ animateParameter("tortoise", "progress", 1, 0.42, "easeOutQuad") ]
+
+  // No! Forward from there
+  at 11s..11.6s [ animateParameter("tortoise", "progress", 0.42, 1) ]
+  at 11.6s..14s [ setParameter("tortoise", "progress", 1) ]
+
+  // Backward, all the way
+  at 14s..18s [ animateParameter("tortoise", "progress", 1, 0, "easeInOutQuad") ]
+  at 18s.. [ setParameter("tortoise", "progress", 0) ]
+
+  at 2.2s..5s target "#hare" [ addClass("right") ] [ removeClass("right") ]
+  at 11s..13s target "#hare" [ addClass("left") ] [ removeClass("left") ]
+
+  at 0s..2s show("#walk")
+  at 2s..6s show("#fast")
+  at 7s..11s show("#gone")
+  at 11s..14s show("#no")
+  at 15s..20s show("#on")
+
+  at 2s..3.5s show("#forward")
+  at 7s..11s show("#backward")
+  at 11s..11.6s show("#forward")
+  at 14s..18s show("#backward")
+}

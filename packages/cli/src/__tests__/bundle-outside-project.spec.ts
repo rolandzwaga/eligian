@@ -49,4 +49,21 @@ timeline "intro" in "#vid" using video from "./intro.mp4" {
     const bundle = fs.readFileSync(path.join(outputDir, 'bundle.js'), 'utf-8');
     expect(bundle).toContain('"src": "assets/intro.mp4"');
   }, 30000);
+
+  it('points the images of the layout at the copies, also where the engine renders it', async () => {
+    fs.writeFileSync(path.join(dir, 'hare.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    fs.appendFileSync(path.join(dir, 'l.html'), '<img src="./hare.svg" alt="">');
+    const outputDir = path.join(dir, 'out');
+
+    await Effect.runPromise(
+      createBundle(path.join(dir, 'v.eligian'), { outputDir, force: true, inlineThreshold: 0 })
+    );
+
+    expect(fs.existsSync(path.join(outputDir, 'assets', 'hare.svg'))).toBe(true);
+    for (const file of ['index.html', 'bundle.js']) {
+      const text = fs.readFileSync(path.join(outputDir, file), 'utf-8');
+      expect(text, file).toContain('assets/hare.svg');
+      expect(text, file).not.toContain('./hare.svg');
+    }
+  }, 30000);
 });

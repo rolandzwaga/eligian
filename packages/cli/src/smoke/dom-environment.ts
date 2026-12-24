@@ -5,6 +5,7 @@
  * first loaded, so the window is created once and each file gets a fresh
  * body).
  */
+import { readFile } from 'node:fs/promises';
 import * as nodeModule from 'node:module';
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -74,6 +75,42 @@ export function useProjectGsap(programDir: string | undefined): void {
     },
   });
 }
+
+/** Every engine starts with an empty browser storage: what an earlier one saved is not there. */
+export function clearBrowserStorage(): void {
+  localStorage.clear();
+  sessionStorage.clear();
+}
+
+/** The directory of the program being smoked, where its relative addresses start. */
+let fetchDir: string | undefined;
+let fetchHooked = false;
+
+/**
+ * `loadJson("./data.json")` fetches a file that the bundle carries next to the page. A smoke run
+ * has no server, so a relative address is read from the program's directory; a file that is not
+ * there answers 404, as in the browser. Every other address goes to Node's own `fetch`.
+ */
+export function useProjectFiles(programDir: string | undefined): void {
+  fetchDir = programDir;
+  if (fetchHooked) return;
+  fetchHooked = true;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    if (fetchDir === undefined || typeof input !== 'string' || !isRelativeAddress(input)) {
+      return original(input, init);
+    }
+    try {
+      const file = path.resolve(fetchDir, decodeURIComponent(input.replace(/[?#].*$/, '')));
+      return new Response(await readFile(file));
+    } catch {
+      return new Response(null, { status: 404, statusText: 'Not Found' });
+    }
+  };
+}
+
+/** Not `https:`, `data:` or another scheme, and not `/`-rooted. */
+const isRelativeAddress = (address: string): boolean => !/^(?:[a-z][a-z\d+.-]*:|\/)/i.test(address);
 
 /**
  * Bring the GSAP animations that run on the wall clock to their end: the Flip morphs of a host
@@ -203,6 +240,10 @@ function installGlobals(window: Window & typeof globalThis): void {
         ? value
         : (value as (...args: never) => unknown).bind(window);
     }
+  }
+  // The storage of the window, for saveToStorage and the like. Not Node's own, which writes a file
+  for (const key of ['localStorage', 'sessionStorage']) {
+    Object.defineProperty(target, key, { configurable: true, get: () => source[key] });
   }
   // jsdom stamps animation frames with the window's clock, while Eligius' raf position source
   // (a started engine: scenarios, FR-034) compares them with the global `performance.now()`,

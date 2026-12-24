@@ -1,0 +1,43 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3); color: #fff; font: 400 20px/1.35 Sansita, "Trebuchet MS", sans-serif; }
+
+/* One screen at a time; a race that is over goes back to its start */
+section { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 22px; padding: 20px clamp(16px, 5vw, 40px); text-align: center; visibility: hidden; opacity: 0; }
+section.on { visibility: visible; opacity: 1; transition: opacity .3s; }
+h1, h2 { margin: 0; font-size: clamp(30px, 6.5vw, 50px); line-height: 1.1; text-wrap: balance; }
+
+button { min-height: 52px; padding: 0 26px; border: 0; border-radius: 26px; background: #fbbf24; color: #1e1b4b; font: inherit; cursor: pointer; }
+button:hover { background: #fcd34d; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.choices { display: flex; gap: 18px; width: 100%; max-width: 600px; }
+.choices button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; padding: 20px 10px; border-radius: 20px; background: #cffafe; }
+.choices #hare-wins { background: #fce7f3; }
+.choices button:hover { background: #fff; }
+.choices img { width: 90%; max-width: 200px; max-height: 34vh; }
+
+.answers, form { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+input { width: 110px; min-height: 52px; border: 0; border-radius: 26px; background: #fff; color: #1e1b4b; font: inherit; font-size: 26px; text-align: center; }
+
+/* The verdict and the way on are there after the answer, and the question is then closed */
+.verdict { margin: 0; min-height: 2.7em; font-size: clamp(19px, 3.6vw, 26px); text-wrap: balance; }
+.verdict, .next { visibility: hidden; }
+.on.answered .verdict, .on.answered .next { visibility: visible; }
+.answered .answers, .answered form { opacity: .4; pointer-events: none; }
+
+#clock { min-height: 1.1em; font-size: clamp(24px, 5vw, 36px); }
+#field { position: relative; width: 100%; height: 38%; border-bottom: 10px solid #22c55e; }
+#field > * { position: absolute; bottom: 0; left: 0; }
+#hare, #tortoise { width: 21%; max-width: 150px; }
+#hare img { display: block; width: 100%; }
+#hare .asleep, #hare.naps .awake { display: none; }
+#hare.naps .asleep { display: block; }
+#tortoise { z-index: 1; }
+#tortoise.walks { left: 79%; transition: left 6.6s linear; }
+#hare.runs { left: 52%; transition: left 1.4s ease-in-out; }
+#hare.sprints { left: 61%; transition: left 2.2s ease-in; }
+#post { left: 84% !important; width: 8px; height: 100%; background: repeating-linear-gradient(#fff 0 12px, #1e1b4b 12px 24px); }
+
+#points { font-size: 2em; color: #fbbf24; }
+#best { margin: 0; }

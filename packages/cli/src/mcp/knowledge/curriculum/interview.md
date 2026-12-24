@@ -52,7 +52,7 @@ Then call `eligian_brief` with `action: answer` and `answers: [{ id, value, dele
 Every question carries `docs`: the ids to read before you recommend. The usual sources:
 
 - `decisions`: the default architectures, one timeline per view, where state lives.
-- `provider-choice`: what drives each view's time (`raf`, `video`, `audio`, `scroll`) and the start gesture media needs.
+- `provider-choice`: what drives each view's time (`raf`, `video`, `audio`, `scroll`, `keyboard`) and the start gesture media needs.
 - `presentation-patterns`: hub and chapters, keyboard deck, auto-advance, next and previous, progress, language toggle.
 - `css-conventions`: hidden by default, `is-` state classes with transitions, motion.
 

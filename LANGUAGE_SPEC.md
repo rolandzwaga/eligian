@@ -1,10 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.12.0
+**Version**: 1.13.0
 **Last Updated**: 2026-12-24
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.12.0):
+**Recent Changes** (v1.13.0):
+- The `keyboard` provider with the header option `step`: the arrow keys move the timeline
+  (section 6.1, "Keyboard timelines")
+- Keywords `keyboard` and `step` (contextual), grammar summary updated
+
+**Previous Changes** (v1.12.0):
 - GSAP animations (Eligius 4.7): the operations `tween`, `runChoreography` and `loadGsap`, and the
   generated init action `init-gsap` (section 8.1.4)
 - Host choreographies (`choreography Name`) and `setup`, host code that gets the engine before its
@@ -241,6 +246,7 @@ in          using       with        const       null
 init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
+keyboard    step
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -256,7 +262,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 **Note**: Keywords are organized by category:
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
-- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
+- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
@@ -400,11 +406,12 @@ action fadeOut(selector: string, duration: number) [
 
 **Library Restrictions**:
 - ❌ Cannot contain timeline definitions
-- ❌ Cannot contain import statements (assets or other libraries)
+- ❌ Cannot contain asset or extensions imports; it can import actions of other libraries (section 3.3.5)
 - ❌ Cannot contain constant declarations
 - ✅ Can contain regular and endable actions
 - ✅ Can use `private` visibility modifier
 - ✅ Private actions can call other actions within same library
+- ✅ Can use host controllers, renderers and choreographies that the importing program declares (section 3.2.5)
 
 ### 3.2 Import Statements
 
@@ -428,7 +435,7 @@ locales "<path>"
 
 **Import Types**:
 - `layout` - HTML layout file (auto-assigned to `layoutTemplate`)
-- `styles` - CSS stylesheet file (registered for CSS validation/completion)
+- `styles` - CSS stylesheet file (registered for CSS validation/completion). A stylesheet can share another one with `@import "../shared/controls.css";` at its top: its classes and ids count too, and a bundle has its rules and its images
 - `provider` - Media file (auto-assigned to timeline provider source)
 - `locales` - Locales JSON file (auto-assigned to `locales` property, validated against schema; requires a `languages` block)
 
@@ -674,6 +681,11 @@ elements marked with `data-flip-id` between two views. Declared at most once
   `PinnedLabelController` included, is `host_controller_builtin`. The renderer argument of
   `addController("CanvasController", …)` must be a string literal (`renderer-not-literal`) naming
   a renderer the extensions import declares (`unknown-renderer`, with a "did you mean" hint).
+- **Libraries:** a library has no extensions import, but its actions may use a host controller, a
+  renderer or a choreography. The program that imports the action declares it; a name it does not
+  declare is reported at the import entry. Host operations are only for the program itself.
+  `examples/controls/controls.eligian` is such a library: the play button and the slider of eight
+  examples.
 - **Bundling:** `--bundle`, `eligian dev` and `eligian smoke` bundle the module with esbuild
   (TypeScript and npm imports included) and register the declared names with the engine.
   `smoke` reports a declared name the module does not export, and a `setup` that throws.
@@ -2173,7 +2185,7 @@ timeline "demo" in "#app" using raf {
 ### 6.1 Timeline Declaration
 
 ```eligian
-timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [from <source>] [loop] [duration <time>] {
+timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [step <time>] [from <source>] [loop] [duration <time>] {
   <events>*
 }
 ```
@@ -2184,6 +2196,8 @@ timeline <name> in <containerSelector> using <provider> [<scrollSelector>] [from
 - `provider`: Timeline provider type
 - `source`: (Optional) Source file for video/audio providers
 - `scrollSelector`: (Optional, `scroll` only) the scrollable element; defaults to `containerSelector`
+- `step <time>`: (Optional, `keyboard` only) how far one press of an arrow key moves the position;
+  1 second without it. It must be positive and not relative
 - `loop`: (Optional) restart the timeline when it ends (Feature 049)
 - `duration <time>`: (Optional) explicit timeline duration; without it, the end of the last event is used.
   It must be positive and not relative. Events that end after it get a warning (Feature 049)
@@ -2196,6 +2210,7 @@ The options come in the order shown.
 - `raf` - RequestAnimationFrame loop (no source)
 - `scroll` - Scroll-driven: the scroll progress of an element maps onto the timeline duration, which is required (Feature 049). Compiles to an animation timeline with its own `ScrollPositionSource`
   The scroll element must exist in the layout HTML or the imported CSS (error), and some CSS rule or inline style should make it scroll vertically (`overflow-y: auto`; a warning). The preview also checks that it really scrolls: computed overflow and content taller than the element.
+- `keyboard` - The arrow keys: the position stands still until a key is pressed, and moves one `step` per press (see below)
 - `custom` - Custom provider (no source)
 
 **Example**:
@@ -2217,9 +2232,35 @@ timeline "Story" in "#stage" using scroll "#scroller" duration 120s {
 timeline "Ambient" in "#bg" using raf loop duration 30s {
   at 0s..30s [ selectElement("#bg") addClass("glow") ]
 }
+
+timeline "Deck" in "#stage" using keyboard step 5s {
+  at 0s..5s [ selectElement("#one") addClass("visible") ] [ selectElement("#one") removeClass("visible") ]
+  at 5s..10s [ selectElement("#two") addClass("visible") ] [ selectElement("#two") removeClass("visible") ]
+}
 ```
 
-`loop`, `duration` and `scroll` are contextual keywords: they remain usable as parameter and
+**Keyboard timelines**: `using keyboard` compiles to an animation timeline with its own
+`KeyboardStepSource`.
+
+| Key | Moves |
+|-----|-------|
+| Right / Left | one `step` forwards / back |
+| Shift + Right / Left | ten steps |
+| Home / End | to the start / the end |
+| Down / Up | to the next / previous route of the timeline, when it has two or more; otherwise the keys keep scrolling the page |
+
+- At the start and the end the keys stop. With `loop` they go on at the other end: the end is shown
+  first, and one more press goes to the start.
+- Without `duration` the timeline ends where its last event ends, as with `raf`.
+- A key that an `on key` interaction or a `KeyboardController` handles is left to it, and keys typed
+  in a form field do nothing.
+- A step on another provider is the error `timeline-step-not-keyboard`; a step that is not
+  positive, or relative, is `timeline-step-invalid`.
+- A program that embeds the compiled configuration in a page of its own: Eligius 4.7 runs nothing on a
+  keyboard timeline that opens the presentation until a key is pressed. Call
+  `engine.seek(engine.position)` after `engine.start()`, as a bundle, `eligian dev` and the preview do.
+
+`loop`, `duration`, `scroll`, `keyboard` and `step` are contextual keywords: they remain usable as parameter and
 variable names. Hovering a timeline header shows its provider, effective duration and whether it
 loops.
 
@@ -3161,9 +3202,9 @@ program's `init` block (§3.5), not in a timeline event:
 the quick fix *Move to init* moves the `selectElement` and the `addController` into `init`.
 Destroying the engine detaches the controller, so no `removeControllerFromElement` is needed.
 
-**Example** (`examples/canvas-globe/main.eligian`, next to its `layout.html`, `styles.css`,
-`host.ts` and `globe.frag`): the canvas on `#stage`, a label at a world point and one at the
-named anchor `"ISS"`, the globe turned by the timeline.
+**Example** (a short version of `examples/canvas-globe/main.eligian`, checked next to its
+`layout.html`, `styles.css`, `host.ts` and `globe.frag`): the canvas on `#stage`, a label at a
+world point and one at the named anchor `"hare"`, the globe turned by the timeline.
 
 ```eligian
 layout "./layout.html"
@@ -3178,10 +3219,10 @@ import globeFrag from "./globe.frag"
 init [
   selectElement("#stage")
   addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
-  selectElement("#pin-point")
-  addController("PinnedLabelController", "globe", [0, 0, 1])
-  selectElement("#pin-iss")
-  addController("PinnedLabelController", "globe", "ISS")
+  selectElement("#pole")
+  addController("PinnedLabelController", "globe", [0, 1, 0])
+  selectElement("#hare")
+  addController("PinnedLabelController", "globe", "hare")
 ]
 
 timeline "globe" in "#stage" using raf {
@@ -3191,9 +3232,9 @@ timeline "globe" in "#stage" using raf {
 }
 ```
 
-The layout puts both labels inside the canvas element (`<div id="stage"><div id="pin-point"
-class="pin">point</div><div id="pin-iss" class="pin">ISS</div></div>`), and `styles.css` gives
-`#stage` its size (`position: relative; width: 640px; height: 480px;`).
+The layout puts both labels inside the element of the canvas (`<div id="stage"><div
+id="pole">North Pole</div><div id="hare">…</div></div>`), and `styles.css` gives `#stage` its size
+(`position: absolute; inset: 0 0 68px;`).
 
 The host module, in outline (`examples/canvas-globe/host.ts`):
 
@@ -3201,15 +3242,15 @@ The host module, in outline (`examples/canvas-globe/host.ts`):
 import type { IFrameInfo, IProjectedPoint, IRendererContext, TParameterValue, TProjectionAnchor } from 'eligius';
 
 class Globe {
-  contextType = '2d' as const;          // the context the CanvasController creates
-  parameterNames = ['rotation'];        // the parameters setParameter / animateParameter write
+  contextType = 'webgl' as const;          // the context the CanvasController creates
+  parameterNames = ['rotation', 'hare', 'tortoise'];  // the parameters setParameter / animateParameter write
 
   setup(context: IRendererContext): void { /* keep context.context and context.canvas; context.options.fragmentShader is the shader text */ }
-  render(frame: IFrameInfo): void { /* draw the disc and a meridian turned by rotation */ }
+  render(frame: IFrameInfo): void { /* pass rotation to the shader and draw */ }
   dispose(): void { /* release what setup took */ }
-  setParameter(name: string, value: TParameterValue): void { /* store rotation */ }
+  setParameter(name: string, value: TParameterValue): void { /* store the value */ }
   project(anchor: TProjectionAnchor, out: IProjectedPoint): boolean {
-    /* [x, y, z] on the unit sphere, or the named anchor "ISS"; write out.x, out.y, out.visible */
+    /* [x, y, z] on the unit sphere, or a named anchor such as "hare"; write out.x, out.y, out.visible */
     return true;
   }
 }
@@ -3254,7 +3295,7 @@ JSON path: `initActions[0].startOperations`
     "id": "<id>",
     "systemName": "selectElement",
     "operationData": {
-      "selector": "#pin-point"
+      "selector": "#pole"
     }
   },
   {
@@ -3271,8 +3312,8 @@ JSON path: `initActions[0].startOperations`
       "target": "globe",
       "anchor": [
         0,
-        0,
-        1
+        1,
+        0
       ]
     }
   },
@@ -3280,7 +3321,7 @@ JSON path: `initActions[0].startOperations`
     "id": "<id>",
     "systemName": "selectElement",
     "operationData": {
-      "selector": "#pin-iss"
+      "selector": "#hare"
     }
   },
   {
@@ -3295,7 +3336,7 @@ JSON path: `initActions[0].startOperations`
     "systemName": "addControllerToElement",
     "operationData": {
       "target": "globe",
-      "anchor": "ISS"
+      "anchor": "hare"
     }
   }
 ]
@@ -4467,12 +4508,13 @@ EventActionDefinition := 'on' 'event' STRING ('topic' STRING)? 'action' ID '(' P
 Parameter       := ID (':' TypeAnnotation)?
 TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
-Timeline        := 'timeline' STRING 'in' STRING 'using' Provider ('from' STRING)?
+Timeline        := 'timeline' STRING 'in' STRING 'using' Provider STRING?
+                   ('step' TimeExpression)? ('from' STRING)? 'loop'? ('duration' TimeExpression)?
                    '{' (Lifecycle | TimelineEvent | RouteDeclaration)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
 RouteDeclaration := 'route' STRING 'at' TimeExpression
                    ('label' STRING | 'label' 'key' STRING | 'unlisted')?
-Provider        := 'video' | 'audio' | 'raf' | 'custom'
+Provider        := 'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom'
 
 TimelineEvent   := TimedEvent | SequenceBlock | StaggerBlock
 TimedEvent      := 'at' TimeRange ('as' Identifier)? ('target' STRING)? (NamedAction | InlineAction)
@@ -4551,6 +4593,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.13.0 | 2026-12-24 | **Keyboard timelines** (section 6.1): the provider `keyboard` (KeyboardStepSource) with the header option `step`; the codes `timeline-step-not-keyboard` and `timeline-step-invalid`. Keywords `keyboard` and `step` (contextual); the grammar summary of `Timeline` gains the header options and `Provider` the names it lacked. |
 | 1.12.0 | 2026-12-24 | **Eligius 4.7 - GSAP animations**: the operations `tween`, `runChoreography` and `loadGsap` with the generated `init-gsap` action (section 8.1.4); `choreography Name` and `setup` in `extensions` (section 3.2.5); the codes `unknown-choreography`, `gsap-not-installed` and `eligius-E321`, `E340`, `E341`, `E342`. Keywords `choreography` and `setup` (contextual); grammar summary gains `HostChoreography` and `HostSetup`. |
 | 1.11.0 | 2026-12-22 | **Spec 061 - Routes and deep links** (Eligius 4.5 and 4.6; section 6.1, "Routes"): `route "<name>" at <time>` in a timeline body with the menu options `label`, `label key` and `unlisted`, compiled to `routes`; the verb `navigate to route "<name>"` with the suffix `play`; the URL hash `#/<name>` in a bundle and in `eligian dev`; the authoring rule for deep links; eleven diagnostic codes. `check` checks the types of literal `addController` arguments and the class names among them (section 8.1.1). Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary gains `RouteDeclaration` and `InteractionStatement`. |
 | 1.10.2 | 2026-12-22 | **Eligius 4.6**: `NavigationController` takes the optional `play`, `itemTemplate` and `currentClass` (section 8.1). |

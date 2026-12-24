@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #1e1b4b; color: #1e1b4b; font: 400 18px/1.35 Sansita, "Trebuchet MS", sans-serif; }
+
+/* NavigationController writes the menu: a list with a button for every route */
+#menu ul, #menu ol { display: flex; margin: 0; padding: 10px 12px; list-style: none; overflow-x: auto; }
+#menu li { flex: none; }
+#menu button, #menu a { display: block; min-height: 44px; padding: 10px 14px; border: 0; border-radius: 22px; background: none; color: #c7d2fe; font: inherit; line-height: 24px; text-decoration: none; cursor: pointer; }
+#menu .current-menu-item, #menu .current-menu-item button, #menu .current-menu-item a { border-radius: 22px; background: #fbbf24; color: #1e1b4b; }
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: -3px; }
+
+#deck { position: absolute; inset: 64px 0 52px; overflow: hidden; background: #eef2ff; }
+.slide { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 20px 4%; padding: 5%; visibility: hidden; opacity: 0; translate: 40px 0; }
+.slide.on { visibility: visible; opacity: 1; translate: 0 0; transition: opacity .35s, translate .35s ease-out; }
+.slide div { flex: 1 1 260px; }
+.slide img { flex: 0 1 38%; min-width: 0; max-height: 60%; margin: 0 auto; }
+h1, h2 { margin: 0 0 14px; font-size: clamp(34px, 7.5vw, 58px); line-height: 1.05; text-wrap: balance; }
+h2 { font-size: clamp(30px, 6vw, 46px); }
+p { margin: 0; font-size: clamp(19px, 3.4vw, 26px); text-wrap: pretty; }
+#start { background: #fce7f3; }
+#lead { background: #fef3c7; }
+#nap { background: #e0e7ff; }
+#sprint { background: #ffedd5; }
+#finish { background: #cffafe; }
+
+#foot { position: absolute; inset: auto 0 0; height: 52px; display: flex; justify-content: space-between; gap: 16px; padding: 14px 24px; color: #c7d2fe; }

@@ -1,7 +1,8 @@
 /**
  * Spec 060, phase 5 (FR-008 / SC-006 programs and JSON, plan C-14): the complete programs in the
  * canvas sections of LANGUAGE_SPEC.md check clean next to the files they name, the §8.1.2 example
- * is `examples/canvas-globe/main.eligian`, and its JSON block is the compiler's output.
+ * is a short version of `examples/canvas-globe/main.eligian`, and its JSON block is the compiler's
+ * output.
  *
  * `checkFiles` shares one Langium workspace, so the cases run one after another.
  */
@@ -104,27 +105,6 @@ async function checkProgram(program: string) {
   return result.diagnostics;
 }
 
-/** `text` from its first line that is neither blank nor part of a leading comment. */
-function fromFirstNonCommentLine(text: string): string {
-  const lines = text.split('\n');
-  let i = 0;
-  let inBlockComment = false;
-  for (; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (inBlockComment) {
-      if (line.includes('*/')) inBlockComment = false;
-      continue;
-    }
-    if (line === '' || line.startsWith('//')) continue;
-    if (line.startsWith('/*')) {
-      inBlockComment = !line.includes('*/', 2);
-      continue;
-    }
-    break;
-  }
-  return lines.slice(i).join('\n');
-}
-
 describe('complete programs in the canvas sections', () => {
   it.each(programs)(
     'program %# (%s) checks clean next to its files',
@@ -141,12 +121,18 @@ describe('complete programs in the canvas sections', () => {
     expect(warnings).toEqual([]);
   }, 60_000);
 
-  it('§8.1.2 is examples/canvas-globe/main.eligian', () => {
+  it('§8.1.2 attaches what examples/canvas-globe/main.eligian attaches', () => {
     expect(PROGRAM_812, '§8.1.2 has a complete program').toBeDefined();
     const example = fs
       .readFileSync(path.join(CANVAS_GLOBE, 'main.eligian'), 'utf8')
       .replace(/\r\n?/g, '\n');
-    expect(PROGRAM_812!.trimEnd()).toBe(fromFirstNonCommentLine(example).trimEnd());
+    const attached = PROGRAM_812!.match(/selectElement\(.*\)\n\s*addController\(.*\)/g)!;
+    expect(attached).toHaveLength(3);
+    for (const lines of attached) {
+      const [select, add] = lines.split('\n').map(line => line.trim());
+      const selector = /"(.*)"/.exec(select)![1];
+      expect(example).toContain(`with "${selector}" { ${add} }`);
+    }
   });
 
   it('§8.1.2 JSON is the compiler output', async () => {

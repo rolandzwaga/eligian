@@ -7,6 +7,7 @@ import { isTimedEvent, type Timeline } from '../generated/ast.js';
 import { extractTimeValue, parseTimeRange } from '../type-system-typir/utils/time-expression.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { isOpenTimeRange } from '../utils/time-constants.js';
+import { DEFAULT_KEYBOARD_STEP } from '../utils/time-units.js';
 
 /**
  * The timeline's duration as the compiler will emit it, when statically known:
@@ -32,13 +33,21 @@ export function effectiveDuration(
   return { seconds: max, explicit: false };
 }
 
+/** `5s`, or `one step` while the step is not statically known. */
+function stepText(timeline: Timeline): string {
+  const step = timeline.step ? extractTimeValue(timeline.step) : DEFAULT_KEYBOARD_STEP;
+  return step === undefined ? 'one step' : `${step}s`;
+}
+
 export function buildTimelineHover(timeline: Timeline): Hover {
   const provider =
     timeline.provider === 'scroll'
       ? `scroll (\`${timeline.scrollSelector ?? timeline.containerSelector}\`)`
-      : timeline.source
-        ? `${timeline.provider} from \`${timeline.source}\``
-        : timeline.provider;
+      : timeline.provider === 'keyboard'
+        ? `keyboard (the arrow keys move ${stepText(timeline)})`
+        : timeline.source
+          ? `${timeline.provider} from \`${timeline.source}\``
+          : timeline.provider;
   const duration = effectiveDuration(timeline);
   const durationText = duration
     ? `${duration.seconds}s${duration.explicit ? ' (explicit)' : ' (end of the last event)'}`

@@ -17,7 +17,7 @@ Make these choices before writing timelines, and record them in the storyboard h
 
 ## Provider
 
-**Rule:** `raf` for anything the user clicks or watches without media; `video` / `audio` when a media file is the clock (`using video from "./media/intro.mp4"`); `scroll` when the reader's scrolling is the clock (`using scroll "#scroller" duration 60s`, with `overflow-y: auto` on `#scroller` in the CSS, or check warns that it may not scroll).
+**Rule:** `raf` for anything the user clicks or watches without media; `video` / `audio` when a media file is the clock (`using video from "./media/intro.mp4"`); `scroll` when the reader's scrolling is the clock (`using scroll "#scroller" duration 60s`, with `overflow-y: auto` on `#scroller` in the CSS, or check warns that it may not scroll); `keyboard` when someone steps through one timeline with the arrow keys or a clicker (`using keyboard step 5s`).
 
 **Counter-example:** `using custom` for a clock of your own. It compiles as a plain `raf` timeline; there is no way yet to plug in another position source (`not-eligian`).
 
