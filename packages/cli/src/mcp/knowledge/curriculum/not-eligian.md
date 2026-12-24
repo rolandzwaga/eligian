@@ -12,11 +12,11 @@ card: "What Eligian lacks (tweens, JavaScript, return values) and alternatives."
 
 # Not Eligian
 
-Models write Eligian from their priors: TypeScript, CSS, GSAP, video players. Every line below is something Eligian does not have, followed by what to write instead. If a construct is in neither `syntax-cheatsheet` nor this list, assume it does not exist and ask. Inventing syntax costs a check round at best and a silent runtime bug at worst.
+Models write Eligian from their priors: TypeScript, CSS, GSAP scripts, video players. Every line below is something Eligian does not have, followed by what to write instead. If a construct is in neither `syntax-cheatsheet` nor this list, assume it does not exist and ask. Inventing syntax costs a check round at best and a silent runtime bug at worst.
 
 ## Animation
 
-- **No tween library** (GSAP, anime.js, Framer Motion, Remotion). Eligius schedules *when*; CSS does *how*. Write a state class with a CSS transition, add it in a range's start block and remove it in the end block: `at 2s..6s [ reveal("#title") ] [ conceal("#title") ]`.
+- **No GSAP code in the DSL, and no other tween library** (anime.js, Framer Motion, Remotion). GSAP itself is supported, through the operations `tween` and `runChoreography` (`map-gsap-animations`): `gsap.to(…)`, `ScrollTrigger` and callbacks are not Eligian. For a simple show or hide, write a state class with a CSS transition, add it in a range's start block and remove it in the end block: `at 2s..6s [ reveal("#title") ] [ conceal("#title") ]`.
 - **No CSS in the DSL**: no `@keyframes`, no style rules, no inline style objects as a styling system. Put `@keyframes` and classes in `styles.css`. `addClass` starts a keyframe animation; `animateWithClass` adds the class and waits for its `animationend`.
 - **No millisecond choreography inside a block.** `wait(ms)` and `animate(properties, ms)` (a jQuery animation) exist, but their milliseconds run outside the timeline. Put timing on the timeline as ranges; use `animate` only for a property a class cannot express.
 

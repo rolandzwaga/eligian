@@ -43,6 +43,7 @@ A state class must win over the base rule. Keep both at the same specificity and
 
 - **Transitions** for a change between two states; **`@keyframes`** for a motion with steps (a typewriter, a pulse). `addClass` starts a keyframe animation; `animateWithClass` adds the class and waits for its `animationend` before the next operation.
 - **Durations are CSS durations**, short (0.2–0.8 s). The time an element stays in a state is the length of its range on the timeline, not a CSS delay.
+- **`tween`** (GSAP, `map-gsap-animations`) when the motion must follow the timeline through pause, scrub and seek; a CSS transition runs on its own clock. Not both on one property.
 - **Not `animate()` or `setStyle()` for state**: they write inline styles, which a seek does not undo unless the end block writes the inverse (`decisions`).
 - Respect reduced motion: `@media (prefers-reduced-motion: reduce) { .beat { transition: none; } }`.
 

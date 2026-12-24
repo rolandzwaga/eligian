@@ -5,6 +5,7 @@ kind: mapping
 use_cases:
   - "canvas renderer"
   - "draw a 2D or 3D scene on a canvas"
+  - "WebGL or three.js scene"
   - "CanvasController"
 see:
   - "host-modules-contract"

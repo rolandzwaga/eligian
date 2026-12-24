@@ -271,6 +271,9 @@ describe('eligian_docs', () => {
       ['pinned label anchor', 'map-pinned-labels'],
       ['animateParameter easing', 'map-frame-parameters'],
       ['shader frag template', 'map-shaders'],
+      ['WebGL', 'map-canvas-rendering'],
+      ['three.js scene', 'map-canvas-rendering'],
+      ['GSAP animation', 'map-gsap-animations'],
     ])('%s → %s in the first 3', (query, id) => {
       expect(
         searchIndex(knowledge, query, 8)

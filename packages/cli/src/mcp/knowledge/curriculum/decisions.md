@@ -63,7 +63,7 @@ A seek from 0 s to 3 s jumps over the first range, which then runs neither block
 
 ## CSS transitions over `animate`
 
-**Rule:** motion is a class with a CSS `transition` (or `@keyframes`) in `styles.css`, switched by `addClass` / `removeClass`. `animateWithClass` when the block must wait for a keyframe animation to finish.
+**Rule:** motion is a class with a CSS `transition` (or `@keyframes`) in `styles.css`, switched by `addClass` / `removeClass`. `animateWithClass` when the block must wait for a keyframe animation to finish. Motion that must be right at every position (pause, scrub, seek back) is a GSAP `tween` (`map-gsap-animations`).
 
 **Counter-example:** `animate({ opacity: 1 }, 500)` in a start block with no inverse in the end block. The style it leaves is inline, a seek back does not undo it, and its 500 ms run outside the timeline. Keep durations on the timeline (rule 5 of the server instructions).
 
