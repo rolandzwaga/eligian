@@ -169,11 +169,11 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
   on enter [
     selectElement("#scroller")
     addController("Playhead", 130, "0:0 36:36 39:8 51:8 62:19 64:27 80:27 89:36 90:36 93:0 99:0 108:36 130:36")
-    on click "#to-race" seek 4s
-    on click "#to-vscode" seek 39s
-    on click "#to-agent" seek 65s
-    on click "#to-shell" seek 93s
-    on click "#to-cast" seek 128s
+    on click "#to-race" seek race
+    on click "#to-vscode" seek vscode
+    on click "#to-agent" seek agent
+    on click "#to-shell" seek shell
+    on click "#to-cast" seek cast
     on click "#speak-en" run speak("en-GB")
     on click "#speak-fr" run speak("fr-FR")
     on click "#speak-de" run speak("de-DE")
@@ -200,6 +200,13 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
   at 90s..124s act("shell")
   at 124s..130s act("cast")
   // @end
+
+  // Where the buttons jump to: a little into each act, once it is on the page
+  mark race at 4s
+  mark vscode at 39s
+  mark agent at 65s
+  mark shell at 93s
+  mark cast at 128s
 
   // The headline is out of the way (and out of the tab order) once the race is set up
   at 2s.. target "#hero" [ addClass("gone") ] [ removeClass("gone") ]

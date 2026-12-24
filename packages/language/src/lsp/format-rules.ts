@@ -70,6 +70,7 @@ const SPACED_KEYWORDS = [
   'layout',
   'library',
   'locales',
+  'mark',
   'navigate',
   'on',
   'operation',

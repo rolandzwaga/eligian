@@ -525,7 +525,7 @@ ActionName returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step';
+    | 'keyboard' | 'step' | 'mark';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -641,7 +641,7 @@ OperationCall:
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
     (scrollSelector=STRING)? ('step' step=TimeExpression)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
-    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration)* '}';
+    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration | marks += MarkDeclaration)* '}';
 
 /**
  * Route (spec 061): a named, addressable place on this timeline (an Eligius
@@ -656,6 +656,18 @@ Timeline:
 RouteDeclaration:
     'route' name=STRING 'at' time=TimeExpression
     ('label' ('key' translationKey=STRING | label=STRING) | unlisted?='unlisted')?;
+
+/**
+ * Mark: a named moment of this timeline. It emits nothing; its name stands for
+ * its time wherever a time of this timeline is written:
+ *
+ *   mark vscode at 39s
+ *   mark finish at intro.end + 3s
+ *   on click "#to-vscode" seek vscode
+ *   at vscode + 2s.. show("#editor")
+ */
+MarkDeclaration:
+    'mark' name=Identifier 'at' time=TimeExpression;
 
 /**
  * Timeline lifecycle block (audit idea #6): operations that run when the
@@ -820,6 +832,9 @@ InlineEndableAction:
  *   at 2s..       open range: active from its start until the timeline is
  *                 left (or a seek goes back before its start); no end, not
  *                 counted in the timeline's duration
+ *
+ * After `..` a name is the end (`at 2s..vscode`), unless it starts the rest
+ * of the event (`at 2s.. show("#x")`): eligian-parser.ts tells them apart.
  */
 TimeRange:
     start=TimeExpression ('..' end=TimeExpression? | 'for' duration=TimeExpression);
@@ -842,7 +857,8 @@ PrimaryTime infers TimeExpression:
     EventTimeReference;
 
 /**
- * The start or end of a labeled event of the same timeline (audit idea #10):
+ * A mark (`vscode`), or the start or end of a labeled event of the same
+ * timeline (audit idea #10). A label without an edge is the event's start:
  *
  *   at 15s for 7s as editBeat [ ... ]
  *   stagger 200ms ["#a", "#b"] at editBeat.end with reveal() for 1.5s
@@ -852,10 +868,10 @@ PrimaryTime infers TimeExpression:
  * 7s`) is referred to as `@beat` (VariableReference above).
  */
 EventTimeReference:
-    event=[LabeledEvent:Identifier] '.' edge=ID;
+    event=[LabeledEvent:Identifier] ('.' edge=ID)?;
 
-/** What an event time reference can name: a labeled `at` event or sequence item. */
-type LabeledEvent = TimedEvent | SequenceItem;
+/** What an event time reference can name: a labeled `at` event or sequence item, or a mark. */
+type LabeledEvent = TimedEvent | SequenceItem | MarkDeclaration;
 
 /**
  * Relative Time Literal - Time offset from previous event (T189)
@@ -1094,7 +1110,7 @@ Identifier returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step';
+    | 'keyboard' | 'step' | 'mark';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

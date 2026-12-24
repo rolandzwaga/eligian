@@ -8,6 +8,7 @@ import {
 import { mapProviderToTimelineType } from '../compiler/transformers/config-builder.js';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
 import {
+  outsideTimeline,
   programRoutes,
   reportedElsewhere,
   resolveRouteTime,
@@ -144,7 +145,6 @@ export class RouteValidator extends BaseValidator {
     for (const timeline of getTimelines(program)) {
       if (timeline.routes.length === 0) continue;
       const resolved = resolveTimelineTimes(timeline);
-      const isMedia = mapProviderToTimelineType(timeline.provider) === 'mediaplayer';
       const uri = timelineUri(timeline);
       const onUri = taken.get(uri) ?? new Map<number, RouteDeclaration>();
       taken.set(uri, onUri);
@@ -164,19 +164,8 @@ export class RouteValidator extends BaseValidator {
         }
         positions.set(route, position);
 
-        if (position < 0) {
-          this.reportOutOfRange(
-            route,
-            `Route '${route.name}' at ${formatSeconds(position)} lies before the start (0s) of timeline "${timeline.name}"`,
-            accept
-          );
-        } else if (!isMedia && resolved.duration !== undefined && position > resolved.duration) {
-          this.reportOutOfRange(
-            route,
-            `Route '${route.name}' at ${formatSeconds(position)} lies outside timeline "${timeline.name}" (0s..${formatSeconds(resolved.duration)})`,
-            accept
-          );
-        }
+        const outside = outsideTimeline(position, timeline, resolved.duration);
+        if (outside) this.reportOutOfRange(route, `Route '${route.name}' ${outside}`, accept);
 
         const earlier = onUri.get(position);
         if (earlier) {

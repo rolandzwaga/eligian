@@ -9,9 +9,9 @@ import type { TransformError } from '../../errors/index.js';
 import type { TimeExpression as AstTimeExpression, LabeledEvent } from '../../generated/ast.js';
 import {
   eventEdgeMessage,
-  isEventEdge,
   laterEventMessage,
   openRangeEndMessage,
+  referencedEdge,
   timeConstantValue,
 } from '../../utils/time-constants.js';
 import { convertTimeToSeconds } from '../../utils/time-units.js';
@@ -42,7 +42,7 @@ export type EventLabelTimes = ReadonlyMap<
  *
  * T189: Supports relative time expressions (+2s) by adding offset to previousEventEndTime
  * Idea #10: `@beat` (a time constant) and `intro.end` (a labeled event before
- * this one, from `labels`) become literals.
+ * this one, from `labels`) become literals, and so does a mark (`vscode`).
  */
 export const transformTimeExpression = (
   expr: AstTimeExpression,
@@ -94,7 +94,8 @@ export const transformTimeExpression = (
         return { kind: 'literal' as const, value: constant.seconds };
       }
       case 'EventTimeReference': {
-        if (!isEventEdge(expr.edge)) {
+        const edge = referencedEdge(expr);
+        if (!edge) {
           return yield* Effect.fail({
             _tag: 'TransformError' as const,
             kind: 'InvalidExpression' as const,
@@ -112,7 +113,7 @@ export const transformTimeExpression = (
             location: getSourceLocation(expr),
           });
         }
-        const value = times[expr.edge];
+        const value = times[edge];
         if (value === undefined) {
           // `keep.end` of an open range (validated; never compiled)
           return yield* Effect.fail({

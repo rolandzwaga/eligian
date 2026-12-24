@@ -63,6 +63,7 @@ export const operations = {
 Built-in operations declare what they need from the bag (`selectedElement` for `addClass`) and what they leave in it, and the checker follows that dataflow. A host operation declares neither: its signature (`hostSignature`, `packages/language/src/compiler/operations/host-operations.ts:73`) has `dependencies: []` and `outputs: []`. So:
 
 - the checker cannot tell you that `stamp` needs a selected element: **select inside the block before calling it** (`selectElement`, `at … target "#el"`, or `with "#el" { stamp("hello") }`), or give the operation a `selector` parameter and select inside the function (`document.querySelector(operationData.selector)`, as the tour's `stampTime` does);
+- a library action may call it too: the library declares nothing, the program that imports the action declares the operation (`check` reports a missing one on the import);
 - whatever it adds to the bag is unknown to the checker: a later `addClass` after a host operation that selected an element itself is still the error `missing-dependency`.
 
 The review pass catches the first case: a host operation with no `selectElement` before it in a block whose operation data starts empty (a timeline event, `on enter` / `on leave`, an event action) is the warning `host-operation-in-block-without-select`. A named action's body is exempt (it runs with its caller's selection), and so is an operation that declares a `selector` parameter.

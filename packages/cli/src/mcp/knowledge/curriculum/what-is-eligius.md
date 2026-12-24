@@ -12,7 +12,7 @@ card: "The engine Eligian compiles for: timelines, actions, operations, controll
 
 # What Eligius is
 
-Eligius (the npm package `eligius`, a dependency of the `eligian` CLI) is a JavaScript **story-telling engine**: it runs functionality at positions on a timeline. Typical uses are presentations, video annotations, interactive infographics and scroll-driven stories. It is not a game engine, and it is not a tweening library like GSAP: it decides *when* something happens, and the browser's CSS does most of the *how*.
+Eligius (the npm package `eligius`, a dependency of the `eligian` CLI) is a JavaScript **story-telling engine**: it runs functionality at positions on a timeline. Typical uses are presentations, video annotations, interactive infographics and scroll-driven stories. It is not a game engine, and it is not a tweening library like GSAP: it decides *when* something happens, and the browser's CSS does most of the *how*. For motion that must follow the timeline it drives GSAP (`map-gsap-animations`), and for a drawn or 3D scene a renderer of your own on a canvas (`map-canvas-rendering`).
 
 Eligian is a language that compiles to Eligius. You write `.eligian` files; the compiler writes the Eligius configuration. This chunk names the Eligius concepts so the rest of the docs can use them.
 
@@ -63,7 +63,7 @@ The engine's **event bus** carries its own requests (play, pause, seek, switch t
 
 ## What Eligian does not expose
 
-Eligius has features no Eligian construct emits: a timeline flow, playlists, container providers, the keyboard step source, and the `poster`, `muted` and load-timeout options of the video source. Do not plan a presentation around them; `not-eligian` gives the alternative for each.
+Eligius has features no Eligian construct emits: a timeline flow, playlists, container providers, and the `poster`, `muted` and load-timeout options of the video source. Do not plan a presentation around them; `not-eligian` gives the alternative for each.
 
 ## Where to go next
 

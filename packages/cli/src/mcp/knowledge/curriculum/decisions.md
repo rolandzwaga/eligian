@@ -23,7 +23,7 @@ Make these choices before writing timelines, and record them in the storyboard h
 
 ## One timeline per view
 
-**Rule:** a view the user navigates to (a slide, a chapter, a menu) is its own timeline, entered with `navigate "<name>"`. Within one view, steps are labelled ranges of one timeline (`as first`, `seek second.start`).
+**Rule:** a view the user navigates to (a slide, a chapter, a menu) is its own timeline, entered with `navigate "<name>"`. Within one view, steps are labelled ranges or marks of one timeline (`as second` or `mark second at 4s`, `seek second`).
 
 **Counter-example:** a whole deck as one long timeline with a seek per slide. Every seek must then reconstruct the slide's state from the ranges that cover it, and nothing marks which slide is "current" for the keyboard listeners.
 
@@ -63,7 +63,7 @@ A seek from 0 s to 3 s jumps over the first range, which then runs neither block
 
 ## CSS transitions over `animate`
 
-**Rule:** motion is a class with a CSS `transition` (or `@keyframes`) in `styles.css`, switched by `addClass` / `removeClass`. `animateWithClass` when the block must wait for a keyframe animation to finish.
+**Rule:** motion is a class with a CSS `transition` (or `@keyframes`) in `styles.css`, switched by `addClass` / `removeClass`. `animateWithClass` when the block must wait for a keyframe animation to finish. Motion that must be right at every position (pause, scrub, seek back) is a GSAP `tween` (`map-gsap-animations`).
 
 **Counter-example:** `animate({ opacity: 1 }, 500)` in a start block with no inverse in the end block. The style it leaves is inline, a seek back does not undo it, and its 500 ms run outside the timeline. Keep durations on the timeline (rule 5 of the server instructions).
 

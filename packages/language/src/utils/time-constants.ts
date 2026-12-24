@@ -8,13 +8,15 @@
  *   at 15s for @beat as editBeat [ ... ]
  *   stagger 200ms ["#a", "#b"] at editBeat.end with reveal() for 1.5s
  */
-import { type AstNode, GrammarUtils } from 'langium';
+import { type AstNode, AstUtils, GrammarUtils } from 'langium';
 import {
   type EventTimeReference,
   type Expression,
   isBinaryExpression,
+  isMarkDeclaration,
   isNumberLiteral,
   isSequenceBlock,
+  isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
   isTimeValue,
@@ -22,7 +24,9 @@ import {
   isVariableDeclaration,
   isVariableReference,
   type LabeledEvent,
+  type MarkDeclaration,
   type Timeline,
+  type TimelineEvent,
   type TimeRange,
   type VariableDeclaration,
   type VariableReference,
@@ -141,13 +145,28 @@ export type EventEdge = 'start' | 'end';
 export const isEventEdge = (edge: string | undefined): edge is EventEdge =>
   edge === 'start' || edge === 'end';
 
-/** Message for `intro.middle`. */
-export const eventEdgeMessage = (reference: EventTimeReference): string =>
-  `'${reference.event?.$refText}.${reference.edge}': an event label has '.start' and '.end'`;
+/**
+ * The edge a reference names: `intro` is `intro.start`, and a mark is one
+ * moment without edges (`vscode.start` is undefined, like `intro.middle`).
+ */
+export function referencedEdge(reference: EventTimeReference): EventEdge | undefined {
+  if (reference.edge === undefined) return 'start';
+  return isEventEdge(reference.edge) && !isMarkDeclaration(reference.event?.ref)
+    ? reference.edge
+    : undefined;
+}
+
+/** Message for `intro.middle`, and for `vscode.start` of a mark. */
+export const eventEdgeMessage = (reference: EventTimeReference): string => {
+  const name = reference.event?.$refText;
+  return isMarkDeclaration(reference.event?.ref)
+    ? `'${name}.${reference.edge}': a mark is one moment, write '${name}'`
+    : `'${name}.${reference.edge}': an event label has '.start' and '.end'`;
+};
 
 /** Message for a reference to the referencing event itself or to a later event. */
 export const laterEventMessage = (label: string): string =>
-  `'${label}' is not defined before this time: a time can only refer to events earlier in the timeline`;
+  `'${label}' is not defined before this time: a time can only refer to events and marks earlier in the timeline`;
 
 /**
  * Open ranges: `at 5s.. [ … ] [ … ]`, an `..` without an end. The event is
@@ -175,16 +194,42 @@ export function isOpenEvent(event: AstNode | undefined): boolean {
 export const openRangeEndMessage = (label: string): string =>
   `'${label}' is an open range: it has no end (only '${label}.start')`;
 
+/** The events and marks of `timeline`, in the order they are written. */
+export function eventsAndMarks(timeline: Timeline): (TimelineEvent | MarkDeclaration)[] {
+  const marks = timeline.marks ?? [];
+  if (marks.length === 0) return timeline.events;
+  const offset = (node: AstNode) => node.$cstNode?.offset ?? 0;
+  return [...timeline.events, ...marks].sort((a, b) => offset(a) - offset(b));
+}
+
 /**
- * The labeled events of `timeline` in order: `at … as x` events and (idea #11)
- * labeled sequence items.
+ * Whether `target` comes before the time `node` in the body of `timeline`: an
+ * earlier event or mark, or an earlier item of the same sequence. True when
+ * `node` is in neither an event nor a mark: the header, a route and an
+ * interaction may refer to any label.
+ */
+export function isLabelBefore(target: LabeledEvent, node: AstNode, timeline: Timeline): boolean {
+  const holds = (candidate: AstNode) => AstUtils.streamAst(candidate).some(child => child === node);
+  const body = eventsAndMarks(timeline);
+  const at = body.findIndex(holds);
+  if (at === -1) return true;
+  const targetAt = body.indexOf(isSequenceItem(target) ? target.$container : target);
+  if (at !== targetAt) return at > targetAt;
+  const referencing = body[at];
+  if (!isSequenceBlock(referencing) || !isSequenceItem(target)) return false;
+  return referencing.items.findIndex(holds) > referencing.items.indexOf(target);
+}
+
+/**
+ * The names a time can use in `timeline`, in order: `at … as x` events, (idea
+ * #11) labeled sequence items, and marks.
  */
 export function labeledEvents(timeline: Timeline): LabeledEvent[] {
   const result: LabeledEvent[] = [];
-  for (const event of timeline.events) {
+  for (const event of eventsAndMarks(timeline)) {
     if (isSequenceBlock(event)) {
       result.push(...event.items.filter(item => item.name));
-    } else if (isTimedEvent(event) && event.name) {
+    } else if ((isTimedEvent(event) || isMarkDeclaration(event)) && event.name) {
       result.push(event);
     }
   }

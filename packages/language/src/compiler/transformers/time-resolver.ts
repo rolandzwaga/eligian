@@ -11,6 +11,7 @@
 import {
   type Expression,
   isArrayLiteral,
+  isMarkDeclaration,
   isSequenceBlock,
   isSequenceItem,
   isStaggerBlock,
@@ -18,6 +19,7 @@ import {
   isVariableDeclaration,
   isVariableReference,
   type LabeledEvent,
+  type MarkDeclaration,
   type SequenceItem,
   type StaggerBlock,
   type TimeExpression,
@@ -27,10 +29,11 @@ import {
 } from '../../generated/ast.js';
 import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
 import {
-  isEventEdge,
+  eventsAndMarks,
   isOpenEvent,
   isOpenTimeRange,
   labeledEvents,
+  referencedEdge,
   timeConstantValue,
 } from '../../utils/time-constants.js';
 import { convertTimeToSeconds } from '../../utils/time-units.js';
@@ -52,6 +55,8 @@ export interface ResolvedTimes {
   /** Spans of each resolved event (one per sequence/stagger item); open ranges have no end. */
   readonly events: ReadonlyMap<TimelineEvent, readonly EventSpan[]>;
   readonly sequenceItems: ReadonlyMap<SequenceItem, TimeSpan>;
+  /** The time of each resolved mark. */
+  readonly marks: ReadonlyMap<MarkDeclaration, number>;
   /** The explicit duration, else the inferred one when every event resolved. */
   readonly duration: number | undefined;
 }
@@ -82,10 +87,11 @@ export function evaluateTimeAt(
       return timeConstantValue(expr).seconds;
     case 'EventTimeReference': {
       // Idea #10: `intro.end`, a labeled event resolved earlier in this timeline
-      // (an open range has no end)
+      // (an open range has no end), or a mark
       const event = expr.event?.ref;
       const span = event ? labels.get(event) : undefined;
-      return span && isEventEdge(expr.edge) ? span[expr.edge] : undefined;
+      const edge = referencedEdge(expr);
+      return span && edge ? span[edge] : undefined;
     }
     case 'BinaryTimeExpression': {
       const left = evaluateTimeAt(expr.left, base, labels);
@@ -131,11 +137,21 @@ export function resolveTimelineTimes(
   const itemCount = options.itemCount ?? (stagger => literalItemCount(stagger.items));
   const events = new Map<TimelineEvent, readonly EventSpan[]>();
   const sequenceItems = new Map<SequenceItem, TimeSpan>();
+  const marks = new Map<MarkDeclaration, number>();
   const labels = new Map<LabeledEvent, EventSpan>();
   let base: number | undefined = 0;
   let allResolved = true;
 
-  for (const event of timeline.events) {
+  for (const event of eventsAndMarks(timeline)) {
+    if (isMarkDeclaration(event)) {
+      // Not an event: no part of the duration, and no base of a relative time
+      const time = evaluateTimeAt(event.time, base, labels);
+      if (time !== undefined) {
+        marks.set(event, roundTime(time));
+        labels.set(event, openEventSpan(roundTime(time)));
+      }
+      continue;
+    }
     const spans = resolveEvent(event, base, itemCount, sequenceItems, labels);
     if (isOpenEvent(event)) {
       // An open range is not counted in the duration and leaves the base alone
@@ -162,16 +178,21 @@ export function resolveTimelineTimes(
   } else if (allResolved) {
     duration = inferredDuration([...events.values()].flat());
   }
-  return { events, sequenceItems, duration };
+  return { events, sequenceItems, marks, duration };
 }
 
-/** The spans of a timeline's labeled events (`at … as x`, labeled sequence items) that resolved. */
+/** The spans of a timeline's labeled events and marks that resolved (a mark's has no end). */
 export function labelSpans(
   timeline: Timeline,
   resolved: ResolvedTimes
 ): Map<LabeledEvent, EventSpan> {
   const spans = new Map<LabeledEvent, EventSpan>();
   for (const label of labeledEvents(timeline)) {
+    if (isMarkDeclaration(label)) {
+      const time = resolved.marks.get(label);
+      if (time !== undefined) spans.set(label, openEventSpan(time));
+      continue;
+    }
     const span = isSequenceItem(label)
       ? resolved.sequenceItems.get(label)
       : resolved.events.get(label)?.[0];

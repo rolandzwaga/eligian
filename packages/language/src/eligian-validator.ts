@@ -143,6 +143,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkLibraryRenderers, // spec 060 FR-027
       v.imports.checkLibraryChoreographies, // Eligius 4.7
       v.imports.checkLibraryControllers, // Host controllers used by library actions
+      v.imports.checkLibraryOperations, // Host operations called by library actions
     ],
     DefaultImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for default imports
@@ -163,6 +164,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
       v.timeline.checkTimelineLifecycle, // Audit idea #6: one `on enter` / `on leave` each
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
+      v.timeline.checkMarks, // `mark <name> at <time>`: a known time within the timeline
       v.timeline.checkScrollContainer, // Feature 049: scroll container exists and can scroll
       v.timeline.checkTimelineContainerSelector, // Feature 013: Validate timeline container selector against CSS
     ],

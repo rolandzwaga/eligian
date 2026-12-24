@@ -156,7 +156,7 @@ layout "./probe-layout.html"
 timeline "Steps" in "#stage" using raf {
   at 0s for 4s as first target "#title" [
     addClass("visible")
-    on click "#next" seek second.start
+    on click "#next" seek second
   ] [
     removeClass("visible")
     selectElement("#next")
@@ -164,7 +164,7 @@ timeline "Steps" in "#stage" using raf {
   ]
   at first.end for 4s as second target "#box" [
     addClass("visible")
-    on click "#next" seek first.start
+    on click "#next" seek first
   ] [
     removeClass("visible")
     selectElement("#next")

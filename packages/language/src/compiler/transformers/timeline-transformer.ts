@@ -21,7 +21,7 @@ import type {
 } from '../../generated/ast.js';
 import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
-import { isOpenTimeRange } from '../../utils/time-constants.js';
+import { eventsAndMarks, isOpenTimeRange } from '../../utils/time-constants.js';
 import {
   DEFAULT_KEYBOARD_STEP,
   RELATIVE_DURATION_MESSAGE,
@@ -98,7 +98,13 @@ export const buildTimelineConfig = (
     // Idea #10: times of labeled events (`at … as intro`), for `intro.start` / `intro.end`
     const labels = new Map<LabeledEvent, { start: number; end?: number }>();
 
-    for (const event of timeline.events) {
+    for (const event of eventsAndMarks(timeline)) {
+      if (event.$type === 'MarkDeclaration') {
+        // A name for a moment: emits nothing and is no "previous event"
+        const time = yield* transformTimeExpression(event.time, previousEventEndTime, labels);
+        labels.set(event, { start: roundTime(evaluateTimeExpression(time)) });
+        continue;
+      }
       // T190/T192: Check event type (sequence, stagger, or timed)
       if (event.$type === 'SequenceBlock') {
         // Transform sequence block into multiple timeline actions

@@ -181,6 +181,55 @@ describe('eligian dev', () => {
     await wait();
   }, 40000);
 
+  it('a library outside the directory, and what it uses, is watched', async () => {
+    const shared = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-shared-'));
+    const put = (file: string, content: string) =>
+      fs.writeFileSync(path.join(shared, file), content);
+    const LIBRARY = 'library shared\naction show() [ selectElement("#a") addClass("on") ]\n';
+    const program = PROGRAM.replace(
+      'timeline',
+      `import { show } from "../${path.basename(shared)}/shared.eligian"\ntimeline`
+    ).replace('at 0s..1s', 'at 0s..1s show()\n  at 1s..2s');
+    try {
+      put('shared.eligian', LIBRARY);
+      put('base.css', '.shared { color: red; }\n');
+      write('styles.css', `@import "../${path.basename(shared)}/base.css";\n#a {}\n.on {}\n`);
+      let wait = await next('reload');
+      write('main.eligian', program);
+      await wait();
+      await server.idle();
+
+      wait = await next('build-error');
+      put('shared.eligian', `${LIBRARY}action if() [ ]\n`);
+      await wait();
+      await server.idle();
+
+      // Still watched after a failed build
+      wait = await next('reload');
+      put('shared.eligian', LIBRARY);
+      await wait();
+      await server.idle();
+
+      wait = await next('css');
+      put('base.css', '.shared { color: green; }\n');
+      expect(((await wait()).data as { css: string }).css).toContain('color: green');
+      await server.idle();
+
+      // A file nobody uses
+      const from = events.length;
+      put('other.eligian', LIBRARY);
+      await new Promise(resolve => setTimeout(resolve, 50 + 500));
+      expect(events.slice(from)).toEqual([]);
+    } finally {
+      const wait = await next('reload');
+      write('styles.css', '#stage {}\n#a {}\n.on { color: blue; }\n');
+      write('main.eligian', PROGRAM);
+      await wait();
+      await server.idle();
+      fs.rmSync(shared, { recursive: true, force: true });
+    }
+  }, 60000);
+
   it('writing .eligian/ triggers no rebuild', async () => {
     const from = events.length;
     const lines = logLines.length;

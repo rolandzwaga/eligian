@@ -1,8 +1,10 @@
 /**
- * Quick fix for a call of an unknown action or operation: "Unknown action:
+ * Quick fix for a call of an unknown action or operation, and for a time that
+ * names no mark or event label (`unresolved-reference`): "Unknown action:
  * haer. Did you mean: hare?" offers *Change to 'hare'*, which replaces the
  * called name. The suggestions come from the diagnostic's `data.suggestions`
- * (`validators/operation-call/operation-existence-validator.ts`), closest first.
+ * (`validators/operation-call/operation-existence-validator.ts`,
+ * `eligian-document-validator.ts`), closest first.
  */
 import type { LangiumDocument } from 'langium';
 import { type CodeAction, CodeActionKind, type Diagnostic } from 'vscode-languageserver-protocol';
@@ -10,6 +12,7 @@ import { type CodeAction, CodeActionKind, type Diagnostic } from 'vscode-languag
 const CODES: ReadonlySet<unknown> = new Set([
   'unknown-action-in-timeline-event',
   'unknown_operation',
+  'unresolved-reference',
 ]);
 
 export function unknownCallCodeActions(

@@ -163,21 +163,34 @@ describe('Operation Validation', () => {
   });
 
   describe('Library file operation validation', () => {
-    test('should error on invalid operations in library files', async () => {
+    test('an unknown operation in a library file may be a host operation of its programs', async () => {
+      // host-operations-library.spec.ts: the programs that import the action check the name
       const { diagnostics } = await ctx.parseAndValidate(`
         library broken
 
         action badAction() [
           thisOperationDoesNotExist()
-          setText("invalid")
+          adClass("typo")
+        ]
+      `);
+
+      const unknown = diagnostics.filter(d => d.code === 'unknown_operation');
+      expect(unknown.map(d => d.severity)).toEqual([2]);
+      expect(messageText(unknown[0].message)).toContain('Did you mean: addClass');
+    });
+
+    test('should error on invalid operation calls in library files', async () => {
+      const { diagnostics } = await ctx.parseAndValidate(`
+        library broken
+
+        action badAction() [
+          selectElement("#a")
+          addClass()
         ]
       `);
 
       const errors = diagnostics.filter(d => d.severity === 1);
-      expect(errors.length).toBeGreaterThan(0);
-      expect(errors.some(e => messageText(e.message).includes('thisOperationDoesNotExist'))).toBe(
-        true
-      );
+      expect(errors.some(e => messageText(e.message).includes('addClass'))).toBe(true);
     });
 
     test('should validate operations in library files same as regular files', async () => {

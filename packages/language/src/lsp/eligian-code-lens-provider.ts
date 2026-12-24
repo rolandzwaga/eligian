@@ -84,6 +84,9 @@ export class EligianCodeLensProvider implements CodeLensProvider {
         lens(event, start, `▶ Preview from ${seconds(start)}`);
       }
     }
+    for (const [mark, time] of times.marks) {
+      lens(mark, time, `▶ Preview from ${seconds(time)}`);
+    }
     for (const route of timeline.routes) {
       const position = resolveRouteTime(route, times);
       if (position !== undefined) lens(route, position, `▶ Preview from ${seconds(position)}`);

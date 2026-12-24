@@ -209,7 +209,7 @@ timeline "T" in ".container" using raf {
 
 action bad(selector: string) [
   selectElement(selector)
-  notARealOperation(selector)
+  addClass()
 ]
 `;
 
@@ -222,7 +222,7 @@ action bad(selector: string) [
       await Effect.runPromiseExit(compile(MAIN_SOURCE, { sourceUri: mainPath }))
     );
 
-    expect(error.message).toContain('notARealOperation');
+    expect(error.message).toContain('addClass');
     expect(locationOf(error).file).toBeDefined();
     expect(path.resolve(locationOf(error).file!).toLowerCase()).toBe(libPath.toLowerCase());
     expect(locationOf(error).line).toBe(5);

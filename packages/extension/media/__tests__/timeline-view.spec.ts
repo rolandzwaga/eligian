@@ -21,6 +21,7 @@ const MAIN: GanttTimeline = {
   unresolved: 1,
   range: range(0),
   routes: [],
+  marks: [],
   bars: [
     { label: 'intro', detail: 'log', kind: 'at', start: 0, end: 5, lane: 0, range: range(2) },
     {
@@ -129,6 +130,15 @@ describe('timeline view rendering', () => {
       ['50%', 'b'],
     ]);
     expect(routes[1].title).toContain('Double-click: preview from 5s');
+  });
+
+  test('marks on the axis, next to the routes', () => {
+    document.body.innerHTML = renderTimelines('main.eligian', [
+      { ...MAIN, marks: [{ name: 'vscode', position: 2.5, range: range(6) }] },
+    ]);
+    const mark = document.querySelector<HTMLElement>('.mark')!;
+    expect([mark.style.left, mark.textContent, mark.dataset.mark]).toEqual(['25%', 'vscode', '0']);
+    expect(mark.title).toContain('mark vscode · 2.5s');
   });
 
   test('a route past the duration stretches the axis and the playhead', () => {

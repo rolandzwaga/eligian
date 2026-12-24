@@ -271,6 +271,9 @@ describe('eligian_docs', () => {
       ['pinned label anchor', 'map-pinned-labels'],
       ['animateParameter easing', 'map-frame-parameters'],
       ['shader frag template', 'map-shaders'],
+      ['WebGL', 'map-canvas-rendering'],
+      ['three.js scene', 'map-canvas-rendering'],
+      ['GSAP animation', 'map-gsap-animations'],
     ])('%s → %s in the first 3', (query, id) => {
       expect(
         searchIndex(knowledge, query, 8)
@@ -289,6 +292,15 @@ describe('eligian_docs', () => {
             .slice(0, 3)
             .map(hit => hit.id)
         ).toContain('map-routes');
+      }
+    );
+  });
+
+  describe('marks by query', () => {
+    it.each(['mark a named moment on a timeline', 'seek to a named position'])(
+      '%s → map-timeline-and-providers first',
+      query => {
+        expect(searchIndex(knowledge, query, 8)[0]?.id).toBe('map-timeline-and-providers');
       }
     );
   });

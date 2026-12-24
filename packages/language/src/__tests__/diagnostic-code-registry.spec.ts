@@ -106,6 +106,8 @@ const NEW_CODES: readonly string[] = [
   'shader-outside-renderer-options',
   'shader-file-as-html',
   // spec 061 phase 1
+  'mark-time-unknown',
+  'mark-time-out-of-range',
   'route-name-invalid',
   'route-name-duplicate',
   'route-time-unknown',

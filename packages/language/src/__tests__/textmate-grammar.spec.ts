@@ -185,6 +185,11 @@ describe('TextMate grammar', () => {
     expect(scopeOf('step()', 'step')).toBe('entity.name.function.eligian');
   });
 
+  test('mark is a keyword; mark( a call', () => {
+    expect(scopeOf('mark vscode at 39s', 'mark')).toBe('keyword.control.timeline.eligian');
+    expect(scopeOf('mark("#a")', 'mark')).toBe('entity.name.function.eligian');
+  });
+
   test('shader after as is an asset type', () => {
     expect(scopeOf('import a from "./a.txt" as shader', 'shader')).toBe(
       'support.constant.asset-type.eligian'

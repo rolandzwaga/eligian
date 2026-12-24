@@ -6,8 +6,9 @@
  */
 import type { Hover } from 'vscode-languageserver';
 import { programRoutes, resolveRouteTime } from '../compiler/transformers/route-times.js';
+import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
-import type { Program, RouteDeclaration } from '../generated/ast.js';
+import type { MarkDeclaration, Program, RouteDeclaration } from '../generated/ast.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 
 /** The menu text: the label, the locale key, not in the menu, or (Eligius' default) the name. */
@@ -31,6 +32,19 @@ export function buildRouteHover(route: RouteDeclaration, program: Program): Hove
     lines.push('- **Home route** (the first route of the program)');
   }
   return createMarkdownHover(lines.join('\n'));
+}
+
+/** Hover on a mark (`mark vscode at 39s`) and on its name in a time. */
+export function buildMarkHover(mark: MarkDeclaration): Hover {
+  const time = resolveTimelineTimes(mark.$container).marks.get(mark);
+  return createMarkdownHover(
+    [
+      `### Mark ${mark.name}`,
+      '',
+      `- **Time:** ${time !== undefined ? formatSeconds(time) : 'not known at compile time'}`,
+      `- **Timeline:** "${mark.$container.name}"`,
+    ].join('\n')
+  );
 }
 
 export function buildRoutePlayHover(): Hover {

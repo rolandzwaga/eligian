@@ -62,14 +62,20 @@ function routeHtml(route: GanttRoute, timeline: number, index: number, axisEnd: 
   return `<div class="route" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
 }
 
+function markHtml(mark: GanttRoute, timeline: number, index: number, axisEnd: number): string {
+  const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\nClick: go to source · Double-click: preview from ${seconds(mark.position)}`;
+  return `<div class="route mark" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(mark.name)}</span></div>`;
+}
+
 function timelineHtml(
   timeline: GanttTimeline,
   index: number,
   playhead: Playhead | undefined
 ): string {
-  const hasRoutes = timeline.routes.length > 0;
-  // A route past the last event stretches the axis to its position
-  const axisEnd = Math.max(timeline.duration, ...timeline.routes.map(r => r.position));
+  const positions = [...timeline.routes, ...timeline.marks].map(r => r.position);
+  const hasRoutes = positions.length > 0;
+  // A route or mark past the last event stretches the axis to its position
+  const axisEnd = Math.max(timeline.duration, ...positions);
   const meta = [
     timeline.provider,
     ...(timeline.duration > 0
@@ -90,11 +96,12 @@ function timelineHtml(
   }
   const bars = timeline.bars.map((bar, i) => barHtml(bar, index, i, axisEnd)).join('');
   const routes = timeline.routes.map((route, i) => routeHtml(route, index, i, axisEnd)).join('');
+  const marks = timeline.marks.map((mark, i) => markHtml(mark, index, i, axisEnd)).join('');
   const head =
     playhead && playhead.timelineUri === timeline.uri
       ? `<div class="playhead" style="left:${percent(playhead.position, axisEnd)}%" title="Preview at ${seconds(playhead.position)}"></div>`
       : '';
-  return `<section class="timeline">${header}<div class="track">${axisHtml(axisEnd)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${axisEnd}" style="height:${Math.max(1, timeline.lanes) * LANE_HEIGHT}px">${bars}${routes}${head}</div></div></section>`;
+  return `<section class="timeline">${header}<div class="track">${axisHtml(axisEnd)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${axisEnd}" style="height:${Math.max(1, timeline.lanes) * LANE_HEIGHT}px">${bars}${routes}${marks}${head}</div></div></section>`;
 }
 
 /**

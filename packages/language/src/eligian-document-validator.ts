@@ -12,6 +12,7 @@
 
 import {
   type AstNode,
+  AstUtils,
   DefaultDocumentValidator,
   type DiagnosticInfo,
   DocumentValidator,
@@ -22,7 +23,18 @@ import {
 } from 'langium';
 import { isValidationProblem } from 'typir';
 import type { Diagnostic } from 'vscode-languageserver-types';
-import { isOperationCall } from './generated/ast.js';
+import { labelTimeline } from './compiler/transformers/navigate-operations.js';
+import { findSimilarClasses } from './css/levenshtein.js';
+import {
+  type EventTimeReference,
+  isEventTimeReference,
+  isInteractionStatement,
+  isOperationCall,
+  isProgram,
+  isTimeline,
+  isVariableDeclaration,
+} from './generated/ast.js';
+import { labeledEvents } from './utils/time-constants.js';
 import { diagnosticCode } from './validators/codes.js';
 
 /**
@@ -43,6 +55,40 @@ export function stripTypirPrefix(
   const separator = `, this ${problem.severity} is found: `;
   const at = message.indexOf(`${separator}${problem.message}`);
   return at < 0 ? message : message.slice(at + separator.length);
+}
+
+/**
+ * The message for a time that names no mark or event label (`seek vscod`), and
+ * the names to offer in its place: a constant of that name (`@vscod`), else
+ * the closest marks and labels of the timeline the time belongs to.
+ */
+function unknownLabel(
+  reference: EventTimeReference,
+  name: string
+): { message: string; suggestions: string[] } {
+  const interaction = AstUtils.getContainerOfType(reference, isInteractionStatement);
+  const timeline = interaction
+    ? labelTimeline(interaction)
+    : AstUtils.getContainerOfType(reference, isTimeline);
+  const where = timeline?.name ? ` in timeline "${timeline.name}"` : '';
+  const message = `No mark or event label is named '${name}'${where}.`;
+
+  const root = AstUtils.findRootNode(reference);
+  const isConstant =
+    isProgram(root) && root.statements.some(s => isVariableDeclaration(s) && s.name === name);
+  if (isConstant && reference.edge === undefined) {
+    return {
+      message: `${message} '${name}' is a constant: write '@${name}'`,
+      suggestions: [`@${name}`],
+    };
+  }
+  const names = timeline ? labeledEvents(timeline).map(label => label.name!) : [];
+  const suggestions = findSimilarClasses(name, new Set(names));
+  return {
+    message:
+      suggestions.length > 0 ? `${message} Did you mean: ${suggestions.join(', ')}?` : message,
+    suggestions,
+  };
 }
 
 export class EligianDocumentValidator extends DefaultDocumentValidator {
@@ -103,7 +149,10 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
         }
 
         // For all other linking errors, create diagnostic and add to array
-        const diagnostic = this.toDiagnostic('error', linkingError.message, {
+        const label = isEventTimeReference(container)
+          ? unknownLabel(container, linkingError.info.reference.$refText)
+          : undefined;
+        const diagnostic = this.toDiagnostic('error', label?.message ?? linkingError.message, {
           node: container,
           property,
           index: linkingError.info.index,
@@ -113,6 +162,7 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
             containerType: container.$type,
             property,
             refText: linkingError.info.reference.$refText,
+            ...(label ? { suggestions: label.suggestions } : {}),
           },
         });
         diagnostics.push(diagnostic);

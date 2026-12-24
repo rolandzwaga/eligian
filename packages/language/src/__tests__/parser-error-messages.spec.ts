@@ -47,7 +47,7 @@ describe('parser error messages', () => {
     ],
     [
       'timeline "t" in "#s" using raf { foo }',
-      "Expected an event (at, sequence, stagger), a route, on enter / on leave, or '}' here, but found 'foo'.",
+      "Expected an event (at, sequence, stagger), a mark, a route, on enter / on leave, or '}' here, but found 'foo'.",
     ],
     ['timeline "t" using raf { }', "Expected 'in' here, but found 'using'."],
     [
