@@ -4,6 +4,7 @@
 // the examples folder of the repository; this file has the words around them.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { cardArt } from './example-art.mjs';
 import { mainNav } from './header.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 
@@ -48,6 +49,62 @@ export const GROUPS = [
         card: 'One step for each press of an arrow.',
         tip: 'Press the right and left arrow keys. Home and End jump to the start and the finish.',
         shows: 'The arrow keys as the clock, two seconds a step, as in a slide deck.',
+      },
+    ],
+  },
+  {
+    title: 'Drawing and animation',
+    text: 'Hand the timeline something else to move.',
+    examples: [
+      {
+        id: 'globe', name: 'Globe', file: 'canvas-globe/main.eligian', files: ['host.ts', 'globe.frag', 'world.ts', 'layout.html', 'styles.css'],
+        card: 'A race around the world on a canvas, with labels pinned to it.',
+        tip: 'Drag along the bar and turn the world with it. The names and the animals stay in their place on the map.',
+        shows: 'A renderer of your own on a canvas, a shader file, parameters that the timeline moves, and labels in the page that follow the picture.',
+      },
+      {
+        id: 'cards', name: 'Cards', file: 'gsap-animations/main.eligian', files: ['host.ts', 'flip-jumps.ts', 'layout.html', 'styles.css'],
+        by: ' <small>with <a href="https://gsap.com">GSAP</a></small>',
+        card: 'GSAP deals the cast, and one card grows into a page.',
+        tip: 'Click a card at any moment, also while another one is still growing.',
+        shows: 'GSAP tweens and a choreography that pause and rewind with the timeline, and its Flip plugin for a layout that changes.',
+      },
+      {
+        id: 'lottie', name: 'Lottie', file: 'lottie/main.eligian', files: ['tortoise.json', 'layout.html', 'styles.css'],
+        by: ' <small>with <a href="https://github.com/airbnb/lottie-web">lottie-web</a></small>',
+        card: 'A drawn animation that the timeline winds back and forth.',
+        tip: 'Watch the tortoise come out again. That is the same animation, played backwards and slower.',
+        shows: 'One Lottie file of two seconds. The timeline decides which frame is there, and in which direction it runs.',
+      },
+    ],
+  },
+  {
+    title: 'Interaction and data',
+    text: 'Let the visitor decide, or let the data.',
+    examples: [
+      {
+        id: 'deck', name: 'Slide deck', file: 'slide-deck/main.eligian', files: ['layout.html', 'styles.css'], keys: true,
+        card: 'Chapters with an address, a menu and the Back button.',
+        tip: 'Go to a slide with the menu, then to another one, and press the Back button of your browser.',
+        shows: 'Routes: names for moments. The menu, the address and the browser’s history all come from them.',
+      },
+      {
+        id: 'quiz', name: 'Quiz', file: 'quiz/main.eligian', files: ['layout.html', 'styles.css'],
+        card: 'Place your bet. The story answers, and keeps the score.',
+        tip: 'Bet on the hare first, just to see what it says. Then play again for a better score.',
+        shows: 'Buttons, a form, conditions, a score that all screens share, and a best score that is still there tomorrow. No JavaScript.',
+      },
+      {
+        id: 'chart', name: 'Live chart', file: 'live-chart/main.eligian', files: ['first-race.json', 'rematch.json', 'layout.html', 'styles.css'],
+        card: 'Their speeds from a data file, one minute after the other.',
+        tip: 'Choose the rematch while the chart is still growing.',
+        shows: 'Data that is loaded while the program runs, a loop over it, and a timeline that shows it bit by bit.',
+      },
+      {
+        id: 'languages', name: 'Languages', file: 'languages/main.eligian', files: ['tale.locales.json', 'layout.html', 'styles.css'],
+        card: 'Switch language in the middle of a sentence.',
+        tip: 'Wait for the first half of a sentence, then choose another language.',
+        shows: 'Texts in a file with translations, and labels that change language while the story goes on.',
       },
     ],
   },
@@ -155,6 +212,7 @@ const RACE_CARDS = {
 export function examplePages({ examples, mapOf, grammar, inEditor, repository }) {
   const read = file => readFileSync(path.join(examples, file), 'utf8').replaceAll('\r\n', '\n').trimEnd();
   const eligian = rulesOf(grammar);
+  const art = cardArt(path.join(examples, 'cast'));
   const scene = read('race/scene.html')
     .replace(/<!--[\s\S]*?-->\s*/, '')
     .replace(/ role="img" aria-label="[^"]*"/, ' aria-hidden="true"')
@@ -173,7 +231,7 @@ export function examplePages({ examples, mapOf, grammar, inEditor, repository })
     extension === '.eligian' ? highlight(code, eligian, inEditor) : highlight(code, OTHERS[extension], otherColour);
 
   const card = example => {
-    const thumb = RACE_CARDS[example.id] ? raceThumb(scene, ...RACE_CARDS[example.id]) : `<div class="thumb">${example.art}</div>`;
+    const thumb = RACE_CARDS[example.id] ? raceThumb(scene, ...RACE_CARDS[example.id]) : `<div class="thumb">${art(example.id)}</div>`;
     return `<a class="card" href="${example.id}/">${thumb}<div><h3>${example.name}</h3><p>${example.card}</p></div></a>`;
   };
 

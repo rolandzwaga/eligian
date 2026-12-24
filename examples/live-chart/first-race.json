@@ -1,0 +1,12 @@
+{
+  "conclusion": "The hare: 205 metres. The tortoise: 210. That is the finish.",
+  "minutes": [
+    { "hare": 90, "tortoise": 30 },
+    { "hare": 60, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 55, "tortoise": 30 }
+  ]
+}

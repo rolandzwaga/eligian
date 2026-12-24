@@ -1,0 +1,61 @@
+/**
+ * Live chart: their speeds from a data file, one minute after the other.
+ *
+ * The data and the timeline know nothing of each other. `draw` gives every column the height that
+ * is in the file, and the timeline decides when a column is there to see. So a visitor can load
+ * another file at any moment, also halfway.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+init [
+  firstRace()
+  on click "#first" run firstRace()
+  on click "#rematch" run rematch()
+
+  with "#fill" { addController("ProgressbarController") }
+  on click "#play" toggle
+]
+
+action firstRace [
+  loadJson("./first-race.json", true)
+  draw($operationdata.json)
+  choose("#first")
+]
+
+action rematch [
+  loadJson("./rematch.json", true)
+  draw($operationdata.json)
+  choose("#rematch")
+]
+
+action draw(race: object) [
+  for (minute in $operationdata.race.minutes) {
+    calc(@@loopIndex, 1, "+")
+    selectElement("#minute-" + $operationdata.calculationResult)
+    setStyle({ "--hare": @@minute.hare, "--tortoise": @@minute.tortoise })
+    setElementAttributes({ title: "Hare: " + @@minute.hare + " metres, tortoise: " + @@minute.tortoise + " metres" })
+  }
+  selectElement("#conclusion")
+  setElementContent($operationdata.race.conclusion)
+]
+
+action choose(button: string) [
+  selectElement("#files button")
+  setElementAttributes({ "aria-pressed": "false" })
+  selectElement(button)
+  setElementAttributes({ "aria-pressed": "true" })
+]
+
+endable action show(selector: string) [
+  selectElement(selector)
+  addClass("on")
+] [
+  selectElement(selector)
+  removeClass("on")
+]
+
+timeline "speeds" in "#stage" using raf duration 12s {
+  stagger 1s ["#minute-1", "#minute-2", "#minute-3", "#minute-4", "#minute-5", "#minute-6", "#minute-7"] at 0.5s.. with show()
+  at 8s.. show("#conclusion")
+}

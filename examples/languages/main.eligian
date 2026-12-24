@@ -1,0 +1,60 @@
+/**
+ * Languages: switch language in the middle of a sentence.
+ *
+ * The timeline says which sentence is there, and the locales file says what it is in every
+ * language. A `LabelController` writes the text, and writes it again when the language changes.
+ */
+languages {
+  * "en-US" "English"
+  "nl-NL" "Nederlands"
+  "de-DE" "Deutsch"
+  "fr-FR" "Français"
+}
+
+layout "./layout.html"
+styles "./styles.css"
+locales "./tale.locales.json"
+
+init [
+  on click "#en-US" run speak("en-US")
+  on click "#nl-NL" run speak("nl-NL")
+  on click "#de-DE" run speak("de-DE")
+  on click "#fr-FR" run speak("fr-FR")
+
+  with "#fill" { addController("ProgressbarController") }
+  on click "#play" toggle
+]
+
+action speak(language: string) [
+  broadcastEvent([language], "language-change")
+  selectElement("#languages button")
+  setElementAttributes({ "aria-pressed": "false" })
+  selectElement("#" + language)
+  setElementAttributes({ "aria-pressed": "true" })
+]
+
+/** Writes one label for as long as it lasts */
+endable action say(selector: string, key: string) [
+  selectElement(selector)
+  addController("LabelController", key)
+  addClass("on")
+] [
+  selectElement(selector)
+  removeControllerFromElement("LabelController")
+  setElementContent("")
+  removeClass("on")
+]
+
+timeline "the tale" in "#stage" using raf loop duration 21s {
+  at 0.5s..5s say("#first", "slow.first")
+  at 2.5s..5s say("#then", "slow.then")
+
+  at 5.5s..10s say("#first", "asleep.first")
+  at 7.5s..10s say("#then", "asleep.then")
+
+  at 10.5s..15s say("#first", "step.first")
+  at 12.5s..15s say("#then", "step.then")
+
+  at 15.5s..20.5s say("#first", "morning.first")
+  at 17.5s..20.5s say("#then", "morning.then")
+}

@@ -3196,9 +3196,9 @@ program's `init` block (§3.5), not in a timeline event:
 the quick fix *Move to init* moves the `selectElement` and the `addController` into `init`.
 Destroying the engine detaches the controller, so no `removeControllerFromElement` is needed.
 
-**Example** (`examples/canvas-globe/main.eligian`, next to its `layout.html`, `styles.css`,
-`host.ts` and `globe.frag`): the canvas on `#stage`, a label at a world point and one at the
-named anchor `"ISS"`, the globe turned by the timeline.
+**Example** (a short version of `examples/canvas-globe/main.eligian`, checked next to its
+`layout.html`, `styles.css`, `host.ts` and `globe.frag`): the canvas on `#stage`, a label at a
+world point and one at the named anchor `"hare"`, the globe turned by the timeline.
 
 ```eligian
 layout "./layout.html"
@@ -3213,10 +3213,10 @@ import globeFrag from "./globe.frag"
 init [
   selectElement("#stage")
   addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
-  selectElement("#pin-point")
-  addController("PinnedLabelController", "globe", [0, 0, 1])
-  selectElement("#pin-iss")
-  addController("PinnedLabelController", "globe", "ISS")
+  selectElement("#pole")
+  addController("PinnedLabelController", "globe", [0, 1, 0])
+  selectElement("#hare")
+  addController("PinnedLabelController", "globe", "hare")
 ]
 
 timeline "globe" in "#stage" using raf {
@@ -3226,9 +3226,9 @@ timeline "globe" in "#stage" using raf {
 }
 ```
 
-The layout puts both labels inside the canvas element (`<div id="stage"><div id="pin-point"
-class="pin">point</div><div id="pin-iss" class="pin">ISS</div></div>`), and `styles.css` gives
-`#stage` its size (`position: relative; width: 640px; height: 480px;`).
+The layout puts both labels inside the element of the canvas (`<div id="stage"><div
+id="pole">North Pole</div><div id="hare">…</div></div>`), and `styles.css` gives `#stage` its size
+(`position: absolute; inset: 0 0 68px;`).
 
 The host module, in outline (`examples/canvas-globe/host.ts`):
 
@@ -3236,15 +3236,15 @@ The host module, in outline (`examples/canvas-globe/host.ts`):
 import type { IFrameInfo, IProjectedPoint, IRendererContext, TParameterValue, TProjectionAnchor } from 'eligius';
 
 class Globe {
-  contextType = '2d' as const;          // the context the CanvasController creates
-  parameterNames = ['rotation'];        // the parameters setParameter / animateParameter write
+  contextType = 'webgl' as const;          // the context the CanvasController creates
+  parameterNames = ['rotation', 'hare', 'tortoise'];  // the parameters setParameter / animateParameter write
 
   setup(context: IRendererContext): void { /* keep context.context and context.canvas; context.options.fragmentShader is the shader text */ }
-  render(frame: IFrameInfo): void { /* draw the disc and a meridian turned by rotation */ }
+  render(frame: IFrameInfo): void { /* pass rotation to the shader and draw */ }
   dispose(): void { /* release what setup took */ }
-  setParameter(name: string, value: TParameterValue): void { /* store rotation */ }
+  setParameter(name: string, value: TParameterValue): void { /* store the value */ }
   project(anchor: TProjectionAnchor, out: IProjectedPoint): boolean {
-    /* [x, y, z] on the unit sphere, or the named anchor "ISS"; write out.x, out.y, out.visible */
+    /* [x, y, z] on the unit sphere, or a named anchor such as "hare"; write out.x, out.y, out.visible */
     return true;
   }
 }
@@ -3289,7 +3289,7 @@ JSON path: `initActions[0].startOperations`
     "id": "<id>",
     "systemName": "selectElement",
     "operationData": {
-      "selector": "#pin-point"
+      "selector": "#pole"
     }
   },
   {
@@ -3306,8 +3306,8 @@ JSON path: `initActions[0].startOperations`
       "target": "globe",
       "anchor": [
         0,
-        0,
-        1
+        1,
+        0
       ]
     }
   },
@@ -3315,7 +3315,7 @@ JSON path: `initActions[0].startOperations`
     "id": "<id>",
     "systemName": "selectElement",
     "operationData": {
-      "selector": "#pin-iss"
+      "selector": "#hare"
     }
   },
   {
@@ -3330,7 +3330,7 @@ JSON path: `initActions[0].startOperations`
     "systemName": "addControllerToElement",
     "operationData": {
       "target": "globe",
-      "anchor": "ISS"
+      "anchor": "hare"
     }
   }
 ]

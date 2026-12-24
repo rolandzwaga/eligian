@@ -90,19 +90,19 @@ describe('examples/gsap-animations', () => {
       await frames();
       expect(Number(style('#title').opacity)).toBeGreaterThan(0);
       expect(Number(style('#title').opacity)).toBeLessThan(1);
-      await engine.seek(4.5);
+      await engine.seek(3.4);
       await frames();
       // The tween of 0s..1s gave the title its own style back
       expect(style('#title').opacity).toBe('');
-      expect(style('#tween .face').transform).not.toBe('');
+      expect(style('#hare .face img').transform).not.toBe('');
 
-      const navigated = engine.navigate('focus');
+      const navigated = engine.navigate('tortoise');
       engine.pause();
       await navigated;
       await frames();
       // The Flip runs on the wall clock and owns the cards meanwhile
-      expect(window.document.querySelector('#cards')?.classList.contains('focused')).toBe(true);
-      expect(style('#tween').transform).not.toBe('');
+      expect(window.document.querySelector('#stage')?.classList.contains('open')).toBe(true);
+      expect(style('#tortoise').transform).not.toBe('');
       expect(errors).toEqual([]);
       await engine.destroy();
     } finally {

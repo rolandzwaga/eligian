@@ -1,0 +1,12 @@
+{
+  "conclusion": "No nap this time: the hare is at 210 metres in minute three.",
+  "minutes": [
+    { "hare": 90, "tortoise": 30 },
+    { "hare": 80, "tortoise": 30 },
+    { "hare": 40, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 },
+    { "hare": 0, "tortoise": 30 }
+  ]
+}

@@ -1,7 +1,7 @@
 /**
  * Spec 060 phase 4 (FR-027; SC-023 content part, SC-014 example case): `examples/canvas-globe/`,
  * the phase exit's example. The source carries the success criterion's content (one shader
- * import, the CanvasController in the `init` block, two pinned labels, an `animateParameter`),
+ * import, the CanvasController in the `init` block, labels pinned to a point and to names, an `animateParameter`),
  * and the compile turns `@globeFrag` in the renderer options into the template reference.
  *
  * The compile runs on a temp copy, so nothing is written into the repository.
@@ -35,9 +35,8 @@ describe('examples/canvas-globe', () => {
     const text = fs.readFileSync(path.join(EXAMPLE, 'main.eligian'), 'utf8');
 
     expect(count(text, 'import globeFrag from')).toBe(1);
-    expect(count(text, 'addController("PinnedLabelController"')).toBe(2);
     expect(count(text, 'addController("PinnedLabelController", "globe", [')).toBe(1);
-    expect(count(text, 'addController("PinnedLabelController", "globe", "ISS"')).toBe(1);
+    expect(count(text, 'addController("PinnedLabelController", "globe", "hare"')).toBe(1);
     expect(count(text, 'animateParameter')).toBeGreaterThanOrEqual(1);
 
     // The CanvasController lies inside the init block: after `init [`, before the `]` closing it

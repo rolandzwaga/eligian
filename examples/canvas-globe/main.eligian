@@ -1,34 +1,60 @@
 /**
- * Canvas globe: a host renderer drawn on a canvas, fed a shader file and animated by the
- * timeline.
- *
- * - `extensions "./host.ts" { renderer Globe }` declares the 2D renderer the host module exports.
- * - The shader import of `./globe.frag` registers the file as a template; `@globeFrag` in the
- *   renderer options reaches the renderer's `setup` as the file's text.
- * - The `init` block attaches the CanvasController to `#stage` and two pinned labels: one at a
- *   world point `[0, 0, 1]`, one at the named anchor "ISS" the renderer resolves itself.
- * - The timeline turns the globe by animating its `rotation` parameter.
+ * Globe: the race around the world. The host module draws it on a canvas, the timeline moves it,
+ * and the labels in the page stay pinned to it.
  */
 layout "./layout.html"
 styles "./styles.css"
+
+import globeFrag from "./globe.frag"
 
 extensions "./host.ts" {
   renderer Globe
 }
 
-import globeFrag from "./globe.frag"
-
 init [
-  selectElement("#stage")
-  addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag })
-  selectElement("#pin-point")
-  addController("PinnedLabelController", "globe", [0, 0, 1])
-  selectElement("#pin-iss")
-  addController("PinnedLabelController", "globe", "ISS")
+  // The canvas: "globe" is the name by which the timeline and the labels find it
+  with "#stage" { addController("CanvasController", "Globe", "globe", { fragmentShader: @globeFrag }) }
+
+  // Pinned to a point on the globe, given as x, y and z ...
+  with "#pole" { addController("PinnedLabelController", "globe", [0, 1, 0]) }
+
+  // ... or to a place that the renderer knows by its name, also when it moves
+  with "#london" { addController("PinnedLabelController", "globe", "London") }
+  with "#cairo" { addController("PinnedLabelController", "globe", "Cairo") }
+  with "#delhi" { addController("PinnedLabelController", "globe", "Delhi") }
+  with "#tokyo" { addController("PinnedLabelController", "globe", "Tokyo") }
+  with "#san-francisco" { addController("PinnedLabelController", "globe", "San Francisco") }
+  with "#new-york" { addController("PinnedLabelController", "globe", "New York") }
+  with "#hare" { addController("PinnedLabelController", "globe", "hare") }
+  with "#tortoise" { addController("PinnedLabelController", "globe", "tortoise") }
+
+  with "#fill" { addController("ProgressbarController") }
+  on click "#play" toggle
 ]
 
-timeline "globe" in "#stage" using raf {
-  at 0s..10s [
-    animateParameter("globe", "rotation", 0, 360)
-  ]
+endable action say(line: string) [
+  selectElement(line)
+  addClass("on")
+] [
+  selectElement(line)
+  removeClass("on")
+]
+
+timeline "around the world" in "#stage" using raf duration 26s {
+  // The tortoise goes east, one degree after the other, and the globe turns along
+  at 0s..2s [ setParameter("globe", "tortoise", 0) setParameter("globe", "rotation", 15) ]
+  at 2s..22s [ animateParameter("globe", "tortoise", 0, 360) animateParameter("globe", "rotation", 15, 375) ]
+  at 22s.. [ setParameter("globe", "tortoise", 360) setParameter("globe", "rotation", 375) ]
+
+  // The hare is in Tokyo before you know it
+  at 0s..2s [ setParameter("globe", "hare", 0) ]
+  at 2s..6s [ animateParameter("globe", "hare", 0, 140, "easeInOutQuad") ]
+  at 6s..18s target "#hare" [ addClass("asleep") setParameter("globe", "hare", 140) ] [ removeClass("asleep") ]
+  at 18s..24s [ animateParameter("globe", "hare", 140, 352, "easeInOutQuad") ]
+  at 24s.. [ setParameter("globe", "hare", 352) ]
+
+  at 0s..5s say("#start")
+  at 6s..12s say("#nap")
+  at 13s..18s say("#ocean")
+  at 22s..26s say("#home")
 }

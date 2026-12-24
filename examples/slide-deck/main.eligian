@@ -1,0 +1,38 @@
+/**
+ * Slide deck: chapters with an address, a menu and the Back button.
+ *
+ * The arrow keys are the clock: one second a press, one slide a second. Every `route` line gives
+ * a slide a name. That name is in the menu, behind the # in the address, and in the history of the
+ * browser.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+init [
+  // Renders the routes as a menu, and marks the current one
+  with "#menu" { addController("NavigationController") }
+]
+
+endable action slide(selector: string, name: string) [
+  selectElement(selector)
+  addClass("on")
+  selectElement("#address")
+  setElementContent("#/" + name)
+] [
+  selectElement(selector)
+  removeClass("on")
+]
+
+timeline "how to lose a race" in "#deck" using keyboard step 1s duration 4s {
+  route "start" at 0s label "Start"
+  route "the-lead" at 1s label "The lead"
+  route "the-nap" at 2s label "The nap"
+  route "the-sprint" at 3s label "The sprint"
+  route "the-finish" at 4s label "The finish"
+
+  at 0s..1s slide("#start", "start")
+  at 1s..2s slide("#lead", "the-lead")
+  at 2s..3s slide("#nap", "the-nap")
+  at 3s..4s slide("#sprint", "the-sprint")
+  at 4s.. slide("#finish", "the-finish")
+}

@@ -51,36 +51,41 @@ the clock that moves them is another one each time:
 - The voice in `fable.mp3` is made with [ElevenLabs](https://elevenlabs.io). Keep that credit where you
   use the recording. `race.mp4` is this scene, filmed.
 
-## Canvas Globe
+## Drawing and animation
 
-**[canvas-globe/](canvas-globe/)** is a small canvas presentation: a 2D host renderer (`Globe`,
-declared as `renderer Globe` in `extensions`) drawn on a canvas that the `init` block attaches to
-`#stage` with the `CanvasController`. The timeline turns the globe with `animateParameter` on its
-`rotation` parameter. Two labels are pinned to the globe with the `PinnedLabelController`: one at a
-world point (`[0, 0, 1]`), one at the named anchor `"ISS"` that the renderer projects itself. The
-shader import of `globe.frag` registers the file as a template, and `@globeFrag` in the renderer
-options reaches the renderer's `setup` as the file's text.
+Three programs that hand the timeline something else to move:
 
-- Watch it: `eligian dev examples/canvas-globe/main.eligian --open` (from the repo root:
-  `node packages/cli/bin/cli.js dev examples/canvas-globe/main.eligian --open`).
-- Files: `main.eligian` (the program), `host.ts` (the host module with the `Globe` renderer),
-  `globe.frag` (the shader imported as a template), `layout.html`, `styles.css`.
-- Like the tour, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples`,
-  `pnpm run smoke:examples:determinism` (every position looks the same however the playhead got
-  there) and `pnpm run fmt:examples`.
+- **[canvas-globe/](canvas-globe/)**, a race around the world. `renderer Globe` in `extensions`
+  is a class of `host.ts` that draws with WebGL on a canvas, which the `init` block attaches to
+  `#stage` with the `CanvasController`. `globe.frag` is imported as a shader and reaches the
+  renderer as text; `world.ts` has the coastlines. The timeline moves three parameters
+  (`rotation`, `hare`, `tortoise`), and nine `PinnedLabelController`s keep elements of the page at
+  a point of the globe: one at a world point (`[0, 1, 0]`), the others at names that the renderer
+  projects itself.
+- **[gsap-animations/](gsap-animations/)**, the cast on three cards. `tween` runs on the clock of
+  the timeline, `choreography Hop` is a class of `host.ts`, and GSAP's Flip plugin morphs a card
+  into a page: with `captureFlipState` and `playFlip` while it plays, and through `setup` when a
+  visitor jumps to a route. `flip-jumps.ts` is the recipe that Eligius ships in
+  `node_modules/eligius/src/recipes/gsap/`, copied unchanged. To use GSAP in a project of your own,
+  run `npm install gsap` there. It has its own [licence](https://gsap.com/standard-license); this
+  repository contains no GSAP code.
+- **[lottie/](lottie/)**, a tortoise that hides in its shell. `tortoise.json` is a Lottie animation
+  of two seconds, played by [lottie-web](https://github.com/airbnb/lottie-web)
+  (`npm install lottie-web`). The timeline sets its `progress`: forward, still, and backward.
 
-## GSAP animations
+## Interaction and data
 
-**[gsap-animations/](gsap-animations/)** animates three cards with GSAP: `tween` on the timeline's
-clock, a `choreography` of the host module, and Flip morphs between the two views, connected in the
-host module's `setup`.
+- **[slide-deck/](slide-deck/)**: `using keyboard step 1s`, a `route` for every slide, and a
+  `NavigationController` that makes the menu of them.
+- **[quiz/](quiz/)**: a timeline for every screen, and buttons, a form, conditions, a shared score and
+  `saveToStorage` for the best one. No host module.
+- **[live-chart/](live-chart/)**: `loadJson` for one of two data files, a `for` loop that gives every
+  bar its height, and a `stagger` that shows them minute by minute.
+- **[languages/](languages/)**: a `languages` block, a locales file, and `LabelController`s that
+  write a sentence again when the language changes.
 
-- Watch it: `eligian dev examples/gsap-animations/main.eligian --open`, then click the first card.
-- Files: `main.eligian` (the program), `host.ts` (the choreography and the Flip set-up),
-  `flip-jumps.ts` (the recipe that Eligius ships in `node_modules/eligius/src/recipes/gsap/`,
-  copied unchanged), `layout.html`, `styles.css`.
-- To use it in a project of your own, run `npm install gsap` there. GSAP has its own
-  [licence](https://gsap.com/standard-license); this repository contains no GSAP code.
+The drawings of the animals are in **[cast/](cast/)**. Watch any of them with `eligian dev`, for
+example `node packages/cli/bin/cli.js dev examples/quiz/main.eligian --open` from the repo root.
 
 ## Files
 

@@ -2,23 +2,35 @@
   "counts": [
     {
       "name": "addController",
-      "count": 213
+      "count": 249
     },
     {
       "name": "selectElement",
-      "count": 92
+      "count": 124
     },
     {
       "name": "removeClass",
-      "count": 45
-    },
-    {
-      "name": "removeControllerFromElement",
-      "count": 43
+      "count": 66
     },
     {
       "name": "addClass",
-      "count": 36
+      "count": 57
+    },
+    {
+      "name": "removeControllerFromElement",
+      "count": 48
+    },
+    {
+      "name": "setParameter",
+      "count": 32
+    },
+    {
+      "name": "animateParameter",
+      "count": 30
+    },
+    {
+      "name": "setElementContent",
+      "count": 19
     },
     {
       "name": "animate",
@@ -26,22 +38,30 @@
     },
     {
       "name": "setStyle",
-      "count": 8
+      "count": 9
     },
     {
       "name": "tween",
-      "count": 4
+      "count": 8
     },
     {
       "name": "broadcastEvent",
+      "count": 5
+    },
+    {
+      "name": "setElementAttributes",
+      "count": 5
+    },
+    {
+      "name": "calc",
       "count": 3
     },
     {
-      "name": "setElementContent",
+      "name": "loadJson",
       "count": 3
     },
     {
-      "name": "animateParameter",
+      "name": "math",
       "count": 2
     },
     {
@@ -49,11 +69,27 @@
       "count": 2
     },
     {
+      "name": "setData",
+      "count": 2
+    },
+    {
+      "name": "getFormData",
+      "count": 1
+    },
+    {
+      "name": "loadFromStorage",
+      "count": 1
+    },
+    {
       "name": "log",
       "count": 1
     },
     {
       "name": "runChoreography",
+      "count": 1
+    },
+    {
+      "name": "saveToStorage",
       "count": 1
     },
     {
@@ -65,17 +101,26 @@
     "addController",
     "selectElement",
     "removeClass",
-    "removeControllerFromElement",
     "addClass",
+    "removeControllerFromElement",
+    "setParameter",
+    "animateParameter",
+    "setElementContent",
     "animate",
     "setStyle",
     "tween",
     "broadcastEvent",
-    "setElementContent",
-    "animateParameter",
+    "setElementAttributes",
+    "calc",
+    "loadJson",
+    "math",
     "scrollToElement",
+    "setData",
+    "getFormData",
+    "loadFromStorage",
     "log",
     "runChoreography",
+    "saveToStorage",
     "toggleClass"
   ]
 }
