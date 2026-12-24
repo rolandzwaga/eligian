@@ -2,8 +2,11 @@
  * The preview's registrations for a host module (audit idea #24): the
  * declared names of the bundled module, or stand-ins in an untrusted workspace.
  */
+import { createRequire } from 'node:module';
+import type { IEligiusEngine } from 'eligius';
+import { Eventbus } from 'eligius';
 import { describe, expect, it, vi } from 'vitest';
-import { hostRegistrations, stubRegistrations } from '../host-registrations.js';
+import { hostRegistrations, runHostSetup, stubRegistrations } from '../host-registrations.js';
 
 const HOST = {
   path: './host.ts',
@@ -11,6 +14,8 @@ const HOST = {
   controllers: ['Confetti'],
   functions: ['formatPrice'],
   renderers: [] as string[],
+  choreographies: [] as string[],
+  setup: false,
 };
 
 class Confetti {
@@ -22,7 +27,7 @@ class Confetti {
 
 describe('host registrations', () => {
   it('nothing without a host module', async () => {
-    expect(await hostRegistrations(undefined)).toEqual({});
+    expect(await hostRegistrations(undefined)).toEqual({ registrations: {} });
   });
 
   it('the declared names of the bundled module', async () => {
@@ -33,19 +38,23 @@ describe('host registrations', () => {
       controllers: { Confetti },
       functions: { formatPrice },
     });
-    const registrations = await hostRegistrations({ ...HOST, url: 'https://file/host-1.js' }, load);
+    const { registrations } = await hostRegistrations(
+      { ...HOST, url: 'https://file/host-1.js' },
+      load
+    );
     expect(load).toHaveBeenCalledWith('https://file/host-1.js');
     expect(registrations).toEqual({
       operations: { trackEvent },
       controllers: { Confetti },
       functions: { formatPrice },
       renderers: {},
+      choreographies: {},
     });
   });
 
   it('renderers are picked', async () => {
     class Globe {}
-    const registrations = await hostRegistrations(
+    const { registrations } = await hostRegistrations(
       { ...HOST, url: 'x', renderers: ['Globe'] },
       async () => ({
         operations: { trackEvent: (data: unknown) => data },
@@ -103,10 +112,14 @@ describe('host registrations', () => {
 
   it('stand-ins in an untrusted workspace: operations pass their data on', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
-    const registrations = (await hostRegistrations({ ...HOST, stub: true })) as unknown as {
-      operations: Record<string, (d: unknown) => unknown>;
-      controllers: Record<string, new () => { name: string; attach(): void }>;
-      functions: Record<string, () => unknown>;
+    const { registrations } = (await hostRegistrations({ ...HOST, stub: true })) as unknown as {
+      registrations: Record<string, never>;
+    } & {
+      registrations: {
+        operations: Record<string, (d: unknown) => unknown>;
+        controllers: Record<string, new () => { name: string; attach(): void }>;
+        functions: Record<string, () => unknown>;
+      };
     };
     expect(registrations.operations.trackEvent({ a: 1 })).toEqual({ a: 1 });
     const controller = new registrations.controllers.Confetti();
@@ -122,6 +135,71 @@ describe('host registrations', () => {
       'controllers',
       'functions',
       'renderers',
+      'choreographies',
     ]);
+  });
+});
+
+describe('choreographies, setup and GSAP (Eligius 4.7)', () => {
+  const EMPTY = { ...HOST, operations: [], controllers: [], functions: [] };
+  const page = globalThis as Record<string, unknown>;
+
+  it('declared choreographies and setup are picked, a missing setup is an error', async () => {
+    class Hop {}
+    const setup = () => {};
+    const host = { ...EMPTY, url: 'x', choreographies: ['Hop'], setup: true };
+    const loaded = await hostRegistrations(
+      host,
+      async () => ({ choreographies: { Hop }, setup }) as never
+    );
+    expect(loaded.registrations.choreographies).toEqual({ Hop });
+    expect(loaded.setup).toBe(setup);
+    await expect(
+      hostRegistrations(host, async () => ({ choreographies: { Hop } }) as never)
+    ).rejects.toThrow('does not export setup');
+  });
+
+  it("hands the project's GSAP to the page, and takes it back for a program without it", async () => {
+    const gsap = { name: 'first', timeline: () => 'first timeline' };
+    await hostRegistrations({ ...EMPTY, url: 'x' }, async () => ({ __eligianGsap: gsap }) as never);
+    expect(page.__eligianGsap).toBe(gsap);
+    const shim = createRequire(import.meta.url)('../gsap-shim.cjs') as { gsap: typeof gsap };
+    // Eligius keeps what it imported; a save of the host module brings a new copy
+    const kept = shim.gsap;
+    expect(kept.timeline()).toBe('first timeline');
+    const second = { name: 'second', timeline: () => 'second timeline' };
+    await hostRegistrations(
+      { ...EMPTY, url: 'y' },
+      async () => ({ __eligianGsap: second }) as never
+    );
+    expect([kept.name, kept.timeline()]).toEqual(['second', 'second timeline']);
+
+    await hostRegistrations(undefined);
+    expect(page.__eligianGsap).toBeUndefined();
+    expect(() => shim.gsap).toThrow('gsap is not installed');
+  });
+
+  it('untrusted: no setup and no GSAP', async () => {
+    const loaded = await hostRegistrations({ ...EMPTY, setup: true, stub: true });
+    expect(loaded.setup).toBeUndefined();
+    expect(page.__eligianGsap).toBeUndefined();
+  });
+
+  it('what setup subscribed to the shared eventbus ends with its engine', () => {
+    const eventbus = new Eventbus();
+    let destroyed = () => {};
+    const engine = {
+      on: (event: string, handler: () => void) => {
+        if (event === 'destroyed') destroyed = handler;
+        return () => {};
+      },
+    } as unknown as IEligiusEngine;
+    const heard = vi.fn();
+    runHostSetup(context => context.eventbus.on('language-change', heard), engine, eventbus);
+    eventbus.broadcast('language-change', ['nl-NL']);
+    expect(heard).toHaveBeenCalledTimes(1);
+    destroyed();
+    eventbus.broadcast('language-change', ['en-US']);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

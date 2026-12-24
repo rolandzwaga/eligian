@@ -6,9 +6,11 @@ import {
   type ExtensionsImport,
   type HostDeclaration,
   isExtensionsImport,
+  isHostChoreography,
   isHostController,
   isHostOperation,
   isHostRenderer,
+  isHostSetup,
   isStringLiteral,
   type OperationCall,
   type Program,
@@ -20,7 +22,7 @@ import { diagnosticCode } from './codes.js';
 /** File types esbuild bundles as the host module. */
 const MODULE_EXTENSIONS = /\.(m?[jt]s|[jt]sx)$/i;
 
-type HostKind = 'operation' | 'controller' | 'function' | 'renderer';
+type HostKind = 'operation' | 'controller' | 'function' | 'renderer' | 'choreography';
 
 const kindOf = (declaration: HostDeclaration): HostKind =>
   isHostOperation(declaration)
@@ -29,16 +31,22 @@ const kindOf = (declaration: HostDeclaration): HostKind =>
       ? 'controller'
       : isHostRenderer(declaration)
         ? 'renderer'
-        : 'function';
+        : isHostChoreography(declaration)
+          ? 'choreography'
+          : 'function';
+
+/** The kinds without a parameter list, whose built-in names are a `host-name-clash`. */
+const NAMED_CLASS_KINDS: ReadonlySet<HostKind> = new Set(['renderer', 'choreography']);
 
 /**
  * Validates `extensions "./host.ts" { … }` (audit idea #24): the module path,
  * the declarations, and `customFunction("…")` names. Operations, controllers,
- * functions and renderers share one namespace, as in Eligius (spec 060 phase
- * 3, FR-006): a name is declared once whatever its kind (a second one of the
+ * functions, renderers and choreographies share one namespace, as in Eligius
+ * (spec 060 phase 3, FR-006): a name is declared once whatever its kind (a second one of the
  * same kind is a duplicate, of another kind `host-name-clash`), and no
  * declaration takes the name of an Eligius operation or controller, because
- * Eligius refuses to register a built-in name.
+ * Eligius refuses to register a built-in name. `setup` is not a name but the
+ * one engine hook of the module, so it only clashes with a second `setup`.
  */
 export class ExtensionsValidator extends BaseValidator {
   checkSingleExtensionsImport(program: Program, accept: ValidationAcceptor): void {
@@ -71,7 +79,18 @@ export class ExtensionsValidator extends BaseValidator {
     // Every kind a name was declared with, in order: the first one names the
     // clash, and a later declaration of any kind already seen is a duplicate.
     const seen = new Map<string, HostKind[]>();
+    let hasSetup = false;
     for (const declaration of node.declarations) {
+      if (isHostSetup(declaration)) {
+        if (hasSetup) {
+          accept('error', "Duplicate 'setup': the host module has one setup function", {
+            node: declaration,
+            data: { code: diagnosticCode('duplicate_host_declaration') },
+          });
+        }
+        hasSetup = true;
+        continue;
+      }
       if (!declaration.name) continue;
       const kind = kindOf(declaration);
       const kinds = seen.get(declaration.name);
@@ -86,7 +105,7 @@ export class ExtensionsValidator extends BaseValidator {
         if (earlier !== undefined) {
           accept(
             'error',
-            `'${declaration.name}' is already declared as a host ${earlier}: names are unique across operations, controllers, functions and renderers`,
+            `'${declaration.name}' is already declared as a host ${earlier}: names are unique across operations, controllers, functions, renderers and choreographies`,
             {
               node: declaration,
               property: 'name',
@@ -118,7 +137,7 @@ export class ExtensionsValidator extends BaseValidator {
           }
         );
       }
-      if (kind === 'renderer' && earlier === undefined) {
+      if (NAMED_CLASS_KINDS.has(kind) && earlier === undefined) {
         const builtIn = isBuiltInOperation(declaration.name)
           ? 'operation'
           : getController(declaration.name)
@@ -127,7 +146,7 @@ export class ExtensionsValidator extends BaseValidator {
         if (builtIn) {
           accept(
             'error',
-            `'${declaration.name}' is an Eligius ${builtIn}: a renderer needs another name`,
+            `'${declaration.name}' is an Eligius ${builtIn}: a ${kind} needs another name`,
             {
               node: declaration,
               property: 'name',

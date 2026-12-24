@@ -522,7 +522,19 @@ function sameValue(
   a: ComparedState[keyof ComparedState],
   b: ComparedState[keyof ComparedState]
 ): boolean {
+  if (typeof a === 'string' && typeof b === 'string') return sameText(a, b);
   return Array.isArray(a) && Array.isArray(b) ? sameMultiset(a, b) : a === b;
+}
+
+/**
+ * Whether two snapshot texts are the same apart from whitespace: Flip's `absolute` takes elements
+ * out and puts them back on the other side of the line breaks between them, which nobody sees. Of
+ * a text cut at TEXT_LIMIT only the part both have is compared.
+ */
+export function sameText(a: string, b: string): boolean {
+  const [first, second] = [a, b].map(text => text.replace(/\s+/g, ''));
+  if (Math.max(a.length, b.length) < TEXT_LIMIT) return first === second;
+  return first.startsWith(second) || second.startsWith(first);
 }
 
 /** FR-015: non-empty, strictly shorter, and a prefix of `full`. */

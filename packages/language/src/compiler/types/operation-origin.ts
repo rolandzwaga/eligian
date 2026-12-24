@@ -18,6 +18,7 @@ export const OPERATION_ORIGINS = [
   'lifecycle',
   'loop-control',
   'init-globaldata',
+  'init-gsap',
   'init',
   'sequence',
   'stagger',

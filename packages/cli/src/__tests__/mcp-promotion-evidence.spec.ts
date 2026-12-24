@@ -91,7 +91,7 @@ describe('promotion evidence (FR-001)', () => {
       const evidence = promotionEvidence({ records, caseIds: ['1'], pinned });
       expect(evidence.ruleApplies).toBe(false);
       expect(evidence.counted).toEqual([]);
-      expect(evidence.rows).toHaveLength(9);
+      expect(evidence.rows).toHaveLength(10);
       for (const r of evidence.rows) {
         expect(r.runsWithCode).toBe('no data');
         expect(r.rounds).toBe('no data');
@@ -221,15 +221,14 @@ describe('promotion evidence (FR-001)', () => {
     expect(row(neither, C)).toMatchObject({ runsWithCode: 1, rounds: 0, promote: false });
   });
 
-  it('never promotes lottie-web-not-installed', () => {
-    const L = 'lottie-web-not-installed';
+  it.each(['lottie-web-not-installed', 'gsap-not-installed'] as const)('never promotes %s', L => {
     const records = [1, 2, 3, 4, 5].map(n => rec('F', '1', n, [check({ [L]: 1 }), check({})]));
     const evidence = promotionEvidence({ records, caseIds: ['1'], pinned: ['F'] });
     expect(row(evidence, L)).toMatchObject({ runsWithCode: 5, rounds: 5, promote: false });
     expect(CHECK_NEEDS[L]).toBe('install');
   });
 
-  it('renders all 9 REVIEW_CODES with columns (a)-(d), the scanned and pinned runs', () => {
+  it('renders all 10 REVIEW_CODES with columns (a)-(d), the scanned and pinned runs', () => {
     expect(CHECK_NEEDS).toEqual({
       'controller-imbalance': 'compiled-config',
       'class-never-removed': 'compiled-config',
@@ -240,6 +239,7 @@ describe('promotion evidence (FR-001)', () => {
       'entry-timeline-without-enter': 'ast-and-files',
       'host-operation-in-block-without-select': 'compiled-config',
       'lottie-web-not-installed': 'install',
+      'gsap-not-installed': 'install',
     });
     const records = [
       rec('F', '1', 1, [check({ [C]: 1 }), check({})]),
@@ -257,7 +257,7 @@ describe('promotion evidence (FR-001)', () => {
     const text = renderPromotionEvidence(x);
     expect(text).toContain(HEADER);
     const rows = text.split('\n').filter(l => ROW.test(l));
-    expect(rows).toHaveLength(9);
+    expect(rows).toHaveLength(10);
     expect(rows.map(l => ROW.exec(l)?.[1])).toEqual([...REVIEW_CODES]);
     expect(text).toContain('a validator on every validation');
     expect(text).toContain(
@@ -276,6 +276,6 @@ describe('promotion evidence (FR-001)', () => {
     });
     expect(empty).toContain('rule not applied');
     expect(empty).toContain('none exist');
-    expect(empty.split('\n').filter(l => ROW.test(l))).toHaveLength(9);
+    expect(empty.split('\n').filter(l => ROW.test(l))).toHaveLength(10);
   });
 });

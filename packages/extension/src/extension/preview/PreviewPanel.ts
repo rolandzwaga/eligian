@@ -57,6 +57,15 @@ type InitFailurePayload = Pick<
   'message' | 'operationSystemName' | 'operationIndex' | 'operationPath'
 > & { readonly phase: 'start' | 'end' };
 
+const GSAP_OPERATIONS: ReadonlySet<unknown> = new Set(['tween', 'loadGsap', 'runChoreography']);
+
+/** Whether a compiled config animates with GSAP, wherever the operation sits (Eligius 4.7). */
+function usesGsap(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (GSAP_OPERATIONS.has((value as { systemName?: unknown }).systemName)) return true;
+  return Object.values(value).some(usesGsap);
+}
+
 /**
  * Manages the lifecycle of a single preview webview panel.
  *
@@ -441,7 +450,7 @@ export class PreviewPanel {
         }
 
         // Idea #24: the host module, bundled (trusted workspace) or stubbed
-        const host = await this.prepareHost(result.host);
+        const host = await this.prepareHost(result.host, usesGsap(result.config));
         if (isStale()) {
           return;
         }
@@ -741,45 +750,55 @@ export class PreviewPanel {
 
   /**
    * Idea #24: the program's host module for the preview. In a trusted workspace
-   * it is bundled (esbuild-wasm, in a worker) into a file the webview imports;
+   * it is bundled (esbuild-wasm, in a worker) into a file the webview imports,
+   * with the project's own GSAP when the program animates with it (`gsap`; without
+   * a host module the bundle is only GSAP);
    * a bundling error is shown like a compile error ('failed'). In an untrusted
    * workspace the names get stand-ins (once said in a notification). The
    * module is watched: saving it recompiles.
    */
   private async prepareHost(
-    host: HostModule | undefined
+    host: HostModule | undefined,
+    gsap: boolean
   ): Promise<{ payload: HostPayload; file?: string } | 'failed' | undefined> {
     if (this.watchedHost) {
       this.fileWatcher.unwatch(this.watchedHost);
       this.watchedHost = undefined;
     }
-    if (!host) return undefined;
-    const absolute = path.resolve(path.dirname(this.documentUri.fsPath), host.path);
-    this.watchedHost = vscode.Uri.file(absolute);
-    this.fileWatcher.watch(this.watchedHost, () => this.compileAndUpdate());
+    if (!host && !gsap) return undefined;
+    const programDir = path.dirname(this.documentUri.fsPath);
+    const absolute = host && path.resolve(programDir, host.path);
+    if (absolute) {
+      this.watchedHost = vscode.Uri.file(absolute);
+      this.fileWatcher.watch(this.watchedHost, () => this.compileAndUpdate());
+    }
     const payload: HostPayload = {
-      path: host.path,
-      operations: host.operations,
-      controllers: host.controllers,
-      functions: host.functions,
-      renderers: host.renderers,
+      path: host?.path ?? 'gsap',
+      operations: host?.operations ?? [],
+      controllers: host?.controllers ?? [],
+      functions: host?.functions ?? [],
+      renderers: host?.renderers ?? [],
+      choreographies: host?.choreographies ?? [],
+      setup: host?.setup ?? false,
     };
     if (!vscode.workspace.isTrusted) {
       if (!PreviewPanel.untrustedHostNoticeShown) {
         PreviewPanel.untrustedHostNoticeShown = true;
         void vscode.window.showWarningMessage(
-          `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations, controllers and renderers do nothing). Trust the workspace to run it.`
+          host
+            ? `Eligian preview: the workspace is not trusted, so the host code of ${host.path} does not run (its operations, controllers, renderers and choreographies do nothing). Trust the workspace to run it.`
+            : "Eligian preview: the workspace is not trusted, so the project's GSAP does not run and the GSAP animations do not play. Trust the workspace to run them."
         );
       }
       return { payload: { ...payload, stub: true } };
     }
     this.hostBundler ??= new HostBundler(this.extensionUri.fsPath);
-    const bundle = await this.hostBundler.bundle(absolute);
+    const bundle = await this.hostBundler.bundle(absolute, gsap ? programDir : undefined);
     if ('errors' in bundle) {
       await this.panel.webview.postMessage({
         type: 'showError',
         payload: {
-          sourceFile: path.basename(absolute),
+          sourceFile: absolute ? path.basename(absolute) : 'gsap',
           errors: bundle.errors.map(message => ({ message, severity: 'error' })),
         },
       });

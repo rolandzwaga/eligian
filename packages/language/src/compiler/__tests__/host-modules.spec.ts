@@ -162,6 +162,8 @@ timeline "t" in "#a" using raf {
       controllers: ['Confetti'],
       functions: ['formatPrice'],
       renderers: [],
+      choreographies: [],
+      setup: false,
     });
   });
 
@@ -173,6 +175,8 @@ timeline "t" in "#s" using raf { at 0s..1s [ selectElement("#s") ] }`;
     controllers: [],
     functions: [],
     renderers: ['Globe', 'Moon'],
+    choreographies: [],
+    setup: false,
   };
 
   test('hostModuleOf lists renderers', async () => {

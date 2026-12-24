@@ -72,7 +72,7 @@ What the parts compile to:
 | `layout.html` | the HTML the presentation runs in; every id a timeline selects lives here |
 | `styles.css` | the styles; class names and selectors in the program are checked against it |
 | `locales.json` | the texts per language, keyed by language code (`"en-US"`), shown through `LabelController` keys |
-| `host.ts` / `host.js` | an optional host module of your own operations, controllers, functions and renderers, declared with `extensions "./host.ts" { … }`; a renderer draws on a canvas (`map-canvas-rendering`) |
+| `host.ts` / `host.js` | an optional host module of your own operations, controllers, functions, renderers and choreographies, declared with `extensions "./host.ts" { … }`; a renderer draws on a canvas (`map-canvas-rendering`), a choreography builds a GSAP animation (`map-gsap-animations`) |
 | `media/`, `assets/` | video and audio files for media timelines (`using video from "./media/intro.mp4"`), images |
 
 `project-layout` gives the canonical directory layout and naming rules.

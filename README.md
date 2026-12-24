@@ -79,6 +79,7 @@ action fadeIn(selector, duration) [
 - **Asset imports**: CSS, HTML, and library file imports with validation
 - **Event actions**: Runtime event handlers with compile-time validation
 - **Routes and deep links**: `route "<name>" at <time>` names a place in a timeline and `navigate to route "<name>"` goes there; in the bundle every route is a deep link (`#/<name>`) and the browser's Back button works
+- **GSAP animations**: `tween` and host choreographies (`choreography` in `extensions`) animate on the timeline's clock, so pause and seek show the right picture; Flip morphs between views (GSAP is installed by your project)
 - **Canvas rendering**: host renderers on a canvas (`renderer` in `extensions`, `CanvasController`), labels pinned to projected points, `setParameter` / `animateParameter` with easings, shader imports as templates, attached once in an `init` block
 
 ### 🔒 Type-Safe Compilation

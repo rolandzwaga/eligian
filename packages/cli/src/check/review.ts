@@ -23,7 +23,9 @@
  *   caller's selection and are exempt). `target` and `with` compile to a
  *   leading `selectElement`; a declared `selector` parameter exempts it;
  * - `lottie-web-not-installed`: a `LottieController` where no
- *   `node_modules/lottie-web` is found from the program's directory upward.
+ *   `node_modules/lottie-web` is found from the program's directory upward;
+ * - `gsap-not-installed` (Eligius 4.7): the same for `gsap` and every operation
+ *   that loads it (`tween`, `runChoreography`, a `loadGsap` in the source).
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -52,6 +54,7 @@ export const REVIEW_CODES = [
   ...TIMELINE_REVIEW_CODES,
   'host-operation-in-block-without-select',
   'lottie-web-not-installed',
+  'gsap-not-installed',
 ] as const;
 export type ReviewCode = (typeof REVIEW_CODES)[number];
 
@@ -86,6 +89,7 @@ export function reviewConfig(compiled: Compiled, file: string): CheckDiagnostic[
     ...timelineFindings(compiled.program, file).map(finding => timelineWarning(file, finding)),
     ...hostOperationsWithoutSelect(compiled, file),
     ...lottieNotInstalled(compiled, file),
+    ...gsapNotInstalled(compiled, file),
   ];
 }
 
@@ -361,6 +365,11 @@ function locationOf(compiled: Compiled, list: OperationList, index: number) {
   return mapped?.[list.phase][index]?.location ?? mapped?.location;
 }
 
+/** The construct that generated operation `index` of `list`. */
+function originOf(compiled: Compiled, list: OperationList, index: number) {
+  return compiled.map.actions[list.id]?.[list.phase][index]?.origin;
+}
+
 // --- host-operation-in-block-without-select ---------------------------------
 
 function hostOperationsWithoutSelect(compiled: Compiled, file: string): CheckDiagnostic[] {
@@ -398,14 +407,15 @@ const isLottieInstance = (op: Operation): boolean =>
   op.systemName === 'getControllerInstance' &&
   (op.operationData as { systemName?: unknown } | undefined)?.systemName === LOTTIE_CONTROLLER;
 
-/** Whether `lottie-web` is installed in a node_modules at or above `fromDir` (P9). */
-export function lottieInstalled(
+/** Whether `packageName` is installed in a node_modules at or above `fromDir` (P9). */
+export function packageInstalled(
+  packageName: string,
   fromDir: string,
   exists: (p: string) => boolean = fs.existsSync
 ): boolean {
   let dir = path.resolve(fromDir);
   for (;;) {
-    if (exists(path.join(dir, 'node_modules', 'lottie-web', 'package.json'))) return true;
+    if (exists(path.join(dir, 'node_modules', packageName, 'package.json'))) return true;
     const parent = path.dirname(dir);
     if (parent === dir) return false;
     dir = parent;
@@ -417,12 +427,37 @@ function lottieNotInstalled(compiled: Compiled, file: string): CheckDiagnostic[]
   const calls = operationLists(compiled.config).flatMap(list =>
     list.operations.flatMap((op, index) => (isLottieInstance(op) ? [{ list, index }] : []))
   );
-  if (calls.length === 0 || lottieInstalled(path.dirname(file))) return [];
+  if (calls.length === 0 || packageInstalled('lottie-web', path.dirname(file))) return [];
   return calls.map(({ list, index }) =>
     diagnostic(
       file,
       'lottie-web-not-installed',
       `${LOTTIE_CONTROLLER} needs lottie-web, which is not installed in this project: run "npm install lottie-web" next to the presentation`,
+      locationOf(compiled, list, index)
+    )
+  );
+}
+
+// --- gsap-not-installed -------------------------------------------------------
+
+/** The operations that import GSAP. */
+const GSAP_OPERATIONS: ReadonlySet<string> = new Set(['tween', 'runChoreography', 'loadGsap']);
+
+function gsapNotInstalled(compiled: Compiled, file: string): CheckDiagnostic[] {
+  const calls = operationLists(compiled.config).flatMap(list =>
+    list.operations.flatMap((op, index) =>
+      // The loadGsap the compiler adds has no call of its own to report
+      GSAP_OPERATIONS.has(op.systemName) && originOf(compiled, list, index) !== 'init-gsap'
+        ? [{ list, index, name: op.systemName }]
+        : []
+    )
+  );
+  if (calls.length === 0 || packageInstalled('gsap', path.dirname(file))) return [];
+  return calls.map(({ list, index, name }) =>
+    diagnostic(
+      file,
+      'gsap-not-installed',
+      `${name} needs gsap, which is not installed in this project: run "npm install gsap" next to the presentation`,
       locationOf(compiled, list, index)
     )
   );

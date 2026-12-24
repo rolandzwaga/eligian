@@ -242,15 +242,15 @@ describe('frontier and counts', () => {
 
   it('counts of the empty brief', () => {
     const ev = evaluate(TREE, EMPTY_BRIEF, fakeFacts());
-    // 65 template questions; branch V is one template copy of 6 instances (FR-010).
+    // 66 template questions; branch V is one template copy of 6 instances (FR-010).
     expect(ev.counts).toEqual({
       answered: 0,
       delegated: 0,
       open: 14,
-      waiting: 51,
+      waiting: 52,
       notApplicable: 0,
     });
-    expect(ev.instances.filter(i => i.counted)).toHaveLength(65);
+    expect(ev.instances.filter(i => i.counted)).toHaveLength(66);
   });
 });
 
@@ -605,8 +605,8 @@ describe('states (FR-023)', () => {
       delegated: 1,
       open: 0,
       waiting: 0,
-      // H4 (spec 060): H1 is none; I6 (spec 061): one view.
-      notApplicable: 23,
+      // H4 (spec 060) and H5: H1 is none; I6 (spec 061): one view.
+      notApplicable: 24,
     });
     expect(ev.delegated).toEqual([
       {
@@ -1958,7 +1958,7 @@ describe('tree version 3 (real TREE)', () => {
     const before = twoViews(treeVersion);
     const ev = evaluate(TREE, before, fakeFacts());
     expect(frontierIds(ev)).toEqual(['I6']);
-    expect(recordedTreeVersion(TREE, before, fakeFacts(), TREE_VERSION)).toBe(3);
+    expect(recordedTreeVersion(TREE, before, fakeFacts(), TREE_VERSION)).toBe(TREE_VERSION);
   });
 });
 

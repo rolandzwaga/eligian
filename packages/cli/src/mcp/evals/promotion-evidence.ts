@@ -76,6 +76,7 @@ export const CHECK_NEEDS: Readonly<Record<ReviewCode, CheckNeeds>> = {
   'entry-timeline-without-enter': 'ast-and-files',
   'host-operation-in-block-without-select': 'compiled-config',
   'lottie-web-not-installed': 'install',
+  'gsap-not-installed': 'install',
 };
 
 const EDITOR_COST: Readonly<Record<CheckNeeds, string>> = {
@@ -84,7 +85,8 @@ const EDITOR_COST: Readonly<Record<CheckNeeds, string>> = {
   install: 'not a program check: never promoted',
 };
 
-const NEVER_PROMOTED: ReviewCode = 'lottie-web-not-installed';
+/** The checks of the install, not of the program, are never promoted. */
+const neverPromoted = (code: ReviewCode): boolean => CHECK_NEEDS[code] === 'install';
 
 export interface CodeEvidence {
   readonly code: ReviewCode;
@@ -199,7 +201,7 @@ export function promotionEvidence(input: {
         .reduce((sum, r) => sum + roundsWhileReported(r.lines, code), 0),
     }));
     const rounds = roundsPerRun.reduce((sum, r) => sum + r.rounds, 0);
-    const promote = code !== NEVER_PROMOTED && (runsWithCode >= 2 || rounds >= 1);
+    const promote = !neverPromoted(code) && (runsWithCode >= 2 || rounds >= 1);
     return { code, runsWithCode, rounds, roundsPerRun, needs, editorCost, promote };
   });
   return { counted, countedModels, rejected, noData, truncatedLines, ruleApplies, rows };
@@ -220,7 +222,7 @@ function roundsCell(row: CodeEvidence, lowerBound: boolean): string {
 
 function promoteCell(row: CodeEvidence): string {
   if (row.promote === 'rule not applied') return 'rule not applied';
-  if (row.code === NEVER_PROMOTED) return 'no: never promoted (about the install)';
+  if (neverPromoted(row.code)) return 'no: never promoted (about the install)';
   if (row.runsWithCode === 'no data') return 'no: no data';
   return row.promote ? 'yes' : 'no: stays a review code';
 }
@@ -288,7 +290,7 @@ export function renderPromotionEvidence(input: {
     '',
     '## Rule',
     '',
-    'A code is promoted if and only if column (a) is at least 2 A1 runs or column (b) is at least 1 round (FR-001b). `lottie-web-not-installed` is never promoted; a code with "no data" is not promoted.',
+    'A code is promoted if and only if column (a) is at least 2 A1 runs or column (b) is at least 1 round (FR-001b). `lottie-web-not-installed` and `gsap-not-installed` are never promoted; a code with "no data" is not promoted.',
     evidence.ruleApplies
       ? `Rule applied over the counted runs: ${evidence.counted.join(', ')}.`
       : 'Status: rule not applied: no pinned full run is counted, so every promotion stays blocked (FR-001a).',

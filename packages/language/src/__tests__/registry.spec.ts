@@ -190,13 +190,13 @@ describe('Operation Registry', () => {
       expect(count).toBe(getAllOperations().length);
     });
 
-    it('should return 80 operations (79 Eligius + 1 synthetic)', () => {
+    it('should return 83 operations (82 Eligius + 1 synthetic)', () => {
       const count = getOperationCount();
 
-      // Eligius 4.5.0 has 79 operations (navigateToRoute is new)
+      // Eligius 4.7.0 has 82 operations (tween, loadGsap and runChoreography are new)
       // We add 1 synthetic operation (addController)
-      // Total: 80 operations
-      expect(count).toBe(80);
+      // Total: 83 operations
+      expect(count).toBe(83);
     });
   });
 });

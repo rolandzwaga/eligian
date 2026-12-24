@@ -15,6 +15,7 @@ export {
   walkOperations,
 } from './compiler/controller-balance.js';
 export {
+  hostChoreographies,
   hostControllers,
   hostFunctions,
   hostRenderers,

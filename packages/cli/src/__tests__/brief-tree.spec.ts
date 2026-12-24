@@ -132,6 +132,7 @@ const SHAPES: [string, ExpectedShape][] = [
   ['H2', { kind: 'text' }],
   ['H3', { kind: 'text' }],
   ['H4', { kind: 'text' }],
+  ['H5', { kind: 'text' }],
   ['X1', { kind: 'choice', options: ['wcag-2.2-aa', 'best-effort', 'none'] }],
   ['X2', { kind: 'yes-no' }],
   ['X3', { kind: 'record', columns: ['focus', 'announce'] }],
@@ -147,8 +148,8 @@ const SHAPES: [string, ExpectedShape][] = [
 ];
 
 describe('the tree', () => {
-  it('has 65 questions in P C S V I D L A H X R W of sizes 5 5 8 6 6 8 5 6 4 5 4 3', () => {
-    expect(TREE.length).toBe(65);
+  it('has 66 questions in P C S V I D L A H X R W of sizes 5 5 8 6 6 8 5 6 5 5 4 3', () => {
+    expect(TREE.length).toBe(66);
     const sequence: string[] = [];
     const sizes: number[] = [];
     for (const q of TREE) {
@@ -159,7 +160,7 @@ describe('the tree', () => {
       sizes[sizes.length - 1] += 1;
     }
     expect(sequence.join(' ')).toBe('P C S V I D L A H X R W');
-    expect(sizes).toEqual([5, 5, 8, 6, 6, 8, 5, 6, 4, 5, 4, 3]);
+    expect(sizes).toEqual([5, 5, 8, 6, 6, 8, 5, 6, 5, 5, 4, 3]);
     expect(BRANCHES.map(b => b.id).join(' ')).toBe('P C S V I D L A H X R W');
     expect(BRANCHES.map(b => b.name)).toEqual([
       'Purpose',
@@ -175,7 +176,7 @@ describe('the tree', () => {
       'Delivery',
       'Working agreement',
     ]);
-    expect(TREE_VERSION).toBe(3);
+    expect(TREE_VERSION).toBe(4);
   });
 
   it('ids are unique', () => {
@@ -235,16 +236,17 @@ describe('the tree', () => {
     expect(backEdges).toEqual([]);
   });
 
-  it('H4 is since 2, I6 since 3, every other since 1', () => {
-    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3 };
+  it('H4 is since 2, I6 since 3, H5 since 4, every other since 1', () => {
+    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3, H5: 4 };
     for (const q of TREE) {
       expect(q.since, q.id).toBeLessThanOrEqual(TREE_VERSION);
       expect(q.since, q.id).toBe(since[q.id] ?? 1);
     }
   });
 
-  it('H1 offers canvas', () => {
+  it('H1 offers canvas and choreography', () => {
     expect(validateValue(question('H1'), [{ need: 'canvas', detail: 'Globe' }]).ok).toBe(true);
+    expect(validateValue(question('H1'), [{ need: 'choreography', detail: 'Hop' }]).ok).toBe(true);
   });
 
   it('S2 says timeline name and case-sensitive', () => {
@@ -315,6 +317,7 @@ describe('the tree', () => {
       H2: ['H1'],
       H3: ['H1'],
       H4: ['H1'],
+      H5: ['H1'],
       X4: ['S6'],
       X5: ['S5'],
     };
@@ -335,7 +338,7 @@ describe('the tree', () => {
     }).toEqual(expected);
   });
 
-  it('the shape table covers all 65 questions', () => {
+  it('the shape table covers all 66 questions', () => {
     expect(SHAPES.map(([id]) => id)).toEqual(TREE.map(q => q.id));
   });
 
@@ -449,6 +452,8 @@ const RULE_CASES: RuleCase[] = [
   ['H3', 'H1 has charts only', { H1: [{ need: 'charts', detail: 'a bar chart' }] }, [], false],
   ['H4', 'H1 has canvas', { H1: [{ need: 'canvas', detail: 'Globe' }] }, [], true],
   ['H4', 'H1 has analytics only', { H1: [{ need: 'analytics', detail: 'x' }] }, [], false],
+  ['H5', 'H1 has choreography', { H1: [{ need: 'choreography', detail: 'Hop' }] }, [], true],
+  ['H5', 'H1 has canvas only', { H1: [{ need: 'canvas', detail: 'Globe' }] }, [], false],
   ['X4', 'a video view', { S6: s6Video }, [], true],
   ['X4', 'raf views only', { S6: s6Raf }, [], false],
   ['X5', 'an S5 row advance', { S5: [{ view: 'intro', end: 'advance' }] }, [], true],
@@ -473,8 +478,8 @@ describe('applies-when (FR-008)', () => {
       if (!ruled.has(q.id)) expect(q.appliesWhen, q.id).toBe(ALWAYS);
     }
     // FR-008: S3 S4 I4 X3, S7, V6, I1, I2, I5, D8, L2–L5, A1–A6, H2, H3, X4, X5; spec 060: H4;
-    // spec 061: I6.
-    expect(ruled.size).toBe(26);
+    // spec 061: I6; Eligius 4.7: H5.
+    expect(ruled.size).toBe(27);
   });
 
   it('H4 applies only when H1 lists canvas', () => {
@@ -514,6 +519,8 @@ describe('docs and facts (FR-004)', () => {
     ['H1', 'not-eligian'],
     ['H4', 'map-canvas-rendering'],
     ['H4', 'map-pinned-labels'],
+    ['H5', 'map-gsap-animations'],
+    ['D6', 'map-gsap-animations'],
     ['V4', 'map-timeline-and-providers'],
     ...['S2', 'S5', 'S8'].map((id): [string, string] => [id, 'presentation-patterns']),
     ...['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8'].map((id): [string, string] => [
@@ -602,13 +609,13 @@ describe('the first frontier', () => {
       'P3',
     ]);
     // I6 (spec 061) is a dependent of S2's ancestors C1 and P5.
-    // H4 (spec 060) is a dependent of H1's ancestors C1, P5, C4 and C3.
+    // H4 (spec 060) and H5 are dependents of H1's ancestors C1, P5, C4 and C3.
     expect(rankFrontier(TREE, ev).slice(0, 7)).toEqual([
-      { id: 'C1', dependents: 41 },
-      { id: 'P5', dependents: 39 },
-      { id: 'C4', dependents: 25 },
+      { id: 'C1', dependents: 42 },
+      { id: 'P5', dependents: 40 },
+      { id: 'C4', dependents: 26 },
       { id: 'P4', dependents: 13 },
-      { id: 'C3', dependents: 12 },
+      { id: 'C3', dependents: 13 },
       { id: 'C5', dependents: 9 },
       { id: 'P3', dependents: 6 },
     ]);

@@ -1,10 +1,17 @@
 # Eligian Language Specification
 
-**Version**: 1.11.0
-**Last Updated**: 2026-12-22
+**Version**: 1.12.0
+**Last Updated**: 2026-12-24
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.11.0):
+**Recent Changes** (v1.12.0):
+- GSAP animations (Eligius 4.7): the operations `tween`, `runChoreography` and `loadGsap`, and the
+  generated init action `init-gsap` (section 8.1.4)
+- Host choreographies (`choreography Name`) and `setup`, host code that gets the engine before its
+  `init()`, in the `extensions` block (section 3.2.5)
+- Keywords `choreography` and `setup` (contextual), grammar summary updated
+
+**Previous Changes** (v1.11.0):
 - Routes and deep links (Spec 061, Eligius 4.5 and 4.6): `route "<name>" at <time>` in a timeline
   body, with `label`, `label key` or `unlisted`; the verb `navigate to route "<name>"` with the
   suffix `play`; the URL in a bundle and in `eligian dev`; the authoring rule for deep links
@@ -232,7 +239,7 @@ true        false       on          event       topic
 endable     library     private     sequence    stagger
 in          using       with        const       null
 init
-renderer    shader
+renderer    shader      choreography            setup
 route       to          label       key         unlisted
 ```
 
@@ -250,7 +257,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
 - **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`)
-- **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
+- **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
 - **Declaration keywords**: `const`, `init` (contextual, program level)
@@ -574,10 +581,10 @@ locales "./missing.json"
 
 **Compilation**: The file content is assigned verbatim to `config.locales` in the compiled Eligius configuration.
 
-#### 3.2.5 Extensions Import: host operations, controllers, functions and renderers
+#### 3.2.5 Extensions Import: host operations, controllers, functions, renderers and choreographies
 
 App-specific JavaScript or TypeScript (a tracking call, a formatter, a custom controller, a
-canvas renderer) comes from a host module that the presentation declares and that is bundled
+canvas renderer, a GSAP choreography) comes from a host module that the presentation declares and that is bundled
 with it:
 
 ```eligian
@@ -586,6 +593,8 @@ extensions "./host.ts" {
   controller Confetti(count: number)
   function formatPrice
   renderer Globe
+  choreography Hop
+  setup
 }
 
 action intro() [
@@ -596,8 +605,8 @@ action intro() [
 ]
 ```
 
-The module exports `operations`, `controllers`, `functions` and `renderers` objects with those
-names (Eligius' resource registrations):
+The module exports `operations`, `controllers`, `functions`, `renderers` and `choreographies`
+objects with those names (Eligius' resource registrations), and the function `setup`:
 
 ```ts
 export const operations = {
@@ -609,6 +618,8 @@ export const operations = {
 export const controllers = { Confetti };              // classes implementing IController
 export const functions = { formatPrice: (value: number) => value.toFixed(2) };
 export const renderers = { Globe };   // classes implementing IRenderer
+export const choreographies = { Hop };   // classes implementing IChoreography
+export function setup({ engine, eventbus }) { /* before engine.init() */ }
 ```
 
 **Renderers**: a renderer draws on the canvas of a `CanvasController` (section 8.1.2). It is a
@@ -630,6 +641,25 @@ class implementing `IRenderer`, a type exported by `eligius`:
 - A renderer takes no DSL parameters: `renderer Globe` has no parameter list; its configuration
   is the `rendererOptions` object.
 
+**Choreographies**: a choreography builds a GSAP animation for `runChoreography` (section 8.1.4). It
+is a class implementing `IChoreography`, a type exported by `eligius`:
+- `build({ gsap, element, elements, options, duration })` returns one GSAP tween or timeline.
+  `options` is a frozen copy of the operation's options, `duration` the length of the event in
+  seconds (undefined for an open one).
+- It has no side effects, animates only the selected elements and what is inside them, and every
+  animation it creates is part of the returned one. Callbacks never fire. No two tweens may
+  overlap in time on one property. It is built again after a language change.
+- It takes no DSL parameters: `choreography Hop` has no parameter list.
+
+**Setup**: `setup` declares that the module exports a function `setup({ engine, eventbus })`. It is
+called for every engine, after the engine is created and before `engine.init()`, so it also sees the
+navigation of a deep link. It is synchronous (a returned promise is not awaited), and meant for
+engine events that the DSL has no words for. The example `examples/gsap-animations` uses it to
+connect GSAP's Flip plugin: `flip-jumps.ts`, a recipe that Eligius ships as source
+(`node_modules/eligius/src/recipes/gsap/flip-jumps.ts`) and that a project copies, morphs the
+elements marked with `data-flip-id` between two views. Declared at most once
+(`duplicate_host_declaration`).
+
 - **Declarations** give the editor and the compiler the signatures: validation (argument
   count and types), completion and signature help work as for Eligius operations. A parameter
   is `name`, `name?` (optional) or `name: string|number|boolean|object|array`; an untyped one
@@ -638,18 +668,18 @@ class implementing `IRenderer`, a type exported by `eligius`:
   `.mts`, `.jsx` or `.tsx` file; no name of an Eligius operation or controller (Eligius refuses
   to register one), no duplicates. An action cannot have a host operation's name.
   `customFunction("x")` warns when `x` is not a declared function.
-  Operations, controllers, functions and renderers share one namespace: a
-  name declared under two kinds, or a renderer named like an Eligius operation or controller, is
+  Operations, controllers, functions, renderers and choreographies share one namespace: a
+  name declared under two kinds, or a renderer or choreography named like an Eligius operation or controller, is
   `host-name-clash`. A host controller named like an Eligius controller, `CanvasController` and
   `PinnedLabelController` included, is `host_controller_builtin`. The renderer argument of
   `addController("CanvasController", …)` must be a string literal (`renderer-not-literal`) naming
   a renderer the extensions import declares (`unknown-renderer`, with a "did you mean" hint).
 - **Bundling:** `--bundle`, `eligian dev` and `eligian smoke` bundle the module with esbuild
   (TypeScript and npm imports included) and register the declared names with the engine.
-  `smoke` reports a declared name the module does not export.
+  `smoke` reports a declared name the module does not export, and a `setup` that throws.
 - **Preview:** in a trusted workspace the VS Code preview bundles and runs the module too; in an
-  untrusted one the host operations do nothing (the preview says so), and each declared renderer
-  is replaced by a stand-in that draws nothing.
+  untrusted one the host operations do nothing (the preview says so), each declared renderer
+  is replaced by a stand-in that draws nothing, and `setup` and the GSAP animations do not run.
 - The declarations must match the module: Eligian does not read the module's code.
 
 #### 3.2.6 Shader imports
@@ -3380,6 +3410,62 @@ timeline "spin" in "#stage" using raf {
 }
 ```
 
+### 8.1.4 GSAP animations: `tween` and `runChoreography`
+
+`tween` animates the selected elements with [GSAP](https://gsap.com), driven by the timeline
+position: a pause, a seek in either direction and a loop show the right picture.
+
+```eligian
+timeline "intro" in "#stage" using raf {
+  at 0s..1s target "#title" [
+    tween({ autoAlpha: 0, y: -40, ease: "power2.out" })            // from here to its own style
+  ]
+  at 2s..4s target "#title" [
+    tween(null, { x: 100, repeat: 1, yoyo: true, duration: 1 })    // from its own style to here
+  ]
+  at 5s..6s target ".card" [
+    tween({ opacity: 0 }, { opacity: 1, stagger: 0.1, duration: 0.5 })
+  ]
+}
+```
+
+- `tween(from, to)`: give one of the two or both. `null` (or a left-out argument) means "not
+  given", and is left out of the compiled operation data; the same holds for the `options` of
+  `runChoreography`. For every other operation `null` is a value.
+- **Placement**: the start operations of a timeline event. In an `action` (also one that a timed
+  event calls), an event action, the `init` block or end operations it is the error
+  `eligius-E340`.
+- **Time**: seconds since the event started. Without `duration` the tween fills the event; an open
+  event (`at 5s..`) needs one. With both sides, the timing keys (`duration`, `delay`, `ease`,
+  `repeat`, `repeatDelay`, `yoyo`, `stagger`, `keyframes`, …) belong in `to`.
+- **Vars** are plain data: the timing keys, GSAP's transform names, `autoAlpha`, camelCase CSS
+  properties, CSS variables and `attr`. Callbacks and plugin keys are refused (`eligius-E341`). A
+  tween with neither side is `eligius-E342`. Runtime values may be used in them, also nested.
+- **At the end of the event** the elements get back the style they had, before the end operations
+  run. An exit animation is therefore an event of its own, and a lasting state is a class.
+- **One writer per property**: of two active events that tween the same property of an element, the
+  one that started earlier is shown, and the conflict is reported.
+
+`runChoreography("<name>", options?)` runs an animation that a class of the host module builds
+(section 3.2.5), at the same place and by the same rules. The name must be declared:
+`unknown-choreography` is reported for a string literal, with a "did you mean" hint, also for a
+library action, at the import of the program that uses it. A name from a constant is checked by
+Eligius' lint (`eligius-E321`).
+
+**Loading**: a program with a `tween` or `runChoreography` in a timeline gets a generated init
+action `init-gsap` with one `loadGsap`, after `init-globaldata` and before the program's own `init`
+block, so `engine.init()` waits for GSAP and a deep link shows its animations at once. A
+`loadGsap()` in the `init` block replaces it. `loadGsap` never fails: without GSAP the
+presentation plays without these animations.
+
+**Installing GSAP**: it is not part of Eligius or Eligian. Run `npm install gsap` in the project of
+the presentation; `eligian check` warns `gsap-not-installed` when it is missing. Its licence is
+Webflow's ["Standard no charge" licence](https://gsap.com/standard-license), which allows
+commercial use, all plugins included, and prohibits, without written consent, use in tools that let
+users build visual animations without code. (A reading of the licence text, not legal advice.) A
+bundle that Eligian makes contains the project's GSAP and is part of a website, which the licence
+permits.
+
 ### 8.2 Variable Declarations
 
 ```eligian
@@ -4362,11 +4448,13 @@ ActionImport    := ID ('as' ID)?
 AssetType       := 'html' | 'css' | 'media' | 'shader'
 
 ExtensionsImport := 'extensions' STRING '{' HostDeclaration* '}'
-HostDeclaration := HostOperation | HostController | HostFunction | HostRenderer
+HostDeclaration := HostOperation | HostController | HostFunction | HostRenderer | HostChoreography | HostSetup
 HostOperation   := 'operation' ID '(' (HostParameter (',' HostParameter)*)? ')'
 HostController  := 'controller' ID '(' (HostParameter (',' HostParameter)*)? ')'
 HostFunction    := 'function' ID
 HostRenderer    := 'renderer' ID
+HostChoreography := 'choreography' ID
+HostSetup       := 'setup'
 HostParameter   := ID '?'? (':' TypeAnnotation)?
 
 ActionDefinition := RegularActionDefinition | EndableActionDefinition
@@ -4463,6 +4551,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.12.0 | 2026-12-24 | **Eligius 4.7 - GSAP animations**: the operations `tween`, `runChoreography` and `loadGsap` with the generated `init-gsap` action (section 8.1.4); `choreography Name` and `setup` in `extensions` (section 3.2.5); the codes `unknown-choreography`, `gsap-not-installed` and `eligius-E321`, `E340`, `E341`, `E342`. Keywords `choreography` and `setup` (contextual); grammar summary gains `HostChoreography` and `HostSetup`. |
 | 1.11.0 | 2026-12-22 | **Spec 061 - Routes and deep links** (Eligius 4.5 and 4.6; section 6.1, "Routes"): `route "<name>" at <time>` in a timeline body with the menu options `label`, `label key` and `unlisted`, compiled to `routes`; the verb `navigate to route "<name>"` with the suffix `play`; the URL hash `#/<name>` in a bundle and in `eligian dev`; the authoring rule for deep links; eleven diagnostic codes. `check` checks the types of literal `addController` arguments and the class names among them (section 8.1.1). Keywords `route`, `to`, `label`, `key` and `unlisted` (contextual); grammar summary gains `RouteDeclaration` and `InteractionStatement`. |
 | 1.10.2 | 2026-12-22 | **Eligius 4.6**: `NavigationController` takes the optional `play`, `itemTemplate` and `currentClass` (section 8.1). |
 | 1.10.1 | 2026-12-21 | **Eligius 4.5**: the event list of sections 5.5 and 5.10 is the 33 events of eligius 4.5 (with `timeline-route-change`; the video-url and navigation events, `before-request-timeline-uri` and the `request-*` events eligius no longer had are gone); `RoutingController` removed and `NavigationController` takes no arguments (section 8.1). |

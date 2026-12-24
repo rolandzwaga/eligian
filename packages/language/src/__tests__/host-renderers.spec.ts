@@ -104,7 +104,7 @@ describe('host declarations (spec 060 phase 3, FR-006, FR-007)', () => {
     it.each([
       [
         'operation track() renderer track',
-        "'track' is already declared as a host operation: names are unique across operations, controllers, functions and renderers",
+        "'track' is already declared as a host operation: names are unique across operations, controllers, functions, renderers and choreographies",
       ],
       [
         'renderer selectElement',

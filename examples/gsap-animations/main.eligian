@@ -1,0 +1,73 @@
+/**
+ * GSAP animations: tweens, a choreography and Flip.
+ *
+ * - `tween(from, to)` animates the selection over its event. The timeline owns the clock, so a
+ *   pause, a seek and a loop show the right picture. `null` stands for the side that is not given.
+ * - `choreography Hop` declares a class of the host module that builds a GSAP timeline;
+ *   `runChoreography` runs it.
+ * - `setup` hands every engine to the host module, which morphs the cards between the two views
+ *   with GSAP's Flip plugin. `captureFlipState` and `playFlip` do the same without a navigation.
+ *
+ * GSAP is not part of Eligius: `npm install gsap`.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  operation captureFlipState(selector?: string)
+  operation playFlip(duration?: number, ease?: string)
+  choreography Hop
+  setup
+}
+
+timeline "cards" in "#stage" using raf {
+  route "cards" at 0s label "The cards"
+
+  on enter [
+    on click "#tween" navigate to route "focus" play
+  ]
+  on leave [
+    selectElement("#tween")
+    removeControllerFromElement("DOMEventListenerController")
+  ]
+
+  at 0s..1s target "#title" [
+    tween({ autoAlpha: 0, y: -40, ease: "power2.out" })
+  ]
+  at 0.5s..2s target ".face" [
+    tween({ opacity: 0, scale: 0.5, duration: 0.8, ease: "back.out(1.7)", stagger: 0.2 })
+  ]
+  at 2.5s..4s target "#title" [
+    tween(null, { color: "#ffb347", repeat: 1, yoyo: true, duration: 0.75 })
+  ]
+  at 4s..7s target "#tween .face, #choreography .face, #flip .face" [
+    runChoreography("Hop", { height: 60 })
+  ]
+}
+
+timeline "focus" in "#stage" using raf {
+  route "focus" at 0s label "One card"
+
+  on enter [
+    selectElement("#cards")
+    addClass("focused")
+    on click "#back" navigate to route "cards" play
+  ]
+  on leave [
+    selectElement("#cards")
+    removeClass("focused")
+    selectElement("#back")
+    removeControllerFromElement("DOMEventListenerController")
+  ]
+
+  at 1s..3s target "#tween .face" [
+    tween({ x: -40 }, { x: 40, ease: "sine.inOut" })
+  ]
+  at 3s..4s target "#cards" [
+    captureFlipState()
+    removeClass("focused")
+    playFlip(0.5)
+  ] [
+    addClass("focused")
+  ]
+}

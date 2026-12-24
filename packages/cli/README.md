@@ -152,6 +152,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     an init action or an event action.
   - `lottie-web-not-installed`: a `LottieController`, and no
     `node_modules/lottie-web` from the program's directory upward.
+  - `gsap-not-installed`: a `tween`, `runChoreography` or `loadGsap`, and no
+    `node_modules/gsap` from the program's directory upward (`npm install gsap`).
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor
@@ -430,6 +432,10 @@ it makes the run about three times slower, plus one engine per route position, s
 - **Canvas renderers**: a `CanvasController`'s renderer runs against fake 2D / WebGL contexts
   under jsdom: its setup, the frame parameters (`setParameter`, `animateParameter`) and the
   projection behind pinned labels run, but nothing is drawn. Look at the result in `eligian dev`.
+- **GSAP**: `tween` and `runChoreography` run with the `gsap` of the presentation's project (Node
+  22.15 or later; with an older Node the CLI finds it only when both are in the same project). The
+  host module's `setup` runs before every engine's `init()`. jsdom has no layout, so a Flip morph
+  has no distances to show, and `--determinism` compares it where it ends.
 
 ### Optimization & Minification
 

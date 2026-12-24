@@ -141,6 +141,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.imports.checkImportedActionsPublic, // T055: US3 - Validate imported actions are public
       v.imports.checkImportAliasCollision, // T073: US5 - Validate aliases don't conflict with built-ins
       v.imports.checkLibraryRenderers, // spec 060 FR-027
+      v.imports.checkLibraryChoreographies, // Eligius 4.7
     ],
     DefaultImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for default imports
@@ -197,6 +198,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkPinnedLabelAnchor, // spec 060 FR-007
       v.operationCall.checkCanvasControllerPlacement, // spec 060 FR-024
       v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
+      v.operationCall.checkChoreographyName, // Eligius 4.7
     ],
   };
   registry.register(operationCallChecks, v.operationCall);

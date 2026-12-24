@@ -24,7 +24,7 @@ import {
 } from 'eligius';
 import $ from 'jquery';
 import { createEngineLifecycleQueue } from './engine-lifecycle-queue.js';
-import { type HostPayload, hostRegistrations } from './host-registrations.js';
+import { type HostPayload, hostRegistrations, runHostSetup } from './host-registrations.js';
 import {
   capturePlayhead,
   jumpTo,
@@ -173,8 +173,9 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
 
     // Create engine factory with shared eventbus
     // Idea #24: the program's host operations, controllers and functions
+    const loadedHost = await hostRegistrations(host);
     const registrations = {
-      ...(await hostRegistrations(host)),
+      ...loadedHost.registrations,
       ...(templates && Object.keys(templates).length > 0 ? { templates } : {}),
     };
     factory = new EngineFactory(new EligiusResourceImporter(registrations), window, {
@@ -185,6 +186,9 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     const result = factory.createEngine(config);
     factoryResult = result;
     engine = result.engine;
+
+    // The host module's setup (Flip jumps), before init() as in the bundle
+    if (loadedHost.setup) runHostSetup(loadedHost.setup, result.engine, eventbus);
 
     // Initialize engine
     await engine.init();

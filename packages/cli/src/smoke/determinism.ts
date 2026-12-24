@@ -26,10 +26,10 @@
  */
 import type { EligianMap, SourceLocation } from '@eligian/language';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
-import { injectStyles } from './dom-environment.js';
+import { finishFreeAnimations, injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
 import { initPhase } from './init-failure.js';
-import { elementSnapshot } from './scenario.js';
+import { elementSnapshot, sameText } from './scenario.js';
 import { boundaries, type SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
 
@@ -79,11 +79,16 @@ function layoutState(env: DeterminismEnvironment): LayoutState {
   return state;
 }
 
-/** P8: the state once two snapshots QUIESCE_INTERVAL_MS apart agree (at most QUIESCE_MAX_MS). */
+/**
+ * P8: the state once two snapshots QUIESCE_INTERVAL_MS apart agree (at most QUIESCE_MAX_MS). A Flip
+ * morph after a jump plays on the wall clock: the state is compared where it ends.
+ */
 async function quiescentState(env: DeterminismEnvironment): Promise<LayoutState> {
+  await finishFreeAnimations();
   let previous = layoutState(env);
   for (let waited = 0; waited < QUIESCE_MAX_MS; waited += QUIESCE_INTERVAL_MS) {
     await delay(QUIESCE_INTERVAL_MS);
+    await finishFreeAnimations();
     const next = layoutState(env);
     if (JSON.stringify(next) === JSON.stringify(previous)) return next;
     previous = next;
@@ -215,7 +220,11 @@ type PathValues<T> = {
 const differsFromLinear = (
   values: PathValues<string | boolean>,
   kind: (typeof OTHER_PATHS)[number]
-): boolean => values[kind] !== undefined && values[kind] !== values.linear;
+): boolean => {
+  const { [kind]: value, linear } = values;
+  if (typeof value === 'string' && typeof linear === 'string') return !sameText(value, linear);
+  return value !== undefined && value !== linear;
+};
 
 /** One difference at one boundary: its FR-032 key (without the timeline) and each path's value. */
 interface Difference {

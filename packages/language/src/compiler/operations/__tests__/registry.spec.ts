@@ -23,8 +23,8 @@ describe('T224: Operation Registry Tests', () => {
     it('should have all non-deprecated operations registered', () => {
       const allOperations = getAllOperations();
       // Now includes ALL Eligius operations + synthetic operations
-      // 82 Eligius operations + 1 synthetic (addController) = 83 total (eligius 4.5.0 added navigateToRoute)
-      expect(allOperations.length).toBe(83);
+      // 85 Eligius operations + 1 synthetic (addController) = 86 total (eligius 4.7.0 added tween, loadGsap and runChoreography)
+      expect(allOperations.length).toBe(86);
     });
 
     it('should only use parameter types that exist in Eligius TParameterTypes', () => {
@@ -173,11 +173,11 @@ describe('T224: Operation Registry Tests', () => {
       expect(OPERATION_REGISTRY.addController).toBeDefined();
     });
 
-    it('should have exactly 1 synthetic operation (83 total = 82 Eligius + 1 synthetic)', () => {
+    it('should have exactly 1 synthetic operation (86 total = 85 Eligius + 1 synthetic)', () => {
       const syntheticOperations = ['addController'];
       const totalOperations = Object.keys(OPERATION_REGISTRY).length;
 
-      expect(totalOperations).toBe(83);
+      expect(totalOperations).toBe(86);
       expect(syntheticOperations.length).toBe(1);
 
       // Verify all synthetic operations are present
@@ -317,7 +317,7 @@ describe('T224: Operation Registry Tests', () => {
       expect(typeof registry).toBe('object');
 
       const keys = Object.keys(registry);
-      expect(keys.length).toBe(83); // 82 Eligius operations + 1 synthetic (addController)
+      expect(keys.length).toBe(86); // 85 Eligius operations + 1 synthetic (addController)
 
       for (const key of keys) {
         const operation = registry[key];

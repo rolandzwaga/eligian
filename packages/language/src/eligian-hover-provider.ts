@@ -49,6 +49,7 @@ import {
   type Timeline,
 } from './generated/ast.js';
 import {
+  buildChoreographyHover,
   buildControllerHover,
   buildEventActionHoverMarkdown,
   buildImportHover,
@@ -267,6 +268,9 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       const opName = getOperationCallName(operationCall);
 
       if (opName) {
+        const choreographyHover = buildChoreographyHover(cstNode.astNode);
+        if (choreographyHover) return choreographyHover;
+
         // Feature 035 US3: Check if this is an addController() call
         if (opName === 'addController') {
           const controllerHover = buildControllerHover(

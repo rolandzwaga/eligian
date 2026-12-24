@@ -70,6 +70,8 @@ describe('host modules in the CLI', () => {
       controllers: ['Confetti'],
       functions: ['formatPrice'],
       renderers: [],
+      choreographies: [],
+      setup: false,
     });
   });
 
@@ -130,6 +132,8 @@ describe('host modules in the CLI', () => {
           controllers: [],
           functions: [],
           renderers: [],
+          choreographies: [],
+          setup: false,
         }
       ).missing
     ).toEqual(['operations.b']);
@@ -139,7 +143,15 @@ describe('host modules in the CLI', () => {
     class G {}
     const { registrations, missing } = registrationsOf(
       { renderers: { Globe: G as never } },
-      { path: './h.ts', operations: [], controllers: [], functions: [], renderers: ['Globe'] }
+      {
+        path: './h.ts',
+        operations: [],
+        controllers: [],
+        functions: [],
+        renderers: ['Globe'],
+        choreographies: [],
+        setup: false,
+      }
     );
     expect(registrations.renderers).toEqual({ Globe: G });
     expect(missing).toEqual([]);
@@ -155,6 +167,8 @@ describe('host modules in the CLI', () => {
         controllers: [],
         functions: [],
         renderers: ['Globe', 'Moon'],
+        choreographies: [],
+        setup: false,
       }
     );
     expect(missing).toEqual(['renderers.Moon']);

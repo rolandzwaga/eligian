@@ -51,14 +51,14 @@ A poster before playback is an image in the layout over the player, hidden by a 
 
 ## Controllers that need a package
 
-`LottieController` loads `lottie-web` at runtime, which the presentation project must install: `npm install lottie-web` next to the presentation. Without it, check warns `lottie-web-not-installed`. The other built-in controllers need nothing extra (`controllers` lists them with their status).
+`LottieController` loads `lottie-web` at runtime, which the presentation project must install: `npm install lottie-web` next to the presentation. Without it, check warns `lottie-web-not-installed`. The operations `tween` and `runChoreography` need GSAP in the same way: `npm install gsap`, or check warns `gsap-not-installed` (`map-gsap-animations`, also for its licence). The other built-in controllers need nothing extra (`controllers` lists them with their status).
 
 ## When to write a host module
 
-A host module (`extensions "./host.ts" { … }`) is JavaScript or TypeScript of your own that the presentation calls like a built-in operation or controller; it holds operations, controllers, functions and renderers. Write one only when no operation does the job:
+A host module (`extensions "./host.ts" { … }`) is JavaScript or TypeScript of your own that the presentation calls like a built-in operation or controller; it holds operations, controllers, functions, renderers, choreographies and a `setup` function. Write one only when no operation does the job:
 
-- **Yes**: reporting to analytics, fetching or computing data the page shows, formatting a value, wrapping a third-party widget (a chart, a map) in a controller, a drawn or 3D scene on a canvas (a renderer); see `map-canvas-rendering`.
-- **No**: showing, hiding, moving or animating elements (classes and CSS), changing text (`setElementContent`, `LabelController`), timing (ranges on the timeline), navigation (interactions), anything `operations-index` already lists.
+- **Yes**: reporting to analytics, fetching or computing data the page shows, formatting a value, wrapping a third-party widget (a chart, a map) in a controller, a drawn or 3D scene on a canvas (a renderer); see `map-canvas-rendering`; an animation of several steps, or elements that morph between views (`map-gsap-animations`).
+- **No**: showing, hiding, moving or animating elements (classes and CSS, or `tween`), changing text (`setElementContent`, `LabelController`), timing (ranges on the timeline), navigation (interactions), anything `operations-index` already lists.
 
 Read `operations-index` first; a host module is user code that the checker cannot see into (`host-modules-contract`).
 

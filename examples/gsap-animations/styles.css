@@ -1,0 +1,56 @@
+#stage {
+  position: relative;
+  min-height: 100vh;
+  padding: 6vh 8vw;
+  box-sizing: border-box;
+  background: #10131c;
+  color: #f4f1ea;
+  font-family: system-ui, sans-serif;
+}
+
+#title {
+  font-size: 3rem;
+}
+
+#cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+}
+
+/* The second view: the first card is large, the others are a column next to it */
+#cards.focused {
+  grid-template-columns: 3fr 1fr;
+}
+
+#cards.focused #tween {
+  grid-row: span 2;
+}
+
+.card {
+  min-height: 24vh;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: #2b3350;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Flip moves the card, the tweens and the choreography move its face */
+.face {
+  display: inline-block;
+  font-size: 1.5rem;
+}
+
+#back {
+  margin-top: 2rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid #f4f1ea;
+  border-radius: 2rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

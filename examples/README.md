@@ -1,7 +1,7 @@
 # Eligian Examples
 
-This directory contains the Eligian Tour, the Canvas Globe, two example libraries, and library-import
-test cases.
+This directory contains the Eligian Tour, the Canvas Globe, the GSAP animations, two example
+libraries, and library-import test cases.
 
 ## The Eligian Tour
 
@@ -45,6 +45,19 @@ options reaches the renderer's `setup` as the file's text.
 - Like the tour, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples`,
   `pnpm run smoke:examples:determinism` (every position looks the same however the playhead got
   there) and `pnpm run fmt:examples`.
+
+## GSAP animations
+
+**[gsap-animations/](gsap-animations/)** animates three cards with GSAP: `tween` on the timeline's
+clock, a `choreography` of the host module, and Flip morphs between the two views, connected in the
+host module's `setup`.
+
+- Watch it: `eligian dev examples/gsap-animations/main.eligian --open`, then click the first card.
+- Files: `main.eligian` (the program), `host.ts` (the choreography and the Flip set-up),
+  `flip-jumps.ts` (the recipe that Eligius ships in `node_modules/eligius/src/recipes/gsap/`,
+  copied unchanged), `layout.html`, `styles.css`.
+- To use it in a project of your own, run `npm install gsap` there. GSAP has its own
+  [licence](https://gsap.com/standard-license); this repository contains no GSAP code.
 
 ## Files
 

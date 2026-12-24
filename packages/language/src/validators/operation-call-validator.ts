@@ -3,6 +3,7 @@ import type { EligianServices } from '../eligian-module.js';
 import type { OperationCall } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
 import { CanvasPlacementValidator } from './operation-call/canvas-placement-validator.js';
+import { ChoreographyValidator } from './operation-call/choreography-validator.js';
 import { CssParameterValidator } from './operation-call/css-parameter-validator.js';
 import { FrameParameterValidator } from './operation-call/frame-parameter-validator.js';
 import { LabelParameterValidator } from './operation-call/label-parameter-validator.js';
@@ -33,6 +34,7 @@ export class OperationCallValidator extends BaseValidator {
   private readonly frameParameters: FrameParameterValidator;
   private readonly canvasPlacement: CanvasPlacementValidator;
   private readonly renderers: RendererValidator;
+  private readonly choreographies: ChoreographyValidator;
 
   constructor(
     services: EligianServices,
@@ -48,6 +50,7 @@ export class OperationCallValidator extends BaseValidator {
     this.frameParameters = new FrameParameterValidator(services);
     this.canvasPlacement = new CanvasPlacementValidator(services);
     this.renderers = new RendererValidator(services);
+    this.choreographies = new ChoreographyValidator(services);
   }
 
   checkSetDataTargets(operation: OperationCall, accept: ValidationAcceptor): void {
@@ -124,5 +127,10 @@ export class OperationCallValidator extends BaseValidator {
   /** Spec 060 phase 3 FR-005: a CanvasController's renderer is a declared literal. */
   checkCanvasRenderer(operation: OperationCall, accept: ValidationAcceptor): void {
     this.renderers.checkCanvasRenderer(operation, accept);
+  }
+
+  /** Eligius 4.7: the choreography a `runChoreography` names is declared. */
+  checkChoreographyName(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.choreographies.checkChoreographyName(operation, accept);
   }
 }

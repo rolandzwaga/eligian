@@ -2340,13 +2340,56 @@
                       ],
                       "additionalProperties": true
                     }
+                  },
+                  "choreographies": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "parameters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "optional": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "optional"
+                            ],
+                            "additionalProperties": true
+                          }
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "parameters"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "setup": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "operations",
                   "controllers",
                   "functions",
-                  "renderers"
+                  "renderers",
+                  "choreographies",
+                  "setup"
                 ],
                 "additionalProperties": true
               },

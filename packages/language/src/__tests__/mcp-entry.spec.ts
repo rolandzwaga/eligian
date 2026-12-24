@@ -40,6 +40,7 @@ describe('@eligian/language/mcp', () => {
       'getController',
       'getElementAttributes',
       'getOrCreateServices',
+      'hostChoreographies',
       'hostControllers',
       'hostFunctions',
       'hostRenderers',

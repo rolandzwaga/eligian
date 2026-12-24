@@ -45,6 +45,18 @@ export const operations = { trackEvent(data: Data) { return data; } };
 export const functions = { formatPrice: (n: number) => euro(twoDecimals(n)) };
 `
     );
+    // A stand-in for the GSAP a project installs
+    const gsap = path.join(dir, 'node_modules', 'gsap');
+    fs.mkdirSync(gsap);
+    fs.writeFileSync(
+      path.join(gsap, 'package.json'),
+      JSON.stringify({ name: 'gsap', main: 'index.js' })
+    );
+    fs.writeFileSync(path.join(gsap, 'index.js'), "export const gsap = { from: 'the project' };\n");
+    fs.writeFileSync(
+      path.join(dir, 'animated.ts'),
+      "import { gsap } from 'gsap';\nexport const functions = { mine: () => gsap };\n"
+    );
     fs.writeFileSync(path.join(dir, 'broken.ts'), 'export const operations = { a( { } };\n');
     bundler = new HostBundler(extensionPath, path.join(dir, 'out'));
   });
@@ -65,6 +77,35 @@ export const functions = { formatPrice: (n: number) => euro(twoDecimals(n)) };
     expect(code).not.toContain('interface Data');
     // Same code, same file
     expect(await bundler.bundle(path.join(dir, 'host.ts'))).toEqual({ file });
+  }, 30000);
+
+  it("exports the project's GSAP: the copy of the host module, or alone", async () => {
+    const load = async (entry: string | undefined) => {
+      const { file } = (await bundler.bundle(entry, dir)) as { file: string };
+      // Imported as a data URL: vitest resolves no file URLs outside the project
+      const code = fs.readFileSync(file, 'utf-8');
+      return (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as {
+        __eligianGsap?: unknown;
+        functions?: { mine(): unknown };
+      };
+    };
+    const animated = await load(path.join(dir, 'animated.ts'));
+    expect(animated.__eligianGsap).toEqual({ from: 'the project' });
+    expect(animated.functions?.mine()).toBe(animated.__eligianGsap);
+    expect((await load(undefined)).__eligianGsap).toEqual({ from: 'the project' });
+  }, 30000);
+
+  it('a project without GSAP still bundles, without it', async () => {
+    const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-no-gsap-'));
+    try {
+      const { file } = (await bundler.bundle(path.join(dir, 'host.ts'), elsewhere)) as {
+        file: string;
+      };
+      expect(fs.readFileSync(file, 'utf-8')).not.toContain('__eligianGsap');
+      expect(await bundler.bundle(undefined, elsewhere)).toEqual({ file: expect.any(String) });
+    } finally {
+      fs.rmSync(elsewhere, { recursive: true, force: true });
+    }
   }, 30000);
 
   it('reports a syntax error with its file and line', async () => {

@@ -1,0 +1,6 @@
+// Origin `init-gsap`: the loadGsap the compiler adds for a tween
+styles "./styles.css"
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s target "#a" [ tween({ opacity: 0 }) ]
+}
