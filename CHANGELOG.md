@@ -20,6 +20,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Eligius 4.7.0.** The names `tween`, `loadGsap` and `runChoreography` are now built-in operations: an action or host operation with one of these names needs another name.
 - **`eligian smoke --determinism` compares a Flip morph where it ends**, and no longer reports a text that differs only in whitespace.
 
+### Fixed
+
+- **A bundle that opens with a video or a recording no longer reports an error.** A browser plays sound only after a click, so the bundle logged `NotAllowedError` and `window.EligiusBundled.ready` failed, although the play button worked. `ready` now gives the engine, which waits for that click.
+
 ## Extension 1.4.1 (2026-12-23)
 
 ### Fixed

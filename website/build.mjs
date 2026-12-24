@@ -2,7 +2,8 @@
 // tour (examples/eligian-tour) under /tour/. Both are bundled by the Eligian CLI; this script
 // writes the cues into the landing page and adds what the bundler does not: the head for
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
-// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs).
+// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs), and the pages under /examples/ run the
+// programs of the examples folder (examples.mjs).
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
@@ -16,6 +17,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { EXAMPLES, examplePages } from './examples.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 import { specsPage } from './specs.mjs';
 
@@ -554,11 +556,45 @@ const homeButton = `
 const tourFile = path.join(site, 'tour', 'index.html');
 writeFileSync(tourFile, replaceOnce(read(tourFile), '<body>', `<body>${homeButton}`));
 
+// ---- The examples --------------------------------------------------------------
+
+// Each program is bundled into the frame of its page, and compiled once more for the map that says
+// which lines run when. A few at a time: every run is a process of its own.
+const examplesFolder = path.join(root, 'examples');
+const mapFile = ({ id }) => path.join(here, 'dist', 'maps', `${id}.eligian-map.json`);
+mkdirSync(path.join(here, 'dist', 'maps'), { recursive: true });
+const runCli = (...args) =>
+  promisify(execFile)(process.execPath, [path.join(root, 'packages/cli/bin/cli.js'), ...args]);
+const waitingExamples = EXAMPLES.map(example => async () => {
+  const program = path.join(examplesFolder, example.file);
+  const folder = path.join(site, 'examples', example.id, 'run');
+  await runCli(program, '--bundle', '--minify', '--inline-threshold', '0', '-o', folder);
+  await runCli(program, '--eligian-map', '-o', mapFile(example).replace('.eligian-map', ''));
+  // The fonts of the site, and no page of its own for search engines
+  const page = path.join(folder, 'index.html');
+  const face = (family, file, weight) =>
+    `@font-face { font-family: ${family}; src: url("../../../assets/${file}-normal.woff2") format("woff2"); font-weight: ${weight}; font-display: swap; }`;
+  const extra = `<title>${escapeHtml(example.name)}</title>
+  <meta name="robots" content="noindex">
+  <style>
+    ${face('Sansita', 'sansita-latin-400', 400)}
+    ${face('Sansita', 'sansita-latin-800', 800)}
+    ${face('"Courier Prime"', 'courier-prime-latin-700', 700)}
+  </style>`;
+  writeFileSync(page, read(page).replace(/<title>[^<]*<\/title>/, () => extra));
+});
+await Promise.all(
+  [1, 2, 3, 4].map(async () => {
+    while (waitingExamples.length) await waitingExamples.shift()();
+  })
+);
+
 // GitHub Pages lets a browser use a file for ten minutes without asking for a newer one. A refresh
 // asks for the page only, so a new page could run with the old script. With its contents in its
 // address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
 // writes new ids each time, so the contents differ even when no source changed.)
-for (const directory of [site, path.join(site, 'tour')]) {
+const runs = EXAMPLES.map(({ id }) => path.join(site, 'examples', id, 'run'));
+for (const directory of [site, path.join(site, 'tour'), ...runs]) {
   const page = path.join(directory, 'index.html');
   const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);
   writeFileSync(page, replaceOnce(read(page), 'src="bundle.js"', `src="bundle.js?v=${version}"`));
@@ -617,6 +653,84 @@ ${specs.body}
 `
 );
 
+// ---- The pages of the examples ------------------------------------------------
+
+// In English only, like the specification
+const examplesUrl = `${URL_BASE}examples/`;
+const { index, raceCss, pages } = examplePages({
+  examples: examplesFolder,
+  mapOf: example => JSON.parse(read(mapFile(example))),
+  grammar,
+  inEditor,
+  repository: 'https://github.com/rolandzwaga/eligian/tree/main/examples',
+});
+const editorCss = read(here, 'styles.css').match(/\/\* @editor[^\n]*\n([\s\S]*?)\/\* @end \*\//)[1];
+const examplesCss = `${read(here, 'examples.css')}\n${raceCss}\n${editorCss}`;
+const clientScript = read(here, 'examples.client.mjs');
+const hashOf = text => createHash('sha256').update(text).digest('hex').slice(0, 10);
+writeFileSync(path.join(site, 'examples', 'examples.css'), examplesCss);
+writeFileSync(path.join(site, 'examples', 'examples.js'), clientScript);
+function writeExamplesPage({ folder, up, title, description, type, body, script }) {
+  const url = `${examplesUrl}${folder}`;
+  const own = up.slice(3);
+  const pageHead = head({
+    title,
+    description,
+    url,
+    up,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      ...type,
+      name: title,
+      description,
+      url,
+      image: `${URL_BASE}og.png`,
+      inLanguage: 'en',
+      author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+      isPartOf: { '@id': `${URL_BASE}#site` },
+    },
+    extra: `
+  <link rel="preload" href="${up}assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${up}assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="${own}examples.css?v=${hashOf(examplesCss)}">${script ? `\n  <script type="module" src="${own}examples.js?v=${hashOf(clientScript)}"></script>` : ''}`,
+  });
+  writeFileSync(
+    path.join(site, 'examples', folder, 'index.html'),
+    `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${pageHead}
+</head>
+<body>
+${body}
+</body>
+</html>
+`
+  );
+}
+writeExamplesPage({
+  folder: '',
+  up: '../',
+  title: 'Eligian examples: small programs that run on the page',
+  description:
+    'Small Eligian programs you can play on the page, with their source: one race on five clocks, from a video to the arrow keys, and what else a timeline can move.',
+  type: { '@type': 'CollectionPage' },
+  body: index,
+});
+for (const { id, name, shows, body } of pages) {
+  writeExamplesPage({
+    folder: `${id}/`,
+    up: '../../',
+    title: `${name}: an Eligian example`,
+    description: shows,
+    type: { '@type': 'LearningResource' },
+    body,
+    script: true,
+  });
+}
+
 writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -629,13 +743,14 @@ ${[URL_BASE, tourUrl]
   )
   .join('\n')}
   <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
+${['', ...pages.map(({ id }) => `${id}/`)].map(folder => `  <url><loc>${examplesUrl}${folder}</loc></url>`).join('\n')}
 </urlset>
 `
 );
 console.log(`Website: ${site}`);
 
 if (process.argv.includes('--serve')) {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4' };
   createServer((request, response) => {
     // Under /eligian/, as on GitHub Pages
     const name = decodeURIComponent(new URL(request.url, 'http://x').pathname);
@@ -648,8 +763,16 @@ if (process.argv.includes('--serve')) {
       if (!name.startsWith('/eligian/')) throw new Error('outside the site');
       if (!file.startsWith(site)) throw new Error('outside the site');
       const body = readFileSync(file);
-      response.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' });
-      response.end(body);
+      const headers = { 'content-type': types[path.extname(file)] ?? 'application/octet-stream', 'accept-ranges': 'bytes' };
+      // A browser asks for a part of a recording to go to a place in it
+      const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.range ?? '');
+      if (!range) {
+        response.writeHead(200, headers).end(body);
+        return;
+      }
+      const [from, to] = [Number(range[1]), range[2] ? Number(range[2]) : body.length - 1];
+      response.writeHead(206, { ...headers, 'content-range': `bytes ${from}-${to}/${body.length}` });
+      response.end(body.subarray(from, to + 1));
     } catch {
       response.writeHead(404).end('Not found');
     }

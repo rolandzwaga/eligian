@@ -1,0 +1,38 @@
+{
+  "en-GB": {
+    "tags": {
+      "runs": "Running",
+      "naps": "Napping",
+      "sprints": "Too late!",
+      "walks": "Walking",
+      "wins": "First!"
+    }
+  },
+  "fr-FR": {
+    "tags": {
+      "runs": "Court",
+      "naps": "Dort",
+      "sprints": "Trop tard !",
+      "walks": "Marche",
+      "wins": "Première !"
+    }
+  },
+  "de-DE": {
+    "tags": {
+      "runs": "Rennt",
+      "naps": "Schläft",
+      "sprints": "Zu spät!",
+      "walks": "Geht",
+      "wins": "Erste!"
+    }
+  },
+  "nl-NL": {
+    "tags": {
+      "runs": "Rent",
+      "naps": "Slaapt",
+      "sprints": "Te laat!",
+      "walks": "Loopt",
+      "wins": "Eerste!"
+    }
+  }
+}

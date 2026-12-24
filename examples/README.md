@@ -1,7 +1,10 @@
 # Eligian Examples
 
-This directory contains the Eligian Tour, the Canvas Globe, the GSAP animations, two example
+This directory contains the Eligian Tour, the examples of https://eligian.dev/examples/, two example
 libraries, and library-import test cases.
+
+The website shows an example next to its code, with the lines that are playing lit up. Which programs
+it shows, and the words around them, are in `website/examples.mjs`.
 
 ## The Eligian Tour
 
@@ -27,6 +30,26 @@ with every string copied from the real tools.
 - Like every example except the error cases under `libraries/`, it is checked in CI: `pnpm run check:examples`, `pnpm run smoke:examples`,
   `pnpm run smoke:examples:determinism` (every position looks the same however the playhead got
   there) and `pnpm run fmt:examples`.
+
+## One race, five clocks
+
+**[race/](race/)** tells the fable of the hare and the tortoise five times. The events are the same;
+the clock that moves them is another one each time:
+
+| Program | `using` | What moves it |
+| --- | --- | --- |
+| `play.eligian` | `raf` | a play button, and a bar that goes anywhere |
+| `film.eligian` | `video` | `race.mp4`, with subtitles and labels in four languages |
+| `aloud.eligian` | `audio` | `fable.mp3`, with the words lit up as they are spoken |
+| `scroll.eligian` | `scroll` | the scroll position |
+| `keys.eligian` | `keyboard step 2s` | the arrow keys |
+
+- Shared: `race.eligian` (the narrator), `scene.html` (the picture), `story.html` (the lines),
+  `race.css` and `host.ts`. The timeline writes where each animal is with `setParameter` and
+  `animateParameter`; the host module makes CSS variables of them and `race.css` draws the rest.
+- At every moment exactly one event says where an animal is, so a jump to any position is right.
+- The voice in `fable.mp3` is made with [ElevenLabs](https://elevenlabs.io). Keep that credit where you
+  use the recording. `race.mp4` is this scene, filmed.
 
 ## Canvas Globe
 

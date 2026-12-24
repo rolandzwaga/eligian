@@ -98,6 +98,7 @@ nav { display: flex; align-items: center; gap: 1.25rem; order: -1; }
 .none { display: none; }
 /* The source of this page in an editor window (host.mjs opens it) */
 .still .see { display: inline-block; margin-top: 1rem; padding: .6rem 1rem .7rem; border-radius: .7rem; background: var(--amber); font-weight: 800; }
+/* @editor: the examples have this window too (examples.mjs) */
 #source { width: min(68rem, 100vw - 3rem); height: min(56rem, 100dvh - 3rem); max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid #2b2b2b; border-radius: 10px; overflow: hidden; background: #1f1f1f; color: #ccc; box-shadow: 0 24px 70px #0f0d2ecc; font: 400 .8125rem/1.4 system-ui, sans-serif; }
 #source[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 #source::backdrop { background: #1e1b4bb3; }
@@ -130,6 +131,7 @@ nav { display: flex; align-items: center; gap: 1.25rem; order: -1; }
   #source .tab button { width: 52px; height: 44px; }
 }
 @media (max-height: 520px) { #source .path { display: none; } }
+/* @end */
 /* The agent: what is asked, what changes in the script, and what the MCP server's tools say */
 #agent { background: var(--ink); color: #fff; border-radius: 1rem; overflow: hidden; }
 .chat { display: grid; gap: .8em; padding: 0 1.25em 1.25em; }
@@ -508,7 +510,9 @@ button svg { width: 1em; height: 1em; fill: currentColor; }
 }
 
 @media (max-width: 380px) and (orientation: portrait) { .motion nav { gap: .7rem; font-size: 1rem; } }
-@media (max-width: 350px) and (orientation: portrait) { .motion nav { gap: .5rem; } .motion .name { font-size: 1.375rem; } }
+/* with four links there is no room for the word: the logo stands for it here too */
+@media (max-width: 430px) and (orientation: portrait) { .motion .name { font-size: 0; gap: 0; } .motion .name img { width: 36px; margin: 0; opacity: 1; } }
+@media (max-width: 350px) and (orientation: portrait) { .motion nav { gap: .45rem; font-size: .9375rem; } .motion .name img { width: 28px; height: 28px; } }
 
 /* ---- Short windows (a phone on its side) -------------------------------- */
 @media (max-height: 520px) and (orientation: landscape) {

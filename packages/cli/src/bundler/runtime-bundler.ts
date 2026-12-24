@@ -284,7 +284,8 @@ export function generateEntryPoint(
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
   if (setup) lines.push('    host.setup({ engine, eventbus });');
   if (hasKeyboardTimeline(config)) lines.push(KEYBOARD_START_SNIPPET.slice(0, -1));
-  lines.push('    return engine.init().then(() => engine.start()).then(() => engine);');
+  const start = hasMediaTimeline(config) ? `engine.start()${MEDIA_START_CATCH}` : 'engine.start()';
+  lines.push(`    return engine.init().then(() => ${start}).then(() => engine);`);
   lines.push('  });');
   lines.push('}');
   lines.push('');
@@ -309,6 +310,18 @@ export function generateEntryPoint(
 
   return lines.join('\n');
 }
+
+/** Whether a timeline of the program follows a video or a recording. */
+function hasMediaTimeline(config: IEngineConfiguration): boolean {
+  return config.timelines.some(({ type }) => type === 'mediaplayer');
+}
+
+/**
+ * A browser plays media with sound only after the visitor clicked in the page. The presentation is
+ * then ready, waiting for its play button, and not broken: `ready` gives the engine as always.
+ */
+const MEDIA_START_CATCH =
+  ".catch((error) => { if (error?.name !== 'NotAllowedError') throw error; })";
 
 /** Whether a timeline of the program is a `using keyboard` timeline. */
 function hasKeyboardTimeline(config: IEngineConfiguration): boolean {

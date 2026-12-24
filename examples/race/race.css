@@ -1,0 +1,92 @@
+/* The race: a night scene over a bar with whatever moves the story */
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: #1e1b4b; color: #fff; font: 400 18px/1.4 Sansita, "Trebuchet MS", sans-serif; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; }
+
+#race { display: flex; flex-direction: column; height: 100vh; }
+#picture { position: relative; flex: 1; min-height: 0; overflow: hidden; background: linear-gradient(#3730a3, #1e1b4b); }
+#scene, .scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+#controls { display: flex; align-items: center; gap: 14px; height: 68px; padding: 0 18px; background: #1e1b4b; }
+#clock { margin-left: auto; font: 700 20px "Courier Prime", "Courier New", monospace; white-space: nowrap; }
+
+/* The narrator */
+#story { position: absolute; inset: 0 0 auto; z-index: 1; font-size: clamp(20px, 3.7vw, 30px); line-height: 1.2; }
+#story p { position: absolute; margin: 0; padding: .7em .85em; max-width: 21em; text-wrap: balance; opacity: 0; transition: opacity .3s; }
+#story p.on { opacity: 1; }
+
+/* The animals. The timeline writes how far they are, --hare and --tortoise; the legs swing with
+   the distance, so every position has one picture. */
+#hare { --swing: calc(sin(var(--hare, 0) * .23021rad)); transform: translate(calc((196 + var(--hare, 0)) * 1px), 438px); }
+.hare-up { transform: translateY(calc(-13px * pow(var(--swing), 2))) rotate(calc(4deg * var(--swing))); }
+.hare-down, .asleep .hare-up { display: none; }
+.asleep .hare-down { display: inline; }
+.leg { fill: none; stroke: #f9a8d4; stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; transform: rotate(calc(var(--swing) * 34deg)); transform-origin: -36px -40px; }
+.back2, .front2 { stroke: #f472b6; }
+.front1, .front2 { transform: rotate(calc(var(--swing) * -34deg)); transform-origin: 34px -40px; }
+.zzz { font-weight: 800; }
+.zzz text { animation: breathe 1.4s ease-in-out infinite alternate; }
+.zzz text:nth-child(2) { animation-delay: .4s; }
+.zzz text:nth-child(3) { animation-delay: .8s; }
+@keyframes breathe { from { opacity: .2; } }
+
+#tortoise { --step: calc(sin(var(--tortoise, 0) * .187rad)); transform: translate(calc((172 + var(--tortoise, 0)) * 1px), 494px) rotate(calc(var(--step) * 1.6deg)); }
+.stub { fill: none; stroke: #a5f3fc; stroke-width: 15; stroke-linecap: round; transform: rotate(calc(var(--step) * 20deg)); transform-origin: -34px -20px; }
+.a, .b { stroke: #22b8cf; }
+.b, .c { transform: rotate(calc(var(--step) * -20deg)); }
+.b, .d { transform-origin: 30px -20px; }
+
+/* Play, and the bar (play, film and aloud) */
+#play { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: #fbbf24; color: #1e1b4b; }
+#play svg { width: 20px; fill: currentColor; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: inline; }
+#bar { flex: 1; height: 44px; padding: 19px 0; cursor: pointer; background: linear-gradient(#ffffff40, #ffffff40) center / 100% 6px no-repeat; }
+#fill { width: 0; height: 6px; border-radius: 3px; background: #fbbf24; }
+
+/* Film: the video, its subtitles, and what the program adds to it */
+#film, #film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: bottom; }
+#subtitles { position: absolute; z-index: 1; left: 50%; bottom: 14px; translate: -50%; width: max-content; max-width: 90%; padding: .25em .6em; border-radius: 8px; background: #000c; font-size: clamp(17px, 2.8vw, 22px); line-height: 1.3; text-align: center; }
+#subtitles:empty { display: none; }
+#tags { position: absolute; z-index: 1; left: 18px; top: 18px; display: grid; gap: 8px; justify-items: start; }
+.tag { padding: .2em .7em .25em; border-radius: .5em; background: #f9a8d4; color: #1e1b4b; font-weight: 800; display: none; }
+.tag.tortoise { background: #67e8f9; }
+.tag.on { display: block; }
+#languages { display: flex; gap: 4px; }
+#languages button { min-width: 40px; height: 44px; padding: 0 8px; border-radius: 8px; background: none; }
+#languages .current { background: #fff; color: #1e1b4b; font-weight: 800; }
+
+/* Read aloud: the words fill with amber as they are spoken */
+.aloud #story { font-weight: 800; font-size: clamp(22px, 4.4vw, 36px); }
+.aloud #story p { max-width: 19em; }
+.phrase { color: transparent; background: linear-gradient(#fbbf24, #fbbf24) 0 0 / calc(clamp(0, var(--said, 0) - var(--phrase), 1) * 100%) 100% no-repeat, linear-gradient(#ffffff73, #ffffff73); -webkit-background-clip: text; background-clip: text; }
+#p1 { --phrase: 0; }
+#p2 { --phrase: 1; }
+#p3 { --phrase: 2; }
+#p4 { --phrase: 3; }
+#p5 { --phrase: 4; }
+#p6 { --phrase: 5; }
+#p7 { --phrase: 6; }
+#p8 { --phrase: 7; }
+#p9 { --phrase: 8; }
+#voice { display: none; }
+.aloud #bar { padding: 0; background: #ffffff59; -webkit-mask: url("./wave.svg") 0 0 / 100% 100%; mask: url("./wave.svg") 0 0 / 100% 100%; }
+.aloud #fill { height: 44px; border-radius: 0; }
+
+/* Scroll: the picture stays while a long page passes under it */
+#scroller { height: 100vh; overflow-y: auto; scrollbar-color: #fbbf24 #ffffff26; }
+#track { height: 600vh; }
+#track #race { position: sticky; top: 0; }
+
+/* Keys: a step is a jump, so the variables move there by themselves */
+@property --hare { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --tortoise { syntax: "<number>"; inherits: true; initial-value: 0; }
+.keys { transition: --hare .6s, --tortoise .6s; }
+.key { display: grid; place-items: center; min-width: 48px; height: 44px; padding: 0 12px; border-radius: 10px; background: #fff; color: #1e1b4b; box-shadow: 0 4px 0 #a5b4fc; font-weight: 800; }
+.key:active { translate: 0 3px; box-shadow: 0 1px 0 #a5b4fc; }
+.key svg { width: 16px; fill: currentColor; }
+.key.left svg { rotate: 180deg; }
+
+@media (max-width: 480px) { #controls { gap: 10px; padding: 0 12px; } .key { min-width: 44px; padding: 0 8px; } #clock { font-size: 17px; } }
+@media (prefers-reduced-motion: reduce) { #race, #story p { transition: none; } .zzz text { animation: none; } }

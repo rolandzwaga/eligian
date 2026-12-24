@@ -1,0 +1,45 @@
+/**
+ * Keys: the arrow keys are the clock, two seconds a press, as in a slide deck. Home and End go to
+ * the start and the finish.
+ */
+layout "./keys.html"
+styles "./race.css"
+
+import { narrate } from "./race.eligian"
+import scene from "./scene.html"
+import story from "./story.html"
+
+extensions "./host.ts" {
+  controller CssParameters()
+  controller ScreenKeys()
+  controller Clock()
+}
+
+init [
+  with "#scene" { setElementContent(@scene) }
+  with "#story" { setElementContent(@story) }
+  with "#race" { addController("CssParameters") }
+  with "#controls" { addController("ScreenKeys") }
+  with "#clock" { addController("Clock") }
+]
+
+timeline "race" in "#race" using keyboard step 2s duration 36s {
+  // The hare waits, runs, naps, and wakes up too late
+  at 0s..10s [ setParameter("race", "hare", 0) ]
+  at 10s..16s [ animateParameter("race", "hare", 0, 232) ]
+  at 16s..29s target "#race" [ addClass("asleep") setParameter("race", "hare", 232) ] [ removeClass("asleep") ]
+  at 29s..33s [ animateParameter("race", "hare", 232, 355) ]
+  at 33s.. [ setParameter("race", "hare", 355) ]
+
+  // The tortoise walks
+  at 0s..10s [ setParameter("race", "tortoise", 0) ]
+  at 10s..32s [ animateParameter("race", "tortoise", 0, 454) ]
+  at 32s.. [ setParameter("race", "tortoise", 454) ]
+
+  // The narrator
+  at 4s..10s narrate("once")
+  at 11s..16s narrate("gone")
+  at 17s..22s narrate("nap")
+  at 22s..28s narrate("steady")
+  at 30s..35s narrate("late")
+}

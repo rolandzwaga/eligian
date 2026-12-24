@@ -183,6 +183,96 @@ timeline "deck" in "#stage" using keyboard step 5s {
   }, 60000);
 });
 
+describe('a bundle that opens on an audio timeline', () => {
+  let dir: string;
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-bundle-media-'));
+    fs.writeFileSync(
+      path.join(dir, 'layout.html'),
+      '<div id="stage"></div><button id="play">Play</button>'
+    );
+    fs.writeFileSync(path.join(dir, 'styles.css'), '#stage {}\n#play {}\n.open {}\n');
+    fs.writeFileSync(path.join(dir, 'voice.mp3'), '');
+    fs.writeFileSync(
+      path.join(dir, 'main.eligian'),
+      `layout "./layout.html"
+styles "./styles.css"
+
+timeline "voice" in "#stage" using audio from "./voice.mp3" {
+  on enter [ selectElement("#stage") addClass("open") on click "#play" play ]
+}
+`
+    );
+  });
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** Runs the bundle in a page whose media refuse to play with `refusal` */
+  async function runWith(refusal: string) {
+    const result = await Effect.runPromise(
+      createBundle(path.join(dir, 'main.eligian'), {
+        outputDir: path.join(dir, 'out'),
+        force: true,
+      })
+    );
+    const html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
+    const errors: string[] = [];
+    const virtualConsole = new VirtualConsole();
+    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
+    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
+      runScripts: 'outside-only',
+      pretendToBeVisual: true,
+      url: 'http://localhost/',
+      virtualConsole,
+    });
+    const window = dom.window as unknown as Window & typeof globalThis;
+    if (window.document.readyState !== 'complete') {
+      await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
+    }
+    stubMissingBrowserApis(window);
+    const media = window.HTMLMediaElement.prototype;
+    media.load = function load(this: HTMLMediaElement) {
+      window.setTimeout(() => {
+        for (const type of ['loadedmetadata', 'canplay', 'canplaythrough']) {
+          this.dispatchEvent(new window.Event(type));
+        }
+      });
+    };
+    media.pause = () => {};
+    media.canPlayType = () => 'maybe';
+    media.play = () => Promise.reject(new window.DOMException('refused', refusal));
+    Object.defineProperty(media, 'readyState', { get: () => 4 });
+    Object.defineProperty(media, 'duration', { get: () => 10 });
+    dom.window.eval(fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8'));
+    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    const { ready } = (window as unknown as { EligiusBundled: Bundled }).EligiusBundled;
+    return { ready, errors, window: dom.window };
+  }
+
+  it('is ready, without an error, when the browser waits for a click', async () => {
+    const { ready, errors, window } = await runWith('NotAllowedError');
+    try {
+      const engine = await ready;
+      expect(errors).toEqual([]);
+      await engine.destroy();
+    } finally {
+      window.close();
+    }
+  }, 60000);
+
+  it('still fails when the recording cannot be played', async () => {
+    const { ready, window } = await runWith('NotSupportedError');
+    try {
+      await expect(ready).rejects.toThrow('refused');
+    } finally {
+      window.close();
+    }
+  }, 60000);
+});
+
 /**
  * Spec 060 phase 3 (FR-014, SC-012): the entry point registers every declared renderer, so a
  * CanvasController attached in the init block finds its host renderer and sets it up.
