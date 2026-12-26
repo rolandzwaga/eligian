@@ -8,6 +8,12 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 The first version of [Eligius DevTools](https://eligian.dev/devtools/) for the browser stores: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, operations and events of a presentation, and a tab in the Elements panel with the history of an element. Each store reviews it before it can be installed from there; until then, [its README](packages/devtools/README.md) says how to build and load it.
 
+## CLI 1.9.1 (2026-12-26)
+
+### Fixed
+
+- **Two `eligian dev` servers can run on the same program.** They built into the same temporary directory and overwrote each other's bundle, so runtime errors lost their place in the source and Eligius DevTools showed no source links. Every server now has a directory of its own. It is removed when the server stops; the one of a server that was killed goes the next time `eligian dev` starts on that program.
+
 ## CLI 1.9.0 (2026-12-26)
 
 ### Added

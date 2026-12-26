@@ -3,9 +3,10 @@
  * in a real browser, rebuilt when its files change.
  *
  * - Builds with the regular bundler (createBundle) into a temporary
- *   directory, and again (debounced) when a file under the entry's directory
- *   changes: the program, libraries, layout, styles, locales, media; also when
- *   a file outside it that the program uses changes (outside-files.ts).
+ *   directory of its own (output-directory.ts), and again (debounced) when a
+ *   file under the entry's directory changes: the program, libraries, layout,
+ *   styles, locales, media; also when a file outside it that the program uses
+ *   changes (outside-files.ts).
  * - Serves that directory over node:http, with the dev client
  *   (client-runtime.ts) added to index.html and server-sent events at
  *   `/__eligian/events`: `reload` (the page reloads and resumes at its
@@ -17,11 +18,10 @@
  * - Media files are served with Range support, so video can seek.
  */
 import { spawn } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { existsSync, type FSWatcher, watch } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   type EligianMap,
@@ -42,6 +42,7 @@ import {
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
 import { recordDevServer } from './dev-server-record.js';
 import { createInspection, MAX_ANSWER_BYTES, pageAgentScript } from './inspection.js';
+import { createOutputDirectory, removeOutputDirectory } from './output-directory.js';
 import { outsideFiles } from './outside-files.js';
 import {
   addError,
@@ -138,10 +139,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const log = options.log ?? (() => {});
   const input = path.resolve(entry);
   const root = path.dirname(input);
-  const outputDir = path.join(
-    os.tmpdir(),
-    `eligian-dev-${createHash('sha1').update(input).digest('hex').slice(0, 12)}`
-  );
+  const outputDir = await createOutputDirectory(input);
   const clients = new Set<http.ServerResponse>();
   const inspection = createInspection();
   /** The page itself, not another host name that leads here (DNS rebinding) */
@@ -506,6 +504,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       await new Promise<void>(resolve => server.close(() => resolve()));
       await building;
       await writes;
+      await removeOutputDirectory(outputDir);
     },
   };
 }
