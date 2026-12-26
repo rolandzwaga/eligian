@@ -72,52 +72,52 @@ endable action show(what: string) [
   removeClass("on")
 ]
 
-timeline "Eligius is a music box" in "#stage" using raf duration 303s {
+timeline "Eligius is a music box" in "#stage" using raf duration 306s {
   // ---- 1. Assembly ------------------------------------------------------------------------
 
   mark assembly at 0s
   route "assembly" at assembly label "Assembly"
 
   // The whole machine
-  at assembly..assembly + 5s [ animateParameter("machine", "shot", 100, 101) ]
-  at assembly + 0.2s..assembly + 5s show("#say-machine")
-  at assembly + 1s..assembly + 4.8s show("#clock")
-  at assembly + 1.5s..assembly + 4.8s show("#schedule")
-  at assembly + 2s..assembly + 4.8s show("#operations")
-  at assembly + 2.5s..assembly + 4.8s show("#page")
+  at assembly..assembly + 8s [ animateParameter("machine", "shot", 100, 101) ]
+  at assembly + 0.2s..assembly + 8s show("#say-machine")
+  at assembly + 1s..assembly + 7.8s show("#clock")
+  at assembly + 1.5s..assembly + 7.8s show("#schedule")
+  at assembly + 2s..assembly + 7.8s show("#operations")
+  at assembly + 2.5s..assembly + 7.8s show("#page")
 
   // Taken apart: a file is all there is
-  at assembly + 5s..assembly + 11.5s [ animateParameter("machine", "shot", 101, 102) ]
-  at assembly + 5.2s..assembly + 11.5s show("#say-file")
-  at assembly + 5.8s..assembly + 11.5s show("#p-json")
+  at assembly + 8s..assembly + 14.5s [ animateParameter("machine", "shot", 101, 102) ]
+  at assembly + 8.2s..assembly + 14.5s show("#say-file")
+  at assembly + 8.8s..assembly + 14.5s show("#p-json")
 
   // The importer
-  at assembly + 11.5s..assembly + 18.5s [ animateParameter("machine", "shot", 102, 103) ]
-  at assembly + 11.7s..assembly + 18.5s show("#say-importer")
-  at assembly + 12.3s..assembly + 18.5s show("#p-names")
+  at assembly + 14.5s..assembly + 21.5s [ animateParameter("machine", "shot", 102, 103) ]
+  at assembly + 14.7s..assembly + 21.5s show("#say-importer")
+  at assembly + 15.3s..assembly + 21.5s show("#p-names")
 
   // A name that is not there
-  at assembly + 18.5s..assembly + 24s [ animateParameter("machine", "shot", 103, 104) ]
-  at assembly + 18.7s..assembly + 24s show("#say-typo")
-  at assembly + 18.9s..assembly + 24s show("#p-refused")
+  at assembly + 21.5s..assembly + 27s [ animateParameter("machine", "shot", 103, 104) ]
+  at assembly + 21.7s..assembly + 27s show("#say-typo")
+  at assembly + 21.9s..assembly + 27s show("#p-refused")
 
   // createEngine
-  at assembly + 24s..assembly + 30s [ animateParameter("machine", "shot", 104, 105) ]
-  at assembly + 24.2s..assembly + 30s show("#say-create")
-  at assembly + 24.6s..assembly + 30s show("#p-made")
+  at assembly + 27s..assembly + 33s [ animateParameter("machine", "shot", 104, 105) ]
+  at assembly + 27.2s..assembly + 33s show("#say-create")
+  at assembly + 27.6s..assembly + 33s show("#p-made")
 
   // init
-  at assembly + 30s..assembly + 37s [ animateParameter("machine", "shot", 105, 106) ]
-  at assembly + 30.2s..assembly + 37s show("#say-init")
-  at assembly + 30.6s..assembly + 37s show("#p-init")
+  at assembly + 33s..assembly + 40s [ animateParameter("machine", "shot", 105, 106) ]
+  at assembly + 33.2s..assembly + 40s show("#say-init")
+  at assembly + 33.6s..assembly + 40s show("#p-init")
 
   // start
-  at assembly + 37s..assembly + 41.5s [ animateParameter("machine", "shot", 106, 107) ]
-  at assembly + 37.2s..assembly + 41.5s show("#say-go")
+  at assembly + 40s..assembly + 44.5s [ animateParameter("machine", "shot", 106, 107) ]
+  at assembly + 40.2s..assembly + 44.5s show("#say-go")
 
   // ---- 2. The drum ------------------------------------------------------------------------
 
-  mark drum at 41.5s
+  mark drum at 44.5s
   route "drum" at drum label "The drum"
 
   // The pins
@@ -171,7 +171,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 303s {
 
   // ---- 3. One tick ------------------------------------------------------------------------
 
-  mark tick at 96s
+  mark tick at 99s
   route "tick" at tick label "One tick"
 
   // Notch by notch
@@ -218,7 +218,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 303s {
 
   // ---- 4. The drawer ----------------------------------------------------------------------
 
-  mark drawer at 123s
+  mark drawer at 126s
   route "drawer" at drawer label "The drawer"
 
   // Actions without a pin
@@ -267,7 +267,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 303s {
 
   // ---- 5. The tubes -----------------------------------------------------------------------
 
-  mark tubes at 171s
+  mark tubes at 174s
   route "tubes" at tubes label "The tubes"
 
   // The event bus
@@ -315,7 +315,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 303s {
 
   // ---- 6. Jumps and frames ----------------------------------------------------------------
 
-  mark jumps at 217.5s
+  mark jumps at 220.5s
   route "jumps" at jumps label "Jumps and frames"
 
   // Someone drags the bar
@@ -357,7 +357,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 303s {
 
   // ---- 7. Under the hood ------------------------------------------------------------------
 
-  mark hood at 267s
+  mark hood at 270s
   route "hood" at hood label "Under the hood"
 
   // This page on the drum
