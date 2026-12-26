@@ -8,7 +8,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Added
 
-- **The MCP server says when Eligian is out of date.** `eligian_project` has a `versions` part: the `eligian` of the project, the one of the server and the newest on npm. When one is older, the agent gets what changed in between and the update command, and is told to ask you first. The server asks npm at most once a day and sends nothing about you or your project; `ELIGIAN_NO_UPDATE_CHECK=1` turns it off. What changed is known from the first release that has this on.
+- **The MCP server says when Eligian is out of date.** `eligian_project` has a `versions` part: the `eligian` of the project, the one of the server and the newest on npm. When one is older, the agent gets what changed in between and the update command, and is told to ask you first. `eligian_check`, which an agent runs after every edit, says it once per session, so it also comes up in an existing presentation. The server asks npm at most once a day and sends nothing about you or your project; `ELIGIAN_NO_UPDATE_CHECK=1` turns it off. What changed is known from the first release that has this on.
 
 ## CLI 1.6.1 (2026-12-26)
 

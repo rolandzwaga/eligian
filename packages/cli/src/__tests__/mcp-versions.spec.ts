@@ -12,6 +12,7 @@ import {
   compareVersions,
   type Latest,
   makeLatestLookup,
+  makeUpdateNotice,
   readLatest,
   versionsReport,
 } from '../mcp/versions.js';
@@ -208,13 +209,28 @@ describe('versionsReport', () => {
   });
 });
 
-it('eligian_project carries the report', { timeout: 60_000 }, async () => {
+it('makeUpdateNotice: each text once, nothing while current', async () => {
+  project('1.6.0');
+  const notice = makeUpdateNotice({ server: '1.6.0' });
+  const ask = () => notice({ dir: root, root, latest: LATEST });
+  expect(await ask()).toBeUndefined();
+  project('1.4.0');
+  const text = await ask();
+  expect(text).toContain('ask before updating');
+  expect(text).toContain('eligian_project lists what changed');
+  expect(text).not.toContain('All changes');
+  expect(await ask()).toBeUndefined();
+  project('1.5.0');
+  expect(await ask()).toContain('The project uses eligian 1.5.0');
+});
+
+it('eligian_project and eligian_check carry the report', { timeout: 60_000 }, async () => {
   project('0.0.1');
   write('main.eligian', 'timeline "main" in "#stage" using raf {\n  at 0s..1s [ log("hi") ]\n}\n');
   const latest = { version: '999.0.0', releases: [release('999.0.0')] };
   const server = await startInMemoryServer({
     cwd: root,
-    docsRoot: root,
+    docsRoot: path.join(__dirname, '__fixtures__', 'mcp', 'docs-mini'),
     brief: { stateDir: path.join(root, 'state') },
     latest: async () => latest,
   });
@@ -227,6 +243,13 @@ it('eligian_project carries the report', { timeout: 60_000 }, async () => {
       status: 'update-available',
       releases: latest.releases,
     });
+    // The check an agent runs after every edit says it too, once
+    const check = async () =>
+      (await server.callTool('eligian_check', { paths: ['main.eligian'] })).payload;
+    const first = await check();
+    expect(first.files, JSON.stringify(first)).toHaveLength(1);
+    expect(first.update).toContain('The project uses eligian 0.0.1; 999.0.0 is available');
+    expect(await check()).not.toHaveProperty('update');
   } finally {
     await server.close();
   }

@@ -512,7 +512,8 @@ The docs ship in the package (`node_modules/eligian/dist/docs`), so the server w
 
 **Updates.** `eligian_project` tells the agent whether the project's `eligian`, or the
 server itself, is older than the newest on npm, what the releases in between brought, and the
-command that updates it. The agent is told to ask you first; the server never updates anything.
+command that updates it. `eligian_check`, which the agent runs after every edit, says so once per
+session (`update`), so it also reaches a small change of an existing presentation. The agent is told to ask you first; the server never updates anything.
 For this the server asks `registry.npmjs.org` for the `eligian` package at most once a day, and
 sends nothing about you or your project. It is the server's only use of the internet. Without a
 connection the newest version is `null` and everything else works. Set

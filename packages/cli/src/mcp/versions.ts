@@ -1,5 +1,5 @@
 /**
- * The `versions` part of `eligian_project`: the version of `eligian` that answers (the server), the
+ * The `versions` part of `eligian_project` and the `update` notice of `eligian_check`: the version of `eligian` that answers (the server), the
  * one installed in the project and the newest on npm, with what changed in between.
  *
  * `makeLatestLookup` is the only code of the MCP server that uses the internet: one GET of the npm
@@ -45,6 +45,8 @@ const REGISTRY_URL = 'https://registry.npmjs.org/eligian/latest';
 const CACHE_FILE = 'update-check.json';
 const HOUR = 3_600_000;
 const CHANGELOG_URL = 'https://github.com/rolandzwaga/eligian/blob/main/CHANGELOG.md';
+
+const ALL_CHANGES = 'All changes: ';
 
 /** A release version; a pre-release is not one, and is never advised. */
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -283,11 +285,37 @@ export async function versionsReport(input: VersionsInput): Promise<VersionsRepo
         '`eligian check` can judge a program differently.'
     );
   }
-  advice.push(`All changes: ${CHANGELOG_URL}`);
+  advice.push(`${ALL_CHANGES}${CHANGELOG_URL}`);
   return {
     ...facts,
     status: 'update-available',
     ...(releases.length > 0 ? { releases } : {}),
     advice,
+  };
+}
+
+export type UpdateNotice = (
+  input: Pick<VersionsInput, 'dir' | 'root' | 'latest'>
+) => Promise<string | undefined>;
+
+/**
+ * The `update` of `eligian_check`, which an agent also runs for a small edit of an existing
+ * presentation, where it may never call `eligian_project`: the advice in one text, and each text
+ * once per server, so that it does not come back after every edit.
+ */
+export function makeUpdateNotice(
+  server: Pick<VersionsInput, 'server' | 'serverDir'>
+): UpdateNotice {
+  const told = new Set<string>();
+  return async input => {
+    const { advice } = await versionsReport({ ...server, ...input });
+    if (advice === undefined) return undefined;
+    const notice = [
+      ...advice.filter(line => !line.startsWith(ALL_CHANGES)),
+      'eligian_project lists what changed (`versions`).',
+    ].join(' ');
+    if (told.has(notice)) return undefined;
+    told.add(notice);
+    return notice;
   };
 }

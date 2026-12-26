@@ -36,7 +36,7 @@ import * as init from './tools/init.js';
 import * as operations from './tools/operations.js';
 import * as project from './tools/project.js';
 import * as smoke from './tools/smoke.js';
-import { type LatestLookup, makeLatestLookup } from './versions.js';
+import { type LatestLookup, makeLatestLookup, makeUpdateNotice } from './versions.js';
 
 export interface ServerOptions {
   readonly cwd: string;
@@ -105,11 +105,13 @@ export async function makeServerLayer(
   const latest = options.latest ?? makeLatestLookup({ stateDir });
   // The bundle is dist/cli.mjs
   const serverDir = fileURLToPath(new URL('..', import.meta.url));
+  const updateNotice = makeUpdateNotice({ server: versions.compiler, serverDir });
   const callContext = (requestId: string) => ({
     ...context,
     requestId,
     latest,
     serverDir,
+    updateNotice,
     gate: {
       record,
       stateDir,

@@ -1084,7 +1084,7 @@
   },
   {
     "name": "eligian_check",
-    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint and the review pass (controllers never removed, classes never removed). Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI `eligian check`: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the layout HTML is reported) and `maxWarnings: 0`.",
+    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint and the review pass (controllers never removed, classes never removed). Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI `eligian check`: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the layout HTML is reported) and `maxWarnings: 0`. `update`: a newer eligian; tell the user.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1299,6 +1299,9 @@
           }
         },
         "summary": {
+          "type": "string"
+        },
+        "update": {
           "type": "string"
         }
       },
