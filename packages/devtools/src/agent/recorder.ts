@@ -1,5 +1,6 @@
 import type { IOperationExecution, IOperationObserver, IOperationRun } from 'eligius';
 import type { TracedOperation, TracedValue } from '../protocol.js';
+import type { ElementHistory } from './element-history.js';
 import { preview } from './preview.js';
 
 const MAX_OPERATIONS = 5000;
@@ -15,6 +16,8 @@ interface RunState {
   readonly id: number;
   readonly caller: number | null;
   readonly depth: number;
+  /** The call that is in no called action itself */
+  readonly outermost: TracedOperation | null;
   /** The operation that runs now: those of one run never overlap */
   current?: { readonly operation: Mutable<TracedOperation>; readonly before: Snapshot };
 }
@@ -49,12 +52,16 @@ export class Recorder {
   private lastRun = 0;
   private lastDropped = 0;
 
+  constructor(private readonly elements: ElementHistory) {}
+
   observerOf(engine: RecordedEngine): IOperationObserver {
     return {
       beforeOperation: (execution, data) => {
-        this.begin(engine, execution, snapshot(data));
+        const operation = this.begin(engine, execution, snapshot(data));
+        this.elements.begin(operation, data, this.stateOf(execution.run).outermost);
       },
       afterOperation: (execution, data) => {
+        this.elements.end();
         const state = this.runs.get(execution.run);
         if (!state?.current) return;
         const { operation, before } = state.current;
@@ -64,6 +71,7 @@ export class Recorder {
         operation.revision = ++this.revision;
       },
       operationFailed: (execution, error) => {
+        this.elements.end();
         // Without a `beforeOperation` when its configured data was refused
         const operation =
           this.runs.get(execution.run)?.current?.operation ??
@@ -135,6 +143,7 @@ export class Recorder {
         id: ++this.lastRun,
         caller: caller?.current?.operation.seq ?? null,
         depth: caller ? caller.depth + 1 : 0,
+        outermost: caller?.outermost ?? caller?.current?.operation ?? null,
       };
       this.runs.set(run, state);
     }

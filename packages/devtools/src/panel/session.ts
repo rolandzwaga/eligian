@@ -8,12 +8,11 @@ import {
   type PollResponse,
   parseDescription,
   parsePollResponse,
-  parseSourceIndex,
-  type SourceIndex,
   type TimelineDescription,
   type TracedOperation,
 } from '../protocol.js';
-import { ask, type InspectedPage } from './connection.js';
+import { ask, type InspectedPage, reloadAndRecord } from './connection.js';
+import { createSourceReader } from './source-index.js';
 
 /**
  * - `connecting`: no answer yet, or the page is loading
@@ -50,15 +49,13 @@ export function createSession(page: InspectedPage) {
   const recording = signal(false);
   const allOperations = signal<readonly TracedOperation[]>([]);
   const operationsMissed = signal(false);
-  const sources = signal<SourceIndex | null>(null);
+  const { sources, reset: resetSources, read: readSources } = createSourceReader(page);
 
   let session: string | undefined;
   let lastSeq = 0;
   let lastRevision = 0;
   /** Operations that started before *Clear*: one that ends later must not come back */
   let clearedUpTo = 0;
-  /** The build whose source index is there, or was asked for in vain */
-  let indexedBuild: string | null = null;
   let lastFailure = 0;
   let describedEngine: number | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -68,7 +65,6 @@ export function createSession(page: InspectedPage) {
     lastSeq = 0;
     lastRevision = 0;
     clearedUpTo = 0;
-    indexedBuild = null;
     lastFailure = 0;
     describedEngine = null;
     engine.value = null;
@@ -80,7 +76,7 @@ export function createSession(page: InspectedPage) {
     recording.value = false;
     allOperations.value = [];
     operationsMissed.value = false;
-    sources.value = null;
+    resetSources();
   };
 
   const accept = (response: PollResponse) => {
@@ -129,14 +125,6 @@ export function createSession(page: InspectedPage) {
     }
   };
 
-  /** The page fetches the index: an answer without text means it is not there yet. */
-  const readSources = async (build: string) => {
-    const answer = await ask(page, { type: 'sources', build });
-    if (!answer.agent || typeof answer.text !== 'string') return;
-    indexedBuild = build;
-    sources.value = parseSourceIndex(answer.text) ?? null;
-  };
-
   /** One round: the state and the new events, and the timelines of an engine that is new. */
   const poll = async (): Promise<void> => {
     try {
@@ -158,7 +146,7 @@ export function createSession(page: InspectedPage) {
         });
       }
       if (engine.value !== null && engine.value !== describedEngine) await describe(engine.value);
-      if (response?.build && response.build !== indexedBuild) await readSources(response.build);
+      if (response) await readSources(response.build);
     } catch {
       // The page is loading, or closed: the next round tries again
       status.value = 'connecting';
@@ -221,10 +209,9 @@ export function createSession(page: InspectedPage) {
     record: async (on: boolean) => {
       await ask(page, { type: 'record', on }).catch(() => {});
     },
-    reloadAndRecord: async () => {
-      await ask(page, { type: 'record', on: true }).catch(() => {});
+    reloadAndRecord: () => {
       status.value = 'connecting';
-      await page.reloadWithAgent();
+      return reloadAndRecord(page);
     },
     dismissFailure: () => {
       failure.value = null;

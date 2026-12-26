@@ -10,20 +10,20 @@ import type { IDevtoolsEngine, IDevtoolsHook } from 'eligius';
 import {
   type AgentRequest,
   type CommandFailure,
+  type ElementResponse,
   type EngineCommand,
   type EngineState,
+  LISTENING_KEY,
   type PollResponse,
+  RECORDING_KEY,
   TIME_EVENT,
 } from '../protocol.js';
 import { boundariesOf, describeTimelines } from './describe.js';
+import { ElementHistory } from './element-history.js';
 import { EventLog } from './event-log.js';
 import { preview } from './preview.js';
 import { Recorder } from './recorder.js';
 
-/** Set while the panel is open, so after a reload the log has the events from the start. */
-const LISTENING_KEY = 'eligius-devtools-listening';
-/** The same for the recording: a reload then records from the first operation. */
-const RECORDING_KEY = 'eligius-devtools-recording';
 /** The script that `eligian dev` adds to its pages; it names the build. */
 const DEV_SCRIPT = 'script[data-build-id][src="/__eligian/client.js"]';
 const SOURCES_URL = '/__eligian/sources';
@@ -40,15 +40,19 @@ interface RegisteredEngine extends IDevtoolsEngine {
 }
 
 export interface AgentHook extends IDevtoolsHook {
-  /** Answers with JSON text, undefined for a request that has no answer */
-  request(request: AgentRequest): string | undefined;
+  /**
+   * Answers with JSON text, undefined for a request that has no answer. `selected` is what the user
+   * chose in the Elements panel, for the request that is about it.
+   */
+  request(request: AgentRequest, selected?: unknown): string | undefined;
 }
 
 export class Agent implements AgentHook {
   private readonly session = `${Date.now()}-${Math.random()}`;
   private readonly engines = new Map<number, RegisteredEngine>();
   private readonly log = new EventLog();
-  private readonly recorder = new Recorder();
+  private readonly elements: ElementHistory;
+  private readonly recorder: Recorder;
   private recording = false;
   /** The source index by build, undefined while it is fetched */
   private readonly sources = new Map<string, string | undefined>();
@@ -59,9 +63,12 @@ export class Agent implements AgentHook {
   private leaseTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly page: Window) {
+    this.elements = new ElementHistory(page.document, () => this.onlyPosition());
+    this.recorder = new Recorder(this.elements);
     if (this.storage(storage => storage.getItem(LISTENING_KEY)) === null) return;
     this.listen();
     this.recording = this.storage(storage => storage.getItem(RECORDING_KEY)) !== null;
+    if (this.recording) this.elements.start();
   }
 
   registerEngine(registration: IDevtoolsEngine): void {
@@ -79,8 +86,9 @@ export class Agent implements AgentHook {
     if (this.recording) this.observe(engine);
   }
 
-  request(request: AgentRequest): string | undefined {
+  request(request: AgentRequest, selected?: unknown): string | undefined {
     if (request.type === 'poll') return JSON.stringify(this.poll(request));
+    if (request.type === 'element') return JSON.stringify(this.element(selected));
     if (request.type === 'record') {
       this.record(request.on);
       return undefined;
@@ -96,8 +104,7 @@ export class Agent implements AgentHook {
   }
 
   private poll({ engine: id, after, revision }: PollRequest): PollResponse {
-    this.lastPoll = Date.now();
-    this.listen();
+    this.keepListening();
     const engine = id === null ? undefined : this.engines.get(id);
     return {
       session: this.session,
@@ -109,10 +116,36 @@ export class Agent implements AgentHook {
       ...this.log.after(after),
       recording: this.recording,
       ...this.recorder.after(revision),
-      build: this.page.document.querySelector(DEV_SCRIPT)?.getAttribute('data-build-id') ?? null,
+      build: this.build(),
       failure: this.failure,
       hint: this.hint(),
     };
+  }
+
+  private element(selected: unknown): ElementResponse {
+    this.keepListening();
+    // A text node: what happens to it is in the history of its element
+    const element = selected instanceof Text ? selected.parentElement : selected;
+    return {
+      session: this.session,
+      engines: this.engines.size,
+      recording: this.recording,
+      build: this.build(),
+      element:
+        element instanceof Element
+          ? { label: preview(element), ...this.elements.of(element) }
+          : null,
+    };
+  }
+
+  private build(): string | null {
+    return this.page.document.querySelector(DEV_SCRIPT)?.getAttribute('data-build-id') ?? null;
+  }
+
+  /** With several engines nobody knows whose position belongs to a change outside an operation. */
+  private onlyPosition(): number | null {
+    const [first, ...others] = this.engines.values();
+    return first && others.length === 0 ? first.engine.position : null;
   }
 
   /** A bundle that `eligian` made is recognised, also when it runs an Eligius without the hook. */
@@ -172,6 +205,8 @@ export class Agent implements AgentHook {
     this.storage(storage =>
       on ? storage.setItem(RECORDING_KEY, '1') : storage.removeItem(RECORDING_KEY)
     );
+    if (on) this.elements.start();
+    else this.elements.stop();
     for (const engine of this.engines.values()) {
       if (on) this.observe(engine);
       else engine.services.operationObserver = undefined;
@@ -194,6 +229,11 @@ export class Agent implements AgentHook {
         .then(text => this.sources.set(build, text));
     }
     return this.sources.get(build);
+  }
+
+  private keepListening(): void {
+    this.lastPoll = Date.now();
+    this.listen();
   }
 
   private listen(): void {

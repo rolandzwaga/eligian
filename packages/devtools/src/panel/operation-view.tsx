@@ -6,7 +6,7 @@ import { useFollow } from './follow.js';
 import { formatShort } from './layout.js';
 import { dropsSelection, whatDroppedSelection } from './selection.js';
 import type { Session } from './session.js';
-import { chooseEditor, EDITORS, editor, placeOf, SourceLink } from './source-link.js';
+import { EditorChoice, placeOf, SourceLink } from './source-link.js';
 
 /** More rows than this make the panel slow; the filter reaches the older ones. */
 const MAX_ROWS = 500;
@@ -81,21 +81,6 @@ export function OperationView({ session, children }: ViewProps) {
         )}
       </div>
     </section>
-  );
-}
-
-function EditorChoice() {
-  return (
-    <label>
-      Links open{' '}
-      <select value={editor.value} onChange={event => chooseEditor(event.currentTarget.value)}>
-        {Object.entries(EDITORS).map(([scheme, name]) => (
-          <option key={scheme} value={scheme}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

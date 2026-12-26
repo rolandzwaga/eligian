@@ -72,7 +72,27 @@ export function placeOf(
   return (index === undefined ? null : action[phase][index]) ?? action.at;
 }
 
-export function SourceLink({ session, place }: { session: Session; place: SourcePlace | null }) {
+export function EditorChoice() {
+  return (
+    <label>
+      Links open{' '}
+      <select value={editor.value} onChange={event => chooseEditor(event.currentTarget.value)}>
+        {Object.entries(EDITORS).map(([scheme, name]) => (
+          <option key={scheme} value={scheme}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface LinkProps {
+  readonly session: Pick<Session, 'sources'>;
+  readonly place: SourcePlace | null;
+}
+
+export function SourceLink({ session, place }: LinkProps) {
   if (!place) return null;
   const [fileIndex, line, column] = place;
   const file = session.sources.value?.files[fileIndex];

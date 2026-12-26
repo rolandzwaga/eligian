@@ -436,3 +436,39 @@ button.link {
 tr.changed td {
   background: var(--bar);
 }
+
+.element {
+  overflow: auto;
+}
+
+.history {
+  padding: 8px 12px;
+}
+
+.history h1 {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.history ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+}
+
+.history em {
+  color: var(--playhead);
+}
+
+.change {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

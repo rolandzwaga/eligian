@@ -123,6 +123,10 @@ Exit: a program that loses `selectedElement` shows the operation that lost it, w
 
 ### Phase 4: element history
 
+**Status: built 2026-12-26.** The exit scenario passes in Chrome 159 and Firefox 162, on the tour under `eligian dev` (with source links) and as a published bundle on another host name (without). An operation in a called action also names the call in the timeline: the line of a shared helper alone does not say which event used it. In Chrome, all 146 style changes of an `animate` went to it while a `setStyle` ran beside it.
+
+The credit rules: a change during the call of an operation is its work. A later change goes to an operation that had the element selected and still runs; to the last `tween` on the element (attributes other than `class`); or to a `runChoreography` on it or around it. A host operation that leaves something running (`playFlip` in `examples/gsap-animations`) gets only what it changed during the call; the rest is "outside an operation".
+
 A sidebar in the Elements panel. Two sources combined: the `selectedElement` of each operation, and a `MutationObserver` whose `takeRecords()` is called after each operation, so a synchronous change is credited to the operation that made it. Changes made over time (`animate`, `tween`) are credited through `selectedElement`; changes by controllers, renderers and host code are listed as "outside an operation".
 
 Exit: the success criterion of section 1.
@@ -138,13 +142,53 @@ Conditions for the second route: the commands need a secret that only local tool
 
 Exit: a coding agent finds the cause of the lost `selectedElement` of phase 3 by each of the two routes, without a person looking at the browser.
 
-### Phase 6: seek check and stores
+### Phase 6: seek check
 
-The seek check, reusing the comparison rules of `eligian smoke --determinism` (`packages/cli/src/smoke/determinism.ts`); store listings for Chrome, Edge and Firefox; a page on the website.
+Reuses the comparison rules of `eligian smoke --determinism` (`packages/cli/src/smoke/determinism.ts`).
+
+### Phase 7: in the stores, published by a GitHub action
+
+Store listings for Chrome, Edge and Firefox, a page on the website, and `.github/workflows/publish-devtools.yml` for every version after the first (user, 2026-12-26). It does not need phases 5 and 6.
+
+**What the stores ask** (read 2026-12-26; sources below)
+
+| | Chrome Web Store | Edge Add-ons | Firefox (AMO) |
+|---|---|---|---|
+| First version | By hand: the API cannot make an item | By hand: the API cannot make a product | The API can make an add-on, but `wxt submit` cannot; by hand |
+| Account | One-time fee, 2-step verification | Free | Mozilla account |
+| Login of the action | API v2 with a service account, linked once in the dashboard. A short-lived token is enough, so **no stored secret** (below) | `ApiKey` + client id (API v1.1). The key expires; Partner Center shows the date and makes the new one | Key + secret (JWT) |
+| Upload | Chrome ZIP | The same ZIP | Firefox ZIP **and the sources** |
+| Listing | 128×128 icon, 1 to 5 screenshots (1280×800 or 640×400), description, single purpose, a reason per permission, data use | Logo (300×300 advised), description of 250 to 10,000 characters, privacy page, notes for certification | Name, summary, category, license |
+| Listing by API | No | No | Yes, from a metadata file |
+| Review | Mostly a few days, up to a few weeks; longer for a new developer or extension | Up to seven business days | Up to 24 hours, longer when a person reviews it, also afterwards |
+| Version sent during a review | `cancelSubmission` withdraws the one in review | Fails with `InProgressSubmission` | Not documented |
+| Version number | Higher each time | Higher each time | Unique, and higher than every signed version |
+
+**The tool: `wxt submit`.** It is `publish-browser-extension` 6.2 and comes with the WXT that is already installed. It covers the three stores, has `--dry-run` (checks the logins, uploads nothing), and takes a token for Chrome (`--chrome-service-account-access-token`, API v2). No separate actions, so no third-party code beyond the lock file gets a secret, except Google's login action.
+
+**Chrome without a stored key.** `google-github-actions/auth` exchanges GitHub's OIDC token for an access token of the service account (`token_format: access_token`, `access_token_scopes: https://www.googleapis.com/auth/chromewebstore`). Google documents each half, not the combination with the Chrome Web Store: **try this first**. If it does not work, the service account's key becomes a secret. Edge and Firefox document no such login.
+
+**The workflow**, like `publish.yml`: `workflow_dispatch` on `main`, actions pinned to a commit, the version from `packages/devtools/package.json`.
+
+1. *Build*: install, build, test, make the ZIPs, rebuild the Firefox extension from the source archive in an empty folder and compare. Uploads the ZIPs as artifacts.
+2. *Chrome*, *Edge*, *Firefox*: a job each, so one store that refuses does not stop the others and can be run again alone. Each only gets its own secrets, from a GitHub environment that only `main` can use. Inputs: which stores, and *dry run*.
+3. *Release*: the tag `devtools-v<version>` and a GitHub release with the ZIPs. "Submitted" is not "in the store": the release notes say so.
+
+**To do before the first version**
+
+- **Icons.** The manifest has none; the stores and the browsers need 16, 32, 48 and 128 pixels.
+- **A source archive that Mozilla can build.** The one of `wxt zip` has only `packages/devtools`: no lock file, and a README with commands for the whole repository. Mozilla wants the lock file, the versions of the tools and one command that gives the same files. `git archive` of the repository (10 MB, the limit is 200 MB) with a `SOURCE_CODE_REVIEW.md` does it.
+- **A privacy statement**: it collects nothing. The reasons for the content script on `localhost` and for its world, `MAIN`.
+- **By hand** (user): the three accounts, the first submission in each, the Google Cloud project with the service account, the secrets, the GitHub environment.
+
+Exit: the extension can be installed from the three stores, and a second version reached each of them by the action.
+
+Sources: Chrome [API](https://developer.chrome.com/docs/webstore/using-api), [service accounts](https://developer.chrome.com/docs/webstore/service-accounts), [update](https://developer.chrome.com/docs/webstore/update), [review](https://developer.chrome.com/docs/webstore/review-process), [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [2-step verification](https://developer.chrome.com/docs/webstore/program-policies/two-step-verification); Edge [API](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/using-addons-api), [errors](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/api/addons-api-reference), [publish](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension), [account](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/create-dev-account); Firefox [API](https://mozilla.github.io/addons-server/topics/api/addons.html), [login](https://mozilla.github.io/addons-server/topics/api/auth.html), [sources](https://extensionworkshop.com/documentation/publish/source-code-submission/), [signing](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/); [`wxt submit`](https://wxt.dev/guide/essentials/publishing.html), its [options](https://github.com/aklinker1/publish-browser-extension/blob/main/docs/config-reference.md), [`google-github-actions/auth`](https://github.com/google-github-actions/auth).
 
 ## 6. Open questions
 
-None.
+- **Q4** (phase 7): under which accounts and publisher name does it go into the stores?
+- **Q5** (phase 7): how long an Edge API key is valid. Microsoft's pages only say that Partner Center shows the date.
 
 Answered: Q3, by a `vscode://file/…` link, with VS Code Insiders, VSCodium, Cursor and Windsurf (the same kind of link) as a setting. Q2, the agent is in the page before the engine is created, in Chrome 159 and Firefox 162, both by content script and by *Reload with DevTools*.
 

@@ -79,9 +79,9 @@ export function createConfiguration(container = '#root'): IEngineConfiguration {
 
 /**
  * The first action loses its selected element: it clears the operation data and then calls
- * `highlight`, whose `addClass` fails.
+ * `highlight`, whose `addClass` fails. When it does not clear them, the call works.
  */
-export function createLosingConfiguration(): IEngineConfiguration {
+export function createLosingConfiguration(clears = true): IEngineConfiguration {
   const configuration = createConfiguration();
   return {
     ...configuration,
@@ -103,7 +103,7 @@ export function createLosingConfiguration(): IEngineConfiguration {
             duration: { start: 0, end: 4 },
             startOperations: [
               operation('o1', 'selectElement', { selector: '.stage' }),
-              operation('o2', 'clearOperationData'),
+              operation('o2', clears ? 'clearOperationData' : 'getTextContent'),
               operation('o3', 'requestAction', { systemName: 'highlight' }),
               operation('o4', 'startAction'),
             ],

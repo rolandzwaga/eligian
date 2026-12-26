@@ -71,6 +71,48 @@ export interface TracedOperation {
   readonly values: readonly TracedValue[];
 }
 
+/** One thing that is different in an element. */
+export interface ElementChange {
+  /** The attribute, or `text`, `content`, `inserted`, `removed` */
+  readonly what: string;
+  readonly text: string;
+  /** How often it changed, from the first value to the last */
+  readonly times: number;
+}
+
+/** What one operation did to an element. */
+export interface ElementEntry {
+  /** Counts up over all elements */
+  readonly order: number;
+  /** Null when several engines run and no operation did it */
+  readonly position: number | null;
+  /** Null for what no operation did: a controller, a renderer, a script of the page */
+  readonly operation: Pick<
+    TracedOperation,
+    'seq' | 'actionId' | 'actionName' | 'phase' | 'index' | 'name' | 'status' | 'error'
+  > | null;
+  /** The call in the timeline that led to it; null when it is in no called action */
+  readonly calledFrom: Pick<TracedOperation, 'actionId' | 'actionName' | 'phase' | 'index'> | null;
+  /** None when it had the element selected and no change was seen */
+  readonly changes: readonly ElementChange[];
+}
+
+export interface ElementResponse {
+  /** Another value after every page load */
+  readonly session: string;
+  /** How many there are */
+  readonly engines: number;
+  readonly recording: boolean;
+  readonly build: string | null;
+  /** The element that is chosen in the Elements panel, its history oldest first */
+  readonly element: {
+    readonly label: string;
+    readonly entries: readonly ElementEntry[];
+    /** Older entries were dropped */
+    readonly missed: boolean;
+  } | null;
+}
+
 export interface CommandFailure {
   /** Counts up, so the panel shows each failure once */
   readonly count: number;
@@ -138,6 +180,8 @@ export type AgentRequest =
       readonly after: number;
       readonly revision: number;
     }
+  /** The history of the element chosen in the Elements panel; also keeps the recording going */
+  | { readonly type: 'element' }
   /** Watch every operation of every engine; this goes on after a reload of the page */
   | { readonly type: 'record'; readonly on: boolean }
   /** The source index of a build; no answer until it is there */
@@ -169,6 +213,11 @@ export interface SourceIndex {
     readonly at: SourcePlace | null;
   }[];
 }
+
+/** In `sessionStorage` while the panel is open: after a reload the log starts with the first event */
+export const LISTENING_KEY = 'eligius-devtools-listening';
+/** The same for the recording: a reload then records from the first operation */
+export const RECORDING_KEY = 'eligius-devtools-recording';
 
 /** Broadcast about ten times a second while playing; the log keeps fewer of them */
 export const TIME_EVENT = 'timeline-time';
@@ -249,6 +298,46 @@ const isPollResponse = object({
   hint: nullable(oneOf('unregistered', 'unsupported')),
 });
 
+const isElementResponse = object({
+  session: isString,
+  engines: isNumber,
+  recording: isBoolean,
+  build: nullable(isString),
+  element: nullable(
+    object({
+      label: isString,
+      missed: isBoolean,
+      entries: listOf(
+        object({
+          order: isNumber,
+          position: nullable(isNumber),
+          operation: nullable(
+            object({
+              seq: isNumber,
+              actionId: isString,
+              actionName: isString,
+              phase: oneOf('start', 'end'),
+              index: isNumber,
+              name: isString,
+              status: oneOf('running', 'done', 'failed'),
+              error: nullable(isString),
+            })
+          ),
+          calledFrom: nullable(
+            object({
+              actionId: isString,
+              actionName: isString,
+              phase: oneOf('start', 'end'),
+              index: isNumber,
+            })
+          ),
+          changes: listOf(object({ what: isString, text: isString, times: isNumber })),
+        })
+      ),
+    })
+  ),
+});
+
 const isDescription = listOf(
   object({
     uri: isString,
@@ -300,6 +389,9 @@ function parse<T>(text: unknown, check: (value: unknown) => boolean): T | undefi
 }
 
 export const parsePollResponse = (text: unknown) => parse<PollResponse>(text, isPollResponse);
+
+export const parseElementResponse = (text: unknown) =>
+  parse<ElementResponse>(text, isElementResponse);
 
 export const parseDescription = (text: unknown) =>
   parse<readonly TimelineDescription[]>(text, isDescription);
