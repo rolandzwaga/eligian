@@ -23,6 +23,7 @@ import { McpDiagnosticSchema, toMcpDiagnostics } from '../diagnostics.js';
 import { type ToolError, ToolFailure, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { type EffectAi, projectRoot, resolveInputPatterns } from '../paths.js';
+import type { LatestLookup } from '../versions.js';
 
 /** What every tool handler receives from the server (plan C9). */
 export interface ToolContext {
@@ -33,6 +34,10 @@ export interface ToolContext {
   readonly requestId: string;
   /** Spec 059 Phase 2 (FR-010, FR-014): the brief gate's record, key and telemetry note. */
   readonly gate: GateContext;
+  /** The newest `eligian` on npm, for `eligian_project`; without it that version is unknown */
+  readonly latest?: LatestLookup;
+  /** The package directory this server runs from */
+  readonly serverDir?: string;
 }
 
 export const NAME = 'eligian_check' as const;

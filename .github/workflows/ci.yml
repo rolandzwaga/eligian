@@ -164,10 +164,12 @@ jobs:
         env:
           PKG_DIR: ${{ runner.temp }}/eligian-pkg
         run: |
-          pnpm -C packages/cli pack
+          pnpm -C packages/cli --config.pnpmfile="$PWD/scripts/pack-hooks.cjs" pack
           tgz=$(ls "$PWD"/packages/cli/eligian-*.tgz)
           mkdir -p "$PKG_DIR"
           (cd "$PKG_DIR" && npm init -y > /dev/null && npm install "$tgz")
+          # The releases of CHANGELOG.md, which the publish adds the same way (scripts/pack-hooks.cjs)
+          test "$(node -p "require('$PKG_DIR/node_modules/eligian/package.json').releases[0].version")" = "$(node -p "require('./packages/cli/package.json').version")"
           pnpm -C packages/cli exec mcp-inspector --cli --method tools/list --format json node "$PKG_DIR/node_modules/eligian/bin/cli.js" mcp \
             | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const names=JSON.parse(s).result.tools.map(t=>t.name).sort().join(' ');const want='eligian_brief eligian_check eligian_compile eligian_docs eligian_fmt eligian_init eligian_operations eligian_project eligian_smoke';if(names!==want){console.error('tools/list: '+names+' (want: '+want+')');process.exit(1)}console.log('tools/list: '+names)})"
           ELIGIAN_BIN="$PKG_DIR/node_modules/eligian/bin/cli.js" pnpm -C packages/cli exec vitest run src/__tests__/package-bin.spec.ts -t "mcp answers initialize"

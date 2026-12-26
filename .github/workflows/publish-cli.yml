@@ -84,12 +84,14 @@ jobs:
         run: pnpm test
 
       # pnpm pack runs prepack (the minified production build) and replaces
-      # the workspace: ranges; the tarball is what gets published
+      # the workspace: ranges; the tarball is what gets published. The hook adds
+      # the releases of CHANGELOG.md to its package.json, for the version check
+      # of `eligian mcp`, and fails when the version has no section there
       - name: Pack
         id: pack
         working-directory: packages/cli
         run: |
-          pnpm pack
+          pnpm --config.pnpmfile="$GITHUB_WORKSPACE/scripts/pack-hooks.cjs" pack
           echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
 
       # The package as a user gets it: installed from the tarball, its
@@ -100,6 +102,8 @@ jobs:
           eligian --version
           # The published manifest keeps mcpName, which the MCP registry checks
           test "$(node -p "require('$(npm root -g)/eligian/package.json').mcpName")" = io.github.rolandzwaga/eligian
+          # ... and the releases (scripts/pack-hooks.cjs)
+          test "$(node -p "require('$(npm root -g)/eligian/package.json').releases[0].version")" = "$(node -p 'require("./packages/cli/package.json").version')"
           # As pnpm run check:examples: the error examples are left out
           eligian check "examples/**/*.eligian" "!examples/libraries/errors/**" "!examples/libraries/nested/cycle-*.eligian" --max-warnings 0
           eligian smoke "examples/eligian-tour/*.eligian"

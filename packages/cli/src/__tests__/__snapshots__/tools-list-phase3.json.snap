@@ -1961,7 +1961,7 @@
   },
   {
     "name": "eligian_project",
-    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `routes` lists every declared route in program order (the first is the home route) with its timeline and resolved position. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. Nothing is written.",
+    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `routes` lists every declared route in program order (the first is the home route) with its timeline and resolved position. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. `versions` compares the eligian of the project and of this server with the newest on npm; with `status: 'update-available'` it lists what changed since (`releases`) and what to do (`advice`): tell the user, and never update without their yes. Nothing in the project is written.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1989,6 +1989,92 @@
         },
         "root": {
           "type": "string"
+        },
+        "versions": {
+          "type": "object",
+          "properties": {
+            "server": {
+              "type": "string"
+            },
+            "installed": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "declared": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "latest": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "current",
+                "update-available",
+                "unknown"
+              ]
+            },
+            "releases": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "version",
+                  "date",
+                  "changes"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "advice": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "server",
+            "installed",
+            "declared",
+            "latest",
+            "status"
+          ],
+          "additionalProperties": true
         },
         "files": {
           "type": "array",
@@ -2691,6 +2777,7 @@
       "required": [
         "header",
         "root",
+        "versions",
         "files",
         "programs"
       ],

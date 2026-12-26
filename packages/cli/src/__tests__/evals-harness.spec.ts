@@ -589,7 +589,11 @@ describe('prepareArmProject', () => {
         eligian: {
           command: 'node',
           args: [project.cli, 'mcp'],
-          env: { ELIGIAN_MCP_LOG: project.mcpLog, ELIGIAN_STATE_DIR: path.join(scratch, 'state') },
+          env: {
+            ELIGIAN_MCP_LOG: project.mcpLog,
+            ELIGIAN_STATE_DIR: path.join(scratch, 'state'),
+            ELIGIAN_NO_UPDATE_CHECK: '1',
+          },
         },
       },
     });
@@ -683,7 +687,11 @@ describe('prepareArmProject', () => {
       const stateDir = path.join(scratch, 'state');
       expect(setup.stateDir).toBe(stateDir);
       expect(setup.briefFixture).toBe(true);
-      expect(setup.env).toEqual({ ELIGIAN_MCP_LOG: project.mcpLog, ELIGIAN_STATE_DIR: stateDir });
+      expect(setup.env).toEqual({
+        ELIGIAN_MCP_LOG: project.mcpLog,
+        ELIGIAN_STATE_DIR: stateDir,
+        ELIGIAN_NO_UPDATE_CHECK: '1',
+      });
 
       expect(await briefStateOf(dir, stateDir)).toBe('confirmed');
       const confirmation = parseBrief(fs.readFileSync(path.join(dir, 'BRIEF.md'), 'utf8')).brief
@@ -697,10 +705,7 @@ describe('prepareArmProject', () => {
 
       const server = (readJson(setup.mcpConfig) as { mcpServers: { eligian: { env: unknown } } })
         .mcpServers.eligian;
-      expect(server.env).toEqual({
-        ELIGIAN_MCP_LOG: project.mcpLog,
-        ELIGIAN_STATE_DIR: stateDir,
-      });
+      expect(server.env).toEqual(setup.env);
     });
 
     it('the state dir is outside the project', async () => {

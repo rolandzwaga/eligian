@@ -51,7 +51,7 @@ import {
   timelineNamed,
   timelineNames,
 } from '@eligian/language/mcp';
-import { Effect, Schema } from 'effect';
+import { Effect, Fiber, Schema } from 'effect';
 import { isLibrary } from '../../check/check-command.js';
 import { type CompileResult, compileFile } from '../../compile-file.js';
 import { briefStatusOf } from '../brief/gate.js';
@@ -61,6 +61,7 @@ import { CompilerLock } from '../compiler-lock.js';
 import { type ToolError, ToolFailure, ToolInternal, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath, resolveInputPatterns } from '../paths.js';
 import { readStoryboard } from '../storyboard.js';
+import { versionsReport } from '../versions.js';
 import type { ToolContext } from './check.js';
 
 export const NAME = 'eligian_project' as const;
@@ -80,7 +81,10 @@ export const DESCRIPTION =
   'file and timeline containers missing from the layout. `storyboard` compares the beat rows ' +
   'of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when ' +
   "the program does not compile). `response_format: 'detailed'` adds file sizes, the " +
-  'languages of each locale key and the starters. Nothing is written.';
+  'languages of each locale key and the starters. ' +
+  '`versions` compares the eligian of the project and of this server with the newest on npm; with ' +
+  "`status: 'update-available'` it lists what changed since (`releases`) and what to do (`advice`): " +
+  'tell the user, and never update without their yes. Nothing in the project is written.';
 
 export const KEYWORDS: readonly string[] = [
   'project',
@@ -217,9 +221,28 @@ const ProjectProgram = Schema.Struct({
 });
 type ProjectProgram = typeof ProjectProgram.Type;
 
+const Versions = Schema.Struct({
+  server: Schema.String,
+  installed: Schema.NullOr(Schema.String),
+  declared: Schema.NullOr(Schema.String),
+  latest: Schema.NullOr(Schema.String),
+  status: Schema.Literals(['current', 'update-available', 'unknown']),
+  releases: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        version: Schema.String,
+        date: Schema.String,
+        changes: Schema.Array(Schema.String),
+      })
+    )
+  ),
+  advice: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
 export const Success = Schema.Struct({
   header: Schema.String,
   root: Schema.String,
+  versions: Versions,
   files: Schema.Array(ProjectFile),
   programs: Schema.Array(ProjectProgram),
   starters: Schema.optionalKey(
@@ -656,6 +679,10 @@ export const handle = (
         })
       );
     }
+    // Asked now, read at the end: npm answers while the programs are inspected
+    const latest = yield* Effect.forkChild(
+      Effect.promise(() => context.latest?.() ?? Promise.resolve(undefined))
+    );
     const lock = yield* CompilerLock;
     const programs = yield* Effect.forEach(programFiles, (file, index) =>
       lock
@@ -671,9 +698,22 @@ export const handle = (
         exists: true,
         ...(detailed ? { bytes: fs.statSync(source.file).size } : {}),
       }));
+    const newest = yield* Fiber.join(latest);
+    const versions = yield* Effect.promise(() =>
+      versionsReport({
+        dir: fs.statSync(input, { throwIfNoEntry: false })?.isDirectory()
+          ? input
+          : path.dirname(input),
+        root: root.root,
+        server: context.versions.compiler,
+        ...(context.serverDir === undefined ? {} : { serverDir: context.serverDir }),
+        latest: newest,
+      })
+    );
     return {
       header: header(context, input),
       root: root.root,
+      versions,
       files: libraries,
       programs,
       ...(detailed

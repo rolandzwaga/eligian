@@ -273,7 +273,12 @@ export async function prepareArmProject(
   if (arm === 'A1') {
     fs.mkdirSync(scratch, { recursive: true });
     const stateDir = path.join(scratch, 'state');
-    const env = { ELIGIAN_MCP_LOG: mcpLog, ELIGIAN_STATE_DIR: stateDir };
+    // A newer release on npm must not change what the agent is told
+    const env = {
+      ELIGIAN_MCP_LOG: mcpLog,
+      ELIGIAN_STATE_DIR: stateDir,
+      ELIGIAN_NO_UPDATE_CHECK: '1',
+    };
     const mcpConfig = path.join(dir, '.mcp.json');
     writeJson(mcpConfig, {
       mcpServers: { eligian: { command: 'node', args: [cli, 'mcp'], env } },

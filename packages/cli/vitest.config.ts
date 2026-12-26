@@ -8,6 +8,9 @@ import { configDefaults, defineConfig } from 'vitest/config';
  */
 const ELIGIAN_STATE_DIR = path.join(os.tmpdir(), 'eligian-vitest-state');
 
+/** No test, and no server a test starts, asks npm for the newest version. */
+const ELIGIAN_NO_UPDATE_CHECK = '1';
+
 /**
  * Specs whose assertions hold a wall-clock budget for a spawned `eligian smoke` child (spec 058
  * SC-008(2): the first `timeline` line must arrive within `timeoutMs`). Under the load of the
@@ -39,7 +42,7 @@ export default defineConfig({
     // starts so many children at once that tests taking 3–6 s alone ran past 30 s (spec 059
     // phase 1, T029). Capped; the 4-vCPU CI runners stay under it
     maxWorkers: 8,
-    env: { ELIGIAN_STATE_DIR },
+    env: { ELIGIAN_STATE_DIR, ELIGIAN_NO_UPDATE_CHECK },
     projects: [
       {
         extends: true,
@@ -59,7 +62,7 @@ export default defineConfig({
           name: 'cli-soak',
           include: SOAK,
           execArgv: ['--expose-gc'],
-          env: { ELIGIAN_SOAK: '1', ELIGIAN_STATE_DIR },
+          env: { ELIGIAN_SOAK: '1', ELIGIAN_STATE_DIR, ELIGIAN_NO_UPDATE_CHECK },
         },
       },
     ],

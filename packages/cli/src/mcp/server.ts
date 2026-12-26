@@ -11,6 +11,7 @@
  * `McpServer` and `Stdio` are `@stability unstable` (roadmap decision 1: `effect` is pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
+import { fileURLToPath } from 'node:url';
 import { getCompilerVersion } from '@eligian/language';
 import { Array as Arr, Cause, Effect, Exit, Layer, Result, type Stdio } from 'effect';
 import type { McpProtocol } from 'effect/ai';
@@ -35,6 +36,7 @@ import * as init from './tools/init.js';
 import * as operations from './tools/operations.js';
 import * as project from './tools/project.js';
 import * as smoke from './tools/smoke.js';
+import { type LatestLookup, makeLatestLookup } from './versions.js';
 
 export interface ServerOptions {
   readonly cwd: string;
@@ -49,6 +51,8 @@ export interface ServerOptions {
    * `beforeScan`, `recordBeforeRename`); default none (spec 059 FR-034, Phase 2 FR-059)
    */
   readonly brief?: brief.BriefToolOptions;
+  /** The newest `eligian`; default: npm, at most once a day (`versions.ts`) */
+  readonly latest?: LatestLookup;
 }
 
 /** The protocol versions the server negotiates, in preference order (SC-029). */
@@ -98,9 +102,14 @@ export async function makeServerLayer(
       : { recordBeforeRename: briefOptions.recordBeforeRename }),
   });
   const stateDir = briefOptions.stateDir ?? stateDirectory();
+  const latest = options.latest ?? makeLatestLookup({ stateDir });
+  // The bundle is dist/cli.mjs
+  const serverDir = fileURLToPath(new URL('..', import.meta.url));
   const callContext = (requestId: string) => ({
     ...context,
     requestId,
+    latest,
+    serverDir,
     gate: {
       record,
       stateDir,
