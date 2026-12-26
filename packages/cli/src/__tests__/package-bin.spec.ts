@@ -354,7 +354,15 @@ describe('the eligian npm package', () => {
       expect(docs).toContain('dist/docs/index.json');
       const files = packedFiles();
       expect(files).toEqual(
-        ['LICENSE', 'README.md', 'bin/cli.js', 'dist/cli.mjs', 'package.json', ...docs].sort()
+        [
+          'LICENSE',
+          'README.md',
+          'bin/cli.js',
+          'dist/cli.mjs',
+          'dist/page-agent.js',
+          'package.json',
+          ...docs,
+        ].sort()
       );
       // FR-096: the sources' docs are among them: every hand-written chunk and overlay
       // (`curriculum/*.md`, `curriculum/{diagnostics,operations,controllers}/*.md`), one

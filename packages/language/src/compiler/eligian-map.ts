@@ -57,6 +57,14 @@ export interface EligianMapRoute {
   readonly location?: SourceLocation;
 }
 
+/** A mark of a timeline (`mark intro at 5s`); the compiled configuration does not have it. */
+export interface EligianMapMark {
+  readonly name: string;
+  readonly timelineUri: string;
+  readonly position: number;
+  readonly location?: SourceLocation;
+}
+
 export interface EligianMap {
   readonly version: 1;
   /** The compiled .eligian file; locations without a `file` are in it (set by the CLI) */
@@ -67,6 +75,7 @@ export interface EligianMap {
   readonly timelineNames?: readonly string[];
   /** Spec 061: one entry per config.routes[i], same order */
   readonly routes?: readonly EligianMapRoute[];
+  readonly marks?: readonly EligianMapMark[];
 }
 
 /** Build the map for a compiled (optimized) IR. */
@@ -136,7 +145,15 @@ export function buildEligianMap(ir: EligiusIR): EligianMap {
       location: sourceMap.routes[i],
     })
   );
-  return { version: 1, actions, ...(routes.length > 0 ? { routes } : {}) };
+  const marks = sourceMap.marks.map(
+    ({ sourceLocation, ...mark }): EligianMapMark => ({ ...mark, location: sourceLocation })
+  );
+  return {
+    version: 1,
+    actions,
+    ...(routes.length > 0 ? { routes } : {}),
+    ...(marks.length > 0 ? { marks } : {}),
+  };
 }
 
 /** What Eligius' `error` event says about a failing action (IEngineActionError). */

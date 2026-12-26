@@ -4,6 +4,47 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## DevTools 0.2.0 (2026-12-26)
+
+### Added
+
+- **Seek check.** The new tab compares the page after a jump to a position with the page after playing to it, at every start, end and route of a timeline. For each difference it names the element, what is different, and the operation that made it so, with a link to its line on a page of `eligian dev`. It is `eligian smoke --determinism` in the real browser, also for a published presentation.
+
+### Changed
+
+- **Firefox 142 is the oldest version it runs in**, was 128. Mozilla supports none of the versions in between any more.
+
+## DevTools 0.1.0 (2026-12-26)
+
+The first version of [Eligius DevTools](https://eligian.dev/devtools/) for the browser stores: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, operations and events of a presentation, and a tab in the Elements panel with the history of an element. Each store reviews it before it can be installed from there; until then, [its README](packages/devtools/README.md) says how to build and load it.
+
+## CLI 1.9.2 (2026-12-26)
+
+### Fixed
+
+- **Two `eligian dev` servers in one directory keep their runtime errors apart.** Both wrote `.eligian/dev-errors.json`, and the last one to write won. A server that starts beside another one now writes `.eligian/dev-errors.<port>.json`. It says so when it starts, and removes the file when it stops. A server that runs alone still writes `dev-errors.json`.
+
+## CLI 1.9.1 (2026-12-26)
+
+### Fixed
+
+- **Two `eligian dev` servers can run on the same program.** They built into the same temporary directory and overwrote each other's bundle, so runtime errors lost their place in the source and Eligius DevTools showed no source links. Every server now has a directory of its own. It is removed when the server stops; the one of a server that was killed goes the next time `eligian dev` starts on that program.
+
+## CLI 1.9.0 (2026-12-26)
+
+### Added
+
+- **Your coding agent sees what the operations did.** `eligian_smoke` has a `trace` part: which operations ran at a position, with their data before and after and the line they are written on. For a failed operation it names the one that took the selected element away, and for an element it lists what changed it. It needs no browser. On the command line: `eligian smoke --format ndjson --trace`.
+- **Your coding agent can look into the open page.** The new tool `eligian_inspect` asks the page of a running `eligian dev`: where the presentation is, the recorded operations, the history of an element and the events. It can play, pause, seek, step, go to a route and reload. The browser extension is not needed for it. A page that nobody asks about does no extra work, and other websites cannot use it.
+
+## CLI 1.8.0 (2026-12-26)
+
+### Added
+
+- **Presentations can be inspected in the browser.** Bundles and `eligian dev` pages now contain Eligius 4.8.0, whose engines report to Eligius DevTools: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, their running actions, scrubbing, stepping, the event log and a recording of every operation with its data before and after. A tab in the Elements panel shows which operations worked on the chosen element. The extension is not in the browser stores yet; [its README](packages/devtools/README.md) says how to build and load it. A presentation without the extension does no extra work worth measuring. Bundles made with an earlier version have to be made again to be inspected.
+- **From an operation in the browser to its line in the editor.** Pages of `eligian dev` tell Eligius DevTools where the program is written. Every action and operation gets a link to its `.eligian` file, also in libraries, and the marks of a timeline are shown. Only the page itself can ask for this.
+- **Marks in the Eligian map.** `--eligian-map` also writes the marks, with their timeline, position and source location.
+
 ## CLI 1.7.0 (2026-12-26)
 
 ### Added

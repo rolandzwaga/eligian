@@ -46,6 +46,7 @@ describe('Emitter', () => {
         timelineActions: new Map(),
         origins: new Map(),
         routes: [],
+        marks: [],
       },
       metadata: {
         dslVersion: '1.0.0',

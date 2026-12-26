@@ -1,0 +1,15 @@
+// The check cannot see that `forget` loses its selected element: the keys are an argument
+layout "./layout.html"
+styles "./styles.css"
+import { highlight } from "./lib.eligian"
+
+action forget(keys) [
+  selectElement("#title")
+  clearOperationData(keys)
+  highlight("lit")
+]
+
+timeline "Show" in "#stage" using raf {
+  at 0s..2s [ selectElement("#title") addClass("lit") ] [ selectElement("#title") removeClass("lit") ]
+  at 3s..6s [ forget(["selectedElement"]) ] [ selectElement("#title") removeClass("lit") ]
+}

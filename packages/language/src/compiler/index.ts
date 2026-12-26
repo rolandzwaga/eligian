@@ -30,6 +30,7 @@ export {
   buildEligianMap,
   type EligianMap,
   type EligianMapAction,
+  type EligianMapMark,
   type EligianMapOperation,
   type EligianMapRoute,
   type EngineErrorCandidate,

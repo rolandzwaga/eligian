@@ -60,7 +60,7 @@ const STEP_POLICY = {
   'CLI tests with coverage (shard)': 'tests',
   'CLI coverage thresholds (merged shards)': { skip: "merges the CI shards' blob reports" },
   'Language tests with coverage': 'tests',
-  'Extension and shared-utils tests': 'tests',
+  'Extension, shared-utils and DevTools tests': 'tests',
   'Build CLI': { skip: 'Build covers it' },
   'Build the website': { skip: CI_ONLY },
   'MCP on the packed tarball': { skip: 'packs (rebuilds dist) and installs from the registry; CI only' },
@@ -94,6 +94,8 @@ const FIXTURE_PATHSPECS = [
   // Not test data: the self-ignoring `.eligian/` a server started on a fixture dir writes there
   // (spec 059 phase 2, FR-001, FR-058); tests recreate it, CI never needs it
   ':(exclude,glob)**/.eligian/**',
+  // Packages that ship their fixtures (css-what, through WXT); CI installs them itself
+  ':(exclude,glob)**/node_modules/**',
 ];
 
 /** A path that can change what CI checks. */
@@ -194,7 +196,7 @@ function runScript(root, script) {
 function changedTestScripts(root, changed, vitestArgs = VITEST_ARGS) {
   const byPackage = new Map();
   for (const p of changed) {
-    const m = /^packages\/([^/]+)\/(.+\.spec\.ts)$/.exec(p);
+    const m = /^packages\/([^/]+)\/(.+\.spec\.tsx?)$/.exec(p);
     if (!m || !fs.existsSync(path.join(root, p))) continue;
     if (!byPackage.has(m[1])) byPackage.set(m[1], []);
     byPackage.get(m[1]).push(m[2]);

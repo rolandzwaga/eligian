@@ -32,6 +32,7 @@ import {
   type Snapshot,
 } from '../../smoke/scenario.js';
 import type { SmokeTimeline } from '../../smoke/smoke-runner.js';
+import { Trace, TraceFilter } from '../../trace/trace.js';
 import { checkPrograms, type GateContext } from '../brief/gate.js';
 import {
   type FileSmokeProblem,
@@ -91,7 +92,14 @@ export const DESCRIPTION =
   'the full snapshots. Assertions: `{ after: <snapshot label | step index>, selector?: "#<id>", ' +
   'hasClass | notHasClass | text | visible | controllers | timeline | position }`, where ' +
   '`position` is seconds, `{ sameAs: <step> }` or `{ greaterThan: <step> }`; a failed one is a ' +
-  "`scenario-assertion-failed` problem with `expected` and `actual`. Security: the program's " +
+  '`scenario-assertion-failed` problem with `expected` and `actual`. ' +
+  '`trace` records the operations of one program file, in the scenario or, without one, in the ' +
+  'walk: what each operation got and changed, where it is written, and for a failed one what took ' +
+  'its selected element away. `{ "failed": true }` explains an engine error; ' +
+  '`{ "element": "#title" }` is the history of an element: which operation made it look so; ' +
+  '`timeline`, `from`, `to` (seconds), `action` and `operation` narrow it, `limit` (default 50) ' +
+  'keeps the last ones. ' +
+  "Security: the program's " +
   'extensions module (`host.ts`) is user code; it is executed only inside the smoke child ' +
   'process, never in the server.';
 
@@ -108,6 +116,7 @@ export const Parameters = Schema.Struct({
   assertions: Schema.optionalKey(Schema.Array(Assertion)),
   timeoutMs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1000))),
   stepTimeoutMs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1))),
+  trace: Schema.optionalKey(TraceFilter),
   response_format: Schema.optionalKey(Schema.Literals(['concise', 'detailed'])),
 });
 type Params = typeof Parameters.Type;
@@ -137,6 +146,7 @@ export const Success = Schema.Struct({
   files: Schema.Array(FileSchema),
   steps: Schema.Array(StepSchema),
   problems: Schema.Array(McpDiagnosticSchema),
+  trace: Schema.optionalKey(Trace),
   partial: Schema.optionalKey(Schema.Boolean),
 });
 type SmokeSuccess = typeof Success.Type;
@@ -150,6 +160,7 @@ export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>>
     ? {}
     : { scenario: typeof params.scenario === 'string' ? 'file' : 'inline' }),
   ...(params.assertions === undefined ? {} : { assertions: params.assertions.length }),
+  ...(params.trace === undefined ? {} : { trace: Object.keys(params.trace) }),
   timeoutMs: params.timeoutMs ?? DEFAULT_TIMEOUT_MS,
   response_format: params.response_format ?? 'concise',
 });
@@ -405,6 +416,12 @@ export const handle = (
           programs.join(', ')
       );
     }
+    if (params.trace !== undefined && programs.length > 1) {
+      return yield* usage(
+        `a trace applies to one program file; these paths match ${programs.length}: ` +
+          programs.join(', ')
+      );
+    }
     const source = yield* scenarioSource(params, root);
 
     const timeoutMs = params.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -424,6 +441,7 @@ export const handle = (
           ...(params.stepTimeoutMs === undefined
             ? []
             : ['--step-timeout-ms', String(params.stepTimeoutMs)]),
+          ...(params.trace === undefined ? [] : ['--trace', JSON.stringify(params.trace)]),
         ],
         root.root,
         timeoutMs,
@@ -447,6 +465,7 @@ export const handle = (
     const resultFiles: { file: string; timelines: SmokeTimeline[] }[] = [];
     const steps: ScenarioStepResult[] = [];
     const problems: FileSmokeProblem[] = [];
+    let trace: Trace | undefined;
     for (const line of outcome.lines) {
       const file = typeof line.file === 'string' ? line.file : undefined;
       if (line.type === 'file' && file !== undefined) {
@@ -456,6 +475,8 @@ export const handle = (
         entry?.timelines.push(fieldsOf<SmokeTimeline>(line));
       } else if (line.type === 'step') {
         steps.push(fieldsOf<ScenarioStepResult>(line));
+      } else if (line.type === 'trace') {
+        trace = fieldsOf<Trace>(line);
       } else if (line.type === 'problem') {
         problems.push({ ...fieldsOf<FileSmokeProblem>(line), file: file ?? programs[0] });
       }
@@ -477,6 +498,7 @@ export const handle = (
       files: resultFiles,
       steps: params.response_format === 'detailed' ? steps : conciseSteps(steps),
       problems: diagnostics,
+      ...(trace === undefined ? {} : { trace }),
       ...(outcome.timedOut ? { partial: true } : {}),
     };
   });

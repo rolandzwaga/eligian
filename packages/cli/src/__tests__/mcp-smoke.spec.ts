@@ -144,6 +144,26 @@ describe('eligian_smoke', () => {
     );
   }, 60_000);
 
+  // Spec 062 phase 5
+  it('trace: a failed operation with what lost its selection; one program only', async () => {
+    const root = path.join(HERE, '__fixtures__', 'lost-selection');
+    const result = await Effect.runPromise(
+      handle({ paths: ['main.eligian'], trace: { failed: true } }, { ...context(), cwd: root })
+    );
+    expect(result.trace).toMatchObject({
+      total: 1,
+      operations: [
+        {
+          operation: 'addClass',
+          at: 'lib.eligian:4:3',
+          selectionLostBy: { operation: 'clearOperationData', at: 'main.eligian:8:3' },
+        },
+      ],
+    });
+    const error = await fail({ paths: ['a/main.eligian', 'b/main.eligian'], trace: {} });
+    expect(error.message).toContain('a trace applies to one program file');
+  }, 60_000);
+
   it('timeoutMs 10000 → partial within 20 s, ≥ 1 timeline', async () => {
     const started = Date.now();
     // SC-008(2) ruling 2026-11-05: the first timeline line arrives 1.6–2.6 s after spawn

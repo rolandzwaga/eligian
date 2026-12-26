@@ -604,6 +604,28 @@ timeline "t" in "#stage" using raf {
   });
 });
 
+describe('marks in the map', () => {
+  test('one entry per mark with its position and line, constants and labels resolved', async () => {
+    const { config, map } = await compiled(`const beat = 2s
+timeline "t" in "#stage" using raf {
+  mark opening at 1s
+  at 0s..4s as intro [ selectElement("#a") ] [ ]
+  mark cards at intro.end + @beat
+}`);
+
+    expect(map.marks).toEqual([
+      { name: 'opening', timelineUri: 't', position: 1, location: expect.anything() },
+      { name: 'cards', timelineUri: 't', position: 6, location: expect.anything() },
+    ]);
+    expect(map.marks!.map(mark => mark.location?.line)).toEqual([3, 5]);
+    expect(JSON.stringify(config)).not.toContain('opening');
+  });
+
+  test('a program without marks has no such entry', async () => {
+    expect((await compiled()).map).not.toHaveProperty('marks');
+  });
+});
+
 describe('routes in the map (spec 061)', () => {
   // A path, not `new URL(…)`: jsdom's URL global is not accepted by fileURLToPath
   const FIXTURE = path.join(

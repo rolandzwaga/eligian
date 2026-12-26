@@ -3,14 +3,16 @@
  * tells the browser how to apply a change (swap the CSS, reload, show the
  * build error).
  */
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { type DevServer, startDevServer, styleOf, withClient } from '../dev/dev-server.js';
+import { outputDirectoryPrefix } from '../dev/output-directory.js';
 import { MAX_BODY_BYTES } from '../dev/runtime-reports.js';
 import { installCanvasContexts } from '../smoke/canvas-contexts.js';
 import { stubMissingBrowserApis } from '../smoke/dom-environment.js';
@@ -270,6 +272,27 @@ describe('eligian dev', () => {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+/** The timeline actions of a served bundle's CONFIG (evaluated, not started). */
+async function actionsOfBundle(url: string): Promise<ConfigAction[]> {
+  const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', {
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    url: 'http://localhost/',
+  });
+  try {
+    stubMissingBrowserApis(dom.window as unknown as Window & typeof globalThis);
+    dom.window.eval(await (await fetch(url)).text());
+    const config = (
+      dom.window as unknown as {
+        EligiusBundled: { CONFIG: { timelines: { timelineActions: ConfigAction[] }[] } };
+      }
+    ).EligiusBundled.CONFIG;
+    return config.timelines.flatMap(t => t.timelineActions);
+  } finally {
+    dom.window.close();
+  }
+}
+
 /**
  * A dev server over a fresh temp project, with an SSE listener and the served
  * build identity (spec 058 phase 4, FR-033 / SC-019).
@@ -354,26 +377,7 @@ function devProject(name: string, files: Record<string, string>) {
   const file = () => readDevErrors(project.dir);
   const fileBytes = () => fs.readFileSync(path.join(project.dir, '.eligian', 'dev-errors.json'));
 
-  /** The timeline actions of the served bundle's CONFIG (evaluated, not started). */
-  const servedActions = async (): Promise<ConfigAction[]> => {
-    const dom = new JSDOM('<!DOCTYPE html><html><head></head><body></body></html>', {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-    });
-    try {
-      stubMissingBrowserApis(dom.window as unknown as Window & typeof globalThis);
-      dom.window.eval((await get(`${project.server!.url}bundle.js`)).body);
-      const config = (
-        dom.window as unknown as {
-          EligiusBundled: { CONFIG: { timelines: { timelineActions: ConfigAction[] }[] } };
-        }
-      ).EligiusBundled.CONFIG;
-      return config.timelines.flatMap(t => t.timelineActions);
-    } finally {
-      dom.window.close();
-    }
-  };
+  const servedActions = () => actionsOfBundle(`${project.server!.url}bundle.js`);
 
   return { project, write, next, buildIdOf, post, file, fileBytes, servedActions };
 }
@@ -572,6 +576,137 @@ describe('eligian dev build identity', () => {
     expect(after).not.toBe(before);
     expect(file()).toMatchObject({ buildId: after, errors: [] });
   }, 40000);
+});
+
+describe('eligian dev, several servers on one program', () => {
+  let dir: string;
+  let entry: string;
+  const servers: DevServer[] = [];
+
+  const start = async (program = entry, lines: string[] = []) => {
+    const server = await startDevServer(program, {
+      port: 0,
+      log: line => {
+        lines.push(line);
+        collect('eligian dev, several')(line);
+      },
+    });
+    servers.push(server);
+    return server;
+  };
+  const text = async (url: string) => (await fetch(url)).text();
+
+  const buildIdOf = async (server: DevServer) =>
+    /data-build-id="([^"]+)"/.exec(await text(server.url))?.[1];
+
+  /** The action ids of the bundle a server serves, and those of that page's source index. */
+  const idsOf = async (server: DevServer) => {
+    const buildId = await buildIdOf(server);
+    const index = JSON.parse(await text(`${server.url}__eligian/sources?build=${buildId}`));
+    return {
+      page: (await actionsOfBundle(`${server.url}bundle.js`)).map(action => action.id),
+      sources: Object.keys(index.actions),
+    };
+  };
+
+  /** The output directories of this program: nothing else has its hash in the name. */
+  const outputDirs = () =>
+    fs.readdirSync(os.tmpdir()).filter(name => name.startsWith(outputDirectoryPrefix(entry)));
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-dev-'));
+    entry = path.join(dir, 'main.eligian');
+    fs.writeFileSync(path.join(dir, 'layout.html'), '<div id="stage"><div id="a"></div></div>\n');
+    fs.writeFileSync(path.join(dir, 'styles.css'), '#stage {}\n#a {}\n.on {}\n');
+    fs.writeFileSync(entry, PROGRAM);
+  });
+
+  afterEach(async () => {
+    await Promise.all(servers.splice(0).map(server => server.close()));
+  });
+
+  afterAll(() => {
+    for (const left of outputDirs()) {
+      fs.rmSync(path.join(os.tmpdir(), left), { recursive: true, force: true });
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('each page runs the action ids of its own source index', async () => {
+    const [a, b] = await Promise.all([start(), start()]);
+    const [ofA, ofB] = [await idsOf(a), await idsOf(b)];
+    expect(ofA.page.length).toBeGreaterThan(0);
+    expect(ofA.sources).toEqual(expect.arrayContaining(ofA.page));
+    expect(ofB.sources).toEqual(expect.arrayContaining(ofB.page));
+    // Every compile mints new ids: the two servers did not build the same bundle
+    expect(ofA.page).not.toEqual(ofB.page);
+  }, 30000);
+
+  it('a closed server takes its directory along and leaves the others alone', async () => {
+    const [a, b] = await Promise.all([start(), start()]);
+    expect(outputDirs()).toHaveLength(2);
+    await a.close();
+    expect(outputDirs()).toHaveLength(1);
+    expect((await fetch(`${b.url}bundle.js`)).status).toBe(200);
+    await b.close();
+    expect(outputDirs()).toEqual([]);
+  }, 30000);
+
+  it('a start removes the directory of a killed server, not that of a running one', async () => {
+    const directoryOf = (pid: number | undefined) => {
+      const made = path.join(os.tmpdir(), `${outputDirectoryPrefix(entry)}${pid}-abcdef`);
+      fs.mkdirSync(made);
+      fs.writeFileSync(path.join(made, 'bundle.js'), '');
+      return made;
+    };
+    const killed = directoryOf(spawnSync(process.execPath, ['-e', '']).pid);
+    const running = directoryOf(process.ppid);
+    await start();
+    expect(fs.existsSync(killed)).toBe(false);
+    expect(fs.existsSync(running)).toBe(true);
+    fs.rmSync(running, { recursive: true });
+  }, 30000);
+
+  it('servers in one directory do not overwrite the errors of each other', async () => {
+    const other = path.join(dir, 'other.eligian');
+    fs.writeFileSync(other, PROGRAM);
+    const lines: string[] = [];
+    const first = await start(entry, lines);
+    const second = await start(entry, lines);
+    const third = await start(other, lines);
+    const all = [first, second, third];
+    for (const [index, server] of all.entries()) {
+      const buildId = await buildIdOf(server);
+      expect(
+        await postRuntime(server.url, { kind: 'console-error', buildId, message: `page ${index}` })
+      ).toBe(204);
+    }
+
+    // The first one keeps the documented name, the others say where they write
+    const names = ['', `.${new URL(second.url).port}`, `.${new URL(third.url).port}`].map(
+      port => `dev-errors${port}.json`
+    );
+    const files = names.map(name => path.join(dir, '.eligian', name));
+    for (const [index, file] of files.entries()) {
+      const { url, errors } = JSON.parse(fs.readFileSync(file, 'utf8'));
+      expect({ url, messages: errors.map((e: StoredError) => e.message) }).toEqual({
+        url: all[index].url,
+        messages: [`page ${index}`],
+      });
+    }
+    expect(lines.filter(line => line.includes('dev-errors'))).toEqual(
+      names
+        .slice(1)
+        .map(
+          name =>
+            `another eligian dev runs in this directory: runtime errors go to .eligian/${name}`
+        )
+    );
+
+    // A file with a port in its name goes with its server; the other can be read afterwards
+    await Promise.all(servers.splice(0).map(server => server.close()));
+    expect(files.map(file => fs.existsSync(file))).toEqual([true, false, false]);
+  }, 30000);
 });
 
 describe('eligian dev build identity without a stylesheet', () => {
@@ -836,6 +971,39 @@ describe('eligian dev runtime reports', () => {
     stream?.destroy();
     await server?.close();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('serves the source locations of a build to this page only (Eligius DevTools, spec 062)', async () => {
+    const sources = (query: string, host?: string) =>
+      new Promise<{ status: number; body: any }>((resolve, reject) => {
+        http
+          .get(
+            `${server.url}__eligian/sources${query}`,
+            { headers: host === undefined ? {} : { host } },
+            response => {
+              let body = '';
+              response.on('data', chunk => {
+                body += chunk;
+              });
+              response.on('end', () =>
+                resolve({ status: response.statusCode ?? 0, body: JSON.parse(body) })
+              );
+            }
+          )
+          .on('error', reject);
+      });
+
+    const { status, body } = await sources(`?build=${buildId}`);
+
+    expect(status).toBe(200);
+    const [file, line, column] = body.actions[onEnter.id].start[boomIndex];
+    expect({ file: path.resolve(body.files[file]).toLowerCase(), line, column }).toEqual({
+      file: path.resolve(entry).toLowerCase(),
+      ...boomAt,
+    });
+    expect(await sources('?build=other')).toEqual({ status: 404, body: {} });
+    expect(await sources('')).toEqual({ status: 404, body: {} });
+    expect(await sources(`?build=${buildId}`, 'evil.test')).toEqual({ status: 403, body: {} });
   });
 
   it('status codes: 403 foreign origin, 400 malformed, 204 accepted', async () => {

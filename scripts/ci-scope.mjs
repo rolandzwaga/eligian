@@ -18,7 +18,7 @@ export const PARTS = [
   'examples', // check, fmt and smoke on examples/
   'determinism', // smoke --determinism on examples/ (~1 min 40 s)
   'language', // the language tests
-  'extension', // the extension and shared-utils tests
+  'extension', // the extension, shared-utils and DevTools tests
   'cli', // the CLI tests, the MCP inspector, the startup timings, the packed tarball
   'soak', // the MCP soak test (3 to 8 min), at night only
   'website', // website/build.mjs
@@ -52,6 +52,19 @@ const RULES = [
   [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
   [/^packages\/extension\//, ['lint', 'extension']],
 
+  // ---- The browser extension ----
+  // It imports only Eligius. The CLI bundles its recorder: smoke, the MCP tools, the pages of dev
+  [
+    /^packages\/devtools\/(src\/(agent\/|protocol\.ts$)|tsconfig(\.agent)?\.json$)/,
+    ['lint', 'examples', 'extension', 'cli', 'soak', 'website'],
+  ],
+  // Two of its texts, its version and its pictures are a page of the website
+  [/^packages\/devtools\/(README|PRIVACY)\.md$/, ['website']],
+  [/^packages\/devtools\/package\.json$/, ['lint', 'extension', 'cli', 'website']],
+  [/^packages\/devtools\/store\//, ['lint', 'extension', 'website']],
+  [/^packages\/devtools\/[^/]+\.md$/, []],
+  [/^packages\/devtools\//, ['lint', 'extension']],
+
   // ---- Outside packages/ ----
   // The tour and most examples are pages of the website
   [/^examples\//, ['examples', 'determinism', 'language', 'cli', 'website']],
@@ -63,7 +76,7 @@ const RULES = [
   // Tests compare with these measurements
   [/^specs\/058-mcp-server\/.+\/baseline\//, ['language', 'cli']],
   [/^(specs|docs|research|\.claude|\.specify|\.vscode)\//, []],
-  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish)\.yml)$/, []],
+  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish|publish-devtools)\.yml)$/, []],
   [/^([^/]+\.md|LICENSE)$/, []],
 ];
 

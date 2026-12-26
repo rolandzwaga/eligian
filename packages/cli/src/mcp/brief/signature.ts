@@ -6,12 +6,13 @@
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { BRIEF_FILE, EMPTY_PARSED, type ParsedBrief, parseBrief } from './brief-file.js';
 import { type By, type Evaluation, evaluate, type SignatureStatus } from './engine.js';
 import { makeFacts } from './facts.js';
 import { type AnswerValue, TREE } from './tree.js';
+
+export { stateDirectory } from '../../state-directory.js';
 
 /** The recorded answers as `digest` hashes them: `[id, value, by]`, sorted by id. */
 export type CanonicalAnswers = readonly (readonly [string, AnswerValue, By])[];
@@ -57,34 +58,6 @@ export type TicketParts = readonly [
 const KEY_FILE = 'brief-key';
 const KEY_TEXT = /^[0-9a-f]{64}\n$/;
 const HMAC_TEXT = /^hmac-sha256:[0-9a-f]{64}$/;
-
-function setting(env: NodeJS.ProcessEnv, name: string): string | undefined {
-  const value = env[name];
-  return value === undefined || value === '' ? undefined : value;
-}
-
-/**
- * The brief's state directory (FR-023): `ELIGIAN_STATE_DIR` when set, else the platform default.
- */
-export function stateDirectory(
-  env: NodeJS.ProcessEnv = process.env,
-  platform: NodeJS.Platform = process.platform,
-  home: string = os.homedir()
-): string {
-  const explicit = setting(env, 'ELIGIAN_STATE_DIR');
-  if (explicit !== undefined) {
-    return explicit;
-  }
-  if (platform === 'win32') {
-    const local = setting(env, 'LOCALAPPDATA') ?? path.win32.join(home, 'AppData', 'Local');
-    return path.win32.join(local, 'eligian');
-  }
-  if (platform === 'darwin') {
-    return path.posix.join(home, 'Library', 'Application Support', 'eligian');
-  }
-  const state = setting(env, 'XDG_STATE_HOME') ?? path.posix.join(home, '.local', 'state');
-  return path.posix.join(state, 'eligian');
-}
 
 type KeyRead = { readonly kind: 'absent' } | { readonly kind: 'malformed' } | Buffer;
 

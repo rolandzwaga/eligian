@@ -251,6 +251,9 @@ to the entry, so a coding agent can read them after loading the page:
 - At most 100 entries; beyond that the oldest go first.
 - A build that reloads the page (and the first build) resets the list; a CSS-only build, which
   swaps the styles in place, keeps it. The file only appears with the first problem.
+- A server that starts while another `eligian dev` runs for a program in the same directory writes
+  `.eligian/dev-errors.<port>.json` instead. It says so when it starts, and removes the file when
+  it stops.
 - When `dev` creates the `.eligian` directory it writes `.eligian/.gitignore` (`*`) into it, so
   the directory ignores itself; your own `.gitignore` files are not touched.
 
@@ -291,6 +294,12 @@ tour.eligian
   scrolling and observers are no-ops, so what depends on sizes or positions is not checked.
 - `--determinism` also checks that the DOM at every time depends only on the time, not on how
   the engine got there (below).
+- `--trace <filter>`, with `--format ndjson` and one program file, also records the operations of
+  the scenario, or of the walk without one, and adds a `trace` line. The filter is JSON, `{}` for
+  everything: `{"failed": true}` gives the failed operations and what took their selected element
+  away, `{"element": "#title"}` the history of an element; `timeline`, `from`, `to` (seconds),
+  `action`, `operation` and `limit` narrow it. It is meant for `eligian_smoke`; in a browser,
+  [Eligius DevTools](https://eligian.dev/devtools/) shows the same.
 
 **`--format ndjson`** writes one JSON object per line as the run goes, and nothing else on
 stdout (any other output goes to stderr): a `file` line before each file, then its `timeline`,
@@ -504,11 +513,25 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. `versions` compares the `eligian` of the project and of the server with the newest on npm and, when one is older, lists what changed since and the update command (see *Updates* below). Read-only. |
-| `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). Read-only. |
+| `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). `trace` records the operations: what each one got and changed and where it is written, for a failed one what took its selected element away, or with `element` the history of an element. Read-only. |
+| `eligian_inspect` | The presentation that is open in the browser, on a page of a running `eligian dev`: its state, the same `trace` as `eligian_smoke`, the `events`, and `do` to play, pause, stop, seek, step, go to a route or reload. See [Inspecting the open page](#inspecting-the-open-page-eligian_inspect). |
 | `eligian_fmt` | Formats like `eligian fmt`: checks by default (a line diff per unformatted file), rewrites with `write: true`. |
 | `eligian_init` | Writes a starter project like `eligian init`, plus the agent files of each `client` (default `claude`; `agents: false` writes none). Existing agent files are merged as by `eligian agents setup`. |
 
 The docs ship in the package (`node_modules/eligian/dist/docs`), so the server works offline.
+
+#### Inspecting the open page (`eligian_inspect`)
+
+Start `eligian dev`, open its page in a browser, and your agent can look into it: where the
+presentation is, which operations ran and with what data, and why an element looks the way it does.
+It can also move the playhead; you see that happen. The browser extension is not needed.
+
+- The recording starts with the first question and ends ten minutes after the last one. A page
+  that nobody asks about does no extra work.
+- With several pages open, the one that was loaded last answers.
+- Only programs on your computer that can read your files may ask: `eligian dev` writes a secret to
+  Eligian's state directory (`ELIGIAN_STATE_DIR`, outside the project) and removes it when it stops.
+  Other websites cannot use it.
 
 **Updates.** `eligian_project` tells the agent whether the project's `eligian`, or the
 server itself, is older than the newest on npm, what the releases in between brought, and the
@@ -688,6 +711,8 @@ gate on the generation tools and `eligian brief gate` exist from 1.2.0.
 - The server never executes it. `eligian_smoke` is the only tool that runs a program, and it
   does so in the `eligian smoke` child process it starts, which also loads the host module;
   `eligian_compile`, `eligian_project` and `eligian_check` only read its declarations.
+- `eligian_inspect` runs nothing itself: it asks the page that you have open, and can move its
+  playhead. What the page answers is checked and handed to the agent as data.
 - The tools read and write only under the project root: the first root the client announces,
   else the server's working directory. A path or glob given to a tool that resolves outside it
   is refused (`not-found`, naming the root), and nothing outside is read.
@@ -804,7 +829,8 @@ Usage: eligian [compile] [options] <input>
        eligian fmt [--check | --write] [--format text|github] <patterns...>
        eligian dev [--port <n>] [--open] <input>
        eligian smoke [--strict] [--format pretty|github|json|ndjson] [--timeline <name>]...
-                     [--step-timeout-ms <n>] [--scenario <file>] [--determinism] <patterns...>
+                     [--step-timeout-ms <n>] [--scenario <file>] [--determinism]
+                     [--trace <filter>] <patterns...>
        eligian init [dir] [--template blank|chapters|video|library] [--title <title>] [--force]
                     [--client <client>]... [--no-agents]
        eligian agents setup [dir] [--client <client>]...

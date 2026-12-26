@@ -8,13 +8,13 @@
     "source": "github",
     "subfolder": "packages/cli"
   },
-  "version": "1.7.0",
+  "version": "1.9.2",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "eligian",
-      "version": "1.7.0",
+      "version": "1.9.2",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }],
       "environmentVariables": [

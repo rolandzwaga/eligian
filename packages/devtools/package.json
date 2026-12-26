@@ -1,0 +1,35 @@
+{
+  "name": "@eligian/devtools",
+  "version": "0.2.0",
+  "description": "Browser developer tools for presentations that run on Eligius",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./agent": "./src/agent/index.ts"
+  },
+  "scripts": {
+    "clean": "shx rm -rf dist out .wxt",
+    "build": "pnpm run build:types && pnpm run build:chrome && pnpm run build:firefox",
+    "build:types": "tsc -p tsconfig.agent.json",
+    "build:chrome": "wxt build -b chrome",
+    "build:firefox": "wxt build -b firefox",
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "zip": "wxt zip -b chrome && wxt zip -b firefox",
+    "zip:sources": "git -C ../.. archive --format=zip --output=packages/devtools/dist/eligius-devtools-sources.zip --add-file=packages/devtools/store/SOURCE_CODE_REVIEW.md HEAD LICENSE package.json pnpm-lock.yaml pnpm-workspace.yaml patches packages/devtools",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@preact/signals": "2.12.0",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@types/jquery": "4.0.1",
+    "eligius": "4.8.0",
+    "jquery": "4.1.0",
+    "jsdom": "31.3.0",
+    "wxt": "0.21.5"
+  }
+}

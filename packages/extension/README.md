@@ -327,7 +327,7 @@ When you compile, the extension:
 
 ## Coding agents (MCP)
 
-The extension registers the Eligian MCP server for Copilot agent mode automatically. It gives the agent nine `eligian_*` tools: `brief` (the interview before anything is written), `docs`, `operations`, `check`, `fmt`, `init`, `compile`, `project` and `smoke`. You do not need a `.vscode/mcp.json` file; the server appears in **MCP: List Servers** as **Eligian**.
+The extension registers the Eligian MCP server for Copilot agent mode automatically. It gives the agent ten `eligian_*` tools: `brief` (the interview before anything is written), `docs`, `operations`, `check`, `fmt`, `init`, `compile`, `project`, `smoke` and `inspect` (the page of a running `eligian dev`). You do not need a `.vscode/mcp.json` file; the server appears in **MCP: List Servers** as **Eligian**.
 
 ### Getting started
 

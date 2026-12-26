@@ -2,7 +2,7 @@
  * Spec 058 Phase 1 (FR-002, FR-003, FR-018; plan C10): the Eligian MCP server.
  *
  * `effect/ai` is loaded here only, with a dynamic `import('effect/ai')` at server start (FR-003);
- * the tool modules get its values through their `makeTool(ai)`. The nine tools (spec 059 Phase 1 adds `eligian_brief`)
+ * the tool modules get its values through their `makeTool(ai)`. The ten tools (spec 059 Phase 1 adds `eligian_brief`, spec 062 phase 5 `eligian_inspect`)
  * are registered with `McpServer.toolkit` over `McpServer.layerStdio`. Every handler runs inside the per-server
  * telemetry wrapper, with defects caught at the tool boundary and tagged errors mapped to the
  * declared `{ header, error }` failure (C3). The compiler lock is provided once per server, and
@@ -33,6 +33,7 @@ import * as compile from './tools/compile.js';
 import * as docs from './tools/docs.js';
 import * as fmt from './tools/fmt.js';
 import * as init from './tools/init.js';
+import * as inspect from './tools/inspect.js';
 import * as operations from './tools/operations.js';
 import * as project from './tools/project.js';
 import * as smoke from './tools/smoke.js';
@@ -156,7 +157,8 @@ export async function makeServerLayer(
     init.makeTool(ai),
     compile.makeTool(ai),
     project.makeTool(ai),
-    smoke.makeTool(ai)
+    smoke.makeTool(ai),
+    inspect.makeTool(ai)
   );
   // effect 4.1: the services a handler reads are request-level (`McpRequest<"Requires", …>`, met only
   // by MCP middleware) unless the handlers close over them. The server's one lock is taken when the
@@ -228,6 +230,10 @@ export async function makeServerLayer(
               ...callContext(requestId),
               ...(options.smoke === undefined ? {} : { smoke: options.smoke }),
             })
+          ),
+        eligian_inspect: params =>
+          call(inspect.NAME, inspect.summarizeArgs(params), requestId =>
+            inspect.handle(params, callContext(requestId))
           ),
       };
     })

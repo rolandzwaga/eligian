@@ -40,6 +40,7 @@ import {
   type LoadedHostModule,
   loadHostModule,
 } from '../dev/host-module.js';
+import type { Trace, TraceFilter } from '../trace/trace.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import {
   clearBrowserStorage,
@@ -60,6 +61,7 @@ import {
 import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure.js';
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
+import { startSmokeTrace } from './smoke-trace.js';
 import { isTeardownReport } from './teardown.js';
 
 /** The code of every smoke problem (spec 058 FR-032; plan C1). */
@@ -112,6 +114,7 @@ export interface SmokeResult {
   readonly problems: readonly SmokeProblem[];
   /** The scenario's step results */
   readonly steps?: readonly ScenarioStepResult[];
+  readonly trace?: Trace;
 }
 
 /** Called as the run goes (streaming output). */
@@ -119,6 +122,7 @@ export interface SmokeListener {
   readonly timeline?: (timeline: SmokeTimeline) => void;
   readonly problem?: (problem: SmokeProblem) => void;
   readonly step?: (step: ScenarioStepResult) => void;
+  readonly trace?: (trace: Trace) => void;
 }
 
 export interface SmokeOptions {
@@ -146,6 +150,10 @@ export interface SmokeOptions {
    * route on a fresh page (`position-nondeterministic`)
    */
   readonly determinism?: boolean;
+  /** Spec 062 phase 5: also record the operations of the scenario, or of the walk without one */
+  readonly trace?: TraceFilter;
+  /** The directory that the places in the trace start from (default: the working directory) */
+  readonly cwd?: string;
   /**
    * Test-only (SC-009(8), SC-020): called each time a reference engine is built for the
    * determinism paths or a `domEquals` assertion (`DeterminismEnvironment.createEngine`); the walk
@@ -254,6 +262,23 @@ export async function smokeConfig(
   const restore = captureRuntime(report, config, map, options.strict === true);
   const timeout = options.stepTimeoutMs ?? 10000;
   let steps: ScenarioStepResult[] | undefined;
+  let recording: ReturnType<typeof startSmokeTrace> | undefined;
+  let trace: Trace | undefined;
+  const startTrace = () => {
+    if (!options.trace) return;
+    const uris = config.timelines.map(({ uri }) => uri);
+    recording = startSmokeTrace(window, options.trace, {
+      map,
+      cwd: options.cwd ?? process.cwd(),
+      timelineName: uri => names[uris.indexOf(uri)] ?? uri,
+    });
+  };
+  const finishTrace = () => {
+    if (!recording) return;
+    trace = recording.finish();
+    recording = undefined;
+    options.listener?.trace?.(trace);
+  };
   try {
     // Idea #24: the declared host operations, controllers and functions
     let registrations: Partial<HostRegistrations> = {};
@@ -343,6 +368,7 @@ export async function smokeConfig(
       await withTimeout(Promise.resolve(run()).catch(settleTeardown), timeout, what);
       await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
       await nextFrame();
+      recording?.sample();
     };
 
     // The reference engines of determinism and domEquals: fresh ones over `configuration`
@@ -363,6 +389,7 @@ export async function smokeConfig(
     });
 
     if (walked.length > 0) {
+      if (!options.scenario) startTrace();
       const engine = createEngine(runnable);
       await step(
         'init',
@@ -386,6 +413,7 @@ export async function smokeConfig(
         'destroy',
         initPhase('end', () => engine.destroy())
       );
+      finishTrace();
     }
 
     // FR-034: the scenario, on a fresh engine after the walk (I-10)
@@ -396,6 +424,7 @@ export async function smokeConfig(
         window,
         await readCssFiles(config.cssFiles, options.sourceDir)
       );
+      startTrace();
       // Every timeline, whatever --timeline says: a navigate step asks for its target
       const engine = createEngine(runnableWith(config.timelines));
       const collected: ScenarioStepResult[] = [];
@@ -424,6 +453,7 @@ export async function smokeConfig(
         throw error;
       } finally {
         removeStyles();
+        finishTrace();
       }
       // FR-015 (P6): domEquals, once the scenario engine is gone; one reference engine per
       // assertion, over every timeline as the scenario's (none without domEquals)
@@ -470,10 +500,12 @@ export async function smokeConfig(
       });
     }
   } finally {
+    // A run that stopped halfway: what was recorded until then
+    finishTrace();
     restore();
     restoreClock();
   }
-  return steps ? { timelines, problems, steps } : { timelines, problems };
+  return { timelines, problems, ...(steps ? { steps } : {}), ...(trace ? { trace } : {}) };
 }
 
 /** The resource map kinds `mergeRegistrations` combines. */

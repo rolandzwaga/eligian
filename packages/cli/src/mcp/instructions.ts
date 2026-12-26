@@ -61,6 +61,12 @@ ${CHECK_LINE}
 ${SMOKE_LINE_3}
 ${COMPILE_LINE_3}`;
 
+/** Spec 062 phase 5: what a wrong picture or a runtime error leads to. */
+const SMOKE_LINE_4 = `- \`eligian_smoke\`: after fmt; pass a scenario for every interaction you wrote (click, key, seek), then determinism:true.
+  A runtime error: again with trace:{failed:true}. An element that looks wrong: trace:{element:"#id"}.`;
+
+const INSPECT_LINE = `- \`eligian_inspect\`: the same trace, and play / seek / step, in the browser page of a running eligian dev.`;
+
 /**
  * Spec 059 Phase 3 (FR-002): the brief comes first, for a new presentation and for an
  * addition; nothing is written before it is approved.
@@ -87,7 +93,8 @@ ${BRIEF_LINE}
 ${DOCS_LINE_4}
 ${PROJECT_LINE}
 ${CHECK_LINE}
-${SMOKE_LINE_3}
+${SMOKE_LINE_4}
+${INSPECT_LINE}
 ${COMPILE_LINE_3}`;
 
 const ENGINE_RULES = `Rules the engine imposes:

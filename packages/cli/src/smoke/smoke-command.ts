@@ -6,7 +6,7 @@
  *
  * `ndjson` (spec 058 FR-030) writes one JSON object per line as the run goes, through
  * `writeLine`: a `file` line before each file, its `timeline`, `problem` and `step` lines,
- * then one `summary` line. File paths are absolute (the MCP tool reads them).
+ * a `trace` line with `--trace`, then one `summary` line. File paths are absolute (the MCP tool reads them).
  *
  * A scenario (`--scenario`, FR-034) applies to one program file: patterns that resolve to more
  * than one (libraries do not count) are a usage error, exit 2, and nothing is played.
@@ -18,6 +18,7 @@ import { timelineNamed, timelineNames } from '@eligian/language/mcp';
 import { expandPatterns, isLibrary } from '../check/check-command.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
 import { compileFile } from '../compile-file.js';
+import type { TraceFilter } from '../trace/trace.js';
 import type { Scenario } from './scenario.js';
 import {
   type SmokeListener,
@@ -45,6 +46,8 @@ export interface SmokeCommandOptions {
    * end at every boundary, and a jump to each route on a fresh page (`position-nondeterministic`)
    */
   readonly determinism?: boolean;
+  /** `--trace` (spec 062 phase 5): record the operations of one program; ndjson only */
+  readonly trace?: TraceFilter;
   /** ndjson: called with each line as it is produced (without one, the lines are the output) */
   readonly writeLine?: (line: string) => void;
 }
@@ -82,6 +85,12 @@ export async function runSmoke(
     const named = programs.map(file => displayPath(file, options.cwd)).join(', ');
     return {
       output: `eligian smoke: --scenario applies to one program file; these patterns match: ${named}`,
+      exitCode: 2,
+    };
+  }
+  if (options.trace && (options.format !== 'ndjson' || programs.length > 1)) {
+    return {
+      output: 'eligian smoke: --trace needs --format ndjson and applies to one program file',
       exitCode: 2,
     };
   }
@@ -136,6 +145,8 @@ export async function smokeFile(file: string, options: SmokeCommandOptions): Pro
       timelines: options.timelines,
       scenario: options.scenario,
       determinism: options.determinism,
+      trace: options.trace,
+      cwd: options.cwd,
       host,
       templates,
       names: timelineNames(program),
@@ -167,12 +178,13 @@ function ndjsonListener(
 ): SmokeListener {
   if (!writeLine) return {};
   const absolute = path.resolve(file);
-  const write = (type: 'timeline' | 'problem' | 'step', value: object) =>
+  const write = (type: 'timeline' | 'problem' | 'step' | 'trace', value: object) =>
     writeLine(JSON.stringify({ type, file: absolute, ...value }));
   return {
     timeline: timeline => write('timeline', timeline),
     problem: problem => write('problem', problem),
     step: step => write('step', step),
+    trace: trace => write('trace', trace),
   };
 }
 

@@ -8,6 +8,9 @@
   },
   "references": [
     {
+      "path": "../devtools/tsconfig.agent.json"
+    },
+    {
       "path": "../language/tsconfig.src.json"
     },
     {

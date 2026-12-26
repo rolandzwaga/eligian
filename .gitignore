@@ -64,3 +64,6 @@ packages/cli/*.tgz
 # Eval runs (pnpm evals:mcp): local output, never committed
 evals/mcp/results/*
 !evals/mcp/results/.gitkeep
+
+# WXT: generated types
+.wxt/
