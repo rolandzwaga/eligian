@@ -431,7 +431,8 @@ it makes the run about three times slower, plus one engine per route position, s
   browser. Other addresses (`https:`, `/api`) are requested as they are.
 - **Canvas renderers**: a `CanvasController`'s renderer runs against fake 2D / WebGL contexts
   under jsdom: its setup, the frame parameters (`setParameter`, `animateParameter`) and the
-  projection behind pinned labels run, but nothing is drawn. Look at the result in `eligian dev`.
+  projection behind pinned labels run (three.js included), but nothing is drawn and `render` is
+  not called. Look at the result in `eligian dev`.
 - **GSAP**: `tween` and `runChoreography` run with the `gsap` of the presentation's project (Node
   22.15 or later; with an older Node the CLI finds it only when both are in the same project). The
   host module's `setup` runs before every engine's `init()`. jsdom has no layout, so a Flip morph

@@ -103,8 +103,8 @@ describe('canvas context stand-ins', () => {
       expect(gl.isContextLost()).toBe(false);
       expect(gl.getExtension('WEBGL_lose_context')).toBe(lose);
       expect(gl.getExtension('OES_texture_float')).toBeNull();
-      expect(typeof gl.createBuffer).toBe('function');
-      expect(gl.createBuffer()).toBeUndefined();
+      expect(gl.createBuffer()).toEqual({});
+      expect(gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())).toBeUndefined();
     }
   });
 
@@ -114,6 +114,38 @@ describe('canvas context stand-ins', () => {
     expect(gl.getShaderParameter({}, gl.COMPILE_STATUS)).toBe(true);
     expect(gl.getProgramParameter(gl.createProgram(), gl.LINK_STATUS)).toBe(true);
     expect(gl.getError()).toBe(0);
+  });
+
+  it('webgl answers what a library asks before it draws', () => {
+    const element = canvas();
+    element.width = 40;
+    element.height = 30;
+    const gl = element.getContext('webgl2') as unknown as WebGL2RenderingContext;
+    expect(gl.VERSION).toBe(0x1f02);
+    expect(gl.getParameter(gl.VERSION)).toBe('WebGL 2.0');
+    expect(gl.getParameter(gl.MAX_TEXTURE_SIZE)).toBe(16384);
+    expect(Array.from(gl.getParameter(gl.VIEWPORT))).toEqual([0, 0, 40, 30]);
+    expect(gl.getParameter(gl.TEXTURE_BINDING_2D)).toBeNull();
+    expect(gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT)?.precision).toBe(23);
+    expect(gl.getProgramParameter({}, gl.ACTIVE_UNIFORMS)).toBe(0);
+    expect(gl.checkFramebufferStatus(gl.FRAMEBUFFER)).toBe(gl.FRAMEBUFFER_COMPLETE);
+    expect(gl.getContextAttributes()?.alpha).toBe(true);
+    expect(gl.getExtension('EXT_color_buffer_float')).not.toBeNull();
+    expect(gl.getSupportedExtensions()).toContain('EXT_color_buffer_float');
+    expect([gl.drawingBufferWidth, gl.drawingBufferHeight]).toEqual([40, 30]);
+
+    const first = context(canvas(), 'webgl');
+    expect(first.getParameter(first.VERSION)).toBe('WebGL 1.0');
+    expect(first.getExtension('EXT_color_buffer_float')).toBeNull();
+  });
+
+  it('webgl constants are numbers, each its own', () => {
+    const gl = context(canvas(), 'webgl2');
+    const names = ['TEXTURE_2D', 'ARRAY_BUFFER', 'RGBA16F', 'FLOAT', 'TEXTURE_2D'];
+    const values = names.map(name => gl[name]);
+    expect(values.every(value => typeof value === 'number')).toBe(true);
+    expect(new Set(values).size).toBe(4);
+    expect(values[4]).toBe(values[0]);
   });
 
   it('writes nothing', () => {
@@ -147,6 +179,14 @@ describe('the shared smoke window', () => {
     const ctx = element.getContext('2d');
     expect(ctx).not.toBeNull();
     expect(ctx?.canvas).toBe(element);
+  });
+
+  it('fonts and pictures are ready at once', async () => {
+    const { fonts } = shared.document;
+    expect(await fonts.load('700 100px Sansita')).toEqual([]);
+    expect(await fonts.ready).toBe(fonts);
+    expect(fonts.check('700 100px Sansita')).toBe(true);
+    await expect(shared.document.createElement('img').decode()).resolves.toBeUndefined();
   });
 
   it('jsdom reports nothing', () => {

@@ -163,6 +163,12 @@ export function stubMissingBrowserApis(window: Window & typeof globalThis): void
   media.play = () => Promise.resolve();
   media.pause = noop;
   media.load = noop;
+  // What a canvas renderer waits for before it draws a picture or a text
+  const image = window.HTMLImageElement.prototype as unknown as Record<string, unknown>;
+  image.decode ??= () => Promise.resolve();
+  if (!('fonts' in window.document)) {
+    Object.defineProperty(window.document, 'fonts', { configurable: true, value: noFonts() });
+  }
   window.matchMedia ??= ((query: string) => ({
     matches: false,
     media: query,
@@ -184,6 +190,18 @@ export function stubMissingBrowserApis(window: Window & typeof globalThis): void
   const globals = window as unknown as Record<string, unknown>;
   globals.ResizeObserver ??= NoopObserver;
   globals.IntersectionObserver ??= NoopObserver;
+}
+
+/** A `document.fonts` without fonts: every `load` is done at once and finds nothing. */
+function noFonts(): object {
+  const fonts = Object.assign(new Set<unknown>(), {
+    status: 'loaded',
+    check: () => true,
+    load: () => Promise.resolve([]),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  });
+  return Object.assign(fonts, { ready: Promise.resolve(fonts) });
 }
 
 /**

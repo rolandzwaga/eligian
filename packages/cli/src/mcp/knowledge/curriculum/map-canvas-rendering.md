@@ -108,9 +108,10 @@ no CSS size draws nothing.
   (its `contextType` is `'none'`, so no drawing context is created), and the presentation still
   plays.
 - **`eligian smoke`**: the jsdom window gets fake 2D and WebGL contexts that draw nothing and
-  write nothing. The renderer's `setup`, parameter writes and projection run, so a throwing
-  `setup`, an unknown parameter or a missing export (`smoke-host-export-missing`) is found; what
-  the canvas looks like is not checked. Look at the result in `eligian dev`.
+  write nothing; three.js runs on them too. The renderer's `setup`, parameter writes and
+  projection run, so a throwing `setup`, an unknown parameter or a missing export
+  (`smoke-host-export-missing`) is found. `render` is not called, so an error in it and what the
+  canvas looks like are not checked. Look at the result in `eligian dev`.
 
 See `host-modules-contract` for the renderer members, `map-frame-parameters` for driving them
 from a timeline, `map-pinned-labels` for HTML labels on projected points and `map-shaders` for
