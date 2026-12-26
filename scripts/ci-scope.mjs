@@ -3,9 +3,9 @@
 //   node scripts/ci-scope.mjs          in CI: reads EVENT and BASE, writes the job's outputs
 //   node scripts/ci-scope.mjs <base>   locally: what the changes since <base> would run
 //
-// A path no rule knows runs everything, so a new folder costs time, never a missed test. A manual
-// run and an unknown base run everything as well, and so does the nightly run, except for the soak
-// test: that runs only when a change of the last day needs it.
+// A path no rule knows runs everything, so a new folder costs time, never a missed test. An unknown
+// base, a manual run and the nightly run do so as well. The soak test is the exception: only a
+// manual run and the nightly run have it, the nightly run when a change of the last day needs it.
 //
 // When a test starts to read a file outside its own package, add that file to a rule here.
 import { execFileSync } from 'node:child_process';
@@ -20,7 +20,7 @@ export const PARTS = [
   'language', // the language tests
   'extension', // the extension and shared-utils tests
   'cli', // the CLI tests, the MCP inspector, the startup timings, the packed tarball
-  'soak', // the MCP soak test (5 to 8 min)
+  'soak', // the MCP soak test (3 to 8 min), at night only
   'website', // website/build.mjs
 ];
 
@@ -78,8 +78,9 @@ export function scopeOf({ event, paths }) {
   const changed = new Set(paths ? paths.flatMap(partsOf) : PARTS);
   const nightly = event === 'schedule';
   const needed = new Set(nightly ? PARTS : changed);
-  // The soak test ran on the pull request, and runs in the night after a push that needs it
-  if (event === 'push' || (nightly && !changed.has('soak'))) needed.delete('soak');
+  // A slow leak can wait for the night: the soak test holds up no pull request and no push
+  const soak = event === 'workflow_dispatch' || (nightly && changed.has('soak'));
+  if (!soak) needed.delete('soak');
   return PARTS.filter(part => needed.has(part));
 }
 

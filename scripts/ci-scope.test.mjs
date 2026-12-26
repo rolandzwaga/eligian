@@ -5,7 +5,9 @@ import { test } from 'node:test';
 import { PARTS, partsOf, scopeOf } from './ci-scope.mjs';
 
 const pr = (...paths) => scopeOf({ event: 'pull_request', paths }).join(' ');
+const nightly = paths => scopeOf({ event: 'schedule', paths }).join(' ');
 const all = PARTS.join(' ');
+const withoutSoak = PARTS.filter(part => part !== 'soak').join(' ');
 
 test('an extension change runs the lint and the extension tests', () => {
   assert.equal(pr('packages/extension/media/preview.ts', 'CHANGELOG.md'), 'lint extension');
@@ -14,13 +16,13 @@ test('an extension change runs the lint and the extension tests', () => {
 });
 
 test('a change of the language, shared-utils or the CLI runs what is built on it', () => {
-  const library = 'lint examples language extension cli soak website';
+  const library = 'lint examples language extension cli website';
   assert.equal(pr('packages/language/src/eligian.langium'), library);
   assert.equal(pr('packages/shared-utils/src/errors.ts'), library);
-  assert.equal(pr('packages/cli/src/mcp/server.ts'), 'lint examples cli soak website');
+  assert.equal(pr('packages/cli/src/mcp/server.ts'), 'lint examples cli website');
 });
 
-test('a change of tests runs those tests, without the soak test', () => {
+test('a change of tests runs those tests', () => {
   assert.equal(pr('packages/cli/src/__tests__/init.spec.ts'), 'lint cli');
   assert.equal(pr('packages/cli/src/mcp/brief/__tests__/tree.spec.ts'), 'lint cli');
   assert.equal(pr('packages/language/src/css/__tests__/a.spec.ts'), 'lint language');
@@ -39,9 +41,11 @@ test('fixtures and docs that another package tests run its tests too', () => {
   assert.equal(pr('.github/workflows/publish-cli.yml'), 'cli');
 });
 
-test('the soak test runs for its own files', () => {
+test('the files of the soak test run it in the night', () => {
   for (const name of ['mcp-soak-harness.ts', 'mcp-tool-mix.ts', 'mcp-test-client.ts']) {
-    assert.equal(pr(`packages/cli/src/__tests__/${name}`), 'lint cli soak', name);
+    const path = `packages/cli/src/__tests__/${name}`;
+    assert.equal(pr(path), 'lint cli', name);
+    assert.equal(nightly([path]), all, name);
   }
 });
 
@@ -55,7 +59,7 @@ test('documents run nothing', () => {
   assert.equal(pr('README.md', 'specs/061-routes/roadmap.md', '.claude/settings.json'), '');
 });
 
-test('everything runs for the lockfile, the CI itself, an unknown path and an unknown change', () => {
+test('everything but the soak test runs for the lockfile, the CI itself, an unknown path and an unknown change', () => {
   for (const path of [
     'pnpm-lock.yaml',
     'package.json',
@@ -66,24 +70,26 @@ test('everything runs for the lockfile, the CI itself, an unknown path and an un
     'packages/new-package/src/index.ts',
     'new-folder/a.ts',
   ]) {
-    assert.equal(pr(path), all, path);
+    assert.equal(pr(path), withoutSoak, path);
   }
+  assert.equal(scopeOf({ event: 'pull_request', paths: undefined }).join(' '), withoutSoak);
+});
+
+test('a manual run has the soak test too', () => {
   assert.equal(scopeOf({ event: 'workflow_dispatch', paths: undefined }).join(' '), all);
 });
 
 test('one path among many decides for the whole change', () => {
-  assert.equal(pr('README.md', 'website/host.mjs', 'pnpm-lock.yaml'), all);
+  assert.equal(pr('README.md', 'website/host.mjs', 'pnpm-lock.yaml'), withoutSoak);
 });
 
 test('a push leaves out the soak test only', () => {
   const push = paths => scopeOf({ event: 'push', paths }).join(' ');
   assert.equal(push(['packages/cli/src/mcp/server.ts']), 'lint examples cli website');
-  assert.equal(push(undefined), PARTS.filter(part => part !== 'soak').join(' '));
+  assert.equal(push(undefined), withoutSoak);
 });
 
 test('the nightly run leaves out the soak test when no change of the last day needs it', () => {
-  const nightly = paths => scopeOf({ event: 'schedule', paths }).join(' ');
-  const withoutSoak = PARTS.filter(part => part !== 'soak').join(' ');
   assert.equal(nightly([]), withoutSoak);
   assert.equal(nightly(['website/host.mjs', 'packages/extension/media/preview.ts']), withoutSoak);
   assert.equal(nightly(['packages/cli/src/mcp/server.ts']), all);

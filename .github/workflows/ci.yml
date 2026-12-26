@@ -13,7 +13,7 @@ on:
     branches:
       - main
   # Every night everything, whatever changed: what the rules of the scope job leave out. The soak
-  # test, which does not run on a push, only when a change of the last day needs it
+  # test runs only here (and by hand), and only when a change of the last day needs it
   schedule:
     - cron: '17 3 * * *'
   # Everything, by hand
