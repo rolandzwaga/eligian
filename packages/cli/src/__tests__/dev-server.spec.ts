@@ -583,16 +583,25 @@ describe('eligian dev, several servers on one program', () => {
   let entry: string;
   const servers: DevServer[] = [];
 
-  const start = async () => {
-    const server = await startDevServer(entry, { port: 0, log: collect('eligian dev, several') });
+  const start = async (program = entry, lines: string[] = []) => {
+    const server = await startDevServer(program, {
+      port: 0,
+      log: line => {
+        lines.push(line);
+        collect('eligian dev, several')(line);
+      },
+    });
     servers.push(server);
     return server;
   };
   const text = async (url: string) => (await fetch(url)).text();
 
+  const buildIdOf = async (server: DevServer) =>
+    /data-build-id="([^"]+)"/.exec(await text(server.url))?.[1];
+
   /** The action ids of the bundle a server serves, and those of that page's source index. */
   const idsOf = async (server: DevServer) => {
-    const buildId = /data-build-id="([^"]+)"/.exec(await text(server.url))?.[1];
+    const buildId = await buildIdOf(server);
     const index = JSON.parse(await text(`${server.url}__eligian/sources?build=${buildId}`));
     return {
       page: (await actionsOfBundle(`${server.url}bundle.js`)).map(action => action.id),
@@ -655,6 +664,48 @@ describe('eligian dev, several servers on one program', () => {
     await start();
     expect(fs.existsSync(killed)).toBe(false);
     expect(fs.existsSync(running)).toBe(true);
+    fs.rmSync(running, { recursive: true });
+  }, 30000);
+
+  it('servers in one directory do not overwrite the errors of each other', async () => {
+    const other = path.join(dir, 'other.eligian');
+    fs.writeFileSync(other, PROGRAM);
+    const lines: string[] = [];
+    const first = await start(entry, lines);
+    const second = await start(entry, lines);
+    const third = await start(other, lines);
+    const all = [first, second, third];
+    for (const [index, server] of all.entries()) {
+      const buildId = await buildIdOf(server);
+      expect(
+        await postRuntime(server.url, { kind: 'console-error', buildId, message: `page ${index}` })
+      ).toBe(204);
+    }
+
+    // The first one keeps the documented name, the others say where they write
+    const names = ['', `.${new URL(second.url).port}`, `.${new URL(third.url).port}`].map(
+      port => `dev-errors${port}.json`
+    );
+    const files = names.map(name => path.join(dir, '.eligian', name));
+    for (const [index, file] of files.entries()) {
+      const { url, errors } = JSON.parse(fs.readFileSync(file, 'utf8'));
+      expect({ url, messages: errors.map((e: StoredError) => e.message) }).toEqual({
+        url: all[index].url,
+        messages: [`page ${index}`],
+      });
+    }
+    expect(lines.filter(line => line.includes('dev-errors'))).toEqual(
+      names
+        .slice(1)
+        .map(
+          name =>
+            `another eligian dev runs in this directory: runtime errors go to .eligian/${name}`
+        )
+    );
+
+    // A file with a port in its name goes with its server; the other can be read afterwards
+    await Promise.all(servers.splice(0).map(server => server.close()));
+    expect(files.map(file => fs.existsSync(file))).toEqual([true, false, false]);
   }, 30000);
 });
 

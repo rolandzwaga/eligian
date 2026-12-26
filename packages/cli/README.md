@@ -251,6 +251,9 @@ to the entry, so a coding agent can read them after loading the page:
 - At most 100 entries; beyond that the oldest go first.
 - A build that reloads the page (and the first build) resets the list; a CSS-only build, which
   swaps the styles in place, keeps it. The file only appears with the first problem.
+- A server that starts while another `eligian dev` runs for a program in the same directory writes
+  `.eligian/dev-errors.<port>.json` instead. It says so when it starts, and removes the file when
+  it stops.
 - When `dev` creates the `.eligian` directory it writes `.eligian/.gitignore` (`*`) into it, so
   the directory ignores itself; your own `.gitignore` files are not touched.
 

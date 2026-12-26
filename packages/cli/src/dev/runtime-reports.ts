@@ -89,6 +89,10 @@ export interface DevErrorsFile {
   readonly errors: readonly DevError[];
 }
 
+/** The file of a server that runs alone in its directory: the name that the docs give */
+export const DEV_ERRORS_FILE = 'dev-errors.json';
+/** The file of a server that started beside another one */
+export const devErrorsFileOf = (port: number): string => `dev-errors.${port}.json`;
 /** At most this many entries in `dev-errors.json`; the oldest go first (FR-018) */
 export const MAX_ENTRIES = 100;
 /** Larger report bodies get `400` (FR-014) */
@@ -221,12 +225,16 @@ export function addError(
 }
 
 /**
- * Atomic write of `<dir>/dev-errors.json` through `writeFileAtomic`
+ * Atomic write of `<dir>/dev-errors.json` (or `name`) through `writeFileAtomic`
  * (`../atomic-write.ts`): a `.dev-errors.<pid>.<n>.tmp` temp file in the same
  * dir, then a rename onto the target, retried on EPERM / EBUSY / EACCES.
  */
-export async function writeDevErrors(dir: string, file: DevErrorsFile): Promise<void> {
-  await writeFileAtomic(path.join(dir, 'dev-errors.json'), `${JSON.stringify(file, null, 2)}\n`);
+export async function writeDevErrors(
+  dir: string,
+  file: DevErrorsFile,
+  name = DEV_ERRORS_FILE
+): Promise<void> {
+  await writeFileAtomic(path.join(dir, name), `${JSON.stringify(file, null, 2)}\n`);
 }
 
 /**

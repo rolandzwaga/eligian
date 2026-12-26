@@ -146,8 +146,8 @@ export function createInspectClient({ port, secret }: DevServerRecord, signal: A
       }
       throw new InspectError(
         last
-          ? `the page at ${url} has no running presentation: .eligian/dev-errors.json beside the ` +
-              'program says what went wrong'
+          ? `the page at ${url} has no running presentation: the file with this url in .eligian/ ` +
+              'beside the program (dev-errors.json or dev-errors.<port>.json) says what went wrong'
           : `no page answered: open ${url} in a browser, then ask again`
       );
     },

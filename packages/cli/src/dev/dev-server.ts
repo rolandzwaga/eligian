@@ -46,8 +46,10 @@ import { createOutputDirectory, removeOutputDirectory } from './output-directory
 import { outsideFiles } from './outside-files.js';
 import {
   addError,
+  DEV_ERRORS_FILE,
   type DevError,
   type DevErrorsFile,
+  devErrorsFileOf,
   ensureEligianDir,
   MAX_BODY_BYTES,
   mergeKey,
@@ -139,7 +141,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const log = options.log ?? (() => {});
   const input = path.resolve(entry);
   const root = path.dirname(input);
-  const outputDir = await createOutputDirectory(input);
+  const { path: outputDir, alone } = await createOutputDirectory(input);
   const clients = new Set<http.ServerResponse>();
   const inspection = createInspection();
   /** The page itself, not another host name that leads here (DNS rebinding) */
@@ -164,7 +166,9 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const printed = new Set<string>();
   /** What `.eligian/dev-errors.json` holds (FR-018); undefined until written. */
   let devErrors: DevErrorsFile | undefined;
-  const devErrorsPath = path.join(root, '.eligian', 'dev-errors.json');
+  /** Another server in this directory keeps its file: with the port in the name, once it is known */
+  let devErrorsName = DEV_ERRORS_FILE;
+  const devErrorsPath = () => path.join(root, '.eligian', devErrorsName);
   /** The write queue (FR-018); opened once the server listens, so the file has its url. */
   let openWrites: () => void = () => {};
   let writes = new Promise<void>(resolve => {
@@ -190,7 +194,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   ): Promise<void> => {
     writes = writes
       .then(async () => {
-        if (onlyIfExists && !existsSync(devErrorsPath)) {
+        if (onlyIfExists && !existsSync(devErrorsPath())) {
           devErrors = undefined;
           return;
         }
@@ -199,11 +203,11 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
         // In memory first: a write that fails (a Windows rename onto a file another process holds,
         // see writeDevErrors) loses nothing, the next write carries it
         devErrors = next;
-        await writeDevErrors(dir, next);
+        await writeDevErrors(dir, next, devErrorsName);
       })
       .catch(error =>
         log(
-          `cannot write .eligian/dev-errors.json: ${error instanceof Error ? error.message : error}`
+          `cannot write .eligian/${devErrorsName}: ${error instanceof Error ? error.message : error}`
         )
       );
     return writes;
@@ -477,6 +481,12 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const port = await listen(server, options.port);
   const url = `http://localhost:${port}/`;
   const record = await recordDevServer(input, port);
+  if (!alone) {
+    devErrorsName = devErrorsFileOf(port);
+    log(
+      `another eligian dev runs in this directory: runtime errors go to .eligian/${devErrorsName}`
+    );
+  }
   openWrites();
   const keepAlive = setInterval(() => {
     for (const client of clients) client.write(': keep-alive\n\n');
@@ -504,6 +514,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       await new Promise<void>(resolve => server.close(() => resolve()));
       await building;
       await writes;
+      // Nobody would look for it later, and the next one has another port
+      if (!alone) await fs.rm(devErrorsPath(), { force: true }).catch(() => {});
       await removeOutputDirectory(outputDir);
     },
   };
