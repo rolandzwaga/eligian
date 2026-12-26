@@ -105,15 +105,21 @@ function icon(size, padding = 0) {
     }
   }
 
+  return png(size, size, rgba, 4);
+}
+
+/** @param channels 4 with transparency, 3 without */
+function png(width, height, pixels, channels) {
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
   header[8] = 8; // bit depth
-  header[9] = 6; // RGBA
-  const rows = Buffer.alloc(size * (size * 4 + 1));
-  for (let y = 0; y < size; y++) {
-    rows[y * (size * 4 + 1)] = 0; // no filter
-    rgba.copy(rows, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+  header[9] = channels === 4 ? 6 : 2; // RGBA or RGB
+  const stride = width * channels;
+  const rows = Buffer.alloc(height * (stride + 1));
+  for (let y = 0; y < height; y++) {
+    rows[y * (stride + 1)] = 0; // no filter
+    pixels.copy(rows, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -121,6 +127,75 @@ function icon(size, padding = 0) {
     chunk('IDAT', deflateSync(rows, { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+
+/**
+ * A promo tile of the Chrome Web Store: a timeline, and a lens that shows what runs at the
+ * playhead. Without text and transparency, as the store asks. It is drawn for 440x280; a wider
+ * one shows more of the timeline on both sides.
+ */
+function promoTile(width, height) {
+  const scale = height / 280;
+  const left = (width / scale - 440) / 2;
+  const lanes = [
+    { y: 34, color: hex('#a5b4fc'), bars: [[-150, -52], [-38, 92], [106, 246], [260, 488], [502, 590]] },
+    { y: 80, color: hex('#f9a8d4'), bars: [[-108, 22], [36, 166], [180, 330], [344, 400], [454, 590]] },
+    { y: 126, color: hex('#67e8f9'), bars: [[-150, -84], [-70, 60], [74, 254], [268, 474]] },
+    { y: 172, color: hex('#6ee7b7'), bars: [[-128, -24], [60, 184], [198, 372], [456, 552]] },
+    { y: 218, color: hex('#a5b4fc'), bars: [[-60, 120], [134, 246], [260, 512], [526, 590]] },
+  ];
+  const playhead = 220;
+  const lens = { cx: playhead, cy: 137, r: 84 };
+  const zoom = 1.25;
+  const gold = hex('#fbbf24');
+  const white = hex('#f5f3ff');
+  const night = hex('#1e1b4b');
+
+  const scene = (x, y, inLens) => {
+    if (Math.abs(x - playhead) <= 2.5 || inCircle(x, y, { cx: playhead, cy: 14, r: 8 })) return gold;
+    const ground = mix(hex('#4f46e5'), night, Math.min(1, Math.max(0, (x + y * 1.6) / 900)));
+    for (const lane of lanes) {
+      for (const [x0, x1] of lane.bars) {
+        if (!inRoundedRect(x, y, { x0, y0: lane.y, x1, y1: lane.y + 30, r: 11 })) continue;
+        const runs = x0 <= playhead && playhead <= x1;
+        // Outside the lens the bars lie in the background
+        return runs ? mix(ground, lane.color, inLens ? 1 : 0.62) : mix(ground, lane.color, 0.24);
+      }
+    }
+    return inLens ? mix(ground, night, 0.45) : ground;
+  };
+  /** The handle goes from the ring to the lower right */
+  const onHandle = (x, y) => {
+    const along = (x - lens.cx + y - lens.cy) / Math.SQRT2;
+    const across = (x - lens.cx - (y - lens.cy)) / Math.SQRT2;
+    return along > lens.r && inRoundedRect(along, across, { x0: lens.r, y0: -10, x1: lens.r + 78, y1: 10, r: 10 });
+  };
+  const colorAt = (x, y) => {
+    const away = Math.hypot(x - lens.cx, y - lens.cy);
+    if (away <= lens.r) {
+      return scene(lens.cx + (x - lens.cx) / zoom, lens.cy + (y - lens.cy) / zoom, true);
+    }
+    if (away <= lens.r + 9 || onHandle(x, y)) return white;
+    const shadow = 0.5 * Math.max(0, 1 - (away - lens.r - 9) / 22);
+    return mix(scene(x, y, false), night, shadow);
+  };
+
+  const pixels = Buffer.alloc(width * height * 3);
+  for (let py = 0; py < height; py++) {
+    for (let px = 0; px < width; px++) {
+      const sum = [0, 0, 0];
+      for (let sample = 0; sample < SAMPLES * SAMPLES; sample++) {
+        const x = (px + ((sample % SAMPLES) + 0.5) / SAMPLES) / scale - left;
+        const y = (py + (Math.floor(sample / SAMPLES) + 0.5) / SAMPLES) / scale;
+        const color = colorAt(x, y);
+        for (let i = 0; i < 3; i++) sum[i] += color[i];
+      }
+      for (let i = 0; i < 3; i++) {
+        pixels[(py * width + px) * 3 + i] = Math.round(sum[i] / (SAMPLES * SAMPLES));
+      }
+    }
+  }
+  return png(width, height, pixels, 3);
 }
 
 const packages = new URL('../packages/', import.meta.url);
@@ -136,7 +211,14 @@ const files = [
 for (const [file, size, padding] of files) {
   const out = new URL(file, packages);
   mkdirSync(new URL('.', out), { recursive: true });
-  const png = icon(size, padding);
-  writeFileSync(out, png);
-  console.log(`Wrote ${file} (${size}x${size}, ${png.length} bytes)`);
+  const image = icon(size, padding);
+  writeFileSync(out, image);
+  console.log(`Wrote ${file} (${size}x${size}, ${image.length} bytes)`);
+}
+// The small one and the marquee
+for (const [width, height] of [[440, 280], [1400, 560]]) {
+  const file = `devtools/store/promo-${width}x${height}.png`;
+  const image = promoTile(width, height);
+  writeFileSync(new URL(file, packages), image);
+  console.log(`Wrote ${file} (${width}x${height}, ${image.length} bytes)`);
 }

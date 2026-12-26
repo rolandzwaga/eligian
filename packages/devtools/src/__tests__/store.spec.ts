@@ -37,7 +37,9 @@ describe('what the stores ask for', () => {
       expect(sizeOf(`public/icon/${size}.png`)).toEqual([size, size]);
     }
     expect(sizeOf('store/logo-300.png')).toEqual([300, 300]);
-    for (const name of ['1-panel', '2-elements']) {
+    expect(sizeOf('store/promo-440x280.png')).toEqual([440, 280]);
+    expect(sizeOf('store/promo-1400x560.png')).toEqual([1400, 560]);
+    for (const name of ['1-panel', '2-elements', '3-seek-check']) {
       expect(sizeOf(`store/screenshot-${name}.png`)).toEqual([1280, 800]);
     }
   });

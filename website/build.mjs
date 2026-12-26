@@ -717,6 +717,11 @@ const devtoolsPictures = [
     from: 'screenshot-2-elements.png',
     alt: 'The Eligius tab in the Elements panel: the operations that worked on the chosen element, newest first, each with what it changed and a link to its line in the source.',
   },
+  {
+    file: 'seek-check.png',
+    from: 'screenshot-3-seek-check.png',
+    alt: 'The Seek check tab: a class and a text that are different after playing and after a jump, each with the operation that made it so and a link to its line in the source.',
+  },
 ];
 const devtoolsTitle = 'Eligius DevTools: inspect a presentation in the browser';
 const devtoolsDescription =

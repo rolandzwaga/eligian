@@ -49,7 +49,7 @@ Eligius and Eligian are open source: https://eligian.dev
 | Website | https://eligian.dev/devtools/ |
 | Support | https://github.com/rolandzwaga/eligian/issues |
 | Privacy policy | https://eligian.dev/devtools/#privacy |
-| Images | `../public/icon/128.png` (Chrome), `logo-300.png` (Edge), `screenshot-*.png` (1280×800) |
+| Images | `../public/icon/128.png` (Chrome), `logo-300.png` (Edge), `promo-440x280.png` (Chrome and Edge, the small promo tile), `promo-1400x560.png` (Chrome, the marquee; Edge, the large tile), `screenshot-*.png` (1280×800) |
 
 ## Privacy tab (Chrome, Edge)
 
