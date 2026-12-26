@@ -11,7 +11,7 @@ A browser extension that adds an **Eligius** panel to the browser's developer to
 In order of value:
 
 1. **Element history**: for the element selected in the browser's own Elements panel, every operation that touched it, in order.
-2. **Live timeline**: playhead, running actions, routes and marks; scrub, and step to the next action boundary.
+2. **Live timeline**: playhead, running actions, routes and (from phase 3) marks; scrub, and step to the next action boundary.
 3. **Operation trace**: the operation data before and after each operation.
 4. **Event log**: eventbus traffic, filterable by name and topic.
 5. **Seek check**: the DOM after normal play compared with the DOM after a seek to the same position.
@@ -34,9 +34,9 @@ On `examples/eligian-tour` under `eligian dev`, in Chrome and in Firefox: select
 | D1 | Trace hook in Eligius | **Yes** (user, 2026-12-26), inactive unless the tool is recording | Nothing reports a single operation today |
 | D2 | UI library | **Preact** with signals (user accepted Preact, 2026-12-26) | Plain TSX; a signal can update a text node without a re-render, which suits the playhead |
 | D3 | Form | **Browser extension for several browsers** (user, 2026-12-26) | Replaces the earlier idea of a window served by `eligian dev` |
-| D4 | Extension framework | **WXT** (proposed) | See below |
-| D5 | Manifest | **V3 in every browser** (proposed); WXT defaults to V2 for Firefox and Safari, so set it | One permission model, and `world: "MAIN"` content scripts everywhere |
-| D6 | Site access | **`localhost` only by default**; the user allows other sites one by one (user, 2026-12-26) | Access to all sites gives a broad install warning and a stricter store review |
+| D4 | Extension framework | **WXT** (0.21.5, pinned) | See below |
+| D5 | Manifest | **V3 in every browser**; WXT defaults to V2 for Firefox and Safari, so set it | One permission model, and `world: "MAIN"` content scripts everywhere |
+| D6 | Site access | **`localhost` only** (user, 2026-12-26); on another site the button *Reload with DevTools* puts the agent in the page for that one load (`inspectedWindow.reload({ injectedScript })`) | Access to all sites gives a broad install warning and a stricter store review; the reload needs no permission at all |
 
 ### D4: the frameworks compared
 
@@ -83,21 +83,22 @@ The agent sets `services.operationObserver` to record and clears it to stop.
 
 ## 4. Architecture
 
-New package `packages/devtools`, in three parts:
+Package `packages/devtools`, in two parts:
 
-- **Agent** (page's world, `document_start`): installs the hook, holds the recording in a bounded buffer, runs commands.
-- **Bridge** (isolated content script and background): passes messages between agent and panel, per tab.
-- **Panel** (Preact): draws; knows the message types only, never an engine object.
+- **Agent** (page's world, `document_start`): installs the hook, holds the events (later the recording) in a bounded buffer, runs commands. It listens only while a panel asks: every question renews a lease of 5 s.
+- **Panel** (Preact): draws; knows the message types only, never an engine object. It asks the agent ten times a second with `inspectedWindow.eval` and gets JSON text back.
+
+The bridge of the first plan (an isolated content script and a background worker) is not needed: `eval` reaches the page's world in Chrome and Firefox, also on a page with a strict Content Security Policy, and takes 1 to 2 ms. It reaches the top frame only, so a presentation in an `<iframe>` must be opened in a tab of its own.
 
 **Source links:** `eligian dev` already keeps the Eligian map of the current build (`dev-server.ts`, `CurrentBuild`). It gets an endpoint that serves the map with its `buildId`. The panel resolves action id + phase + operation index to a location, and opens it in the editor. Without a map it shows the action name and operation index.
 
 ## 5. Phases
 
-Same process as specs 058 to 061: a phase workflow (`.claude/workflows/devtools-phase.js`, to be cloned from `routes-phase.js`), artifacts in `specs/062-devtools/phase-N-<slug>/`.
+Phases 1 and 2 were built directly from this roadmap, without the phase workflow of specs 058 to 061 and so without a `phase-N` directory.
 
 ### Phase 1: engine hook
 
-**Status: built 2026-12-26** on the Eligius branch `feat/devtools-hook`, not yet published. Benchmark with no observer, interleaved with the 4.7.1 build: within noise.
+**Status: done 2026-12-26**, published in Eligius 4.8.0. Benchmark with no observer, interleaved with the 4.7.1 build: within noise.
 
 In the Eligius repository: registration and the trace slot (section 3), typed and exported from `eligius/runtime`. A benchmark compares a large `forEach` before and after, with the slot empty.
 
@@ -105,13 +106,15 @@ Exit: Eligius 4.8.0 published; no measurable slowdown with the slot empty.
 
 ### Phase 2: extension, live timeline and event log
 
-`packages/devtools` with WXT; agent, bridge and panel; engine picker when a page has several engines; the timeline with scrubbing and stepping; the event log. A Chrome and a Firefox build in CI.
+**Status: built 2026-12-26.** The exit scenario (jump to a route, step, scrub, play, pause, read the events) passes in Chrome 159 and Firefox 162 on the tour: from `eligian dev`, from a plain bundle, from a bundle under a strict Content Security Policy, and on a site that is not `localhost`. It was driven by a throwaway script; CI builds both versions and tests the agent and the panel in jsdom. Not tried: Edge, and the oldest supported versions (Chrome 111, Firefox 128).
+
+`packages/devtools` with WXT; agent and panel; engine picker when a page has several engines; the timeline with scrubbing and stepping; the event log. A Chrome and a Firefox build in CI.
 
 Exit: both views work on the tour in Chrome and Firefox, from `eligian dev` and from a plain `--bundle`.
 
 ### Phase 3: operation trace and source links
 
-Recording on and off, *Reload and record* (operations that ran before recording started are not in the trace), operation data before and after, failed operations, the map endpoint in `eligian dev`, open in editor.
+Recording on and off, *Reload and record* (operations that ran before recording started are not in the trace), operation data before and after, failed operations, the map endpoint in `eligian dev`, open in editor. The marks in the timeline as well: they are not in the compiled configuration, only in the map.
 
 Exit: a program that loses `selectedElement` shows the operation that lost it, with its source line.
 
@@ -129,8 +132,9 @@ The seek check, reusing the comparison rules of `eligian smoke --determinism` (`
 
 | # | For | Question | Proposal |
 |---|---|---|---|
-| Q2 | Phase 2 | Does the agent install before the page creates its engine in every target browser? | Test first: everything depends on it |
 | Q3 | Phase 3 | How does the panel open the editor? | A `vscode://file/…` link; other editors as a setting |
+
+Answered: Q2, the agent is in the page before the engine is created, in Chrome 159 and Firefox 162, both by content script and by *Reload with DevTools*.
 
 ## 7. Risks
 

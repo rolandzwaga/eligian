@@ -18,7 +18,7 @@ export const PARTS = [
   'examples', // check, fmt and smoke on examples/
   'determinism', // smoke --determinism on examples/ (~1 min 40 s)
   'language', // the language tests
-  'extension', // the extension and shared-utils tests
+  'extension', // the extension, shared-utils and DevTools tests
   'cli', // the CLI tests, the MCP inspector, the startup timings, the packed tarball
   'soak', // the MCP soak test (3 to 8 min), at night only
   'website', // website/build.mjs
@@ -51,6 +51,11 @@ const RULES = [
   // Language tests read the manifest and the snippets
   [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
   [/^packages\/extension\//, ['lint', 'extension']],
+
+  // ---- The browser extension ----
+  // Nothing imports it, and it imports only Eligius
+  [/^packages\/devtools\/[^/]+\.md$/, []],
+  [/^packages\/devtools\//, ['lint', 'extension']],
 
   // ---- Outside packages/ ----
   // The tour and most examples are pages of the website

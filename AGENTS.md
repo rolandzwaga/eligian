@@ -52,6 +52,7 @@ Research/reference (read-only, do NOT import):
 - `pnpm evals:mcp --persona terse|detailed|vague [--runs n] [--model m] [--user-model m]` (`pnpm evals:interview` = all three personas): the brief interview eval (spec 059 phase 3; `packages/cli/src/mcp/evals/interview.ts`, persona sheets in `evals/mcp/personas/`, the simulated user's prompt `evals/mcp/simulated-user.md`, the judge `evals/mcp/interview-judge.md`). Per persona × run a fresh project; the agent is interviewed turn by turn by a simulated user (`--user-model`, default sonnet), each agent message judged; results under `evals/mcp/results/<run-id>/interview/`. Local only, like `evals:mcp`; arm A1 of the cases starts from a confirmed brief (`mcp/evals/brief-fixture.ts`)
 - `eligian brief gate`: the Claude Code plugin hook's command, not one for people (spec 059 phase 3; `packages/cli/src/mcp/brief/hook-gate.ts`): reads the `PreToolUse` input on stdin, nothing on stdout, exit 2 blocks the write. Four rules: `BRIEF.md` (only `eligian_brief` writes it), a new program before its directory's brief is approved, the record `.eligian/programs.json`, a hook that answers an elicitation in any `.claude` `settings.json` / `settings.local.json`
 - `pnpm -C packages/cli run test:soak`: the MCP soak test (`mcp-soak-check.spec.ts` and `mcp-soak-mixed.spec.ts`, parallel workers, its own vitest project `cli-soak` with `--expose-gc`; excluded from `pnpm test`): 2 × N `eligian_check` calls and 2 × N mixed tool calls on the tour (N = `RECYCLE_AFTER`, set from `specs/058-mcp-server/phase-5-hardening-reach/baseline/recycle-measurements.txt`), heap growth at most 25 MB, two recycles each
+- `pnpm -C packages/devtools run build`: the browser extension, unpacked, in `dist/chrome-mv3` and `dist/firefox-mv3` (part of `pnpm build`); how to load it: `packages/devtools/README.md`. Not in the stores yet
 - `pnpm effect:check` (Effect LSP diagnostics; also `:language` / `:cli`) — see Effect LSP above
 - The engine page of the website (`website/engine/`) shows a recording of the installed Eligius. **After an upgrade of Eligius, or a change of `specimen.eligian` or `index.eligian` there: `node website/engine/record.mjs`** and commit what it writes. The website build runs it with `--check` and fails on an old recording, and on a written text that is no longer true (`facts.mjs`: a claim in a text of `layout.html` gets a row there)
 
@@ -103,7 +104,8 @@ packages/
 ├── cli/        CLI compiler — main.ts, compile-file.ts, bundler/ (asset/CSS bundling, tagged errors)
 │   └── src/mcp/  `eligian mcp` (effect/ai, lazily imported): server.ts, stdio.ts, paths.ts (project root + path policy), resources.ts, prompts.ts, tools/ (brief, docs, operations, check, fmt, init, compile, project, smoke), brief/ (the brief interview: tree, values, engine, BRIEF.md file), knowledge/ (curriculum + loader for dist/docs)
 ├── shared-utils/  errors.ts, file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts
-└── extension/  VS Code extension (LSP client + webview preview)
+├── extension/  VS Code extension (LSP client + webview preview)
+└── devtools/   Eligius DevTools, the browser extension (WXT + Preact; spec 062); imports no other package
 
 .specify/memory/constitution.md  — governs all development (read it)
 ```

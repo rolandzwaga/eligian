@@ -122,7 +122,7 @@ action fadeIn(selector, duration) [
 
 ## 📦 Project Structure
 
-Eligian is organized as a **monorepo** with four packages:
+Eligian is organized as a **monorepo** with five packages:
 
 ```
 packages/
@@ -155,8 +155,14 @@ packages/
 │   │   └── language/                # Language server entry point
 │   └── package.json
 │
-└── shared-utils/             # Shared helpers (errors, file loading, path resolution)
+├── shared-utils/             # Shared helpers (errors, file loading, path resolution)
+│   ├── src/
+│   └── package.json
+│
+└── devtools/                 # Eligius DevTools, a browser extension (see its README)
     ├── src/
+    │   ├── agent/                   # Runs in the page, next to the engine
+    │   └── panel/                   # The panel in the browser's developer tools
     └── package.json
 ```
 

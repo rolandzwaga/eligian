@@ -4,6 +4,12 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.8.0 (2026-12-26)
+
+### Added
+
+- **Presentations can be inspected in the browser.** Bundles and `eligian dev` pages now contain Eligius 4.8.0, whose engines report to Eligius DevTools: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, their running actions, scrubbing, stepping and the event log. The extension is not in the browser stores yet; [its README](packages/devtools/README.md) says how to build and load it. A presentation without the extension does no extra work worth measuring. Bundles made with an earlier version have to be made again to be inspected.
+
 ## CLI 1.7.0 (2026-12-26)
 
 ### Added

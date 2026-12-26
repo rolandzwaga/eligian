@@ -327,10 +327,12 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Extension and shared-utils tests
+      # Build made the DevTools for Chrome and for Firefox
+      - name: Extension, shared-utils and DevTools tests
         run: |
           pnpm -C packages/extension run test:coverage:ci
           pnpm -C packages/shared-utils run test:coverage:ci
+          pnpm -C packages/devtools run test
 
   # What pages.yml publishes after the merge: a site that does not build shows on the pull request
   website:
