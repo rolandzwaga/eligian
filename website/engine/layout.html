@@ -6,18 +6,53 @@
     <div id="page" class="label"><b>Your page</b></div>
     <div id="pin-start" class="label start"><b>start</b></div>
     <div id="pin-end" class="label end"><b>end</b></div>
+    <div id="pin-sun" class="label start"><b>only a start</b></div>
+    <div id="clock-raf" class="label"><code>RafPositionSource</code></div>
+    <div id="clock-video" class="label"><code>VideoPositionSource</code></div>
+    <div id="clock-scroll" class="label"><code>ScrollPositionSource</code></div>
+    <div id="clock-keys" class="label"><code>KeyboardStepSource</code></div>
     <div id="from" class="label time"><b>2.9</b></div>
     <div id="to" class="label time"><b>3.0</b></div>
     <div id="first" class="label number"><b>1</b></div>
     <div id="second" class="label number"><b>2</b></div>
     <div id="gate-0" class="label gate"><code>selectElement</code></div>
     <div id="gate-1" class="label gate"><code>addClass</code></div>
+    <div id="yard-wait" class="label gate"><code>wait</code></div>
+    <div id="yard-for" class="label gate"><code>forEach</code></div>
+    <div id="yard-select" class="label gate"><code>selectElement</code></div>
+    <div id="yard-when" class="label gate"><code>when</code></div>
+    <div id="yard-gold" class="label gate"><code>addClass gold</code></div>
+    <div id="yard-ribbon" class="label gate"><code>addClass ribbon</code></div>
+    <div id="stuck" class="label gate bad"><code>loadJson</code></div>
+    <div id="pot" class="label"><b>The event bus</b> <code>eventbus</code></div>
+    <div id="tube-engine" class="label start"><b>The engine</b></div>
+    <div id="tube-page" class="label"><b>Controllers</b></div>
+    <div id="tube-drawer" class="label"><b>Event actions</b></div>
+    <div id="tube-you" class="label"><b>Your code</b></div>
+    <div id="target" class="label time"><b>2.0</b></div>
+    <div id="hand" class="label"><code>frame.position</code></div>
+    <div id="now" class="label time"><b>you are here</b></div>
   </div>
   <div id="words">
     <div id="says">
       <div id="say-machine"><h1>Eligius is a music box.</h1><p>Every part you see is a part of the engine.</p></div>
+      <div id="say-file"><h2>It starts as a text file.</h2><p>The file says when things happen, what happens then, and what the page looks like. Eligian writes it for you.</p></div>
+      <div id="say-importer"><h2>Every name in it is looked up.</h2><p>The importer is a cabinet with a drawer for every part. The file can only ask for what is in there, so it never runs code of its own.</p></div>
+      <div id="say-typo"><h2>A name that isn’t there?</h2><p>Then nothing starts at all. The engine tells you where the mistake is, and what you probably meant.</p></div>
+      <div id="say-create"><h2>The factory puts it together.</h2><p>You get an engine with a message system, languages and services of its own. Two engines on a page don’t hear each other.</p></div>
+      <div id="say-init"><h2>Then the engine builds your page.</h2><p>First the page, then the texts and the clock, and last whatever you want ready before the start.</p></div>
+      <div id="say-go"><h2>And start() lets the clock go.</h2><p>From here on, time does the work.</p></div>
       <div id="say-drum"><h2>A timeline is a drum full of pins.</h2><p>An amber pin starts an action. A pink pin ends it.</p></div>
-      <div id="say-notch"><h2>The clock turns it notch by notch.</h2><p>Ten notches a second. One notch is a tick.</p></div>
+      <div id="say-open"><h2>The sun has no pink pin.</h2><p>An action without an end just stays. It ends when the timeline is left.</p></div>
+      <div id="say-schedule"><h2>To the engine it is one sorted list.</h2><p>At the same moment, an end goes before a start. That is why pins never fight.</p></div>
+      <div id="say-clocks"><h2>The drum doesn’t turn by itself.</h2><p>It needs a clock. There are four, and every timeline picks its own.</p></div>
+      <div id="say-raf"><h2>The metronome.</h2><p>It ticks ten times a second, as steady as your screen allows.</p></div>
+      <div id="say-video"><h2>A film or a song.</h2><p>Then the media leads. When the film stops to load, the drum waits too.</p></div>
+      <div id="say-scroll"><h2>Your scroll wheel.</h2><p>Back is fine too. The drum turns whichever way you go.</p></div>
+      <div id="say-keys"><h2>Or a key.</h2><p>One press, one step. That is a slide show.</p></div>
+      <div id="say-nap"><h2>However long a step takes, no pin is missed.</h2><p>Here the computer dozed off for almost four seconds. The next tick does everything that lies in between, in order.</p></div>
+      <div id="say-loop"><h2>At the end the drum stops.</h2><p>Or it loops, and starts over.</p></div>
+      <div id="say-notch"><h2>Now slowly: notch by notch.</h2><p>Ten notches a second. One notch is a tick.</p></div>
       <div id="say-tick"><h2>This tick goes from 2.9 to 3 seconds.</h2><p>The engine looks up which pins lie in it. Here are two: the sign “Ready…” ends, and “Go!” starts.</p></div>
       <div id="say-end"><h2>Ends go first.</h2><p>“Go!” has to wait until “Ready…” is done. So the page never shows both.</p></div>
       <div id="say-start"><h2>Now “Go!” starts.</h2><p>A cart leaves with an empty crate.</p></div>
@@ -26,10 +61,124 @@
       <div id="say-again"><h2>The next operation gets the same crate.</h2><p>So it already has the element. It only brings a class name.</p></div>
       <div id="say-up"><h2>And up goes the sign.</h2><p>The crate has done its work.</p></div>
       <div id="say-on"><h2>All of that was one tick.</h2><p>The next one comes a tenth of a second later.</p></div>
+      <div id="say-drawer"><h2>Some actions have no pin.</h2><p>They wait in a drawer until somebody calls their name.</p></div>
+      <div id="say-wait"><h2>An operation can take its time.</h2><p>This one makes a promise. The cart stands still until it is kept: a pause, a file that loads, an animation.</p></div>
+      <div id="say-loop-track"><h2>Two medals, one list.</h2><p>forEach sends the cart around once for every runner. The loop remembers whose turn it is.</p></div>
+      <div id="say-when"><h2>when is a switch in the track.</h2><p>Is this the first one? Then gold.</p></div>
+      <div id="say-otherwise"><h2>Round two takes the other track.</h2><p>The hare gets a ribbon. A loop can also skip a round, or stop halfway.</p></div>
+      <div id="say-values"><h2>Three places to keep a value.</h2><p>The crate is for this run, the scope for this loop, and the shelf for everybody.</p></div>
+      <div id="say-error"><h2>A cart can derail.</h2><p>The hare needs a file that isn’t there. Its action stops and the engine tells everyone. The tortoise rides on.</p></div>
+      <div id="say-ops"><h2>That is all an action is.</h2><p>A list of small operations, and one crate that goes along.</p></div>
+      <div id="say-bus"><h2>The parts don’t know each other.</h2><p>They call into speaking tubes. Whoever wants to know, listens. This is the event bus.</p></div>
+      <div id="say-announce"><h2>The engine tells what it does.</h2><p>Every tick, every start, every jump. A progress bar only has to listen.</p></div>
+      <div id="say-event"><h2>An action can wait for a call.</h2><p>“The timeline is complete!” That is who opened the drawer, and got the medals out.</p></div>
+      <div id="say-controllers"><h2>Controllers move in with your elements.</h2><p>They stay after their action is done: to show a text, draw on a canvas, or listen for a click.</p></div>
+      <div id="say-click"><h2>And then you click.</h2><p>A controller hears it, and starts an action from the drawer.</p></div>
+      <div id="say-language"><h2>“From now on, Dutch!”</h2><p>Every label asks for its own words again. Nobody had to know where they are.</p></div>
+      <div id="say-ask"><h2>There is a tube for you, too.</h2><p>Your own code can listen, call, and ask a question that gets an answer at once.</p></div>
+      <div id="say-quiet"><h2>One pot, and nobody is wired to anybody.</h2><p>That keeps parts easy to swap.</p></div>
+      <div id="say-seek"><h2>Now someone drags the bar.</h2><p>From 5.5 seconds back to 2. What should be on the page?</p></div>
+      <div id="say-reconcile"><h2>A jump doesn’t play the tape backwards.</h2><p>It ends what doesn’t belong at 2 seconds, last one first. Then it starts what does.</p></div>
+      <div id="say-flags"><h2>A place on the drum can have a name.</h2><p>That is a route. You can go there by name, from a menu or from a link.</p></div>
+      <div id="say-routes"><h2>And a name fits in an address.</h2><p>So a link opens the page right there, and the Back button works.</p></div>
+      <div id="say-switch"><h2>Another timeline is another drum.</h2><p>Everything that was up ends first. Then the drums are swapped, and the new one brings its own clock.</p></div>
+      <div id="say-frames"><h2>Between two ticks, the picture goes on.</h2><p>The drum stands still, but your screen draws six more frames. Each one knows exactly where it is.</p></div>
+      <div id="say-moves"><h2>So things can glide.</h2><p>A number slides from one value to another, and a drawing, a Lottie or a GSAP animation follows. Pause, and it stops on the spot.</p></div>
+      <div id="say-state"><h2>Where you are says it all.</h2><p>Play to a moment, or jump to it: you see the same page.</p></div>
+      <div id="say-own"><h2>And this page? It is one too.</h2><p>That is its own drum now. Everything you saw lies on it, and it stands where you are.</p></div>
+      <div id="say-live"><h2>This is live.</h2><p>Pause it, or drag the bar, and watch what the engine does.</p></div>
+      <div id="say-camera"><h2>Even the camera is an action.</h2><p>The machine is drawn with three.js, by a renderer that gets one number. The timeline says which.</p></div>
+      <div id="say-destroy"><h2>destroy() cleans up after itself.</h2><p>What is up comes down, whatever moved in moves out, and your page is yours again.</p></div>
+      <div id="say-end-card"><h2>Now build one.</h2><p>Everything here is open source.</p><p class="links"><a href="../tour/">Take the Eligian tour</a> <a href="../examples/">See the examples</a> <a href="https://github.com/rolandzwaga/eligius">Eligius on GitHub</a></p></div>
     </div>
-    <div id="crate">
-      <p class="title"><code>operationData</code></p>
-      <div id="states"><!-- record.mjs writes this -->
+    <div id="panels"><!-- record.mjs writes this -->
+<div class="panel" id="p-json">
+  <p class="title"><code>configuration.json</code></p>
+  <div class="sheet">
+    <pre>{ "uri": "The race",
+  "timelineActions": [{
+    "duration": { "start": 3, "end": 6 },
+    "startOperations": [
+      { "systemName": "selectElement",
+        "operationData": { "selector": "#go" } },
+      { "systemName": "addClass",
+        "operationData": { "className": "up" } }
+    ], … }] }</pre>
+  </div>
+</div>
+<div class="panel" id="p-names">
+  <p class="title"><code>EligiusResourceImporter</code></p>
+  <div class="sheet">
+    <ol class="numbers">
+      <li><b>85</b> operations</li>
+      <li><b>10</b> controllers</li>
+      <li><b>4</b> clocks</li>
+      <li><b>3</b> other parts</li>
+    </ol>
+    <p>This program asks for 18 of them. Your own go in the same cabinet.</p>
+  </div>
+</div>
+<div class="panel" id="p-refused">
+  <p class="title"><code>Error</code></p>
+  <div class="sheet">
+    <p class="error"><code>Unknown operation 'selctElement' at timelines[0].timelineActions[0].startOperations[0].systemName. Did you mean 'selectElement'?</code></p>
+  </div>
+</div>
+<div class="panel" id="p-made">
+  <p class="title"><code>createEngine(configuration)</code></p>
+  <div class="sheet">
+    <ol class="chips">
+      <li><code>engine</code></li>
+      <li><code>eventbus</code></li>
+      <li><code>localeManager</code></li>
+      <li><code>services</code></li>
+      <li><code>destroy()</code></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-init">
+  <p class="title"><code>engine.init()</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><code>layoutTemplate</code> becomes the page</span></li>
+      <li><span>The texts and the clock are ready</span></li>
+      <li><span><code>initActions</code> run: 9 operations here</span></li>
+      <li><span>The signs ask for their words: “Ready…” and “Go!”</span></li>
+      <li><span>The engine says <code>initialized</code></span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-schedule">
+  <p class="title"><code>schedule</code></p>
+  <div class="sheet">
+    <ol class="events">
+      <li><b>0.5</b> <i class="start">start</i> the sun</li>
+      <li><b>1</b> <i class="start">start</i> “Ready…”</li>
+      <li><b>3</b> <i class="end">end</i> “Ready…”</li>
+      <li><b>3</b> <i class="start">start</i> “Go!”</li>
+      <li><b>3.6</b> <i class="start">start</i> the hare</li>
+      <li><b>4.4</b> <i class="start">start</i> the tortoise</li>
+      <li><b>6</b> <i class="end">end</i> “Go!”</li>
+      <li><b>6.6</b> <i class="end">end</i> the hare</li>
+      <li><b>7</b> <i class="end">end</i> the tortoise</li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-nap">
+  <p class="title"><code>one tick: 0.9 → 4.7</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><i class="start">start</i> “Ready…”</span></li>
+      <li><span><i class="end">end</i> “Ready…”</span></li>
+      <li><span><i class="start">start</i> “Go!”</span></li>
+      <li><span><i class="start">start</i> the hare</span></li>
+      <li><span><i class="start">start</i> the tortoise</span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="crate">
+  <p class="title"><code>operationData</code></p>
+  <div id="states">
 <div class="state" id="crate-0">
   <h2>start operations</h2>
   <ul>
@@ -63,12 +212,201 @@
     <li class="gone" data-key="className"><b>className</b> <span>"up"</span></li>
   </ul>
 </div>
+  </div>
+</div>
+<div class="panel" id="p-prizes">
+  <p class="title"><code>action prizes(runners)</code></p>
+  <div class="sheet">
+    <ol class="operations">
+      <li style="--in: 0"><code>wait</code></li>
+      <li style="--in: 0"><code>forEach</code></li>
+      <li style="--in: 1"><code>selectElement</code></li>
+      <li style="--in: 1"><code>when</code></li>
+      <li style="--in: 2"><code>addClass</code></li>
+      <li style="--in: 1"><code>otherwise</code></li>
+      <li style="--in: 2"><code>addClass</code></li>
+      <li style="--in: 1"><code>endWhen</code></li>
+      <li style="--in: 0"><code>endForEach</code></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-round-1">
+  <p class="title"><code>round 1 of 2</code></p>
+  <div class="sheet">
+    <ol class="data">
+      <li><b>$scope.loopIndex</b> <span>0</span></li>
+      <li><b>$scope.currentItem</b> <span>"#tortoise"</span></li>
+      <li class="found"><b>selectedElement</b> <span>&lt;div#tortoise&gt;</span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-round-2">
+  <p class="title"><code>round 2 of 2</code></p>
+  <div class="sheet">
+    <ol class="data">
+      <li><b>$scope.loopIndex</b> <span>1</span></li>
+      <li><b>$scope.currentItem</b> <span>"#hare"</span></li>
+      <li class="found"><b>selectedElement</b> <span>&lt;div#hare&gt;</span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-values">
+  <p class="title"><code>where a value lives</code></p>
+  <div class="sheet">
+    <ol class="data">
+      <li><b>$operationdata</b> the crate: this run only</li>
+      <li><b>$scope</b> the loop, and the variables of the action</li>
+      <li><b>$globaldata</b> a shelf that every action can reach</li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-derailed">
+  <p class="title"><code>engine.on('error')</code></p>
+  <div class="sheet">
+    <p class="error"><code>Error in action start 'Hare' at operation 'loadJson' (index 0): loadJson: ./shoes.json responded 404 Not Found</code></p>
+    <p>Next, on time: <i class="start">start</i> the tortoise.</p>
+    <p>A selector that finds nothing is only a warning: <code>selector '#haer' wasn't found!</code></p>
+  </div>
+</div>
+<div class="panel" id="p-bus">
+  <p class="title"><code>eventbus</code></p>
+  <div class="sheet">
+    <ol class="log">
+      <li><code>timeline-time</code> <b>4.9</b></li>
+      <li><code>timeline-time</code> <b>5</b></li>
+      <li><code>timeline-time</code> <b>5.1</b></li>
+      <li><code>timeline-time</code> <b>5.2</b></li>
+      <li><code>timeline-time</code> <b>5.3</b></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-end">
+  <p class="title"><code>eventbus</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><code>timeline-complete</code></span></li>
+      <li><span>2 operations of <code>TheRaceIsOver</code></span></li>
+      <li><span>15 operations of <code>prizes</code></span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-controllers">
+  <p class="title"><code>controllers</code></p>
+  <div class="sheet">
+    <ol class="chips">
+      <li><code>Canvas</code></li>
+      <li><code>DOMEventListener</code></li>
+      <li><code>Keyboard</code></li>
+      <li><code>Label</code></li>
+      <li><code>Lottie</code></li>
+      <li><code>MutationObserver</code></li>
+      <li><code>Navigation</code></li>
+      <li><code>PinnedLabel</code></li>
+      <li><code>Progressbar</code></li>
+      <li><code>Subtitles</code></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-click">
+  <p class="title"><code>a click</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><code>DOMEventListenerController</code> hears it</span></li>
+      <li><span>It starts <code>speakDutch</code></span></li>
+      <li><span><code>broadcastEvent</code> calls <code>language-change</code> <b>"nl-NL"</b></span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-answers">
+  <p class="title"><code>eventbus</code></p>
+  <div class="sheet">
+    <ol class="log">
+      <li><code>language-change</code> <b>"nl-NL"</b></li>
+      <li><code>request-translation</code> <b>ready</b> → “Klaar…”</li>
+      <li><code>request-translation</code> <b>go</b> → “Af!”</li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-ask">
+  <p class="title"><code>your own code</code></p>
+  <div class="sheet">
+    <pre>engine.on('time', at =&gt; …)
+eventbus.on('language-change', …)
+eventbus.request('request-current-language')</pre>
+  </div>
+</div>
+<div class="panel" id="p-jump">
+  <p class="title"><code>engine.seek(2)</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><i class="end">end</i> the tortoise</span></li>
+      <li><span><i class="end">end</i> the hare</span></li>
+      <li><span><i class="end">end</i> “Go!”</span></li>
+      <li><span><i class="start">start</i> “Ready…”</span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-routes">
+  <p class="title"><code>the address of the page</code></p>
+  <div class="sheet">
+    <ol class="data">
+      <li><b>#/go</b> opens the page at 3 seconds</li>
+      <li>You go somewhere: the Back button remembers it</li>
+      <li>The story moves on by itself: the address just follows</li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-frames">
+  <p class="title"><code>engine.onFrame()</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span><code>update</code> new values</span></li>
+      <li><span><code>render</code> the drawing</span></li>
+      <li><span><code>overlay</code> the labels on top</span></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-ramp">
+  <p class="title"><code>index.eligian</code></p>
+  <div class="sheet">
+    <pre>at hood + 14s..hood + 21s [
+  animateParameter("machine", "shot", 702, 703)
+]</pre>
+    <p>This is the line that moves the camera now.</p>
+  </div>
+</div>
+<div class="panel" id="p-live">
+  <p class="title"><code>this page, right now</code></p>
+  <div class="sheet" id="live"></div>
+</div>
+<div class="panel" id="p-destroyed">
+  <p class="title"><code>engine.destroy()</code></p>
+  <div class="sheet">
+    <ol>
+      <li><span>The clock stops</span></li>
+      <li><span><i class="end">end</i> the sun, the only one still up</span></li>
+      <li><span>The end operations of <code>initActions</code></span></li>
+      <li><span>Controllers go, the page is empty</span></li>
+    </ol>
+  </div>
+</div>
 <!-- until here --></div>
-    </div>
   </div>
   <div id="cast" aria-hidden="true">
     <img id="hare" src="../../examples/cast/hare.svg" alt="">
     <img id="tortoise" src="../../examples/cast/tortoise.svg" alt="">
   </div>
 </div>
-<div id="controls"><div id="player"></div></div>
+<a id="home" href="../"><img src="../static/icon.svg" alt="" width="28" height="28">Eligian</a>
+<div id="controls">
+  <div id="player"></div>
+  <nav id="chapters" aria-label="Chapters" style="grid-template-columns: 41.5fr 54.5fr 27fr 48fr 46.5fr 49.5fr 36fr">
+    <button type="button" data-route="assembly" aria-label="1. Assembly"><b>1</b><span>Assembly</span></button>
+    <button type="button" data-route="drum" aria-label="2. The drum"><b>2</b><span>The drum</span></button>
+    <button type="button" data-route="tick" aria-label="3. One tick"><b>3</b><span>One tick</span></button>
+    <button type="button" data-route="drawer" aria-label="4. The drawer"><b>4</b><span>The drawer</span></button>
+    <button type="button" data-route="tubes" aria-label="5. The tubes"><b>5</b><span>The tubes</span></button>
+    <button type="button" data-route="jumps" aria-label="6. Jumps and frames"><b>6</b><span>Jumps and frames</span></button>
+    <button type="button" data-route="hood" aria-label="7. Under the hood"><b>7</b><span>Under the hood</span></button>
+  </nav>
+</div>

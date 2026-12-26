@@ -389,7 +389,7 @@ eligian(
   path.join(root, 'examples/eligian-tour/tour.eligian'),
   ...['--bundle', '--minify', '-o', path.join(site, 'tour')]
 );
-// How the engine works, drawn as a music box (website/engine). Not linked from the site yet.
+// How the engine works, drawn as a music box (website/engine)
 execFileSync(process.execPath, [path.join(here, 'engine/record.mjs'), '--check'], { stdio: 'inherit' });
 eligian('check', path.join(here, 'engine/index.eligian'));
 eligian(
@@ -400,7 +400,11 @@ cpSync(path.join(here, 'static'), site, { recursive: true });
 
 // ---- The head: search engines and link previews ------------------------------
 
-const head = ({ title, description, url, up, jsonLd, canonical = true, extra = '' }) => `<title>${escapeHtml(title)}</title>
+const LOGO = {
+  file: 'og.png',
+  alt: 'The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.',
+};
+const head = ({ title, description, url, up, jsonLd, canonical = true, image = LOGO, extra = '' }) => `<title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
 ${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#1e1b4b">
@@ -411,10 +415,10 @@ ${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robo
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${URL_BASE}og.png">
+  <meta property="og:image" content="${URL_BASE}${image.file}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.">
+  <meta property="og:image:alt" content="${escapeHtml(image.alt)}">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${extra}`;
 
@@ -536,12 +540,30 @@ writeHead(path.join(site, 'tour', 'index.html'), {
   },
 });
 
-// One scene so far: no page for search engines
-const engineFile = path.join(site, 'engine', 'index.html');
-writeFileSync(
-  engineFile,
-  read(engineFile).replace(/<title>[^<]*<\/title>/, '<title>Eligius is a music box</title>\n  <meta name="robots" content="noindex">')
-);
+// In English only
+const engineUrl = `${URL_BASE}engine/`;
+const engineTitle = 'How the Eligius engine works, drawn as a music box';
+const engineDescription =
+  'Five minutes inside the engine that plays Eligian: timelines, ticks, actions, operations, events, routes and frames, in 3D, with what the real engine recorded.';
+const engineImage = { file: 'engine.png', alt: 'A music box with a drum full of pins, rails with small carts, and a web page in its lid.' };
+writeHead(path.join(site, 'engine', 'index.html'), {
+  title: engineTitle,
+  description: engineDescription,
+  url: engineUrl,
+  up: '../',
+  image: engineImage,
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: engineTitle,
+    description: engineDescription,
+    url: engineUrl,
+    image: `${URL_BASE}${engineImage.file}`,
+    inLanguage: 'en',
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+});
 
 // The tour's way back to the landing page. It is added here, not in the tour's layout: the tour
 // also runs on its own (`eligian dev`), where there is no landing page. It sits outside the
@@ -756,6 +778,7 @@ ${[URL_BASE, tourUrl]
       `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
   )
   .join('\n')}
+  <url><loc>${engineUrl}</loc></url>
   <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
 ${['', ...pages.map(({ id }) => `${id}/`)].map(folder => `  <url><loc>${examplesUrl}${folder}</loc></url>`).join('\n')}
 </urlset>

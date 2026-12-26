@@ -42,7 +42,7 @@ h1 { order: -2; font-weight: 800; line-height: 1; font-size: clamp(2.5rem, 9vw, 
 .b1 { background: var(--narrator); background: #fff; }
 .b2 { background: var(--hare); margin-left: 1em; }
 .b3 { background: var(--tortoise); margin-left: .4em; }
-nav { display: flex; align-items: center; gap: 1.25rem; order: -1; }
+nav { display: flex; align-items: center; gap: 1.25rem; order: -1; white-space: nowrap; }
 .github { display: flex; align-items: center; gap: .35em; text-decoration: none; }
 .github span { text-decoration: underline; text-underline-offset: .2em; }
 .github svg { flex: none; width: 1.15em; height: 1.15em; fill: currentColor; }
@@ -509,10 +509,10 @@ button svg { width: 1em; height: 1em; fill: currentColor; }
   .motion #cast h2 { font-size: clamp(1.375rem, min(7.4cqw, 3.9cqh), 3.5rem); }
 }
 
-@media (max-width: 380px) and (orientation: portrait) { .motion nav { gap: .7rem; font-size: 1rem; } }
-/* with four links there is no room for the word: the logo stands for it here too */
-@media (max-width: 430px) and (orientation: portrait) { .motion .name { font-size: 0; gap: 0; } .motion .name img { width: 36px; margin: 0; opacity: 1; } }
-@media (max-width: 350px) and (orientation: portrait) { .motion nav { gap: .45rem; font-size: .9375rem; } .motion .name img { width: 28px; height: 28px; } }
+@media (max-width: 380px) and (orientation: portrait) { .motion nav { gap: .7rem; font-size: 1rem; } .motion:lang(nl) nav { font-size: .9375rem; } }
+/* with five links there is no room for the word: the logo stands for it here too, and the way to GitHub is further down */
+@media (max-width: 430px) and (orientation: portrait) { .github { display: none; } nav { gap: .9rem; } .motion:lang(nl) nav { gap: .5rem; } .motion .name { font-size: 0; gap: 0; } .motion .name img { width: 36px; margin: 0; opacity: 1; } }
+@media (max-width: 350px) and (orientation: portrait) { nav, .motion nav, .motion:lang(nl) nav { gap: .4rem; font-size: .875rem; } .motion .name img { width: 28px; height: 28px; } }
 
 /* ---- Short windows (a phone on its side) -------------------------------- */
 @media (max-height: 520px) and (orientation: landscape) {
