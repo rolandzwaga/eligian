@@ -3373,7 +3373,8 @@ JSON path: `initActions[0].startOperations`
 **Where it runs**: the bundle and `eligian dev` register the declared renderers from the host
 module; the VS Code preview runs the real renderer in a trusted workspace and a stand-in that
 draws nothing in an untrusted one (§3.2.5); `eligian smoke` gives the jsdom window fake 2D and
-WebGL contexts, so `setup`, parameter writes and projections run but nothing is drawn.
+WebGL contexts, so `setup`, parameter writes and projections run (also in three.js) but nothing is
+drawn and `render` is not called.
 
 ### 8.1.3 Frame parameters: `setParameter` and `animateParameter`
 

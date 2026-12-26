@@ -1,0 +1,17 @@
+layout "./layout.html"
+styles "./styles.css"
+
+extensions "./host.ts" {
+  renderer Crate
+}
+
+init [
+  selectElement("#stage")
+  addController("CanvasController", "Crate", "crate")
+]
+
+timeline "main" in "#stage" using raf {
+  at 0s..2s [
+    animateParameter("crate", "turn", 0, 6)
+  ]
+}
