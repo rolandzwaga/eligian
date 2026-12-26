@@ -404,9 +404,17 @@ const LOGO = {
   file: 'og.png',
   alt: 'The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.',
 };
-const head = ({ title, description, url, up, jsonLd, canonical = true, image = LOGO, extra = '' }) => `<title>${escapeHtml(title)}</title>
+/** Every page with a head is in the sitemap. The other ones (the frames of the examples) say noindex */
+const sitemap = [];
+/**
+ * @param translated the page speaks every language: its canonical address depends on the language, so a script writes it
+ * @param updated when the page changed last, for the sitemap
+ */
+function head({ title, description, url, up, jsonLd, translated = false, updated, image = LOGO, extra = '' }) {
+  sitemap.push({ url, translated, updated });
+  return `<title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robots" content="index, follow, max-image-preview:large">
+${translated ? '' : `  <link rel="canonical" href="${url}">\n`}  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#1e1b4b">
   <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="${up}icon.png">
@@ -420,7 +428,8 @@ ${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robo
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${escapeHtml(image.alt)}">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${extra}`;
+  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${translated ? languageLinks(url) : ''}${extra}`;
+}
 
 const cliVersion = JSON.parse(read(root, 'packages/cli/package.json')).version;
 const landingLd = {
@@ -493,7 +502,7 @@ const languageScript = (page, translated = '') => `let language = new URLSearchP
 
 // Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
 // for visitors who have scripts and do not ask for reduced motion. The texts wait for their language.
-const landingScript = `${languageLinks(URL_BASE)}
+const landingScript = `
   <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -516,7 +525,7 @@ writeHead(path.join(site, 'index.html'), {
   url: URL_BASE,
   up: './',
   jsonLd: landingLd,
-  canonical: false,
+  translated: true,
   extra: landingScript,
 });
 writeHead(path.join(site, 'tour', 'index.html'), {
@@ -524,8 +533,8 @@ writeHead(path.join(site, 'tour', 'index.html'), {
   description: tourDescription,
   url: tourUrl,
   up: '../',
-  canonical: false,
-  extra: `${languageLinks(tourUrl)}
+  translated: true,
+  extra: `
   <script>
     ${languageScript(tourUrl)}
   </script>`,
@@ -653,6 +662,7 @@ const specsHead = head({
   description: specsDescription,
   url: specsUrl,
   up: '../',
+  updated: specs.updated,
   jsonLd: {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
@@ -771,16 +781,17 @@ writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${[URL_BASE, tourUrl]
-  .flatMap(page => languages.map(language => [page, language]))
-  .map(
-    ([page, language]) =>
-      `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
-  )
+${sitemap
+  .flatMap(({ url, translated, updated }) => {
+    const links = translated
+      ? alternatesOf(url).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`)
+      : [];
+    const lastmod = updated ? `<lastmod>${updated}</lastmod>` : '';
+    return (translated ? languages.map(language => addressOf(language, url)) : [url]).map(
+      address => `  <url><loc>${address}</loc>${lastmod}${links.join('')}</url>`
+    );
+  })
   .join('\n')}
-  <url><loc>${engineUrl}</loc></url>
-  <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
-${['', ...pages.map(({ id }) => `${id}/`)].map(folder => `  <url><loc>${examplesUrl}${folder}</loc></url>`).join('\n')}
 </urlset>
 `
 );
