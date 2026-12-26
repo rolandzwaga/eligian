@@ -4,6 +4,12 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.7.0 (2026-12-26)
+
+### Added
+
+- **The MCP server says when Eligian is out of date.** `eligian_project` has a `versions` part: the `eligian` of the project, the one of the server and the newest on npm. When one is older, the agent gets what changed in between and the update command, and is told to ask you first. `eligian_check`, which an agent runs after every edit, says it once per session, so it also comes up in an existing presentation. The server asks npm at most once a day and sends nothing about you or your project; `ELIGIAN_NO_UPDATE_CHECK=1` turns it off. What changed is known from the first release that has this on.
+
 ## CLI 1.6.1 (2026-12-26)
 
 ### Fixed

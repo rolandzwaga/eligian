@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * PreToolUse guard (Bash | PowerShell): runs the CI gates before `git commit` and blocks the
- * commit (exit 2) when one fails.
+ * PreToolUse guard (Bash | PowerShell): runs the quick CI gates before `git commit` (lint, build,
+ * type checks, and the test files the commit changes) and blocks the commit (exit 2) when one fails.
+ * Everything else is left to CI: with every test that reaches a changed file, a commit took 5 to 8
+ * minutes (2026-12-26).
  *
  * Why: on 2026-11-15 the MCP branch went red on its PR because CI's `typecheck:tests` step (the
- * test files, lib ES2020, no `Array#at`) was never run locally, and the coverage run exposed a
- * write race no gate had hit. Every step below costs seconds here and a full CI round trip there.
+ * test files, lib ES2020, no `Array#at`) was never run locally. Every step below costs seconds here
+ * and a full CI round trip there.
  *
  * The commands are NOT copied: the hook reads `.github/workflows/ci.yml` and runs each step's own
  * `run:` script through bash, so the gate cannot drift from CI. Every `run:` step of ci.yml needs a
@@ -28,14 +30,14 @@ const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const CI_ONLY = 'CI runs it; run it by hand after a change it checks';
+
 /**
  * One entry per `run:` step of ci.yml, by its `name:` (the jobs' shared steps, e.g. Build, are
  * one entry and run once).
  * - 'run': run the step's script as written.
- * - 'tests': replaced by `vitest related --run` on the changed files of each package, once for all
- *   the 'tests' steps (the full suites take ~8 min in a row; CI still runs them).
- * - { part }: run as written, but only when scripts/ci-scope.mjs says the change needs that part
- *   of CI.
+ * - 'tests': replaced by the changed test files of each package, once for all the 'tests' steps
+ *   (CI runs the suites).
  * - { skip: reason }: not run here.
  */
 const STEP_POLICY = {
@@ -44,13 +46,13 @@ const STEP_POLICY = {
   'Lint and format check (Biome ci)': 'run',
   Build: 'run',
   'Soak test': { skip: '~5 min; run `pnpm -C packages/cli run test:soak` when touching src/mcp' },
-  'MCP inspector gate': 'run',
+  'MCP inspector gate': { skip: CI_ONLY },
   'Type check': 'run',
   'Type check tests': 'run',
-  'Effect LSP diagnostics': 'run',
-  'Check examples (eligian check)': 'run',
-  'Format examples (eligian fmt --check)': 'run',
-  'Play examples (eligian smoke)': 'run',
+  'Effect LSP diagnostics': { skip: CI_ONLY },
+  'Check examples (eligian check)': { skip: CI_ONLY },
+  'Format examples (eligian fmt --check)': { skip: CI_ONLY },
+  'Play examples (eligian smoke)': { skip: CI_ONLY },
   'Examples are seek-deterministic (eligian smoke --determinism)': {
     skip: '~2 min (the tour); CI runs it only when examples/ changed; run `pnpm run smoke:examples:determinism` when touching examples',
   },
@@ -60,7 +62,7 @@ const STEP_POLICY = {
   'Language tests with coverage': 'tests',
   'Extension and shared-utils tests': 'tests',
   'Build CLI': { skip: 'Build covers it' },
-  'Build the website': { part: 'website' },
+  'Build the website': { skip: CI_ONLY },
   'MCP on the packed tarball': { skip: 'packs (rebuilds dist) and installs from the registry; CI only' },
 };
 
@@ -188,21 +190,20 @@ function runScript(root, script) {
   return { out: text.slice(-TAIL_LINES).join('\n') || `exit ${r.status}` };
 }
 
-/** `vitest related` per package over the changed files that still exist. */
-function relatedTestScripts(root, changed, vitestArgs = VITEST_ARGS) {
+/** The changed test files that still exist, one vitest run per package. */
+function changedTestScripts(root, changed, vitestArgs = VITEST_ARGS) {
   const byPackage = new Map();
   for (const p of changed) {
-    const m = /^packages\/([^/]+)\/(.+)$/.exec(p);
-    if (!m || !/\.(ts|tsx|mts|cts|js|mjs|cjs|langium)$/.test(m[2])) continue;
-    if (!fs.existsSync(path.join(root, p))) continue;
+    const m = /^packages\/([^/]+)\/(.+\.spec\.ts)$/.exec(p);
+    if (!m || !fs.existsSync(path.join(root, p))) continue;
     if (!byPackage.has(m[1])) byPackage.set(m[1], []);
     byPackage.get(m[1]).push(m[2]);
   }
   const q = s => `'${s.replace(/'/g, "'\\''")}'`;
   return [...byPackage].map(([pkg, files]) => ({
-    name: `vitest related (packages/${pkg}, ${files.length} changed file${files.length === 1 ? '' : 's'})`,
+    name: `changed tests (packages/${pkg}, ${files.length} file${files.length === 1 ? '' : 's'})`,
     script: [
-      `pnpm -C packages/${pkg} exec vitest related --run --passWithNoTests`,
+      `pnpm -C packages/${pkg} exec vitest run --passWithNoTests`,
       ...(vitestArgs[pkg] || []),
       ...files.map(q),
     ].join(' '),
@@ -216,9 +217,9 @@ function wslPath(p) {
 }
 
 /**
- * The related tests of the changed files that branch on the platform, run on Linux through WSL
+ * The changed test files that branch on the platform, run on Linux through WSL
  * (`linux-tests.sh`). null when there is nothing to run or the host is not Windows (there the
- * related tests already ran on POSIX); { skipped } when WSL cannot run them; else as runScript.
+ * tests already ran on POSIX); { skipped } when WSL cannot run them; else as runScript.
  */
 function runLinuxTests(root, code) {
   if (process.platform !== 'win32') return null;
@@ -231,7 +232,7 @@ function runLinuxTests(root, code) {
     }
   });
   if (branching.length === 0) return null;
-  const scripts = relatedTestScripts(root, branching, LINUX_VITEST_ARGS);
+  const scripts = changedTestScripts(root, branching, LINUX_VITEST_ARGS);
   if (scripts.length === 0) return null;
   const commands = scripts.map(s => s.script).join('\n');
 
@@ -354,7 +355,7 @@ function readStdin() {
     process.stderr.write(
       'BLOCKED: .github/workflows/ci.yml has steps the commit gate has no policy for:\n\n' +
         unknown.map(n => `  - ${n}`).join('\n') +
-        "\n\nAdd each to STEP_POLICY in .claude/hooks/guard-ci-gates.cjs ('run', { part }, 'tests' or " +
+        "\n\nAdd each to STEP_POLICY in .claude/hooks/guard-ci-gates.cjs ('run', 'tests' or " +
         '{ skip: reason }), so a gate added to CI also runs before the commit.\n'
     );
     process.exit(2);
@@ -387,15 +388,6 @@ function readStdin() {
   const code = changed.filter(isCodePath);
   if (code.length === 0) process.exit(0);
 
-  let parts;
-  try {
-    const { partsOf } = await import('../../scripts/ci-scope.mjs');
-    parts = new Set(code.flatMap(partsOf));
-  } catch (error) {
-    process.stderr.write(`guard-ci-gates: skipped (${error.message})\n`);
-    process.exit(0);
-  }
-
   const plan = [];
   const planned = new Set();
   for (const step of steps) {
@@ -403,8 +395,8 @@ function readStdin() {
     const key = policy === 'tests' ? 'tests' : `${step.name}\n${step.script}`;
     if (planned.has(key)) continue;
     planned.add(key);
-    if (policy === 'run' || parts.has(policy.part)) plan.push(step);
-    else if (policy === 'tests') plan.push(...relatedTestScripts(root, code));
+    if (policy === 'run') plan.push(step);
+    else if (policy === 'tests') plan.push(...changedTestScripts(root, code));
   }
 
   for (const step of plan) {

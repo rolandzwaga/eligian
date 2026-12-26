@@ -14,7 +14,8 @@
  */
 // @effect-diagnostics unstableApiUsage:off
 import fs from 'node:fs';
-import { Effect, Schema } from 'effect';
+import path from 'node:path';
+import { Effect, Fiber, Schema } from 'effect';
 import { checkPaths } from '../../check/check-command.js';
 import { summarize } from '../../check/reporters.js';
 import { checkPrograms, type GateContext } from '../brief/gate.js';
@@ -23,6 +24,7 @@ import { McpDiagnosticSchema, toMcpDiagnostics } from '../diagnostics.js';
 import { type ToolError, ToolFailure, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { type EffectAi, projectRoot, resolveInputPatterns } from '../paths.js';
+import type { LatestLookup, UpdateNotice } from '../versions.js';
 
 /** What every tool handler receives from the server (plan C9). */
 export interface ToolContext {
@@ -33,6 +35,12 @@ export interface ToolContext {
   readonly requestId: string;
   /** Spec 059 Phase 2 (FR-010, FR-014): the brief gate's record, key and telemetry note. */
   readonly gate: GateContext;
+  /** The newest `eligian` on npm; without it that version is unknown */
+  readonly latest?: LatestLookup;
+  /** The package directory this server runs from */
+  readonly serverDir?: string;
+  /** What `eligian_check` says about an old version, once per server */
+  readonly updateNotice?: UpdateNotice;
 }
 
 export const NAME = 'eligian_check' as const;
@@ -45,7 +53,7 @@ export const DESCRIPTION =
   'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +
   'globs under the project root. The defaults are stricter than the CLI `eligian check`: ' +
   "`lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the " +
-  'layout HTML is reported) and `maxWarnings: 0`.';
+  'layout HTML is reported) and `maxWarnings: 0`. `update`: a newer eligian; tell the user.';
 
 export const KEYWORDS: readonly string[] = ['check', 'diagnostic', 'eligian', 'lint'];
 
@@ -70,6 +78,8 @@ export const Success = Schema.Struct({
   files: Schema.Array(CheckedFile),
   diagnostics: Schema.Array(McpDiagnosticSchema),
   summary: Schema.String,
+  /** A newer `eligian` is available: once per server (`versions.ts`) */
+  update: Schema.optionalKey(Schema.String),
 });
 
 /** The options with the tool's defaults applied (FR-023). */
@@ -127,6 +137,10 @@ export const handle = (
     // FR-014: the gate first, before the knowledge, the lock and any document.
     yield* checkPrograms(root, files, context.gate);
     const knowledge = yield* loadKnowledge(context.docsRoot);
+    // Asked now, read at the end: npm answers while the files are checked
+    const latest = yield* Effect.forkChild(
+      Effect.promise(() => context.latest?.() ?? Promise.resolve(undefined))
+    );
     const lock = yield* CompilerLock;
     const results = yield* lock.run(
       context.requestId,
@@ -144,6 +158,15 @@ export const handle = (
       fs.readFileSync(file, 'utf8')
     );
     const summary = summarize(results);
+    const newest = yield* Fiber.join(latest);
+    const update = yield* Effect.promise(
+      () =>
+        context.updateNotice?.({
+          dir: path.dirname(files[0]),
+          root: root.root,
+          latest: newest,
+        }) ?? Promise.resolve(undefined)
+    );
     return {
       header: header(context, files.length === 1 ? files[0] : root.root),
       ok: summary.errors === 0 && summary.warnings <= options.maxWarnings,
@@ -157,5 +180,6 @@ export const handle = (
       summary:
         `${plural(summary.files, 'file')}: ${plural(summary.errors, 'error')}, ` +
         `${plural(summary.warnings, 'warning')} (max ${options.maxWarnings})`,
+      ...(update === undefined ? {} : { update }),
     };
   });
