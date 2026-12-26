@@ -35,6 +35,42 @@ export interface LoggedEvent {
   readonly args: readonly string[];
 }
 
+/** One property of the operation data, before and after an operation. */
+export interface TracedValue {
+  readonly key: string;
+  /** Null when it was not there */
+  readonly before: string | null;
+  /** Null when it is not there any more, and while the operation runs or when it failed */
+  readonly after: string | null;
+  /** The program gives it to this operation; the others come from earlier operations */
+  readonly own: boolean;
+}
+
+export interface TracedOperation {
+  /** Counts up over all engines, in the order the operations start */
+  readonly seq: number;
+  /** Counts up over every change, so an operation that ends later is sent again */
+  readonly revision: number;
+  readonly engine: number;
+  /** Milliseconds since the page started to load */
+  readonly time: number;
+  readonly position: number;
+  /** One execution of an action's start or end operations */
+  readonly run: number;
+  /** The `startAction` or `endAction` that started the run, when it was recorded */
+  readonly caller: number | null;
+  /** 0 for what the engine, an event or a controller started */
+  readonly depth: number;
+  readonly actionId: string;
+  readonly actionName: string;
+  readonly phase: 'start' | 'end';
+  readonly index: number;
+  readonly name: string;
+  readonly status: 'running' | 'done' | 'failed';
+  readonly error: string | null;
+  readonly values: readonly TracedValue[];
+}
+
 export interface CommandFailure {
   /** Counts up, so the panel shows each failure once */
   readonly count: number;
@@ -50,6 +86,13 @@ export interface PollResponse {
   readonly events: readonly LoggedEvent[];
   /** Events between `after` and the first one in `events` were dropped */
   readonly missed: boolean;
+  readonly recording: boolean;
+  /** The operations that started or changed since `revision`, by revision */
+  readonly operations: readonly TracedOperation[];
+  /** Operations the panel had not seen were dropped */
+  readonly operationsMissed: boolean;
+  /** The build of `eligian dev` this page runs; null for any other page */
+  readonly build: string | null;
   readonly failure: CommandFailure | null;
   /** Why there is no engine, when the agent can tell */
   readonly hint: 'unregistered' | 'unsupported' | null;
@@ -89,9 +132,43 @@ export type EngineCommand =
 
 export type AgentRequest =
   /** Also keeps the event log going: it stops when nobody polls */
-  | { readonly type: 'poll'; readonly engine: number | null; readonly after: number }
+  | {
+      readonly type: 'poll';
+      readonly engine: number | null;
+      readonly after: number;
+      readonly revision: number;
+    }
+  /** Watch every operation of every engine; this goes on after a reload of the page */
+  | { readonly type: 'record'; readonly on: boolean }
+  /** The source index of a build; no answer until it is there */
+  | { readonly type: 'sources'; readonly build: string }
   | { readonly type: 'describe'; readonly engine: number }
   | { readonly type: 'command'; readonly engine: number; readonly command: EngineCommand };
+
+/** Index into `files`, line and column (both from 1) */
+export type SourcePlace = readonly [file: number, line: number, column: number];
+
+/** What `eligian dev` tells about a build (`packages/cli/src/dev/source-index.ts`). */
+export interface SourceIndex {
+  readonly version: 1;
+  readonly files: readonly string[];
+  readonly actions: Readonly<
+    Record<
+      string,
+      {
+        readonly at: SourcePlace | null;
+        readonly start: readonly (SourcePlace | null)[];
+        readonly end: readonly (SourcePlace | null)[];
+      }
+    >
+  >;
+  readonly marks: readonly {
+    readonly name: string;
+    readonly timeline: string;
+    readonly position: number;
+    readonly at: SourcePlace | null;
+  }[];
+}
 
 /** Broadcast about ten times a second while playing; the log keeps fewer of them */
 export const TIME_EVENT = 'timeline-time';
@@ -138,6 +215,36 @@ const isPollResponse = object({
     })
   ),
   missed: isBoolean,
+  recording: isBoolean,
+  operations: listOf(
+    object({
+      seq: isNumber,
+      revision: isNumber,
+      engine: isNumber,
+      time: isNumber,
+      position: isNumber,
+      run: isNumber,
+      caller: nullable(isNumber),
+      depth: isNumber,
+      actionId: isString,
+      actionName: isString,
+      phase: oneOf('start', 'end'),
+      index: isNumber,
+      name: isString,
+      status: oneOf('running', 'done', 'failed'),
+      error: nullable(isString),
+      values: listOf(
+        object({
+          key: isString,
+          before: nullable(isString),
+          after: nullable(isString),
+          own: isBoolean,
+        })
+      ),
+    })
+  ),
+  operationsMissed: isBoolean,
+  build: nullable(isString),
   failure: nullable(object({ count: isNumber, message: isString })),
   hint: nullable(oneOf('unregistered', 'unsupported')),
 });
@@ -163,6 +270,25 @@ const isDescription = listOf(
   })
 );
 
+const isPlace = nullable(
+  value =>
+    Array.isArray(value) &&
+    value.length === 3 &&
+    value.every(number => Number.isInteger(number) && number >= 0)
+);
+
+const isSourceIndex = object({
+  version: value => value === 1,
+  files: listOf(isString),
+  actions: value =>
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every(
+      object({ at: isPlace, start: listOf(isPlace), end: listOf(isPlace) })
+    ),
+  marks: listOf(object({ name: isString, timeline: isString, position: isNumber, at: isPlace })),
+});
+
 function parse<T>(text: unknown, check: (value: unknown) => boolean): T | undefined {
   if (typeof text !== 'string') return undefined;
   try {
@@ -177,3 +303,5 @@ export const parsePollResponse = (text: unknown) => parse<PollResponse>(text, is
 
 export const parseDescription = (text: unknown) =>
   parse<readonly TimelineDescription[]>(text, isDescription);
+
+export const parseSourceIndex = (text: unknown) => parse<SourceIndex>(text, isSourceIndex);

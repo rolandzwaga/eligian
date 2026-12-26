@@ -4,7 +4,14 @@ import { act } from 'preact/test-utils';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from '../panel/app.js';
 import { createSession, type Session } from '../panel/session.js';
-import { createConfiguration, settle, TestPage } from './engine-fixture.js';
+import {
+  createConfiguration,
+  createLosingConfiguration,
+  SOURCES,
+  serveSources,
+  settle,
+  TestPage,
+} from './engine-fixture.js';
 
 describe('panel', () => {
   let page: TestPage;
@@ -167,12 +174,9 @@ describe('panel', () => {
     await click(button('.stage · addClass'));
 
     expect(root.querySelector('.details')?.textContent).toContain('show title');
-    expect([...root.querySelectorAll('.details li')].map(item => item.textContent)).toEqual([
-      'selectElement',
-      'addClass',
-      'selectElement',
-      'removeClass',
-    ]);
+    expect([...root.querySelectorAll('.details li')].map(item => item.textContent?.trim())).toEqual(
+      ['selectElement', 'addClass', 'selectElement', 'removeClass']
+    );
   });
 
   test('lists and filters the events', async () => {
@@ -253,5 +257,80 @@ describe('panel', () => {
 
     expect(root.textContent).toBe('Connecting to the page…');
     vi.unstubAllGlobals();
+  });
+
+  /** The exit scenario of phase 3 */
+  test('an operation without a selected element leads to the one that lost it, in the source', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    serveSources(SOURCES);
+    page.load();
+    await page.addEngine('#root', createLosingConfiguration());
+    await refresh();
+    await refresh();
+    await click(button('Operations'));
+    expect(root.textContent).toContain('Record to see every operation');
+    await click(button('Record'));
+    expect(root.textContent).toContain('Those that ran before are not in the list');
+
+    await click(button('Play'));
+    const failed = [...root.querySelectorAll<HTMLElement>('.operation.error')].at(-1)!;
+    expect(failed.textContent).toContain('addClass failed className: "title"');
+    await click(failed);
+
+    const details = () => root.querySelector('.operation-details')!;
+    expect(details().textContent).toContain(
+      'There is no selectedElement: clearOperationData in show title removed it'
+    );
+    expect([...details().querySelectorAll('a')].map(link => link.getAttribute('href'))).toEqual([
+      'vscode://file/home/me/lib.eligian:2:3',
+      'vscode://file/F:/my%20shows/main.eligian:5:5',
+    ]);
+
+    await click(button('clearOperationData'));
+    expect(details().querySelector('tr.changed')?.textContent).toContain('removed');
+    await click(failed);
+    await click(button('show title'));
+    // The compiler's own `startAction` has no place: the action's
+    expect(details().querySelector('a')?.textContent).toBe('main.eligian:3');
+    vi.restoreAllMocks();
+  });
+
+  test('records again from the start, filters and clears', async () => {
+    page.load();
+    await page.addEngine();
+    await refresh();
+    await click(button('Operations'));
+    await click(button('Reload and record'));
+    expect(page.reloads).toBe(1);
+    await page.addEngine('#again');
+    await refresh();
+    await click(button('Play'));
+
+    const names = () => [...root.querySelectorAll('.operation b')].map(name => name.textContent);
+    expect(names()).toEqual(['selectElement', 'addClass']);
+    const filter = root.querySelector<HTMLInputElement>('input[type=search]')!;
+    await act(async () => {
+      filter.value = '-select title';
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(names()).toEqual(['addClass']);
+
+    await click(button('Clear'));
+    expect(names()).toEqual([]);
+    await click(button('Stop recording'));
+    expect(session.recording.value).toBe(false);
+  });
+
+  test('the marks of eligian dev are in the timeline, with links in the details', async () => {
+    serveSources(SOURCES);
+    page.load();
+    const { engine } = await page.addEngine();
+    await refresh();
+    await refresh();
+
+    await click(button('halfway'));
+    expect(engine.position).toBe(5);
+    await click(button('.stage · addClass'));
+    expect(root.querySelector('.details a')?.textContent).toBe('main.eligian:3');
   });
 });

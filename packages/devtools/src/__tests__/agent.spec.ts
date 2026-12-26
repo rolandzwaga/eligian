@@ -6,8 +6,16 @@ import {
   type PollResponse,
   parseDescription,
   parsePollResponse,
+  parseSourceIndex,
 } from '../protocol.js';
-import { createConfiguration, settle, TestPage } from './engine-fixture.js';
+import {
+  createConfiguration,
+  createLosingConfiguration,
+  SOURCES,
+  serveSources,
+  settle,
+  TestPage,
+} from './engine-fixture.js';
 
 describe('agent', () => {
   let page: TestPage;
@@ -24,8 +32,8 @@ describe('agent', () => {
 
   const agent = () => (window as any).__ELIGIUS_DEVTOOLS_HOOK__ as Agent;
 
-  const poll = (engine: number | null = 1, after = 0): PollResponse => {
-    const response = parsePollResponse(agent().request({ type: 'poll', engine, after }));
+  const poll = (engine: number | null = 1, after = 0, revision = 0): PollResponse => {
+    const response = parsePollResponse(agent().request({ type: 'poll', engine, after, revision }));
     if (!response) throw new Error('the answer does not fit the protocol');
     return response;
   };
@@ -185,16 +193,18 @@ describe('agent', () => {
       engine: { on: vi.fn(), routes: [], position: 0, playState: 'stopped' },
       eventbus: { ...eventbus, registerEventlistener: registered },
       configuration: { containerSelector: '#x', timelines: [] },
+      services: {},
     } as unknown as IDevtoolsEngine);
-    lonely.request({ type: 'poll', engine: 1, after: 0 });
+    lonely.request({ type: 'poll', engine: 1, after: 0, revision: 0 });
     expect(registered).toHaveBeenCalledTimes(1);
-    expect(sessionStorage).toHaveLength(1);
+    lonely.request({ type: 'record', on: true });
+    expect(sessionStorage).toHaveLength(2);
 
     vi.advanceTimersByTime(11_000);
 
     expect(registered.mock.results[0].value).toHaveBeenCalledTimes(1);
     expect(sessionStorage).toHaveLength(0);
-    lonely.request({ type: 'poll', engine: 1, after: 0 });
+    lonely.request({ type: 'poll', engine: 1, after: 0, revision: 0 });
     expect(registered).toHaveBeenCalledTimes(2);
   });
 
@@ -251,9 +261,152 @@ describe('agent', () => {
       throw new Error('blocked');
     });
 
-    const answer = new Agent(window).request({ type: 'poll', engine: null, after: 0 });
+    const answer = new Agent(window).request({ type: 'poll', engine: null, after: 0, revision: 0 });
 
     expect(parsePollResponse(answer)?.engines).toEqual([]);
     vi.restoreAllMocks();
+  });
+
+  describe('recording', () => {
+    const record = (on: boolean) => agent().request({ type: 'record', on });
+    const operations = () => [...poll().operations].sort((a, b) => a.seq - b.seq);
+
+    test('nothing is recorded, and nothing observes the engine, until asked for', async () => {
+      const { services } = await registered();
+      await run({ name: 'play' });
+
+      expect(services.operationObserver).toBeUndefined();
+      expect(poll()).toMatchObject({ recording: false, operations: [] });
+    });
+
+    /** The engine as it registered with the hook, for its services */
+    const registered = async () => {
+      const spy = vi.spyOn(agent(), 'registerEngine');
+      await page.addEngine();
+      return spy.mock.calls[0][0];
+    };
+
+    test('an operation has its data before and after, with what the program gives it', async () => {
+      await page.addEngine();
+      record(true);
+      await run({ name: 'play' });
+
+      const [select, addClass] = operations();
+      expect(select).toMatchObject({
+        engine: 1,
+        position: 0,
+        actionId: 'title',
+        actionName: 'show title',
+        phase: 'start',
+        index: 0,
+        name: 'selectElement',
+        status: 'done',
+        depth: 0,
+        caller: null,
+        values: [
+          { key: 'selector', before: '".stage"', after: null, own: true },
+          { key: 'selectedElement', before: null, after: '$(<div.stage>)', own: false },
+        ],
+      });
+      expect(addClass.run).toBe(select.run);
+      expect(addClass.values).toEqual([
+        {
+          key: 'selectedElement',
+          before: '$(<div.stage>)',
+          after: '$(<div.stage.title>)',
+          own: false,
+        },
+        { key: 'className', before: '"title"', after: null, own: true },
+      ]);
+    });
+
+    test('the operations of a called action point at the call; a failure has its error', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await page.addEngine('#root', createLosingConfiguration());
+      record(true);
+      await run({ name: 'play' });
+
+      const all = operations();
+      expect(all.map(({ name, depth, status }) => [name, depth, status])).toEqual([
+        ['selectElement', 0, 'done'],
+        ['clearOperationData', 0, 'done'],
+        ['requestAction', 0, 'done'],
+        ['startAction', 0, 'failed'],
+        ['addClass', 1, 'failed'],
+      ]);
+      expect(all[4]).toMatchObject({ caller: all[3].seq, actionId: 'highlight-id' });
+      expect(all[4].error).toMatch(/^TypeError: /);
+      vi.restoreAllMocks();
+    });
+
+    test('an answer has only what changed since the last one', async () => {
+      await page.addEngine();
+      record(true);
+      await run({ name: 'play' });
+      const last = Math.max(...poll().operations.map(({ revision }) => revision));
+
+      expect(poll(1, 0, last).operations).toEqual([]);
+      expect(poll(1, 0, last - 1).operations).toHaveLength(1);
+    });
+
+    test('goes on after a reload, from the first operation of an init action', async () => {
+      poll();
+      record(true);
+      page.load();
+      const configuration = createConfiguration();
+      await page.addEngine('#root', {
+        ...configuration,
+        initActions: [
+          {
+            id: 'first',
+            name: 'prepare',
+            startOperations: [
+              { id: 'i1', systemName: 'setOperationData', operationData: { properties: { a: 1 } } },
+            ],
+            endOperations: [],
+          },
+        ],
+      } as unknown as typeof configuration);
+
+      expect(poll().recording).toBe(true);
+      expect(operations()[0]).toMatchObject({ actionName: 'prepare', name: 'setOperationData' });
+    });
+
+    test('stops when asked to', async () => {
+      const { services } = await registered();
+      record(true);
+      expect(services.operationObserver).toBeDefined();
+      record(false);
+      await run({ name: 'play' });
+
+      expect(services.operationObserver).toBeUndefined();
+      expect(operations()).toEqual([]);
+      page.load();
+      expect(poll().recording).toBe(false);
+    });
+  });
+
+  describe('sources of eligian dev', () => {
+    const ask = () => agent().request({ type: 'sources', build: 'build 1' });
+
+    test('a page of eligian dev has a build and its source index', async () => {
+      expect(poll(null).build).toBeNull();
+      serveSources(SOURCES);
+
+      expect(poll(null).build).toBe('build 1');
+      expect(ask()).toBeUndefined();
+      await settle();
+      expect(parseSourceIndex(ask())?.files).toHaveLength(2);
+    });
+
+    test('a server that does not answer gives no index', async () => {
+      serveSources('');
+      window.fetch = () => Promise.reject(new Error('gone'));
+      ask();
+      await settle();
+
+      expect(ask()).toBe('{}');
+      expect(parseSourceIndex(ask())).toBeUndefined();
+    });
   });
 });

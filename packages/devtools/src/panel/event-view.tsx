@@ -1,31 +1,30 @@
-import { useComputed, useSignal } from '@preact/signals';
-import { Component } from 'preact';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useComputed } from '@preact/signals';
+import { Component, type ComponentChildren } from 'preact';
 import type { LoggedEvent } from '../protocol.js';
-import { filterEvents } from './event-filter.js';
+import { filterEvents } from './filters.js';
+import { useFollow } from './follow.js';
 import { formatShort } from './layout.js';
 import type { Session } from './session.js';
 
 /** More rows than this make the panel slow; the filter reaches the older ones. */
 const MAX_ROWS = 500;
 
-export function EventView({ session }: { session: Session }) {
-  const text = useSignal('');
-  const withTime = useSignal(false);
+interface ViewProps {
+  readonly session: Session;
+  /** The tabs, in front of the view's own controls */
+  readonly children?: ComponentChildren;
+}
+
+export function EventView({ session, children }: ViewProps) {
+  const { eventFilter: text, withTime } = session.view;
   const matches = useComputed(() => filterEvents(session.events.value, text.value, withTime.value));
   const rows = matches.value.slice(-MAX_ROWS);
-  const list = useRef<HTMLDivElement>(null);
-  // Follows the newest event, unless the user scrolled up to read
-  const following = useRef(true);
-  const last = rows[rows.length - 1]?.seq;
-  useLayoutEffect(() => {
-    if (following.current && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [last]);
+  const { list, onScroll } = useFollow(rows[rows.length - 1]?.seq);
 
   return (
     <section class="events" aria-label="Events">
       <header class="toolbar">
-        <h2>Events</h2>
+        {children}
         <input
           type="search"
           aria-label="Filter events"
@@ -51,14 +50,7 @@ export function EventView({ session }: { session: Session }) {
           {session.missed.value && ', older events were dropped'}
         </span>
       </header>
-      <div
-        class="rows"
-        ref={list}
-        onScroll={({ currentTarget }) => {
-          const { scrollTop, scrollHeight, clientHeight } = currentTarget;
-          following.current = scrollHeight - scrollTop - clientHeight < 8;
-        }}
-      >
+      <div class="rows" ref={list} onScroll={onScroll}>
         {rows.length === 0 ? (
           <p class="quiet">No events yet. Play or seek to see them.</p>
         ) : (

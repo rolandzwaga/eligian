@@ -2,7 +2,7 @@ import $ from 'jquery';
 import { describe, expect, test } from 'vitest';
 import { EventLog } from '../agent/event-log.js';
 import { preview } from '../agent/preview.js';
-import { filterEvents } from '../panel/event-filter.js';
+import { filterEvents } from '../panel/filters.js';
 import { TIME_EVENT } from '../protocol.js';
 
 const event = (name: string, topic: string | null = null) => ({

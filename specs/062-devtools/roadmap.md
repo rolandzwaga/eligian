@@ -15,6 +15,7 @@ In order of value:
 3. **Operation trace**: the operation data before and after each operation.
 4. **Event log**: eventbus traffic, filterable by name and topic.
 5. **Seek check**: the DOM after normal play compared with the DOM after a seek to the same position.
+6. **The same for coding agents**, through the MCP server (phase 5).
 
 ### Non-goals
 
@@ -85,12 +86,12 @@ The agent sets `services.operationObserver` to record and clears it to stop.
 
 Package `packages/devtools`, in two parts:
 
-- **Agent** (page's world, `document_start`): installs the hook, holds the events (later the recording) in a bounded buffer, runs commands. It listens only while a panel asks: every question renews a lease of 5 s.
+- **Agent** (page's world, `document_start`): installs the hook, holds the events and the recorded operations in bounded buffers, runs commands. It listens only while a panel asks: every question renews a lease of 5 s.
 - **Panel** (Preact): draws; knows the message types only, never an engine object. It asks the agent ten times a second with `inspectedWindow.eval` and gets JSON text back.
 
 The bridge of the first plan (an isolated content script and a background worker) is not needed: `eval` reaches the page's world in Chrome and Firefox, also on a page with a strict Content Security Policy, and takes 1 to 2 ms. It reaches the top frame only, so a presentation in an `<iframe>` must be opened in a tab of its own.
 
-**Source links:** `eligian dev` already keeps the Eligian map of the current build (`dev-server.ts`, `CurrentBuild`). It gets an endpoint that serves the map with its `buildId`. The panel resolves action id + phase + operation index to a location, and opens it in the editor. Without a map it shows the action name and operation index.
+**Source links:** `eligian dev` serves the source places of a build at `/__eligian/sources?build=<id>` (`packages/cli/src/dev/source-index.ts`): a compact form of the Eligian map with absolute paths, for the page's own origin only. The agent fetches it, and the panel resolves action id + phase + operation index to a place. Without it the panel shows the action name and operation index.
 
 ## 5. Phases
 
@@ -114,6 +115,8 @@ Exit: both views work on the tour in Chrome and Firefox, from `eligian dev` and 
 
 ### Phase 3: operation trace and source links
 
+**Status: built 2026-12-26.** The exit scenario passes in Chrome 159 and Firefox 162 under `eligian dev`: a program that `eligian check` accepts loses its selected element at runtime, and the failed `addClass` in a library leads to the `clearOperationData` in the program, both with a link to their line. The editor link is handed to the system in both browsers (Firefox asks first). A called action works on a copy of the operation data, so only the own run and the runs that called it are searched.
+
 Recording on and off, *Reload and record* (operations that ran before recording started are not in the trace), operation data before and after, failed operations, the map endpoint in `eligian dev`, open in editor. The marks in the timeline as well: they are not in the compiled configuration, only in the map.
 
 Exit: a program that loses `selectedElement` shows the operation that lost it, with its source line.
@@ -124,17 +127,26 @@ A sidebar in the Elements panel. Two sources combined: the `selectedElement` of 
 
 Exit: the success criterion of section 1.
 
-### Phase 5: seek check and stores
+### Phase 5: the same for coding agents
+
+Two routes for the MCP server (`eligian mcp`, spec 058), in this order (user, 2026-12-26):
+
+1. **A trace in `eligian_smoke`.** Its child process plays the program on the real engine in jsdom; the recorder of the agent watches that engine. The tool answers which operations ran at a position, with their data and source lines, what took the selected element away, and the history of an element. No browser, and repeatable.
+2. **`eligian_inspect`: the presentation that is open in the browser.** `eligian dev` puts the agent in its own pages and passes requests between the page and the MCP server, so the extension is not needed. State, events, operations and element history; play, seek and step. Only with `eligian dev` running and the page open.
+
+Conditions for the second route: the commands need a secret that only local tools can read (another site must not control the page), and what comes from the page reaches the coding agent as data, never as instructions. The recorder and the agent move to a place that the CLI and the extension share.
+
+Exit: a coding agent finds the cause of the lost `selectedElement` of phase 3 by each of the two routes, without a person looking at the browser.
+
+### Phase 6: seek check and stores
 
 The seek check, reusing the comparison rules of `eligian smoke --determinism` (`packages/cli/src/smoke/determinism.ts`); store listings for Chrome, Edge and Firefox; a page on the website.
 
 ## 6. Open questions
 
-| # | For | Question | Proposal |
-|---|---|---|---|
-| Q3 | Phase 3 | How does the panel open the editor? | A `vscode://file/…` link; other editors as a setting |
+None.
 
-Answered: Q2, the agent is in the page before the engine is created, in Chrome 159 and Firefox 162, both by content script and by *Reload with DevTools*.
+Answered: Q3, by a `vscode://file/…` link, with VS Code Insiders, VSCodium, Cursor and Windsurf (the same kind of link) as a setting. Q2, the agent is in the page before the engine is created, in Chrome 159 and Firefox 162, both by content script and by *Reload with DevTools*.
 
 ## 7. Risks
 

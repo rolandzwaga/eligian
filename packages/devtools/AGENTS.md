@@ -10,11 +10,13 @@ WXT (Vite), Preact with signals, Manifest V3 in every browser. It imports nothin
 
 ## Layout (`src/`)
 - `protocol.ts`: the messages, and the checks on what the page answers
-- `agent/`: runs in the page (`entrypoints/agent.content.ts`, world `MAIN`, `document_start`). `agent.ts` is the `__ELIGIUS_DEVTOOLS_HOOK__` that Eligius registers its engines with
-- `panel/`: the Preact panel. `session.ts` polls the agent; `connection.ts` is what it needs of a page; `inspected-page.ts` is the only file with browser APIs
+- `agent/`: runs in the page (`entrypoints/agent.content.ts`, world `MAIN`, `document_start`). `agent.ts` is the `__ELIGIUS_DEVTOOLS_HOOK__` that Eligius registers its engines with; `recorder.ts` is the operation observer it gives them while recording
+- `panel/`: the Preact panel. `session.ts` polls the agent; `connection.ts` is what it needs of a page; `inspected-page.ts` is the only file with browser APIs; `source-link.tsx` makes the editor links
 - `__tests__/`: the agent and the whole panel on a real engine in jsdom (`engine-fixture.ts`, whose `TestPage` stands in for the browser)
 
 There is no background script and no messaging: the panel calls the agent with `inspectedWindow.eval` and gets JSON text back.
+
+Source links and marks come from `eligian dev`: `GET /__eligian/sources?build=<id>` (`packages/cli/src/dev/source-index.ts`; its types are written again in `protocol.ts`). The agent fetches it, because only the page's own origin may read it. Places go by action id and operation index.
 
 ## Gotchas
 - **The agent costs a page nothing until a panel asks.** It listens to the eventbus only while it is polled (a 5 s lease). Keep it so.
@@ -23,4 +25,6 @@ There is no background script and no messaging: the panel calls the agent with `
 - **Never import `preact/compat`**: it turns every `onChange` of an input into `onInput`, for the whole panel.
 - **A `useComputed` must read its signal on every run.** One that checks a prop first and stops there is never computed again.
 - Subscribe to the engine's `error` event with `{ forwardOnly: true }`; otherwise Eligius stops logging errors to the console.
+- What must survive a reload of the page goes in `session.view`, not in a component: the views unmount while the page loads.
+- A called action works on a copy of the operation data, so it never takes the caller's `selectedElement` away.
 - jsdom shows neither layout nor the real `inspectedWindow`: try a change of the panel in Chrome and in Firefox too.

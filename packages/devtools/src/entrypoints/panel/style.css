@@ -10,6 +10,7 @@
   --active: #2f6bd8;
   --active-text: #fff;
   --route: #8a5a00;
+  --mark: #1f7a4d;
   --playhead: #c9252d;
   font: 12px/1.4 system-ui, sans-serif;
 }
@@ -26,6 +27,7 @@
   --active: #6ea0f5;
   --active-text: #10151f;
   --route: #e0b050;
+  --mark: #6fd3a0;
   --playhead: #ff6b70;
 }
 
@@ -317,4 +319,120 @@ td:last-child {
 
 tr.error td {
   color: var(--playhead);
+}
+
+.route.mark {
+  border-left-color: var(--mark);
+  border-left-style: dotted;
+}
+
+a.source,
+button.link {
+  color: var(--active);
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--quiet);
+}
+
+.tab[aria-pressed="true"] {
+  border-bottom-color: var(--active);
+  color: var(--text);
+  font-weight: bold;
+}
+
+.recording {
+  color: var(--playhead);
+}
+
+.split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.operations {
+  margin: 0;
+  padding: 4px 8px;
+  list-style: none;
+}
+
+.run {
+  margin-top: 6px;
+  font-weight: bold;
+}
+
+.operation {
+  display: block;
+  width: 100%;
+  padding: 1px 6px;
+  overflow: hidden;
+  border: 0;
+  color: var(--text);
+  background: none;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.operation:hover {
+  background: var(--raised);
+}
+
+.operation[aria-pressed="true"] {
+  background: var(--bar);
+}
+
+.operation.error,
+.operation em {
+  color: var(--playhead);
+}
+
+.operation-details {
+  flex: 0 1 50%;
+  min-width: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  border-left: 1px solid var(--line);
+}
+
+.operation-details h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.operation-details p {
+  margin: 4px 0;
+}
+
+.operation-details table {
+  table-layout: fixed;
+}
+
+.operation-details th:first-child {
+  width: 28%;
+}
+
+.operation-details td {
+  width: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+tr.changed td {
+  background: var(--bar);
 }

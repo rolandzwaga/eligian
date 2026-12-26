@@ -4,7 +4,7 @@
  * engines that register with the hook, and answers the panel.
  *
  * It does nothing but keep the registrations until the panel polls. When the polls stop, it stops
- * listening.
+ * listening and recording.
  */
 import type { IDevtoolsEngine, IDevtoolsHook } from 'eligius';
 import {
@@ -18,13 +18,21 @@ import {
 import { boundariesOf, describeTimelines } from './describe.js';
 import { EventLog } from './event-log.js';
 import { preview } from './preview.js';
+import { Recorder } from './recorder.js';
 
 /** Set while the panel is open, so after a reload the log has the events from the start. */
 const LISTENING_KEY = 'eligius-devtools-listening';
+/** The same for the recording: a reload then records from the first operation. */
+const RECORDING_KEY = 'eligius-devtools-recording';
+/** The script that `eligian dev` adds to its pages; it names the build. */
+const DEV_SCRIPT = 'script[data-build-id][src="/__eligian/client.js"]';
+const SOURCES_URL = '/__eligian/sources';
 /** The panel polls ten times a second; a hidden page's timers run once a second at best. */
 const LEASE_MS = 5000;
 /** Positions closer than this are the same one. */
 const EPSILON = 1e-6;
+
+type PollRequest = Extract<AgentRequest, { type: 'poll' }>;
 
 interface RegisteredEngine extends IDevtoolsEngine {
   readonly id: number;
@@ -40,6 +48,10 @@ export class Agent implements AgentHook {
   private readonly session = `${Date.now()}-${Math.random()}`;
   private readonly engines = new Map<number, RegisteredEngine>();
   private readonly log = new EventLog();
+  private readonly recorder = new Recorder();
+  private recording = false;
+  /** The source index by build, undefined while it is fetched */
+  private readonly sources = new Map<string, string | undefined>();
   private lastId = 0;
   private unsupported = false;
   private failure: CommandFailure | null = null;
@@ -47,7 +59,9 @@ export class Agent implements AgentHook {
   private leaseTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly page: Window) {
-    if (this.storage(storage => storage.getItem(LISTENING_KEY)) !== null) this.listen();
+    if (this.storage(storage => storage.getItem(LISTENING_KEY)) === null) return;
+    this.listen();
+    this.recording = this.storage(storage => storage.getItem(RECORDING_KEY)) !== null;
   }
 
   registerEngine(registration: IDevtoolsEngine): void {
@@ -62,10 +76,16 @@ export class Agent implements AgentHook {
       this.engines.delete(engine.id);
     });
     if (this.leaseTimer !== undefined) this.listenTo(engine);
+    if (this.recording) this.observe(engine);
   }
 
   request(request: AgentRequest): string | undefined {
-    if (request.type === 'poll') return JSON.stringify(this.poll(request.engine, request.after));
+    if (request.type === 'poll') return JSON.stringify(this.poll(request));
+    if (request.type === 'record') {
+      this.record(request.on);
+      return undefined;
+    }
+    if (request.type === 'sources') return this.sourcesOf(request.build);
     const engine = this.engines.get(request.engine);
     if (!engine) return undefined;
     if (request.type === 'describe') {
@@ -75,7 +95,7 @@ export class Agent implements AgentHook {
     return undefined;
   }
 
-  private poll(id: number | null, after: number): PollResponse {
+  private poll({ engine: id, after, revision }: PollRequest): PollResponse {
     this.lastPoll = Date.now();
     this.listen();
     const engine = id === null ? undefined : this.engines.get(id);
@@ -87,6 +107,9 @@ export class Agent implements AgentHook {
       })),
       state: engine ? stateOf(engine) : null,
       ...this.log.after(after),
+      recording: this.recording,
+      ...this.recorder.after(revision),
+      build: this.page.document.querySelector(DEV_SCRIPT)?.getAttribute('data-build-id') ?? null,
       failure: this.failure,
       hint: this.hint(),
     };
@@ -143,6 +166,36 @@ export class Agent implements AgentHook {
     }
   }
 
+  private record(on: boolean): void {
+    if (on === this.recording) return;
+    this.recording = on;
+    this.storage(storage =>
+      on ? storage.setItem(RECORDING_KEY, '1') : storage.removeItem(RECORDING_KEY)
+    );
+    for (const engine of this.engines.values()) {
+      if (on) this.observe(engine);
+      else engine.services.operationObserver = undefined;
+    }
+  }
+
+  private observe({ id, engine, services }: RegisteredEngine): void {
+    services.operationObserver = this.recorder.observerOf({ id, position: () => engine.position });
+  }
+
+  /** The panel cannot wait for an answer: it asks again until the text is there. */
+  private sourcesOf(build: string): string | undefined {
+    if (!this.sources.has(build)) {
+      this.sources.set(build, undefined);
+      this.page
+        .fetch(`${SOURCES_URL}?build=${encodeURIComponent(build)}`)
+        .then(response => response.text())
+        // An older `eligian dev`, or one that stopped: the panel then has no links
+        .catch(() => '{}')
+        .then(text => this.sources.set(build, text));
+    }
+    return this.sources.get(build);
+  }
+
   private listen(): void {
     if (this.leaseTimer !== undefined) return;
     this.lastPoll = Date.now();
@@ -157,6 +210,7 @@ export class Agent implements AgentHook {
     clearInterval(this.leaseTimer);
     this.leaseTimer = undefined;
     this.storage(storage => storage.removeItem(LISTENING_KEY));
+    this.record(false);
     for (const engine of this.engines.values()) {
       engine.stopListening?.();
       engine.stopListening = undefined;

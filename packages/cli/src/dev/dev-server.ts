@@ -11,6 +11,8 @@
  *   `/__eligian/events`: `reload` (the page reloads and resumes at its
  *   timeline and position), `css` (only stylesheets changed: swapped in
  *   place), `build-error` (an overlay with the message), `ok`.
+ * - Serves the source locations of a build at `/__eligian/sources`, for
+ *   Eligius DevTools (source-index.ts).
  * - Media files are served with Range support, so video can seek.
  */
 import { spawn } from 'node:child_process';
@@ -50,6 +52,7 @@ import {
   type RuntimeReport,
   writeDevErrors,
 } from './runtime-reports.js';
+import { buildSourceIndex } from './source-index.js';
 
 export interface DevServerOptions {
   /** First port to try (the next ones are tried when it is taken) */
@@ -73,6 +76,8 @@ const CLIENT_PATH = '/__eligian/client.js';
 const EVENTS_PATH = '/__eligian/events';
 /** The dev client posts its runtime reports here (FR-014) */
 const RUNTIME_PATH = '/__eligian/runtime';
+/** Eligius DevTools reads the source locations of the page's build here (`?build=<id>`, spec 062) */
+const SOURCES_PATH = '/__eligian/sources';
 /** The most builds kept for locating reports between two reloads (CSS-only builds) */
 const MAX_LIVE_BUILDS = 20;
 
@@ -386,6 +391,14 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     }
     if (url.pathname === RUNTIME_PATH) {
       response.writeHead(await runtimeStatus(request)).end();
+      return;
+    }
+    if (url.pathname === SOURCES_PATH) {
+      // The paths of this computer are for this page only: no other host name (DNS rebinding)
+      const build = live.get(url.searchParams.get('build') ?? '');
+      const status = request.headers.host !== `localhost:${port}` ? 403 : build ? 200 : 404;
+      response.writeHead(status, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
+      response.end(status === 200 && build ? JSON.stringify(buildSourceIndex(build.map)) : '{}');
       return;
     }
     if (url.pathname === CLIENT_PATH) {

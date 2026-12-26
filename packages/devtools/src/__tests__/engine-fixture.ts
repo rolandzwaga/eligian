@@ -77,6 +77,66 @@ export function createConfiguration(container = '#root'): IEngineConfiguration {
   } as unknown as IEngineConfiguration;
 }
 
+/**
+ * The first action loses its selected element: it clears the operation data and then calls
+ * `highlight`, whose `addClass` fails.
+ */
+export function createLosingConfiguration(): IEngineConfiguration {
+  const configuration = createConfiguration();
+  return {
+    ...configuration,
+    actions: [
+      {
+        id: 'highlight-id',
+        name: 'highlight',
+        startOperations: [operation('h1', 'addClass', { className: 'title' })],
+        endOperations: [],
+      },
+    ],
+    timelines: [
+      {
+        ...configuration.timelines[0],
+        timelineActions: [
+          {
+            id: 'title',
+            name: 'show title',
+            duration: { start: 0, end: 4 },
+            startOperations: [
+              operation('o1', 'selectElement', { selector: '.stage' }),
+              operation('o2', 'clearOperationData'),
+              operation('o3', 'requestAction', { systemName: 'highlight' }),
+              operation('o4', 'startAction'),
+            ],
+            endOperations: [],
+          },
+        ],
+      },
+    ],
+    routes: [],
+  } as unknown as IEngineConfiguration;
+}
+
+/** The answer of `eligian dev` for {@link createLosingConfiguration}. */
+export const SOURCES = JSON.stringify({
+  version: 1,
+  files: ['F:\\my shows\\main.eligian', '/home/me/lib.eligian'],
+  actions: {
+    title: { at: [0, 3, 3], start: [[0, 4, 5], [0, 5, 5], [0, 6, 5], null], end: [] },
+    'highlight-id': { at: [1, 1, 1], start: [[1, 2, 3]], end: [] },
+  },
+  marks: [{ name: 'halfway', timeline: 'intro', position: 5, at: [0, 9, 3] }],
+});
+
+/** Makes the page one of `eligian dev`. */
+export function serveSources(text: string): void {
+  const script = document.createElement('script');
+  script.type = 'text/plain';
+  script.setAttribute('data-build-id', 'build 1');
+  script.setAttribute('src', '/__eligian/client.js');
+  document.body.append(script);
+  window.fetch = async () => new Response(text);
+}
+
 export class TestPage implements InspectedPage {
   private readonly results: IEngineFactoryResult[] = [];
   reloads = 0;

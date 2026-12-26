@@ -85,6 +85,15 @@ export type SourceMap = {
   readonly timelineActions: ReadonlyMap<string, SourceLocation>; // timelineAction.id → location
   readonly origins: ReadonlyMap<string, OperationOrigin>; // operation.id → origin (spec 058 FR-042)
   readonly routes: readonly SourceLocation[]; // config.routes[i] → location (spec 061)
+  readonly marks: readonly MarkIR[]; // the marks, which the config does not have
+};
+
+/** A mark (`mark intro at 5s`): it is in the source map only, the config has no such thing. */
+export type MarkIR = {
+  readonly name: string;
+  readonly timelineUri: string;
+  readonly position: number;
+  readonly sourceLocation: SourceLocation;
 };
 
 /**

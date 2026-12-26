@@ -20,6 +20,7 @@ import type {
   IPositionRouteConfiguration,
   ITimelineActionConfiguration,
   ITimelineConfiguration,
+  MarkIR,
   OperationConfigIR,
   RouteIR,
   SourceMap,
@@ -407,7 +408,8 @@ export function buildSourceMap(
   actions: EndableActionIR[],
   eventActions: EventActionIR[],
   timelines: TimelineConfigIR[],
-  routes: readonly RouteIR[] = []
+  routes: readonly RouteIR[] = [],
+  marks: readonly MarkIR[] = []
 ): SourceMap {
   const actionMap = new Map<string, SourceLocation>();
   const operationMap = new Map<string, SourceLocation>();
@@ -474,6 +476,7 @@ export function buildSourceMap(
     timelineActions: timelineActionMap,
     origins: originMap,
     routes: routes.map(route => route.sourceLocation),
+    marks,
   };
 }
 

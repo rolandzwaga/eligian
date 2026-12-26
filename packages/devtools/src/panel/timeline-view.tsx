@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ActionDescription, TimelineDescription } from '../protocol.js';
 import { axisEnd, covers, formatShort, packLanes, percent, ticks } from './layout.js';
 import type { Session } from './session.js';
+import { placeOf, SourceLink } from './source-link.js';
 
 const LANE_HEIGHT = 20;
 
@@ -21,7 +22,11 @@ export function TimelineView({ session }: { session: Session }) {
         />
       ))}
       {selected.value && (
-        <Details action={selected.value} onClose={() => (selected.value = null)} />
+        <Details
+          session={session}
+          action={selected.value}
+          onClose={() => (selected.value = null)}
+        />
       )}
     </section>
   );
@@ -51,6 +56,7 @@ function TimelineRow({ session, timeline, current, selected }: RowProps) {
   const lanes = Math.max(1, ...bars.map(({ lane }) => lane + 1));
   const seek = (position: number) =>
     session.command({ name: 'seek', timelineUri: timeline.uri, position });
+  const marks = (session.sources.value?.marks ?? []).filter(mark => mark.timeline === timeline.uri);
   const row = useRef<HTMLElement>(null);
   // A jump to another timeline brings its row into view
   useLayoutEffect(() => {
@@ -106,6 +112,18 @@ function TimelineRow({ session, timeline, current, selected }: RowProps) {
                 style={{ left: `${percent(position, end)}%` }}
                 title={`Route "${name}" at ${formatShort(position)}. Click to go there.`}
                 onClick={() => session.command({ name: 'navigate', route: name })}
+              >
+                {name}
+              </button>
+            ))}
+            {marks.map(({ name, position }) => (
+              <button
+                type="button"
+                key={name}
+                class="route mark"
+                style={{ left: `${percent(position, end)}%` }}
+                title={`Mark ${name} at ${formatShort(position)}. Click to go there.`}
+                onClick={() => seek(position)}
               >
                 {name}
               </button>
@@ -196,29 +214,49 @@ function Playhead({ session, end }: { session: Session; end: number }) {
   return <div class="playhead" style={{ left: `${percent(position, end)}%` }} />;
 }
 
-function Details({ action, onClose }: { action: ActionDescription; onClose: () => void }) {
+interface DetailsProps {
+  readonly session: Session;
+  readonly action: ActionDescription;
+  readonly onClose: () => void;
+}
+
+function Details({ session, action, onClose }: DetailsProps) {
   return (
     <aside class="details" aria-label="Action">
       <h3>
         {action.name} <span class="quiet">{rangeOf(action)}</span>
+        <SourceLink session={session} place={placeOf(session.sources.value, action.id)} />
         <button type="button" onClick={onClose}>
           Close
         </button>
       </h3>
-      <Operations title="Start" names={action.startOperations} />
-      <Operations title="End" names={action.endOperations} />
+      <Operations session={session} action={action} phase="start" />
+      <Operations session={session} action={action} phase="end" />
     </aside>
   );
 }
 
-function Operations({ title, names }: { title: string; names: readonly string[] }) {
+interface OperationsProps {
+  readonly session: Session;
+  readonly action: ActionDescription;
+  readonly phase: 'start' | 'end';
+}
+
+function Operations({ session, action, phase }: OperationsProps) {
+  const names = phase === 'start' ? action.startOperations : action.endOperations;
   if (names.length === 0) return null;
   return (
     <div>
-      <h4>{title}</h4>
+      <h4>{phase === 'start' ? 'Start' : 'End'}</h4>
       <ol start={0}>
         {names.map((name, index) => (
-          <li key={index}>{name}</li>
+          <li key={index}>
+            {name}{' '}
+            <SourceLink
+              session={session}
+              place={placeOf(session.sources.value, action.id, phase, index)}
+            />
+          </li>
         ))}
       </ol>
     </div>

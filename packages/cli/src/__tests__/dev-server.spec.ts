@@ -838,6 +838,39 @@ describe('eligian dev runtime reports', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('serves the source locations of a build to this page only (Eligius DevTools, spec 062)', async () => {
+    const sources = (query: string, host?: string) =>
+      new Promise<{ status: number; body: any }>((resolve, reject) => {
+        http
+          .get(
+            `${server.url}__eligian/sources${query}`,
+            { headers: host === undefined ? {} : { host } },
+            response => {
+              let body = '';
+              response.on('data', chunk => {
+                body += chunk;
+              });
+              response.on('end', () =>
+                resolve({ status: response.statusCode ?? 0, body: JSON.parse(body) })
+              );
+            }
+          )
+          .on('error', reject);
+      });
+
+    const { status, body } = await sources(`?build=${buildId}`);
+
+    expect(status).toBe(200);
+    const [file, line, column] = body.actions[onEnter.id].start[boomIndex];
+    expect({ file: path.resolve(body.files[file]).toLowerCase(), line, column }).toEqual({
+      file: path.resolve(entry).toLowerCase(),
+      ...boomAt,
+    });
+    expect(await sources('?build=other')).toEqual({ status: 404, body: {} });
+    expect(await sources('')).toEqual({ status: 404, body: {} });
+    expect(await sources(`?build=${buildId}`, 'evil.test')).toEqual({ status: 403, body: {} });
+  });
+
   it('status codes: 403 foreign origin, 400 malformed, 204 accepted', async () => {
     expect(buildId).toMatch(UUID);
     const valid = { kind: 'console-error', buildId, message: 'origin ok' };

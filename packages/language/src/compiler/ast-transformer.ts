@@ -55,6 +55,7 @@ import { transformExpression } from './transformers/expression-transformer.js';
 import { gsapInitAction } from './transformers/gsap-init.js';
 import { transformInitBlock } from './transformers/init-transformer.js';
 import { resolveActionScopes, resolveCompilerAction } from './transformers/library-imports.js';
+import { collectMarks } from './transformers/mark-transformer.js';
 import {
   buildNavTargetAction,
   buildPlaybackAction,
@@ -313,7 +314,8 @@ export const transformAST = (
       actions,
       eventActions,
       timelines,
-      routeIRs
+      routeIRs,
+      collectMarks(timelineNodes)
     );
 
     // T012: Transform languages block (Feature 037)

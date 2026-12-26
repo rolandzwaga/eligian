@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { EventView } from './event-view.js';
+import { OperationView } from './operation-view.js';
 import type { Session } from './session.js';
 import { TimelineView } from './timeline-view.js';
 import { Toolbar } from './toolbar.js';
@@ -18,8 +19,28 @@ export function App({ session }: { session: Session }) {
         </p>
       )}
       <TimelineView session={session} />
-      <EventView session={session} />
+      <Lists session={session} />
     </main>
+  );
+}
+
+function Lists({ session }: { session: Session }) {
+  const { tab } = session.view;
+  const View = tab.value === 'Events' ? EventView : OperationView;
+  return (
+    <View session={session}>
+      {(['Events', 'Operations'] as const).map(name => (
+        <button
+          type="button"
+          key={name}
+          class="tab"
+          aria-pressed={tab.value === name}
+          onClick={() => (tab.value = name)}
+        >
+          {name}
+        </button>
+      ))}
+    </View>
   );
 }
 
