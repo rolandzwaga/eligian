@@ -5,11 +5,14 @@
 //
 //   node website/engine/record.mjs           writes the recordings and the panels
 //   node website/engine/record.mjs --check   fails when they are not what the engine does now
+//
+// Both also fail when a written text of the page is no longer true (facts.mjs).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { checkFacts } from './facts.mjs';
 import { panels } from './panels.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -393,4 +396,6 @@ const describe = ({ startOperations }) => {
 };
 const pageActions = own.timelineActions.map(action => [action.duration.start, action.duration.end ?? own.duration, describe(action)]);
 keep('page.json', `{ "duration": ${own.duration}, "actions": [\n${pageActions.map(action => `  ${JSON.stringify(action)}`).join(',\n')}\n] }\n`);
+// Last, so the recording is there to compare the texts with
+checkFacts(recording, layout);
 process.exit(0);

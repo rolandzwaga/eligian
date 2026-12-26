@@ -172,6 +172,7 @@ export class Yard {
   above(x: number, z: number, high = 2.1): Vector3 {
     return new Vector3(x, TRACK + high, z + this.all.position.z);
   }
+
   pose({ drawer, yard }: Pose): void {
     this.all.position.z = TRAY.middle + OPEN * drawer;
     const trip = clamp(yard.at, 0, TRIP.length - 0.0001);
