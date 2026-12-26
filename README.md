@@ -159,7 +159,7 @@ packages/
 │   ├── src/
 │   └── package.json
 │
-└── devtools/                 # Eligius DevTools, a browser extension (see its README)
+└── devtools/                 # Eligius DevTools, a browser extension (https://eligian.dev/devtools/)
     ├── src/
     │   ├── agent/                   # Runs in the page, next to the engine
     │   └── panel/                   # The panel in the browser's developer tools

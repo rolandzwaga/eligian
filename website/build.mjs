@@ -2,7 +2,8 @@
 // tour (examples/eligian-tour) under /tour/. Both are bundled by the Eligian CLI; this script
 // writes the cues into the landing page and adds what the bundler does not: the head for
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
-// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs), and the pages under /examples/ run the
+// The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs), the one under /devtools/ is the README of
+// packages/devtools (devtools.mjs), and the pages under /examples/ run the
 // programs of the examples folder (examples.mjs).
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
@@ -17,6 +18,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { devtoolsCss, devtoolsPage } from './devtools.mjs';
 import { EXAMPLES, examplePages } from './examples.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 import { specsPage } from './specs.mjs';
@@ -694,6 +696,78 @@ writeFileSync(
 </head>
 <body>
 ${specs.body}
+</body>
+</html>
+`
+);
+
+// ---- Eligius DevTools ---------------------------------------------------------
+
+// In English only. The browser stores link to this address and to #privacy
+const devtoolsUrl = `${URL_BASE}devtools/`;
+const devtoolsFolder = path.join(root, 'packages', 'devtools');
+const devtoolsPictures = [
+  {
+    file: 'panel.png',
+    from: 'screenshot-1-panel.png',
+    alt: 'The Eligius panel under a presentation: the timeline with its running actions and the playhead, the list of operations, and one operation with its data before and after.',
+  },
+  {
+    file: 'elements.png',
+    from: 'screenshot-2-elements.png',
+    alt: 'The Eligius tab in the Elements panel: the operations that worked on the chosen element, newest first, each with what it changed and a link to its line in the source.',
+  },
+];
+const devtoolsTitle = 'Eligius DevTools: inspect a presentation in the browser';
+const devtoolsDescription =
+  'A browser extension for Chrome, Edge and Firefox that shows the timelines, operations and events of an Eligius presentation, and which operation changed an element.';
+const devtoolsHead = head({
+  title: devtoolsTitle,
+  description: devtoolsDescription,
+  url: devtoolsUrl,
+  up: '../',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Eligius DevTools',
+    description: devtoolsDescription,
+    url: devtoolsUrl,
+    image: `${devtoolsUrl}${devtoolsPictures[0].file}`,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Windows, macOS, Linux',
+    softwareVersion: JSON.parse(read(devtoolsFolder, 'package.json')).version,
+    license: 'https://opensource.org/licenses/MIT',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+  extra: `
+  <link rel="preload" href="../assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+${read(here, 'specs.css')}${devtoolsCss}  </style>`,
+});
+mkdirSync(path.join(site, 'devtools'));
+for (const { file, from } of devtoolsPictures) {
+  cpSync(path.join(devtoolsFolder, 'store', from), path.join(site, 'devtools', file));
+}
+writeFileSync(
+  path.join(site, 'devtools', 'index.html'),
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  ${devtoolsHead}
+</head>
+<body>
+${devtoolsPage({
+  readme: read(devtoolsFolder, 'README.md'),
+  privacy: read(devtoolsFolder, 'PRIVACY.md'),
+  pictures: devtoolsPictures,
+  sourceUrl: 'https://github.com/rolandzwaga/eligian/tree/main/packages/devtools',
+})}
 </body>
 </html>
 `

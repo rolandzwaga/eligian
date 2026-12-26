@@ -2,7 +2,7 @@ name: Deploy website to GitHub Pages
 
 # Builds the website (website/build.mjs: the landing page, the tour of examples/eligian-tour
 # under /tour/ and other programs of examples/ under /examples/, all bundled with the CLI, and
-# LANGUAGE_SPEC.md as a page under /specs/) and publishes it
+# LANGUAGE_SPEC.md as a page under /specs/, and the README of packages/devtools under /devtools/) and publishes it
 # as the repository's GitHub Pages site. Runs when the website, the examples, the specification or the
 # toolchain that compiles them changes, and on demand.
 on:
@@ -14,6 +14,10 @@ on:
       - 'examples/**'
       - 'LANGUAGE_SPEC.md'
       - 'packages/cli/**'
+      # The page under /devtools/
+      - 'packages/devtools/*.md'
+      - 'packages/devtools/package.json'
+      - 'packages/devtools/store/**'
       - 'packages/language/**'
       - 'packages/shared-utils/**'
       - 'pnpm-lock.yaml'

@@ -1,0 +1,13 @@
+Eligius DevTools adds a panel to the browser's developer tools, and a tab to the sidebar of the Elements panel. It inspects presentations made with Eligius, an open source JavaScript library.
+
+To try it:
+1. Open https://eligian.dev/tour/
+2. Open the developer tools and choose the panel "Eligius" (it can be behind the ">>").
+3. Press "Reload with DevTools". The timelines appear; press Play or drag the playhead.
+4. In the tab "Operations", press "Reload and record" to see every operation.
+
+The content script runs on localhost and 127.0.0.1 only, where people develop their presentations. It runs in the world MAIN because the library looks for the tool in a variable of the page. On any other site nothing is added to the page until the user presses "Reload with DevTools", and then for that one page load.
+
+The extension has no permissions, no background script, loads no code from elsewhere and sends nothing anywhere.
+
+Source: https://github.com/rolandzwaga/eligian/tree/main/packages/devtools

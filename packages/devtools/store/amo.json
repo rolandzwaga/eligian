@@ -1,0 +1,17 @@
+{
+  "summary": {
+    "en-US": "See what a presentation on Eligius does: its timelines, running actions, operations and events, and which operation changed an element."
+  },
+  "description": {
+    "en-US": "Eligius DevTools adds a panel to the developer tools of your browser, for presentations that run on Eligius, such as those written in Eligian.\n\n• Timelines: every timeline with its actions and routes. The running actions are lit. Drag the playhead, or step to the next start, end or route.\n• Element history: choose an element of the page and see which operations worked on it, and what each one changed.\n• Operations: record what every operation gets and leaves behind. A failed one shows its error, and which operation took its element away.\n• Events: what the presentation broadcasts, with arguments and position.\n• To the source: on a page of \"eligian dev\", every action and operation links to its line in your editor.\n\nIt works at once on localhost. On any other site you press \"Reload with DevTools\", for that one page load.\n\nIt needs Eligius 4.8 or later in the page. It has no permissions, collects nothing and sends nothing anywhere.\n\nEligius and Eligian are open source: https://eligian.dev"
+  },
+  "homepage": {
+    "en-US": "https://eligian.dev/devtools/"
+  },
+  "categories": {
+    "firefox": ["web-development"]
+  },
+  "version": {
+    "license": "MIT"
+  }
+}

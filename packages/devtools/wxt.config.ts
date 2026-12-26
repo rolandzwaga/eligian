@@ -5,8 +5,11 @@ export default defineConfig({
   outDir: 'dist',
   imports: false,
   manifestVersion: 3,
+  // The sources for Mozilla are the script `zip:sources`: WXT leaves out the lock file
+  zip: { artifactTemplate: 'eligius-devtools-{{version}}-{{browser}}.zip', zipSources: false },
   manifest: ({ browser }) => ({
     name: 'Eligius DevTools',
+    homepage_url: 'https://eligian.dev/devtools/',
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {

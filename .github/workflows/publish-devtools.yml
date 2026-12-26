@@ -1,0 +1,309 @@
+name: Publish DevTools
+
+# Sends Eligius DevTools (packages/devtools) to the Chrome Web Store, Edge
+# Add-ons and Firefox Add-ons. Each store reviews it before users get it:
+# hours for Firefox, days or weeks for Chrome and Edge.
+#
+# Run it by hand from the Actions tab, on main. The version is the one in
+# packages/devtools/package.json; bump it there first (every store refuses a
+# version it has). When one store failed, run it again for that store alone.
+# "Dry run" checks the logins and the packages and sends nothing.
+#
+# The first version of each store was sent by hand, and so are changes of the
+# listing in Chrome and Edge. How to set up the accounts, the environment
+# `browser-stores` and its variables and secrets:
+# packages/devtools/store/SETUP.md.
+#
+# Chrome has no stored secret: GitHub's OIDC token is exchanged for a
+# short-lived token of a Google service account. That trusts this repository
+# and the environment, so do not rename the environment.
+on:
+  workflow_dispatch:
+    inputs:
+      chrome:
+        description: 'Chrome Web Store'
+        type: boolean
+        default: true
+      edge:
+        description: 'Edge Add-ons'
+        type: boolean
+        default: true
+      firefox:
+        description: 'Firefox Add-ons'
+        type: boolean
+        default: true
+      dry_run:
+        description: 'Dry run: check the logins and the packages, send nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never two publishes at once
+concurrency:
+  group: publish-devtools
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only what is on main gets published
+    if: github.ref == 'refs/heads/main'
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A second run, for a store that failed, must send what the others got
+      - name: Read the version
+        id: version
+        run: |
+          version=$(node -p 'require("./packages/devtools/package.json").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          tag="devtools-v$version"
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            git fetch --quiet --depth 1 origin "refs/tags/$tag:refs/tags/$tag"
+            if ! git diff --quiet "$tag" HEAD -- packages/devtools; then
+              echo "::error::$version was published and packages/devtools changed since: raise the version in its package.json" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: |
+          pnpm -C packages/devtools run typecheck
+          pnpm -C packages/devtools run test
+
+      - name: Make the packages
+        run: |
+          pnpm -C packages/devtools run zip
+          pnpm -C packages/devtools run zip:sources
+
+      - name: Check with Mozilla's linter
+        run: pnpm dlx web-ext@10.10.0 lint --source-dir packages/devtools/dist/firefox-mv3
+
+      # What Mozilla's reviewers do, with the commands of SOURCE_CODE_REVIEW.md
+      - name: Rebuild from the source archive
+        run: |
+          unzip -q packages/devtools/dist/eligius-devtools-sources.zip -d "$RUNNER_TEMP/sources"
+          cd "$RUNNER_TEMP/sources"
+          pnpm install --frozen-lockfile --ignore-scripts --filter @eligian/devtools
+          pnpm -C packages/devtools run build:firefox
+          diff --recursive packages/devtools/dist/firefox-mv3 "$GITHUB_WORKSPACE/packages/devtools/dist/firefox-mv3"
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: packages/devtools/dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  # A job per store: one that refuses does not stop the others, and each gets
+  # only its own secrets
+  chrome:
+    name: Chrome Web Store
+    needs: build
+    if: inputs.chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: browser-stores
+
+    permissions:
+      contents: read
+      # The OIDC token that Google exchanges for one of the service account
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @eligian/devtools
+
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages/devtools/dist
+
+      - name: Log in to Google
+        id: google
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_lifetime: 900s
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Submit
+        working-directory: packages/devtools
+        env:
+          CHROME_API_VERSION: v2
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_EXTENSION_ID: ${{ vars.CHROME_EXTENSION_ID }}
+          CHROME_SERVICE_ACCOUNT_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CHROME_ZIP: dist/eligius-devtools-${{ needs.build.outputs.version }}-chrome.zip
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: pnpm exec wxt submit
+
+  edge:
+    name: Edge Add-ons
+    needs: build
+    if: inputs.edge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: browser-stores
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages/devtools/dist
+
+      # The package for Chrome. Not with `wxt submit`: see the script
+      - name: Submit
+        env:
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          PACKAGE: packages/devtools/dist/eligius-devtools-${{ needs.build.outputs.version }}-chrome.zip
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: node packages/devtools/scripts/publish-edge.ts "$PACKAGE" $DRY_RUN
+
+  firefox:
+    name: Firefox Add-ons
+    needs: build
+    if: inputs.firefox
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: browser-stores
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @eligian/devtools
+
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages/devtools/dist
+
+      # The listing is written again with every version, with the notes for the reviewers
+      - name: Write the listing
+        working-directory: packages/devtools
+        run: jq --rawfile notes store/review-notes.txt '.version.approval_notes = $notes' store/amo.json > dist/amo.json
+
+      - name: Submit
+        working-directory: packages/devtools
+        env:
+          FIREFOX_EXTENSION_ID: devtools@eligian.dev
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          FIREFOX_ZIP: dist/eligius-devtools-${{ needs.build.outputs.version }}-firefox.zip
+          FIREFOX_SOURCES_ZIP: dist/eligius-devtools-sources.zip
+          FIREFOX_AMO_METADATA_FILE: dist/amo.json
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: pnpm exec wxt submit
+
+  release:
+    name: GitHub Release
+    needs: [build, chrome, edge, firefox]
+    # When a store took it; a second run for another store finds the release
+    if: >-
+      ${{ !cancelled() && !inputs.dry_run && (needs.chrome.result == 'success'
+      || needs.edge.result == 'success' || needs.firefox.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      # Create the devtools-v<version> tag and the release
+      contents: write
+
+    steps:
+      - name: Get the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          tag="devtools-v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is there already"
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Eligius DevTools $VERSION, a panel in the developer tools of Chrome, Edge and Firefox: https://eligian.dev/devtools/
+
+          It is sent to the browser stores, which review it first: that takes hours to weeks. The packages here are those that were sent; \`eligius-devtools-sources.zip\` is the source they were built from.
+
+          Changes: [CHANGELOG.md](https://github.com/$GH_REPO/blob/$tag/CHANGELOG.md)
+          EOF
+          # "Latest" stays with the CLI
+          gh release create "$tag" *.zip \
+            --target "$GITHUB_SHA" \
+            --title "Eligius DevTools $VERSION" \
+            --notes-file notes.md \
+            --latest=false

@@ -148,6 +148,10 @@ Reuses the comparison rules of `eligian smoke --determinism` (`packages/cli/src/
 
 ### Phase 7: in the stores, published by a GitHub action
 
+**Status: built 2026-12-26; the exit waits for the user's accounts and first submissions** (`packages/devtools/store/SETUP.md`). There are the icons, the texts and screenshots, the source archive, the page https://eligian.dev/devtools/ with the privacy statement, and the workflow. The archive gives the same files as the build, byte for byte. With wrong credentials each of the three stores refuses, and the step fails. Not tried, for want of accounts: a submission, and Chrome's login without a stored key.
+
+Two things differ from the plan below. **Edge has a script of its own** (`packages/devtools/scripts/publish-edge.ts`): `wxt submit` 6.2 never asks Edge whether the submission was accepted, so `InProgressSubmission` would pass for a success, and its dry run does not look at the key. **The source archive** is seven paths (150 kB before the pictures), not the whole repository.
+
 Store listings for Chrome, Edge and Firefox, a page on the website, and `.github/workflows/publish-devtools.yml` for every version after the first (user, 2026-12-26). It does not need phases 5 and 6.
 
 **What the stores ask** (read 2026-12-26; sources below)
@@ -176,7 +180,7 @@ Store listings for Chrome, Edge and Firefox, a page on the website, and `.github
 
 **To do before the first version**
 
-- **Icons.** The manifest has none; the stores and the browsers need 16, 32, 48 and 128 pixels.
+- **Icons.** The manifest had none; the stores and the browsers need 16, 32, 48 and 128 pixels.
 - **A source archive that Mozilla can build.** The one of `wxt zip` has only `packages/devtools`: no lock file, and a README with commands for the whole repository. Mozilla wants the lock file, the versions of the tools and one command that gives the same files. `git archive` of the repository (10 MB, the limit is 200 MB) with a `SOURCE_CODE_REVIEW.md` does it.
 - **A privacy statement**: it collects nothing. The reasons for the content script on `localhost` and for its world, `MAIN`.
 - **By hand** (user): the three accounts, the first submission in each, the Google Cloud project with the service account, the secrets, the GitHub environment.

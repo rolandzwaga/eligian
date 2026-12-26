@@ -50,6 +50,8 @@ The history is about the element itself. When it is hidden or moved together wit
 
 On a page of `eligian dev` (CLI 1.8 or later) every action and operation has a link to its line in the `.eligian` file, also in libraries, and the marks are in the timeline. The links open VS Code; choose VS Code Insiders, VSCodium, Cursor or Windsurf in the *Operations* tab. The browser asks before it opens the editor.
 
+### On other sites
+
 On `localhost` and `127.0.0.1` the panel works at once. On any other site it asks you to press **Reload with DevTools**: the tool has to be in the page before the presentation starts. That counts for one page load, and the extension asks for no access to the site.
 
 ## What it does not show
@@ -63,4 +65,4 @@ On `localhost` and `127.0.0.1` the panel works at once. On any other site it ask
 - **Who made a change that comes later.** A change goes to an operation that still runs, or to the last `tween` or `runChoreography` on the element. When a controller changes the same style at that time, it is counted with it. An operation of your own that starts something and ends is only credited with what changed before it ended.
 - An action is lit when the position is within its time. An action that another one started with `startAction` has no time of its own and is not in the timeline.
 
-The extension sends nothing anywhere. In a page it slows nothing down until its panel is open.
+The extension collects nothing and sends nothing anywhere. In a page it slows nothing down until its panel is open.

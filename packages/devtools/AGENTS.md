@@ -8,6 +8,11 @@ WXT (Vite), Preact with signals, Manifest V3 in every browser. It imports nothin
 - `pnpm -C packages/devtools run build`: `dist/chrome-mv3` and `dist/firefox-mv3` (also part of `pnpm build`); `dev` / `dev:firefox` start a browser with the extension and rebuild on change
 - `pnpm -C packages/devtools test` · `run typecheck` (part of the root `typecheck:tests`, not of `pnpm typecheck`)
 
+## Publishing
+The workflow `.github/workflows/publish-devtools.yml` (*Publish DevTools*) sends the version of `package.json` to the three stores; how it is set up: `store/SETUP.md`. `store/` has the texts and pictures of the listings: Firefox gets `amo.json` with every version, Chrome and Edge take theirs by hand (`listing.md`), and `store.spec.ts` checks the lengths, the sizes and that the descriptions are the same. `scripts/publish-edge.ts` does Edge, because `wxt submit` does not notice a refused submission there. The icons (`public/icon/`) come from `scripts/generate-extension-icon.mjs` in the root.
+- `run zip`: the packages; `run zip:sources`: what Mozilla's reviewers build it from (what is committed). Keep the build the same from those files alone: the workflow builds from them and compares
+- `README.md` and `PRIVACY.md` are also the page https://eligian.dev/devtools/ (`website/devtools.mjs`): no relative links
+
 ## Layout (`src/`)
 - `protocol.ts`: the messages, and the checks on what the page answers
 - `agent/`: runs in the page (`entrypoints/agent.content.ts`, world `MAIN`, `document_start`). `agent.ts` is the `__ELIGIUS_DEVTOOLS_HOOK__` that Eligius registers its engines with; `recorder.ts` is the operation observer it gives them while recording; `element-history.ts` credits the changes of the page (a `MutationObserver`) to the operations

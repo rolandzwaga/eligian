@@ -13,6 +13,7 @@
     "dev": "wxt",
     "dev:firefox": "wxt -b firefox",
     "zip": "wxt zip -b chrome && wxt zip -b firefox",
+    "zip:sources": "git -C ../.. archive --format=zip --output=packages/devtools/dist/eligius-devtools-sources.zip --add-file=packages/devtools/store/SOURCE_CODE_REVIEW.md HEAD LICENSE package.json pnpm-lock.yaml pnpm-workspace.yaml patches packages/devtools",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

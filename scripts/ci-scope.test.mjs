@@ -14,7 +14,10 @@ test('an extension change runs the lint and the extension tests', () => {
   // Language tests read the manifest
   assert.equal(pr('packages/extension/package.json'), 'lint language extension');
   assert.equal(pr('packages/devtools/src/agent/agent.ts'), 'lint extension');
-  assert.equal(pr('packages/devtools/README.md'), '');
+  assert.equal(pr('packages/devtools/AGENTS.md', '.github/workflows/publish-devtools.yml'), '');
+  // A page of the website
+  assert.equal(pr('packages/devtools/README.md'), 'website');
+  assert.equal(pr('packages/devtools/store/amo.json'), 'lint extension website');
 });
 
 test('a change of the language, shared-utils or the CLI runs what is built on it', () => {

@@ -54,6 +54,9 @@ const RULES = [
 
   // ---- The browser extension ----
   // Nothing imports it, and it imports only Eligius
+  // Two of its texts, its version and its pictures are a page of the website
+  [/^packages\/devtools\/(README|PRIVACY)\.md$/, ['website']],
+  [/^packages\/devtools\/(package\.json$|store\/)/, ['lint', 'extension', 'website']],
   [/^packages\/devtools\/[^/]+\.md$/, []],
   [/^packages\/devtools\//, ['lint', 'extension']],
 
@@ -68,7 +71,7 @@ const RULES = [
   // Tests compare with these measurements
   [/^specs\/058-mcp-server\/.+\/baseline\//, ['language', 'cli']],
   [/^(specs|docs|research|\.claude|\.specify|\.vscode)\//, []],
-  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish)\.yml)$/, []],
+  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish|publish-devtools)\.yml)$/, []],
   [/^([^/]+\.md|LICENSE)$/, []],
 ];
 

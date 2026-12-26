@@ -1,12 +1,15 @@
-// Writes packages/extension/resources/icon.png: the Marketplace icon (a PNG of
-// at least 128x128 px; the Marketplace refuses SVG). Three timeline bars and a
-// playhead on a dark rounded square, the motif of resources/timeline.svg.
+// Writes the icons of the two extensions: packages/extension/resources/icon.png
+// for the Marketplace (a PNG of at least 128x128 px; the Marketplace refuses
+// SVG), and those of the DevTools for the browsers and their stores. Three
+// timeline bars and a playhead on a dark rounded square, the motif of
+// resources/timeline.svg.
 // No image library: shapes are sampled 4x4 per pixel and written with zlib.
 //
 //   node scripts/generate-extension-icon.mjs
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 
+/** The size the shapes are drawn in */
 const SIZE = 256;
 const SAMPLES = 4;
 
@@ -33,30 +36,6 @@ const shapes = [
 ];
 const background = { x0: 0, y0: 0, x1: SIZE, y1: SIZE, r: 48 };
 
-const rgba = Buffer.alloc(SIZE * SIZE * 4);
-for (let py = 0; py < SIZE; py++) {
-  for (let px = 0; px < SIZE; px++) {
-    const sum = [0, 0, 0];
-    let covered = 0;
-    for (let sy = 0; sy < SAMPLES; sy++) {
-      for (let sx = 0; sx < SAMPLES; sx++) {
-        const x = px + (sx + 0.5) / SAMPLES;
-        const y = py + (sy + 0.5) / SAMPLES;
-        if (!inRoundedRect(x, y, background)) continue;
-        let color = mix(top, bottom, y / SIZE);
-        for (const shape of shapes) {
-          if (shape.test(x, y)) color = shape.color;
-        }
-        for (let i = 0; i < 3; i++) sum[i] += color[i];
-        covered++;
-      }
-    }
-    const at = (py * SIZE + px) * 4;
-    for (let i = 0; i < 3; i++) rgba[at + i] = covered ? Math.round(sum[i] / covered) : 0;
-    rgba[at + 3] = Math.round((covered / (SAMPLES * SAMPLES)) * 255);
-  }
-}
-
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
@@ -76,22 +55,61 @@ const chunk = (type, data) => {
   return Buffer.concat([length, body, crc]);
 };
 
-const header = Buffer.alloc(13);
-header.writeUInt32BE(SIZE, 0);
-header.writeUInt32BE(SIZE, 4);
-header[8] = 8; // bit depth
-header[9] = 6; // RGBA
-const rows = Buffer.alloc(SIZE * (SIZE * 4 + 1));
-for (let y = 0; y < SIZE; y++) {
-  rows[y * (SIZE * 4 + 1)] = 0; // no filter
-  rgba.copy(rows, y * (SIZE * 4 + 1) + 1, y * SIZE * 4, (y + 1) * SIZE * 4);
+function icon(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  for (let py = 0; py < size; py++) {
+    for (let px = 0; px < size; px++) {
+      const sum = [0, 0, 0];
+      let covered = 0;
+      for (let sy = 0; sy < SAMPLES; sy++) {
+        for (let sx = 0; sx < SAMPLES; sx++) {
+          const x = ((px + (sx + 0.5) / SAMPLES) * SIZE) / size;
+          const y = ((py + (sy + 0.5) / SAMPLES) * SIZE) / size;
+          if (!inRoundedRect(x, y, background)) continue;
+          let color = mix(top, bottom, y / SIZE);
+          for (const shape of shapes) {
+            if (shape.test(x, y)) color = shape.color;
+          }
+          for (let i = 0; i < 3; i++) sum[i] += color[i];
+          covered++;
+        }
+      }
+      const at = (py * size + px) * 4;
+      for (let i = 0; i < 3; i++) rgba[at + i] = covered ? Math.round(sum[i] / covered) : 0;
+      rgba[at + 3] = Math.round((covered / (SAMPLES * SAMPLES)) * 255);
+    }
+  }
+
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(size, 0);
+  header.writeUInt32BE(size, 4);
+  header[8] = 8; // bit depth
+  header[9] = 6; // RGBA
+  const rows = Buffer.alloc(size * (size * 4 + 1));
+  for (let y = 0; y < size; y++) {
+    rows[y * (size * 4 + 1)] = 0; // no filter
+    rgba.copy(rows, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(rows, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
 }
-const png = Buffer.concat([
-  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-  chunk('IHDR', header),
-  chunk('IDAT', deflateSync(rows, { level: 9 })),
-  chunk('IEND', Buffer.alloc(0)),
-]);
-const out = new URL('../packages/extension/resources/icon.png', import.meta.url);
-writeFileSync(out, png);
-console.log(`Wrote ${out.pathname} (${SIZE}x${SIZE}, ${png.length} bytes)`);
+
+const packages = new URL('../packages/', import.meta.url);
+const files = [
+  ['extension/resources/icon.png', 256],
+  // WXT puts these in the manifest
+  ...[16, 32, 48, 128].map(size => [`devtools/public/icon/${size}.png`, size]),
+  // Edge Add-ons asks for this one apart from the package
+  ['devtools/store/logo-300.png', 300],
+];
+for (const [file, size] of files) {
+  const out = new URL(file, packages);
+  mkdirSync(new URL('.', out), { recursive: true });
+  const png = icon(size);
+  writeFileSync(out, png);
+  console.log(`Wrote ${file} (${size}x${size}, ${png.length} bytes)`);
+}
