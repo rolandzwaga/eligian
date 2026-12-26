@@ -35,6 +35,7 @@ init [
   with ".b3 > span" { addController("LabelController", "headline.when") }
   with "nav [href='./tour/']" { addController("LabelController", "nav.tour") }
   with "nav [href='./examples/']" { addController("LabelController", "nav.examples") }
+  with "nav [href='./engine/']" { addController("LabelController", "nav.engine") }
   with "nav [href='./specs/']" { addController("LabelController", "nav.specs") }
   with "#to-race > span" { addController("LabelController", "acts.race") }
   with "#to-agent > span" { addController("LabelController", "acts.agent") }

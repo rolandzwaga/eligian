@@ -32,7 +32,7 @@ main:focus { outline: none; }
 
 header { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; gap: 1.25rem; height: var(--top); padding: 0 1.25rem; background: var(--narrator); }
 .name { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 2rem; font-weight: 800; line-height: 1; text-decoration: none; }
-header nav { display: flex; gap: 1.25rem; }
+header nav { display: flex; gap: 1.25rem; white-space: nowrap; }
 header nav a { padding: .6rem .1rem; }
 header [aria-current] { font-weight: 800; text-decoration: none; }
 .github { display: flex; align-items: center; gap: .35em; text-decoration: none; }
@@ -140,3 +140,7 @@ details code:not(pre code) { background: #fff; }
   main { margin: 0; } article { padding: 0; }
   pre { white-space: pre-wrap; }
 }
+/* Five links and the button: GitHub is in the line under the title */
+@media (max-width: 430px) { header, header nav { gap: .6rem; } header nav { font-size: 1rem; } .github { display: none; } }
+@media (max-width: 370px) { header { padding: 0 .8rem; } header, header nav { gap: .4rem; } header nav { font-size: .9375rem; } header button { padding-inline: .6rem; } }
+@media (max-width: 350px) { header nav, header button { font-size: .875rem; } .name img { width: 28px; height: 28px; } }

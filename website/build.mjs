@@ -389,13 +389,32 @@ eligian(
   path.join(root, 'examples/eligian-tour/tour.eligian'),
   ...['--bundle', '--minify', '-o', path.join(site, 'tour')]
 );
+// How the engine works, drawn as a music box (website/engine)
+execFileSync(process.execPath, [path.join(here, 'engine/record.mjs'), '--check'], { stdio: 'inherit' });
+eligian('check', path.join(here, 'engine/index.eligian'));
+eligian(
+  path.join(here, 'engine/index.eligian'),
+  ...['--bundle', '--minify', '--inline-threshold', '0', '-o', path.join(site, 'engine')]
+);
 cpSync(path.join(here, 'static'), site, { recursive: true });
 
 // ---- The head: search engines and link previews ------------------------------
 
-const head = ({ title, description, url, up, jsonLd, canonical = true, extra = '' }) => `<title>${escapeHtml(title)}</title>
+const LOGO = {
+  file: 'og.png',
+  alt: 'The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.',
+};
+/** Every page with a head is in the sitemap. The other ones (the frames of the examples) say noindex */
+const sitemap = [];
+/**
+ * @param translated the page speaks every language: its canonical address depends on the language, so a script writes it
+ * @param updated when the page changed last, for the sitemap
+ */
+function head({ title, description, url, up, jsonLd, translated = false, updated, image = LOGO, extra = '' }) {
+  sitemap.push({ url, translated, updated });
+  return `<title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robots" content="index, follow, max-image-preview:large">
+${translated ? '' : `  <link rel="canonical" href="${url}">\n`}  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#1e1b4b">
   <link rel="icon" href="${up}icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="${up}icon.png">
@@ -404,12 +423,13 @@ ${canonical ? `  <link rel="canonical" href="${url}">\n` : ''}  <meta name="robo
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${URL_BASE}og.png">
+  <meta property="og:image" content="${URL_BASE}${image.file}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Eligian logo, three timeline bars and a playhead. The bars read: Write what happens, and when.">
+  <meta property="og:image:alt" content="${escapeHtml(image.alt)}">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${extra}`;
+  <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${translated ? languageLinks(url) : ''}${extra}`;
+}
 
 const cliVersion = JSON.parse(read(root, 'packages/cli/package.json')).version;
 const landingLd = {
@@ -482,7 +502,7 @@ const languageScript = (page, translated = '') => `let language = new URLSearchP
 
 // Before the first paint: old tour links (/#/logic) move to /tour/, and the pinned stage is
 // for visitors who have scripts and do not ask for reduced motion. The texts wait for their language.
-const landingScript = `${languageLinks(URL_BASE)}
+const landingScript = `
   <link rel="preload" href="assets/sansita-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/sansita-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <script>
@@ -505,7 +525,7 @@ writeHead(path.join(site, 'index.html'), {
   url: URL_BASE,
   up: './',
   jsonLd: landingLd,
-  canonical: false,
+  translated: true,
   extra: landingScript,
 });
 writeHead(path.join(site, 'tour', 'index.html'), {
@@ -513,8 +533,8 @@ writeHead(path.join(site, 'tour', 'index.html'), {
   description: tourDescription,
   url: tourUrl,
   up: '../',
-  canonical: false,
-  extra: `${languageLinks(tourUrl)}
+  translated: true,
+  extra: `
   <script>
     ${languageScript(tourUrl)}
   </script>`,
@@ -525,6 +545,31 @@ writeHead(path.join(site, 'tour', 'index.html'), {
     description: tourDescription,
     url: tourUrl,
     inLanguage: languages.map(({ lang }) => lang),
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+});
+
+// In English only
+const engineUrl = `${URL_BASE}engine/`;
+const engineTitle = 'How the Eligius engine works, drawn as a music box';
+const engineDescription =
+  'Five minutes inside the engine that plays Eligian: timelines, ticks, actions, operations, events, routes and frames, in 3D, with what the real engine recorded.';
+const engineImage = { file: 'engine.png', alt: 'A music box with a drum full of pins, rails with small carts, and a web page in its lid.' };
+writeHead(path.join(site, 'engine', 'index.html'), {
+  title: engineTitle,
+  description: engineDescription,
+  url: engineUrl,
+  up: '../',
+  image: engineImage,
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: engineTitle,
+    description: engineDescription,
+    url: engineUrl,
+    image: `${URL_BASE}${engineImage.file}`,
+    inLanguage: 'en',
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
     isPartOf: { '@id': `${URL_BASE}#site` },
   },
 });
@@ -594,7 +639,7 @@ await Promise.all(
 // address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
 // writes new ids each time, so the contents differ even when no source changed.)
 const runs = EXAMPLES.map(({ id }) => path.join(site, 'examples', id, 'run'));
-for (const directory of [site, path.join(site, 'tour'), ...runs]) {
+for (const directory of [site, path.join(site, 'tour'), path.join(site, 'engine'), ...runs]) {
   const page = path.join(directory, 'index.html');
   const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);
   writeFileSync(page, replaceOnce(read(page), 'src="bundle.js"', `src="bundle.js?v=${version}"`));
@@ -617,6 +662,7 @@ const specsHead = head({
   description: specsDescription,
   url: specsUrl,
   up: '../',
+  updated: specs.updated,
   jsonLd: {
     '@context': 'https://schema.org',
     '@type': 'TechArticle',
@@ -735,15 +781,17 @@ writeFileSync(
   path.join(site, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${[URL_BASE, tourUrl]
-  .flatMap(page => languages.map(language => [page, language]))
-  .map(
-    ([page, language]) =>
-      `  <url><loc>${addressOf(language, page)}</loc>${alternatesOf(page).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`).join('')}</url>`
-  )
+${sitemap
+  .flatMap(({ url, translated, updated }) => {
+    const links = translated
+      ? alternatesOf(url).map(({ hreflang, href }) => `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`)
+      : [];
+    const lastmod = updated ? `<lastmod>${updated}</lastmod>` : '';
+    return (translated ? languages.map(language => addressOf(language, url)) : [url]).map(
+      address => `  <url><loc>${address}</loc>${lastmod}${links.join('')}</url>`
+    );
+  })
   .join('\n')}
-  <url><loc>${specsUrl}</loc><lastmod>${specs.updated}</lastmod></url>
-${['', ...pages.map(({ id }) => `${id}/`)].map(folder => `  <url><loc>${examplesUrl}${folder}</loc></url>`).join('\n')}
 </urlset>
 `
 );

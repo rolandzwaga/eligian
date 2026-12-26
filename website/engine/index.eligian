@@ -1,0 +1,388 @@
+/**
+ * The Eligius engine, drawn as a music box: a presentation in seven chapters.
+ *
+ * The machine is a renderer (machine.ts) with one parameter, `shot`: hundreds are the chapter, the
+ * rest counts the shots in it. This program says when a shot starts and what is said meanwhile;
+ * machine/chapters.ts says what moves in it. What the machine plays is specimen.eligian. record.mjs
+ * plays that on the real engine, and writes down what it does (recording.json, and the panels in
+ * layout.html), and the schedule of this page itself (page.json), for the last chapter.
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+import { showControls } from "../../examples/controls/controls.eligian"
+import controls from "../../examples/controls/controls.html"
+
+extensions "./host.ts" {
+  renderer MusicBox
+  controller PlayButton()
+  controller Scrubber()
+  controller Live()
+  setup
+}
+
+init [
+  with "#machine" { addController("CanvasController", "MusicBox", "machine") }
+
+  // The labels are pinned to a part of the machine (pointOf in machine.ts)
+  with "#clock" { addController("PinnedLabelController", "machine", "clock") }
+  with "#schedule" { addController("PinnedLabelController", "machine", "schedule") }
+  with "#operations" { addController("PinnedLabelController", "machine", "operations") }
+  with "#page" { addController("PinnedLabelController", "machine", "page") }
+  with "#pin-start" { addController("PinnedLabelController", "machine", "start #go") }
+  with "#pin-end" { addController("PinnedLabelController", "machine", "end #ready") }
+  with "#pin-sun" { addController("PinnedLabelController", "machine", "start #sun") }
+  with "#clock-raf" { addController("PinnedLabelController", "machine", "turntable") }
+  with "#clock-video" { addController("PinnedLabelController", "machine", "turntable") }
+  with "#clock-scroll" { addController("PinnedLabelController", "machine", "turntable") }
+  with "#clock-keys" { addController("PinnedLabelController", "machine", "turntable") }
+  with "#from" { addController("PinnedLabelController", "machine", "at 2.9") }
+  with "#to" { addController("PinnedLabelController", "machine", "at 3") }
+  with "#first" { addController("PinnedLabelController", "machine", "end #ready") }
+  with "#second" { addController("PinnedLabelController", "machine", "start #go") }
+  with "#gate-0" { addController("PinnedLabelController", "machine", "gate 0") }
+  with "#gate-1" { addController("PinnedLabelController", "machine", "gate 1") }
+  with "#yard-wait" { addController("PinnedLabelController", "machine", "yard -3.7,-2.5") }
+  with "#yard-for" { addController("PinnedLabelController", "machine", "yard -1.8,-2.5") }
+  with "#yard-select" { addController("PinnedLabelController", "machine", "yard -0.2,-2.5") }
+  with "#yard-when" { addController("PinnedLabelController", "machine", "yard 1.2,-2.5") }
+  with "#yard-gold" { addController("PinnedLabelController", "machine", "yard 4.5,0") }
+  with "#yard-ribbon" { addController("PinnedLabelController", "machine", "yard 2.6,0") }
+  with "#stuck" { addController("PinnedLabelController", "machine", "stuck") }
+  with "#pot" { addController("PinnedLabelController", "machine", "pot") }
+  with "#tube-engine" { addController("PinnedLabelController", "machine", "tube engine") }
+  with "#tube-page" { addController("PinnedLabelController", "machine", "tube page") }
+  with "#tube-drawer" { addController("PinnedLabelController", "machine", "tube drawer") }
+  with "#tube-you" { addController("PinnedLabelController", "machine", "tube you") }
+  with "#target" { addController("PinnedLabelController", "machine", "at 2") }
+  with "#hand" { addController("PinnedLabelController", "machine", "hand") }
+  with "#now" { addController("PinnedLabelController", "machine", "at 0") }
+
+  showControls(@controls)
+  with "#chapters" { addController("NavigationController", true) }
+  with "#live" { addController("Live") }
+]
+
+/** Shows a text, a label or a panel for as long as the event lasts */
+endable action show(what: string) [
+  selectElement(what)
+  addClass("on")
+] [
+  selectElement(what)
+  removeClass("on")
+]
+
+timeline "Eligius is a music box" in "#stage" using raf duration 306s {
+  // ---- 1. Assembly ------------------------------------------------------------------------
+
+  mark assembly at 0s
+  route "assembly" at assembly label "Assembly"
+
+  // The whole machine
+  at assembly..assembly + 8s [ animateParameter("machine", "shot", 100, 101) ]
+  at assembly + 0.2s..assembly + 8s show("#say-machine")
+  at assembly + 1s..assembly + 7.8s show("#clock")
+  at assembly + 1.5s..assembly + 7.8s show("#schedule")
+  at assembly + 2s..assembly + 7.8s show("#operations")
+  at assembly + 2.5s..assembly + 7.8s show("#page")
+
+  // Taken apart: a file is all there is
+  at assembly + 8s..assembly + 14.5s [ animateParameter("machine", "shot", 101, 102) ]
+  at assembly + 8.2s..assembly + 14.5s show("#say-file")
+  at assembly + 8.8s..assembly + 14.5s show("#p-json")
+
+  // The importer
+  at assembly + 14.5s..assembly + 21.5s [ animateParameter("machine", "shot", 102, 103) ]
+  at assembly + 14.7s..assembly + 21.5s show("#say-importer")
+  at assembly + 15.3s..assembly + 21.5s show("#p-names")
+
+  // A name that is not there
+  at assembly + 21.5s..assembly + 27s [ animateParameter("machine", "shot", 103, 104) ]
+  at assembly + 21.7s..assembly + 27s show("#say-typo")
+  at assembly + 21.9s..assembly + 27s show("#p-refused")
+
+  // createEngine
+  at assembly + 27s..assembly + 33s [ animateParameter("machine", "shot", 104, 105) ]
+  at assembly + 27.2s..assembly + 33s show("#say-create")
+  at assembly + 27.6s..assembly + 33s show("#p-made")
+
+  // init
+  at assembly + 33s..assembly + 40s [ animateParameter("machine", "shot", 105, 106) ]
+  at assembly + 33.2s..assembly + 40s show("#say-init")
+  at assembly + 33.6s..assembly + 40s show("#p-init")
+
+  // start
+  at assembly + 40s..assembly + 44.5s [ animateParameter("machine", "shot", 106, 107) ]
+  at assembly + 40.2s..assembly + 44.5s show("#say-go")
+
+  // ---- 2. The drum ------------------------------------------------------------------------
+
+  mark drum at 44.5s
+  route "drum" at drum label "The drum"
+
+  // The pins
+  at drum..drum + 5s [ animateParameter("machine", "shot", 200, 201) ]
+  at drum + 0.2s..drum + 5s show("#say-drum")
+  at drum + 2.4s..drum + 5s show("#pin-start")
+  at drum + 2.4s..drum + 5s show("#pin-end")
+
+  // An open range
+  at drum + 5s..drum + 10.5s [ animateParameter("machine", "shot", 201, 202) ]
+  at drum + 5.2s..drum + 10.5s show("#say-open")
+  at drum + 7.5s..drum + 10.4s show("#pin-sun")
+
+  // The schedule
+  at drum + 10.5s..drum + 16.5s [ animateParameter("machine", "shot", 202, 203) ]
+  at drum + 10.7s..drum + 16.5s show("#say-schedule")
+  at drum + 11.1s..drum + 16.5s show("#p-schedule")
+
+  // The clocks
+  at drum + 16.5s..drum + 21.5s [ animateParameter("machine", "shot", 203, 204) ]
+  at drum + 16.7s..drum + 21.5s show("#say-clocks")
+
+  // requestAnimationFrame
+  at drum + 21.5s..drum + 26.5s [ animateParameter("machine", "shot", 204, 205) ]
+  at drum + 21.7s..drum + 26.5s show("#say-raf")
+  at drum + 22.1s..drum + 26.5s show("#clock-raf")
+
+  // Video and audio
+  at drum + 26.5s..drum + 32s [ animateParameter("machine", "shot", 205, 206) ]
+  at drum + 26.7s..drum + 32s show("#say-video")
+  at drum + 28.1s..drum + 32s show("#clock-video")
+
+  // Scrolling
+  at drum + 32s..drum + 37s [ animateParameter("machine", "shot", 206, 207) ]
+  at drum + 32.2s..drum + 37s show("#say-scroll")
+  at drum + 33.4s..drum + 37s show("#clock-scroll")
+
+  // The keyboard
+  at drum + 37s..drum + 42s [ animateParameter("machine", "shot", 207, 208) ]
+  at drum + 37.2s..drum + 42s show("#say-keys")
+  at drum + 38.4s..drum + 42s show("#clock-keys")
+
+  // One long tick
+  at drum + 42s..drum + 48s [ animateParameter("machine", "shot", 208, 209) ]
+  at drum + 42.2s..drum + 48s show("#say-nap")
+  at drum + 43s..drum + 48s show("#p-nap")
+
+  // The end, or the start
+  at drum + 48s..drum + 54.5s [ animateParameter("machine", "shot", 209, 210) ]
+  at drum + 48.2s..drum + 54.5s show("#say-loop")
+
+  // ---- 3. One tick ------------------------------------------------------------------------
+
+  mark tick at 99s
+  route "tick" at tick label "One tick"
+
+  // Notch by notch
+  at tick..tick + 3s [ animateParameter("machine", "shot", 302, 303) ]
+  at tick + 0.2s..tick + 3s show("#say-notch")
+
+  // The tick from 2.9 to 3
+  at tick + 3s..tick + 7s [ animateParameter("machine", "shot", 303, 304) ]
+  at tick + 3.2s..tick + 7s show("#say-tick")
+  at tick + 4.6s..tick + 7s show("#from")
+  at tick + 4.6s..tick + 7s show("#to")
+  at tick + 5.4s..tick + 8s show("#first")
+  at tick + 5.4s..tick + 8s show("#second")
+
+  // Ready ends
+  at tick + 7s..tick + 10.5s [ animateParameter("machine", "shot", 304, 305) ]
+  at tick + 7.2s..tick + 10.5s show("#say-end")
+
+  // Go starts
+  at tick + 10.5s..tick + 12.5s [ animateParameter("machine", "shot", 305, 306) ]
+  at tick + 10.7s..tick + 12.5s show("#say-start")
+  at tick + 11.5s..tick + 23.4s show("#crate")
+  at tick + 11.5s..tick + 13.5s show("#crate-0")
+  at tick + 12s..tick + 20.8s show("#gate-0")
+  at tick + 12s..tick + 20.8s show("#gate-1")
+
+  // Its first operation, selectElement: a second into the shot its own data drops into the crate, three seconds into the shot it has run (MERGE and RUN in machine/chapters.ts)
+  at tick + 12.5s..tick + 17.5s [ animateParameter("machine", "shot", 306, 307) ]
+  at tick + 12.7s..tick + 15.4s show("#say-merge")
+  at tick + 15.5s..tick + 17.5s show("#say-run")
+  at tick + 13.5s..tick + 15.5s show("#crate-1")
+  at tick + 15.5s..tick + 18.5s show("#crate-2")
+
+  // Its second one, addClass
+  at tick + 17.5s..tick + 22.5s [ animateParameter("machine", "shot", 307, 308) ]
+  at tick + 17.7s..tick + 20.4s show("#say-again")
+  at tick + 20.5s..tick + 22.7s show("#say-up")
+  at tick + 18.5s..tick + 20.5s show("#crate-3")
+  at tick + 20.5s..tick + 23.4s show("#crate-4")
+
+  // And on it turns
+  at tick + 22.5s..tick + 27s [ animateParameter("machine", "shot", 308, 309) ]
+  at tick + 22.7s..tick + 27s show("#say-on")
+
+  // ---- 4. The drawer ----------------------------------------------------------------------
+
+  mark drawer at 126s
+  route "drawer" at drawer label "The drawer"
+
+  // Actions without a pin
+  at drawer..drawer + 5s [ animateParameter("machine", "shot", 400, 401) ]
+  at drawer + 0.2s..drawer + 5s show("#say-drawer")
+
+  // An operation that waits
+  at drawer + 5s..drawer + 11s [ animateParameter("machine", "shot", 401, 402) ]
+  at drawer + 5.2s..drawer + 11s show("#say-wait")
+  at drawer + 5.6s..drawer + 17.2s show("#p-prizes")
+  at drawer + 7.2s..drawer + 11s show("#yard-wait")
+
+  // The loop
+  at drawer + 11s..drawer + 17s [ animateParameter("machine", "shot", 402, 403) ]
+  at drawer + 11.2s..drawer + 17s show("#say-loop-track")
+  at drawer + 11.4s..drawer + 17s show("#yard-for")
+  at drawer + 13.4s..drawer + 17s show("#yard-select")
+
+  // The switch
+  at drawer + 17s..drawer + 23s [ animateParameter("machine", "shot", 403, 404) ]
+  at drawer + 17.2s..drawer + 23s show("#say-when")
+  at drawer + 17.4s..drawer + 23s show("#yard-when")
+  at drawer + 17.4s..drawer + 24.9s show("#p-round-1")
+  at drawer + 19.6s..drawer + 23s show("#yard-gold")
+
+  // Round two
+  at drawer + 23s..drawer + 29s [ animateParameter("machine", "shot", 404, 405) ]
+  at drawer + 23.2s..drawer + 29s show("#say-otherwise")
+  at drawer + 25s..drawer + 29s show("#p-round-2")
+  at drawer + 27s..drawer + 29s show("#yard-ribbon")
+
+  // Where values live
+  at drawer + 29s..drawer + 35.5s [ animateParameter("machine", "shot", 405, 406) ]
+  at drawer + 29.2s..drawer + 35.5s show("#say-values")
+  at drawer + 29.6s..drawer + 35.5s show("#p-values")
+
+  // An operation that fails
+  at drawer + 35.5s..drawer + 44s [ animateParameter("machine", "shot", 406, 407) ]
+  at drawer + 35.7s..drawer + 44s show("#say-error")
+  at drawer + 40.4s..drawer + 44s show("#p-derailed")
+  at drawer + 40s..drawer + 44s show("#stuck")
+
+  // The drawer closes
+  at drawer + 44s..drawer + 48s [ animateParameter("machine", "shot", 407, 408) ]
+  at drawer + 44.2s..drawer + 48s show("#say-ops")
+
+  // ---- 5. The tubes -----------------------------------------------------------------------
+
+  mark tubes at 174s
+  route "tubes" at tubes label "The tubes"
+
+  // The event bus
+  at tubes..tubes + 6s [ animateParameter("machine", "shot", 500, 501) ]
+  at tubes + 0.2s..tubes + 6s show("#say-bus")
+  at tubes + 3s..tubes + 5.8s show("#pot")
+
+  // The engine announces
+  at tubes + 6s..tubes + 12s [ animateParameter("machine", "shot", 501, 502) ]
+  at tubes + 6.2s..tubes + 12s show("#say-announce")
+  at tubes + 6.6s..tubes + 12s show("#p-bus")
+  at tubes + 7.4s..tubes + 12s show("#tube-engine")
+  at tubes + 7.4s..tubes + 12s show("#tube-page")
+
+  // Event actions
+  at tubes + 12s..tubes + 18s [ animateParameter("machine", "shot", 502, 503) ]
+  at tubes + 12.2s..tubes + 18s show("#say-event")
+  at tubes + 12.6s..tubes + 18s show("#p-end")
+  at tubes + 13.8s..tubes + 18s show("#tube-drawer")
+
+  // Controllers
+  at tubes + 18s..tubes + 24.5s [ animateParameter("machine", "shot", 503, 504) ]
+  at tubes + 18.2s..tubes + 24.5s show("#say-controllers")
+  at tubes + 18.6s..tubes + 24.5s show("#p-controllers")
+
+  // A click
+  at tubes + 24.5s..tubes + 29.5s [ animateParameter("machine", "shot", 504, 505) ]
+  at tubes + 24.7s..tubes + 29.5s show("#say-click")
+  at tubes + 26.1s..tubes + 32s show("#p-click")
+
+  // Another language
+  at tubes + 29.5s..tubes + 36s [ animateParameter("machine", "shot", 505, 506) ]
+  at tubes + 29.7s..tubes + 36s show("#say-language")
+  at tubes + 32.1s..tubes + 36s show("#p-answers")
+
+  // Questions, and your own code
+  at tubes + 36s..tubes + 42.5s [ animateParameter("machine", "shot", 506, 507) ]
+  at tubes + 36.2s..tubes + 42.5s show("#say-ask")
+  at tubes + 36.6s..tubes + 42.5s show("#p-ask")
+  at tubes + 37.5s..tubes + 42.5s show("#tube-you")
+
+  // The tubes go
+  at tubes + 42.5s..tubes + 46.5s [ animateParameter("machine", "shot", 507, 508) ]
+  at tubes + 42.7s..tubes + 46.5s show("#say-quiet")
+
+  // ---- 6. Jumps and frames ----------------------------------------------------------------
+
+  mark jumps at 220.5s
+  route "jumps" at jumps label "Jumps and frames"
+
+  // Someone drags the bar
+  at jumps..jumps + 5s [ animateParameter("machine", "shot", 600, 601) ]
+  at jumps + 0.2s..jumps + 5s show("#say-seek")
+  at jumps + 2.2s..jumps + 11s show("#target")
+
+  // Ends, then starts
+  at jumps + 5s..jumps + 11.5s [ animateParameter("machine", "shot", 601, 602) ]
+  at jumps + 5.2s..jumps + 11.5s show("#say-reconcile")
+  at jumps + 5.6s..jumps + 11.5s show("#p-jump")
+
+  // Named places
+  at jumps + 11.5s..jumps + 18s [ animateParameter("machine", "shot", 602, 603) ]
+  at jumps + 11.7s..jumps + 18s show("#say-flags")
+
+  // Routes and the address
+  at jumps + 18s..jumps + 25s [ animateParameter("machine", "shot", 603, 604) ]
+  at jumps + 18.2s..jumps + 25s show("#say-routes")
+  at jumps + 18.6s..jumps + 25s show("#p-routes")
+
+  // Another timeline
+  at jumps + 25s..jumps + 32s [ animateParameter("machine", "shot", 604, 605) ]
+  at jumps + 25.2s..jumps + 32s show("#say-switch")
+
+  // Between two ticks
+  at jumps + 32s..jumps + 38.5s [ animateParameter("machine", "shot", 605, 606) ]
+  at jumps + 32.2s..jumps + 38.5s show("#say-frames")
+  at jumps + 32.6s..jumps + 45s show("#p-frames")
+  at jumps + 35s..jumps + 38.5s show("#hand")
+
+  // What a frame moves
+  at jumps + 38.5s..jumps + 45.5s [ animateParameter("machine", "shot", 606, 607) ]
+  at jumps + 38.7s..jumps + 45.5s show("#say-moves")
+
+  // Back to the whole
+  at jumps + 45.5s..jumps + 49.5s [ animateParameter("machine", "shot", 607, 608) ]
+  at jumps + 45.7s..jumps + 49.5s show("#say-state")
+
+  // ---- 7. Under the hood ------------------------------------------------------------------
+
+  mark hood at 270s
+  route "hood" at hood label "Under the hood"
+
+  // This page on the drum
+  at hood..hood + 6s [ animateParameter("machine", "shot", 700, 701) ]
+  at hood + 0.2s..hood + 6s show("#say-own")
+  at hood + 2.6s..hood + 14s show("#now")
+
+  // Live
+  at hood + 6s..hood + 14s [ animateParameter("machine", "shot", 701, 702) ]
+  at hood + 6.2s..hood + 14s show("#say-live")
+  at hood + 6.6s..hood + 14s show("#p-live")
+
+  // The camera
+  at hood + 14s..hood + 21s [ animateParameter("machine", "shot", 702, 703) ]
+  at hood + 14.2s..hood + 21s show("#say-camera")
+  at hood + 14.6s..hood + 21s show("#p-ramp")
+
+  // destroy
+  at hood + 21s..hood + 28s [ animateParameter("machine", "shot", 703, 704) ]
+  at hood + 21.2s..hood + 28s show("#say-destroy")
+  at hood + 21.8s..hood + 28s show("#p-destroyed")
+
+  // The end
+  at hood + 28s..hood + 35s [ animateParameter("machine", "shot", 704, 705) ]
+  // Both stay when the drum has stopped, also after a jump to the very end
+  at hood + 35s.. [ setParameter("machine", "shot", 705) ]
+  at hood + 28.2s.. show("#say-end-card")
+}

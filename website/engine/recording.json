@@ -1,0 +1,1823 @@
+{
+  "eligius": "4.7.1",
+  "uri": "The race",
+  "duration": 7.5,
+  "names": {
+    "operations": [
+      "addClass",
+      "addControllerToElement",
+      "addGlobalsToOperation",
+      "animate",
+      "animateParameter",
+      "animateWithClass",
+      "announceToScreenReader",
+      "breakForEach",
+      "broadcastEvent",
+      "calc",
+      "clearElement",
+      "clearOperationData",
+      "clearStorage",
+      "compareDate",
+      "concatenateStrings",
+      "continueForEach",
+      "createElement",
+      "customFunction",
+      "endAction",
+      "endForEach",
+      "endWhen",
+      "extendController",
+      "filterArray",
+      "findInArray",
+      "forEach",
+      "formatDate",
+      "formatText",
+      "getAttributesFromElement",
+      "getControllerFromElement",
+      "getControllerInstance",
+      "getCurrentTime",
+      "getElementDimensions",
+      "getFocusedElement",
+      "getFormData",
+      "getImport",
+      "getQueryParams",
+      "getScrollPosition",
+      "getTextContent",
+      "httpDelete",
+      "httpPost",
+      "httpPut",
+      "invokeObjectMethod",
+      "isElementInViewport",
+      "loadFromStorage",
+      "loadGsap",
+      "loadJson",
+      "log",
+      "mapArray",
+      "math",
+      "navigateToRoute",
+      "otherwise",
+      "removeClass",
+      "removeControllerFromElement",
+      "removeElement",
+      "removePropertiesFromOperationData",
+      "reparentElement",
+      "replaceString",
+      "replaceText",
+      "requestAction",
+      "runChoreography",
+      "saveToStorage",
+      "scrollToElement",
+      "scrollToPosition",
+      "selectElement",
+      "setData",
+      "setElementAttributes",
+      "setElementContent",
+      "setFocus",
+      "setFormValue",
+      "setGlobalData",
+      "setOperationData",
+      "setParameter",
+      "setStyle",
+      "setVariable",
+      "sortArray",
+      "splitString",
+      "startAction",
+      "substringText",
+      "toggleClass",
+      "toggleElement",
+      "toggleFormElement",
+      "tween",
+      "validateForm",
+      "wait",
+      "when"
+    ],
+    "controllers": [
+      "CanvasController",
+      "DOMEventListenerController",
+      "KeyboardController",
+      "LabelController",
+      "LottieController",
+      "MutationObserverController",
+      "NavigationController",
+      "PinnedLabelController",
+      "ProgressbarController",
+      "SubtitlesController"
+    ],
+    "providers": [
+      "DomContainerProvider",
+      "KeyboardStepSource",
+      "RafPositionSource",
+      "ScrollPositionSource",
+      "SimplePlaylist",
+      "VideoPositionSource",
+      "EligiusEngine"
+    ]
+  },
+  "actions": [
+    {
+      "target": "#sun",
+      "start": 0.5,
+      "end": null,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "target": "#ready",
+      "start": 1,
+      "end": 3,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "target": "#go",
+      "start": 3,
+      "end": 6,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "target": "#hare",
+      "start": 3.6,
+      "end": 6.6,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "target": "#tortoise",
+      "start": 4.4,
+      "end": 7,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "name": "start",
+      "position": 0
+    },
+    {
+      "name": "go",
+      "position": 3
+    },
+    {
+      "name": "tortoise",
+      "position": 4.4
+    }
+  ],
+  "locales": {
+    "en-US": {
+      "ready": "Ready…",
+      "go": "Go!"
+    },
+    "nl-NL": {
+      "ready": "Klaar…",
+      "go": "Af!"
+    }
+  },
+  "imported": [
+    "EligiusEngine",
+    "broadcastEvent",
+    "wait",
+    "forEach",
+    "selectElement",
+    "when",
+    "addClass",
+    "otherwise",
+    "endWhen",
+    "endForEach",
+    "getControllerInstance",
+    "addControllerToElement",
+    "removeClass",
+    "requestAction",
+    "startAction",
+    "RafPositionSource",
+    "LabelController",
+    "DOMEventListenerController"
+  ],
+  "init": [
+    {
+      "kind": "call",
+      "name": "createEngine"
+    },
+    {
+      "kind": "run",
+      "action": "init",
+      "phase": "start",
+      "operations": [
+        {
+          "index": 0,
+          "name": "selectElement",
+          "configured": {
+            "selector": "\"#ready\""
+          },
+          "merged": {
+            "selector": "\"#ready\""
+          },
+          "after": {
+            "selectedElement": "<div#ready>"
+          }
+        },
+        {
+          "index": 1,
+          "name": "getControllerInstance",
+          "configured": {
+            "systemName": "\"LabelController\""
+          },
+          "merged": {
+            "selectedElement": "<div#ready>",
+            "systemName": "\"LabelController\""
+          },
+          "after": {
+            "selectedElement": "<div#ready>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 2,
+          "name": "addControllerToElement",
+          "configured": {
+            "translationKey": "\"ready\""
+          },
+          "merged": {
+            "selectedElement": "<div#ready>",
+            "controllerInstance": "LabelController",
+            "translationKey": "\"ready\""
+          },
+          "after": {
+            "selectedElement": "<div#ready>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 3,
+          "name": "selectElement",
+          "configured": {
+            "selector": "\"#go\""
+          },
+          "merged": {
+            "selectedElement": "<div#ready>",
+            "controllerInstance": "LabelController",
+            "selector": "\"#go\""
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 4,
+          "name": "getControllerInstance",
+          "configured": {
+            "systemName": "\"LabelController\""
+          },
+          "merged": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController",
+            "systemName": "\"LabelController\""
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 5,
+          "name": "addControllerToElement",
+          "configured": {
+            "translationKey": "\"go\""
+          },
+          "merged": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController",
+            "translationKey": "\"go\""
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 6,
+          "name": "selectElement",
+          "configured": {
+            "selector": "\"#go\""
+          },
+          "merged": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController",
+            "selector": "\"#go\""
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController"
+          }
+        },
+        {
+          "index": 7,
+          "name": "getControllerInstance",
+          "configured": {
+            "systemName": "\"DOMEventListenerController\""
+          },
+          "merged": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "LabelController",
+            "systemName": "\"DOMEventListenerController\""
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "DOMEventListenerController"
+          }
+        },
+        {
+          "index": 8,
+          "name": "addControllerToElement",
+          "configured": {
+            "eventName": "\"click\"",
+            "actions": "[\"speakDutch\"]"
+          },
+          "merged": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "DOMEventListenerController",
+            "eventName": "\"click\"",
+            "actions": "[\"speakDutch\"]"
+          },
+          "after": {
+            "selectedElement": "<div#go>",
+            "controllerInstance": "DOMEventListenerController"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "bus",
+      "method": "request",
+      "name": "request-translation",
+      "args": [
+        "ready"
+      ],
+      "answer": "Ready…"
+    },
+    {
+      "kind": "bus",
+      "method": "request",
+      "name": "request-translation",
+      "args": [
+        "go"
+      ],
+      "answer": "Go!"
+    },
+    {
+      "kind": "bus",
+      "method": "broadcast",
+      "name": "timeline-route-change",
+      "args": [
+        "start",
+        null,
+        "init"
+      ]
+    },
+    {
+      "kind": "event",
+      "name": "initialized"
+    }
+  ],
+  "ticks": [
+    {
+      "from": 0.4,
+      "to": 0.5,
+      "runs": [
+        {
+          "action": "#sun",
+          "phase": "start",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#sun\""
+              },
+              "merged": {
+                "selector": "\"#sun\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#sun>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 0.9,
+      "to": 1,
+      "runs": [
+        {
+          "action": "#ready",
+          "phase": "start",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#ready\""
+              },
+              "merged": {
+                "selector": "\"#ready\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#ready>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 2.9,
+      "to": 3,
+      "runs": [
+        {
+          "action": "#ready",
+          "phase": "end",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#ready\""
+              },
+              "merged": {
+                "selector": "\"#ready\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#ready>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            }
+          ],
+          "waited": false
+        },
+        {
+          "action": "#go",
+          "phase": "start",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#go\""
+              },
+              "merged": {
+                "selector": "\"#go\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#go>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            }
+          ],
+          "waited": true
+        }
+      ]
+    },
+    {
+      "from": 3.5,
+      "to": 3.6,
+      "runs": [
+        {
+          "action": "#hare",
+          "phase": "start",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#hare\""
+              },
+              "merged": {
+                "selector": "\"#hare\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#hare>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 4.3,
+      "to": 4.4,
+      "runs": [
+        {
+          "action": "#tortoise",
+          "phase": "start",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#tortoise\""
+              },
+              "merged": {
+                "selector": "\"#tortoise\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#tortoise>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 5.9,
+      "to": 6,
+      "runs": [
+        {
+          "action": "#go",
+          "phase": "end",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#go\""
+              },
+              "merged": {
+                "selector": "\"#go\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#go>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 6.5,
+      "to": 6.6,
+      "runs": [
+        {
+          "action": "#hare",
+          "phase": "end",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#hare\""
+              },
+              "merged": {
+                "selector": "\"#hare\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#hare>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    },
+    {
+      "from": 6.9,
+      "to": 7,
+      "runs": [
+        {
+          "action": "#tortoise",
+          "phase": "end",
+          "operations": [
+            {
+              "index": 0,
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#tortoise\""
+              },
+              "merged": {
+                "selector": "\"#tortoise\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            },
+            {
+              "index": 1,
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#tortoise>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            }
+          ],
+          "waited": false
+        }
+      ]
+    }
+  ],
+  "bus": [
+    {
+      "method": "broadcast",
+      "name": "timeline-play",
+      "args": []
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        0.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        1.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        2.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-route-change",
+      "args": [
+        "go",
+        "start",
+        "playback"
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        3.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-route-change",
+      "args": [
+        "tortoise",
+        "go",
+        "playback"
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        4.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        5.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.6
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.8
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        6.9
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7.1
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7.2
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7.3
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7.4
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-time",
+      "args": [
+        7.5
+      ]
+    },
+    {
+      "method": "broadcast",
+      "name": "timeline-complete",
+      "args": []
+    }
+  ],
+  "end": [
+    {
+      "kind": "bus",
+      "name": "timeline-complete",
+      "args": []
+    },
+    {
+      "kind": "run",
+      "action": "TheRaceIsOver",
+      "operations": 2
+    },
+    {
+      "kind": "run",
+      "action": "prizes",
+      "operations": 15
+    }
+  ],
+  "prizes": {
+    "action": "prizes",
+    "phase": "start",
+    "operations": [
+      {
+        "index": 0,
+        "name": "wait",
+        "configured": {
+          "milliseconds": "500"
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "milliseconds": "500"
+        },
+        "promise": true,
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]"
+        }
+      },
+      {
+        "index": 1,
+        "name": "forEach",
+        "configured": {
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\""
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\""
+        }
+      },
+      {
+        "index": 2,
+        "name": "selectElement",
+        "configured": {
+          "selector": "\"$scope.currentItem\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selector": "\"$scope.currentItem\""
+        },
+        "scope": {
+          "currentItem": "\"#tortoise\"",
+          "loopIndex": "0",
+          "loopLength": "1"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 3,
+        "name": "when",
+        "configured": {
+          "expression": "\"$scope.loopIndex == 0\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>",
+          "expression": "\"$scope.loopIndex == 0\""
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 4,
+        "name": "addClass",
+        "configured": {
+          "className": "\"gold\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>",
+          "className": "\"gold\""
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 5,
+        "name": "otherwise",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 7,
+        "name": "endWhen",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 8,
+        "name": "endForEach",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        },
+        "scope": {
+          "currentItem": "\"#tortoise\"",
+          "loopIndex": "0",
+          "loopLength": "1"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 1,
+        "name": "forEach",
+        "configured": {
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        },
+        "scope": {
+          "loopIndex": "1",
+          "loopLength": "1"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>"
+        }
+      },
+      {
+        "index": 2,
+        "name": "selectElement",
+        "configured": {
+          "selector": "\"$scope.currentItem\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#tortoise>",
+          "selector": "\"$scope.currentItem\""
+        },
+        "scope": {
+          "currentItem": "\"#hare\"",
+          "loopIndex": "1",
+          "loopLength": "1"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      },
+      {
+        "index": 3,
+        "name": "when",
+        "configured": {
+          "expression": "\"$scope.loopIndex == 0\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>",
+          "expression": "\"$scope.loopIndex == 0\""
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      },
+      {
+        "index": 5,
+        "name": "otherwise",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      },
+      {
+        "index": 6,
+        "name": "addClass",
+        "configured": {
+          "className": "\"ribbon\""
+        },
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>",
+          "className": "\"ribbon\""
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      },
+      {
+        "index": 7,
+        "name": "endWhen",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      },
+      {
+        "index": 8,
+        "name": "endForEach",
+        "configured": {},
+        "merged": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        },
+        "scope": {
+          "currentItem": "\"#hare\"",
+          "loopIndex": "1",
+          "loopLength": "1"
+        },
+        "after": {
+          "eventArgs": "[]",
+          "runners": "[\"#tortoise\",\"#hare\"]",
+          "collection": "\"$operationdata.runners\"",
+          "itemName": "\"runner\"",
+          "selectedElement": "<div#hare>"
+        }
+      }
+    ]
+  },
+  "click": [
+    {
+      "kind": "run",
+      "action": "speakDutch",
+      "phase": "start",
+      "operations": [
+        {
+          "index": 0,
+          "name": "broadcastEvent",
+          "configured": {
+            "eventArgs": "[\"nl-NL\"]",
+            "eventName": "\"language-change\""
+          },
+          "merged": {
+            "eventTarget": "<div#go>",
+            "eventArgs": "[\"nl-NL\"]",
+            "eventName": "\"language-change\""
+          },
+          "after": {
+            "eventTarget": "<div#go>"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "bus",
+      "method": "broadcast",
+      "name": "language-change",
+      "args": [
+        "nl-NL"
+      ]
+    },
+    {
+      "kind": "bus",
+      "method": "request",
+      "name": "request-translation",
+      "args": [
+        "ready"
+      ],
+      "answer": "Klaar…"
+    },
+    {
+      "kind": "bus",
+      "method": "request",
+      "name": "request-translation",
+      "args": [
+        "go"
+      ],
+      "answer": "Af!"
+    }
+  ],
+  "translated": "Af!",
+  "jump": [
+    {
+      "kind": "event",
+      "name": "jumpStart"
+    },
+    {
+      "kind": "event",
+      "name": "seekStart"
+    },
+    {
+      "kind": "run",
+      "action": "#tortoise",
+      "phase": "end"
+    },
+    {
+      "kind": "run",
+      "action": "#hare",
+      "phase": "end"
+    },
+    {
+      "kind": "run",
+      "action": "#go",
+      "phase": "end"
+    },
+    {
+      "kind": "run",
+      "action": "#ready",
+      "phase": "start"
+    },
+    {
+      "kind": "event",
+      "name": "seekComplete"
+    },
+    {
+      "kind": "event",
+      "name": "time",
+      "position": 2
+    },
+    {
+      "kind": "event",
+      "name": "jumpEnd"
+    }
+  ],
+  "nap": {
+    "from": 0.9,
+    "to": 4.7,
+    "runs": [
+      {
+        "action": "#ready",
+        "phase": "start"
+      },
+      {
+        "action": "#ready",
+        "phase": "end"
+      },
+      {
+        "action": "#go",
+        "phase": "start"
+      },
+      {
+        "action": "#hare",
+        "phase": "start"
+      },
+      {
+        "action": "#tortoise",
+        "phase": "start"
+      }
+    ]
+  },
+  "derailed": {
+    "message": "Error in action start 'Hare' at operation 'loadJson' (index 0): loadJson: ./shoes.json responded 404 Not Found",
+    "operations": [
+      "loadJson",
+      "selectElement",
+      "addClass"
+    ],
+    "later": [
+      {
+        "action": "#tortoise",
+        "phase": "start"
+      }
+    ]
+  },
+  "warned": "selector '#haer' wasn't found!",
+  "refused": "Unknown operation 'selctElement' at timelines[0].timelineActions[0].startOperations[0].systemName. Did you mean 'selectElement'?",
+  "destroyed": [
+    {
+      "kind": "run",
+      "action": "#sun",
+      "phase": "end"
+    },
+    {
+      "kind": "event",
+      "name": "destroyed"
+    }
+  ]
+}

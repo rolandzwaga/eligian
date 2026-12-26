@@ -1,0 +1,4 @@
+#stage > div { display: none; }
+#stage > .up { display: block; }
+.gold { color: gold; }
+.ribbon { color: hotpink; }

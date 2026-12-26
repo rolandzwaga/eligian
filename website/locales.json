@@ -13,6 +13,7 @@
       "label": "Main",
       "tour": "Tour",
       "examples": "Examples",
+      "engine": "Engine",
       "specs": "Specs"
     },
     "language": {
@@ -107,6 +108,7 @@
       "label": "Navigation principale",
       "tour": "Visite",
       "examples": "Exemples",
+      "engine": "Moteur",
       "specs": "Specs"
     },
     "language": {
@@ -201,6 +203,7 @@
       "label": "Hauptnavigation",
       "tour": "Tour",
       "examples": "Beispiele",
+      "engine": "Engine",
       "specs": "Specs"
     },
     "language": {
@@ -295,6 +298,7 @@
       "label": "Hoofdmenu",
       "tour": "Tour",
       "examples": "Voorbeelden",
+      "engine": "Engine",
       "specs": "Specs"
     },
     "language": {
