@@ -104,6 +104,13 @@ export class Recorder {
     return { operations: [...this.operations], missed: this.lastDropped > 0 };
   }
 
+  /** The operations that have not ended, by their place in the program. */
+  running(): string[] {
+    return this.operations
+      .filter(({ status }) => status === 'running')
+      .map(({ actionId, phase, index }) => `${actionId} ${phase} ${index}`);
+  }
+
   private begin(
     engine: RecordedEngine,
     { run, operation, index }: IOperationExecution,

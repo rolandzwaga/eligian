@@ -12,6 +12,7 @@ import {
   type TracedOperation,
 } from '../protocol.js';
 import { ask, type InspectedPage, reloadAndRecord } from './connection.js';
+import { createSeekCheck } from './seek-check.js';
 import { createSourceReader } from './source-index.js';
 
 /**
@@ -47,6 +48,7 @@ export function createSession(page: InspectedPage) {
   const missed = signal(false);
   const failure = signal<string | null>(null);
   const recording = signal(false);
+  const build = signal<string | null>(null);
   const allOperations = signal<readonly TracedOperation[]>([]);
   const operationsMissed = signal(false);
   const { sources, reset: resetSources, read: readSources } = createSourceReader(page);
@@ -104,6 +106,7 @@ export function createSession(page: InspectedPage) {
       allEvents.value = [...allEvents.value, ...response.events].slice(-MAX_EVENTS);
     }
     recording.value = response.recording;
+    build.value = response.build;
     if (response.operationsMissed) operationsMissed.value = true;
     if (response.operations.length > 0) {
       lastRevision = response.operations[response.operations.length - 1].revision;
@@ -153,15 +156,18 @@ export function createSession(page: InspectedPage) {
     }
   };
 
+  const seekCheck = createSeekCheck(page);
+
   const loop = async () => {
-    await poll();
+    // The check loads the page many times: the lists would only flicker
+    if (seekCheck.progress.value === null) await poll();
     if (!stopped) timer = setTimeout(loop, POLL_MS);
   };
 
   return {
     /** What the user chose in the lists; the views come and go with the page, this stays */
     view: {
-      tab: signal<'Events' | 'Operations'>('Events'),
+      tab: signal<'Events' | 'Operations' | 'Seek check'>('Events'),
       eventFilter: signal(''),
       withTime: signal(false),
       operationFilter: signal(''),
@@ -182,6 +188,9 @@ export function createSession(page: InspectedPage) {
       allOperations.value.filter(operation => operation.engine === engine.value)
     ),
     operationsMissed,
+    seekCheck,
+    /** The build of `eligian dev` that the page runs */
+    build,
     /** Where the program is written; null when the page does not come from `eligian dev` */
     sources,
     poll,

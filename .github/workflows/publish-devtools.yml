@@ -100,7 +100,7 @@ jobs:
           pnpm -C packages/devtools run zip:sources
 
       - name: Check with Mozilla's linter
-        run: pnpm dlx web-ext@10.10.0 lint --source-dir packages/devtools/dist/firefox-mv3
+        run: pnpm dlx web-ext@10.10.0 lint --warnings-as-errors --source-dir packages/devtools/dist/firefox-mv3
 
       # What Mozilla's reviewers do, with the commands of SOURCE_CODE_REVIEW.md
       - name: Rebuild from the source archive

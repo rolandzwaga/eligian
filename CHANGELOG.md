@@ -4,6 +4,16 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## DevTools 0.2.0 (2026-12-26)
+
+### Added
+
+- **Seek check.** The new tab compares the page after a jump to a position with the page after playing to it, at every start, end and route of a timeline. For each difference it names the element, what is different, and the operation that made it so, with a link to its line on a page of `eligian dev`. It is `eligian smoke --determinism` in the real browser, also for a published presentation.
+
+### Changed
+
+- **Firefox 142 is the oldest version it runs in**, was 128. Mozilla supports none of the versions in between any more.
+
 ## DevTools 0.1.0 (2026-12-26)
 
 The first version of [Eligius DevTools](https://eligian.dev/devtools/) for the browser stores: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, operations and events of a presentation, and a tab in the Elements panel with the history of an element. Each store reviews it before it can be installed from there; until then, [its README](packages/devtools/README.md) says how to build and load it.

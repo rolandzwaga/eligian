@@ -472,3 +472,20 @@ tr.changed td {
   font-size: 11px;
   overflow-wrap: anywhere;
 }
+
+.differences {
+  margin: 0;
+  padding: 0 16px 8px;
+  list-style: none;
+}
+
+.differences li {
+  margin-top: 8px;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+}
+
+progress {
+  width: min(100%, 400px);
+  accent-color: var(--active);
+}

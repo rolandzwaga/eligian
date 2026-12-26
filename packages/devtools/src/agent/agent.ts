@@ -9,12 +9,17 @@
 import type { IDevtoolsEngine, IDevtoolsHook } from 'eligius';
 import {
   type AgentRequest,
+  CHECK_KEY,
+  type CheckPlan,
+  type CheckResponse,
+  type CheckResult,
   type CommandFailure,
   type ElementResponse,
   type EngineCommand,
   type EngineState,
   LISTENING_KEY,
   type PollResponse,
+  parseCheckPlan,
   RECORDING_KEY,
   TIME_EVENT,
 } from '../protocol.js';
@@ -23,12 +28,15 @@ import { ElementHistory, type Moment } from './element-history.js';
 import { EventLog } from './event-log.js';
 import { preview } from './preview.js';
 import { Recorder } from './recorder.js';
+import { runPath } from './seek-check.js';
 
 /** The script that `eligian dev` adds to its pages; it names the build. */
 const DEV_SCRIPT = 'script[data-build-id][src="/__eligian/client.js"]';
 const SOURCES_URL = '/__eligian/sources';
 /** The panel polls ten times a second; a hidden page's timers run once a second at best. */
 const LEASE_MS = 5000;
+/** How a page writes the current route in its URL */
+const ROUTE_HASH = '#/';
 /** Positions closer than this are the same one. */
 const EPSILON = 1e-6;
 
@@ -37,6 +45,13 @@ type PollRequest = Extract<AgentRequest, { type: 'poll' }>;
 interface RegisteredEngine extends IDevtoolsEngine {
   readonly id: number;
   stopListening?: () => void;
+}
+
+interface Check {
+  readonly plan: CheckPlan;
+  done: number;
+  failure: string | null;
+  result: CheckResult | null;
 }
 
 export interface AgentHook extends IDevtoolsHook {
@@ -61,13 +76,18 @@ export class Agent implements AgentHook {
   private failure: CommandFailure | null = null;
   private lastPoll = 0;
   private leaseTimer: ReturnType<typeof setInterval> | undefined;
+  /** The seek check that this page load is for */
+  private check: Check | undefined;
 
   constructor(private readonly page: Window) {
     this.elements = new ElementHistory(page.document, () => this.onlyMoment());
     this.recorder = new Recorder(this.elements);
-    if (this.storage(storage => storage.getItem(LISTENING_KEY)) === null) return;
+    const plan = parseCheckPlan(this.storage(storage => storage.getItem(CHECK_KEY)));
+    this.storage(storage => storage.removeItem(CHECK_KEY));
+    if (plan) this.check = { plan, done: 0, failure: null, result: null };
+    else if (this.storage(storage => storage.getItem(LISTENING_KEY)) === null) return;
     this.listen();
-    this.recording = this.storage(storage => storage.getItem(RECORDING_KEY)) !== null;
+    this.recording = plan !== undefined || this.isToRecord();
     if (this.recording) this.elements.start();
   }
 
@@ -84,11 +104,13 @@ export class Agent implements AgentHook {
     });
     if (this.leaseTimer !== undefined) this.listenTo(engine);
     if (this.recording) this.observe(engine);
+    if (this.check?.plan.engine === engine.id) this.prepareCheck(engine, this.check);
   }
 
   request(request: AgentRequest, selected?: unknown): string | undefined {
     if (request.type === 'poll') return JSON.stringify(this.poll(request));
     if (request.type === 'element') return JSON.stringify(this.element(selected));
+    if (request.type === 'check') return JSON.stringify(this.checked());
     if (request.type === 'record') {
       this.record(request.on);
       return undefined;
@@ -136,6 +158,47 @@ export class Agent implements AgentHook {
           ? { label: preview(element), ...this.elements.of(element) }
           : null,
     };
+  }
+
+  private checked(): CheckResponse {
+    this.keepListening();
+    const { plan, done = 0, failure = null, result = null } = this.check ?? {};
+    const { session } = this;
+    return { session, id: plan?.id ?? null, build: this.build(), done, failure, result };
+  }
+
+  /**
+   * The page must not start its presentation, or go to the route in its URL: what that does would
+   * be in the state of every path.
+   */
+  private prepareCheck(registered: RegisteredEngine, check: Check): void {
+    const { engine } = registered;
+    engine.start = async () => {};
+    const { history, location } = this.page;
+    if (location.hash.startsWith(ROUTE_HASH)) {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    const run = async () => {
+      try {
+        check.result = await runPath(registered, check.plan, {
+          page: this.page,
+          elements: this.elements,
+          recorder: this.recorder,
+          onProgress: () => check.done++,
+          isAbandoned: () => this.leaseTimer === undefined,
+        });
+      } catch (error) {
+        check.failure = error instanceof Error ? error.message : String(error);
+      }
+      Reflect.deleteProperty(engine, 'start');
+      if (!this.isToRecord()) this.record(false);
+    };
+    // After the page's own `init().then(start)`
+    engine.on('initialized', () => setTimeout(run, 0));
+  }
+
+  private isToRecord(): boolean {
+    return this.storage(storage => storage.getItem(RECORDING_KEY)) !== null;
   }
 
   private build(): string | null {

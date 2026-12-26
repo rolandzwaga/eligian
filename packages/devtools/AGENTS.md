@@ -15,8 +15,8 @@ The workflow `.github/workflows/publish-devtools.yml` (*Publish DevTools*) sends
 
 ## Layout (`src/`)
 - `protocol.ts`: the messages, and the checks on what the page answers
-- `agent/`: runs in the page (`entrypoints/agent.content.ts`, world `MAIN`, `document_start`). `agent.ts` is the `__ELIGIUS_DEVTOOLS_HOOK__` that Eligius registers its engines with; `recorder.ts` is the operation observer it gives them while recording; `element-history.ts` credits the changes of the page (a `MutationObserver`) to the operations
-- `panel/`: the Preact views. The panel is `app.tsx` with `session.ts`, the sidebar of the Elements panel `element-view.tsx` with `element-session.ts`; each session polls the agent; `connection.ts` is what it needs of a page; `inspected-page.ts` is the only file with browser APIs; `source-link.tsx` makes the editor links
+- `agent/`: runs in the page (`entrypoints/agent.content.ts`, world `MAIN`, `document_start`). `agent.ts` is the `__ELIGIUS_DEVTOOLS_HOOK__` that Eligius registers its engines with; `recorder.ts` is the operation observer it gives them while recording; `element-history.ts` credits the changes of the page (a `MutationObserver`) to the operations; `dom-state.ts` has the comparison rules of the seek check, which `eligian smoke --determinism` uses too; `seek-check.ts` takes one path of it
+- `panel/`: the Preact views. The panel is `app.tsx` with `session.ts`, the sidebar of the Elements panel `element-view.tsx` with `element-session.ts`; each session polls the agent; `seek-check.ts` loads the page once per path and compares; `connection.ts` is what it needs of a page; `inspected-page.ts` is the only file with browser APIs; `source-link.tsx` makes the editor links
 - `__tests__/`: the agent and the whole panel on a real engine in jsdom (`engine-fixture.ts`, whose `TestPage` stands in for the browser)
 
 There is no background script and no messaging: the panel calls the agent with `inspectedWindow.eval` and gets JSON text back.
@@ -25,10 +25,13 @@ Source links and marks come from `eligian dev`: `GET /__eligian/sources?build=<i
 
 The sidebar asks about `$0`, the element chosen in the Elements panel, which only an expression in `inspectedWindow.eval` can read.
 
+The seek check: the panel puts a plan in `sessionStorage` (`CHECK_KEY`) and reloads the page. The agent of that page load takes the engine before it starts (`prepareCheck`), so nothing of the page's own start, or of the route in its URL, is in the result. A path has a page load of its own, because a jump leaves in the page what it does not undo.
+
 ## Gotchas
 - **The agent costs a page nothing until a panel asks.** It listens to the eventbus only while it is polled (a 5 s lease). Keep it so.
 - **The page is not trusted.** Every answer goes through `parsePollResponse` / `parseDescription`, and page data is drawn as text only.
 - **Never run page code for a preview** (`agent/preview.ts`): no getters, no `toString`.
+- **`dangerouslySetInnerHTML` does nothing**: the build takes it out of Preact (`wxt.config.ts`). Mozilla's linter must have no warnings: the publish workflow stops at one
 - **Never import `preact/compat`**: it turns every `onChange` of an input into `onInput`, for the whole panel.
 - **A `useComputed` must read its signal on every run.** One that checks a prop first and stops there is never computed again.
 - Subscribe to the engine's `error` event with `{ forwardOnly: true }`; otherwise Eligius stops logging errors to the console.

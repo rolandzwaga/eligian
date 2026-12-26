@@ -61,7 +61,7 @@ From `@mdn/browser-compat-data` 8.1.14:
 | Selected element changed | 18 | 79 | 56 | **no** |
 | Content script in the page's world | 111 | 111 | 128 | 18 |
 
-**Targets: Chrome 111, Edge 111, Firefox 128.** Safari comes later, if at all: it has no Elements sidebar, so element history would need its own element picker, and packaging needs macOS with Xcode.
+**Targets: Chrome 111, Edge 111, Firefox 142** (128 has the APIs; Mozilla asks for the data collection key, which 142 knows on every platform; the oldest supported ESR is 153). Safari comes later, if at all: it has no Elements sidebar, so element history would need its own element picker, and packaging needs macOS with Xcode.
 
 ## 3. The engine side (Eligius 4.8)
 
@@ -107,7 +107,7 @@ Exit: Eligius 4.8.0 published; no measurable slowdown with the slot empty.
 
 ### Phase 2: extension, live timeline and event log
 
-**Status: built 2026-12-26.** The exit scenario (jump to a route, step, scrub, play, pause, read the events) passes in Chrome 159 and Firefox 162 on the tour: from `eligian dev`, from a plain bundle, from a bundle under a strict Content Security Policy, and on a site that is not `localhost`. It was driven by a throwaway script; CI builds both versions and tests the agent and the panel in jsdom. Not tried: Edge, and the oldest supported versions (Chrome 111, Firefox 128).
+**Status: built 2026-12-26.** The exit scenario (jump to a route, step, scrub, play, pause, read the events) passes in Chrome 159 and Firefox 162 on the tour: from `eligian dev`, from a plain bundle, from a bundle under a strict Content Security Policy, and on a site that is not `localhost`. It was driven by a throwaway script; CI builds both versions and tests the agent and the panel in jsdom. Not tried: Edge, and the oldest supported versions (Chrome 111, Firefox 142).
 
 `packages/devtools` with WXT; agent and panel; engine picker when a page has several engines; the timeline with scrubbing and stepping; the event log. A Chrome and a Firefox build in CI.
 
@@ -148,7 +148,16 @@ Exit: a coding agent finds the cause of the lost `selectedElement` of phase 3 by
 
 ### Phase 6: seek check
 
-Reuses the comparison rules of `eligian smoke --determinism` (`packages/cli/src/smoke/determinism.ts`).
+**Status: built 2026-12-26**, DevTools 0.2.0. On a program that leaves a class and a text behind, the panel finds the same causes as `eligian smoke --determinism` in Chrome 159 and Firefox 162, and names the operation of each. The presentations of `examples/` have no differences in Chrome, in 2 to 6 seconds each, also those on video, audio and scrolling. It also works on a published bundle on another host name, and in a background tab.
+
+The rules are in `packages/devtools/src/agent/dom-state.ts`, and the CLI imports them from there. In the browser:
+
+- **One page load per path**: play (every start and end in order), jump from the start, jump back from the end, and one per route. The agent takes the engine before it starts, and the panel compares.
+- **CSS transitions are brought to their end** before a state counts, and running operations get time to end. What never comes to rest is named, not compared.
+- **The operation behind a difference** comes from the element history of that page load.
+- **Left out, unlike in the CLI**: what follows from another difference (the hidden children of a hidden element, the text of what is around a text), and the style of an element that is hidden on every path.
+
+Exit: a program that is not the same after a jump shows what differs and the operation behind it.
 
 ### Phase 7: in the stores, published by a GitHub action
 

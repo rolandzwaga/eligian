@@ -3,11 +3,16 @@
  * the boundary walk, and the assertions checked against their snapshots. This module holds the
  * scenario format, its parser and the runner (`runScenario`, called by `smokeConfig`).
  */
+import {
+  type ComparedState,
+  comparedState,
+  type LayoutState,
+  sameText,
+} from '@eligian/devtools/agent';
 import { activeTimelineActions, type EligianMap } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import type { IEligiusEngine, IEngineConfiguration } from 'eligius';
-import type { ComparedState, LayoutState } from './determinism.js';
 import { initPhase } from './init-failure.js';
 import type { SmokeProblem } from './smoke-runner.js';
 
@@ -220,9 +225,6 @@ export interface ScenarioContext {
   readonly onStep: (result: ScenarioStepResult) => void;
 }
 
-/** The longest snapshot text (FR-034 item 4). */
-const TEXT_LIMIT = 200;
-
 /** Eligius' jQuery data key of the controllers attached to an element (plan P6). */
 const CONTROLLERS_DATA = 'eligiusEngineControllers';
 
@@ -360,31 +362,11 @@ export function elementSnapshot(
   controllersOf: (element: Element) => string[]
 ): ElementSnapshot {
   const element = window.document.getElementById(id);
-  if (!element) {
-    return { exists: false, classes: [], text: '', style: '', visible: false, controllers: [] };
-  }
   return {
-    exists: true,
-    classes: [...element.classList],
-    text: (element.textContent ?? '').trim().slice(0, TEXT_LIMIT),
-    style: element.getAttribute('style') ?? '',
-    visible: isVisible(window, element),
-    controllers: controllersOf(element),
+    exists: element !== null,
+    ...comparedState(window, id),
+    controllers: element ? controllersOf(element) : [],
   };
-}
-
-/**
- * FR-034 item 5: no `hidden` attribute, and neither the element nor an ancestor computes
- * `display: none`, `visibility: hidden` or `opacity: 0` (opacity does not inherit, plan P5).
- */
-function isVisible(window: Window, element: Element): boolean {
-  for (let node: Element | null = element; node; node = node.parentElement) {
-    if (node.hasAttribute('hidden')) return false;
-    const style = window.getComputedStyle(node);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-    if (style.opacity !== '' && Number(style.opacity) === 0) return false;
-  }
-  return true;
 }
 
 /** FR-034 item 7: each failing field is one scenario-assertion-failed error. */
@@ -524,17 +506,6 @@ function sameValue(
 ): boolean {
   if (typeof a === 'string' && typeof b === 'string') return sameText(a, b);
   return Array.isArray(a) && Array.isArray(b) ? sameMultiset(a, b) : a === b;
-}
-
-/**
- * Whether two snapshot texts are the same apart from whitespace: Flip's `absolute` takes elements
- * out and puts them back on the other side of the line breaks between them, which nobody sees. Of
- * a text cut at TEXT_LIMIT only the part both have is compared.
- */
-export function sameText(a: string, b: string): boolean {
-  const [first, second] = [a, b].map(text => text.replace(/\s+/g, ''));
-  if (Math.max(a.length, b.length) < TEXT_LIMIT) return first === second;
-  return first.startsWith(second) || second.startsWith(first);
 }
 
 /** FR-015: non-empty, strictly shorter, and a prefix of `full`. */

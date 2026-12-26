@@ -116,6 +116,38 @@ export function createLosingConfiguration(clears = true): IEngineConfiguration {
   } as unknown as IEngineConfiguration;
 }
 
+/**
+ * A timeline that is not the same after a jump: `lit` is given to `#card` from 2 s to 4 s and never
+ * taken away, and `#card` is hidden from 6 s on by an operation without an end.
+ */
+export function createLeakyConfiguration(): IEngineConfiguration {
+  const configuration = createConfiguration();
+  const action = (id: string, start: number, end: number, name: string, data: object) => ({
+    id,
+    name: id,
+    duration: { start, end },
+    startOperations: [
+      operation(`${id}1`, 'selectElement', { selector: '#card' }),
+      operation(`${id}2`, name, data),
+    ],
+    endOperations: [],
+  });
+  return {
+    ...configuration,
+    layoutTemplate: '<div class="stage"><div id="card"><p id="inner">Hello</p></div></div>',
+    timelines: [
+      {
+        ...configuration.timelines[0],
+        timelineActions: [
+          action('light', 2, 4, 'addClass', { className: 'lit' }),
+          action('hide', 6, 8, 'setStyle', { properties: { display: 'none' } }),
+        ],
+      },
+    ],
+    routes: [{ id: 'r1', name: 'late', timelineUri: 'intro', position: 5 }],
+  } as unknown as IEngineConfiguration;
+}
+
 /** The answer of `eligian dev` for {@link createLosingConfiguration}. */
 export const SOURCES = JSON.stringify({
   version: 1,
@@ -140,6 +172,8 @@ export function serveSources(text: string): void {
 export class TestPage implements InspectedPage {
   private readonly results: IEngineFactoryResult[] = [];
   reloads = 0;
+  /** What the page itself does when it loads */
+  onLoad: () => unknown = () => {};
   reachable = true;
 
   /** A new page load: another agent, no engines */
@@ -172,13 +206,23 @@ export class TestPage implements InspectedPage {
   async reloadWithAgent(): Promise<void> {
     this.reloads++;
     this.load();
+    await this.onLoad();
+  }
+
+  lastEngine() {
+    return this.results[this.results.length - 1]?.engine;
+  }
+
+  /** Another page load leaves nothing of the last one */
+  async clear(): Promise<void> {
+    for (const result of this.results.splice(0)) await result.destroy();
+    document.body.innerHTML = '';
   }
 
   async close(): Promise<void> {
-    for (const result of this.results.splice(0)) await result.destroy();
+    await this.clear();
     delete (window as HookWindow).__ELIGIUS_DEVTOOLS_HOOK__;
     sessionStorage.clear();
-    document.body.innerHTML = '';
   }
 }
 

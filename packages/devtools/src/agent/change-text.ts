@@ -11,7 +11,8 @@ const join = (parts: readonly string[]) =>
 
 const cut = (text: string) => (text.length > 120 ? `${text.slice(0, 120)}…` : text);
 
-const classesOf = (value: string | null) => new Set((value ?? '').split(/\s+/).filter(Boolean));
+export const classesOf = (value: string | null) =>
+  new Set((value ?? '').split(/\s+/).filter(Boolean));
 
 function changedClasses(from: string | null, to: string | null): string[] {
   const before = classesOf(from);

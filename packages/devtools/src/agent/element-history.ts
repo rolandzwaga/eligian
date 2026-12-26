@@ -1,5 +1,5 @@
-import type { ElementChange, ElementEntry, TracedOperation } from '../protocol.js';
-import { changedAttribute, changedContent } from './change-text.js';
+import type { ElementChange, ElementEntry, OperationPlace, TracedOperation } from '../protocol.js';
+import { changedAttribute, changedContent, classesOf } from './change-text.js';
 import { preview } from './preview.js';
 
 /** The most entries kept of one element */
@@ -141,6 +141,24 @@ export class ElementHistory {
     }
     entries.sort((a, b) => a.order - b.order);
     return { entries, missed: history?.dropped ?? false };
+  }
+
+  /**
+   * The operation that last changed each `class <name>`, `style`, `text` and `visible` (which can
+   * come from any class or style); nothing for what changed outside an operation.
+   */
+  lastWriters(element: Element): ReadonlyMap<string, OperationPlace> {
+    this.flush();
+    const writers = new Map<string, OperationPlace>();
+    for (const entry of this.histories.get(element)?.entries ?? []) {
+      const keys = [...entry.changes].flatMap(([name, change]) => partsOf(name, change));
+      const place = placeOf(entry);
+      for (const key of keys) {
+        if (place) writers.set(key, place);
+        else writers.delete(key);
+      }
+    }
+    return writers;
   }
 
   /** The element came into the page as a part of something larger, such as the layout. */
@@ -338,6 +356,34 @@ function describeChange([key, change]: [string | Node, Change]): ElementChange {
   }
 }
 
+/** What of the compared state a change is about. */
+function partsOf(name: string | Node, change: Change): string[] {
+  if (change.type === 'text' || change.type === 'content') return ['text'];
+  if (change.type !== 'attribute') return [];
+  if (name === '@style') return ['style', 'visible'];
+  if (name === '@hidden') return ['visible'];
+  if (name !== '@class') return [];
+  const [before, after] = [classesOf(change.from), classesOf(change.to)];
+  const changed = [...new Set([...before, ...after])].filter(
+    className => before.has(className) !== after.has(className)
+  );
+  return [...changed.map(className => `class ${className}`), 'visible'];
+}
+
+function placeOf({ operation, outermost }: Entry): OperationPlace | null {
+  if (!operation) return null;
+  const { actionId, actionName, phase, index, name } = operation;
+  return { actionId, actionName, phase, index, name, calledFrom: callOf(outermost) };
+}
+
+const callOf = (call: TracedOperation | null): ElementEntry['calledFrom'] =>
+  call && {
+    actionId: call.actionId,
+    actionName: call.actionName,
+    phase: call.phase,
+    index: call.index,
+  };
+
 function describeEntry(entry: Entry, changes: readonly ElementChange[]): ElementEntry {
   const { order, operation, outermost } = entry;
   const { timeline = null, position = null } = entry.at ?? {};
@@ -347,12 +393,7 @@ function describeEntry(entry: Entry, changes: readonly ElementChange[]): Element
   return {
     ...when,
     operation: { seq, actionId, actionName, phase, index, name, status, error },
-    calledFrom: outermost && {
-      actionId: outermost.actionId,
-      actionName: outermost.actionName,
-      phase: outermost.phase,
-      index: outermost.index,
-    },
+    calledFrom: callOf(outermost),
     changes,
   };
 }

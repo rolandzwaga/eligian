@@ -5,6 +5,7 @@
  */
 export * from '../protocol.js';
 export { type AgentHook, installAgent, momentOf } from './agent.js';
+export * from './dom-state.js';
 export { ElementHistory, type Moment } from './element-history.js';
 export { preview } from './preview.js';
 export { Recorder } from './recorder.js';

@@ -6,7 +6,8 @@
  * - linear: ascending seeks (Interpretation I-2)
  * - fresh: for each t, a seek to 0, then to t
  * - end-back: for each t, a seek to the end, then back to t
- * and the state of every layout id (classes, text, style, visible) is compared at each t.
+ * and the state of every layout id (classes, text, style, visible) is compared at each t, by the
+ * rules that the seek check of Eligius DevTools has too (`@eligian/devtools/agent`, dom-state.ts).
  *
  * A timeline with routes (spec 061 phase 3, FR-033) also compares its route positions, and has a
  * fourth path there:
@@ -24,27 +25,25 @@
  * Import constraint (plan B1, P19): no module-scope side effects, `window` is a parameter, and no
  * value import of jsdom, eligius or jquery.
  */
+import {
+  comparedState,
+  differsFromLinear,
+  type FoundDifference,
+  findDifferences,
+  type LayoutState,
+  OTHER_PATHS,
+  type PathKind,
+} from '@eligian/devtools/agent';
 import type { EligianMap, SourceLocation } from '@eligian/language';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
 import { finishFreeAnimations, injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
 import { initPhase } from './init-failure.js';
-import { elementSnapshot, sameText } from './scenario.js';
 import { boundaries, type SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
 
-export type PathKind = 'linear' | 'fresh' | 'end-back' | 'route';
 /** The paths that walk one engine over many positions */
 type SeekPathKind = Exclude<PathKind, 'route'>;
-
-/** The compared state of one element (FR-031): ElementSnapshot without `exists` and `controllers`. */
-export interface ComparedState {
-  readonly classes: readonly string[];
-  readonly text: string;
-  readonly style: string;
-  readonly visible: boolean;
-}
-export type LayoutState = Readonly<Record<string, ComparedState>>;
 
 export interface DeterminismEnvironment {
   readonly window: Window & typeof globalThis;
@@ -63,20 +62,13 @@ const QUIESCE_INTERVAL_MS = 25;
 /** P8: … for at most this long; then the last one is compared */
 const QUIESCE_MAX_MS = 1000;
 
-const OTHER_PATHS = ['fresh', 'end-back', 'route'] as const;
-
 /** The name of the timeline's `on enter` / `on leave` action (open from 0, not a range). */
 const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 function layoutState(env: DeterminismEnvironment): LayoutState {
-  const state: Record<string, ComparedState> = {};
-  for (const id of env.layoutIds) {
-    const { classes, text, style, visible } = elementSnapshot(env.window, id, () => []);
-    state[id] = { classes, text, style, visible };
-  }
-  return state;
+  return Object.fromEntries(env.layoutIds.map(id => [id, comparedState(env.window, id)]));
 }
 
 /**
@@ -208,75 +200,10 @@ function routesByPosition(
   return routes;
 }
 
-/** A value per path; `route` only at a route position. */
-type PathValues<T> = {
-  readonly linear: T;
-  readonly fresh: T;
-  readonly 'end-back': T;
-  readonly route?: T;
-};
-
-/** Whether `kind` has a value that is not linear play's. */
-const differsFromLinear = (
-  values: PathValues<string | boolean>,
-  kind: (typeof OTHER_PATHS)[number]
-): boolean => {
-  const { [kind]: value, linear } = values;
-  if (typeof value === 'string' && typeof linear === 'string') return !sameText(value, linear);
-  return value !== undefined && value !== linear;
-};
-
-/** One difference at one boundary: its FR-032 key (without the timeline) and each path's value. */
-interface Difference {
-  readonly key: string;
-  readonly id: string;
-  /** `class '<c>'`, `text`, `style` or `visible` */
-  readonly what: string;
-  readonly className?: string;
-  readonly values: PathValues<string | boolean>;
-}
-
-function differences(id: string, states: PathValues<ComparedState>): Difference[] {
-  const found: Difference[] = [];
-  const differs = (values: PathValues<string | boolean>) =>
-    OTHER_PATHS.some(kind => differsFromLinear(values, kind));
-  const classes = new Set([
-    ...states.linear.classes,
-    ...states.fresh.classes,
-    ...states['end-back'].classes,
-    ...(states.route?.classes ?? []),
-  ]);
-  for (const className of [...classes].sort()) {
-    const values = {
-      linear: states.linear.classes.includes(className),
-      fresh: states.fresh.classes.includes(className),
-      'end-back': states['end-back'].classes.includes(className),
-      route: states.route?.classes.includes(className),
-    };
-    if (differs(values))
-      found.push({
-        key: `class ${className}`,
-        id,
-        what: `class '${className}'`,
-        className,
-        values,
-      });
-  }
-  for (const property of ['text', 'style', 'visible'] as const) {
-    const values = {
-      linear: states.linear[property],
-      fresh: states.fresh[property],
-      'end-back': states['end-back'][property],
-      route: states.route?.[property],
-    };
-    if (differs(values)) found.push({ key: property, id, what: property, values });
-  }
-  return found;
-}
-
 /** FR-031's message: every differing path named, `<n>` the further boundaries (FR-032). */
-function message(difference: Difference, at: number, recurs: number): string {
-  const { id, what, className, values } = difference;
+function message({ id, key, className, values, positions }: FoundDifference): string {
+  const [at, ...further] = positions;
+  const recurs = further.length;
   const show = (value: string | boolean) =>
     className !== undefined ? (value ? 'present' : 'absent') : JSON.stringify(value);
   // Paths that agree with each other are named together
@@ -290,7 +217,7 @@ function message(difference: Difference, at: number, recurs: number): string {
   const others = [...groups].map(
     ([shown, kinds]) => `${shown} after the ${kinds.join(' and ')} path`
   );
-  const subject = className !== undefined ? what : `${what} `;
+  const subject = className !== undefined ? `class '${className}'` : `${key} `;
   const linear = `${className !== undefined ? ' ' : ''}${show(values.linear)}`;
   const more = `recurs at ${recurs} more ${recurs === 1 ? 'boundary' : 'boundaries'}`;
   return `element #${id}: ${subject}${linear} after linear play to ${at}s, ${others.join(', ')} (${more})`;
@@ -364,38 +291,17 @@ export async function checkDeterminism(
       'end-back': await pathStates(env, timeline, 'end-back', positions),
       route: await routeStates(env, timeline, routes),
     };
-    const found = new Map<string, { difference: Difference; at: number; recurs: number }>();
-    for (const at of [...positions].reverse()) {
-      const linear = states.linear.get(at);
-      const fresh = states.fresh.get(at);
-      const endBack = states['end-back'].get(at);
-      const route = states.route.get(at);
-      if (!linear || !fresh || !endBack) continue;
-      for (const id of env.layoutIds) {
-        const element = {
-          linear: linear[id],
-          fresh: fresh[id],
-          'end-back': endBack[id],
-          route: route?.[id],
-        };
-        for (const difference of differences(id, element)) {
-          const key = `${id}\u0000${difference.key}`;
-          const seen = found.get(key);
-          if (seen) found.set(key, { ...seen, recurs: seen.recurs + 1 });
-          else found.set(key, { difference, at, recurs: 0 });
-        }
-      }
-    }
-    for (const { difference, at, recurs } of found.values()) {
-      const { values } = difference;
+    for (const difference of findDifferences(states, env.layoutIds)) {
+      const { id, values, positions: differing } = difference;
+      const at = differing[0];
       // FR-031: the range, otherwise the timeline's declaration
       const location =
-        rangeLocation(timeline, config, map, difference.id, at) ??
+        rangeLocation(timeline, config, map, id, at) ??
         inFile(options.timelineLocations?.[index], map);
       options.report({
         code: 'position-nondeterministic',
         severity: 'error',
-        message: message(difference, at, recurs),
+        message: message(difference),
         timeline: name,
         time: at,
         ...(location ? { location } : {}),

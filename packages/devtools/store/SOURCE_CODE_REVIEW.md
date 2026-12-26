@@ -13,4 +13,4 @@ pnpm -C packages/devtools run build:firefox
 The result is in `packages/devtools/dist/firefox-mv3`, with the same files as the package.
 
 - The archive is a part of https://github.com/rolandzwaga/eligian, so the lock file names more packages than this extension uses.
-- `UNSAFE_VAR_ASSIGNMENT` is in Preact, which has it for `dangerouslySetInnerHTML`. The extension does not use that: what comes from the page is shown as text only.
+- The build takes one assignment to `innerHTML` out of Preact (`withoutInnerHtml` in `packages/devtools/wxt.config.ts`), which has it for `dangerouslySetInnerHTML`. The extension does not use that: what comes from the page is shown as text only.

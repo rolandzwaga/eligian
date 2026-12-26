@@ -1,11 +1,19 @@
 import type { ComponentChildren } from 'preact';
 import { EventView } from './event-view.js';
 import { OperationView } from './operation-view.js';
+import { CheckProgress, SeekCheckView } from './seek-check-view.js';
 import type { Session } from './session.js';
 import { TimelineView } from './timeline-view.js';
 import { Toolbar } from './toolbar.js';
 
+const VIEWS = {
+  Events: EventView,
+  Operations: OperationView,
+  'Seek check': SeekCheckView,
+} as const;
+
 export function App({ session }: { session: Session }) {
+  if (session.seekCheck.progress.value) return <CheckProgress session={session} />;
   if (session.status.value !== 'connected') return <Disconnected session={session} />;
   return (
     <main>
@@ -26,10 +34,10 @@ export function App({ session }: { session: Session }) {
 
 function Lists({ session }: { session: Session }) {
   const { tab } = session.view;
-  const View = tab.value === 'Events' ? EventView : OperationView;
+  const View = VIEWS[tab.value];
   return (
     <View session={session}>
-      {(['Events', 'Operations'] as const).map(name => (
+      {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map(name => (
         <button
           type="button"
           key={name}

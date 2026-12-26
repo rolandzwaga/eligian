@@ -5,8 +5,9 @@ To try it:
 2. Open the developer tools and choose the panel "Eligius" (it can be behind the ">>").
 3. Press "Reload with DevTools". The timelines appear; press Play or drag the playhead.
 4. In the tab "Operations", press "Reload and record" to see every operation.
+5. In the tab "Seek check", press "Check". It loads the page a few times and compares what it shows.
 
-The content script runs on localhost and 127.0.0.1 only, where people develop their presentations. It runs in the world MAIN because the library looks for the tool in a variable of the page. On any other site nothing is added to the page until the user presses "Reload with DevTools", and then for that one page load.
+The content script runs on localhost and 127.0.0.1 only, where people develop their presentations. It runs in the world MAIN because the library looks for the tool in a variable of the page. On any other site nothing is added to the page until the user presses "Reload with DevTools", and then only for the page loads that the panel makes.
 
 The extension has no permissions, no background script, loads no code from elsewhere and sends nothing anywhere.
 

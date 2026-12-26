@@ -11,6 +11,7 @@ Eligius DevTools adds a panel to the developer tools of your browser, for presen
 • Timelines: every timeline with its actions and routes. The running actions are lit. Drag the playhead, or step to the next start, end or route.
 • Element history: choose an element of the page and see which operations worked on it, and what each one changed.
 • Operations: record what every operation gets and leaves behind. A failed one shows its error, and which operation took its element away.
+• Seek check: compare the page after a jump with the page after playing, and see which operation makes the difference.
 • Events: what the presentation broadcasts, with arguments and position.
 • To the source: on a page of "eligian dev", every action and operation links to its line in your editor.
 

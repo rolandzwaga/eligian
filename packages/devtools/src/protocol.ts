@@ -5,6 +5,8 @@
  * the shape (`parse…`) and shows page data as text only.
  */
 
+import type { ComparedState, PathKind } from './agent/dom-state.js';
+
 export type PlayState = 'playing' | 'paused' | 'stopped';
 
 export interface EngineSummary {
@@ -175,6 +177,59 @@ export type EngineCommand =
   | { readonly name: 'step'; readonly direction: 1 | -1 }
   | { readonly name: 'navigate'; readonly route: string };
 
+/** One path of a seek check, which the agent takes in the next page load. */
+export interface CheckPlan {
+  readonly id: string;
+  /** Engines get the same number in every page load */
+  readonly engine: number;
+  readonly timeline: string;
+  readonly path: PathKind;
+  /** For the path `route`, which has one position */
+  readonly route: string | null;
+  readonly positions: readonly number[];
+  /** Where `end-back` jumps back from */
+  readonly end: number;
+}
+
+/** An operation of the program, by what the source index knows it by. */
+export type OperationPlace = Pick<
+  TracedOperation,
+  'actionId' | 'actionName' | 'phase' | 'index' | 'name'
+> & { readonly calledFrom: ElementEntry['calledFrom'] };
+
+export interface CheckedState extends ComparedState {
+  /**
+   * The operation that last changed `class <name>`, `style`, `text` or `visible`, as an index into
+   * the operations of the result; nothing for what no operation changed
+   */
+  readonly by: Readonly<Record<string, number>>;
+}
+
+export interface CheckResult {
+  /** The elements that are compared: those of the layout with an id */
+  readonly ids: readonly string[];
+  /** By index in `ids`: the nearest element around it that is compared too */
+  readonly parents: readonly (string | null)[];
+  readonly states: readonly CheckedState[];
+  readonly operations: readonly OperationPlace[];
+  /** Per position and element an index into `states` */
+  readonly visits: readonly { readonly position: number; readonly states: readonly number[] }[];
+  /** Elements that kept changing while the engine was paused */
+  readonly restless: readonly string[];
+}
+
+export interface CheckResponse {
+  /** Another value after every page load */
+  readonly session: string;
+  /** The plan that this page load has; null when it has none */
+  readonly id: string | null;
+  readonly build: string | null;
+  /** The positions that are done */
+  readonly done: number;
+  readonly failure: string | null;
+  readonly result: CheckResult | null;
+}
+
 export type AgentRequest =
   /** Also keeps the event log going: it stops when nobody polls */
   | {
@@ -185,6 +240,8 @@ export type AgentRequest =
     }
   /** The history of the element chosen in the Elements panel; also keeps the recording going */
   | { readonly type: 'element' }
+  /** How far the path of a seek check is that this page load takes */
+  | { readonly type: 'check' }
   /** Watch every operation of every engine; this goes on after a reload of the page */
   | { readonly type: 'record'; readonly on: boolean }
   /** The source index of a build; no answer until it is there */
@@ -221,6 +278,9 @@ export interface SourceIndex {
 export const LISTENING_KEY = 'eligius-devtools-listening';
 /** The same for the recording: a reload then records from the first operation */
 export const RECORDING_KEY = 'eligius-devtools-recording';
+
+/** The plan of a seek check, for the next page load only */
+export const CHECK_KEY = 'eligius-devtools-check';
 
 /** Broadcast about ten times a second while playing; the log keeps fewer of them */
 export const TIME_EVENT = 'timeline-time';
@@ -364,6 +424,52 @@ const isDescription = listOf(
   })
 );
 
+const isCall = object({
+  actionId: isString,
+  actionName: isString,
+  phase: oneOf('start', 'end'),
+  index: isNumber,
+});
+
+const isCheckPlan = object({
+  id: isString,
+  engine: isNumber,
+  timeline: isString,
+  path: oneOf('linear', 'fresh', 'end-back', 'route'),
+  route: nullable(isString),
+  positions: listOf(isNumber),
+  end: isNumber,
+});
+
+const isCheckResult = object({
+  ids: listOf(isString),
+  parents: listOf(nullable(isString)),
+  states: listOf(
+    object({
+      classes: listOf(isString),
+      text: isString,
+      style: isString,
+      visible: isBoolean,
+      by: value =>
+        typeof value === 'object' && value !== null && Object.values(value).every(isNumber),
+    })
+  ),
+  operations: listOf(
+    value => isCall(value) && object({ name: isString, calledFrom: nullable(isCall) })(value)
+  ),
+  visits: listOf(object({ position: isNumber, states: listOf(isNumber) })),
+  restless: listOf(isString),
+});
+
+const isCheckResponse = object({
+  session: isString,
+  id: nullable(isString),
+  build: nullable(isString),
+  done: isNumber,
+  failure: nullable(isString),
+  result: nullable(isCheckResult),
+});
+
 const isPlace = nullable(
   value =>
     Array.isArray(value) &&
@@ -400,5 +506,9 @@ export const parseElementResponse = (text: unknown) =>
 
 export const parseDescription = (text: unknown) =>
   parse<readonly TimelineDescription[]>(text, isDescription);
+
+export const parseCheckPlan = (text: unknown) => parse<CheckPlan>(text, isCheckPlan);
+
+export const parseCheckResponse = (text: unknown) => parse<CheckResponse>(text, isCheckResponse);
 
 export const parseSourceIndex = (text: unknown) => parse<SourceIndex>(text, isSourceIndex);
