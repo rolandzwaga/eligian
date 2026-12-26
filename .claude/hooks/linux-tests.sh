@@ -6,7 +6,7 @@
 # stdin: a tar of the working tree (tracked + untracked-not-ignored files, plus packages/*/dist and
 #   the generated sources, made on Windows by the gate's Build step; plain JS / TS). One tar
 #   stream, because reading the Windows drive file by file from WSL costs ~16 ms a file (100 s for the tree).
-# <commands file>: a /mnt path; the bash commands to run in the mirror (`vitest related` per package).
+# <commands file>: a /mnt path; the bash commands to run in the mirror (`vitest run` per package).
 #
 # The mirror ($ELIGIAN_LINUX_MIRROR, default ~/eligian-linux-gate) keeps only its Linux
 # node_modules between runs; every other file is replaced by the stream.
