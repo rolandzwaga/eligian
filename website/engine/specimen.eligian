@@ -1,0 +1,14 @@
+/**
+ * The program on the drum of the music box (index.eligian). record.mjs plays it on the real engine
+ * and writes down what every operation gets and gives back.
+ */
+layout "./specimen.html"
+styles "./specimen.css"
+
+timeline "The race" in "#stage" using raf {
+  at 0.5s..7.5s target "#sun" [ addClass("up") ] [ removeClass("up") ]
+  at 1s..3s target "#ready" [ addClass("up") ] [ removeClass("up") ]
+  at 3s..6s target "#go" [ addClass("up") ] [ removeClass("up") ]
+  at 3.6s..6.6s target "#hare" [ addClass("up") ] [ removeClass("up") ]
+  at 4.4s..7s target "#tortoise" [ addClass("up") ] [ removeClass("up") ]
+}

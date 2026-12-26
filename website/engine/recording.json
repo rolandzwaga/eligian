@@ -1,0 +1,453 @@
+{
+  "eligius": "4.7.1",
+  "uri": "The race",
+  "duration": 7.5,
+  "actions": [
+    {
+      "name": "timeline-action-0.5-7.5",
+      "target": "#sun",
+      "start": 0.5,
+      "end": 7.5,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "name": "timeline-action-1-3",
+      "target": "#ready",
+      "start": 1,
+      "end": 3,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "name": "timeline-action-3-6",
+      "target": "#go",
+      "start": 3,
+      "end": 6,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "name": "timeline-action-3.6-6.6",
+      "target": "#hare",
+      "start": 3.6,
+      "end": 6.6,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    },
+    {
+      "name": "timeline-action-4.4-7",
+      "target": "#tortoise",
+      "start": 4.4,
+      "end": 7,
+      "startOperations": [
+        "selectElement",
+        "addClass"
+      ],
+      "endOperations": [
+        "selectElement",
+        "removeClass"
+      ]
+    }
+  ],
+  "ticks": [
+    {
+      "from": 0.4,
+      "to": 0.5,
+      "runs": [
+        {
+          "action": "timeline-action-0.5-7.5",
+          "phase": "start",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#sun\""
+              },
+              "merged": {
+                "selector": "\"#sun\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            },
+            {
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#sun>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 0.9,
+      "to": 1,
+      "runs": [
+        {
+          "action": "timeline-action-1-3",
+          "phase": "start",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#ready\""
+              },
+              "merged": {
+                "selector": "\"#ready\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            },
+            {
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#ready>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 2.9,
+      "to": 3,
+      "runs": [
+        {
+          "action": "timeline-action-1-3",
+          "phase": "end",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#ready\""
+              },
+              "merged": {
+                "selector": "\"#ready\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            },
+            {
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#ready>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#ready>"
+              }
+            }
+          ]
+        },
+        {
+          "action": "timeline-action-3-6",
+          "phase": "start",
+          "waited": true,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#go\""
+              },
+              "merged": {
+                "selector": "\"#go\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            },
+            {
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#go>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 3.5,
+      "to": 3.6,
+      "runs": [
+        {
+          "action": "timeline-action-3.6-6.6",
+          "phase": "start",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#hare\""
+              },
+              "merged": {
+                "selector": "\"#hare\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            },
+            {
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#hare>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 4.3,
+      "to": 4.4,
+      "runs": [
+        {
+          "action": "timeline-action-4.4-7",
+          "phase": "start",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#tortoise\""
+              },
+              "merged": {
+                "selector": "\"#tortoise\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            },
+            {
+              "name": "addClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#tortoise>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 5.9,
+      "to": 6,
+      "runs": [
+        {
+          "action": "timeline-action-3-6",
+          "phase": "end",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#go\""
+              },
+              "merged": {
+                "selector": "\"#go\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            },
+            {
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#go>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#go>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 6.5,
+      "to": 6.6,
+      "runs": [
+        {
+          "action": "timeline-action-3.6-6.6",
+          "phase": "end",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#hare\""
+              },
+              "merged": {
+                "selector": "\"#hare\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            },
+            {
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#hare>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#hare>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 6.9,
+      "to": 7,
+      "runs": [
+        {
+          "action": "timeline-action-4.4-7",
+          "phase": "end",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#tortoise\""
+              },
+              "merged": {
+                "selector": "\"#tortoise\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            },
+            {
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#tortoise>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#tortoise>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "from": 7.4,
+      "to": 7.5,
+      "runs": [
+        {
+          "action": "timeline-action-0.5-7.5",
+          "phase": "end",
+          "waited": false,
+          "operations": [
+            {
+              "name": "selectElement",
+              "configured": {
+                "selector": "\"#sun\""
+              },
+              "merged": {
+                "selector": "\"#sun\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            },
+            {
+              "name": "removeClass",
+              "configured": {
+                "className": "\"up\""
+              },
+              "merged": {
+                "selectedElement": "<div#sun>",
+                "className": "\"up\""
+              },
+              "after": {
+                "selectedElement": "<div#sun>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

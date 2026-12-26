@@ -389,6 +389,13 @@ eligian(
   path.join(root, 'examples/eligian-tour/tour.eligian'),
   ...['--bundle', '--minify', '-o', path.join(site, 'tour')]
 );
+// How the engine works, drawn as a music box (website/engine). Not linked from the site yet.
+execFileSync(process.execPath, [path.join(here, 'engine/record.mjs'), '--check'], { stdio: 'inherit' });
+eligian('check', path.join(here, 'engine/index.eligian'));
+eligian(
+  path.join(here, 'engine/index.eligian'),
+  ...['--bundle', '--minify', '--inline-threshold', '0', '-o', path.join(site, 'engine')]
+);
 cpSync(path.join(here, 'static'), site, { recursive: true });
 
 // ---- The head: search engines and link previews ------------------------------
@@ -529,6 +536,13 @@ writeHead(path.join(site, 'tour', 'index.html'), {
   },
 });
 
+// One scene so far: no page for search engines
+const engineFile = path.join(site, 'engine', 'index.html');
+writeFileSync(
+  engineFile,
+  read(engineFile).replace(/<title>[^<]*<\/title>/, '<title>Eligius is a music box</title>\n  <meta name="robots" content="noindex">')
+);
+
 // The tour's way back to the landing page. It is added here, not in the tour's layout: the tour
 // also runs on its own (`eligian dev`), where there is no landing page. It sits outside the
 // engine's container, on every view; the chapters' header makes room for it.
@@ -594,7 +608,7 @@ await Promise.all(
 // address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
 // writes new ids each time, so the contents differ even when no source changed.)
 const runs = EXAMPLES.map(({ id }) => path.join(site, 'examples', id, 'run'));
-for (const directory of [site, path.join(site, 'tour'), ...runs]) {
+for (const directory of [site, path.join(site, 'tour'), path.join(site, 'engine'), ...runs]) {
   const page = path.join(directory, 'index.html');
   const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);
   writeFileSync(page, replaceOnce(read(page), 'src="bundle.js"', `src="bundle.js?v=${version}"`));

@@ -1,0 +1,74 @@
+<div id="stage">
+  <div id="machine">
+    <div id="clock" class="label"><b>The clock</b> <code>RafPositionSource</code></div>
+    <div id="schedule" class="label"><b>The schedule</b> <code>start and end events</code></div>
+    <div id="operations" class="label"><b>Operations</b> <code>startOperations</code></div>
+    <div id="page" class="label"><b>Your page</b></div>
+    <div id="pin-start" class="label start"><b>start</b></div>
+    <div id="pin-end" class="label end"><b>end</b></div>
+    <div id="from" class="label time"><b>2.9</b></div>
+    <div id="to" class="label time"><b>3.0</b></div>
+    <div id="first" class="label number"><b>1</b></div>
+    <div id="second" class="label number"><b>2</b></div>
+    <div id="gate-0" class="label gate"><code>selectElement</code></div>
+    <div id="gate-1" class="label gate"><code>addClass</code></div>
+  </div>
+  <div id="words">
+    <div id="says">
+      <div id="say-machine"><h1>Eligius is a music box.</h1><p>Every part you see is a part of the engine.</p></div>
+      <div id="say-drum"><h2>A timeline is a drum full of pins.</h2><p>An amber pin starts an action. A pink pin ends it.</p></div>
+      <div id="say-notch"><h2>The clock turns it notch by notch.</h2><p>Ten notches a second. One notch is a tick.</p></div>
+      <div id="say-tick"><h2>This tick goes from 2.9 to 3 seconds.</h2><p>The engine looks up which pins lie in it. Here are two: the sign “Ready…” ends, and “Go!” starts.</p></div>
+      <div id="say-end"><h2>Ends go first.</h2><p>“Go!” has to wait until “Ready…” is done. So the page never shows both.</p></div>
+      <div id="say-start"><h2>Now “Go!” starts.</h2><p>A cart leaves with an empty crate.</p></div>
+      <div id="say-merge"><h2>First, the settings drop in.</h2><p>Every operation brings its own. This one brings a selector.</p></div>
+      <div id="say-run"><h2>Then the operation runs.</h2><p>It finds the element and puts it in the crate. The selector is used up, and falls out.</p></div>
+      <div id="say-again"><h2>The next operation gets the same crate.</h2><p>So it already has the element. It only brings a class name.</p></div>
+      <div id="say-up"><h2>And up goes the sign.</h2><p>The crate has done its work.</p></div>
+      <div id="say-on"><h2>All of that was one tick.</h2><p>The next one comes a tenth of a second later.</p></div>
+    </div>
+    <div id="crate">
+      <p class="title"><code>operationData</code></p>
+      <div id="states"><!-- record.mjs writes this -->
+<div class="state" id="crate-0">
+  <h2>start operations</h2>
+  <ul>
+    <li class="empty">empty</li>
+  </ul>
+</div>
+<div class="state" id="crate-1">
+  <h2>selectElement <small>1 of 2, before</small></h2>
+  <ul>
+    <li class="new" data-key="selector"><b>selector</b> <span>"#go"</span></li>
+  </ul>
+</div>
+<div class="state" id="crate-2">
+  <h2>selectElement <small>1 of 2, after</small></h2>
+  <ul>
+    <li class="new" data-key="selectedElement"><b>selectedElement</b> <span>&lt;div#go&gt;</span></li>
+    <li class="gone" data-key="selector"><b>selector</b> <span>"#go"</span></li>
+  </ul>
+</div>
+<div class="state" id="crate-3">
+  <h2>addClass <small>2 of 2, before</small></h2>
+  <ul>
+    <li data-key="selectedElement"><b>selectedElement</b> <span>&lt;div#go&gt;</span></li>
+    <li class="new" data-key="className"><b>className</b> <span>"up"</span></li>
+  </ul>
+</div>
+<div class="state" id="crate-4">
+  <h2>addClass <small>2 of 2, after</small></h2>
+  <ul>
+    <li data-key="selectedElement"><b>selectedElement</b> <span>&lt;div#go&gt;</span></li>
+    <li class="gone" data-key="className"><b>className</b> <span>"up"</span></li>
+  </ul>
+</div>
+<!-- until here --></div>
+    </div>
+  </div>
+  <div id="cast" aria-hidden="true">
+    <img id="hare" src="../../examples/cast/hare.svg" alt="">
+    <img id="tortoise" src="../../examples/cast/tortoise.svg" alt="">
+  </div>
+</div>
+<div id="controls"><div id="player"></div></div>

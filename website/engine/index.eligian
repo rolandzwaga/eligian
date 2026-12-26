@@ -1,0 +1,106 @@
+/**
+ * The engine, drawn as a music box. This is one scene: what happens in one tick.
+ *
+ * The machine is a renderer (machine.ts) with one parameter, `shot`: a whole number at the start of
+ * every shot. This program says when the shots start and what is said meanwhile. What the machine
+ * plays is specimen.eligian; record.mjs plays that on the real engine, and writes down what it does
+ * (recording.json) and what the crate holds after every step (#states in layout.html).
+ */
+layout "./layout.html"
+styles "./styles.css"
+
+import { showControls } from "../../examples/controls/controls.eligian"
+import controls from "../../examples/controls/controls.html"
+
+extensions "./host.ts" {
+  renderer MusicBox
+  controller PlayButton()
+  controller Scrubber()
+}
+
+init [
+  with "#machine" { addController("CanvasController", "MusicBox", "machine") }
+
+  with "#clock" { addController("PinnedLabelController", "machine", "clock") }
+  with "#schedule" { addController("PinnedLabelController", "machine", "schedule") }
+  with "#operations" { addController("PinnedLabelController", "machine", "operations") }
+  with "#page" { addController("PinnedLabelController", "machine", "page") }
+  with "#pin-start" { addController("PinnedLabelController", "machine", "go-start") }
+  with "#pin-end" { addController("PinnedLabelController", "machine", "ready-end") }
+  with "#from" { addController("PinnedLabelController", "machine", "from") }
+  with "#to" { addController("PinnedLabelController", "machine", "to") }
+  with "#first" { addController("PinnedLabelController", "machine", "ready-end") }
+  with "#second" { addController("PinnedLabelController", "machine", "go-start") }
+  with "#gate-0" { addController("PinnedLabelController", "machine", "gate-0") }
+  with "#gate-1" { addController("PinnedLabelController", "machine", "gate-1") }
+
+  showControls(@controls)
+]
+
+/** Shows a text, a label or the crate for as long as the event lasts */
+endable action show(what: string) [
+  selectElement(what)
+  addClass("on")
+] [
+  selectElement(what)
+  removeClass("on")
+]
+
+timeline "One tick" in "#stage" using raf duration 36s {
+  // The whole machine
+  at 0s..4.5s [ animateParameter("machine", "shot", 0, 1) ]
+  at 0.2s..4.5s show("#say-machine")
+  at 1s..4.3s show("#clock")
+  at 1.5s..4.3s show("#schedule")
+  at 2s..4.3s show("#operations")
+  at 2.5s..4.3s show("#page")
+
+  // The drum is the schedule
+  at 4.5s..9s [ animateParameter("machine", "shot", 1, 2) ]
+  at 4.7s..9s show("#say-drum")
+  at 7s..9s show("#pin-start")
+  at 7s..9s show("#pin-end")
+
+  // Notch by notch
+  at 9s..12s [ animateParameter("machine", "shot", 2, 3) ]
+  at 9.2s..12s show("#say-notch")
+
+  // The tick from 2.9 to 3
+  at 12s..16s [ animateParameter("machine", "shot", 3, 4) ]
+  at 12.2s..16s show("#say-tick")
+  at 13.6s..16s show("#from")
+  at 13.6s..16s show("#to")
+  at 14.4s..17s show("#first")
+  at 14.4s..17s show("#second")
+
+  // Ready ends
+  at 16s..19.5s [ animateParameter("machine", "shot", 4, 5) ]
+  at 16.2s..19.5s show("#say-end")
+
+  // Go starts
+  at 19.5s..21.5s [ animateParameter("machine", "shot", 5, 6) ]
+  at 19.7s..21.5s show("#say-start")
+  at 20.5s..32.4s show("#crate")
+  at 20.5s..22.5s show("#crate-0")
+  at 21s..29.8s show("#gate-0")
+  at 21s..29.8s show("#gate-1")
+
+  // Its first operation, selectElement: a second into the shot its own data drops into the crate,
+  // three seconds into the shot it has run (MERGE and RUN in machine.ts)
+  at 21.5s..26.5s [ animateParameter("machine", "shot", 6, 7) ]
+  at 21.7s..24.4s show("#say-merge")
+  at 22.5s..24.5s show("#crate-1")
+  at 24.5s..26.5s show("#say-run")
+  at 24.5s..27.5s show("#crate-2")
+
+  // Its second one, addClass
+  at 26.5s..31.5s [ animateParameter("machine", "shot", 7, 8) ]
+  at 26.7s..29.4s show("#say-again")
+  at 27.5s..29.5s show("#crate-3")
+  at 29.5s..32.4s show("#crate-4")
+  at 29.5s..31.7s show("#say-up")
+
+  // And on it turns
+  at 31.5s..36s [ animateParameter("machine", "shot", 8, 9) ]
+  at 32s..36s show("#say-on")
+}

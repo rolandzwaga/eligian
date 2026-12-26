@@ -1,0 +1,74 @@
+@import "../../examples/controls/controls.css";
+
+@font-face { font-family: Sansita; src: url("../fonts/sansita-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Sansita; src: url("../fonts/sansita-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+@font-face { font-family: "Courier Prime"; src: url("../fonts/courier-prime-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: #a5b4fc; color: #1e1b4b; font: 400 clamp(1.0625rem, 1.5vw, 1.375rem)/1.35 Sansita, "Trebuchet MS", sans-serif; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+code { font: 700 .82em/1 "Courier Prime", "Courier New", monospace; }
+
+#stage { position: absolute; inset: 0 0 68px; }
+#machine { position: absolute; inset: 0; }
+#cast { position: absolute; width: 1px; height: 1px; overflow: hidden; visibility: hidden; }
+#controls { position: absolute; inset: auto 0 0; }
+
+/* The texts and the crate have the left third; on a phone the top and the bottom (machine.ts) */
+#words { position: absolute; isolation: isolate; inset: 0 auto 0 0; width: 35%; padding: clamp(1.5rem, 5vh, 4rem) 0 2rem clamp(1.25rem, 3.5vw, 4rem); display: grid; align-content: space-between; pointer-events: none; }
+#words::before { content: ""; position: absolute; inset: 0 -14% 0 0; z-index: -1; background: linear-gradient(90deg, #a5b4fc 80%, #a5b4fc00); }
+#says { display: grid; }
+#says > div { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+#says > .on { opacity: 1; visibility: visible; }
+h1, h2 { font-weight: 800; line-height: 1.02; font-size: clamp(1.75rem, 3.7vw, 3.75rem); text-wrap: balance; }
+#says p { margin-top: .7em; max-width: 24em; text-wrap: pretty; }
+
+/* The operation data. The colours are those of the parcels in the cart (GOODS in machine.ts) */
+#crate { opacity: 0; translate: 0 1rem; transition: opacity .3s, translate .3s; }
+#crate.on { opacity: 1; translate: 0; }
+#crate .title { width: max-content; padding: .45em .8em .3em; border: 3px solid #1e1b4b; border-bottom: 0; border-radius: .5rem .5rem 0 0; background: #1e1b4b; color: #fff; font-size: 1.125em; line-height: 1; }
+#states { display: grid; border: 3px solid #1e1b4b; border-radius: 0 .5rem .5rem; background: #fff; }
+#crate-0, #crate-1, #crate-2, #crate-3, #crate-4 { grid-area: 1 / 1; }
+.state { min-height: 9.6rem; padding: .8rem 1rem; visibility: hidden; }
+.state.on { visibility: visible; }
+.state h2 { display: flex; justify-content: space-between; align-items: baseline; font: 700 1em/1.2 "Courier Prime", "Courier New", monospace; }
+.state small { font: 400 .85em/1 Sansita, sans-serif; }
+.state ul { display: grid; gap: .4rem; margin-top: .7rem; list-style: none; font: 700 .85em/1.2 "Courier Prime", "Courier New", monospace; }
+.state li { justify-self: start; padding: .4em .6em .3em; border-radius: .25rem; }
+.state .empty { padding-left: 0; font: 400 1.15em/1.2 Sansita, sans-serif; }
+[data-key="selector"] { background: #fde68a; }
+[data-key="selectedElement"] { background: #67e8f9; }
+[data-key="className"] { background: #fdba74; }
+.on > ul > .new { animation: drops-in .35s cubic-bezier(.3, 0, .6, 1) backwards; }
+.gone { animation: falls-out .8s ease-in forwards; }
+@keyframes drops-in { from { opacity: 0; transform: translateY(-3.5rem); } }
+@keyframes falls-out { to { opacity: 0; transform: translateY(6rem) rotate(9deg); visibility: hidden; } }
+
+/* Pinned to the machine: Eligius writes the transform, so the place beside the point is a margin */
+.label { opacity: 0; transition: opacity .25s; padding: .3em .65em .35em; border: 2px solid #1e1b4b; border-radius: .4rem; background: #fff; line-height: 1.1; white-space: nowrap; pointer-events: none; }
+.label.on { opacity: 1; }
+.label b { font-weight: 800; }
+.label code { display: block; margin-top: .25em; }
+#pin-start { margin-left: 3em; }
+#pin-end { margin-left: -2.8em; }
+.start { background: #fbbf24; }
+.end { background: #f9a8d4; }
+.time { background: #fbbf24; }
+#from { margin-top: .75em; }
+#to { margin-top: -.75em; }
+.number { display: grid; place-items: center; width: 2em; height: 2em; padding: 0; border-radius: 50%; background: #1e1b4b; color: #fff; }
+#first { margin-left: -2.6em; }
+#second { margin-left: 2.6em; }
+
+@media (max-width: 820px) {
+  #words::before { inset: 0 0 auto; height: 29%; background: linear-gradient(#a5b4fc 80%, #a5b4fc00); }
+  #words { inset: 0; width: auto; padding: 1rem 1.1rem .8rem; }
+  #says p { margin-top: .4em; }
+  .label:not(.gate) code { display: none; }
+  #clock { margin-left: 2em; }
+  .state { min-height: 8.4rem; padding: .6rem .8rem; }
+}
+
+/* Without WebGL the texts have the page to themselves */
+#machine.flat ~ #words { width: auto; max-width: 44rem; }
