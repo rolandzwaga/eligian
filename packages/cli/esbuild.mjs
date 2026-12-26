@@ -31,6 +31,7 @@ const eligiusVersion = JSON.parse(
 
 /** The workspace packages, by import specifier: their TypeScript entry points */
 const WORKSPACE_SOURCES = {
+  '@eligian/devtools/agent': '../devtools/src/agent/index.ts',
   '@eligian/language': '../language/src/index.ts',
   '@eligian/language/eligius-lint': '../language/src/compiler/eligius-lint.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
@@ -151,9 +152,22 @@ const evalsCtx = await esbuild.context({
   plugins,
 });
 
+// What the pages of `eligian dev` load: the recorder of Eligius DevTools (spec 062 phase 5)
+const pageAgentCtx = await esbuild.context({
+  entryPoints: ['src/dev/page-agent.ts'],
+  outfile: 'dist/page-agent.js',
+  bundle: true,
+  target: 'ES2022',
+  format: 'iife',
+  platform: 'browser',
+  minify,
+  plugins,
+});
+
+const contexts = [cliCtx, evalsCtx, pageAgentCtx];
 if (watch) {
-  await Promise.all([cliCtx.watch(), evalsCtx.watch()]);
+  await Promise.all(contexts.map(context => context.watch()));
 } else {
-  await Promise.all([cliCtx.rebuild(), evalsCtx.rebuild()]);
-  await Promise.all([cliCtx.dispose(), evalsCtx.dispose()]);
+  await Promise.all(contexts.map(context => context.rebuild()));
+  await Promise.all(contexts.map(context => context.dispose()));
 }

@@ -133,6 +133,10 @@ Exit: the success criterion of section 1.
 
 ### Phase 5: the same for coding agents
 
+**Status: built 2026-12-26**, CLI 1.9.0. Both routes find the cause of a lost selected element, with its line, on a program that `eligian check` accepts: the MCP tools were called by a script, over stdio, in Chrome 159 and Firefox 162, in Chrome also with the extension installed. Not tried: a real coding agent that has to choose the tools itself.
+
+What differs from the plan below: the recorder and the agent stayed in `packages/devtools/src/agent/`, and the CLI bundles them from there (`@eligian/devtools/agent`). The secret is not in the project but in Eligian's state directory, so it cannot be committed, and a project cannot bring one along. In a hidden page a playing timeline stands still; the tool says so.
+
 Two routes for the MCP server (`eligian mcp`, spec 058), in this order (user, 2026-12-26):
 
 1. **A trace in `eligian_smoke`.** Its child process plays the program on the real engine in jsdom; the recorder of the agent watches that engine. The tool answers which operations ran at a position, with their data and source lines, what took the selected element away, and the history of an element. No browser, and repeatable.

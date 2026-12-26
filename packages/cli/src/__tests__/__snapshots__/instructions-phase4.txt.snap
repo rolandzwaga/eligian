@@ -19,6 +19,8 @@ module of an Eligius presentation:
 - `eligian_check`: after EVERY edit until 0 errors and 0 warnings. Each diagnostic carries its fix.
 - `eligian_fmt`: write:true once check is clean.
 - `eligian_smoke`: after fmt; pass a scenario for every interaction you wrote (click, key, seek), then determinism:true.
+  A runtime error: again with trace:{failed:true}. An element that looks wrong: trace:{element:"#id"}.
+- `eligian_inspect`: the same trace, and play / seek / step, in the browser page of a running eligian dev.
 - `eligian_compile`: once after your first timeline passes check (select it, explain:true), and whenever behaviour surprises you.
 
 Rules the engine imposes:

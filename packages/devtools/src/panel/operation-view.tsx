@@ -1,10 +1,10 @@
 import { useComputed, useSignal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
+import { dropsSelection, whatDroppedSelection } from '../agent/selection.js';
 import type { TracedOperation, TracedValue } from '../protocol.js';
 import { filterOperations } from './filters.js';
 import { useFollow } from './follow.js';
 import { formatShort } from './layout.js';
-import { dropsSelection, whatDroppedSelection } from './selection.js';
 import type { Session } from './session.js';
 import { EditorChoice, placeOf, SourceLink } from './source-link.js';
 

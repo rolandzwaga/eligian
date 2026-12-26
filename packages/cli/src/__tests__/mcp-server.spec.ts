@@ -1,7 +1,7 @@
 /**
  * Spec 058 Phase 1 (FR-002, FR-003, FR-005, FR-016–FR-018; SC-003, SC-004, SC-029; plan C10)
  * and Phase 2 (FR-001, FR-002, FR-004; SC-001, SC-002; plan D7): the composed MCP server,
- * in-process through `mcp-test-client.ts`: the nine tools, their annotations, the description
+ * in-process through `mcp-test-client.ts`: the ten tools, their annotations, the description
  * and instruction budgets, the protocol list, the FR-005 payload shape of one valid call per
  * tool and the declared failure of the three Phase 2 tools.
  *
@@ -28,6 +28,7 @@ import * as compile from '../mcp/tools/compile.js';
 import * as docs from '../mcp/tools/docs.js';
 import * as fmt from '../mcp/tools/fmt.js';
 import * as init from '../mcp/tools/init.js';
+import * as inspect from '../mcp/tools/inspect.js';
 import * as operations from '../mcp/tools/operations.js';
 import * as project from '../mcp/tools/project.js';
 import * as smoke from '../mcp/tools/smoke.js';
@@ -49,6 +50,7 @@ const TOOL_NAMES: readonly string[] = [
   compile.NAME,
   project.NAME,
   smoke.NAME,
+  inspect.NAME,
 ];
 const UPFRONT: readonly string[] = [brief.NAME, docs.NAME, operations.NAME, check.NAME];
 /** Phase 2: deferred, read-only, with `anthropic/maxResultSizeChars` (FR-002) */
@@ -59,6 +61,7 @@ const DEFERRED = {
   [compile.NAME]: compile.KEYWORDS,
   [project.NAME]: project.KEYWORDS,
   [smoke.NAME]: smoke.KEYWORDS,
+  [inspect.NAME]: inspect.KEYWORDS,
 };
 /** Per Phase 2 tool: a call on the `main.eligian` of `cwd`, and the same with a missing path */
 const PHASE_2_CALLS: readonly (readonly [string, unknown, unknown])[] = [
@@ -118,7 +121,7 @@ describe('the MCP server', () => {
   });
 
   describe('tool surface', () => {
-    it('lists exactly nine tools', async () => {
+    it('lists exactly ten tools', async () => {
       const tools = await listTools();
 
       expect(tools.map(tool => tool.name).sort()).toEqual([
@@ -128,6 +131,7 @@ describe('the MCP server', () => {
         'eligian_docs',
         'eligian_fmt',
         'eligian_init',
+        'eligian_inspect',
         'eligian_operations',
         'eligian_project',
         'eligian_smoke',
@@ -181,6 +185,10 @@ describe('the MCP server', () => {
           expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
           expect(tool._meta ?? {}, tool.name).not.toHaveProperty(['anthropic/alwaysLoad']);
           expect(tool._meta?.['anthropic/maxResultSizeChars'], tool.name).toBe(200000);
+        } else if (tool.name === inspect.NAME) {
+          // It moves the presentation in the user's browser
+          expect(tool.annotations?.readOnlyHint, tool.name).toBe(false);
+          expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
         } else {
           expect(tool.annotations?.destructiveHint, tool.name).toBe(false);
           expect(tool.annotations?.idempotentHint, tool.name).toBe(true);

@@ -271,6 +271,9 @@ importers:
         specifier: 0.2.17
         version: 0.2.17
     devDependencies:
+      '@eligian/devtools':
+        specifier: workspace:*
+        version: link:../devtools
       '@eligian/language':
         specifier: workspace:*
         version: link:../language

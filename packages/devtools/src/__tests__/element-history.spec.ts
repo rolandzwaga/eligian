@@ -29,7 +29,7 @@ describe('element history', () => {
   beforeEach(async () => {
     document.body.innerHTML = '<div id="box" class="a"><p id="text">one</p></div>';
     box = document.getElementById('box')!;
-    history = new ElementHistory(document, () => 7);
+    history = new ElementHistory(document, () => ({ timeline: 'intro', position: 7 }));
     history.start();
   });
   afterEach(() => {

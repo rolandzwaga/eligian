@@ -1,0 +1,5 @@
+library shared
+
+action highlight(name: string) [
+  addClass(name)
+]

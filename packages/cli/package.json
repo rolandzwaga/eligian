@@ -2,7 +2,7 @@
   "name": "eligian",
   "mcpName": "io.github.rolandzwaga/eligian",
   "description": "Compiler and command line for Eligian, a concise DSL for Eligius presentations: check, compile, bundle, play and format .eligian files.",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "type": "module",
   "license": "MIT",
   "author": "Roland Zwaga",
@@ -31,6 +31,7 @@
   "files": [
     "bin/cli.js",
     "dist/cli.mjs",
+    "dist/page-agent.js",
     "dist/docs/**"
   ],
   "exports": {
@@ -67,6 +68,7 @@
     "tinyglobby": "0.2.17"
   },
   "devDependencies": {
+    "@eligian/devtools": "workspace:*",
     "@eligian/language": "workspace:*",
     "@eligian/shared-utils": "workspace:*",
     "@modelcontextprotocol/inspector": "2.20.0",

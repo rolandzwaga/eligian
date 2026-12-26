@@ -53,10 +53,15 @@ const RULES = [
   [/^packages\/extension\//, ['lint', 'extension']],
 
   // ---- The browser extension ----
-  // Nothing imports it, and it imports only Eligius
+  // It imports only Eligius. The CLI bundles its recorder: smoke, the MCP tools, the pages of dev
+  [
+    /^packages\/devtools\/(src\/(agent\/|protocol\.ts$)|tsconfig(\.agent)?\.json$)/,
+    ['lint', 'examples', 'extension', 'cli', 'soak', 'website'],
+  ],
   // Two of its texts, its version and its pictures are a page of the website
   [/^packages\/devtools\/(README|PRIVACY)\.md$/, ['website']],
-  [/^packages\/devtools\/(package\.json$|store\/)/, ['lint', 'extension', 'website']],
+  [/^packages\/devtools\/package\.json$/, ['lint', 'extension', 'cli', 'website']],
+  [/^packages\/devtools\/store\//, ['lint', 'extension', 'website']],
   [/^packages\/devtools\/[^/]+\.md$/, []],
   [/^packages\/devtools\//, ['lint', 'extension']],
 

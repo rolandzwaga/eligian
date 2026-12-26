@@ -8,6 +8,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 The first version of [Eligius DevTools](https://eligian.dev/devtools/) for the browser stores: a panel in the developer tools of Chrome, Edge and Firefox with the timelines, operations and events of a presentation, and a tab in the Elements panel with the history of an element. Each store reviews it before it can be installed from there; until then, [its README](packages/devtools/README.md) says how to build and load it.
 
+## CLI 1.9.0 (2026-12-26)
+
+### Added
+
+- **Your coding agent sees what the operations did.** `eligian_smoke` has a `trace` part: which operations ran at a position, with their data before and after and the line they are written on. For a failed operation it names the one that took the selected element away, and for an element it lists what changed it. It needs no browser. On the command line: `eligian smoke --format ndjson --trace`.
+- **Your coding agent can look into the open page.** The new tool `eligian_inspect` asks the page of a running `eligian dev`: where the presentation is, the recorded operations, the history of an element and the events. It can play, pause, seek, step, go to a route and reload. The browser extension is not needed for it. A page that nobody asks about does no extra work, and other websites cannot use it.
+
 ## CLI 1.8.0 (2026-12-26)
 
 ### Added

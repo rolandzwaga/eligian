@@ -4,7 +4,8 @@
  * so they fail (never skip) with the command that rebuilds it.
  *
  * Stale = older than any file of the bundle's input graph: everything under
- * `packages/cli/src`, `packages/language/src` and `packages/shared-utils/src`, except
+ * `packages/cli/src`, `packages/devtools/src/agent`, `packages/language/src` and
+ * `packages/shared-utils/src`, except
  * `__tests__` and `__fixtures__` directories (esbuild.mjs inlines the workspace sources).
  */
 import * as fs from 'node:fs';
@@ -20,7 +21,12 @@ const REPO_ROOT = path.resolve(
   '..'
 );
 
-const SOURCE_DIRS = ['packages/cli/src', 'packages/language/src', 'packages/shared-utils/src'];
+const SOURCE_DIRS = [
+  'packages/cli/src',
+  'packages/devtools/src/agent',
+  'packages/language/src',
+  'packages/shared-utils/src',
+];
 const EXCLUDED_DIRS = new Set(['__tests__', '__fixtures__']);
 const BUILD_HINT = 'run `pnpm -C packages/cli build`';
 

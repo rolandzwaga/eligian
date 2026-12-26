@@ -2,7 +2,7 @@
 
 Local context for Eligius DevTools, the browser extension (spec 062, `specs/062-devtools/roadmap.md`). Root rules in [`../../AGENTS.md`](../../AGENTS.md) still apply.
 
-WXT (Vite), Preact with signals, Manifest V3 in every browser. It imports nothing of the other packages, and only types of `eligius` outside the tests.
+WXT (Vite), Preact with signals, Manifest V3 in every browser. It imports nothing of the other packages, and only types of `eligius` outside the tests. The CLI imports `src/agent/` (`@eligian/devtools/agent`, `agent/index.ts`, `tsconfig.agent.json`) for `eligian_smoke` and `eligian_inspect`: a change there is a change of the CLI.
 
 ## Commands
 - `pnpm -C packages/devtools run build`: `dist/chrome-mv3` and `dist/firefox-mv3` (also part of `pnpm build`); `dev` / `dev:firefox` start a browser with the extension and rebuild on change

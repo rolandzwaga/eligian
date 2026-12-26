@@ -67,6 +67,8 @@ Steps: `seek` (seconds), `click`, `key` (with an optional `in`), `navigate` (a t
 
 Limits: a scenario applies to one program file; `timelines: ["Hub"]` (CLI `--timeline Hub`) narrows the walk of a long presentation, and `timeoutMs` stops it with `partial: true`.
 
+When something fails or an element looks wrong, let the run show why: `trace` records the operations of the scenario, or of the walk without one. `trace: { "failed": true }` gives each failed operation with its data and, in `selectionLostBy`, the operation that took its selected element away. `trace: { "element": "#title" }` is the history of an element: which operation changed what, and at which line. `timeline`, `from` and `to` (seconds), `action` and `operation` narrow both. In `data`, a text is a value that stayed the same, `{ before, after }` one that the operation changed.
+
 Video and audio timelines are walked too, on a media clock: smoke gives jsdom's media elements a fake clock whose duration is the compiled timeline's, so the walk visits their boundaries, a scenario `seek` moves them and a `wait` while one plays advances it in real time. The clock has three limits. It models positions only: `currentTime`, `duration` and the play, pause and seek events, no frames and no sound. There is no decoding: the media file is never read, so a missing or broken file still smokes (`check` reports a missing one as `media-file-missing`). There is no autoplay policy: `play()` always succeeds, where a browser may refuse it without a user gesture (`media-timeline-first-without-start-gesture`). Those three are verified in `dev`.
 
 ## 5. determinism
@@ -77,9 +79,11 @@ The usual cause is a start block that changes the DOM and an end block that does
 
 ## 6. dev: look at it
 
-`npx eligian dev main.eligian` (`--port`, default 5180, `--open` to open the browser) serves the bundle and rebuilds it when a file changes: CSS is swapped in place, any other change reloads the page at the same timeline and position, and a build error shows as an overlay. It is a long-running process: start it for the user or tell them to run it; it is not an MCP tool.
+`npx eligian dev main.eligian` (`--port`, default 5180, `--open` to open the browser) serves the bundle and rebuilds it when a file changes: CSS is swapped in place, any other change reloads the page at the same timeline and position, and a build error shows as an overlay. It is a long-running process: start it for the user or tell them to run it.
 
-Runtime errors appear in the browser console. An agent with a browser tool can open the page and drive the engine there:
+`eligian_inspect({ path: "main.eligian" })` looks into that page while it is open in a browser: the timeline and position, the recorded operations and element histories (`trace`, as in smoke) and the events. `do` plays, pauses, seeks, steps or goes to a route first; `do: { "reload": true }` records from the first operation. Use it for what only a real browser has, or for the state the user is looking at.
+
+Runtime errors appear in the browser console. An agent with a browser tool can also open the page and drive the engine there:
 
 ```js
 const engine = await window.EligiusBundled.ready;

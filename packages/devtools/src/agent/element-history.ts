@@ -30,6 +30,12 @@ export const CHANGES_NO_ELEMENT: ReadonlySet<string> = new Set(
 /** These change the selected element itself, never what is in it */
 const ONLY_ITSELF: ReadonlySet<string> = new Set(['animate', 'animateWithClass', 'tween']);
 
+/** Where an engine is. */
+export interface Moment {
+  readonly timeline: string;
+  readonly position: number;
+}
+
 type Change =
   | { readonly type: 'attribute'; readonly from: string | null; to: string | null; times: number }
   | { readonly type: 'text'; readonly from: string; to: string; times: number }
@@ -49,7 +55,7 @@ interface Entry {
   readonly operation: TracedOperation | null;
   /** The `startAction` in the timeline that led to it, when it was in a called action */
   readonly outermost: TracedOperation | null;
-  readonly position: number | null;
+  readonly at: Moment | null;
   /** The element was selected when the operation ran */
   selected: boolean;
   /** By attribute name, text node or kind */
@@ -82,7 +88,7 @@ export class ElementHistory {
   constructor(
     private readonly root: Node,
     /** For changes outside an operation; null when it is not clear whose position counts */
-    private readonly position: () => number | null
+    private readonly now: () => Moment | null
   ) {}
 
   start(): void {
@@ -285,7 +291,7 @@ export class ElementHistory {
       order: ++this.lastOrder,
       operation,
       outermost: (operation && this.calls.get(operation)) ?? null,
-      position: operation ? operation.position : this.position(),
+      at: operation ?? this.now(),
       selected: false,
       changes: new Map(),
     };
@@ -333,12 +339,13 @@ function describeChange([key, change]: [string | Node, Change]): ElementChange {
 }
 
 function describeEntry(entry: Entry, changes: readonly ElementChange[]): ElementEntry {
-  const { order, operation, outermost, position } = entry;
-  if (!operation) return { order, position, operation: null, calledFrom: null, changes };
+  const { order, operation, outermost } = entry;
+  const { timeline = null, position = null } = entry.at ?? {};
+  const when = { order, timeline, position };
+  if (!operation) return { ...when, operation: null, calledFrom: null, changes };
   const { seq, actionId, actionName, phase, index, name, status, error } = operation;
   return {
-    order,
-    position,
+    ...when,
     operation: { seq, actionId, actionName, phase, index, name, status, error },
     calledFrom: outermost && {
       actionId: outermost.actionId,

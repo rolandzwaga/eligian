@@ -13,6 +13,7 @@
  *   place), `build-error` (an overlay with the message), `ok`.
  * - Serves the source locations of a build at `/__eligian/sources`, for
  *   Eligius DevTools (source-index.ts).
+ * - Passes the requests of the MCP tool `eligian_inspect` to the page (inspection.ts).
  * - Media files are served with Range support, so video can seek.
  */
 import { spawn } from 'node:child_process';
@@ -39,6 +40,8 @@ import {
   selectorLocation,
 } from '../smoke/engine-error-format.js';
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
+import { recordDevServer } from './dev-server-record.js';
+import { createInspection, MAX_ANSWER_BYTES, pageAgentScript } from './inspection.js';
 import { outsideFiles } from './outside-files.js';
 import {
   addError,
@@ -78,6 +81,8 @@ const EVENTS_PATH = '/__eligian/events';
 const RUNTIME_PATH = '/__eligian/runtime';
 /** Eligius DevTools reads the source locations of the page's build here (`?build=<id>`, spec 062) */
 const SOURCES_PATH = '/__eligian/sources';
+/** `eligian_inspect` asks here; the page posts its answers to `…/answer` */
+const INSPECT_PATH = '/__eligian/inspect';
 /** The most builds kept for locating reports between two reloads (CSS-only builds) */
 const MAX_LIVE_BUILDS = 20;
 
@@ -138,6 +143,9 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     `eligian-dev-${createHash('sha1').update(input).digest('hex').slice(0, 12)}`
   );
   const clients = new Set<http.ServerResponse>();
+  const inspection = createInspection();
+  /** The page itself, not another host name that leads here (DNS rebinding) */
+  const isOwnHost = (request: http.IncomingMessage) => request.headers.host === `localhost:${port}`;
   let lastError: string | undefined;
   let building: Promise<void> = Promise.resolve();
   let pending = new Set<string>();
@@ -383,27 +391,44 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       });
       response.write('retry: 1000\n\n');
       clients.add(response);
+      if (isOwnHost(request)) inspection.connect(response);
       if (lastError !== undefined) {
         response.write(`event: build-error\ndata: ${JSON.stringify({ message: lastError })}\n\n`);
       }
-      request.on('close', () => clients.delete(response));
+      request.on('close', () => {
+        clients.delete(response);
+        inspection.disconnect(response);
+      });
       return;
     }
     if (url.pathname === RUNTIME_PATH) {
       response.writeHead(await runtimeStatus(request)).end();
       return;
     }
+    if (url.pathname === INSPECT_PATH) {
+      const { status, body } = await inspect(request);
+      response.writeHead(status, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
+      response.end(JSON.stringify(body));
+      return;
+    }
+    if (url.pathname === `${INSPECT_PATH}/answer`) {
+      const own = isOwnHost(request) && request.headers.origin === `http://localhost:${port}`;
+      const body = own ? await readBody(request, MAX_ANSWER_BYTES) : undefined;
+      const known = body !== undefined && inspection.receive(parseJson(body));
+      response.writeHead(own ? (known ? 204 : 400) : 403).end();
+      return;
+    }
     if (url.pathname === SOURCES_PATH) {
       // The paths of this computer are for this page only: no other host name (DNS rebinding)
       const build = live.get(url.searchParams.get('build') ?? '');
-      const status = request.headers.host !== `localhost:${port}` ? 403 : build ? 200 : 404;
+      const status = !isOwnHost(request) ? 403 : build ? 200 : 404;
       response.writeHead(status, { 'Content-Type': MIME['.json'], 'Cache-Control': 'no-store' });
       response.end(status === 200 && build ? JSON.stringify(buildSourceIndex(build.map)) : '{}');
       return;
     }
     if (url.pathname === CLIENT_PATH) {
       response.writeHead(200, { 'Content-Type': MIME['.js'], 'Cache-Control': 'no-store' });
-      response.end(DEV_CLIENT_SCRIPT);
+      response.end(`${await pageAgentScript()}\n${DEV_CLIENT_SCRIPT}`);
       return;
     }
     const pathname = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
@@ -442,8 +467,18 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     return 204;
   };
 
+  /** A request of `eligian_inspect`: only who can read the user's files has the secret. */
+  const inspect = async (request: http.IncomingMessage) => {
+    const allowed =
+      isOwnHost(request) && request.headers.origin === undefined && record.isSecret(request);
+    if (!allowed) return { status: 403, body: {} };
+    const body = request.method === 'POST' ? await readBody(request, MAX_BODY_BYTES) : undefined;
+    return inspection.ask(body === undefined ? undefined : parseJson(body));
+  };
+
   const port = await listen(server, options.port);
   const url = `http://localhost:${port}/`;
+  const record = await recordDevServer(input, port);
   openWrites();
   const keepAlive = setInterval(() => {
     for (const client of clients) client.write(': keep-alive\n\n');
@@ -461,6 +496,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     close: async () => {
       closed = true;
       clearInterval(keepAlive);
+      inspection.close();
+      await record.remove();
       if (timer) clearTimeout(timer);
       watcher?.close();
       for (const outsideWatcher of outsideWatchers.values()) outsideWatcher.close();

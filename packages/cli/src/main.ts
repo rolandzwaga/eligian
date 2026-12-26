@@ -36,6 +36,7 @@ import { FMT_FORMATS, runFmt } from './fmt.js';
 import { runInit } from './init.js';
 import { deriveDefaultOutputPath, isSamePath } from './output-path.js';
 import { parseSmokeFormat, runSmoke, SMOKE_FORMATS } from './smoke/smoke-command.js';
+import type { TraceFilter } from './trace/trace.js';
 
 /** The package version, injected by the CLI build (esbuild `define`) */
 const version = getCompilerVersion().compiler;
@@ -486,6 +487,10 @@ export default function main(): void {
       'also compare the DOM at every boundary reached by linear play, a straight seek and a seek back from the end, and at every route reached by a jump on a fresh page (position-nondeterministic)',
       false
     )
+    .option(
+      '--trace <filter>',
+      'with --format ndjson: also record the operations of the scenario, or of the walk without one ({"failed": true}, {"element": "#title"}, {"timeline": "Hub", "from": 2, "to": 5} JSON; {} is all); one program file only'
+    )
     .action(async (patterns: string[], cmdOptions: Record<string, unknown>) => {
       const format = parseSmokeFormat(String(cmdOptions.format));
       if (!format) {
@@ -508,6 +513,16 @@ export default function main(): void {
           process.exit(2);
         }
       }
+      let trace: TraceFilter | undefined;
+      if (cmdOptions.trace !== undefined) {
+        const { parseTraceFilter } = await import('./trace/trace.js');
+        const parsed = parseTraceFilter(String(cmdOptions.trace));
+        if ('message' in parsed) {
+          console.error(`Error: --trace: ${parsed.message}`);
+          process.exit(2);
+        }
+        trace = parsed;
+      }
       await printBriefWarnings({ patterns });
       // ndjson (spec 058 P14): stdout carries only the lines; any other output goes to stderr
       const out =
@@ -522,6 +537,7 @@ export default function main(): void {
         stepTimeoutMs,
         scenario,
         determinism: cmdOptions.determinism === true,
+        trace,
         ...(out ? { writeLine: (line: string) => void out.write(`${line}\n`) } : {}),
       });
       if (outcome.exitCode === 2) console.error(chalk.red(outcome.output));

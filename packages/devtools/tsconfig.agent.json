@@ -1,0 +1,14 @@
+// The part that the CLI imports (`@eligian/devtools/agent`), as a project it can reference. Emits
+// types only: every bundler reads the sources.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": "./src",
+    "outDir": "./out",
+    "tsBuildInfoFile": "./out/.tsbuildinfo"
+  },
+  "include": ["src/agent/**/*.ts", "src/protocol.ts"]
+}

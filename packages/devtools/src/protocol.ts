@@ -54,6 +54,8 @@ export interface TracedOperation {
   readonly engine: number;
   /** Milliseconds since the page started to load */
   readonly time: number;
+  /** The timeline that was active when it started */
+  readonly timeline: string;
   readonly position: number;
   /** One execution of an action's start or end operations */
   readonly run: number;
@@ -84,7 +86,8 @@ export interface ElementChange {
 export interface ElementEntry {
   /** Counts up over all elements */
   readonly order: number;
-  /** Null when several engines run and no operation did it */
+  /** These two are null when several engines run and no operation did it */
+  readonly timeline: string | null;
   readonly position: number | null;
   /** Null for what no operation did: a controller, a renderer, a script of the page */
   readonly operation: Pick<
@@ -271,6 +274,7 @@ const isPollResponse = object({
       revision: isNumber,
       engine: isNumber,
       time: isNumber,
+      timeline: isString,
       position: isNumber,
       run: isNumber,
       caller: nullable(isNumber),
@@ -310,6 +314,7 @@ const isElementResponse = object({
       entries: listOf(
         object({
           order: isNumber,
+          timeline: nullable(isString),
           position: nullable(isNumber),
           operation: nullable(
             object({

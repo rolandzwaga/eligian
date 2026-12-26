@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { whatDroppedSelection } from '../panel/selection.js';
+import { whatDroppedSelection } from '../agent/selection.js';
 import { editorLink, placeOf } from '../panel/source-link.js';
 import type { TracedOperation } from '../protocol.js';
 

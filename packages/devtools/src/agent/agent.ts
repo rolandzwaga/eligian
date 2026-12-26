@@ -19,7 +19,7 @@ import {
   TIME_EVENT,
 } from '../protocol.js';
 import { boundariesOf, describeTimelines } from './describe.js';
-import { ElementHistory } from './element-history.js';
+import { ElementHistory, type Moment } from './element-history.js';
 import { EventLog } from './event-log.js';
 import { preview } from './preview.js';
 import { Recorder } from './recorder.js';
@@ -63,7 +63,7 @@ export class Agent implements AgentHook {
   private leaseTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(private readonly page: Window) {
-    this.elements = new ElementHistory(page.document, () => this.onlyPosition());
+    this.elements = new ElementHistory(page.document, () => this.onlyMoment());
     this.recorder = new Recorder(this.elements);
     if (this.storage(storage => storage.getItem(LISTENING_KEY)) === null) return;
     this.listen();
@@ -143,9 +143,9 @@ export class Agent implements AgentHook {
   }
 
   /** With several engines nobody knows whose position belongs to a change outside an operation. */
-  private onlyPosition(): number | null {
+  private onlyMoment(): Moment | null {
     const [first, ...others] = this.engines.values();
-    return first && others.length === 0 ? first.engine.position : null;
+    return first && others.length === 0 ? momentOf(first) : null;
   }
 
   /** A bundle that `eligian` made is recognised, also when it runs an Eligius without the hook. */
@@ -213,8 +213,11 @@ export class Agent implements AgentHook {
     }
   }
 
-  private observe({ id, engine, services }: RegisteredEngine): void {
-    services.operationObserver = this.recorder.observerOf({ id, position: () => engine.position });
+  private observe(engine: RegisteredEngine): void {
+    engine.services.operationObserver = this.recorder.observerOf({
+      id: engine.id,
+      at: () => momentOf(engine),
+    });
   }
 
   /** The panel cannot wait for an answer: it asks again until the text is there. */
@@ -284,6 +287,11 @@ export class Agent implements AgentHook {
     }
   }
 }
+
+export const momentOf = ({ engine }: Pick<IDevtoolsEngine, 'engine'>): Moment => ({
+  timeline: engine.currentTimelineUri ?? '',
+  position: engine.position,
+});
 
 function stateOf({ engine }: RegisteredEngine): EngineState {
   const { duration } = engine;

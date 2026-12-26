@@ -13,7 +13,12 @@ test('an extension change runs the lint and the extension tests', () => {
   assert.equal(pr('packages/extension/media/preview.ts', 'CHANGELOG.md'), 'lint extension');
   // Language tests read the manifest
   assert.equal(pr('packages/extension/package.json'), 'lint language extension');
-  assert.equal(pr('packages/devtools/src/agent/agent.ts'), 'lint extension');
+  assert.equal(pr('packages/devtools/src/panel/app.tsx'), 'lint extension');
+  // The CLI bundles the recorder
+  assert.equal(
+    pr('packages/devtools/src/agent/agent.ts'),
+    'lint examples extension cli website'
+  );
   assert.equal(pr('packages/devtools/AGENTS.md', '.github/workflows/publish-devtools.yml'), '');
   // A page of the website
   assert.equal(pr('packages/devtools/README.md'), 'website');

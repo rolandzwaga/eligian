@@ -15,6 +15,7 @@
  *   replaced in place; the presentation keeps running.
  * - `build-error` (`{ message }`): the build failed; an overlay shows why
  *   until the next successful build (`ok`).
+ * - `inspect` / `inspect-keep`: requests of `eligian_inspect`, for `page-agent.ts`.
  *
  * Runtime reports, posted to `/__eligian/runtime` with the page's `buildId`
  * (the `data-build-id` of the client's script tag; spec 058 phase 4, FR-016 /
@@ -249,5 +250,8 @@ export const DEV_CLIENT_SCRIPT = `(() => {
   });
   events.addEventListener('build-error', event => showError(JSON.parse(event.data).message));
   events.addEventListener('ok', hideError);
+  // eligian_inspect (page-agent.ts, served in front of this script)
+  events.addEventListener('inspect', event => window.__eligianInspect?.answer(JSON.parse(event.data)));
+  events.addEventListener('inspect-keep', () => window.__eligianInspect?.keep());
 })();
 `;

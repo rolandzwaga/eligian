@@ -1,6 +1,6 @@
 import type { IOperationExecution, IOperationObserver, IOperationRun } from 'eligius';
 import type { TracedOperation, TracedValue } from '../protocol.js';
-import type { ElementHistory } from './element-history.js';
+import type { ElementHistory, Moment } from './element-history.js';
 import { preview } from './preview.js';
 
 const MAX_OPERATIONS = 5000;
@@ -24,7 +24,7 @@ interface RunState {
 
 export interface RecordedEngine {
   readonly id: number;
-  readonly position: () => number;
+  readonly at: () => Moment;
 }
 
 /** The own properties, without running a getter. */
@@ -52,7 +52,11 @@ export class Recorder {
   private lastRun = 0;
   private lastDropped = 0;
 
-  constructor(private readonly elements: ElementHistory) {}
+  constructor(
+    private readonly elements: ElementHistory,
+    /** Between this many operations and twice as many are kept */
+    private readonly limit = MAX_OPERATIONS
+  ) {}
 
   observerOf(engine: RecordedEngine): IOperationObserver {
     return {
@@ -95,6 +99,11 @@ export class Recorder {
     return { operations, operationsMissed: this.lastDropped > revision };
   }
 
+  /** Everything that is kept, in the order it started. */
+  all(): { operations: readonly TracedOperation[]; missed: boolean } {
+    return { operations: [...this.operations], missed: this.lastDropped > 0 };
+  }
+
   private begin(
     engine: RecordedEngine,
     { run, operation, index }: IOperationExecution,
@@ -107,7 +116,7 @@ export class Recorder {
       revision: ++this.revision,
       engine: engine.id,
       time: performance.now(),
-      position: engine.position(),
+      ...engine.at(),
       run: state.id,
       caller: state.caller,
       depth: state.depth,
@@ -128,8 +137,8 @@ export class Recorder {
     state.current = { operation: traced, before };
     this.operations.push(traced);
     // Dropped in halves: `shift` for every operation of a long loop would be slow
-    if (this.operations.length > MAX_OPERATIONS * 2) {
-      const dropped = this.operations.splice(0, MAX_OPERATIONS);
+    if (this.operations.length > this.limit * 2) {
+      const dropped = this.operations.splice(0, this.limit);
       this.lastDropped = Math.max(...dropped.map(({ revision }) => revision));
     }
     return traced;
