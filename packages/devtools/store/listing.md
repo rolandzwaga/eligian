@@ -6,18 +6,37 @@ The name and the short description come from the package (`wxt.config.ts`, `pack
 
 ## Description (Chrome, Edge)
 
-Eligius DevTools adds a panel to the developer tools of your browser, for presentations that run on Eligius, such as those written in Eligian.
+Find out why your Eligius or Eligian presentation doesn't do what you expected, and which operation is responsible.
 
-• Timelines: every timeline with its actions and routes. The running actions are lit. Drag the playhead, or step to the next start, end or route.
+The browser's own developer tools show you the page as it is now. They can't tell you which part of your presentation made it that way. Eligius DevTools can. Install it if you make presentations with Eligius or Eligian and want answers to questions like these:
+
+• Why does this element look wrong, or not show at all?
+• Why did this operation fail?
+• Why is the page different when I jump to a moment instead of playing to it?
+• What is running right now, and what comes next?
+
+It adds an "Eligius" panel to the developer tools, where you can follow, pause and step through your presentation. On a page of "eligian dev", it takes you from an operation straight to the line you wrote.
+
+WHAT YOU CAN DO
+
+• Timelines: see every timeline with its actions and routes, and which actions are running. Drag the playhead, or step to the next start, end or route.
+• Operations: record every operation with its data before and after. A failed one shows its error and, if there was no selected element, the operation that took it away.
 • Element history: choose an element of the page and see which operations worked on it, and what each one changed.
-• Operations: record what every operation gets and leaves behind. A failed one shows its error, and which operation took its element away.
-• Seek check: compare the page after a jump with the page after playing, and see which operation makes the difference.
-• Events: what the presentation broadcasts, with arguments and position.
-• To the source: on a page of "eligian dev", every action and operation links to its line in your editor.
+• Seek check: compare the page after a jump to a position with the page after playing to it, and see which operation makes the difference.
+• Events: follow what the presentation broadcasts, with arguments and position, and filter the list.
+• Links to your source: on a page of "eligian dev", actions and operations link to their line in your .eligian file.
 
-It works at once on localhost. On any other site you press "Reload with DevTools", for that one page load.
+HOW TO START
 
-It needs Eligius 4.8 or later in the page. It has no permissions, collects nothing and sends nothing anywhere.
+1. Open a presentation and press F12.
+2. Choose the "Eligius" panel. It can be behind the » button.
+3. On localhost it works at once. On any other site, press "Reload with DevTools". That works for one page load.
+
+The presentation must use Eligius 4.8 or later. If yours was built with an older version, build it again first.
+
+PRIVACY
+
+The extension collects nothing and sends nothing anywhere. By itself it only runs on localhost and 127.0.0.1.
 
 Eligius and Eligian are open source: https://eligian.dev
 
