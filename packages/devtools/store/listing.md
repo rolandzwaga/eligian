@@ -63,4 +63,4 @@ Eligius and Eligian are open source: https://eligian.dev
 
 ## Notes for the reviewers
 
-[review-notes.txt](review-notes.txt). The action sends them to Edge and Firefox with every version. For Chrome they go in the tab *Test instructions*, by hand.
+[review-notes.txt](review-notes.txt). The action sends them to Firefox with every version. For Chrome they go in the tab *Test instructions*, by hand.

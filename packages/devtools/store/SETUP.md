@@ -19,7 +19,6 @@ They are in `packages/devtools/dist`. The source archive has what is committed, 
 | Store | Dashboard | Package |
 |---|---|---|
 | Chrome | [Developer Dashboard](https://chrome.google.com/webstore/devconsole): pay the one-time fee, turn on 2-step verification, *New item* | `eligius-devtools-<version>-chrome.zip` |
-| Edge | [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge): register (free), *Create new extension* | the one for Chrome |
 | Firefox | [Developer Hub](https://addons.mozilla.org/developers/): *Submit a New Add-on*, *On this site* | `eligius-devtools-<version>-firefox.zip`, and `eligius-devtools-sources.zip` when it asks for the source code |
 
 The privacy page has to be on the website first: merge this to `main` before you submit.
@@ -34,9 +33,6 @@ In the repository: *Settings*, *Environments*, *New environment*, name `browser-
 | `CHROME_PUBLISHER_ID` | variable | the Chrome dashboard, *Publisher*, *Settings* |
 | `GOOGLE_IDENTITY_PROVIDER` | variable | step 4 |
 | `GOOGLE_SERVICE_ACCOUNT` | variable | step 4 |
-| `EDGE_PRODUCT_ID` | variable | the extension in Partner Center |
-| `EDGE_CLIENT_ID` | variable | Partner Center, *Publish API* |
-| `EDGE_API_KEY` | secret | Partner Center, *Publish API*. **It expires**: the page shows the date |
 | `FIREFOX_JWT_ISSUER` | secret | [API key](https://addons.mozilla.org/developers/addon/api/key/), *JWT issuer* |
 | `FIREFOX_JWT_SECRET` | secret | the same page, *JWT secret* |
 
@@ -76,12 +72,22 @@ Google documents each part of this, but not the whole for the Chrome Web Store. 
 
 ## 5. Try it
 
-*Actions*, *Publish DevTools*, *Run workflow*, with *Dry run* on. It builds and checks the packages, logs in to every store and sends nothing. For Edge it checks the key, not the product id.
+*Actions*, *Publish DevTools*, *Run workflow*, with *Dry run* on. It builds and checks the packages, logs in to every store and sends nothing.
 
 ## Every version after that
 
 1. Raise the version in `packages/devtools/package.json`, with a section in `CHANGELOG.md`, and merge it to `main`.
-2. Run the workflow. Chrome and Edge refuse a version while another one is in review: wait for it, or cancel it in the dashboard.
+2. Run the workflow. Chrome refuses a version while another one is in review: wait for it, or cancel it in the dashboard.
 3. Failed for one store? Run it again with only that store on.
 
-A change of the texts or screenshots in Chrome and Edge is by hand. The texts for Firefox go with the next version, from `amo.json`.
+A change of the texts or screenshots in Chrome is by hand. The texts for Firefox go with the next version, from `amo.json`.
+
+## Edge: not for now
+
+Since 2026-12-26: the registration for the Microsoft Edge program in Partner Center stops with "we don't recognize the program name". Until it works, the workflow does not send to Edge Add-ons. Users of Edge can install the extension from the Chrome Web Store.
+
+When it works:
+
+1. In [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge): register (free), *Create new extension*, with the package for Chrome.
+2. Put the job `edge` and its checkbox back in the workflow (`git log -- .github/workflows/publish-devtools.yml` has the commit that took them out). It runs `scripts/publish-edge.ts`, which is still there, with its tests.
+3. In the environment `browser-stores`: the variables `EDGE_PRODUCT_ID` (the extension in Partner Center) and `EDGE_CLIENT_ID` (*Publish API*), and the secret `EDGE_API_KEY` (*Publish API*; **it expires**: the page shows the date). A dry run checks the key, not the product id.

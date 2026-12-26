@@ -1,8 +1,8 @@
 name: Publish DevTools
 
-# Sends Eligius DevTools (packages/devtools) to the Chrome Web Store, Edge
-# Add-ons and Firefox Add-ons. Each store reviews it before users get it:
-# hours for Firefox, days or weeks for Chrome and Edge.
+# Sends Eligius DevTools (packages/devtools) to the Chrome Web Store and
+# Firefox Add-ons. Each store reviews it before users get it: hours for
+# Firefox, days or weeks for Chrome. Not to Edge Add-ons for now: see SETUP.md.
 #
 # Run it by hand from the Actions tab, on main. The version is the one in
 # packages/devtools/package.json; bump it there first (every store refuses a
@@ -10,7 +10,7 @@ name: Publish DevTools
 # "Dry run" checks the logins and the packages and sends nothing.
 #
 # The first version of each store was sent by hand, and so are changes of the
-# listing in Chrome and Edge. How to set up the accounts, the environment
+# listing in Chrome. How to set up the accounts, the environment
 # `browser-stores` and its variables and secrets:
 # packages/devtools/store/SETUP.md.
 #
@@ -22,10 +22,6 @@ on:
     inputs:
       chrome:
         description: 'Chrome Web Store'
-        type: boolean
-        default: true
-      edge:
-        description: 'Edge Add-ons'
         type: boolean
         default: true
       firefox:
@@ -179,42 +175,6 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: pnpm exec wxt submit
 
-  edge:
-    name: Edge Add-ons
-    needs: build
-    if: inputs.edge
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: browser-stores
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          package-manager-cache: false
-
-      - name: Get the packages
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: packages
-          path: packages/devtools/dist
-
-      # The package for Chrome. Not with `wxt submit`: see the script
-      - name: Submit
-        env:
-          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
-          EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
-          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-          PACKAGE: packages/devtools/dist/eligius-devtools-${{ needs.build.outputs.version }}-chrome.zip
-          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: node packages/devtools/scripts/publish-edge.ts "$PACKAGE" $DRY_RUN
-
   firefox:
     name: Firefox Add-ons
     needs: build
@@ -265,11 +225,11 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [build, chrome, edge, firefox]
+    needs: [build, chrome, firefox]
     # When a store took it; a second run for another store finds the release
     if: >-
       ${{ !cancelled() && !inputs.dry_run && (needs.chrome.result == 'success'
-      || needs.edge.result == 'success' || needs.firefox.result == 'success') }}
+      || needs.firefox.result == 'success') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
