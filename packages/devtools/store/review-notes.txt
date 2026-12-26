@@ -1,9 +1,9 @@
 Eligius DevTools adds a panel to the browser's developer tools, and a tab to the sidebar of the Elements panel. It inspects presentations made with Eligius, an open source JavaScript library.
 
 To try it:
-1. Open https://eligian.dev/tour/
+1. Open https://eligian.dev/tour/#/actions
 2. Open the developer tools and choose the panel "Eligius" (it can be behind the ">>").
-3. Press "Reload with DevTools". The timelines appear; press Play or drag the playhead.
+3. Press "Reload with DevTools". The timelines appear, and the presentation plays. Pause it, or drag the playhead.
 4. In the tab "Operations", press "Reload and record" to see every operation.
 5. In the tab "Seek check", press "Check". It loads the page a few times and compares what it shows.
 
