@@ -9,8 +9,9 @@
     "./agent": "./src/agent/index.ts"
   },
   "scripts": {
-    "clean": "shx rm -rf dist .wxt",
-    "build": "pnpm run build:chrome && pnpm run build:firefox",
+    "clean": "shx rm -rf dist out .wxt",
+    "build": "pnpm run build:types && pnpm run build:chrome && pnpm run build:firefox",
+    "build:types": "tsc -p tsconfig.agent.json",
     "build:chrome": "wxt build -b chrome",
     "build:firefox": "wxt build -b firefox",
     "dev": "wxt",
