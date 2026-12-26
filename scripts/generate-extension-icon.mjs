@@ -55,7 +55,22 @@ const chunk = (type, data) => {
   return Buffer.concat([length, body, crc]);
 };
 
-function icon(size) {
+/** How far a point is outside the background */
+function distanceOutside(x, y) {
+  const { x0, y0, x1, y1, r } = background;
+  const dx = Math.max(x0 + r - x, 0, x - (x1 - r));
+  const dy = Math.max(y0 + r - y, 0, y - (y1 - r));
+  return Math.max(0, Math.hypot(dx, dy) - r);
+}
+
+/**
+ * @param size pixels of the image, both ways
+ * @param padding pixels on each side that the artwork leaves free, with a soft
+ *   white glow in them that keeps the dark square visible on a dark page
+ */
+function icon(size, padding = 0) {
+  const scale = SIZE / (size - 2 * padding);
+  const glowWidth = padding * 0.6 * scale;
   const rgba = Buffer.alloc(size * size * 4);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -63,8 +78,8 @@ function icon(size) {
       let covered = 0;
       for (let sy = 0; sy < SAMPLES; sy++) {
         for (let sx = 0; sx < SAMPLES; sx++) {
-          const x = ((px + (sx + 0.5) / SAMPLES) * SIZE) / size;
-          const y = ((py + (sy + 0.5) / SAMPLES) * SIZE) / size;
+          const x = (px + (sx + 0.5) / SAMPLES - padding) * scale;
+          const y = (py + (sy + 0.5) / SAMPLES - padding) * scale;
           if (!inRoundedRect(x, y, background)) continue;
           let color = mix(top, bottom, y / SIZE);
           for (const shape of shapes) {
@@ -76,7 +91,17 @@ function icon(size) {
       }
       const at = (py * size + px) * 4;
       for (let i = 0; i < 3; i++) rgba[at + i] = covered ? Math.round(sum[i] / covered) : 0;
-      rgba[at + 3] = Math.round((covered / (SAMPLES * SAMPLES)) * 255);
+      const alpha = covered / (SAMPLES * SAMPLES);
+      rgba[at + 3] = Math.round(alpha * 255);
+      if (padding > 0 && alpha < 1) {
+        const away = distanceOutside((px + 0.5 - padding) * scale, (py + 0.5 - padding) * scale);
+        const glow = 0.45 * Math.max(0, 1 - away / glowWidth) ** 2 * (1 - alpha);
+        const total = alpha + glow;
+        for (let i = 0; i < 3 && total > 0; i++) {
+          rgba[at + i] = Math.round((rgba[at + i] * alpha + 255 * glow) / total);
+        }
+        rgba[at + 3] = Math.round(total * 255);
+      }
     }
   }
 
@@ -101,15 +126,17 @@ function icon(size) {
 const packages = new URL('../packages/', import.meta.url);
 const files = [
   ['extension/resources/icon.png', 256],
-  // WXT puts these in the manifest
-  ...[16, 32, 48, 128].map(size => [`devtools/public/icon/${size}.png`, size]),
+  // WXT puts these in the manifest. The Chrome Web Store wants the one of 128 pixels to
+  // have artwork of 96x96 with 16 transparent pixels around it
+  ...[16, 32, 48].map(size => [`devtools/public/icon/${size}.png`, size]),
+  ['devtools/public/icon/128.png', 128, 16],
   // Edge Add-ons asks for this one apart from the package
   ['devtools/store/logo-300.png', 300],
 ];
-for (const [file, size] of files) {
+for (const [file, size, padding] of files) {
   const out = new URL(file, packages);
   mkdirSync(new URL('.', out), { recursive: true });
-  const png = icon(size);
+  const png = icon(size, padding);
   writeFileSync(out, png);
   console.log(`Wrote ${file} (${size}x${size}, ${png.length} bytes)`);
 }
