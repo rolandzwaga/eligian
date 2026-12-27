@@ -1,0 +1,4 @@
+body { margin: 0; background: #000; }
+#box { position: absolute; left: 0; top: 60px; width: 40px; height: 60px; background: #fff; transition: left 1s linear; }
+#box.moved { left: 200px; }
+@media (prefers-reduced-motion: reduce) { #box { transition: none; } }

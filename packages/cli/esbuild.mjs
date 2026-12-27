@@ -164,7 +164,21 @@ const pageAgentCtx = await esbuild.context({
   plugins,
 });
 
-const contexts = [cliCtx, evalsCtx, pageAgentCtx];
+// The two pages of `eligian render` (spec 063): the clock of the presentation, and the encoder.
+// Mediabunny (MPL-2.0) is compiled into the second; its licence comment stays, minified too
+const renderCtx = await esbuild.context({
+  entryPoints: { 'render-page': 'src/render/page/render-page.ts', 'render-encoder': 'src/render/page/encoder.ts' },
+  outdir: 'dist',
+  bundle: true,
+  target: 'ES2022',
+  format: 'iife',
+  platform: 'browser',
+  legalComments: 'inline',
+  minify,
+  plugins,
+});
+
+const contexts = [cliCtx, evalsCtx, pageAgentCtx, renderCtx];
 if (watch) {
   await Promise.all(contexts.map(context => context.watch()));
 } else {

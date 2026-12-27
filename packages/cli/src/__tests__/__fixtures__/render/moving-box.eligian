@@ -1,0 +1,7 @@
+/** A box that a CSS transition moves from 0.5s to 1.5s: `render-video.spec.ts` measures it. */
+layout "./moving-box.html"
+styles "./moving-box.css"
+
+timeline "box" in "#stage" using raf duration 2s {
+  at 0.5s.. target "#box" [ addClass("moved") ] [ removeClass("moved") ]
+}

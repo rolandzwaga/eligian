@@ -151,7 +151,7 @@ describe('the eligian npm package', () => {
     expect(help).toContain('(default: "ids")');
     const topHelp = execFileSync(process.execPath, [bin, '--help'], { encoding: 'utf-8' });
     expect(topHelp).toContain(
-      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, init, mcp) for its options."
+      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, init, mcp) for its options."
     );
   });
 
@@ -360,6 +360,8 @@ describe('the eligian npm package', () => {
           'bin/cli.js',
           'dist/cli.mjs',
           'dist/page-agent.js',
+          'dist/render-encoder.js',
+          'dist/render-page.js',
           'package.json',
           ...docs,
         ].sort()

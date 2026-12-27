@@ -4,6 +4,12 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.10.0 (2026-12-27)
+
+### Added
+
+- **A presentation as a video.** `eligian render talk.eligian` makes an MP4 of a presentation, for places that take a video and not a web page. It uses the Chrome or Edge you have, and nothing else to install. The time of the page stands still while each frame is made, so a slow computer gives the same video as a fast one, with CSS animations, GSAP and WebGL. `--size`, `--fps`, `--from` and `--to` choose what is in it. Not yet: sound, timelines that play a video or a recording, and leaving out the play button and the progress bar.
+
 ## DevTools 0.2.0 (2026-12-26)
 
 ### Added

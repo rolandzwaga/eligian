@@ -1,0 +1,270 @@
+/**
+ * A presentation as an MP4 file (spec 063).
+ *
+ * The program is bundled as for `--bundle` and opened in a browser without a window. The time of the
+ * page stands still (`page/clock.ts`); for every frame it is moved along by one frame, and the page
+ * is captured. So the video is right however slow the computer is. A second tab encodes the pictures
+ * (`page/encoder.ts`), and the parts of the file are written here.
+ */
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import * as fs from 'node:fs/promises';
+import * as http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { Effect, Exit } from 'effect';
+import { type BundleResult, createBundle } from '../bundler/index.js';
+import { describeFailure, describeReport } from '../dev/dev-server.js';
+import { parseRuntimeReport } from '../dev/runtime-reports.js';
+import { serveFile } from '../serve-file.js';
+import { type Browser, findBrowser, launchBrowser, type Tab } from './browser.js';
+import type { FilePart, VideoShape } from './page/encoder.js';
+import type { PageAnswer } from './page/render-page.js';
+import { frameRange, whyNotRendered } from './render-options.js';
+
+/** The video could not be made; the message is for the user */
+export class RenderError extends Error {
+  override readonly name = 'RenderError';
+}
+
+export interface RenderOptions {
+  readonly output: string;
+  readonly width: number;
+  readonly height: number;
+  readonly fps: number;
+  /** In seconds of the timeline */
+  readonly from?: number;
+  readonly to?: number;
+  readonly browser?: string;
+  readonly force?: boolean;
+  readonly signal?: AbortSignal;
+  readonly onProgress?: (done: number, frames: number) => void;
+  /** What may be wrong with the video; each text once */
+  readonly onWarning?: (text: string) => void;
+}
+
+export interface RenderResult {
+  readonly output: string;
+  readonly frames: number;
+  /** Of the video, in seconds */
+  readonly length: number;
+  readonly bytes: number;
+}
+
+const ENCODER_PATH = '/__eligian/encoder.html';
+
+/** `dist/<name>`: beside the CLI's bundle, or from the sources when the tests run. */
+function pageScript(name: 'render-page.js' | 'render-encoder.js'): string {
+  const bundled = path.basename(new URL(import.meta.url).pathname) === 'cli.mjs';
+  return readFileSync(
+    new URL(bundled ? `./${name}` : `../../dist/${name}`, import.meta.url),
+    'utf8'
+  );
+}
+
+export async function renderVideo(entry: string, options: RenderOptions): Promise<RenderResult> {
+  const output = path.resolve(options.output);
+  if (!options.force && existsSync(output)) {
+    throw new RenderError(`${options.output} exists. Use --force to replace it`);
+  }
+  const executable = findBrowser(options.browser);
+  const stopIfAborted = () => {
+    if (options.signal?.aborted) throw new RenderError('stopped');
+  };
+
+  // Undone in reverse order, whatever happens
+  const undo: (() => Promise<unknown>)[] = [];
+  try {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-render-'));
+    undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
+    const bundle = await buildBundle(entry, directory);
+    const refused = whyNotRendered(bundle.config);
+    if (refused) throw new RenderError(refused);
+    const { duration } = bundle.config.timelines[0];
+    const range = frameRange(duration, options.fps, options.from, options.to);
+    if (typeof range === 'string') throw new RenderError(range);
+    stopIfAborted();
+
+    const site = await serveDirectory(directory);
+    undo.push(site.close);
+    const browser = await launchBrowser(executable);
+    undo.push(browser.close);
+
+    // Beside the video, so that the rename stays on one disk
+    const partial = `${output}.${process.pid}.part`;
+    await fs.mkdir(path.dirname(output), { recursive: true });
+    const file = await fs.open(partial, 'w');
+    undo.push(async () => {
+      await file.close().catch(() => {});
+      await fs.rm(partial, { force: true });
+    });
+    const write = async (parts: readonly FilePart[]) => {
+      for (const { position, base64 } of parts) {
+        const bytes = Buffer.from(base64, 'base64');
+        await file.write(bytes, 0, bytes.length, position);
+      }
+    };
+
+    const frames = range.end - range.first;
+    const { width, height, fps } = options;
+    const encoder = await openEncoder(browser, site.url, { width, height, fps, frames });
+    const page = await openPresentation(browser, site.url, options);
+    const check = createReporter(bundle, entry, options.onWarning);
+    page.on('Runtime.consoleAPICalled', params => check.console(params));
+
+    check.answer(await page.evaluate<PageAnswer>('__eligianRender.start()'));
+    await write(encoder.head);
+    // The encoder works on the previous frame while the page makes the next one
+    let encoding: Promise<void> = Promise.resolve();
+    for (let frame = 0; frame < range.end; frame++) {
+      stopIfAborted();
+      const time = (frame * 1000) / fps;
+      check.answer(await page.evaluate<PageAnswer>(`__eligianRender.step(${time})`));
+      // What came before the start of the video has to happen too: the state follows from it
+      if (frame < range.first) continue;
+      const { data } = await page.send<{ data: string }>('Page.captureScreenshot', {
+        format: 'png',
+        optimizeForSpeed: true,
+      });
+      await encoding;
+      encoding = encoder.add(data).then(write);
+      // Awaited in the next round; without this, an error in between would end the process
+      encoding.catch(() => {});
+      options.onProgress?.(frame - range.first + 1, frames);
+    }
+    await encoding;
+    await write(await encoder.finish());
+    await file.close();
+    const { size } = await fs.stat(partial);
+    await fs.rename(partial, output);
+    return { output, frames, length: frames / fps, bytes: size };
+  } finally {
+    for (const step of undo.reverse()) await step().catch(() => {});
+  }
+}
+
+async function buildBundle(entry: string, outputDir: string): Promise<BundleResult> {
+  const exit = await Effect.runPromiseExit(
+    createBundle(path.resolve(entry), { outputDir, force: true })
+  );
+  if (Exit.isFailure(exit)) throw new RenderError(describeFailure(exit.cause));
+  return exit.value;
+}
+
+/** The bundle and the encoder's page, for this computer only, on a free port. */
+async function serveDirectory(directory: string) {
+  const encoderPage = `<!doctype html><title>encoder</title><script>${pageScript('render-encoder.js')}</script>`;
+  const server = http.createServer((request, response) => {
+    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+    if (pathname === ENCODER_PATH) {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(encoderPage);
+      return;
+    }
+    let name: string;
+    try {
+      name = decodeURIComponent(pathname);
+    } catch {
+      response.writeHead(400).end();
+      return;
+    }
+    const file = path.join(directory, name === '/' ? 'index.html' : name);
+    if (path.relative(directory, file).startsWith('..')) {
+      response.writeHead(403).end();
+      return;
+    }
+    serveFile(file, request, response).catch(() => response.destroy());
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    close: () =>
+      new Promise<void>(resolve => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
+  };
+}
+
+async function openEncoder(browser: Browser, url: string, shape: VideoShape) {
+  const tab = await browser.openTab();
+  const loaded = tab.once('Page.loadEventFired');
+  await tab.send('Page.navigate', { url: `${url}${ENCODER_PATH}` });
+  await loaded;
+  const call = (expression: string) =>
+    tab.evaluate<FilePart[]>(`__eligianEncoder.${expression}`).catch((error: unknown) => {
+      const text = error instanceof Error ? error.message.split('\n')[0] : String(error);
+      throw new RenderError(`the browser cannot encode the video: ${text}`);
+    });
+  const head = await call(`start(${JSON.stringify(shape)})`);
+  return {
+    /** The first parts of the file */
+    head,
+    add: (base64: string) => call(`add("${base64}")`),
+    finish: () => call('finish()'),
+  };
+}
+
+async function openPresentation(
+  browser: Browser,
+  url: string,
+  { width, height }: RenderOptions
+): Promise<Tab> {
+  const tab = await browser.openTab();
+  await tab.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  // The browser takes over the setting of the computer, and the video would lose its animations
+  await tab.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+  });
+  await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: pageScript('render-page.js') });
+  const ready = tab.once('Page.domContentEventFired');
+  await tab.send('Page.navigate', { url: `${url}/` });
+  await ready;
+  return tab;
+}
+
+/** What the page reports: an error of the engine ends the render, the rest are warnings. */
+function createReporter(
+  bundle: BundleResult,
+  entry: string,
+  onWarning: ((text: string) => void) | undefined
+) {
+  const build = { buildId: randomUUID(), map: bundle.map, config: bundle.config };
+  const told = new Set<string>();
+  const warn = (text: string) => {
+    if (told.has(text)) return;
+    told.add(text);
+    onWarning?.(text);
+  };
+  return {
+    answer: ({ reports, notes, failure }: PageAnswer) => {
+      const failed: string[] = [];
+      for (const sent of reports) {
+        const report = parseRuntimeReport({ ...sent, buildId: build.buildId });
+        if (!report) continue;
+        const { line } = describeReport(report, build, path.dirname(path.resolve(entry)));
+        if (report.kind === 'engine-error') failed.push(line);
+        else warn(line);
+      }
+      if (failed.length > 0) throw new RenderError([...new Set(failed)].join('\n'));
+      if (failure !== undefined) throw new RenderError(failure);
+      for (const note of notes) warn(note);
+    },
+    console: (params: unknown) => {
+      const { type, args } = params as {
+        type: string;
+        args: readonly { value?: unknown; description?: string }[];
+      };
+      if (type !== 'error') return;
+      warn(`console error: ${args.map(arg => arg.description ?? String(arg.value)).join(' ')}`);
+    },
+  };
+}

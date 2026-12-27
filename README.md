@@ -612,7 +612,7 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 - ✅ **Library Imports**: Import actions from `.eligian` library files
 - ✅ **Asset Loading**: CSS and HTML file imports with validation
 - ✅ **Metadata Generation**: Auto-generated operation registry from Eligius source
-- ✅ **CLI Compiler**: `eligian` on npm (compile, check, fmt, smoke, dev, bundle, MCP server)
+- ✅ **CLI Compiler**: `eligian` on npm (compile, check, fmt, smoke, dev, render, bundle, MCP server)
 - ✅ **Package Publishing**: the CLI on [npm](https://www.npmjs.com/package/eligian), the extension on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian)
 - ✅ **Eligian Map**: Compiled actions and operations mapped to their source locations (`compileWithMap`, CLI `--eligian-map`); runtime errors in the preview shown at their source
 

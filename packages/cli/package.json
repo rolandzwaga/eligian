@@ -2,7 +2,7 @@
   "name": "eligian",
   "mcpName": "io.github.rolandzwaga/eligian",
   "description": "Compiler and command line for Eligian, a concise DSL for Eligius presentations: check, compile, bundle, play and format .eligian files.",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "type": "module",
   "license": "MIT",
   "author": "Roland Zwaga",
@@ -32,6 +32,8 @@
     "bin/cli.js",
     "dist/cli.mjs",
     "dist/page-agent.js",
+    "dist/render-encoder.js",
+    "dist/render-page.js",
     "dist/docs/**"
   ],
   "exports": {
@@ -75,6 +77,7 @@
     "@types/jsdom": "30.0.0",
     "@types/three": "0.188.0",
     "gsap": "3.15.1",
+    "mediabunny": "1.66.8",
     "three": "0.188.0",
     "tsx": "4.23.16"
   }

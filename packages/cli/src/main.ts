@@ -372,7 +372,7 @@ export default function main(): void {
     .version(version)
     .addHelpText(
       'after',
-      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, init, mcp) for its options."
+      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, init, mcp) for its options."
     );
 
   // Check command: every diagnostic of every matched file
@@ -460,6 +460,30 @@ export default function main(): void {
       const stop = () => void server.close().then(() => process.exit(0));
       process.on('SIGINT', stop);
       process.on('SIGTERM', stop);
+    });
+
+  // Render command (spec 063): the presentation as a video file
+  program
+    .command('render')
+    .description(
+      'make a video (MP4, without sound yet) of a presentation, with the installed Chrome or Edge'
+    )
+    .argument('<input>', 'input .eligian file')
+    .option('-o, --output <file>', 'the video (default: <input>.mp4)')
+    .option('--size <width>x<height>', 'size of the page and of the video, in pixels', '1920x1080')
+    .option('--fps <n>', 'frames per second, 1 to 120', '30')
+    .option('--from <seconds>', 'where in the timeline the video starts (default: 0)')
+    .option('--to <seconds>', 'where in the timeline it ends (default: the end)')
+    .option(
+      '--browser <path>',
+      'the Chromium browser to use (default: the installed Chrome or Edge)'
+    )
+    .option('--force', 'replace an existing video', false)
+    .option('-q, --quiet', 'no progress', false)
+    .action(async (input: string, cmdOptions: Record<string, unknown>) => {
+      const { runRender } = await import('./render/render-command.js');
+      await printBriefWarnings({ input });
+      process.exit(await runRender(input, cmdOptions));
     });
 
   // Smoke command (idea #21): play every timeline headlessly
