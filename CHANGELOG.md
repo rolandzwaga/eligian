@@ -4,6 +4,30 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Extension 1.6.0 (2026-12-27)
+
+### Added
+
+- **Drag to edit in the timeline view.** Drag a bar to move an event, or one of its edges to make it longer or shorter, and its times change in the source. Everything that is attached to it moves along while you drag, and when you let go, everything stays where you see it. Routes and marks are dragged by their name, as far as the end of the timeline; past it they would be an error. One that is past it already is red.
+- **Your times stay as you wrote them.** Only the number changes: `intro.end + 2s` becomes `intro.end + 2.5s`, `500ms` stays in milliseconds, and `@beat` becomes `@beat + 0.5s`, so the constant keeps its value for the rest. One drag is one undo step.
+- **A bar stays in its row.** The bar you drag is orange, and what moves along with it has a dashed outline. When it overlaps another bar, that one is shown directly below it, and goes back when there is room again.
+- **Give an open range an end**: drag the right edge of `at intro.start..` and it becomes `at intro.start for 4s`. This is not possible when a later event is timed from the event before it (`+1s`, a sequence), because it would move.
+- **Edges snap** to other events, routes, marks and the playhead of the preview. Alt turns that off, Escape cancels the drag.
+- **The same with the keyboard.** Click a bar, or go to the bars with Tab; the arrow keys go from one to another. Space takes a bar (S only its start, E only its end), the arrow keys move it, Space lets go and Escape puts it back. Shift makes the steps ten times as large, Ctrl makes them 0.01 s. The view shows these keys at the bottom.
+- **Undo without leaving the view**: Ctrl + Z and Ctrl + Y there undo and redo in the source.
+- **Zoom in** on a timeline with Ctrl + scroll wheel, or a pinch on a trackpad. The more you zoom in, the finer the steps of a drag.
+
+### Changed
+
+- **The timeline view keeps its rows and its scale while you edit.** A bar no longer changes rows because another one moved. *Fit* shows the whole timeline again after it has become longer or shorter.
+- **A click on a bar, route or mark leaves the focus in the timeline view.** It still shows the source, but the editor no longer gets the focus. Press Enter, or click the name of the timeline, to go to the editor.
+- **The names of routes and marks no longer cover each other**, and are not cut off at the side of the view.
+- Click a route or mark in the timeline view on its name. Its line lies over the bars and is no longer in the way of a click on one.
+
+### Fixed
+
+- **No more messages like "Request textDocument/inlayHint failed"** when you open a file or type quickly. A request that was cancelled, because the text had changed again, was reported as an error.
+
 ## CLI 1.10.0 (2026-12-27)
 
 ### Added

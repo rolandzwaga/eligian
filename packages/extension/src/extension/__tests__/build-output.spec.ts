@@ -53,6 +53,13 @@ describe('build output', () => {
     }
   });
 
+  it.skipIf(!built)('there is one Langium in the language server', () => {
+    // With two, the one does not know the other's marker of a cancelled request, and every request
+    // that a keystroke cancels becomes an error message
+    const code = fs.readFileSync(path.join(extensionPath, 'out/language/main.cjs'), 'utf-8');
+    expect(code.match(/Symbol\(["']OperationCancelled["']\)/g)).toHaveLength(1);
+  });
+
   it('the manifest meets the Marketplace rules: an unscoped name, a PNG icon of 128 px or more', () => {
     expect(manifest.name).toMatch(/^[a-z0-9][a-z0-9-]*$/);
     const icon = fs.readFileSync(path.join(extensionPath, manifest.icon));

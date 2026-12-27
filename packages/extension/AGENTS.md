@@ -16,4 +16,5 @@ VS Code extension: LSP client + webview preview, plus on-the-fly compile, CSS/HT
 
 ## Gotchas
 - CSS/HTML/label changes hot-reload into the preview without restarting the timeline — preserve that when touching watchers.
+- The server and the extension bundle `@eligian/language` and `@eligian/shared-utils` from their sources (`WORKSPACE_SOURCES` in `esbuild.mjs`), never from their `dist`: that has a Langium of its own, and two of them turn cancelled requests into error messages (checked by `build-output.spec.ts`).
 - Bundled with esbuild. Build/test via root `pnpm` scripts; do not introduce a separate bundler.
