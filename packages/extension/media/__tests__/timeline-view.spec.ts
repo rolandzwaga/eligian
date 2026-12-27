@@ -3,7 +3,7 @@
  * clicks (go to source), double-clicks (preview from there), the playhead.
  */
 import type { GanttBar, GanttTimeline } from '@eligian/language';
-import { beforeAll, describe, expect, test, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { playheadPercent, renderTimelines, tickStep, zoomed } from '../timeline-view-render.js';
 
 const range = (line: number) => ({
@@ -599,6 +599,155 @@ describe('timeline view webview script', () => {
       expect(posted).toEqual([]);
       expect(press(element(0), 198)).toMatchObject({ grab: { drag: 'end' } });
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+
+    describe('with the keyboard', () => {
+      const key = (name: string, init: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', {
+          key: name,
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        });
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const focused = () => (document.activeElement as HTMLElement).dataset;
+      const types = () => posted.map(m => (m as { type: string }).type);
+      const answer = (effects: unknown = MOVES) => {
+        const grabs = posted.filter(m => (m as { type: string }).type === 'grab');
+        const { press } = grabs[grabs.length - 1] as { press: number };
+        send({ type: 'grabbed', press, effects });
+      };
+      const help = () => document.querySelector<HTMLElement>('.help')!;
+      beforeEach(() => {
+        draw({ ...three(0, 2, 4), name: `keys ${version}` });
+        element(1).focus();
+      });
+
+      test('Tab stops once in a timeline: where it was last; the arrows go on from there', () => {
+        const stops = () =>
+          Array.from(document.querySelectorAll<HTMLElement>('.bar, .route'))
+            .filter(e => e.tabIndex === 0)
+            .map(e => e.dataset.bar ?? `mark ${e.dataset.mark}`);
+        expect(stops()).toEqual(['1']);
+        expect(key('ArrowRight')).toBe(true);
+        expect(stops()).toEqual(['2']);
+        key('ArrowRight');
+        expect(focused().bar).toBe('2');
+        key('ArrowUp');
+        expect(focused().mark).toBe('0');
+        expect(stops()).toEqual(['mark 0']);
+        expect(help().hidden).toBe(false);
+        expect(help().textContent).toContain('Space: take it');
+        key('Enter');
+        expect(posted).toEqual([{ type: 'reveal', range: range(9) }]);
+        expect(key('x')).toBe(false);
+      });
+
+      test('Space takes a bar, the arrows move it, Space lets go; the focus stays on it', () => {
+        expect(key(' ')).toBe(true);
+        expect(posted).toMatchObject([
+          { type: 'grab', grab: { kind: 'bar', id: 1, drag: 'move' } },
+        ]);
+        answer();
+        expect(document.querySelector('.readout')?.textContent).toBe('2s..4s (2s)  +0s');
+        key('ArrowRight');
+        key('ArrowRight');
+        key('ArrowRight', { ctrlKey: true });
+        // The mouse has nothing to do with it
+        pointer(element(0), 'pointermove', 50, { buttons: 0 });
+        pointer(element(0), 'pointerup', 50);
+        expect(onScreen()[1]).toEqual([2.11, 4.11, 0]);
+        expect(onScreen()[2]).toEqual([4.11, 6.11, 0]);
+        expect(document.querySelector('.live')?.textContent).toBe('2.11s..4.11s (2s)  +0.11s');
+        expect(help().textContent).toContain('Space: let go');
+        key(' ');
+        expect(posted[1]).toMatchObject({ type: 'edit', version, by: 0.11 });
+        send({ ...DOC, isDropped: true, version: ++version, timelines: [three(0, 2.11, 4.11)] });
+        expect(focused().bar).toBe('1');
+      });
+
+      test('S and E take an edge; Escape puts it back', () => {
+        key('e');
+        answer({ ...MOVES, bars: [MOVES.bars[0], { start: 0, end: 1 }, MOVES.bars[1]] });
+        key('ArrowRight', { shiftKey: true });
+        expect(onScreen()[1]).toEqual([2, 4.5, 0]);
+        key('Escape');
+        expect(onScreen()[1]).toEqual([2, 4, 0]);
+        expect(focused().bar).toBe('1');
+        key('s');
+        expect(types()).toEqual(['grab', 'grab']);
+        expect(posted[1]).toMatchObject({ grab: { drag: 'start' } });
+        key('Escape');
+      });
+
+      test('keys that come before an answer are kept', () => {
+        for (const name of [' ', 'ArrowRight', ' ', 'ArrowRight', 'e', 'ArrowLeft']) key(name);
+        expect(types()).toEqual(['grab']);
+        answer();
+        expect(posted[1]).toMatchObject({ type: 'edit', by: 0.05 });
+        expect(types()).toEqual(['grab', 'edit']);
+        send({
+          ...DOC,
+          isDropped: true,
+          version: ++version,
+          timelines: [{ ...three(0, 2.05, 4.05), name: drawnName() }],
+        });
+        // On to the next bar, and its end
+        expect(focused().bar).toBe('2');
+        expect(posted[2]).toMatchObject({ type: 'grab', version, grab: { id: 2, drag: 'end' } });
+        answer({ ...MOVES, bars: [MOVES.bars[0], MOVES.bars[0], { start: 0, end: 1 }] });
+        expect(onScreen()[2]).toEqual([4.05, 6, 0]);
+        key('Escape');
+      });
+
+      test('the focus that goes elsewhere lets go, and what cannot be taken says why', () => {
+        key(' ');
+        answer();
+        key('ArrowRight');
+        element(1).blur();
+        expect(posted[1]).toMatchObject({ type: 'edit', by: 0.05 });
+
+        const first = three(0, 2, 4);
+        draw({
+          ...first,
+          name: 'refused',
+          bars: [at(0, 0, { kind: 'sequence', drag: ['end'] }), at(1, 2), at(2, 4)],
+        });
+        const why = () => document.querySelector('.readout')?.textContent;
+        element(0).focus();
+        key(' ');
+        expect(why()).toContain('E takes its end');
+        key('ArrowRight');
+        expect(why()).toBeUndefined();
+        document.querySelector<HTMLElement>('.mark')?.focus();
+        key('e');
+        expect(why()).toContain('one moment');
+        expect(posted).toEqual([]);
+      });
+
+      test('the item has the focus again when the view has it, also after a redraw', () => {
+        // The editor takes the focus: VS Code takes it from the element first
+        element(1).blur();
+        const hasFocus = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+        window.dispatchEvent(new Event('blur'));
+        send({ ...DOC, version: ++version, timelines: [three(0, 2, 5)] });
+        expect(document.activeElement).toBe(document.body);
+        hasFocus.mockRestore();
+        window.dispatchEvent(new Event('focus'));
+        expect(focused().bar).toBe('1');
+      });
+
+      test('undo and redo are for the source', () => {
+        key('z', { ctrlKey: true });
+        key('Z', { ctrlKey: true, shiftKey: true });
+        key('y', { ctrlKey: true });
+        expect(types()).toEqual(['undo', 'redo', 'redo']);
+      });
+
+      const drawnName = () =>
+        (document.querySelector('.name')?.textContent ?? '').replace(/^timeline "|"$/g, '');
     });
 
     test('an edge resizes, a mark is dragged by its name', () => {

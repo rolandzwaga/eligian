@@ -38,7 +38,8 @@ type ViewMessage =
   | { type: 'reveal'; range: MessageRange }
   | { type: 'preview'; timelineUri: string; seconds: number }
   | { type: 'grab'; press: number; version: number; grab: TimelineGrab }
-  | { type: 'edit'; version: number; grab: TimelineGrab; by: number };
+  | { type: 'edit'; version: number; grab: TimelineGrab; by: number }
+  | { type: 'undo' | 'redo' };
 
 export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
@@ -176,6 +177,14 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
       await this.edit(uri, message);
     } else if (message.type === 'grab') {
       await this.grab(uri, message);
+    } else if (message.type === 'undo' || message.type === 'redo') {
+      // These commands are for what has the focus: the source, and then this view again
+      const visible = vscode.window.visibleTextEditors.find(
+        editor => editor.document.uri.toString() === uri.toString()
+      );
+      await vscode.window.showTextDocument(uri, { viewColumn: visible?.viewColumn });
+      await vscode.commands.executeCommand(message.type);
+      await vscode.commands.executeCommand(`${TIMELINE_VIEW_ID}.focus`);
     }
   }
 
@@ -263,7 +272,8 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
 
 /** The view's styles, in the colours of the VS Code theme. */
 const STYLES = `
-body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+html { scroll-padding: 24px 0 32px; }
+body { overflow-x: hidden; padding: 0 12px 28px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
 .file, .empty { color: var(--vscode-descriptionForeground); margin: 8px 0; }
 .timeline { margin: 10px 0 16px; }
 .header { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
@@ -301,12 +311,21 @@ body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground)
 .bar, .route { touch-action: none; user-select: none; }
 body.dragging, body.dragging * { cursor: ew-resize !important; }
 body.moving, body.moving * { cursor: grabbing !important; }
+body.keys, body.keys * { cursor: default !important; }
 /* A handle at each edge that can be dragged, under the pointer */
 .bar::before, .bar::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
 .bar::before { left: 1px; }
 .bar::after { right: 1px; }
 .bar.can-start:hover::before, .bar.can-end:hover::after { opacity: 0.7; }
 body.dragging .bar:not(.dragged)::before, body.dragging .bar:not(.dragged)::after { opacity: 0; }
+/* Keyboard */
+.bar:focus, .route:focus { outline: none; }
+.bar:focus-visible { z-index: 2; outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+.route:focus-visible { z-index: 2; }
+.route:focus-visible span { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+.help { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 3px 12px; font-size: 0.9em; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background)); border-top: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-focusBorder)); pointer-events: none; }
+.help[hidden] { display: none; }
+.live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* What is dragged has a colour of its own, what moves along an outline in that colour */
 .bar.dragged, .bar.dragged:hover { z-index: 2; color: #000; background: #ffb52e; border-color: #ffb52e; box-shadow: 0 0 0 2px #ffb52e66; }
 .bar.dragged.by-start::before, .bar.dragged.by-end::after { opacity: 1; }

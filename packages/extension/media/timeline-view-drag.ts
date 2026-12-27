@@ -63,12 +63,13 @@ export interface DragContext {
  * a hundredth of a second.
  */
 export function dragBy(
-  { start, end, drag, isPosition }: Dragged,
+  dragging: Dragged,
   pixels: number,
   context: DragContext,
   free = false
 ): { by: number; snapped?: number } {
   const { secondsPerPixel } = context;
+  const { start, end, drag } = dragging;
   // Back at the start of the drag is back at the time it had, also when that is not on the grid
   if (Math.abs(pixels) < CLICK_PIXELS) return { by: 0 };
   const step = free ? 0.01 : gridStep(secondsPerPixel);
@@ -90,18 +91,43 @@ export function dragBy(
       }
     }
   }
+  const limited = within(by, dragging, context, step);
+  return { by: limited, ...(snapped === undefined || limited !== round(by) ? {} : { snapped }) };
+}
+
+/** `by` as far as the drag can go, in whole milliseconds. */
+function within(by: number, { isPosition }: Dragged, context: DragContext, step: number): number {
   let { least, most } = limits(context, step);
   if (isPosition) {
     const inside = insideTimeline(context);
     least = Math.max(least, inside.least);
     most = Math.min(most, inside.most);
   }
-  const limited = Math.min(most, Math.max(least, by));
-  // Whole milliseconds, on this side of the limit
-  let rounded = round(limited);
-  if (rounded > most + 1e-6) rounded = round(rounded - 0.001);
-  else if (rounded < least - 1e-6) rounded = round(rounded + 0.001);
-  return { by: rounded, ...(snapped === undefined || limited !== by ? {} : { snapped }) };
+  const rounded = round(Math.min(most, Math.max(least, by)));
+  // On this side of the limit
+  if (rounded > most + 1e-6) return round(rounded - 0.001);
+  return rounded < least - 1e-6 ? round(rounded + 0.001) : rounded;
+}
+
+/** A step of the arrow keys: along the grid, ten times as far, or a hundredth of a second. */
+export type KeyStep = 'grid' | 'ten' | 'fine';
+
+/** How many seconds a drag that is `by` seconds far is after an arrow key. */
+export function stepBy(
+  dragging: Dragged,
+  by: number,
+  direction: 1 | -1,
+  size: KeyStep,
+  context: DragContext
+): number {
+  const step = size === 'fine' ? 0.01 : gridStep(context.secondsPerPixel);
+  const edge =
+    dragging.drag === 'end' && dragging.end !== undefined ? dragging.end : dragging.start;
+  // From between two lines of the grid the first step is to the next line
+  const line = (edge + by) / step;
+  const from = direction > 0 ? Math.floor(line + 1e-6) : Math.ceil(line - 1e-6);
+  const to = (from + direction * (size === 'ten' ? 10 : 1)) * step - edge;
+  return within(to, dragging, context, step);
 }
 
 /** Whether the drag gives this open range an end. */
@@ -352,4 +378,43 @@ export function nameOffsets(
     placed.push({ left: at + offset, right: at + offset + width });
   }
   return offsets;
+}
+
+/** Where a bar, or the name of a route or mark (row -1), is: for the arrow keys. */
+export interface Place {
+  readonly row: number;
+  readonly start: number;
+  readonly end: number;
+}
+
+export type Arrow = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
+
+/** The index of the place an arrow key goes to: the next in the row, or the nearest in the next row. */
+export function neighbour(
+  places: readonly Place[],
+  from: number,
+  arrow: Arrow
+): number | undefined {
+  const here = places[from];
+  const inRow = (row: number) =>
+    places
+      .map((_, i) => i)
+      .filter(i => places[i].row === row)
+      .sort((a, b) => places[a].start - places[b].start || a - b);
+  if (arrow === 'ArrowLeft' || arrow === 'ArrowRight') {
+    const row = inRow(here.row);
+    return row[row.indexOf(from) + (arrow === 'ArrowLeft' ? -1 : 1)];
+  }
+  const isUp = arrow === 'ArrowUp';
+  const rows = places
+    .map(place => place.row)
+    .filter(row => (isUp ? row < here.row : row > here.row));
+  if (rows.length === 0) return undefined;
+  const away = (i: number) => Math.max(0, places[i].start - here.start, here.start - places[i].end);
+  return inRow(isUp ? Math.max(...rows) : Math.min(...rows)).reduce((best, i) => {
+    const closer = away(i) - away(best);
+    const nearer =
+      Math.abs(places[i].start - here.start) - Math.abs(places[best].start - here.start);
+    return closer < 0 || (closer === 0 && nearer < 0) ? i : best;
+  });
 }

@@ -69,6 +69,10 @@ function dragHint({ kind, drag, open }: GanttBar): string {
   return open ? `${move} · Drag the right edge: give it an end` : `${move} · Drag an edge: resize`;
 }
 
+/** One of a timeline's bars, routes and marks is a stop of the Tab key: the script picks it. */
+const focusable = (tooltip: string) =>
+  `title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip.split('\n')[0])}" role="button" tabindex="-1"`;
+
 function barHtml(bar: GanttBar, timeline: number, row: number, duration: number): string {
   const left = percent(bar.start, duration);
   const width = Math.max(percent(bar.end, duration) - left, 0);
@@ -78,7 +82,7 @@ function barHtml(bar: GanttBar, timeline: number, row: number, duration: number)
     : `${seconds(bar.start)}..${seconds(bar.end)}`;
   const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}\n${dragHint(bar)}`;
   const edges = (['start', 'end'] as const).filter(edge => bar.drag.includes(edge));
-  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}${edges.map(edge => ` can-${edge}`).join('')}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
+  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}${edges.map(edge => ` can-${edge}`).join('')}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" ${focusable(tooltip)}><span>${escapeHtml(bar.label)}</span></div>`;
 }
 
 function axisHtml(duration: number, scale: number): string {
@@ -114,7 +118,7 @@ function routeHtml(
   { name, note }: ReturnType<typeof outside>
 ): string {
   const tooltip = `route "${route.name}" · ${seconds(route.position)}\n${note}Click: go to source · Double-click: preview from ${seconds(route.position)}\nDrag: move`;
-  return `<div class="route${name}" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
+  return `<div class="route${name}" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" ${focusable(tooltip)}><span>${escapeHtml(route.name)}</span></div>`;
 }
 
 function markHtml(
@@ -125,7 +129,7 @@ function markHtml(
   { name, note }: ReturnType<typeof outside>
 ): string {
   const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\n${note}Click: go to source · Double-click: preview from ${seconds(mark.position)}\nDrag: move`;
-  return `<div class="route mark${name}" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(mark.name)}</span></div>`;
+  return `<div class="route mark${name}" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" ${focusable(tooltip)}><span>${escapeHtml(mark.name)}</span></div>`;
 }
 
 function timelineHtml(

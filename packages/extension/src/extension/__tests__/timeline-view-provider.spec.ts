@@ -230,6 +230,20 @@ describe('TimelineViewProvider', () => {
     });
   });
 
+  it('undoes in the source, and has the focus again after it', async () => {
+    const { send } = create();
+    await send({ type: 'undo' });
+    await send({ type: 'redo' });
+    expect(showTextDocument).toHaveBeenCalledTimes(2);
+    expect(showTextDocument.mock.calls[0][0]).toBe(docUri);
+    expect(executeCommand.mock.calls.map(call => call[0])).toEqual([
+      'undo',
+      'eligian.timelineView.focus',
+      'redo',
+      'eligian.timelineView.focus',
+    ]);
+  });
+
   it("passes the preview's playhead on for its document only", () => {
     const { posted } = create();
     firePreviewPlayhead({

@@ -13,19 +13,24 @@
  * - `{ type: 'preview', timelineUri, seconds }`: a bar or route marker was double-clicked
  * - `{ type: 'grab', press, version, grab }`: the button went down on a bar, route or mark
  * - `{ type: 'edit', version, grab, by }`: it was dropped `by` seconds further
+ * - `{ type: 'undo' | 'redo' }`: Ctrl + Z, Ctrl + Y: the view has the focus, the source the undo steps
  * - `{ type: 'ready' }`: the script runs (the extension then sends an update)
  */
-import type { GanttTimeline, TimelineEffects, TimelineGrab } from '@eligian/language';
+import type { GanttDrag, GanttTimeline, TimelineEffects, TimelineGrab } from '@eligian/language';
 import {
+  type Arrow,
   CLICK_PIXELS,
   dragBy,
   dragged,
   grabbed,
+  type KeyStep,
   type Lanes,
   nameOffsets,
+  neighbour,
   packedLanes,
   rowsOf,
   settle,
+  stepBy,
 } from './timeline-view-drag.js';
 import {
   escapeHtml,
@@ -89,6 +94,8 @@ function receive(message: Update | Extract<Message, { type: 'empty' }>): void {
     drawn = undefined;
     dropped = false;
     waiting = undefined;
+    heldKeys = [];
+    keysHelp();
     root.innerHTML = `<p class="empty">${escapeHtml(message.message)}</p>`;
     return;
   }
@@ -128,6 +135,7 @@ const hasSameBars = (a: GanttTimeline, b: GanttTimeline): boolean => {
 
 function draw(): void {
   if (!drawn) return;
+  const focused = focusedItem() ?? refocus;
   const tracks = () => Array.from(root.querySelectorAll<HTMLElement>('.timeline'));
   const scrolled = tracks().map(section => section.querySelector('.track')?.scrollLeft ?? 0);
   root.innerHTML = renderTimelines(
@@ -141,6 +149,8 @@ function draw(): void {
     if (track && scrolled[i]) track.scrollLeft = scrolled[i];
   });
   placeNames();
+  setStops();
+  if (focused) focusItem(focused);
 }
 
 /** Put the names of routes and marks where each can be seen and taken. */
@@ -267,6 +277,8 @@ interface Drag {
   readonly secondsPerPixel: number;
   x: number;
   free: boolean;
+  /** Taken with the keyboard: the arrow keys that are not drawn yet */
+  readonly keys?: { direction: 1 | -1; size: KeyStep }[];
   /** Dropped before the answer to the press came */
   released?: boolean;
   /** What moves along: from the language server, a few milliseconds after the press */
@@ -302,6 +314,8 @@ function dragAt(on: EventTarget | null, x: number) {
 
 root.addEventListener('pointerdown', event => {
   wasDragged = false;
+  byKeyboard = false;
+  keysHelp();
   // The release of the drag before this one was missed: that one is over
   if (dragging) drop();
   if (dragging || event.button !== 0) return;
@@ -319,21 +333,29 @@ let refused: { bar: HTMLElement | undefined; x: number; note?: HTMLElement } | u
 
 function refuse(event: PointerEvent): void {
   if (!refused) return;
-  const { bar, x, note } = refused;
+  const { bar, x, note: said } = refused;
   if (event.buttons === 0 || !bar?.classList.contains('bar')) {
-    note?.remove();
+    said?.remove();
     refused = undefined;
-  } else if (!note && Math.abs(event.clientX - x) >= CLICK_PIXELS) {
+  } else if (!said && Math.abs(event.clientX - x) >= CLICK_PIXELS) {
     // Only the first item of a sequence is like this
-    const text = document.createElement('div');
-    text.className = 'readout';
-    text.textContent = 'The first item starts where the sequence starts. Drag its right edge.';
-    text.style.top = bar.style.top;
-    text.style.left = `calc(${bar.style.left} + ${bar.offsetWidth + 6}px)`;
-    bar.parentElement?.appendChild(text);
-    refused.note = text;
+    refused.note = note(
+      bar,
+      'The first item starts where the sequence starts. Drag its right edge.'
+    );
     wasDragged = true;
   }
+}
+
+/** Say something next to a bar or a name. */
+function note(at: HTMLElement, content: string): HTMLElement {
+  const text = document.createElement('div');
+  text.className = 'readout';
+  text.textContent = content;
+  text.style.top = at.style.top;
+  text.style.left = `calc(${at.style.left} + ${at.offsetWidth + 6}px)`;
+  at.parentElement?.appendChild(text);
+  return text;
 }
 window.addEventListener('pointerup', refuse);
 
@@ -341,7 +363,10 @@ window.addEventListener('pointerup', refuse);
 function resume(): void {
   const press = waiting;
   waiting = undefined;
-  if (!press) return;
+  if (!press) {
+    resumeKeys();
+    return;
+  }
   const { x, y, toX, pointerId, free, released } = press;
   const element = take(document.elementFromPoint(x, y), x, free);
   if (!element || !dragging) return;
@@ -353,13 +378,22 @@ function resume(): void {
 /** Take what is at `x`: ask what moves along. The element that has it, if there is one. */
 function take(on: EventTarget | null, x: number, free: boolean): HTMLElement | undefined {
   const hit = dragAt(on, x);
-  const lanes = hit?.element.closest<HTMLElement>('.lanes');
-  const track = hit?.element.closest<HTMLElement>('.track');
-  if (!hit || !lanes || !track || !drawn) return undefined;
+  return hit && takeHit(hit, x, free) ? hit.element : undefined;
+}
+
+function takeHit(
+  hit: NonNullable<ReturnType<typeof dragAt>>,
+  x: number,
+  free: boolean,
+  keys?: Drag['keys']
+): boolean {
+  const lanes = hit.element.closest<HTMLElement>('.lanes');
+  const track = hit.element.closest<HTMLElement>('.track');
+  if (!lanes || !track || !drawn) return false;
   const { timeline, index, bar, element } = hit;
   const scale = Number(lanes.dataset.duration);
   const width = lanes.getBoundingClientRect().width;
-  if (width <= 0 || scale <= 0) return undefined;
+  if (width <= 0 || scale <= 0) return false;
   dragging = {
     press: ++presses,
     grab: { timeline: index, kind: hit.kind, id: hit.id, drag: hit.drag },
@@ -376,12 +410,13 @@ function take(on: EventTarget | null, x: number, free: boolean): HTMLElement | u
     secondsPerPixel: scale / width,
     x,
     free,
+    ...(keys ? { keys } : {}),
   };
   const { press, grab } = dragging;
   // At once: it has to be clear which bar this is, and which edge
   element.classList.add('dragged', `by-${grab.drag}`);
   vscode.postMessage({ type: 'grab', press, version: drawn.version, grab });
-  return element;
+  return true;
 }
 
 window.addEventListener('pointermove', event => {
@@ -400,7 +435,7 @@ window.addEventListener('pointermove', event => {
     if (element) element.style.cursor = edge === 'start' || edge === 'end' ? 'ew-resize' : '';
     return;
   }
-  if (dragging.released) return;
+  if (dragging.released || dragging.keys) return;
   // Released where this view could not see it: it stays where it was last drawn
   if (event.buttons === 0) {
     drop();
@@ -413,10 +448,11 @@ window.addEventListener('pointermove', event => {
 });
 window.addEventListener('pointerup', () => {
   if (waiting) waiting.released = true;
-  else drop();
+  else if (!dragging?.keys) drop();
 });
 const cancel = () => {
   waiting = undefined;
+  heldKeys = [];
   endDrag();
 };
 window.addEventListener('pointercancel', cancel);
@@ -424,30 +460,39 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Escape') cancel();
 });
 
-/** Put everything where the pointer has it now. */
+/** Put everything where the pointer, or the arrow keys, have it now. */
 function drag(): void {
   if (!dragging) return;
-  const { effects, track, timeline, grab, fromX, fromScroll, x, secondsPerPixel } = dragging;
+  const { effects, track, timeline, grab, fromX, fromScroll, x, secondsPerPixel, keys } = dragging;
   const pixels = x - fromX + track.scrollLeft - fromScroll;
-  if (!dragging.at && Math.abs(pixels) < CLICK_PIXELS) return;
-  wasDragged = true;
+  if (!keys) {
+    if (!dragging.at && Math.abs(pixels) < CLICK_PIXELS) return;
+    wasDragged = true;
+  }
   if (!effects) return;
   const { start, end, free, from } = dragging;
-  const { by, snapped } = dragBy(
-    { start, end, drag: grab.drag, isPosition: grab.kind !== 'bar' },
-    pixels,
-    {
-      timeline,
-      effects,
-      secondsPerPixel,
-      playhead: playhead?.timelineUri === timeline.uri ? playhead.position : undefined,
-    },
-    free
-  );
+  const what = { start, end, drag: grab.drag, isPosition: grab.kind !== 'bar' };
+  const context = {
+    timeline,
+    effects,
+    secondsPerPixel,
+    playhead: playhead?.timelineUri === timeline.uri ? playhead.position : undefined,
+  };
+  const { by, snapped } = keys
+    ? {
+        by: keys
+          .splice(0)
+          .reduce(
+            (far, { direction, size }) => stepBy(what, far, direction, size, context),
+            dragging.at?.by ?? 0
+          ),
+      }
+    : dragBy(what, pixels, context, free);
   const now = dragged(timeline, effects, by);
   const first = grab.kind === 'bar' ? grab.id : undefined;
   dragging.at = { by, lanes: settle(now, timeline, from, first) };
   place(dragging, now, rowsOf(dragging.at.lanes));
+  if (keys) keepInSight(dragging, by);
   readout(dragging, by, snapped);
 }
 
@@ -481,10 +526,11 @@ function place(
 }
 
 /** The times under the pointer, and a line at what an edge snapped to. */
-function readout(drag: Drag, by: number, snapped: number | undefined): void {
+function readout(drag: Drag, by: number, snapped?: number): void {
   const { lanes, track, element, grab, scale } = drag;
   document.body.classList.add('dragging');
   document.body.classList.toggle('moving', grab.drag === 'move');
+  document.body.classList.toggle('keys', drag.keys !== undefined);
   const extra = (className: string) => {
     const found = lanes.querySelector<HTMLElement>(`.${className}`);
     if (found) return found;
@@ -502,6 +548,7 @@ function readout(drag: Drag, by: number, snapped: number | undefined): void {
       : `${secondsText(start)}..${secondsText(end)} (${secondsText(end - start)})`,
     `${by < 0 ? '−' : '+'}${secondsText(Math.abs(by))}`,
   ].join('  ');
+  if (drag.keys) say(text.textContent);
   text.style.top = `${Number.parseFloat(element.style.top || '0') - LANE_HEIGHT + 2}px`;
   // At the edge that moves, inside what is visible
   const pixels = ((grab.drag === 'end' ? (end ?? start) : start) / scale) * lanes.clientWidth;
@@ -527,7 +574,7 @@ function scrollAtEdge({ at, track, x }: Drag): void {
 
 /** The end of a drag: leave everything where it is drawn, and have the source follow. */
 function drop(): void {
-  if (dragging && !dragging.effects && wasDragged) {
+  if (dragging && !dragging.effects && (wasDragged || dragging.keys)) {
     dragging.released = true;
     return;
   }
@@ -548,17 +595,201 @@ function endDrag(): void {
   const { at } = dragging;
   stopDrag(dragging);
   if (at) draw();
+  if (!dropped) resumeKeys();
 }
 
 function stopDrag({ lanes, element }: Drag): void {
   dragging = undefined;
-  document.body.classList.remove('dragging', 'moving');
+  document.body.classList.remove('dragging', 'moving', 'keys');
   element.classList.remove('dragged', 'by-move', 'by-start', 'by-end');
   for (const bar of Array.from(lanes.querySelectorAll('.along'))) bar.classList.remove('along');
   for (const extra of Array.from(lanes.querySelectorAll('.readout, .snap'))) extra.remove();
   const message = held;
   held = undefined;
   if (message && !dropped) receive(message);
+  keysHelp();
+}
+
+// ---------------------------------------------------------------- keyboard
+
+/** A bar, route or mark, also after the timelines were drawn again. */
+type Item = { timeline: string; kind: 'bar' | 'route' | 'mark'; id: string };
+
+/** Per timeline the item that Tab goes to: the one that last had the focus */
+const stops = new Map<string, Item>();
+/** The item to give the focus when the view has it again */
+let refocus: Item | undefined;
+/** Whether the last thing the user did here was with the keyboard */
+let byKeyboard = false;
+/** Keys that came while the source was on its way, as with {@link waiting} */
+let heldKeys: KeyboardEvent[] = [];
+/** Why a key did nothing */
+let keyNote: HTMLElement | undefined;
+
+/** What the keys do now, at the bottom of the view; and what a screen reader says. */
+const help = document.createElement('div');
+help.className = 'help';
+help.hidden = true;
+const live = document.createElement('div');
+live.className = 'live';
+live.setAttribute('aria-live', 'polite');
+document.body.append(help, live);
+const say = (text: string) => {
+  live.textContent = text;
+};
+
+function keysHelp(): void {
+  help.hidden = !byKeyboard || (!dragging && !focusedItem());
+  help.textContent = dragging
+    ? '← → move · Shift: ten steps · Ctrl: 0.01s · Space: let go · Esc: put back'
+    : 'Space: take it · S, E: take its start, its end · Arrows: go to another · Enter: source';
+}
+
+const itemOf = (on: EventTarget | null): Item | undefined => {
+  const hit = target(on);
+  return hit?.kind && { timeline: String(hit.index), kind: hit.kind, id: String(hit.id) };
+};
+const focusedItem = () => itemOf(document.activeElement);
+const elementOf = ({ timeline, kind, id }: Item) =>
+  root.querySelector<HTMLElement>(`[data-timeline="${timeline}"][data-${kind}="${id}"]`);
+
+/** Only when the view has the focus: anything else would take it from the editor. */
+function focusItem(item: Item): void {
+  refocus = document.hasFocus() ? undefined : item;
+  // Without scrolling: a click that gives the view the focus must hit what it was aimed at
+  if (!refocus) elementOf(item)?.focus({ preventScroll: true });
+}
+window.addEventListener('focus', () => {
+  if (refocus) focusItem(refocus);
+});
+/** What lost the focus just now. VS Code takes it from the element before it takes it from the view */
+let left: Item | undefined;
+window.addEventListener('blur', () => {
+  refocus = left ?? refocus;
+});
+
+/** Tab stops once in every timeline. */
+function setStops(): void {
+  for (const section of Array.from(root.querySelectorAll<HTMLElement>('.timeline'))) {
+    const items = Array.from(section.querySelectorAll<HTMLElement>('.bar, .route'));
+    if (items.length === 0) continue;
+    const last = stops.get(items[0].dataset.timeline ?? '');
+    const stop = (last && elementOf(last)) ?? items[0];
+    for (const item of items) item.tabIndex = item === stop ? 0 : -1;
+  }
+}
+
+root.addEventListener('focusin', event => {
+  refocus = undefined;
+  const item = itemOf(event.target);
+  if (item) stops.set(item.timeline, item);
+  setStops();
+  keysHelp();
+});
+root.addEventListener('focusout', event => {
+  keyNote?.remove();
+  left = itemOf(event.target);
+  setTimeout(() => {
+    left = undefined;
+  }, 0);
+  // As a release of the button: it stays where it is drawn
+  if (dragging?.keys && !dragging.released) drop();
+  keysHelp();
+});
+
+const STEPS: Record<string, 1 | -1 | undefined> = { ArrowLeft: -1, ArrowRight: 1 };
+const TAKES: Record<string, GanttDrag | undefined> = { ' ': 'move', s: 'start', e: 'end' };
+
+root.addEventListener('keydown', event => {
+  byKeyboard = true;
+  if (onKey(event)) event.preventDefault();
+  keysHelp();
+});
+
+/** Do what a key says; whether it is one of ours. */
+function onKey(event: KeyboardEvent): boolean {
+  keyNote?.remove();
+  const { ctrlKey, altKey, metaKey, shiftKey } = event;
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if ((ctrlKey || metaKey) && !altKey && (key === 'z' || key === 'y')) {
+    if (!dragging) vscode.postMessage({ type: key === 'y' || shiftKey ? 'redo' : 'undo' });
+    return true;
+  }
+  const isLetGo = key === ' ' || key === 'Enter';
+  if (!isLetGo && !key.startsWith('Arrow') && !TAKES[key]) return false;
+  if (dropped || dragging?.released) {
+    heldKeys.push(event);
+    return true;
+  }
+  if (dragging) {
+    // With the mouse
+    if (!dragging.keys) return false;
+    const direction = STEPS[key];
+    if (isLetGo) drop();
+    else if (direction) {
+      const size = shiftKey ? 'ten' : ctrlKey || altKey ? 'fine' : 'grid';
+      dragging.keys.push({ direction, size });
+      drag();
+    }
+    return true;
+  }
+  const hit = target(document.activeElement);
+  if (!hit?.kind || ctrlKey || altKey || metaKey) return false;
+  if (key === 'Enter') {
+    const { range } = hit.bar ?? hit.at ?? hit.timeline;
+    vscode.postMessage({ type: 'reveal', range });
+  } else if (TAKES[key]) pickUp({ ...hit, drag: TAKES[key] });
+  else goTo(hit.element, key as Arrow);
+  return true;
+}
+
+/** The keys that came while the source was on its way. */
+function resumeKeys(): void {
+  while (heldKeys.length > 0 && !dropped && !dragging?.released) {
+    const [event] = heldKeys.splice(0, 1);
+    onKey(event);
+  }
+  keysHelp();
+}
+
+function pickUp(hit: NonNullable<ReturnType<typeof dragAt>>): void {
+  const { bar, drag, element } = hit;
+  if (bar ? bar.drag.includes(drag) : drag === 'move') {
+    takeHit(hit, 0, false, []);
+    return;
+  }
+  const why = !bar
+    ? 'It is one moment, without a start and an end. Space takes it.'
+    : bar.kind === 'sequence'
+      ? 'The first item starts where the sequence starts. E takes its end.'
+      : bar.kind === 'stagger'
+        ? 'The items have one start and one length. Space moves all of them.'
+        : 'It cannot get an end: a later event is timed from the event before it.';
+  keyNote = note(element, why);
+  say(why);
+}
+
+/** The focus to the item an arrow key points at. */
+function goTo(element: HTMLElement, arrow: Arrow): void {
+  const items = Array.from(
+    element.closest('.lanes')?.querySelectorAll<HTMLElement>('.bar, .route') ?? []
+  );
+  const places = items.map(item => {
+    const { bar, at } = target(item) ?? {};
+    return bar
+      ? { row: Number.parseFloat(item.style.top) / LANE_HEIGHT, start: bar.start, end: bar.end }
+      : { row: -1, start: at?.position ?? 0, end: at?.position ?? 0 };
+  });
+  const next = neighbour(places, items.indexOf(element), arrow);
+  if (next !== undefined) items[next].focus();
+}
+
+/** Scroll the timeline along with the edge that the arrow keys move. */
+function keepInSight({ track, lanes, grab, start, end, scale }: Drag, by: number): void {
+  const time = (grab.drag === 'end' && end !== undefined ? end : start) + by;
+  const x = (time / scale) * lanes.clientWidth;
+  if (x > track.scrollLeft + track.clientWidth - 8) track.scrollLeft = x - track.clientWidth + 48;
+  else if (x < track.scrollLeft) track.scrollLeft = Math.max(0, x - 48);
 }
 
 vscode.postMessage({ type: 'ready' });

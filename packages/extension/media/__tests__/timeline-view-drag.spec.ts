@@ -10,9 +10,11 @@ import {
   gridStep,
   type Lanes,
   nameOffsets,
+  neighbour,
   packedLanes,
   rowsOf,
   settle,
+  stepBy,
 } from '../timeline-view-drag.js';
 
 const ALL = ['move', 'start', 'end'] as const;
@@ -190,6 +192,51 @@ describe('a mark stays in the timeline', () => {
     // Also in a timeline without events
     expect(far(50, { marks: [at(9)], lastPosition: 0 }, { bars: [] }, [])).toBe(0);
     expect(far(-20, { marks: [at(9)], lastPosition: 0 }, { bars: [] }, [])).toBe(-2);
+  });
+});
+
+describe('the arrow keys', () => {
+  const own = bar(0, 2.13, 5.13);
+  const context = {
+    timeline: timeline(own, bar(1, 5.4, 9)),
+    effects: effects([1, 1], [0, 0]),
+    secondsPerPixel: 0.1,
+  };
+  const step = (by: number, direction: 1 | -1, size: 'grid' | 'ten' | 'fine' = 'grid') =>
+    stepBy({ start: 2.13, end: 5.13, drag: 'move' }, by, direction, size, context);
+
+  test('to the next line of the grid, ten further, or a hundredth', () => {
+    expect([step(0, 1), step(0.37, 1), step(0, -1)]).toEqual([0.37, 0.87, -0.13]);
+    expect([step(0, 1, 'ten'), step(0, 1, 'fine'), step(0.37, -1, 'fine')]).toEqual([
+      4.87, 0.01, 0.36,
+    ]);
+    // As far as the mouse
+    expect(step(0, -1, 'ten')).toBe(-2.13);
+    expect(step(-2.13, -1)).toBe(-2.13);
+  });
+
+  test('go to the next bar in the row, or the nearest in the next one', () => {
+    const at = (row: number, start: number, end = start) => ({ row, start, end });
+    const places = [
+      at(0, 0, 4),
+      at(0, 4, 8),
+      at(1, 0, 9),
+      at(3, 5, 6),
+      at(3, 7, 9),
+      at(-1, 5),
+      at(-1, 0),
+    ];
+    const go = (from: number, arrow: 'Left' | 'Right' | 'Up' | 'Down') =>
+      neighbour(places, from, `Arrow${arrow}`);
+    expect([go(0, 'Right'), go(1, 'Left'), go(0, 'Left')]).toEqual([1, 0, undefined]);
+    expect([go(1, 'Down'), go(2, 'Up'), go(2, 'Down'), go(4, 'Down')]).toEqual([
+      2,
+      0,
+      3,
+      undefined,
+    ]);
+    // The names of routes and marks are above the first row
+    expect([go(1, 'Up'), go(5, 'Left'), go(5, 'Down'), go(5, 'Up')]).toEqual([5, 6, 1, undefined]);
   });
 });
 

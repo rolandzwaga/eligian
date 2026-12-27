@@ -72,8 +72,27 @@ What was dragged onto another bar took "the nearest free row". In the tour the c
 - `timeline-view-drag.spec.ts`, `timeline-view.spec.ts`, `timeline-view-provider.spec.ts`: limits, snapping, rows, a missed release, a drop before the answer, a source that changed.
 - By hand, 2026-12-27: 1,534 drags over every program in the repository, each compared with what was drawn, and back to the same text; and drags with a mouse in VS Code itself (a plain program, one with every kind of time, and the tour), comparing the position of every bar at the drop and a second later, and undo. Then 31 random drags on the tour, 0.1 s after each other: every one that hit a bar reached the source, and as many undos gave the original file.
 
-## 6. Open questions
+## 6. Decided on 2026-12-27
 
-1. `@beat`: an offset (now), or change the constant? An offset is the safe answer; a modifier key could offer the other.
-2. An edge that snaps to another event gets a number. Should it be attached instead (`intro.end`)? It would keep them together, and it changes more than the author may expect.
-3. Dragging by keyboard: bars cannot have the focus yet.
+1. `@beat` gets an offset (`@beat + 0.5s`); a drag never changes the constant.
+2. An edge that snaps to another event gets a number, and is not attached to that event.
+3. Dragging by keyboard: section 7.
+
+## 7. With the keyboard
+
+The keys work on the same drag as the mouse (`takeHit`, `drag`, `drop`), so the rows, the limits and the edit are the same. A drag is one undo step however many keys it took.
+
+| Key | On a bar, route or mark | While it is taken |
+|---|---|---|
+| Arrows | to the next one in the row, or the nearest in the next row; the names of routes and marks are above the first row | ← → move along the grid; with Shift ten steps, with Ctrl (or Alt) 0.01 s |
+| Space | take the whole | let go |
+| S, E | take the start, the end | |
+| Enter | go to the source | let go |
+| Escape | | put it back |
+
+- **Tab stops once in every timeline**, at the item that had the focus last: the tour has timelines of 182 bars.
+- **Alt + arrow is not in the help**: in VS Code it goes back and forward, and a view cannot keep a key from VS Code.
+- **Keys during an edit are kept** until the source is back, like a press of the mouse.
+- **The focus**: a redraw gives it back to the same item, only when the view has it, so typing in the editor is not disturbed. VS Code takes the focus from the element before the view loses it, so the view remembers the item at that moment.
+- **Undo**: the undo command works on what has the focus. The extension gives the focus to the source, undoes, and gives it back.
+- When the focus leaves the view during a drag, the bar stays where it is drawn, like a missed release of the mouse.
