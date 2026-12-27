@@ -1,0 +1,65 @@
+# Roadmap: drag to edit in the timeline view (spec 064)
+
+From 2026-12-27 (extension 1.5.0, VS Code on Windows 11).
+
+## 1. Goal and non-goals
+
+### Goal
+
+Drag a bar, an edge of a bar, a route or a mark in the *Eligian Timeline* view, and the times in the source change with it.
+
+- **What is drawn during the drag is what is there after it.** Nothing moves when the edited source comes back: not the bar, not its row, not the scale.
+- An edit changes as little as possible and keeps what the author wrote. Most times in this repository's own programs are attached to a label (`assembly + 0.2s..assembly + 8s`: about 370 events, against 166 with plain numbers), so those have to stay attached.
+- One drag is one undo step.
+
+### Non-goals
+
+- Adding, deleting, copying or reordering events by mouse.
+- Changing the delay between the items of a stagger, or a `duration` of the timeline.
+- Dragging in the preview, or in Eligius DevTools.
+
+## 2. What a drag changes
+
+| The time | After a drag of 0.5 s | Why |
+|---|---|---|
+| `2s`, `500ms`, `2` | `2.5s`, `1000ms`, `2.5` | The unit stays; seconds when that would give a long fraction (`1m` + 1 s → `61s`) |
+| `intro.end + 2s` | `intro.end + 2.5s` | Only the number changes |
+| `intro.end` | `intro.end + 0.5s` | The event stays attached; dragged back, the offset goes again |
+| `@beat`, `@beat * 2` | `@beat + 0.5s`, `@beat * 2 + 0.5s` | The constant keeps its value for everything else that uses it |
+| `+1s` | `+1.5s`; before the previous event's end: `+0s - 0.5s` | From the end of the previous event |
+| `at 2s for 3s` | whole: `2.5s for 3s`; end: `2s for 3.5s`; start: `2.5s for 2.5s` | The other edge stays |
+| Sequence item | whole: the item before it gets longer; end: this one; start: both, only the boundary moves | An item has a length and no position. The first item can only change its end |
+| Stagger | whole: `at …` (added when missing), end: `for …` | The items share one start and one length |
+| Open range, route, mark | only the start | They have no end |
+
+Limits: nothing that moves gets before 0, and no bar that gets shorter gets shorter than one step of the grid. This holds for the attached events too.
+
+## 3. How it works
+
+1. **Press.** The view asks the language server what moves along (`eligian/timelineGrab`): for each bar, route and mark, how far it moves per second of the drag. Times are sums of times, so one number holds for any distance. The server resolves the timeline twice, the second time with the dragged times nudged by one second (`nudge` in `time-resolver.ts`).
+2. **Drag.** The view draws everything at `position + rate × distance` (`timeline-view-drag.ts`). Bars keep their row; what is dragged onto another bar gives way to the nearest free row.
+3. **Drop.** The view leaves everything where it is and asks for the edits (`eligian/timelineEdit`), made from the same list of times as the rates. The extension applies them as one `WorkspaceEdit`.
+4. The timelines of the new version come back and draw the same picture. The scale stays; *Fit* in the header shows the whole timeline again.
+
+Every request names the version of the document that the view shows. The server answers when its AST belongs to that version, and says no when the document has changed since.
+
+## 4. The first prototype, and why it was thrown away
+
+It moved only the dragged bar and sent the edit. Every time it wrote was right (1,586 edits, 0 wrong), and it was unusable, because the check looked at the source and not at the screen:
+
+- After a drop the rows were packed again: the *other* bar went to another row, out of sight in a low panel.
+- A timeline that got longer was drawn at another scale, so no bar was where it was dropped.
+- Attached events jumped after the drop.
+- A release outside the view was missed, and the next press moved the bar of the drag before it.
+
+## 5. Checks
+
+- `timeline-edit.spec.ts`: each kind of time, its text, and that everything in the timeline is where the rates said.
+- `timeline-view-drag.spec.ts`, `timeline-view.spec.ts`, `timeline-view-provider.spec.ts`: limits, snapping, rows, a missed release, a drop before the answer, a source that changed.
+- By hand, 2026-12-27: 1,534 drags over every program in the repository, each compared with what was drawn, and back to the same text; and drags with a mouse in VS Code itself (a plain program, one with every kind of time, and the tour), comparing the position of every bar at the drop and a second later, and undo.
+
+## 6. Open questions
+
+1. `@beat`: an offset (now), or change the constant? An offset is the safe answer; a modifier key could offer the other.
+2. An edge that snaps to another event gets a number. Should it be attached instead (`intro.end`)? It would keep them together, and it changes more than the author may expect.
+3. Dragging by keyboard: bars cannot have the focus yet.

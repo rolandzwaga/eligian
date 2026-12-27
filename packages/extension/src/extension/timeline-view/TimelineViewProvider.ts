@@ -2,7 +2,8 @@
  * The "Eligian Timeline" view (audit idea #20, phase 2): a swimlane per
  * timeline of the active .eligian document, a bar per event (from the
  * language server's `eligian/timelineGantt` request), the preview's playhead.
- * Clicking a bar goes to its source; double-clicking previews from its start.
+ * Clicking a bar goes to its source; double-clicking previews from its start;
+ * dragging it (or an edge) changes its time in the source, as one undo step.
  *
  * It follows the active .eligian editor (and keeps the last one while another
  * editor is active) and refreshes when the server has re-validated it.
@@ -11,11 +12,17 @@
 import * as path from 'node:path';
 import {
   type GanttTimeline,
+  TIMELINE_EDIT_REQUEST,
   TIMELINE_GANTT_REQUEST,
+  TIMELINE_GRAB_REQUEST,
+  type TimelineEditParams,
+  type TimelineEffects,
   type TimelineGanttParams,
+  type TimelineGrab,
+  type TimelineGrabParams,
 } from '@eligian/language';
 import * as vscode from 'vscode';
-import type { LanguageClient } from 'vscode-languageclient/node';
+import type { LanguageClient, TextEdit } from 'vscode-languageclient/node';
 import { onPreviewPlayhead, type PreviewPlayhead } from '../preview/playhead-events.js';
 
 export const TIMELINE_VIEW_ID = 'eligian.timelineView';
@@ -29,7 +36,9 @@ interface MessageRange {
 type ViewMessage =
   | { type: 'ready' }
   | { type: 'reveal'; range: MessageRange }
-  | { type: 'preview'; timelineUri: string; seconds: number };
+  | { type: 'preview'; timelineUri: string; seconds: number }
+  | { type: 'grab'; press: number; version: number; grab: TimelineGrab }
+  | { type: 'edit'; version: number; grab: TimelineGrab; by: number };
 
 export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
@@ -103,8 +112,11 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
       return;
     }
     let timelines: GanttTimeline[];
+    let version: number;
     try {
-      const params: TimelineGanttParams = { textDocument: { uri: uri.toString() } };
+      // The timelines of this version: a drag is an edit of what the view shows
+      version = (await vscode.workspace.openTextDocument(uri)).version;
+      const params: TimelineGanttParams = { textDocument: { uri: uri.toString() }, version };
       timelines = await this.client.sendRequest<GanttTimeline[]>(TIMELINE_GANTT_REQUEST, params);
     } catch (error) {
       void view.webview.postMessage({
@@ -117,6 +129,8 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
     if (this.documentUri?.toString() !== uri.toString()) return;
     void view.webview.postMessage({
       type: 'update',
+      documentUri: uri.toString(),
+      version,
       fileName: path.basename(uri.fsPath),
       timelines,
       playhead: this.playheads.get(uri.toString()) ?? undefined,
@@ -154,7 +168,70 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
         message.timelineUri,
         message.seconds
       );
+    } else if (message.type === 'edit') {
+      await this.edit(uri, message);
+    } else if (message.type === 'grab') {
+      await this.grab(uri, message);
     }
+  }
+
+  /** What moves along with a bar the pointer took. */
+  private async grab(
+    uri: vscode.Uri,
+    { press, version, grab }: Extract<ViewMessage, { type: 'grab' }>
+  ): Promise<void> {
+    const params: TimelineGrabParams = { textDocument: { uri: uri.toString() }, version, ...grab };
+    let effects: TimelineEffects | null = null;
+    try {
+      effects = await this.client.sendRequest<TimelineEffects | null>(
+        TIMELINE_GRAB_REQUEST,
+        params
+      );
+    } catch {
+      // The view lets go of the bar
+    }
+    void this.view?.webview.postMessage({ type: 'grabbed', press, effects });
+    if (!effects) await this.refresh();
+  }
+
+  /** Change the source to what was dropped, and give the view its timelines. */
+  private async edit(
+    uri: vscode.Uri,
+    { version, grab, by }: Extract<ViewMessage, { type: 'edit' }>
+  ): Promise<void> {
+    const params: TimelineEditParams = {
+      textDocument: { uri: uri.toString() },
+      version,
+      ...grab,
+      by,
+    };
+    try {
+      const edits = await this.client.sendRequest<TextEdit[] | null>(TIMELINE_EDIT_REQUEST, params);
+      const document = await vscode.workspace.openTextDocument(uri);
+      // Typed in the meantime: the edits are for a text that is gone
+      if (edits && document.version === version) {
+        const edit = new vscode.WorkspaceEdit();
+        const ranges = edits.map(
+          ({ range: { start, end } }) =>
+            new vscode.Range(start.line, start.character, end.line, end.character)
+        );
+        edits.forEach(({ newText }, i) => {
+          edit.replace(uri, ranges[i], newText);
+        });
+        await vscode.workspace.applyEdit(edit);
+        // Show the change when its editor is open, without taking the focus
+        vscode.window.visibleTextEditors
+          .find(editor => editor.document.uri.toString() === uri.toString())
+          ?.revealRange(ranges[0], vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+      } else {
+        vscode.window.setStatusBarMessage('Eligian: the source has changed, drag again', 4000);
+      }
+    } catch (error) {
+      void vscode.window.showErrorMessage(
+        `The time could not be changed: ${error instanceof Error ? error.message : error}`
+      );
+    }
+    await this.refresh();
   }
 
   private html(webview: vscode.Webview): string {
@@ -182,14 +259,16 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
 
 /** The view's styles, in the colours of the VS Code theme. */
 const STYLES = `
-body { padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
+body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size); }
 .file, .empty { color: var(--vscode-descriptionForeground); margin: 8px 0; }
 .timeline { margin: 10px 0 16px; }
 .header { display: flex; gap: 10px; align-items: baseline; margin-bottom: 4px; }
 .name { color: var(--vscode-textLink-foreground); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .name:hover { text-decoration: underline; }
 .meta { color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track { position: relative; }
+.track { position: relative; overflow-x: auto; overflow-y: hidden; }
+.canvas { margin-right: 48px; }
+.fit { color: var(--vscode-textLink-foreground); }
 .axis { position: relative; height: 16px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-widget-border, #8884)); margin-bottom: 2px; }
 .tick { position: absolute; bottom: 2px; transform: translateX(-50%); font-size: 0.85em; color: var(--vscode-descriptionForeground); white-space: nowrap; }
 .tick:first-child { transform: none; }
@@ -201,7 +280,13 @@ body { padding: 0 12px 12px; color: var(--vscode-foreground); font-family: var(-
 .kind-stagger { background: var(--vscode-charts-purple, #b180d7); }
 .bar.open { border-right-style: dashed; border-right-width: 3px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .playhead { position: absolute; top: -18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-red, #f14c4c); pointer-events: none; }
-.route { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-blue, #3794ff); cursor: pointer; }
+.route { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-blue, #3794ff); pointer-events: none; }
 .route.mark { background: var(--vscode-charts-yellow, #cca700); }
-.route span { position: absolute; top: -16px; left: 3px; font-size: 0.85em; white-space: nowrap; pointer-events: none; }
+.route span { position: absolute; top: -16px; left: 0; padding: 0 3px; font-size: 0.85em; white-space: nowrap; cursor: pointer; pointer-events: auto; }
+.bar, .route { touch-action: none; user-select: none; }
+body.dragging, body.dragging * { cursor: ew-resize !important; }
+body.moving, body.moving * { cursor: grabbing !important; }
+.dragged { z-index: 2; box-shadow: 0 0 0 1px var(--vscode-focusBorder, #007fd4); }
+.readout { position: absolute; z-index: 3; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 3px; font-size: 0.9em; white-space: pre; pointer-events: none; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background)); border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-focusBorder)); }
+.snap { position: absolute; z-index: 2; top: -18px; bottom: 0; width: 1px; background: var(--vscode-focusBorder, #007fd4); pointer-events: none; }
 `;

@@ -14,7 +14,7 @@ export interface Playhead {
   readonly position: number;
 }
 
-const seconds = (n: number) => `${Math.round(n * 1000) / 1000}s`;
+export const seconds = (n: number) => `${Math.round(n * 1000) / 1000}s`;
 
 export function escapeHtml(text: string): string {
   return text
@@ -30,52 +30,82 @@ export function tickStep(duration: number): number {
   return steps.find(step => duration / step <= 10) ?? 3600;
 }
 
-/** Percentage of `duration` (clamped to 0..100). */
-const percent = (value: number, duration: number) =>
-  duration > 0 ? Math.min(100, Math.max(0, (value / duration) * 100)) : 0;
+/** How the view shows a timeline: what a drag leaves alone. */
+export interface Shown {
+  /** The row of each bar, by bar `id`; default the server's packing */
+  readonly rows?: readonly number[];
+  /** The seconds that fit the width; default all of them. More than that scrolls */
+  readonly scale?: number;
+}
 
-function barHtml(bar: GanttBar, timeline: number, index: number, duration: number): string {
+/** The last time a timeline shows: its duration, or what lies past it. */
+export const lastTime = (timeline: GanttTimeline): number =>
+  Math.max(
+    timeline.duration,
+    ...timeline.bars.map(bar => bar.end),
+    ...[...timeline.routes, ...timeline.marks].map(at => at.position)
+  );
+
+/** A time as a percentage of the width, which shows `scale` seconds; past it is over 100. */
+export const percent = (value: number, scale: number) =>
+  scale > 0 ? Math.max(0, (value / scale) * 100) : 0;
+
+/** What dragging this bar does, for its tooltip. */
+function dragHint({ kind, drag }: GanttBar): string {
+  if (!drag.includes('move')) return 'Drag the end: change its length';
+  const move =
+    kind === 'stagger'
+      ? 'Drag: move all items'
+      : kind === 'sequence'
+        ? 'Drag: move, with the items after it'
+        : 'Drag: move';
+  return drag.includes('end') ? `${move} · Drag an edge: resize` : move;
+}
+
+function barHtml(bar: GanttBar, timeline: number, row: number, duration: number): string {
   const left = percent(bar.start, duration);
   const width = Math.max(percent(bar.end, duration) - left, 0);
   // An open range (`at 5s..`) is drawn to the timeline's end and runs until the timeline is left
   const range = bar.open
     ? `${seconds(bar.start)}.. (open: until the timeline is left)`
     : `${seconds(bar.start)}..${seconds(bar.end)}`;
-  const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}`;
-  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}" style="left:${left}%;width:${width}%;top:${bar.lane * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
+  const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}\n${dragHint(bar)}`;
+  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
 }
 
-function axisHtml(duration: number): string {
+function axisHtml(duration: number, scale: number): string {
   if (duration <= 0) return '';
-  const step = tickStep(duration);
+  const step = tickStep(scale);
   const ticks: string[] = [];
-  for (let time = 0; time <= duration + 1e-9; time += step) {
+  for (let time = 0; time <= Math.max(duration, scale) + 1e-9; time += step) {
     ticks.push(
-      `<span class="tick" style="left:${percent(time, duration)}%">${seconds(Math.round(time * 1000) / 1000)}</span>`
+      `<span class="tick" style="left:${percent(time, scale)}%">${seconds(Math.round(time * 1000) / 1000)}</span>`
     );
   }
   return `<div class="axis">${ticks.join('')}</div>`;
 }
 
 function routeHtml(route: GanttRoute, timeline: number, index: number, axisEnd: number): string {
-  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source · Double-click: preview from ${seconds(route.position)}`;
+  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source · Double-click: preview from ${seconds(route.position)}\nDrag: move`;
   return `<div class="route" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
 }
 
 function markHtml(mark: GanttRoute, timeline: number, index: number, axisEnd: number): string {
-  const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\nClick: go to source · Double-click: preview from ${seconds(mark.position)}`;
+  const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\nClick: go to source · Double-click: preview from ${seconds(mark.position)}\nDrag: move`;
   return `<div class="route mark" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(mark.name)}</span></div>`;
 }
 
 function timelineHtml(
   timeline: GanttTimeline,
   index: number,
-  playhead: Playhead | undefined
+  playhead: Playhead | undefined,
+  shown: Shown = {}
 ): string {
-  const positions = [...timeline.routes, ...timeline.marks].map(r => r.position);
-  const hasRoutes = positions.length > 0;
-  // A route or mark past the last event stretches the axis to its position
-  const axisEnd = Math.max(timeline.duration, ...positions);
+  const hasRoutes = timeline.routes.length + timeline.marks.length > 0;
+  const end = lastTime(timeline);
+  const scale = shown.scale ?? end;
+  const rowOf = (bar: GanttBar) => shown.rows?.[bar.id] ?? bar.lane;
+  const rows = Math.max(1, ...timeline.bars.map(bar => rowOf(bar) + 1));
   const meta = [
     timeline.provider,
     ...(timeline.duration > 0
@@ -90,18 +120,18 @@ function timelineHtml(
         ]
       : []),
   ].join(' · ');
-  const header = `<div class="header"><a class="name" href="#" data-timeline="${index}" title="Go to the timeline">timeline "${escapeHtml(timeline.name)}"</a><span class="meta">${escapeHtml(meta)}</span></div>`;
+  const header = `<div class="header"><a class="name" href="#" data-timeline="${index}" title="Go to the timeline">timeline "${escapeHtml(timeline.name)}"</a><span class="meta">${escapeHtml(meta)}</span>${scale === end ? '' : `<a class="fit" href="#" data-fit="${index}" title="Show the whole timeline in the width of the view">Fit</a>`}</div>`;
   if (!hasRoutes && (timeline.duration <= 0 || timeline.bars.length === 0)) {
     return `<section class="timeline">${header}</section>`;
   }
-  const bars = timeline.bars.map((bar, i) => barHtml(bar, index, i, axisEnd)).join('');
-  const routes = timeline.routes.map((route, i) => routeHtml(route, index, i, axisEnd)).join('');
-  const marks = timeline.marks.map((mark, i) => markHtml(mark, index, i, axisEnd)).join('');
+  const bars = timeline.bars.map(bar => barHtml(bar, index, rowOf(bar), scale)).join('');
+  const routes = timeline.routes.map((route, i) => routeHtml(route, index, i, scale)).join('');
+  const marks = timeline.marks.map((mark, i) => markHtml(mark, index, i, scale)).join('');
   const head =
     playhead && playhead.timelineUri === timeline.uri
-      ? `<div class="playhead" style="left:${percent(playhead.position, axisEnd)}%" title="Preview at ${seconds(playhead.position)}"></div>`
+      ? `<div class="playhead" style="left:${percent(playhead.position, scale)}%" title="Preview at ${seconds(playhead.position)}"></div>`
       : '';
-  return `<section class="timeline">${header}<div class="track">${axisHtml(axisEnd)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${axisEnd}" style="height:${Math.max(1, timeline.lanes) * LANE_HEIGHT}px">${bars}${routes}${marks}${head}</div></div></section>`;
+  return `<section class="timeline">${header}<div class="track"><div class="canvas">${axisHtml(end, scale)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${scale}" style="height:${rows * LANE_HEIGHT}px">${bars}${routes}${marks}${head}</div></div></div></section>`;
 }
 
 /**
@@ -120,10 +150,11 @@ export function playheadPercent(
 export function renderTimelines(
   fileName: string,
   timelines: readonly GanttTimeline[],
-  playhead?: Playhead
+  playhead?: Playhead,
+  shown: readonly Shown[] = []
 ): string {
   if (timelines.length === 0) {
     return `<p class="empty">${escapeHtml(fileName)} has no timelines.</p>`;
   }
-  return `<p class="file">${escapeHtml(fileName)}</p>${timelines.map((t, i) => timelineHtml(t, i, playhead)).join('')}`;
+  return `<p class="file">${escapeHtml(fileName)}</p>${timelines.map((t, i) => timelineHtml(t, i, playhead, shown[i])).join('')}`;
 }

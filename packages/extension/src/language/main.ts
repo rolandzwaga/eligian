@@ -27,8 +27,14 @@ import {
   type LabelsUpdatedParams,
   type Program,
   parseCSS,
+  TIMELINE_EDIT_REQUEST,
   TIMELINE_GANTT_REQUEST,
+  TIMELINE_GRAB_REQUEST,
+  type TimelineEditParams,
   type TimelineGanttParams,
+  type TimelineGrabParams,
+  timelineEdit,
+  timelineEffects,
   timelineGantt,
   validateLocalesJSON,
 } from '@eligian/language';
@@ -277,13 +283,46 @@ connection.onRequest(BLOCK_LABELS_REQUEST, (params: BlockLabelsParams) => {
   return extractBlockLabels(document.parseResult.value as Program);
 });
 
+/**
+ * The program of a document whose AST belongs to its text: right after a change the document has
+ * the new text and version, and the AST of the old one until the server has built it again.
+ */
+async function builtProgram(uri: string, version = 0) {
+  for (let waited = 0; waited <= 3000; waited += 10) {
+    const document = shared.workspace.LangiumDocuments.getDocument(URI.parse(uri));
+    const root = document?.parseResult.value;
+    const text = root?.$cstNode?.root.fullText;
+    if (
+      document &&
+      document.state >= DocumentState.Linked &&
+      document.textDocument.version >= version &&
+      (text === undefined || text === document.textDocument.getText())
+    ) {
+      return root?.$type === 'Program'
+        ? { program: root as Program, version: document.textDocument.version }
+        : undefined;
+    }
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  return undefined;
+}
+
 // Timeline view (idea #20 phase 2): the timelines and their bars, from the built AST
-connection.onRequest(TIMELINE_GANTT_REQUEST, (params: TimelineGanttParams) => {
-  const document = shared.workspace.LangiumDocuments.getDocument(
-    URI.parse(params.textDocument.uri)
+connection.onRequest(TIMELINE_GANTT_REQUEST, async (params: TimelineGanttParams) => {
+  const built = await builtProgram(params.textDocument.uri, params.version);
+  return built ? timelineGantt(built.program) : [];
+});
+
+// Dragging in the timeline view: what moves along, then the edits
+connection.onRequest(TIMELINE_GRAB_REQUEST, async (params: TimelineGrabParams) => {
+  const built = await builtProgram(params.textDocument.uri, params.version);
+  return (built?.version === params.version && timelineEffects(built.program, params)) || null;
+});
+connection.onRequest(TIMELINE_EDIT_REQUEST, async (params: TimelineEditParams) => {
+  const built = await builtProgram(params.textDocument.uri, params.version);
+  return (
+    (built?.version === params.version && timelineEdit(built.program, params, params.by)) || null
   );
-  const root = document?.parseResult.value;
-  return root && root.$type === 'Program' ? timelineGantt(root as Program) : [];
 });
 
 // Idea #22: from a CSS / HTML file to the .eligian strings that use its classes and ids

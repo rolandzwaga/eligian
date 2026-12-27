@@ -2,7 +2,7 @@
  * The timeline (Gantt) view's webview (audit idea #20, phase 2): rendering,
  * clicks (go to source), double-clicks (preview from there), the playhead.
  */
-import type { GanttTimeline } from '@eligian/language';
+import type { GanttBar, GanttTimeline } from '@eligian/language';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
 import { playheadPercent, renderTimelines, tickStep } from '../timeline-view-render.js';
 
@@ -23,8 +23,19 @@ const MAIN: GanttTimeline = {
   routes: [],
   marks: [],
   bars: [
-    { label: 'intro', detail: 'log', kind: 'at', start: 0, end: 5, lane: 0, range: range(2) },
     {
+      id: 0,
+      label: 'intro',
+      detail: 'log',
+      kind: 'at',
+      start: 0,
+      end: 5,
+      lane: 0,
+      range: range(2),
+      drag: ['move', 'start', 'end'],
+    },
+    {
+      id: 1,
       label: 'sequence 1/1',
       detail: '"<b>" · reveal',
       kind: 'sequence',
@@ -32,6 +43,7 @@ const MAIN: GanttTimeline = {
       end: 10,
       lane: 1,
       range: range(4),
+      drag: ['end'],
     },
   ],
 };
@@ -62,12 +74,14 @@ describe('timeline view rendering', () => {
       lanes: 1,
       bars: [
         {
+          id: 0,
           label: 'keep',
           detail: '',
           kind: 'at',
           start: 4,
           end: 10,
           open: true,
+          drag: ['move'],
           lane: 0,
           range: range(2),
         },
@@ -246,6 +260,226 @@ describe('timeline view webview script', () => {
     // Position 0 is a position, not "nothing hit"
     expect(fire(a, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 0 }]);
     expect(fire(document.querySelector('.name')!, 'dblclick')).toEqual([]);
+  });
+
+  describe('dragging', () => {
+    // These events come from no real pointer, so there is nothing to capture
+    beforeAll(() => {
+      HTMLElement.prototype.setPointerCapture = vi.fn();
+    });
+
+    const DOC = { type: 'update', fileName: 'main.eligian', documentUri: 'file:///main.eligian' };
+    /** Three events of 2 s behind each other, the last attached to the second; 10 px is 0.1 s. */
+    const at = (id: number, start: number, more: Partial<GanttBar> = {}): GanttBar => ({
+      id,
+      label: `b${id}`,
+      detail: '',
+      kind: 'at',
+      start,
+      end: start + 2,
+      lane: 0,
+      range: range(id + 1),
+      drag: ['move', 'start', 'end'],
+      ...more,
+    });
+    const three = (...starts: number[]): GanttTimeline => ({
+      ...MAIN,
+      duration: Math.max(...starts) + 2,
+      unresolved: 0,
+      bars: starts.map((start, id) => at(id, start)),
+      marks: [{ name: 'close', position: 1, range: range(9) }],
+    });
+    const MOVES = {
+      bars: [
+        { start: 0, end: 0 },
+        { start: 1, end: 1 },
+        { start: 1, end: 1 },
+      ],
+      routes: [],
+      marks: [0],
+    };
+
+    let version = 0;
+    const draw = (timeline: GanttTimeline) => {
+      send({ ...DOC, version: ++version, timelines: [timeline] });
+      // 100 px a second; the layout itself is the browser's
+      HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+        const scale = Number(document.querySelector<HTMLElement>('.lanes')?.dataset.duration);
+        const isBar = this.classList.contains('bar');
+        const left = isBar ? Number.parseFloat(this.style.left) * scale : 0;
+        const width = isBar ? Number.parseFloat(this.style.width) * scale : scale * 100;
+        return { left, width, right: left + width, top: 0, bottom: 18 } as DOMRect;
+      };
+      posted.length = 0;
+    };
+    const element = (id: number) => document.querySelector<HTMLElement>(`[data-bar="${id}"]`)!;
+    /** Start and end in seconds, and the row, of every bar as it is drawn */
+    const onScreen = () => {
+      const scale = Number(document.querySelector<HTMLElement>('.lanes')?.dataset.duration);
+      const seconds = (text: string) => Math.round(Number.parseFloat(text) * scale * 10) / 1000;
+      return [0, 1, 2].map(id => {
+        const { left, width, top } = element(id).style;
+        return [
+          seconds(left),
+          Math.round((seconds(left) + seconds(width)) * 1000) / 1000,
+          Number.parseFloat(top) / 22,
+        ];
+      });
+    };
+    const pointer = (on: Element, type: string, clientX: number, init: MouseEventInit = {}) =>
+      on.dispatchEvent(
+        new MouseEvent(type, {
+          bubbles: true,
+          clientX,
+          buttons: type === 'pointerup' || type === 'click' ? 0 : 1,
+          ...init,
+        })
+      );
+    const press = (on: Element, clientX: number, effects: unknown = MOVES) => {
+      pointer(on, 'pointerdown', clientX);
+      const grab = posted.find(m => (m as { type: string }).type === 'grab') as { press: number };
+      send({ type: 'grabbed', press: grab?.press, effects });
+      return grab;
+    };
+
+    test('everything attached moves along, and stays exactly there after the drop', () => {
+      draw(three(0, 2, 4));
+      expect(press(element(1), 300)).toMatchObject({
+        version,
+        grab: { timeline: 0, kind: 'bar', id: 1, drag: 'move' },
+      });
+      pointer(element(1), 'pointermove', 350);
+      expect(document.querySelector('.readout')?.textContent).toBe('2.5s..4.5s (2s)  +0.5s');
+      const drawnAt = [
+        [0, 2, 0],
+        [2.5, 4.5, 0],
+        [4.5, 6.5, 0],
+      ];
+      expect(onScreen()).toEqual(drawnAt);
+      pointer(element(1), 'pointerup', 350);
+      // The click that ends a drag does not go to the source
+      pointer(element(1), 'click', 350);
+      expect(posted.slice(1)).toEqual([
+        {
+          type: 'edit',
+          version,
+          grab: { timeline: 0, kind: 'bar', id: 1, drag: 'move' },
+          by: 0.5,
+        },
+      ]);
+      expect(onScreen()).toEqual(drawnAt);
+      expect(document.querySelector('.readout')).toBeNull();
+      // The edited source: a longer timeline on the same scale
+      send({ ...DOC, version: ++version, timelines: [three(0, 2.5, 4.5)] });
+      expect(onScreen()).toEqual(drawnAt);
+      expect(document.querySelector<HTMLElement>('.lanes')?.dataset.duration).toBe('6');
+      const fit = document.querySelector('.fit')!;
+      fit.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(document.querySelector<HTMLElement>('.lanes')?.dataset.duration).toBe('6.5');
+      expect(document.querySelector('.fit')).toBeNull();
+    });
+
+    test('dropped onto another bar it takes a row below; that bar stays', () => {
+      const alone = { ...MOVES, bars: [{ start: 1, end: 1 }, MOVES.bars[0], MOVES.bars[0]] };
+      draw({ ...three(0, 2, 4), name: 'other' });
+      press(element(0), 100, alone);
+      pointer(element(0), 'pointermove', 250);
+      pointer(element(0), 'pointerup', 250);
+      const drawnAt = [
+        [1.5, 3.5, 1],
+        [2, 4, 0],
+        [4, 6, 0],
+      ];
+      expect(onScreen()).toEqual(drawnAt);
+      send({
+        ...DOC,
+        version: ++version,
+        // As the server packs them, by their start
+        timelines: [
+          {
+            ...three(1.5, 2, 4),
+            name: 'other',
+            bars: [at(0, 1.5), at(1, 2, { lane: 1 }), at(2, 4)],
+          },
+        ],
+      });
+      expect(onScreen()).toEqual(drawnAt);
+    });
+
+    test('a press without movement is a click', () => {
+      draw(three(0, 2, 4));
+      press(element(1), 300);
+      pointer(element(1), 'pointermove', 302);
+      pointer(element(1), 'pointerup', 302);
+      pointer(element(1), 'click', 302);
+      expect(posted.map(m => (m as { type: string }).type)).toEqual(['grab', 'reveal']);
+    });
+
+    test('Escape puts everything back; an update waits for the drag to end', () => {
+      draw(three(0, 2, 4));
+      const before = onScreen();
+      press(element(1), 300);
+      pointer(element(1), 'pointermove', 400);
+      send({ ...DOC, fileName: 'other.eligian', version: ++version, timelines: [three(0, 2, 5)] });
+      expect(document.querySelector('.file')?.textContent).toBe('main.eligian');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(onScreen().slice(0, 2)).toEqual(before.slice(0, 2));
+      expect(onScreen()[2]).toEqual([5, 7, 0]);
+      pointer(element(1), 'pointerup', 400);
+      expect(posted).toHaveLength(1);
+    });
+
+    test('a release that was missed: dropped where it was drawn, and the next drag is a new one', () => {
+      draw(three(0, 2, 4));
+      press(element(1), 300);
+      pointer(element(1), 'pointermove', 400);
+      const drawnAt = onScreen();
+      pointer(element(0), 'pointermove', 50, { buttons: 0 });
+      expect(onScreen()).toEqual(drawnAt);
+      expect(posted[1]).toMatchObject({ type: 'edit', by: 1 });
+      // Until the edited source is back there is nothing to take
+      pointer(element(0), 'pointerdown', 100);
+      expect(posted).toHaveLength(2);
+    });
+
+    test('dropped before the server said what moves along: the drop waits for it', () => {
+      draw(three(0, 2, 4));
+      pointer(element(1), 'pointerdown', 300);
+      pointer(element(1), 'pointermove', 400);
+      pointer(element(1), 'pointerup', 400);
+      expect(posted).toHaveLength(1);
+      send({ type: 'grabbed', press: (posted[0] as { press: number }).press, effects: MOVES });
+      expect(posted[1]).toMatchObject({ type: 'edit', by: 1 });
+      expect(onScreen()[1]).toEqual([3, 5, 0]);
+    });
+
+    test('a source that changed lets go of the bar', () => {
+      draw(three(0, 2, 4));
+      press(element(1), 300, null);
+      pointer(element(1), 'pointermove', 400);
+      expect(onScreen()[1]).toEqual([2, 4, 0]);
+      expect(posted).toHaveLength(1);
+    });
+
+    test('an edge resizes, a mark is dragged by its name', () => {
+      draw(three(0, 2, 4));
+      pointer(element(1), 'pointermove', 398, { buttons: 0 });
+      expect(element(1).style.cursor).toBe('ew-resize');
+      expect(press(element(1), 398)).toMatchObject({ grab: { drag: 'end' } });
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+      draw(three(0, 2, 4.5));
+      const none = { start: 0, end: 0 };
+      press(document.querySelector('.mark span')!, 100, {
+        bars: [none, none, none],
+        routes: [],
+        marks: [1],
+      });
+      pointer(document.querySelector('.mark')!, 'pointermove', 150);
+      expect(document.querySelector('.readout')?.textContent).toBe('1.5s  +0.5s');
+      pointer(document.querySelector('.mark')!, 'pointerup', 150);
+      expect(posted[1]).toMatchObject({ grab: { kind: 'mark', id: 0, drag: 'move' }, by: 0.5 });
+    });
   });
 
   test('an empty message', () => {

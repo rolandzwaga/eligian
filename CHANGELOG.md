@@ -4,6 +4,19 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Extension 1.6.0 (2026-12-27)
+
+### Added
+
+- **Drag to edit in the timeline view.** Drag a bar to move an event, or one of its edges to make it longer or shorter, and its times change in the source. Everything that is attached to it moves along while you drag, and when you let go, everything stays where you see it. Routes and marks are dragged by their name.
+- **Your times stay as you wrote them.** Only the number changes: `intro.end + 2s` becomes `intro.end + 2.5s`, `500ms` stays in milliseconds, and `@beat` becomes `@beat + 0.5s`, so the constant keeps its value for the rest. One drag is one undo step.
+- **Edges snap** to other events, routes, marks and the playhead of the preview. Alt turns that off, Escape cancels the drag.
+
+### Changed
+
+- **The timeline view keeps its rows and its scale while you edit.** A bar no longer changes rows because another one moved. *Fit* shows the whole timeline again after it has become longer or shorter.
+- Click a route or mark in the timeline view on its name. Its line lies over the bars and is no longer in the way of a click on one.
+
 ## CLI 1.10.0 (2026-12-27)
 
 ### Added

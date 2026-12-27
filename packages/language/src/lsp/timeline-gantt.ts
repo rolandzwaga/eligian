@@ -19,7 +19,12 @@ import {
   isSequenceBlock,
   isStaggerBlock,
   isTimedEvent,
+  type MarkDeclaration,
   type Program,
+  type RouteDeclaration,
+  type SequenceItem,
+  type StaggerBlock,
+  type TimedEvent,
   type Timeline,
   type TimelineEvent,
 } from '../generated/ast.js';
@@ -31,9 +36,16 @@ export const TIMELINE_GANTT_REQUEST = 'eligian/timelineGantt';
 
 export interface TimelineGanttParams {
   textDocument: { uri: string };
+  /** The version of the document the client has; the answer waits until the server has it too */
+  version?: number;
 }
 
+/** What of a bar can be dragged: the whole, or an edge (`timeline-edit.ts` has the edits). */
+export type GanttDrag = 'move' | 'start' | 'end';
+
 export interface GanttBar {
+  /** Its place in the source order of the timeline's bars: the same after a change of times */
+  readonly id: number;
   /** Short name: `at`, a label (`intro`), `sequence 2/6`, `stagger 1/3` */
   readonly label: string;
   /** What it does: the first text it shows and its calls */
@@ -48,6 +60,8 @@ export interface GanttBar {
   readonly lane: number;
   /** The event's source (an `at` event, a sequence item, a stagger block) */
   readonly range: Range;
+  /** What dragging can change */
+  readonly drag: readonly GanttDrag[];
 }
 
 /** A route or a mark: a named position. */
@@ -88,9 +102,26 @@ export function timelineGantt(program: Program): GanttTimeline[] {
   });
 }
 
-function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
-  const times = resolveTimelineTimes(timeline);
-  const bars: Omit<GanttBar, 'lane'>[] = [];
+/** What a timeline shows, before the bars get their lanes, each with its AST node. */
+export interface TimelineItems {
+  readonly bars: readonly (Omit<GanttBar, 'lane'> & { readonly node: DraggableNode })[];
+  readonly routes: readonly (GanttRoute & { readonly node: RouteDeclaration })[];
+  readonly marks: readonly (GanttRoute & { readonly node: MarkDeclaration })[];
+  readonly duration: number;
+  /** The timeline has a `duration …` of its own; without one it ends with its last event */
+  readonly hasOwnDuration: boolean;
+  readonly unresolved: number;
+}
+
+type DraggableNode = TimedEvent | SequenceItem | StaggerBlock;
+
+/** The items of `timeline`, with some of its times nudged (what a drag would do). */
+export function timelineItems(
+  timeline: Timeline,
+  nudge?: ReadonlyMap<AstNode, number>
+): TimelineItems {
+  const times = resolveTimelineTimes(timeline, { nudge });
+  const bars: Omit<TimelineItems['bars'][number], 'id'>[] = [];
   let unresolved = 0;
   for (const event of timeline.events) {
     const spans = times.events.get(event);
@@ -103,9 +134,39 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
   // Open ranges run to the end of the timeline: its duration, else the last closed end
   const closedEnd = Math.max(0, ...bars.filter(bar => !bar.open).map(bar => bar.end));
   const duration = times.duration ?? closedEnd;
-  const packed = pack(
-    bars.map(bar => (bar.open ? { ...bar, end: Math.max(duration, bar.start) } : bar))
-  );
+  return {
+    duration,
+    hasOwnDuration: timeline.duration !== undefined && times.duration !== undefined,
+    unresolved,
+    bars: bars.map((bar, id) => ({
+      id,
+      ...bar,
+      ...(bar.open ? { end: Math.max(duration, bar.start) } : {}),
+    })),
+    routes: timeline.routes.flatMap(route => {
+      const position = resolveRouteTime(route, times);
+      const routeRange = rangeOf(route);
+      return route.name !== undefined && position !== undefined && routeRange
+        ? [
+            {
+              name: route.name,
+              position: position + (nudge?.get(route.time) ?? 0),
+              range: routeRange,
+              node: route,
+            },
+          ]
+        : [];
+    }),
+    marks: [...times.marks].flatMap(([mark, position]) => {
+      const markRange = rangeOf(mark);
+      return markRange ? [{ name: mark.name, position, range: markRange, node: mark }] : [];
+    }),
+  };
+}
+
+function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
+  const { bars, routes, marks, duration, unresolved } = timelineItems(timeline);
+  const packed = pack(bars.map(({ node: _, ...bar }) => bar));
   return {
     name: timeline.name,
     uri: timelineUri(timeline),
@@ -115,17 +176,8 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
     bars: packed.bars,
     lifecycle: timeline.lifecycle.map(block => block.kind as 'enter' | 'leave'),
     unresolved,
-    routes: timeline.routes.flatMap(route => {
-      const position = resolveRouteTime(route, times);
-      const routeRange = rangeOf(route);
-      return route.name !== undefined && position !== undefined && routeRange
-        ? [{ name: route.name, position, range: routeRange }]
-        : [];
-    }),
-    marks: [...times.marks].flatMap(([mark, position]) => {
-      const markRange = rangeOf(mark);
-      return markRange ? [{ name: mark.name, position, range: markRange }] : [];
-    }),
+    routes: routes.map(({ node: _, ...route }) => route),
+    marks: marks.map(({ node: _, ...mark }) => mark),
     range,
   };
 }
@@ -134,7 +186,7 @@ function eventBars(
   event: TimelineEvent,
   spans: readonly EventSpan[],
   itemSpans: ReturnType<typeof resolveTimelineTimes>['sequenceItems']
-): Omit<GanttBar, 'lane'>[] {
+): Omit<TimelineItems['bars'][number], 'id'>[] {
   if (isTimedEvent(event)) {
     const range = rangeOf(event);
     const action = event.action;
@@ -147,6 +199,8 @@ function eventBars(
             kind: 'at',
             ...bar(spans[0]),
             range,
+            node: event,
+            drag: isOpenSpan(spans[0]) ? ['move'] : ['move', 'start', 'end'],
           },
         ]
       : [];
@@ -158,7 +212,19 @@ function eventBars(
       if (!span || !range) return [];
       const label = item.name ?? `sequence ${index + 1}/${event.items.length}`;
       const body = item.actionCall ? [item.actionCall] : item.startOps;
-      return [{ label, detail: eventSummary(body), kind: 'sequence' as const, ...span, range }];
+      // The first item starts where the previous event ends: nothing in the sequence says when
+      const drag: GanttDrag[] = index === 0 ? ['end'] : ['move', 'start', 'end'];
+      return [
+        {
+          label,
+          detail: eventSummary(body),
+          kind: 'sequence' as const,
+          ...span,
+          range,
+          node: item,
+          drag,
+        },
+      ];
     });
   }
   if (isStaggerBlock(event)) {
@@ -174,6 +240,8 @@ function eventBars(
         kind: 'stagger' as const,
         ...bar(span),
         range,
+        node: event,
+        drag: isOpenSpan(span) ? (['move'] as const) : (['move', 'end'] as const),
       };
     });
   }

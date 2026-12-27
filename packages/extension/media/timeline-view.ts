@@ -2,46 +2,128 @@
  * Webview script of the "Eligian Timeline" view (audit idea #20, phase 2).
  *
  * Messages from the extension:
- * - `{ type: 'update', fileName, timelines, playhead? }`: draw the timelines
+ * - `{ type: 'update', documentUri, version, fileName, timelines, playhead? }`: draw the timelines
  * - `{ type: 'empty', message }`: nothing to show (no .eligian editor)
  * - `{ type: 'playhead', playhead }`: move the preview's playhead (or hide it)
+ * - `{ type: 'grabbed', press, effects }`: what moves along with the drag of that press
  *
  * Messages to the extension:
  * - `{ type: 'reveal', range }`: a bar, route marker or timeline name was clicked
  * - `{ type: 'preview', timelineUri, seconds }`: a bar or route marker was double-clicked
+ * - `{ type: 'grab', press, version, grab }`: the button went down on a bar, route or mark
+ * - `{ type: 'edit', version, grab, by }`: it was dropped `by` seconds further
  * - `{ type: 'ready' }`: the script runs (the extension then sends an update)
  */
-import type { GanttTimeline } from '@eligian/language';
+import type { GanttTimeline, TimelineEffects, TimelineGrab } from '@eligian/language';
+import {
+  CLICK_PIXELS,
+  dragBy,
+  dragged,
+  grabbed,
+  keepRows,
+  packedRows,
+  type Rows,
+} from './timeline-view-drag.js';
 import {
   escapeHtml,
+  LANE_HEIGHT,
   type Playhead,
+  percent,
   playheadPercent,
   renderTimelines,
+  seconds as secondsText,
 } from './timeline-view-render.js';
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 
+type Update = {
+  type: 'update';
+  documentUri: string;
+  version: number;
+  fileName: string;
+  timelines: GanttTimeline[];
+  playhead?: Playhead;
+};
+type Message =
+  | Update
+  | { type: 'empty'; message: string }
+  | { type: 'playhead'; playhead?: Playhead }
+  | { type: 'grabbed'; press: number; effects: TimelineEffects | null };
+
 const vscode = acquireVsCodeApi();
 const root = document.getElementById('root') as HTMLElement;
-let timelines: readonly GanttTimeline[] = [];
-
-type Message =
-  | { type: 'update'; fileName: string; timelines: GanttTimeline[]; playhead?: Playhead }
-  | { type: 'empty'; message: string }
-  | { type: 'playhead'; playhead?: Playhead };
+/** What is drawn */
+let drawn: Update | undefined;
+let playhead: Playhead | undefined;
+/** Rows, and the scale once a drag has fixed it, by index of the timeline */
+let shown: { rows: Rows; scale?: number }[] = [];
+const timelineAt = (index: number) => drawn?.timelines[index];
 
 window.addEventListener('message', (event: MessageEvent<Message>) => {
   const message = event.data;
-  if (message.type === 'update') {
-    timelines = message.timelines;
-    root.innerHTML = renderTimelines(message.fileName, message.timelines, message.playhead);
-  } else if (message.type === 'empty') {
-    timelines = [];
-    root.innerHTML = `<p class="empty">${escapeHtml(message.message)}</p>`;
-  } else if (message.type === 'playhead') {
-    movePlayhead(message.playhead);
-  }
+  if (message.type === 'playhead') {
+    playhead = message.playhead;
+    movePlayhead(playhead);
+  } else if (message.type === 'grabbed') {
+    if (dragging?.press !== message.press) return;
+    if (message.effects) {
+      dragging.effects = message.effects;
+      drag();
+      if (dragging.released) drop();
+    } else endDrag();
+  } else if (dragging) {
+    // A redraw would take the bar from under the pointer: after the drag
+    held = message;
+  } else receive(message);
 });
+
+function receive(message: Update | Extract<Message, { type: 'empty' }>): void {
+  if (message.type === 'empty') {
+    drawn = undefined;
+    root.innerHTML = `<p class="empty">${escapeHtml(message.message)}</p>`;
+    return;
+  }
+  playhead = message.playhead;
+  // The last drawing of the same document
+  const before = drawn?.documentUri === message.documentUri ? drawn : undefined;
+  const isSame =
+    before !== undefined && JSON.stringify(before.timelines) === JSON.stringify(message.timelines);
+  drawn = message;
+  // Every validation sends one: draw again only when something is different
+  if (isSame && !dropped) {
+    movePlayhead(playhead);
+    return;
+  }
+  dropped = false;
+  shown = message.timelines.map((timeline, i) => {
+    const was = before?.timelines[i];
+    return was && hasSameBars(was, timeline)
+      ? { ...shown[i], rows: keepRows(timeline, was, shown[i].rows) }
+      : { rows: packedRows(timeline) };
+  });
+  draw();
+}
+
+/** Whether only times differ, so that a bar's `id` is the same bar. */
+const hasSameBars = (a: GanttTimeline, b: GanttTimeline): boolean => {
+  const kinds = (timeline: GanttTimeline) =>
+    [...timeline.bars]
+      .sort((x, y) => x.id - y.id)
+      .map(bar => bar.kind)
+      .join();
+  return a.name === b.name && kinds(a) === kinds(b);
+};
+
+function draw(): void {
+  if (!drawn) return;
+  const tracks = () => Array.from(root.querySelectorAll<HTMLElement>('.timeline'));
+  const scrolled = tracks().map(section => section.querySelector('.track')?.scrollLeft ?? 0);
+  root.innerHTML = renderTimelines(drawn.fileName, drawn.timelines, playhead, shown);
+  tracks().forEach((section, i) => {
+    const track = section.querySelector('.track');
+    if (track && scrolled[i]) track.scrollLeft = scrolled[i];
+  });
+}
 
 /** Move (or add, or remove) the playhead line in each timeline's lanes. */
 function movePlayhead(playhead: Playhead | undefined): void {
@@ -67,31 +149,271 @@ function movePlayhead(playhead: Playhead | undefined): void {
 /** The bar, route marker or timeline name an event happened on. */
 function target(event: MouseEvent) {
   const element = (event.target as HTMLElement).closest<HTMLElement>('[data-timeline]');
-  const timeline = timelines[Number(element?.dataset.timeline)];
+  const index = Number(element?.dataset.timeline);
+  const timeline = timelineAt(index);
   if (!element || !timeline) return undefined;
-  const bar =
-    element.dataset.bar === undefined ? undefined : timeline.bars[Number(element.dataset.bar)];
-  const route =
-    element.dataset.route === undefined
-      ? undefined
-      : timeline.routes[Number(element.dataset.route)];
-  const mark =
-    element.dataset.mark === undefined ? undefined : timeline.marks[Number(element.dataset.mark)];
-  return { timeline, bar, route: route ?? mark };
+  for (const kind of ['bar', 'route', 'mark'] as const) {
+    const id = element.dataset[kind];
+    if (id === undefined) continue;
+    const bar = kind === 'bar' ? timeline.bars.find(b => b.id === Number(id)) : undefined;
+    const at = kind === 'bar' ? undefined : timeline[`${kind}s`][Number(id)];
+    return { element, index, timeline, kind, id: Number(id), bar, at };
+  }
+  return { element, index, timeline };
 }
 
 root.addEventListener('click', event => {
+  const fit = (event.target as HTMLElement).closest<HTMLElement>('[data-fit]')?.dataset.fit;
+  if (fit !== undefined) {
+    event.preventDefault();
+    shown[Number(fit)].scale = undefined;
+    draw();
+    return;
+  }
   const hit = target(event);
   if (!hit) return;
   event.preventDefault();
-  vscode.postMessage({ type: 'reveal', range: (hit.bar ?? hit.route ?? hit.timeline).range });
+  // The click that ends a drag is not one
+  if (wasDragged) return;
+  vscode.postMessage({ type: 'reveal', range: (hit.bar ?? hit.at ?? hit.timeline).range });
 });
 
 root.addEventListener('dblclick', event => {
   const hit = target(event);
-  const seconds = hit?.bar?.start ?? hit?.route?.position;
-  if (!hit || seconds === undefined) return;
+  const seconds = hit?.bar?.start ?? hit?.at?.position;
+  if (!hit || seconds === undefined || wasDragged) return;
   vscode.postMessage({ type: 'preview', timelineUri: hit.timeline.uri, seconds });
 });
+
+// ---------------------------------------------------------------- dragging
+
+/** A press on a bar, route or mark; a drag once the pointer has moved a little. */
+interface Drag {
+  readonly press: number;
+  readonly grab: TimelineGrab;
+  readonly timeline: GanttTimeline;
+  readonly rows: Rows;
+  readonly element: HTMLElement;
+  readonly lanes: HTMLElement;
+  readonly track: HTMLElement;
+  readonly start: number;
+  readonly end?: number;
+  readonly fromX: number;
+  readonly fromScroll: number;
+  readonly scale: number;
+  readonly secondsPerPixel: number;
+  x: number;
+  free: boolean;
+  /** Dropped before the answer to the press came */
+  released?: boolean;
+  /** What moves along: from the language server, a few milliseconds after the press */
+  effects?: TimelineEffects;
+  /** Where it is drawn now */
+  at?: { by: number; rows: Rows };
+}
+
+let dragging: Drag | undefined;
+let presses = 0;
+/** An update that came during a drag */
+let held: Update | Extract<Message, { type: 'empty' }> | undefined;
+/** Dropped, and the edited source is not back yet */
+let dropped = false;
+/** The click that follows a drag is not one */
+let wasDragged = false;
+
+/** What the pointer would drag here. */
+function dragAt(event: PointerEvent) {
+  const hit = target(event);
+  if (hit?.kind === undefined) return undefined;
+  const box = hit.element.getBoundingClientRect();
+  const drag = hit.bar ? grabbed(event.clientX - box.left, box.width, hit.bar.drag) : 'move';
+  return drag && { ...hit, drag };
+}
+
+root.addEventListener('pointerdown', event => {
+  wasDragged = false;
+  // The release of the drag before this one was missed: that one is over
+  if (dragging) drop();
+  if (dragging) return;
+  const hit = event.button === 0 && !dropped ? dragAt(event) : undefined;
+  const lanes = hit?.element.closest<HTMLElement>('.lanes');
+  const track = hit?.element.closest<HTMLElement>('.track');
+  if (!hit || !lanes || !track || !drawn) return;
+  const { timeline, index, bar, element } = hit;
+  const scale = Number(lanes.dataset.duration);
+  const width = lanes.getBoundingClientRect().width;
+  if (width <= 0 || scale <= 0) return;
+  dragging = {
+    press: ++presses,
+    grab: { timeline: index, kind: hit.kind, id: hit.id, drag: hit.drag },
+    timeline,
+    rows: shown[index].rows,
+    element,
+    lanes,
+    track,
+    start: bar?.start ?? hit.at?.position ?? 0,
+    ...(bar && !bar.open ? { end: bar.end } : {}),
+    fromX: event.clientX,
+    fromScroll: track.scrollLeft,
+    scale,
+    secondsPerPixel: scale / width,
+    x: event.clientX,
+    free: event.altKey,
+  };
+  element.setPointerCapture(event.pointerId);
+  const { press, grab } = dragging;
+  vscode.postMessage({ type: 'grab', press, version: drawn.version, grab });
+});
+
+window.addEventListener('pointermove', event => {
+  if (!dragging) {
+    const element = (event.target as Partial<HTMLElement>).closest?.<HTMLElement>('.bar');
+    const edge = element && dragAt(event)?.drag;
+    if (element) element.style.cursor = edge === 'start' || edge === 'end' ? 'ew-resize' : '';
+    return;
+  }
+  if (dragging.released) return;
+  // Released where this view could not see it: it stays where it was last drawn
+  if (event.buttons === 0) {
+    drop();
+    return;
+  }
+  dragging.x = event.clientX;
+  dragging.free = event.altKey;
+  scrollAtEdge(dragging);
+  drag();
+});
+window.addEventListener('pointerup', () => drop());
+window.addEventListener('pointercancel', () => endDrag());
+window.addEventListener('keydown', event => {
+  if (event.key === 'Escape') endDrag();
+});
+
+/** Put everything where the pointer has it now. */
+function drag(): void {
+  if (!dragging) return;
+  const { effects, track, timeline, grab, fromX, fromScroll, x, secondsPerPixel } = dragging;
+  const pixels = x - fromX + track.scrollLeft - fromScroll;
+  if (!dragging.at && Math.abs(pixels) < CLICK_PIXELS) return;
+  wasDragged = true;
+  if (!effects) return;
+  const { start, end, free, rows } = dragging;
+  const { by, snapped } = dragBy(
+    { start, end, drag: grab.drag },
+    pixels,
+    {
+      timeline,
+      effects,
+      secondsPerPixel,
+      playhead: playhead?.timelineUri === timeline.uri ? playhead.position : undefined,
+    },
+    free
+  );
+  const now = dragged(timeline, effects, by);
+  const first = grab.kind === 'bar' ? grab.id : undefined;
+  dragging.at = { by, rows: keepRows(now, timeline, rows, first) };
+  place(dragging, now, dragging.at.rows);
+  readout(dragging, by, snapped);
+}
+
+/** Move the drawn bars, routes and marks to where `now` has them. */
+function place({ lanes, scale }: Drag, now: GanttTimeline, rows: Rows): void {
+  const left = (time: number) => `${percent(time, scale)}%`;
+  for (const bar of now.bars) {
+    const element = lanes.querySelector<HTMLElement>(`[data-bar="${bar.id}"]`);
+    if (!element) continue;
+    element.style.left = left(bar.start);
+    element.style.width = left(bar.end - bar.start);
+    element.style.top = `${rows[bar.id] * LANE_HEIGHT}px`;
+  }
+  for (const kind of ['route', 'mark'] as const) {
+    now[`${kind}s`].forEach((at, i) => {
+      const element = lanes.querySelector<HTMLElement>(`[data-${kind}="${i}"]`);
+      if (element) element.style.left = left(at.position);
+    });
+  }
+  lanes.style.height = `${Math.max(1, ...now.bars.map(bar => rows[bar.id] + 1)) * LANE_HEIGHT}px`;
+}
+
+/** The times under the pointer, and a line at what an edge snapped to. */
+function readout(drag: Drag, by: number, snapped: number | undefined): void {
+  const { lanes, track, element, grab, scale } = drag;
+  document.body.classList.add('dragging');
+  document.body.classList.toggle('moving', grab.drag === 'move');
+  element.classList.add('dragged');
+  const extra = (className: string) => {
+    const found = lanes.querySelector<HTMLElement>(`.${className}`);
+    if (found) return found;
+    const created = document.createElement('div');
+    created.className = className;
+    lanes.appendChild(created);
+    return created;
+  };
+  const start = drag.start + (grab.drag === 'end' ? 0 : by);
+  const end = drag.end === undefined ? undefined : drag.end + (grab.drag === 'start' ? 0 : by);
+  const text = extra('readout');
+  text.textContent = [
+    end === undefined
+      ? secondsText(start)
+      : `${secondsText(start)}..${secondsText(end)} (${secondsText(end - start)})`,
+    `${by < 0 ? '−' : '+'}${secondsText(Math.abs(by))}`,
+  ].join('  ');
+  text.style.top = `${Number.parseFloat(element.style.top || '0') - LANE_HEIGHT + 2}px`;
+  // At the edge that moves, inside what is visible
+  const pixels = ((grab.drag === 'end' ? (end ?? start) : start) / scale) * lanes.clientWidth;
+  const last = track.scrollLeft + track.clientWidth - text.offsetWidth - 4;
+  text.style.left = `${Math.max(track.scrollLeft, Math.min(pixels, last))}px`;
+  if (snapped === undefined) lanes.querySelector('.snap')?.remove();
+  else extra('snap').style.left = `${percent(snapped, scale)}%`;
+  // A bar that gave way to a lower row stays in sight
+  const { bottom } = element.getBoundingClientRect();
+  if (bottom > window.innerHeight) window.scrollBy(0, bottom - window.innerHeight + 4);
+}
+
+/**
+ * With the pointer moving at the side of the timeline, scroll on in that direction. Only while it
+ * moves: a release outside the view can be missed, and nothing may go on by itself then.
+ */
+function scrollAtEdge({ at, track, x }: Drag): void {
+  if (!at) return;
+  const { left, right } = track.getBoundingClientRect();
+  if (x > right - 16) track.scrollLeft += 20;
+  else if (x < left + 16) track.scrollLeft -= 20;
+}
+
+/** The end of a drag: leave everything where it is drawn, and have the source follow. */
+function drop(): void {
+  if (dragging && !dragging.effects && wasDragged) {
+    dragging.released = true;
+    return;
+  }
+  if (!dragging?.at || dragging.at.by === 0 || !drawn) {
+    endDrag();
+    return;
+  }
+  const { at, grab, scale } = dragging;
+  shown[grab.timeline] = { rows: at.rows, scale };
+  dropped = true;
+  vscode.postMessage({ type: 'edit', version: drawn.version, grab, by: at.by });
+  stopDrag(dragging);
+}
+
+/** The end of a press or a drag without a change. */
+function endDrag(): void {
+  if (!dragging) return;
+  const { at } = dragging;
+  stopDrag(dragging);
+  if (at) draw();
+}
+
+function stopDrag({ lanes, element }: Drag): void {
+  dragging = undefined;
+  document.body.classList.remove('dragging', 'moving');
+  element.classList.remove('dragged');
+  for (const extra of Array.from(lanes.querySelectorAll('.readout, .snap'))) extra.remove();
+  const message = held;
+  held = undefined;
+  if (message && !dropped) receive(message);
+}
 
 vscode.postMessage({ type: 'ready' });
