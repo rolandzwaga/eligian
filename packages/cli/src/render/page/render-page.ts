@@ -37,6 +37,8 @@ export interface RenderPage {
   /** Waits until the engine plays; that moment is 0 for `step` */
   readonly start: () => Promise<StartAnswer>;
   readonly step: (time: number) => Promise<PageAnswer>;
+  /** Covers the page with `TEST_COLOUR`, or takes that away again */
+  readonly cover: (covered: boolean) => void;
   /** Whether `--hide` has matched nothing in all steps */
   readonly hidesNothing: () => boolean;
   /** What is heard in a stretch of time, in seconds since the start */
@@ -68,6 +70,9 @@ type RenderedWindow = Window &
 const START_LIMIT_MS = 60_000;
 /** With nothing left to load, a start that waits this long waits for a timer */
 const STALLED_MS = 100;
+
+/** Over the whole page before the first frame, to see that a picture is of this page */
+const TEST_COLOUR = '#00ff00';
 
 /** The class Eligius gives the media element of a timeline */
 const TIMELINE_MEDIA = '.eligius-video';
@@ -139,7 +144,14 @@ function install(page: RenderedWindow, options: PageOptions): void {
     },
   ];
 
+  const cover = page.document.createElement('div');
+  cover.style.cssText = `position: fixed; inset: 0; z-index: 2147483647; background: ${TEST_COLOUR}`;
+
   page.__eligianRender = {
+    cover: covered => {
+      if (covered) page.document.documentElement.append(cover);
+      else cover.remove();
+    },
     start: async () => {
       const sources: string[] = [];
       if (hidden !== undefined && !isSelector(page.document, hidden)) {

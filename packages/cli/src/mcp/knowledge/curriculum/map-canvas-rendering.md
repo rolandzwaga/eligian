@@ -13,7 +13,7 @@ see:
   - "map-frame-parameters"
   - "map-shaders"
   - "map-program-and-config"
-card: "A host renderer draws on a canvas: renderer Globe in extensions, then addController(\"CanvasController\", \"Globe\", target) in init."
+card: "A canvas drawn by host code: renderer Globe in extensions, addController(\"CanvasController\", \"Globe\", target) in init."
 ---
 
 ## Declare and export a renderer

@@ -26,7 +26,11 @@ const render = async (name: string, options: Partial<RenderOptions>) => {
     onWarning: text => warnings.push(text),
     ...options,
   });
-  const { found } = await whiteOnRow(result.output, [0.15], 90);
+  const { found } = await whiteOnRow(result.output, [0.05, 0.15, 0.25, 0.85], 90);
+  // Every frame shows the same; the message has them all
+  expect(new Set(found.map(String)).size, `${name}: ${JSON.stringify({ found, warnings })}`).toBe(
+    1
+  );
   return { result, warnings, left: found[0][0], right: found[0][1] };
 };
 
@@ -70,8 +74,7 @@ describe.skipIf(!canRender)('what eligian render shows', { concurrent: true }, (
         keepControls: true,
       });
       expect(result.length).toBe(2);
-      expect(Math.abs(left - SECOND_LEFT)).toBeLessThan(3);
-      expect(right).toBe(PLAYER_END);
+      expect([left, right]).toEqual([SECOND_LEFT, PLAYER_END]);
     },
     RENDER_LIMIT_MS
   );

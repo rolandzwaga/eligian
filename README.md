@@ -306,6 +306,9 @@ npx eligian example.eligian --bundle
 # Serve the presentation in the browser and rebuild it on change
 npx eligian dev example.eligian --open
 
+# Make a video of the presentation (MP4), with the installed Chrome or Edge
+npx eligian render example.eligian
+
 # Create a starter project (templates: blank, chapters, video, library)
 npx eligian init my-presentation --template chapters
 ```

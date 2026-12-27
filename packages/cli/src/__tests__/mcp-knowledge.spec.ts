@@ -585,6 +585,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'map-routes': 'mapping',
   // Eligius 4.7: tween, choreographies, Flip
   'map-gsap-animations': 'mapping',
+  // Spec 063 phase 4: `eligian render`
+  'render-video': 'workflow',
 };
 
 /** SC-013(1): the 16 chunks FR-070 adds (B: 6 mapping, C: 3 runtime, D: 7 workflow). */
@@ -720,7 +722,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 9 });
+    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 10 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};

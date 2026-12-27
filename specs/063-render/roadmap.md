@@ -118,6 +118,10 @@ Exit: the examples of the success criterion have no controls and no empty strip,
 
 ### Phase 4: documentation and reach
 
+**Status: built 2026-12-27.** The README files, LANGUAGE_SPEC 12.6, the docs chunk `render-video`, and the page of *Play* on the website, which shows the same program as a video. The website build makes that video itself with `eligian render`, so it needs a browser there; `--no-video` skips it.
+
+**Decision: no MCP tool** (proposed). A render takes minutes, longer than many clients wait for a tool, and its result is a file that the agent cannot look at. Agents have a terminal: the chunk `render-video` gives them the command.
+
 CLI README, LANGUAGE_SPEC (the mark for stylesheets), a chunk in `eligian_docs`, CHANGELOG and version bump, the website: a video of an example made by the command. Decide whether coding agents get an MCP tool for it.
 
 ## 5. Open questions
@@ -134,6 +138,7 @@ CLI README, LANGUAGE_SPEC (the mark for stylesheets), a chunk in `eligian_docs`,
 
 ## 6. Risks
 
+- **One wrong picture, cause not found (2026-12-27).** In one run of the whole CLI suite, a frame of `render-choices.spec.ts` had white from the left edge, where the word had to start at 100. It did not come back in about 150 renders under load; the time, timeline and classes in the page were right in the 12 that logged them, and 1,400 screenshots of moving boxes were right too. The best guess is that the browser still showed the empty tab. So the page now covers itself with a test colour before the first frame, and pictures are thrown away until one has it. The test names every frame it saw if it fails again.
 - **Time that is not replaced.** A web worker, an `<iframe>`, an animated GIF and Web Audio keep their own time. The render warns when a page has one.
 - **Host code that waits for real time**, such as a `fetch` during the presentation: a step waits for it, up to 10 seconds. `examples/live-chart` renders. A web socket or an event stream is not waited for.
 - **Fonts and images that load late** show up as a jump. The prototype waits for `document.fonts.ready` once, at the start.

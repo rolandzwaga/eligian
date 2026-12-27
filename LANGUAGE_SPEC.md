@@ -1,10 +1,14 @@
 # Eligian Language Specification
 
-**Version**: 1.14.0
-**Last Updated**: 2026-12-24
+**Version**: 1.14.1
+**Last Updated**: 2026-12-27
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.14.0):
+**Recent Changes** (v1.14.1):
+- Styles for a video: the attributes `data-eligian-render` and `data-eligian-keep`, for
+  `eligian render` (section 12.6)
+
+**Previous Changes** (v1.14.0):
 - Marks: `mark <name> at <time>` names a moment of a timeline, used by its name wherever a time
   is written; an event label without an edge is the start of its event (section 6.3)
 - Routes and marks on `video` and `audio` timelines are checked against the length of the file
@@ -4344,7 +4348,32 @@ styles "./broken.css"  // ❌ ERROR: CSS file './broken.css' has syntax errors (
 - CSS file still tracked (validation continues with what could be parsed)
 - Diagnostic shown only at import statement, not at every usage
 
-### 12.6 Implementation Details
+### 12.6 Styles for a Video (Spec 063)
+
+`eligian render` makes a video of a presentation, with a browser that shows the page without a viewer.
+The page can take that into account with two attributes:
+
+- **`data-eligian-render`** is on `<html>` while the video is made. A stylesheet uses it to leave out
+  what only a viewer needs, or to use the room of the player controls.
+- **`data-eligian-keep`**, on an element of the layout, keeps that element and all that it lies in.
+  Without it, a progress bar or a slider is hidden, together with the controls around it.
+
+**Example**:
+```css
+[data-eligian-render] #back { display: none; }  /* a button that nobody can click */
+[data-eligian-render] #stage { bottom: 0; }     /* the room that was for the player */
+```
+
+**Rules**:
+- A bar is an `input type="range"`, a `progress`, an element with the role `progressbar` or `slider`,
+  or the element of a `ProgressbarController`
+- The parent of a bar is hidden too, for as long as it holds nothing but bars, buttons, inputs and
+  outputs; an element that holds the container of a timeline is never hidden
+- With `--keep-controls` nothing is hidden, and `data-eligian-render` is not set: the page is as it is
+  on the web
+- Neither attribute has a meaning in a bundle, in `eligian dev` or in the preview
+
+### 12.7 Implementation Details
 
 **Core Modules**:
 - `css-parser.ts` - PostCSS-based parser for extracting classes, IDs, and locations
@@ -4623,6 +4652,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.14.1 | 2026-12-27 | **Spec 063 - Styles for a video** (section 12.6): the attributes `data-eligian-render` on `<html>` and `data-eligian-keep` in the layout, for `eligian render`. |
 | 1.14.0 | 2026-12-24 | **Marks** (section 6.3): `mark <name> at <time>` in a timeline body names a moment, used by its name wherever a time is written (`seek vscode`, `navigate "Hub" at cards`, `at vscode + 2s..`); an event label without an edge is the start of its event (`intro` = `intro.start`). New codes `mark-time-unknown` and `mark-time-out-of-range`. `mark` is a contextual keyword. Routes and marks of `video` and `audio` timelines are checked against the length of the file. |
 | 1.13.0 | 2026-12-24 | **Keyboard timelines** (section 6.1): the provider `keyboard` (KeyboardStepSource) with the header option `step`; the codes `timeline-step-not-keyboard` and `timeline-step-invalid`. Keywords `keyboard` and `step` (contextual); the grammar summary of `Timeline` gains the header options and `Provider` the names it lacked. |
 | 1.12.0 | 2026-12-24 | **Eligius 4.7 - GSAP animations**: the operations `tween`, `runChoreography` and `loadGsap` with the generated `init-gsap` action (section 8.1.4); `choreography Name` and `setup` in `extensions` (section 3.2.5); the codes `unknown-choreography`, `gsap-not-installed` and `eligius-E321`, `E340`, `E341`, `E342`. Keywords `choreography` and `setup` (contextual); grammar summary gains `HostChoreography` and `HostSetup`. |

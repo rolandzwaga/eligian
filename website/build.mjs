@@ -8,18 +8,19 @@
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
+//   node website/build.mjs --no-video          (faster: the player on the page of Play stays empty)
 //
 // For the preview of the VS Code extension, open website/dist/src/index.eligian after a build:
 // website/index.eligian is the source, without the cues in the page.
 import { execFile, execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { devtoolsCss, devtoolsPage } from './devtools.mjs';
-import { EXAMPLES, examplePages } from './examples.mjs';
+import { EXAMPLES, examplePages, VIDEO } from './examples.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 import { specsPage } from './specs.mjs';
 
@@ -612,6 +613,36 @@ const mapFile = ({ id }) => path.join(here, 'dist', 'maps', `${id}.eligian-map.j
 mkdirSync(path.join(here, 'dist', 'maps'), { recursive: true });
 const runCli = (...args) =>
   promisify(execFile)(process.execPath, [path.join(root, 'packages/cli/bin/cli.js'), ...args]);
+/** The fonts of the site for a program; `assets` is the address of the folder with them */
+const siteFonts = assets =>
+  [
+    ['Sansita', 'sansita-latin-400', 400],
+    ['Sansita', 'sansita-latin-800', 800],
+    ['"Courier Prime"', 'courier-prime-latin-700', 700],
+  ]
+    .map(
+      ([family, file, weight]) =>
+        `@font-face { font-family: ${family}; src: url("${assets}/${file}-normal.woff2") format("woff2"); font-weight: ${weight}; font-display: swap; }`
+    )
+    .join('\n    ');
+
+// The video on the page of an example, by `eligian render`: it needs an installed Chrome or Edge.
+// Of a copy, whose stylesheets get the fonts of the site: a build server has no others that fit.
+const videos = path.join(here, 'dist', 'videos');
+const renderExample = async ({ id, file }) => {
+  const folder = path.dirname(file);
+  for (const part of [folder, 'controls']) {
+    cpSync(path.join(examplesFolder, part), path.join(videos, part), { recursive: true });
+  }
+  cpSync(path.join(site, 'assets'), path.join(videos, folder, 'fonts'), { recursive: true });
+  for (const name of readdirSync(path.join(videos, folder)).filter(name => name.endsWith('.css'))) {
+    appendFileSync(path.join(videos, folder, name), `\n${siteFonts('./fonts')}\n`);
+  }
+  const output = path.join(site, 'examples', id, `${id}.mp4`);
+  const size = `${VIDEO.width}x${VIDEO.height}`;
+  await runCli('render', path.join(videos, file), '-o', output, '--size', size, '--quiet');
+};
+
 const waitingExamples = EXAMPLES.map(example => async () => {
   const program = path.join(examplesFolder, example.file);
   const folder = path.join(site, 'examples', example.id, 'run');
@@ -619,17 +650,17 @@ const waitingExamples = EXAMPLES.map(example => async () => {
   await runCli(program, '--eligian-map', '-o', mapFile(example).replace('.eligian-map', ''));
   // The fonts of the site, and no page of its own for search engines
   const page = path.join(folder, 'index.html');
-  const face = (family, file, weight) =>
-    `@font-face { font-family: ${family}; src: url("../../../assets/${file}-normal.woff2") format("woff2"); font-weight: ${weight}; font-display: swap; }`;
   const extra = `<title>${escapeHtml(example.name)}</title>
   <meta name="robots" content="noindex">
   <style>
-    ${face('Sansita', 'sansita-latin-400', 400)}
-    ${face('Sansita', 'sansita-latin-800', 800)}
-    ${face('"Courier Prime"', 'courier-prime-latin-700', 700)}
+    ${siteFonts('../../../assets')}
   </style>`;
   writeFileSync(page, read(page).replace(/<title>[^<]*<\/title>/, () => extra));
 });
+// First, as it takes the longest
+if (!process.argv.includes('--no-video')) {
+  waitingExamples.unshift(...EXAMPLES.filter(({ video }) => video).map(example => () => renderExample(example)));
+}
 await Promise.all(
   [1, 2, 3, 4].map(async () => {
     while (waitingExamples.length) await waitingExamples.shift()();

@@ -74,6 +74,9 @@ export interface RenderResult {
 /** The sound is made in stretches of this many seconds, so that a long video needs little memory */
 const SOUND_STRETCH_S = 5;
 
+/** The browser gets this long to show the page */
+const SHOWN_LIMIT_MS = 30_000;
+
 const ENCODER_PATH = '/__eligian/encoder.html';
 
 /** `dist/<name>`: beside the CLI's bundle, or from the sources when the tests run. */
@@ -168,6 +171,21 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
           clips.map(clip => shifted(clip, zero))
         );
     };
+    const capture = async () => {
+      const { data } = await page.send<{ data: string }>('Page.captureScreenshot', {
+        format: 'png',
+        optimizeForSpeed: true,
+      });
+      return data;
+    };
+    // After a navigation a browser can show the page before it a little longer
+    await page.evaluate('__eligianRender.cover(true)');
+    const limit = Date.now() + SHOWN_LIMIT_MS;
+    while (!(await encoder.isCovered(await capture()))) {
+      stopIfAborted();
+      if (Date.now() > limit) throw new RenderError('the browser does not show the presentation');
+    }
+    await page.evaluate('__eligianRender.cover(false)');
     let heard = 0;
     // The encoder works on the previous frame while the page makes the next one
     let encoding: Promise<void> = Promise.resolve();
@@ -177,10 +195,7 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
       check.answer(await page.evaluate<PageAnswer>(`__eligianRender.step(${time})`));
       // What came before the start of the video has to happen too: the state follows from it
       if (frame < range.first) continue;
-      const { data } = await page.send<{ data: string }>('Page.captureScreenshot', {
-        format: 'png',
-        optimizeForSpeed: true,
-      });
+      const data = await capture();
       await encoding;
       encoding = encoder.add(data).then(write);
       // Awaited in the next round; without this, an error in between would end the process
@@ -293,8 +308,8 @@ async function openEncoder(browser: Browser, url: string, shape: VideoShape) {
   const loaded = tab.once('Page.loadEventFired');
   await tab.send('Page.navigate', { url: `${url}${ENCODER_PATH}` });
   await loaded;
-  const call = (expression: string) =>
-    tab.evaluate<EncoderAnswer>(`__eligianEncoder.${expression}`).catch((error: unknown) => {
+  const call = <T = EncoderAnswer>(expression: string) =>
+    tab.evaluate<T>(`__eligianEncoder.${expression}`).catch((error: unknown) => {
       const text = error instanceof Error ? error.message.split('\n')[0] : String(error);
       throw new RenderError(`the browser cannot encode the video: ${text}`);
     });
@@ -302,6 +317,7 @@ async function openEncoder(browser: Browser, url: string, shape: VideoShape) {
   return {
     /** The first parts of the file */
     head,
+    isCovered: (base64: string) => call<boolean>(`isCovered("${base64}")`),
     add: (base64: string) => call(`add("${base64}")`),
     addSound: (from: number, to: number, clips: readonly SoundClip[]) =>
       call(`addSound(${from}, ${to}, ${JSON.stringify(clips)})`),

@@ -44,6 +44,8 @@ export interface EncoderAnswer {
 
 export interface Encoder {
   readonly start: (shape: VideoShape) => Promise<EncoderAnswer>;
+  /** Whether a PNG has the colour that covers the page before the first frame */
+  readonly isCovered: (base64: string) => Promise<boolean>;
   /** The next frame, a PNG */
   readonly add: (base64: string) => Promise<EncoderAnswer>;
   /** The next stretch of sound: `clips` is what is heard from `from` up to `to`, in seconds */
@@ -93,7 +95,19 @@ function createEncoder(): Encoder {
     return { parts: taken, problems: [...(mixer?.takeProblems() ?? []), ...more] };
   };
 
+  const draw = async (base64: string) => {
+    const png = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+    const picture = await createImageBitmap(png);
+    context.drawImage(picture, 0, 0);
+    picture.close();
+  };
+
   return {
+    isCovered: async base64 => {
+      await draw(base64);
+      const [red, green, blue] = context.getImageData(shape.width / 2, shape.height / 2, 1, 1).data;
+      return green > 200 && red < 50 && blue < 50;
+    },
     start: async wanted => {
       shape = wanted;
       const { width, height, fps, frames } = shape;
@@ -139,10 +153,7 @@ function createEncoder(): Encoder {
     },
     add: async base64 => {
       const { width, height, fps } = shape;
-      const png = await (await fetch(`data:image/png;base64,${base64}`)).blob();
-      const picture = await createImageBitmap(png);
-      context.drawImage(picture, 0, 0);
-      picture.close();
+      await draw(base64);
       const { data } = context.getImageData(0, 0, width, height);
       const sample = new VideoSample(
         new VideoFrame(rgbaToI420(data, width, height), {
