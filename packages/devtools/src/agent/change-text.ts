@@ -23,12 +23,36 @@ function changedClasses(from: string | null, to: string | null): string[] {
   ];
 }
 
-/** A `;` in quotes or in `url(…)` does not end a declaration. */
-const DECLARATION = /([\w-]+)\s*:\s*((?:url\([^)]*\)|"[^"]*"|'[^']*'|[^;])*)/g;
+/** What ends a part in which a `;` does not end the declaration, by what starts it */
+const CLOSING: Readonly<Record<string, string>> = { '"': '"', "'": "'", '(': ')' };
+
+/** Reads the text once: the page decides how long a style is. */
+function declarationsOf(style: string): string[] {
+  const declarations: string[] = [];
+  let start = 0;
+  let closing: string | undefined;
+  for (let i = 0; i < style.length; i++) {
+    const char = style[i];
+    if (closing !== undefined) {
+      if (char === closing) closing = undefined;
+    } else if (char === ';') {
+      declarations.push(style.slice(start, i));
+      start = i + 1;
+    } else {
+      closing = CLOSING[char];
+    }
+  }
+  declarations.push(style.slice(start));
+  return declarations;
+}
 
 const styleOf = (value: string | null) =>
   new Map(
-    [...(value ?? '').matchAll(DECLARATION)].map(([, name, text]) => [name, text.trim()] as const)
+    declarationsOf(value ?? '').flatMap(declaration => {
+      const colon = declaration.indexOf(':');
+      const name = declaration.slice(0, colon).trim();
+      return colon < 0 || name === '' ? [] : [[name, declaration.slice(colon + 1).trim()] as const];
+    })
   );
 
 function changedStyle(from: string | null, to: string | null): string[] {

@@ -199,6 +199,13 @@ describe('the text of a change', () => {
     ).toBe('opacity: 0 → 1, color removed (was red), top: 2px');
   });
 
+  test('a semicolon in quotes or brackets, and a text without declarations', () => {
+    expect(
+      changedAttribute('style', `content: "a;b"; quotes: 'c;d'`, `content: "a;x"; quotes: 'c;d'`)
+    ).toBe('content: "a;b" → "a;x"');
+    expect(changedAttribute('style', ';; : 1; none', 'top: 1px')).toBe('top: 1px');
+  });
+
   test('other attributes with the old and the new value', () => {
     expect(changedAttribute('src', null, 'a.png')).toBe('"a.png"');
     expect(changedAttribute('src', 'a.png', 'b.png')).toBe('"a.png" → "b.png"');

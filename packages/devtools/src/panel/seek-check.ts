@@ -8,7 +8,7 @@ import {
   visitsOf,
 } from '../agent/check-timeline.js';
 import { CHECK_KEY, parseCheckResponse, type TimelineDescription } from '../protocol.js';
-import { ask, type InspectedPage } from './connection.js';
+import { ask, type InspectedPage, literal } from './connection.js';
 
 class Cancelled extends Error {}
 
@@ -24,9 +24,9 @@ export function createSeekCheck(page: InspectedPage) {
       return answer?.agent ? parseCheckResponse(answer.text) : undefined;
     },
     load: async plan => {
-      const text = JSON.stringify(JSON.stringify(plan));
+      const text = literal(JSON.stringify(plan));
       const kept = await page.evaluate(
-        `(() => { try { sessionStorage.setItem(${JSON.stringify(CHECK_KEY)}, ${text}); return true; } catch { return false; } })()`
+        `(() => { try { sessionStorage.setItem(${literal(CHECK_KEY)}, ${text}); return true; } catch { return false; } })()`
       );
       if (kept !== true) {
         throw new Error('The page may not use sessionStorage, which the check needs.');
@@ -50,7 +50,7 @@ export function createSeekCheck(page: InspectedPage) {
     // The paths change the route in the URL: a reload must come back to the one the user was at
     const restoreUrl = async () => {
       if (typeof hash !== 'string') return;
-      const url = `location.pathname + location.search + ${JSON.stringify(hash)}`;
+      const url = `location.pathname + location.search + ${literal(hash)}`;
       await page.evaluate(`history.replaceState(history.state, '', ${url})`).catch(() => {});
     };
     failure.value = null;
