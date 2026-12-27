@@ -18,6 +18,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **The timeline view keeps its rows and its scale while you edit.** A bar no longer changes rows because another one moved. *Fit* shows the whole timeline again after it has become longer or shorter.
 - Click a route or mark in the timeline view on its name. Its line lies over the bars and is no longer in the way of a click on one.
 
+### Fixed
+
+- **No more messages like "Request textDocument/inlayHint failed"** when you open a file or type quickly. A request that was cancelled, because the text had changed again, was reported as an error.
+
 ## CLI 1.10.0 (2026-12-27)
 
 ### Added
