@@ -294,6 +294,9 @@ body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground)
 .playhead { position: absolute; top: -18px; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-red, #f14c4c); pointer-events: none; }
 .route { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vscode-charts-blue, #3794ff); pointer-events: none; }
 .route.mark { background: var(--vscode-charts-yellow, #cca700); }
+/* Past the end of the timeline: an error in the source */
+.route.outside { background: var(--vscode-errorForeground, #f14c4c); }
+.route.outside span { color: var(--vscode-errorForeground, #f14c4c); }
 .route span { position: absolute; top: -16px; left: 0; padding: 0 3px; font-size: 0.85em; white-space: nowrap; cursor: pointer; pointer-events: auto; }
 .bar, .route { touch-action: none; user-select: none; }
 body.dragging, body.dragging * { cursor: ew-resize !important; }

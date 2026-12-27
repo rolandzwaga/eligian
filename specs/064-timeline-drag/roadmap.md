@@ -33,7 +33,9 @@ Drag a bar, an edge of a bar, a route or a mark in the *Eligian Timeline* view, 
 | Open range | whole and start: only the start; end: `intro.start..` → `intro.start for 4s` | It gets a length. Not when something after it counts from the previous event (`+1s`, a sequence, a stagger without `at`): that would move |
 | Route, mark | only the start | They have no end |
 
-Limits: nothing that moves gets before 0, and no bar that gets shorter gets shorter than one step of the grid. This holds for the attached events too.
+Limits: nothing that moves gets before 0, and no bar that gets shorter gets shorter than one step of the grid. This holds for the attached events too. A route or mark that is dragged, and those attached to it, stay in the timeline: past its end (`lastPosition`: the duration, or the length of the file) they are an error. A bar has no such limit, so a mark can still end up outside when the last event gets shorter; it is red then, and can be dragged back.
+
+The name of a route or mark is what it is dragged by, so it is always in sight when its line is: right of the line, left of it at the side of the view, and next to a name that is in the way (`nameOffsets`).
 
 ## 3. How it works
 

@@ -9,6 +9,7 @@ import {
   grabbed,
   gridStep,
   type Lanes,
+  nameOffsets,
   packedLanes,
   rowsOf,
   settle,
@@ -145,6 +146,66 @@ describe('how far a drag goes (0.1 s per pixel, a grid of 0.5 s)', () => {
   });
 });
 
+describe('a mark stays in the timeline', () => {
+  const at = (position: number) => ({ name: 'm', position, range });
+  /** Drag the first mark by 10 s, one way or the other */
+  const far = (
+    pixels: number,
+    of: Partial<GanttTimeline>,
+    moves: Partial<TimelineEffects> = {},
+    bars = [bar(0, 0, 4), bar(1, 4, 8)]
+  ) => {
+    const marks = of.marks ?? [at(7)];
+    return dragBy({ start: marks[0].position, drag: 'move', isPosition: true }, pixels, {
+      timeline: { ...timeline(...bars), lastPosition: 8, ...of, marks },
+      effects: {
+        ...effects([0, 0], [0, 0]),
+        marks: marks.map((_, i) => (i === 0 ? 1 : 0)),
+        ...moves,
+      },
+      secondsPerPixel: 0.1,
+    }).by;
+  };
+
+  test('until the last event ends, or the duration of its own, or the file', () => {
+    expect(far(100, {})).toBe(1);
+    expect(far(100, { lastPosition: 12 }, { duration: 0 })).toBe(5);
+    // A duration that is attached to the mark goes along
+    expect(far(100, { lastPosition: 12 }, { duration: 1 })).toBe(10);
+    expect(far(100, { lastPosition: 9.2, provider: 'video' })).toBe(2.2);
+    // A file of which the length is not known, an event timed at runtime
+    expect(far(100, { lastPosition: undefined })).toBe(10);
+    // Not between whole milliseconds past the end
+    expect(far(100, { lastPosition: 9.0006 }, { duration: 0 })).toBe(2);
+  });
+
+  test('the last event may be attached to the mark, or a mark to the mark', () => {
+    expect(far(100, {}, { bars: effects([0, 0], [1, 1]).bars })).toBe(10);
+    expect(far(100, { marks: [at(2), at(6)] }, { marks: [1, 1] })).toBe(2);
+  });
+
+  test('one that is outside already can only come back', () => {
+    expect(far(50, { marks: [at(9)] })).toBe(0);
+    expect(far(-20, { marks: [at(9)] })).toBe(-2);
+    // Also in a timeline without events
+    expect(far(50, { marks: [at(9)], lastPosition: 0 }, { bars: [] }, [])).toBe(0);
+    expect(far(-20, { marks: [at(9)], lastPosition: 0 }, { bars: [] }, [])).toBe(-2);
+  });
+});
+
+test('names of marks: right of the line, left of it at the side, never over each other', () => {
+  const name = (position: number, width = 40) => ({ at: position, width });
+  expect(nameOffsets([name(10), name(100)], 0, 500)).toEqual([0, 0]);
+  expect(nameOffsets([name(490)], 0, 500)).toEqual([-40]);
+  // The same moment: next to each other, also at the left side
+  expect(nameOffsets([name(100), name(100)], 0, 500)).toEqual([0, -40]);
+  expect(nameOffsets([name(0), name(0), name(5)], 0, 500)).toEqual([0, 40, 75]);
+  expect(nameOffsets([name(490), name(495)], 0, 500)).toEqual([-40, -85]);
+  // The dragged one goes first; one that is scrolled out of sight is left alone
+  expect(nameOffsets([name(100), name(110)], 0, 500, 1)).toEqual([-40, 0]);
+  expect(nameOffsets([name(600), name(-50)], 0, 500)).toEqual([0, 0]);
+});
+
 describe('the timeline during a drag', () => {
   test('everything at its own rate; an open range ends with the timeline', () => {
     const before = timeline(bar(0, 0, 4), bar(1, 4, 6), bar(2, 1, 6, { open: true }));
@@ -159,6 +220,11 @@ describe('the timeline during a drag', () => {
     const own = (duration: number) =>
       dragged(before, { ...effects([0, 1], [1, 1], [0, 0]), duration }, 1.5).bars[2].end;
     expect([own(0), own(1)]).toEqual([6, 7.5]);
+    // The last time of a mark goes along, except in a video
+    const last = (provider: string) =>
+      dragged({ ...before, provider, lastPosition: 6 }, effects([0, 1], [1, 1], [0, 0]), 1.5)
+        .lastPosition;
+    expect([last('raf'), last('video')]).toEqual([7.5, 6]);
   });
 });
 

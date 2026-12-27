@@ -22,12 +22,14 @@ import {
   dragged,
   grabbed,
   type Lanes,
+  nameOffsets,
   packedLanes,
   rowsOf,
   settle,
 } from './timeline-view-drag.js';
 import {
   escapeHtml,
+  isOutside,
   LANE_HEIGHT,
   lastTime,
   type Playhead,
@@ -138,7 +140,29 @@ function draw(): void {
     const track = section.querySelector('.track');
     if (track && scrolled[i]) track.scrollLeft = scrolled[i];
   });
+  placeNames();
 }
+
+/** Put the names of routes and marks where each can be seen and taken. */
+function placeNames(first?: HTMLElement): void {
+  for (const track of Array.from(root.querySelectorAll<HTMLElement>('.track'))) {
+    const lines = Array.from(track.querySelectorAll<HTMLElement>('.route'));
+    if (lines.length === 0) continue;
+    const { left, right } = track.getBoundingClientRect();
+    const names = lines.map(line => ({
+      at: line.getBoundingClientRect().left,
+      width: line.querySelector('span')?.getBoundingClientRect().width ?? 0,
+    }));
+    const own = first ? lines.indexOf(first) : -1;
+    nameOffsets(names, left, right, own).forEach((offset, i) => {
+      const name = lines[i].querySelector('span');
+      if (name) name.style.transform = offset === 0 ? '' : `translateX(${offset}px)`;
+    });
+  }
+}
+// Scrolling and the size of the view change what is visible
+root.addEventListener('scroll', () => placeNames(dragging?.element), true);
+window.addEventListener('resize', () => placeNames(dragging?.element));
 
 /** Move (or add, or remove) the playhead line in each timeline's lanes. */
 function movePlayhead(playhead: Playhead | undefined): void {
@@ -410,7 +434,7 @@ function drag(): void {
   if (!effects) return;
   const { start, end, free, from } = dragging;
   const { by, snapped } = dragBy(
-    { start, end, drag: grab.drag },
+    { start, end, drag: grab.drag, isPosition: grab.kind !== 'bar' },
     pixels,
     {
       timeline,
@@ -428,7 +452,11 @@ function drag(): void {
 }
 
 /** Move the drawn bars, routes and marks to where `now` has them. */
-function place({ lanes, scale, effects }: Drag, now: GanttTimeline, rows: number[]): void {
+function place(
+  { lanes, scale, effects, element: own }: Drag,
+  now: GanttTimeline,
+  rows: number[]
+): void {
   const left = (time: number) => `${percent(time, scale)}%`;
   for (const bar of now.bars) {
     const element = lanes.querySelector<HTMLElement>(`[data-bar="${bar.id}"]`);
@@ -443,9 +471,12 @@ function place({ lanes, scale, effects }: Drag, now: GanttTimeline, rows: number
   for (const kind of ['route', 'mark'] as const) {
     now[`${kind}s`].forEach((at, i) => {
       const element = lanes.querySelector<HTMLElement>(`[data-${kind}="${i}"]`);
-      if (element) element.style.left = left(at.position);
+      if (!element) return;
+      element.style.left = left(at.position);
+      element.classList.toggle('outside', isOutside(at.position, now));
     });
   }
+  placeNames(own);
   lanes.style.height = `${Math.max(1, ...now.bars.map(bar => rows[bar.id] + 1)) * LANE_HEIGHT}px`;
 }
 

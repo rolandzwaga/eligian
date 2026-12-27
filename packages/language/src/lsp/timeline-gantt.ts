@@ -30,6 +30,7 @@ import {
   type Timeline,
   type TimelineEvent,
 } from '../generated/ast.js';
+import { timelineMediaLength } from '../utils/media-length.js';
 import { getTimelines } from '../utils/program-helpers.js';
 import { eventsAndMarks, isOpenEvent } from '../utils/time-constants.js';
 import { eventSummary } from './eligian-document-symbol-provider.js';
@@ -95,6 +96,11 @@ export interface GanttTimeline {
   readonly marks: readonly GanttRoute[];
   /** The timeline's `timeline "name"` header */
   readonly range: Range;
+  /**
+   * The last time a route or a mark can have: the length of the file of a video or audio
+   * timeline, else the duration. Absent when it is not known.
+   */
+  readonly lastPosition?: number;
 }
 
 /** The timelines of `program`, with their bars. */
@@ -111,6 +117,8 @@ export interface TimelineItems {
   readonly routes: readonly (GanttRoute & { readonly node: RouteDeclaration })[];
   readonly marks: readonly (GanttRoute & { readonly node: MarkDeclaration })[];
   readonly duration: number;
+  /** Its duration is known: its own, or every event has a time */
+  readonly hasDuration: boolean;
   /** The timeline has a `duration …` of its own; without one it ends with its last event */
   readonly hasOwnDuration: boolean;
   readonly unresolved: number;
@@ -140,6 +148,7 @@ export function timelineItems(
   const duration = times.duration ?? closedEnd;
   return {
     duration,
+    hasDuration: times.duration !== undefined,
     hasOwnDuration: timeline.duration !== undefined && times.duration !== undefined,
     unresolved,
     bars: bars.map((bar, id) => ({
@@ -192,7 +201,10 @@ function closableEvents(timeline: Timeline): ReadonlySet<AstNode> {
 }
 
 function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
-  const { bars, routes, marks, duration, unresolved } = timelineItems(timeline);
+  const { bars, routes, marks, duration, hasDuration, unresolved } = timelineItems(timeline);
+  const isMedia = timeline.provider === 'video' || timeline.provider === 'audio';
+  const length = isMedia ? timelineMediaLength(timeline) : undefined;
+  const last = isMedia ? length && Math.floor(length * 1000) / 1000 : duration;
   const packed = pack(bars.map(({ node: _, ...bar }) => bar));
   return {
     name: timeline.name,
@@ -205,6 +217,7 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
     unresolved,
     routes: routes.map(({ node: _, ...route }) => route),
     marks: marks.map(({ node: _, ...mark }) => mark),
+    ...(last !== undefined && (isMedia || hasDuration) ? { lastPosition: last } : {}),
     range,
   };
 }

@@ -164,6 +164,17 @@ describe('timeline view rendering', () => {
     const mark = document.querySelector<HTMLElement>('.mark')!;
     expect([mark.style.left, mark.textContent, mark.dataset.mark]).toEqual(['25%', 'vscode', '0']);
     expect(mark.title).toContain('mark vscode · 2.5s');
+    expect(mark.className).toBe('route mark');
+  });
+
+  test('a mark or route past the end of the timeline is marked as wrong', () => {
+    const at = [{ name: 'late', position: 12, range: range(6) }];
+    document.body.innerHTML = renderTimelines('main.eligian', [
+      { ...MAIN, lastPosition: 10, marks: at, routes: at },
+    ]);
+    const both = Array.from(document.querySelectorAll<HTMLElement>('.route'));
+    expect(both.map(b => b.className)).toEqual(['route outside', 'route mark outside']);
+    expect(both[0].title).toContain('Outside the timeline, which ends at 10s');
   });
 
   test('a route past the duration stretches the axis and the playhead', () => {

@@ -88,6 +88,17 @@ timeline "Hub" in "#a" using raf {
     expect(hub.duration).toBe(0);
   });
 
+  test('the last time a route or mark can have', async () => {
+    const last = async (header: string, body = 'at 0s..4s [ selectElement("#a") ] []') =>
+      (await gantt(`timeline "T" in "#s" using ${header} {\n${body}\n}`))[0].lastPosition;
+    expect(await last('raf')).toBe(4);
+    expect(await last('raf duration 9s')).toBe(9);
+    // The end of the file, and this one cannot be read
+    expect(await last('video from "./missing.mp4"')).toBeUndefined();
+    // An event timed at runtime
+    expect(await last('raf', 'at 0s..$globaldata.end [ selectElement("#a") ] []')).toBeUndefined();
+  });
+
   test('packing: touching bars share a lane, overlapping ones do not', () => {
     const { bars, lanes } = pack([
       { start: 0, end: 2 },

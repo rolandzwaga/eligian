@@ -93,14 +93,39 @@ function axisHtml(duration: number, scale: number): string {
   return `<div class="axis">${ticks.join('')}</div>`;
 }
 
-function routeHtml(route: GanttRoute, timeline: number, index: number, axisEnd: number): string {
-  const tooltip = `route "${route.name}" · ${seconds(route.position)}\nClick: go to source · Double-click: preview from ${seconds(route.position)}\nDrag: move`;
-  return `<div class="route" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
+/** Whether a route or mark is past the end of the timeline: an error in the source. */
+export const isOutside = (position: number, { lastPosition }: GanttTimeline): boolean =>
+  lastPosition !== undefined && position > lastPosition + 0.0005;
+
+/** The class and a line of the tooltip for a route or mark past the end. */
+const outside = (at: GanttRoute, timeline: GanttTimeline) =>
+  isOutside(at.position, timeline)
+    ? {
+        name: ' outside',
+        note: `Outside the timeline, which ends at ${seconds(timeline.lastPosition ?? 0)}\n`,
+      }
+    : { name: '', note: '' };
+
+function routeHtml(
+  route: GanttRoute,
+  timeline: number,
+  index: number,
+  axisEnd: number,
+  { name, note }: ReturnType<typeof outside>
+): string {
+  const tooltip = `route "${route.name}" · ${seconds(route.position)}\n${note}Click: go to source · Double-click: preview from ${seconds(route.position)}\nDrag: move`;
+  return `<div class="route${name}" style="left:${percent(route.position, axisEnd)}%" data-timeline="${timeline}" data-route="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(route.name)}</span></div>`;
 }
 
-function markHtml(mark: GanttRoute, timeline: number, index: number, axisEnd: number): string {
-  const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\nClick: go to source · Double-click: preview from ${seconds(mark.position)}\nDrag: move`;
-  return `<div class="route mark" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(mark.name)}</span></div>`;
+function markHtml(
+  mark: GanttRoute,
+  timeline: number,
+  index: number,
+  axisEnd: number,
+  { name, note }: ReturnType<typeof outside>
+): string {
+  const tooltip = `mark ${mark.name} · ${seconds(mark.position)}\n${note}Click: go to source · Double-click: preview from ${seconds(mark.position)}\nDrag: move`;
+  return `<div class="route mark${name}" style="left:${percent(mark.position, axisEnd)}%" data-timeline="${timeline}" data-mark="${index}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(mark.name)}</span></div>`;
 }
 
 function timelineHtml(
@@ -133,8 +158,12 @@ function timelineHtml(
     return `<section class="timeline">${header}</section>`;
   }
   const bars = timeline.bars.map(bar => barHtml(bar, index, rowOf(bar), scale)).join('');
-  const routes = timeline.routes.map((route, i) => routeHtml(route, index, i, scale)).join('');
-  const marks = timeline.marks.map((mark, i) => markHtml(mark, index, i, scale)).join('');
+  const routes = timeline.routes
+    .map((route, i) => routeHtml(route, index, i, scale, outside(route, timeline)))
+    .join('');
+  const marks = timeline.marks
+    .map((mark, i) => markHtml(mark, index, i, scale, outside(mark, timeline)))
+    .join('');
   const head =
     playhead && playhead.timelineUri === timeline.uri
       ? `<div class="playhead" style="left:${percent(playhead.position, scale)}%" title="Preview at ${seconds(playhead.position)}"></div>`

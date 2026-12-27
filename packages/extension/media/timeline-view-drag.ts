@@ -43,6 +43,8 @@ export interface Dragged {
   readonly start: number;
   /** Absent for a route, a mark and an open range */
   readonly end?: number;
+  /** A route or a mark: it, and those attached to it, stay in the timeline */
+  readonly isPosition?: boolean;
   readonly drag: GanttDrag;
 }
 
@@ -61,7 +63,7 @@ export interface DragContext {
  * a hundredth of a second.
  */
 export function dragBy(
-  { start, end, drag }: Dragged,
+  { start, end, drag, isPosition }: Dragged,
   pixels: number,
   context: DragContext,
   free = false
@@ -88,9 +90,18 @@ export function dragBy(
       }
     }
   }
-  const { least, most } = limits(context, step);
+  let { least, most } = limits(context, step);
+  if (isPosition) {
+    const inside = insideTimeline(context);
+    least = Math.max(least, inside.least);
+    most = Math.min(most, inside.most);
+  }
   const limited = Math.min(most, Math.max(least, by));
-  return { by: round(limited), ...(snapped === undefined || limited !== by ? {} : { snapped }) };
+  // Whole milliseconds, on this side of the limit
+  let rounded = round(limited);
+  if (rounded > most + 1e-6) rounded = round(rounded - 0.001);
+  else if (rounded < least - 1e-6) rounded = round(rounded + 0.001);
+  return { by: rounded, ...(snapped === undefined || limited !== by ? {} : { snapped }) };
 }
 
 /** Whether the drag gives this open range an end. */
@@ -143,6 +154,55 @@ function limits({ timeline, effects }: DragContext, step: number): { least: numb
   return { least, most };
 }
 
+/** A video or audio timeline is as long as its file, whatever the times of its events. */
+const isMedia = ({ provider }: GanttTimeline) => provider === 'video' || provider === 'audio';
+
+/**
+ * How far routes and marks can go without one that moves getting past the end of the timeline,
+ * where it would be an error. The end can move too: the last event may be attached to the mark.
+ */
+function insideTimeline({ timeline, effects }: DragContext): { least: number; most: number } {
+  let least = Number.NEGATIVE_INFINITY;
+  let most = Number.POSITIVE_INFINITY;
+  const { lastPosition } = timeline;
+  if (lastPosition === undefined) return { least, most };
+  // The timeline ends at the latest of these: a time, and how far it moves per second
+  const ends =
+    isMedia(timeline) || effects.duration !== undefined
+      ? [{ at: lastPosition, moves: isMedia(timeline) ? 0 : (effects.duration ?? 0) }]
+      : [
+          { at: 0, moves: 0 },
+          ...timeline.bars
+            .filter(bar => !bar.open)
+            .map(bar => ({ at: bar.end, moves: effects.bars[bar.id].end })),
+        ];
+  const check = (position: number, moves: number) => {
+    if (moves === 0) return;
+    // What is past the end already cannot get further past it
+    const past = Math.max(0, position - lastPosition);
+    // Outside is past every one of them: from `from` to `to` seconds of the drag
+    let from = Number.NEGATIVE_INFINITY;
+    let to = Number.POSITIVE_INFINITY;
+    for (const end of ends) {
+      const room = end.at + past - position;
+      const closer = moves - end.moves;
+      if (closer > 0) from = Math.max(from, room / closer);
+      else if (closer < 0) to = Math.min(to, room / closer);
+      else if (room >= 0) return;
+    }
+    if (from >= to) return;
+    if (to > 0) most = Math.min(most, Math.max(0, from));
+    if (from < 0) least = Math.max(least, Math.min(0, to));
+  };
+  timeline.routes.forEach((route, i) => {
+    check(route.position, effects.routes[i]);
+  });
+  timeline.marks.forEach((mark, i) => {
+    check(mark.position, effects.marks[i]);
+  });
+  return { least, most };
+}
+
 /** `timeline` with everything where it is after a drag of `by` seconds. */
 export function dragged(
   timeline: GanttTimeline,
@@ -165,6 +225,7 @@ export function dragged(
   return {
     ...timeline,
     duration,
+    ...(timeline.lastPosition === undefined || isMedia(timeline) ? {} : { lastPosition: duration }),
     bars: moved.map(bar => (bar.open ? { ...bar, end: Math.max(duration, bar.start) } : bar)),
     routes: timeline.routes.map((route, i) => ({
       ...route,
@@ -255,3 +316,40 @@ export function settle(
 }
 
 const overlap = (a: GanttBar, b: GanttBar) => a.start < b.end - 0.0005 && b.start < a.end - 0.0005;
+
+/** The name of a route or mark: where its line is, and how wide the name is, in pixels. */
+export interface Name {
+  readonly at: number;
+  readonly width: number;
+}
+
+/**
+ * How far each name is from its line, so that every one can be seen and taken: right of the line,
+ * else left of it, else next to the names that are in the way. `left` and `right` are the sides of
+ * what is visible; a line outside it takes its name along. `first` (the dragged one) goes first.
+ */
+export function nameOffsets(
+  names: readonly Name[],
+  left: number,
+  right: number,
+  first?: number
+): number[] {
+  const placed: { left: number; right: number }[] = [];
+  const offsets = names.map(() => 0);
+  const order = names
+    .map((_, i) => i)
+    .sort((a, b) => Number(b === first) - Number(a === first) || names[a].at - names[b].at);
+  for (const i of order) {
+    const { at, width } = names[i];
+    if (at < left - 1 || at > right + 1) continue;
+    const isFree = (offset: number) =>
+      at + offset >= left - 1 &&
+      at + offset + width <= right + 1 &&
+      !placed.some(other => at + offset < other.right && other.left < at + offset + width);
+    const next = placed.flatMap(other => [other.right - at, other.left - width - at]);
+    const offset = [0, -width, ...next.sort((a, b) => Math.abs(a) - Math.abs(b))].find(isFree) ?? 0;
+    offsets[i] = offset;
+    placed.push({ left: at + offset, right: at + offset + width });
+  }
+  return offsets;
+}
