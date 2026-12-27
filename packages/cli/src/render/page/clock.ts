@@ -18,8 +18,15 @@ export interface RenderClock {
   readonly nextTimer: () => number | undefined;
   /** Something keeps time of its own, or did not finish: for the user */
   readonly notes: ReadonlySet<string>;
+  readonly note: (text: string) => void;
+  /** A step does not go on while `loading` gives something, at most 10 seconds for each thing */
+  readonly waitFor: (loading: () => readonly object[]) => void;
+  /** Runs in every step, when its time is reached and before the animation frames */
+  readonly beforeFrames: (callback: () => Promise<void>) => void;
   /** Waits in real time */
   readonly delay: (ms: number) => Promise<void>;
+  /** The real time, in milliseconds */
+  readonly realNow: () => number;
 }
 
 interface Timer {
@@ -40,7 +47,7 @@ const SVG_ANIMATIONS = 'animate, animateMotion, animateTransform, set';
 
 type Page = Window & typeof globalThis;
 
-export function installClock(page: Page): RenderClock {
+export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): RenderClock {
   const { document, performance } = page;
   let now = 0;
   let nextId = 1;
@@ -50,6 +57,7 @@ export function installClock(page: Page): RenderClock {
   const frames = new Map<number, FrameRequestCallback>();
   const notes = new Set<string>();
 
+  const realNow = performance.now.bind(performance);
   const realTimeout = page.setTimeout.bind(page);
   const delay = (ms: number) => new Promise<void>(resolve => void realTimeout(resolve, ms));
 
@@ -122,40 +130,50 @@ export function installClock(page: Page): RenderClock {
 
   // ---- What takes real time ----
 
-  let requests = 0;
+  const requests = new Set<object>();
+  const others: (() => readonly object[])[] = [];
+  /** What took too long: nothing waits for it again */
+  const givenUp = new WeakSet<object>();
   const realFetch = page.fetch?.bind(page);
   if (realFetch) {
     page.fetch = async (...args) => {
-      requests++;
+      const request = {};
+      requests.add(request);
       try {
         const response = await realFetch(...args);
         // With its body: the page reads that next
         await response.clone().arrayBuffer();
         return response;
       } finally {
-        requests--;
+        requests.delete(request);
       }
     };
   }
   const { send } = page.XMLHttpRequest.prototype;
   page.XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, body) {
-    requests++;
-    this.addEventListener('loadend', () => requests--, { once: true });
+    requests.add(this);
+    this.addEventListener('loadend', () => requests.delete(this), { once: true });
     send.call(this, body);
   };
 
-  const isLoading = () =>
-    requests > 0 ||
-    document.fonts?.status === 'loading' ||
-    [...document.images].some(
-      ({ complete, loading, src }) => !complete && loading !== 'lazy' && !!src
-    );
+  const loading = () =>
+    [
+      ...requests,
+      ...others.flatMap(other => other()),
+      ...(document.fonts?.status === 'loading' ? [document.fonts] : []),
+      ...[...document.images].filter(
+        ({ complete, loading, src }) => !complete && loading !== 'lazy' && !!src
+      ),
+    ].filter(thing => !givenUp.has(thing));
 
   const loaded = async () => {
-    for (let waited = 0; isLoading(); waited += 5) {
-      if (waited >= LOADING_LIMIT_MS) {
+    const limit = realNow() + loadingLimit;
+    for (;;) {
+      const things = loading();
+      if (things.length === 0) return;
+      if (realNow() >= limit) {
         notes.add('something did not finish loading within 10 seconds, and may be missing');
-        requests = 0;
+        for (const thing of things) givenUp.add(thing);
         return;
       }
       await delay(5);
@@ -240,6 +258,8 @@ export function installClock(page: Page): RenderClock {
 
   // ---- A step ----
 
+  const early: (() => Promise<void>)[] = [];
+
   const firstTimer = () => {
     let first: [number, Timer] | undefined;
     for (const entry of timers) if (!first || entry[1].at < first[1].at) first = entry;
@@ -250,7 +270,7 @@ export function installClock(page: Page): RenderClock {
     for (;;) {
       const [id, timer] = firstTimer() ?? [];
       if (id === undefined || !timer || timer.at > until) {
-        if (!isLoading()) return;
+        if (loading().length === 0) return;
         // What arrives can set a timer that is due
         await loaded();
         await settle();
@@ -270,11 +290,17 @@ export function installClock(page: Page): RenderClock {
     now: () => now,
     nextTimer: () => firstTimer()?.[1].at,
     notes,
+    note: text => void notes.add(text),
+    waitFor: other => void others.push(other),
+    beforeFrames: callback => void early.push(callback),
     delay,
+    realNow,
     step: async time => {
       await settle();
       await runTimers(time);
       now = Math.max(now, time);
+      for (const callback of early) await callback();
+      await settle();
       // A frame asked for by one of these belongs to the next step; one cancelled by them is gone
       for (const id of [...frames.keys()]) {
         const callback = frames.get(id);

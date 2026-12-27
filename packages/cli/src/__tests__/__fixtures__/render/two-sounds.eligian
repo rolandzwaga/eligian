@@ -1,0 +1,14 @@
+/**
+ * A recording is the clock, and the program plays a second sound over it: `render-sound.spec.ts`
+ * writes low.wav and high.wav, and measures the sound of the video.
+ */
+layout "./two-sounds.html"
+
+extensions "./two-sounds.ts" {
+  operation playSound(selector: string, volume: number)
+  operation pauseSound(selector: string)
+}
+
+timeline "sounds" in "#voice" using audio from "./low.wav" {
+  at 1s..2s [ playSound("#second", 0.5) ] [ pauseSound("#second") ]
+}

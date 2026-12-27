@@ -465,15 +465,14 @@ export default function main(): void {
   // Render command (spec 063): the presentation as a video file
   program
     .command('render')
-    .description(
-      'make a video (MP4, without sound yet) of a presentation, with the installed Chrome or Edge'
-    )
+    .description('make a video (MP4) of a presentation, with the installed Chrome or Edge')
     .argument('<input>', 'input .eligian file')
     .option('-o, --output <file>', 'the video (default: <input>.mp4)')
     .option('--size <width>x<height>', 'size of the page and of the video, in pixels', '1920x1080')
     .option('--fps <n>', 'frames per second, 1 to 120', '30')
     .option('--from <seconds>', 'where in the timeline the video starts (default: 0)')
     .option('--to <seconds>', 'where in the timeline it ends (default: the end)')
+    .option('--no-sound', 'leave the sound out')
     .option(
       '--browser <path>',
       'the Chromium browser to use (default: the installed Chrome or Edge)'

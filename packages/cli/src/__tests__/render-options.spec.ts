@@ -56,12 +56,12 @@ describe('whyNotRendered', () => {
       timelines: [{ uri: 'main', type: 'animation', duration: 5, ...timeline }],
     }) as unknown as IEngineConfiguration;
 
-  it('accepts a timeline on the clock of the browser', () => {
+  it('accepts a timeline on the clock of the browser, a video or a recording', () => {
     expect(whyNotRendered(program({}))).toBeUndefined();
+    expect(whyNotRendered(program({ type: 'mediaplayer', duration: 0 }))).toBeUndefined();
   });
 
   it.each([
-    ['a video', { type: 'mediaplayer' }, /does not support yet/],
     ['the keyboard', { positionSource: { systemName: 'KeyboardStepSource' } }, /by the viewer/],
     ['scrolling', { positionSource: { systemName: 'ScrollPositionSource' } }, /by the viewer/],
     ['a menu', { duration: 0 }, /waits for a click/],

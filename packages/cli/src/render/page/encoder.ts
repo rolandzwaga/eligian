@@ -6,6 +6,9 @@
  * parts of the file go back as answers, so that a long video is never in memory as a whole.
  */
 import {
+  AudioBufferSource,
+  type AudioCodec,
+  canEncodeAudio,
   Mp4OutputFormat,
   Output,
   Quality,
@@ -15,12 +18,16 @@ import {
   VideoSampleSource,
 } from 'mediabunny';
 import { rgbaToI420 } from './i420.js';
+import type { SoundClip } from './media.js';
+import { createMixer, type SoundMixer } from './sound.js';
 
 export interface VideoShape {
   readonly width: number;
   readonly height: number;
   readonly fps: number;
   readonly frames: number;
+  /** The files that may be heard; undefined for a video without sound */
+  readonly sources?: readonly string[];
 }
 
 /** A part of the file; a later one can replace bytes of an earlier one */
@@ -29,15 +36,38 @@ export interface FilePart {
   readonly base64: string;
 }
 
+export interface EncoderAnswer {
+  readonly parts: readonly FilePart[];
+  /** What is missing in the sound, for the user */
+  readonly problems: readonly string[];
+}
+
 export interface Encoder {
-  readonly start: (shape: VideoShape) => Promise<FilePart[]>;
+  readonly start: (shape: VideoShape) => Promise<EncoderAnswer>;
   /** The next frame, a PNG */
-  readonly add: (base64: string) => Promise<FilePart[]>;
-  readonly finish: () => Promise<FilePart[]>;
+  readonly add: (base64: string) => Promise<EncoderAnswer>;
+  /** The next stretch of sound: `clips` is what is heard from `from` up to `to`, in seconds */
+  readonly addSound: (
+    from: number,
+    to: number,
+    clips: readonly SoundClip[]
+  ) => Promise<EncoderAnswer>;
+  readonly finish: () => Promise<EncoderAnswer>;
 }
 
 /** `String.fromCharCode` takes a limited number of arguments */
 const SLICE = 0x8000;
+
+/** Samples in the smallest packet of the codecs: 10 ms of Opus at 48 kHz */
+const PACKET_SAMPLES = 480;
+
+/** Chrome has no AAC encoder on Linux; Opus in an MP4 plays in browsers, VLC and on the video sites */
+async function soundCodec(sampleRate: number): Promise<AudioCodec | undefined> {
+  for (const codec of ['aac', 'opus'] as const) {
+    if (await canEncodeAudio(codec, { numberOfChannels: 2, sampleRate })) return codec;
+  }
+  return undefined;
+}
 
 function toBase64(bytes: Uint8Array): string {
   let text = '';
@@ -54,11 +84,13 @@ function createEncoder(): Encoder {
   let context: OffscreenCanvasRenderingContext2D;
   let frame = 0;
   let parts: FilePart[] = [];
+  let mixer: SoundMixer | undefined;
+  let sound: AudioBufferSource | undefined;
 
-  const takeParts = () => {
+  const answer = (...more: string[]): EncoderAnswer => {
     const taken = parts;
     parts = [];
-    return taken;
+    return { parts: taken, problems: [...(mixer?.takeProblems() ?? []), ...more] };
   };
 
   return {
@@ -81,8 +113,29 @@ function createEncoder(): Encoder {
         target: new StreamTarget(writable, { chunked: true, chunkSize: 2 ** 20 }),
       });
       output.addVideoTrack(source, { frameRate: fps, maximumPacketCount: frames });
+      const problems: string[] = [];
+      if (shape.sources) mixer = await createMixer(shape.sources);
+      if (mixer?.rate) {
+        const codec = await soundCodec(mixer.rate);
+        if (codec) {
+          sound = new AudioBufferSource({ codec, quality: new Quality({ bitrate: 192_000 }) });
+          const samples = (frames / fps) * mixer.rate;
+          output.addAudioTrack(sound, {
+            maximumPacketCount: Math.ceil(samples / PACKET_SAMPLES) + 100,
+          });
+        }
+        if (codec === undefined) {
+          problems.push('this browser cannot encode sound: the video has none');
+          mixer = undefined;
+        }
+        if (codec === 'opus') {
+          problems.push(
+            'this browser cannot encode AAC: the sound is Opus, which some players (QuickTime) do not play'
+          );
+        }
+      }
       await output.start();
-      return takeParts();
+      return answer(...problems);
     },
     add: async base64 => {
       const { width, height, fps } = shape;
@@ -107,11 +160,16 @@ function createEncoder(): Encoder {
       } finally {
         sample.close();
       }
-      return takeParts();
+      return answer();
+    },
+    addSound: async (from, to, clips) => {
+      if (sound) await sound.add(await mixer!.mix(from, to, clips));
+      else await mixer?.miss(clips);
+      return answer();
     },
     finish: async () => {
       await output.finalize();
-      return takeParts();
+      return answer();
     },
   };
 }

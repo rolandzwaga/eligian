@@ -77,6 +77,15 @@ Exit: `race/play`, the globe and the GSAP example render from start to end; the 
 
 ### Phase 2: sound, and video timelines
 
+**Status: built 2026-12-27**, also in CLI 1.10.0. `film` and `aloud` render from start to end (36 s at 720p, in 120 and 91 seconds side by side with a third render). Measured in the files: the sound of `aloud` lies on the same sample as `fable.mp3`, up to 34 s and with `--from 9`; every frame of `film` that moves shows the frame of `race.mp4` that belongs to its time. `film` has no sound, as its video has none. `render-media.spec.ts` tests the media clock and `render-sound.spec.ts` measures two tones in a real video; both pass on Windows and on Linux.
+
+Found on the way:
+
+- Chrome on Linux has no AAC encoder: the sound is Opus there, with a warning.
+- A video without any sound gets no sound track. The track has to be declared before the first frame, so the files of the bundle count as well as those in the page. A sound from elsewhere that comes later, in a video without a track, is named in a warning.
+- Sound at another speed gets another pitch, with a warning.
+- Not measured: a long video that is slow to seek (section 6), and `loop` on a media timeline.
+
 1. The media clock for `using video` and `using audio`, and for media elements that the layout or an operation plays.
 2. The sound track from the list of what played: start, offset, volume, mute, a pause halfway, two sounds at once.
 3. Sound made with Web Audio is not captured. Detect it and say so.

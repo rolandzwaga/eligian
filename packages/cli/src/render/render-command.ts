@@ -54,6 +54,7 @@ export async function runRender(input: string, options: Record<string, unknown>)
       output,
       browser: options.browser as string | undefined,
       force: options.force === true,
+      sound: options.sound !== false,
       signal: controller.signal,
       onProgress: progress?.show,
       onWarning: text => {

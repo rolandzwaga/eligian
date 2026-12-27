@@ -34,6 +34,9 @@ export const MIME: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+export const contentType = (file: string): string =>
+  MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+
 export async function serveFile(
   file: string,
   request: http.IncomingMessage,
@@ -44,7 +47,7 @@ export async function serveFile(
     response.writeHead(404, { 'Content-Type': MIME['.txt'] }).end('Not found');
     return;
   }
-  const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+  const type = contentType(file);
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
   const handle = await fs.open(file);
   try {

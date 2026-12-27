@@ -37,11 +37,10 @@ export function whyNotRendered(config: IEngineConfiguration): string | undefined
   const [timeline] = config.timelines;
   if (!timeline) return 'the program has no timeline';
   const name = `timeline "${timeline.uri}"`;
-  if (timeline.type === 'mediaplayer') {
-    return `${name} plays a video or a recording, which render does not support yet`;
-  }
+  // It lasts as long as the video or the recording, which the browser knows
+  if (timeline.type === 'mediaplayer') return undefined;
   if ((timeline.positionSource?.systemName ?? 'RafPositionSource') !== 'RafPositionSource') {
-    return `${name} is moved by the viewer, and a video has none: render needs "using raf"`;
+    return `${name} is moved by the viewer, and a video has none: render needs raf, video or audio`;
   }
   if (!(timeline.duration > 0)) {
     return `${name} has no length: a program that opens with a menu waits for a click`;

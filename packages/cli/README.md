@@ -180,7 +180,7 @@ eligian render talk.eligian
   ✓ talk.mp4: 36s, 1920x1080, 30 fps, 7.2 MB (made in 88s)
 ```
 
-Makes an MP4 (H.264) of the first timeline of a presentation, with the installed Chrome or Edge. The
+Makes an MP4 (H.264, AAC) of the first timeline of a presentation, with the installed Chrome or Edge. The
 time of the page stands still while a frame is made, so the video does not depend on the speed of
 the computer.
 
@@ -190,12 +190,16 @@ the computer.
 | `--size <width>x<height>` | `1920x1080` | Of the page and of the video; both even |
 | `--fps <n>` | `30` | Frames per second, 1 to 120 |
 | `--from <seconds>`, `--to <seconds>` | all of it | The part of the timeline that is in the video |
+| `--no-sound` | | Leaves the sound out |
 | `--browser <path>` | Chrome, then Edge | Another Chromium browser; it must be able to encode H.264 |
 | `-q, --quiet` | | No progress |
 
-- The timeline has to be `using raf`. A timeline that plays a video or a recording is not supported
-  yet, and one that the viewer moves (`scroll`, `keyboard`) has nobody to move it.
-- There is no sound yet, and the play button and progress bar of the presentation are in the picture.
+- The timeline has to be `using raf`, `using video` or `using audio`. One that the viewer moves
+  (`scroll`, `keyboard`) has nobody to move it.
+- The sound is that of every `<audio>` and `<video>` that plays, with its volume. Sound made with Web
+  Audio is not in the video, and one that plays at another speed also gets another pitch.
+- Chrome on Linux cannot encode AAC: there the sound is Opus, which QuickTime does not play.
+- The play button and progress bar of the presentation are in the picture.
 - An error of the engine stops the render, with its place in the source. What may look wrong is a
   warning: an `<iframe>`, a web worker and an animated GIF keep time of their own.
 - With `loop`, the video has one round.
