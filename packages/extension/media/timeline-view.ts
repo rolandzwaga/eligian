@@ -21,9 +21,10 @@ import {
   dragBy,
   dragged,
   grabbed,
-  keepRows,
-  packedRows,
-  type Rows,
+  type Lanes,
+  packedLanes,
+  rowsOf,
+  settle,
 } from './timeline-view-drag.js';
 import {
   escapeHtml,
@@ -59,8 +60,8 @@ const root = document.getElementById('root') as HTMLElement;
 /** What is drawn */
 let drawn: Update | undefined;
 let playhead: Playhead | undefined;
-/** Rows, and the scale once a drag or the wheel has set it, by index of the timeline */
-let shown: { rows: Rows; scale?: number }[] = [];
+/** Lanes, and the scale once a drag or the wheel has set it, by index of the timeline */
+let shown: { lanes: Lanes; scale?: number }[] = [];
 const timelineAt = (index: number) => drawn?.timelines[index];
 
 window.addEventListener('message', (event: MessageEvent<Message>) => {
@@ -106,8 +107,8 @@ function receive(message: Update | Extract<Message, { type: 'empty' }>): void {
   shown = message.timelines.map((timeline, i) => {
     const was = before?.timelines[i];
     return was && hasSameBars(was, timeline)
-      ? { ...shown[i], rows: keepRows(timeline, was, shown[i].rows) }
-      : { rows: packedRows(timeline) };
+      ? { ...shown[i], lanes: settle(timeline, was, shown[i].lanes) }
+      : { lanes: packedLanes(timeline) };
   });
   draw();
   resume();
@@ -127,7 +128,12 @@ function draw(): void {
   if (!drawn) return;
   const tracks = () => Array.from(root.querySelectorAll<HTMLElement>('.timeline'));
   const scrolled = tracks().map(section => section.querySelector('.track')?.scrollLeft ?? 0);
-  root.innerHTML = renderTimelines(drawn.fileName, drawn.timelines, playhead, shown);
+  root.innerHTML = renderTimelines(
+    drawn.fileName,
+    drawn.timelines,
+    playhead,
+    shown.map(({ lanes, scale }) => ({ rows: rowsOf(lanes), scale }))
+  );
   tracks().forEach((section, i) => {
     const track = section.querySelector('.track');
     if (track && scrolled[i]) track.scrollLeft = scrolled[i];
@@ -225,7 +231,7 @@ interface Drag {
   readonly press: number;
   readonly grab: TimelineGrab;
   readonly timeline: GanttTimeline;
-  readonly rows: Rows;
+  readonly from: Lanes;
   readonly element: HTMLElement;
   readonly lanes: HTMLElement;
   readonly track: HTMLElement;
@@ -242,7 +248,7 @@ interface Drag {
   /** What moves along: from the language server, a few milliseconds after the press */
   effects?: TimelineEffects;
   /** Where it is drawn now */
-  at?: { by: number; rows: Rows };
+  at?: { by: number; lanes: Lanes };
 }
 
 let dragging: Drag | undefined;
@@ -277,8 +283,35 @@ root.addEventListener('pointerdown', event => {
   if (dragging || event.button !== 0) return;
   const { clientX: x, clientY: y, pointerId, altKey: free } = event;
   if (dropped) waiting = { x, y, toX: x, pointerId, free, released: false };
-  else take(event.target, x, free)?.setPointerCapture(pointerId);
+  else {
+    const element = take(event.target, x, free);
+    if (element) element.setPointerCapture(pointerId);
+    else refused = { bar: target(event.target)?.element, x };
+  }
 });
+
+/** A press on a bar that cannot be dragged there: moving it says why nothing happens. */
+let refused: { bar: HTMLElement | undefined; x: number; note?: HTMLElement } | undefined;
+
+function refuse(event: PointerEvent): void {
+  if (!refused) return;
+  const { bar, x, note } = refused;
+  if (event.buttons === 0 || !bar?.classList.contains('bar')) {
+    note?.remove();
+    refused = undefined;
+  } else if (!note && Math.abs(event.clientX - x) >= CLICK_PIXELS) {
+    // Only the first item of a sequence is like this
+    const text = document.createElement('div');
+    text.className = 'readout';
+    text.textContent = 'The first item starts where the sequence starts. Drag its right edge.';
+    text.style.top = bar.style.top;
+    text.style.left = `calc(${bar.style.left} + ${bar.offsetWidth + 6}px)`;
+    bar.parentElement?.appendChild(text);
+    refused.note = text;
+    wasDragged = true;
+  }
+}
+window.addEventListener('pointerup', refuse);
 
 /** Start on the press that came while the source was on its way. */
 function resume(): void {
@@ -307,12 +340,12 @@ function take(on: EventTarget | null, x: number, free: boolean): HTMLElement | u
     press: ++presses,
     grab: { timeline: index, kind: hit.kind, id: hit.id, drag: hit.drag },
     timeline,
-    rows: shown[index].rows,
+    from: shown[index].lanes,
     element,
     lanes,
     track,
     start: bar?.start ?? hit.at?.position ?? 0,
-    ...(bar && !bar.open ? { end: bar.end } : {}),
+    ...(bar && (!bar.open || hit.drag === 'end') ? { end: bar.end } : {}),
     fromX: x,
     fromScroll: track.scrollLeft,
     scale,
@@ -321,6 +354,8 @@ function take(on: EventTarget | null, x: number, free: boolean): HTMLElement | u
     free,
   };
   const { press, grab } = dragging;
+  // At once: it has to be clear which bar this is, and which edge
+  element.classList.add('dragged', `by-${grab.drag}`);
   vscode.postMessage({ type: 'grab', press, version: drawn.version, grab });
   return element;
 }
@@ -334,6 +369,7 @@ window.addEventListener('pointermove', event => {
     if (Math.abs(waiting.toX - waiting.x) >= CLICK_PIXELS) wasDragged = true;
     return;
   }
+  refuse(event);
   if (!dragging) {
     const element = (event.target as Partial<HTMLElement>).closest?.<HTMLElement>('.bar');
     const edge = element && dragAt(element, event.clientX)?.drag;
@@ -372,7 +408,7 @@ function drag(): void {
   if (!dragging.at && Math.abs(pixels) < CLICK_PIXELS) return;
   wasDragged = true;
   if (!effects) return;
-  const { start, end, free, rows } = dragging;
+  const { start, end, free, from } = dragging;
   const { by, snapped } = dragBy(
     { start, end, drag: grab.drag },
     pixels,
@@ -386,13 +422,13 @@ function drag(): void {
   );
   const now = dragged(timeline, effects, by);
   const first = grab.kind === 'bar' ? grab.id : undefined;
-  dragging.at = { by, rows: keepRows(now, timeline, rows, first) };
-  place(dragging, now, dragging.at.rows);
+  dragging.at = { by, lanes: settle(now, timeline, from, first) };
+  place(dragging, now, rowsOf(dragging.at.lanes));
   readout(dragging, by, snapped);
 }
 
 /** Move the drawn bars, routes and marks to where `now` has them. */
-function place({ lanes, scale }: Drag, now: GanttTimeline, rows: Rows): void {
+function place({ lanes, scale, effects }: Drag, now: GanttTimeline, rows: number[]): void {
   const left = (time: number) => `${percent(time, scale)}%`;
   for (const bar of now.bars) {
     const element = lanes.querySelector<HTMLElement>(`[data-bar="${bar.id}"]`);
@@ -400,6 +436,9 @@ function place({ lanes, scale }: Drag, now: GanttTimeline, rows: Rows): void {
     element.style.left = left(bar.start);
     element.style.width = left(bar.end - bar.start);
     element.style.top = `${rows[bar.id] * LANE_HEIGHT}px`;
+    element.classList.toggle('open', bar.open === true);
+    const moves = effects?.bars[bar.id];
+    element.classList.toggle('along', moves !== undefined && (moves.start || moves.end) !== 0);
   }
   for (const kind of ['route', 'mark'] as const) {
     now[`${kind}s`].forEach((at, i) => {
@@ -415,7 +454,6 @@ function readout(drag: Drag, by: number, snapped: number | undefined): void {
   const { lanes, track, element, grab, scale } = drag;
   document.body.classList.add('dragging');
   document.body.classList.toggle('moving', grab.drag === 'move');
-  element.classList.add('dragged');
   const extra = (className: string) => {
     const found = lanes.querySelector<HTMLElement>(`.${className}`);
     if (found) return found;
@@ -467,7 +505,7 @@ function drop(): void {
     return;
   }
   const { at, grab, scale } = dragging;
-  shown[grab.timeline] = { rows: at.rows, scale };
+  shown[grab.timeline] = { lanes: at.lanes, scale };
   dropped = true;
   vscode.postMessage({ type: 'edit', version: drawn.version, grab, by: at.by });
   stopDrag(dragging);
@@ -484,7 +522,8 @@ function endDrag(): void {
 function stopDrag({ lanes, element }: Drag): void {
   dragging = undefined;
   document.body.classList.remove('dragging', 'moving');
-  element.classList.remove('dragged');
+  element.classList.remove('dragged', 'by-move', 'by-start', 'by-end');
+  for (const bar of Array.from(lanes.querySelectorAll('.along'))) bar.classList.remove('along');
   for (const extra of Array.from(lanes.querySelectorAll('.readout, .snap'))) extra.remove();
   const message = held;
   held = undefined;

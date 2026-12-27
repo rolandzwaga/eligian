@@ -7,7 +7,7 @@
  * Parse-free: computed from the language server's already-built AST and sent
  * to the extension through the {@link TIMELINE_GANTT_REQUEST} request.
  */
-import type { AstNode } from 'langium';
+import { type AstNode, AstUtils } from 'langium';
 import type { Range } from 'vscode-languageserver-types';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
 import { resolveRouteTime } from '../compiler/transformers/route-times.js';
@@ -16,6 +16,8 @@ import { type EventSpan, isOpenSpan } from '../compiler/transformers/time-schedu
 import {
   isArrayLiteral,
   isInlineEndableAction,
+  isMarkDeclaration,
+  isRelativeTimeLiteral,
   isSequenceBlock,
   isStaggerBlock,
   isTimedEvent,
@@ -29,6 +31,7 @@ import {
   type TimelineEvent,
 } from '../generated/ast.js';
 import { getTimelines } from '../utils/program-helpers.js';
+import { eventsAndMarks, isOpenEvent } from '../utils/time-constants.js';
 import { eventSummary } from './eligian-document-symbol-provider.js';
 
 /** LSP request: the timelines of a document, for the timeline view. */
@@ -122,6 +125,7 @@ export function timelineItems(
 ): TimelineItems {
   const times = resolveTimelineTimes(timeline, { nudge });
   const bars: Omit<TimelineItems['bars'][number], 'id'>[] = [];
+  const closable = closableEvents(timeline);
   let unresolved = 0;
   for (const event of timeline.events) {
     const spans = times.events.get(event);
@@ -129,7 +133,7 @@ export function timelineItems(
       unresolved++;
       continue;
     }
-    bars.push(...eventBars(event, spans, times.sequenceItems));
+    bars.push(...eventBars(event, spans, times.sequenceItems, closable.has(event)));
   }
   // Open ranges run to the end of the timeline: its duration, else the last closed end
   const closedEnd = Math.max(0, ...bars.filter(bar => !bar.open).map(bar => bar.end));
@@ -164,6 +168,29 @@ export function timelineItems(
   };
 }
 
+/**
+ * The open ranges that can get an end by dragging: with one, an event becomes the
+ * "previous event" of what follows, so nothing may count from there.
+ */
+function closableEvents(timeline: Timeline): ReadonlySet<AstNode> {
+  const closable = new Set<AstNode>();
+  let isCountedFrom = false;
+  for (const event of [...eventsAndMarks(timeline)].reverse()) {
+    const counts =
+      isSequenceBlock(event) ||
+      (isStaggerBlock(event) && !event.anchor) ||
+      AstUtils.streamAst(event).some(isRelativeTimeLiteral);
+    if (isOpenEvent(event) && !isCountedFrom) closable.add(event);
+    // What follows a closed event counts from that one
+    isCountedFrom = counts || (isCountedFrom && (isMarkDeclaration(event) || isOpenEvent(event)));
+  }
+  // A route counts from the events before it, also when it is written after the last of them
+  const relative = timeline.routes.filter(route =>
+    AstUtils.streamAst(route).some(isRelativeTimeLiteral)
+  );
+  return relative.length > 0 ? new Set() : closable;
+}
+
 function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
   const { bars, routes, marks, duration, unresolved } = timelineItems(timeline);
   const packed = pack(bars.map(({ node: _, ...bar }) => bar));
@@ -185,7 +212,8 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
 function eventBars(
   event: TimelineEvent,
   spans: readonly EventSpan[],
-  itemSpans: ReturnType<typeof resolveTimelineTimes>['sequenceItems']
+  itemSpans: ReturnType<typeof resolveTimelineTimes>['sequenceItems'],
+  canClose: boolean
 ): Omit<TimelineItems['bars'][number], 'id'>[] {
   if (isTimedEvent(event)) {
     const range = rangeOf(event);
@@ -200,7 +228,7 @@ function eventBars(
             ...bar(spans[0]),
             range,
             node: event,
-            drag: isOpenSpan(spans[0]) ? ['move'] : ['move', 'start', 'end'],
+            drag: isOpenSpan(spans[0]) && !canClose ? ['move', 'start'] : ['move', 'start', 'end'],
           },
         ]
       : [];
@@ -241,7 +269,7 @@ function eventBars(
         ...bar(span),
         range,
         node: event,
-        drag: isOpenSpan(span) ? (['move'] as const) : (['move', 'end'] as const),
+        drag: isOpenSpan(span) ? (['move', 'start'] as const) : (['move', 'end'] as const),
       };
     });
   }

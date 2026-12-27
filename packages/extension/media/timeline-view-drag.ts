@@ -5,12 +5,13 @@
  * (`timeline-edit.ts`), and so is what moves along ({@link TimelineEffects}).
  *
  * What is drawn during a drag is what is there after it: the rows and the
- * scale do not change when the edited source comes back.
+ * scale do not change when the edited source comes back. And a bar never
+ * leaves its lane, so what is dragged back is back where it was.
  */
 import type { GanttBar, GanttDrag, GanttTimeline, TimelineEffects } from '@eligian/language';
 
 /** How near an edge the pointer grabs it, and how near a time it snaps, in pixels. */
-export const EDGE_PIXELS = 6;
+export const EDGE_PIXELS = 8;
 export const SNAP_PIXELS = 6;
 
 /** Movement under this many pixels is a click. */
@@ -66,6 +67,8 @@ export function dragBy(
   free = false
 ): { by: number; snapped?: number } {
   const { secondsPerPixel } = context;
+  // Back at the start of the drag is back at the time it had, also when that is not on the grid
+  if (Math.abs(pixels) < CLICK_PIXELS) return { by: 0 };
   const step = free ? 0.01 : gridStep(secondsPerPixel);
   const raw = pixels * secondsPerPixel;
   const edge = drag === 'end' && end !== undefined ? end : start;
@@ -89,6 +92,9 @@ export function dragBy(
   const limited = Math.min(most, Math.max(least, by));
   return { by: round(limited), ...(snapped === undefined || limited !== by ? {} : { snapped }) };
 }
+
+/** Whether the drag gives this open range an end. */
+const closes = (moves: TimelineEffects['bars'][number]) => moves.end !== 0;
 
 /** The times that stay where they are: 0, edges of bars, routes, marks and the playhead. */
 function snapTargets({ timeline, effects, playhead }: DragContext): number[] {
@@ -124,7 +130,9 @@ function limits({ timeline, effects }: DragContext, step: number): { least: numb
   for (const bar of timeline.bars) {
     const moves = effects.bars[bar.id];
     keep(bar.start, moves.start, 0);
-    if (!bar.open) keep(bar.end - bar.start, moves.end - moves.start, step);
+    if (!bar.open || closes(moves)) keep(bar.end - bar.start, moves.end - moves.start, step);
+    // Until the end of the timeline is what it was already
+    if (bar.open && closes(moves)) most = 0;
   }
   timeline.routes.forEach((route, i) => {
     keep(route.position, effects.routes[i], 0);
@@ -143,8 +151,9 @@ export function dragged(
 ): GanttTimeline {
   const closedEnd = (bars: readonly GanttBar[]) =>
     Math.max(0, ...bars.filter(bar => !bar.open).map(bar => bar.end));
-  const moved = timeline.bars.map(bar => ({
+  const moved = timeline.bars.map(({ open, ...bar }) => ({
     ...bar,
+    ...(open && !closes(effects.bars[bar.id]) ? { open } : {}),
     start: round(bar.start + effects.bars[bar.id].start * by),
     end: round(bar.end + effects.bars[bar.id].end * by),
   }));
@@ -168,48 +177,81 @@ export function dragged(
   };
 }
 
-/** The row of each bar, by bar `id`. */
-export type Rows = readonly number[];
+/**
+ * Where each bar is, by bar `id`. A bar never leaves its lane, whatever its times: a lane in
+ * which bars overlap opens up, and they are below each other in it until they no longer overlap.
+ */
+export interface Lanes {
+  readonly lane: readonly number[];
+  /** The row within the lane: 0, unless it overlaps another bar there */
+  readonly sub: readonly number[];
+}
 
-/** The rows the language server packed the bars into. */
-export function packedRows(timeline: GanttTimeline): Rows {
-  const rows: number[] = [];
-  for (const bar of timeline.bars) rows[bar.id] = bar.lane;
-  return rows;
+/** The lanes the language server packed the bars into: no overlaps. */
+export function packedLanes(timeline: GanttTimeline): Lanes {
+  const lane: number[] = [];
+  for (const bar of timeline.bars) lane[bar.id] = bar.lane;
+  return { lane, sub: lane.map(() => 0) };
+}
+
+/** The row of each bar in the drawing, by bar `id`: every lane as high as it has to be. */
+export function rowsOf({ lane, sub }: Lanes): number[] {
+  const heights: number[] = [];
+  lane.forEach((at, id) => {
+    heights[at] = Math.max(heights[at] ?? 1, sub[id] + 1);
+  });
+  const tops: number[] = [];
+  let top = 0;
+  for (let at = 0; at < heights.length; at++) {
+    tops[at] = top;
+    top += heights[at] ?? 1;
+  }
+  return lane.map((at, id) => tops[at] + sub[id]);
 }
 
 /**
- * The rows after a change of times: a bar keeps its row, and what moved onto
- * another bar gives way (to the nearest free row), not the bar that was there.
- * `first` (the dragged bar) goes before what moves along with it.
+ * The lanes after a change of times. Every bar stays where it is if there is room: what is
+ * dragged (`first`) before the rest, and what did not move (since `before`) before what did.
+ * With the times of `before` nothing changes, so what is dragged back finds everything as it was.
  */
-export function keepRows(
+export function settle(
   timeline: GanttTimeline,
   before: GanttTimeline,
-  rows: Rows,
+  lanes: Lanes,
   first?: number
-): Rows {
+): Lanes {
   const old = new Map(before.bars.map(bar => [bar.id, bar]));
   const rank = (bar: GanttBar) => {
+    if (bar.id === first) return 0;
     const was = old.get(bar.id);
-    if (was && was.start === bar.start && was.end === bar.end) return 0;
-    return bar.id === first ? 1 : 2;
+    return was && was.start === bar.start && was.end === bar.end ? 1 : 2;
   };
   const order = [...timeline.bars].sort((a, b) => rank(a) - rank(b) || a.start - b.start);
-  const taken: GanttBar[][] = [];
-  const isFree = (row: number, bar: GanttBar) =>
-    !(taken[row] ?? []).some(
-      other => bar.start < other.end - 0.0005 && other.start < bar.end - 0.0005
-    );
-  const result: number[] = [];
+  const inLane: GanttBar[][] = [];
   for (const bar of order) {
-    const own = rows[bar.id] ?? 0;
-    let row: number | undefined;
-    for (let away = 0; row === undefined; away++) {
-      row = [own + away, own - away].find(at => at >= 0 && isFree(at, bar));
-    }
-    result[bar.id] = row;
-    taken[row] = [...(taken[row] ?? []), bar];
+    const lane = lanes.lane[bar.id];
+    inLane[lane] = [...(inLane[lane] ?? []), bar];
   }
-  return result;
+  const sub = lanes.sub.slice();
+  for (const bars of inLane) {
+    const placed: GanttBar[] = [];
+    for (const bar of bars ?? []) {
+      // One row more than there are bars in the way is always enough
+      const most = bars.filter(other => other !== bar && overlap(bar, other)).length;
+      const own = Math.min(lanes.sub[bar.id], most);
+      const isFree = (row: number) =>
+        !placed.some(other => sub[other.id] === row && overlap(bar, other));
+      let away = 0;
+      let row: number | undefined;
+      while (row === undefined) {
+        row = [own + away, own - away].find(at => at >= 0 && at <= most && isFree(at));
+        away++;
+      }
+      sub[bar.id] = row;
+      placed.push(bar);
+    }
+  }
+  return { lane: lanes.lane, sub };
 }
+
+const overlap = (a: GanttBar, b: GanttBar) => a.start < b.end - 0.0005 && b.start < a.end - 0.0005;

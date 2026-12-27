@@ -298,7 +298,18 @@ body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground)
 .bar, .route { touch-action: none; user-select: none; }
 body.dragging, body.dragging * { cursor: ew-resize !important; }
 body.moving, body.moving * { cursor: grabbing !important; }
-.dragged { z-index: 2; box-shadow: 0 0 0 1px var(--vscode-focusBorder, #007fd4); }
+/* A handle at each edge that can be dragged, under the pointer */
+.bar::before, .bar::after { content: ''; position: absolute; top: 2px; bottom: 2px; width: 3px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
+.bar::before { left: 1px; }
+.bar::after { right: 1px; }
+.bar.can-start:hover::before, .bar.can-end:hover::after { opacity: 0.7; }
+body.dragging .bar:not(.dragged)::before, body.dragging .bar:not(.dragged)::after { opacity: 0; }
+/* What is dragged has a colour of its own, what moves along an outline in that colour */
+.bar.dragged, .bar.dragged:hover { z-index: 2; color: #000; background: #ffb52e; border-color: #ffb52e; box-shadow: 0 0 0 2px #ffb52e66; }
+.bar.dragged.by-start::before, .bar.dragged.by-end::after { opacity: 1; }
+.bar.along:not(.dragged) { outline: 1px dashed #ffb52e; outline-offset: -1px; }
+.route.dragged { z-index: 2; background: #ffb52e; }
+.route.dragged span { color: #000; background: #ffb52e; border-radius: 3px; }
 .readout { position: absolute; z-index: 3; height: 18px; line-height: 18px; padding: 0 6px; border-radius: 3px; font-size: 0.9em; white-space: pre; pointer-events: none; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background)); border: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-focusBorder)); }
 .snap { position: absolute; z-index: 2; top: -18px; bottom: 0; width: 1px; background: var(--vscode-focusBorder, #007fd4); pointer-events: none; }
 `;

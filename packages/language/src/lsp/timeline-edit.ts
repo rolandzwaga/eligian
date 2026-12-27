@@ -8,6 +8,9 @@
  * loses it again when it is dragged back. So an event stays attached to what
  * it was attached to, and a time constant keeps its value for everything else
  * that uses it.
+ *
+ * An open range (`at intro.start.. show()`) whose end is dragged gets a length:
+ * `at intro.start for 4s show()`.
  */
 import { type AstNode, type CstNode, GrammarUtils } from 'langium';
 import type { TextEdit } from 'vscode-languageserver-types';
@@ -16,6 +19,7 @@ import {
   isRelativeTimeLiteral,
   isSequenceItem,
   isStaggerBlock,
+  isTimedEvent,
   isTimeLiteral,
   type Program,
   type SequenceItem,
@@ -84,9 +88,11 @@ export function timelineEdit(
   grab: TimelineGrab,
   by: number
 ): TextEdit[] | undefined {
-  const changes = grabbedChanges(program, grab)?.changes;
-  if (!changes) return undefined;
+  const grabbed = grabbedChanges(program, grab);
+  if (!grabbed) return undefined;
   if (tidy(by) === 0) return [];
+  const { changes, closes } = grabbed;
+  if (closes) return closing(closes.node, closes.end - closes.start + by);
   return changes.flatMap(({ owner, property, time, sign }) => {
     if (time) return shift(owner, property, time, sign * by);
     // A stagger without `at`: its first item starts where the previous event ends
@@ -99,7 +105,7 @@ export function timelineEdit(
 export function timelineEffects(program: Program, grab: TimelineGrab): TimelineEffects | undefined {
   const grabbed = grabbedChanges(program, grab);
   if (!grabbed) return undefined;
-  const { timeline, items, changes } = grabbed;
+  const { timeline, items, changes, closes } = grabbed;
   const after = timelineItems(
     timeline,
     new Map(changes.map(({ owner, time, sign }) => [time ?? owner, sign]))
@@ -107,8 +113,8 @@ export function timelineEffects(program: Program, grab: TimelineGrab): TimelineE
   return {
     bars: items.bars.map((bar, id) => ({
       start: tidy(after.bars[id].start - bar.start),
-      // An open range ends with the timeline
-      end: bar.open ? 0 : tidy(after.bars[id].end - bar.end),
+      // An open range ends with the timeline, unless this drag gives it an end
+      end: bar.open ? Number(bar === closes) : tidy(after.bars[id].end - bar.end),
     })),
     routes: items.routes.map((route, i) => tidy(after.routes[i].position - route.position)),
     marks: items.marks.map((mark, i) => tidy(after.marks[i].position - mark.position)),
@@ -120,11 +126,11 @@ function grabbedChanges(program: Program, { timeline: index, kind, id, drag }: T
   const timeline = getTimelines(program)[index];
   if (!timeline) return undefined;
   const items = timelineItems(timeline);
+  const bar = kind === 'bar' ? items.bars[id] : undefined;
   const changes =
-    kind === 'bar'
-      ? barChanges(items.bars[id], drag)
-      : positionChanges(items[`${kind}s`][id], drag);
-  return changes && { timeline, items, changes };
+    kind === 'bar' ? barChanges(bar, drag) : positionChanges(items[`${kind}s`][id], drag);
+  const closes = bar?.open && drag === 'end' ? bar : undefined;
+  return changes && { timeline, items, changes, closes };
 }
 
 function positionChanges(
@@ -155,6 +161,7 @@ function timedEventChanges({ timeRange }: TimedEvent, drag: GanttDrag): Change[]
   // `at 2s for 3s`: moving keeps the length, dragging the start keeps the end
   if (duration && drag !== 'move') add('duration', duration, drag === 'end' ? 1 : -1);
   if (end && drag !== 'start') add('end', end, 1);
+  // Nothing to change for the end of an open range: it is written (`closing`)
   return changes;
 }
 
@@ -182,6 +189,20 @@ const staggerChanges = (stagger: StaggerBlock, drag: GanttDrag): Change[] => [
     ? { owner: stagger, property: 'duration', time: stagger.duration, sign: 1 }
     : { owner: stagger, property: 'anchor', time: stagger.anchor, sign: 1 },
 ];
+
+/** An open range gets a length: `2s..` → `2s for 3s`. */
+function closing(node: AstNode, length: number): TextEdit[] {
+  const range = isTimedEvent(node) ? node.timeRange : undefined;
+  const whole = range?.$cstNode;
+  const start = GrammarUtils.findNodeForProperty(whole, 'start');
+  if (!whole || !start) return [];
+  return [
+    {
+      range: { start: start.range.end, end: whole.range.end },
+      newText: ` for ${literal(length, 's')}`,
+    },
+  ];
+}
 
 /** The edits that add `by` seconds to the time in `property` of `owner`. */
 function shift(owner: AstNode, property: string, time: TimeExpression, by: number): TextEdit[] {

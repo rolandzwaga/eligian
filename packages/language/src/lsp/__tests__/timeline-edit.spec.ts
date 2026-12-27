@@ -132,6 +132,31 @@ describe('a time range', () => {
     expect(await drag(`${intro}at ${range} ${OPS}`, how, by)).toBe(`${intro}at ${expected} ${OPS}`);
   });
 
+  test('the end of an open range: it gets a length, and stays attached', async () => {
+    const intro = `at 0s..9s as intro ${OPS}\n`;
+    const closed = async (range: string, by: number, action = OPS) => {
+      const value = await parse(program(`${intro}at ${range} ${action}`));
+      const grab = { timeline: 0, kind: 'bar', id: 1, drag: 'end' } as const;
+      expect(timelineEffects(value, grab)).toMatchObject({
+        bars: [
+          { start: 0, end: 0 },
+          { start: 0, end: 1 },
+        ],
+      });
+      const text = TextDocument.create('x', 'eligian', 1, program(`${intro}at ${range} ${action}`));
+      const edited = TextDocument.applyEdits(text, timelineEdit(value, grab, by) ?? []);
+      const [timeline] = timelineGantt(await parse(edited));
+      expect(timeline.bars.find(bar => bar.id === 1)).toMatchObject({ end: 9 + by });
+      expect(timeline.bars.some(bar => bar.open)).toBe(false);
+      return edited.split('\n')[3];
+    };
+    expect(await closed('2s..', -3)).toBe(`at 2s for 4s ${OPS}`);
+    expect(await closed('intro.start + 1s ..', -3.5)).toBe(`at intro.start + 1s for 4.5s ${OPS}`);
+    expect(await closed('@beat..', -3, 'selectElement("#a")')).toBe(
+      'at @beat for 4s selectElement("#a")'
+    );
+  });
+
   test('an offset over two lines leaves no gap behind', async () => {
     const intro = `at 0s..4s as intro ${OPS}\n`;
     expect(await drag(`${intro}at intro.end\n + 1s..9s ${OPS}`, 'start', -1)).toBe(
@@ -185,9 +210,25 @@ describe('what cannot be dragged', () => {
       ['move', 'start', 'end'],
       ['end'],
       ['move', 'start', 'end'],
-      ['move'],
+      ['move', 'start', 'end'],
       ['move', 'end'],
     ]);
+  });
+
+  test('an open range gets an end, unless something counts from the event before it', async () => {
+    const drags = async (after: string) =>
+      (await at(`at 0s..9s ${OPS}\nat 1s.. ${OPS}\n${after}`)).bars.find(bar => bar.open)?.drag;
+    const [closable, open] = [
+      ['move', 'start', 'end'],
+      ['move', 'start'],
+    ];
+    expect(await drags('')).toEqual(closable);
+    expect(await drags(`at 3s..4s ${OPS}\nat +1s for 1s ${OPS}`)).toEqual(closable);
+    expect(await drags(`at +1s for 1s ${OPS}`)).toEqual(open);
+    expect(await drags(`at 2s.. ${OPS}\nmark m at +1s\nat 3s..4s ${OPS}`)).toEqual(open);
+    expect(await drags(`sequence {\nfor 1s ${OPS}\n}`)).toEqual(open);
+    expect(await drags('stagger 1s ["#a"] with selectElement(@@item) for 1s')).toEqual(open);
+    expect(await drags('route "r" at +1s')).toEqual(open);
   });
 
   test('no edits for something that is not there, or does not allow the drag', async () => {
@@ -198,7 +239,7 @@ describe('what cannot be dragged', () => {
     for (const wrong of [
       { ...grab, timeline: 1 },
       { ...grab, id: 7 },
-      { ...grab, id: 1, drag: 'end' as const },
+      { ...grab, id: 1, drag: 'up' as GanttDrag },
       { ...grab, kind: 'mark' as const, drag: 'end' as const },
       { ...grab, kind: 'route' as const },
     ]) {

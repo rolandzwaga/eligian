@@ -30,14 +30,15 @@ Drag a bar, an edge of a bar, a route or a mark in the *Eligian Timeline* view, 
 | `at 2s for 3s` | whole: `2.5s for 3s`; end: `2s for 3.5s`; start: `2.5s for 2.5s` | The other edge stays |
 | Sequence item | whole: the item before it gets longer; end: this one; start: both, only the boundary moves | An item has a length and no position. The first item can only change its end |
 | Stagger | whole: `at …` (added when missing), end: `for …` | The items share one start and one length |
-| Open range, route, mark | only the start | They have no end |
+| Open range | whole and start: only the start; end: `intro.start..` → `intro.start for 4s` | It gets a length. Not when something after it counts from the previous event (`+1s`, a sequence, a stagger without `at`): that would move |
+| Route, mark | only the start | They have no end |
 
 Limits: nothing that moves gets before 0, and no bar that gets shorter gets shorter than one step of the grid. This holds for the attached events too.
 
 ## 3. How it works
 
 1. **Press.** The view asks the language server what moves along (`eligian/timelineGrab`): for each bar, route and mark, how far it moves per second of the drag. Times are sums of times, so one number holds for any distance. The server resolves the timeline twice, the second time with the dragged times nudged by one second (`nudge` in `time-resolver.ts`).
-2. **Drag.** The view draws everything at `position + rate × distance` (`timeline-view-drag.ts`). Bars keep their row; what is dragged onto another bar gives way to the nearest free row.
+2. **Drag.** The view draws everything at `position + rate × distance` (`timeline-view-drag.ts`). A bar never leaves its lane. Where bars of a lane overlap, the lane opens up and shows them below each other: the dragged one stays where it is, the other is directly below it. With the old times back, everything is back (`settle`).
 3. **Drop.** The view leaves everything where it is and asks for the edits (`eligian/timelineEdit`), made from the same list of times as the rates. The extension applies them as one `WorkspaceEdit`.
 4. The timelines of the new version come back and draw the same picture. The scale stays; *Fit* in the header shows the whole timeline again.
 
@@ -58,6 +59,10 @@ It moved only the dragged bar and sent the edit. Every time it wrote was right (
 - A timeline that got longer was drawn at another scale, so no bar was where it was dropped.
 - Attached events jumped after the drop.
 - A release outside the view was missed, and the next press moved the bar of the drag before it.
+
+### The second one: right times, wrong rows
+
+What was dragged onto another bar took "the nearest free row". In the tour the chapters touch each other in the top row, with 17 to 172 rows of open ranges below them, so that row was the last one, out of sight. The new row was kept, so a bar that was dragged back did not come back. The checks compared the drop with the picture a second later, and both had the bar at the bottom. Now they also compare the row with the one before the drag, and a drag there and back with the first picture.
 
 ## 5. Checks
 

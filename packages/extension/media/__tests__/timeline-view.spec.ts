@@ -58,7 +58,7 @@ describe('timeline view rendering', () => {
       ['intro', '0%', '50%', '0px'],
       ['sequence 1/1', '25%', '75%', '22px'],
     ]);
-    expect(bars[1].className).toBe('bar kind-sequence');
+    expect(bars[1].className).toBe('bar kind-sequence can-end');
     expect(bars[1].title).toContain('"<b>" · reveal');
     expect(bars[1].title).toContain('Double-click: preview from 2.5s');
     expect(document.querySelector('.name')?.textContent).toBe('timeline "Main <1>"');
@@ -81,7 +81,7 @@ describe('timeline view rendering', () => {
           start: 4,
           end: 10,
           open: true,
-          drag: ['move'],
+          drag: ['move', 'start', 'end'],
           lane: 0,
           range: range(2),
         },
@@ -90,7 +90,8 @@ describe('timeline view rendering', () => {
     document.body.innerHTML = renderTimelines('main.eligian', [open]);
     const bar = document.querySelector<HTMLElement>('.bar')!;
     expect([bar.style.left, bar.style.width]).toEqual(['40%', '60%']);
-    expect(bar.className).toBe('bar kind-at open');
+    expect(bar.className).toBe('bar kind-at open can-start can-end');
+    expect(bar.title).toContain('Drag the right edge: give it an end');
     expect(bar.title).toContain('keep · 4s.. (open: until the timeline is left)');
   });
 
@@ -394,15 +395,15 @@ describe('timeline view webview script', () => {
       expect(document.querySelector('.fit')).toBeNull();
     });
 
-    test('dropped onto another bar it takes a row below; that bar stays', () => {
+    test('dropped onto another bar it keeps its row; that bar is below it', () => {
       const alone = { ...MOVES, bars: [{ start: 1, end: 1 }, MOVES.bars[0], MOVES.bars[0]] };
       draw({ ...three(0, 2, 4), name: 'other' });
       press(element(0), 100, alone);
       pointer(element(0), 'pointermove', 250);
       pointer(element(0), 'pointerup', 250);
       const drawnAt = [
-        [1.5, 3.5, 1],
-        [2, 4, 0],
+        [1.5, 3.5, 0],
+        [2, 4, 1],
         [4, 6, 0],
       ];
       expect(onScreen()).toEqual(drawnAt);
@@ -420,6 +421,55 @@ describe('timeline view webview script', () => {
         ],
       });
       expect(onScreen()).toEqual(drawnAt);
+
+      // Dragged back: both are where they were
+      posted.length = 0;
+      press(element(0), 250, alone);
+      pointer(element(0), 'pointermove', 100);
+      pointer(element(0), 'pointerup', 100);
+      expect(posted[1]).toMatchObject({ type: 'edit', by: -1.5 });
+      expect(onScreen()).toEqual([
+        [0, 2, 0],
+        [2, 4, 0],
+        [4, 6, 0],
+      ]);
+    });
+
+    test('the bar that is dragged looks different from the press on, and so does what moves along', () => {
+      draw(three(0, 2, 4));
+      press(element(1), 300);
+      expect(element(1).className).toContain('dragged by-move');
+      pointer(element(1), 'pointermove', 350);
+      const marked = () => [0, 1, 2].map(id => element(id).classList.contains('along'));
+      expect(marked()).toEqual([false, true, true]);
+      pointer(element(1), 'pointerup', 350);
+      expect(document.querySelector('.dragged, .along, .by-move')).toBeNull();
+      send({ ...DOC, isDropped: true, version: ++version, timelines: [three(0, 2.5, 4.5)] });
+      press(element(1), 252);
+      expect(element(1).className).toContain('dragged by-start');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(document.querySelector('.dragged')).toBeNull();
+    });
+
+    test('the end of an open range: it is drawn with an end from then on', () => {
+      const open = (end: number, more: Partial<GanttBar>) => ({
+        ...three(0, 2, 4),
+        bars: [
+          at(0, 0, { end: 6, lane: 1, ...more, ...(more.open ? {} : { end }) }),
+          at(1, 2),
+          at(2, 4),
+        ],
+      });
+      const still = { start: 0, end: 0 };
+      draw(open(6, { open: true }));
+      press(element(0), 598, { ...MOVES, bars: [{ start: 0, end: 1 }, still, still] });
+      pointer(element(0), 'pointermove', 448);
+      expect(document.querySelector('.readout')?.textContent).toBe('0s..4.5s (4.5s)  −1.5s');
+      expect(element(0).classList.contains('open')).toBe(false);
+      pointer(element(0), 'pointerup', 448);
+      expect(posted[1]).toMatchObject({ type: 'edit', grab: { drag: 'end' }, by: -1.5 });
+      send({ ...DOC, isDropped: true, version: ++version, timelines: [open(4.5, {})] });
+      expect(onScreen()[0]).toEqual([0, 4.5, 1]);
     });
 
     test('a press without movement is a click', () => {
@@ -524,6 +574,20 @@ describe('timeline view webview script', () => {
       wheel(100, true);
       expect(scale()).toBe(6);
       expect(document.querySelector('.fit')).toBeNull();
+    });
+
+    test('the first item of a sequence cannot be moved, and the view says why', () => {
+      const first = three(0, 2, 4);
+      draw({ ...first, bars: [at(0, 0, { kind: 'sequence', drag: ['end'] }), at(1, 2), at(2, 4)] });
+      pointer(element(0), 'pointerdown', 100);
+      pointer(element(0), 'pointermove', 140);
+      expect(document.querySelector('.readout')?.textContent).toContain('Drag its right edge');
+      pointer(element(0), 'pointerup', 140);
+      pointer(element(0), 'click', 140);
+      expect(document.querySelector('.readout')).toBeNull();
+      expect(posted).toEqual([]);
+      expect(press(element(0), 198)).toMatchObject({ grab: { drag: 'end' } });
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     });
 
     test('an edge resizes, a mark is dragged by its name', () => {

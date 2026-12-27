@@ -57,7 +57,7 @@ export const percent = (value: number, scale: number) =>
   scale > 0 ? Math.max(0, (value / scale) * 100) : 0;
 
 /** What dragging this bar does, for its tooltip. */
-function dragHint({ kind, drag }: GanttBar): string {
+function dragHint({ kind, drag, open }: GanttBar): string {
   if (!drag.includes('move')) return 'Drag the end: change its length';
   const move =
     kind === 'stagger'
@@ -65,7 +65,8 @@ function dragHint({ kind, drag }: GanttBar): string {
       : kind === 'sequence'
         ? 'Drag: move, with the items after it'
         : 'Drag: move';
-  return drag.includes('end') ? `${move} · Drag an edge: resize` : move;
+  if (!drag.includes('end')) return move;
+  return open ? `${move} · Drag the right edge: give it an end` : `${move} · Drag an edge: resize`;
 }
 
 function barHtml(bar: GanttBar, timeline: number, row: number, duration: number): string {
@@ -76,7 +77,8 @@ function barHtml(bar: GanttBar, timeline: number, row: number, duration: number)
     ? `${seconds(bar.start)}.. (open: until the timeline is left)`
     : `${seconds(bar.start)}..${seconds(bar.end)}`;
   const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}\n${dragHint(bar)}`;
-  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
+  const edges = (['start', 'end'] as const).filter(edge => bar.drag.includes(edge));
+  return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}${edges.map(edge => ` can-${edge}`).join('')}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" title="${escapeHtml(tooltip)}"><span>${escapeHtml(bar.label)}</span></div>`;
 }
 
 function axisHtml(duration: number, scale: number): string {

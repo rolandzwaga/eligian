@@ -10,6 +10,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **Drag to edit in the timeline view.** Drag a bar to move an event, or one of its edges to make it longer or shorter, and its times change in the source. Everything that is attached to it moves along while you drag, and when you let go, everything stays where you see it. Routes and marks are dragged by their name.
 - **Your times stay as you wrote them.** Only the number changes: `intro.end + 2s` becomes `intro.end + 2.5s`, `500ms` stays in milliseconds, and `@beat` becomes `@beat + 0.5s`, so the constant keeps its value for the rest. One drag is one undo step.
+- **A bar stays in its row.** The bar you drag is orange, and what moves along with it has a dashed outline. When it overlaps another bar, that one is shown directly below it, and goes back when there is room again.
+- **Give an open range an end**: drag the right edge of `at intro.start..` and it becomes `at intro.start for 4s`. This is not possible when a later event is timed from the event before it (`+1s`, a sequence), because it would move.
 - **Edges snap** to other events, routes, marks and the playhead of the preview. Alt turns that off, Escape cancels the drag.
 - **Zoom in** on a timeline with Ctrl + scroll wheel, or a pinch on a trackpad. The more you zoom in, the finer the steps of a drag.
 

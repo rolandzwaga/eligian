@@ -3,7 +3,16 @@
  */
 import type { GanttBar, GanttTimeline, TimelineEffects } from '@eligian/language';
 import { describe, expect, test } from 'vitest';
-import { dragBy, dragged, grabbed, gridStep, keepRows } from '../timeline-view-drag.js';
+import {
+  dragBy,
+  dragged,
+  grabbed,
+  gridStep,
+  type Lanes,
+  packedLanes,
+  rowsOf,
+  settle,
+} from '../timeline-view-drag.js';
 
 const ALL = ['move', 'start', 'end'] as const;
 
@@ -102,6 +111,22 @@ describe('how far a drag goes (0.1 s per pixel, a grid of 0.5 s)', () => {
     expect(go('move', 12.3, [still], true)).toEqual({ by: 1.23 });
   });
 
+  test('back where it was: the time it had, also off the grid', () => {
+    expect(go('move', 2, [], false, bar(0, 2.13, 5.13))).toEqual({ by: 0 });
+    expect(go('end', -2, [{ bar: bar(1, 4.9, 9), moves: [0, 0] }])).toEqual({ by: 0 });
+  });
+
+  test('an open range gets an end before that of the timeline', () => {
+    const open = bar(0, 2, 9, { open: true });
+    const last = { bar: bar(1, 0, 9), moves: [0, 0] as [number, number] };
+    expect(go('end', -30, [last], false, open)).toEqual({ by: -3 });
+    expect(go('end', 30, [last], false, open)).toEqual({ by: 0 });
+    expect(go('end', -300, [last], false, open)).toEqual({ by: -6.5 });
+    const now = dragged(timeline(open, last.bar), effects([0, 1], [0, 0]), -3);
+    expect(now.bars[0]).toMatchObject({ start: 2, end: 6 });
+    expect(now.bars[0].open).toBeUndefined();
+  });
+
   test('not before 0, and never without a length', () => {
     expect(go('move', -500)).toEqual({ by: -2 });
     expect(go('start', 500)).toEqual({ by: 2.5 });
@@ -135,22 +160,49 @@ describe('the timeline during a drag', () => {
       dragged(before, { ...effects([0, 1], [1, 1], [0, 0]), duration }, 1.5).bars[2].end;
     expect([own(0), own(1)]).toEqual([6, 7.5]);
   });
+});
 
-  test('what is dragged onto a bar gives way, not the bar that was there', () => {
-    const before = timeline(bar(0, 0, 2), bar(1, 2, 4), bar(2, 4, 6));
-    const over = dragged(before, effects([0, 0], [1, 1], [0, 0]), 0.5);
-    expect(keepRows(over, before, [0, 0, 0], 1)).toEqual([0, 1, 0]);
-    // Past it there is room again
-    const past = dragged(before, effects([0, 0], [1, 1], [0, 0]), 4);
-    expect(keepRows(past, before, [0, 0, 0], 1)).toEqual([0, 0, 0]);
-    // The edited source comes back with the same times: the same rows
-    expect(keepRows(over, before, [0, 1, 0])).toEqual([0, 1, 0]);
+describe('rows', () => {
+  /** Chapters behind each other, and two rows of open ranges below them */
+  const chapters = timeline(
+    bar(0, 0, 4),
+    bar(1, 4, 8),
+    bar(2, 8, 12),
+    bar(3, 0, 12, { open: true, lane: 1 }),
+    bar(4, 4, 12, { open: true, lane: 2 })
+  );
+  const still: [number, number] = [0, 0];
+  const after = (moves: [number, number][], by: number, from: Lanes, first?: number) =>
+    settle(dragged(chapters, effects(...moves), by), chapters, from, first);
+  const first = packedLanes(chapters);
+
+  test('a bar stays in its lane, which opens up below it for what it overlaps', () => {
+    expect(rowsOf(first)).toEqual([0, 0, 0, 1, 2]);
+    const longer: [number, number][] = [[0, 1], still, still, still, still];
+    // Over the second chapter, and over the third as well: they are not on top of each other
+    expect(rowsOf(after(longer, 1, first, 0))).toEqual([0, 1, 0, 2, 3]);
+    expect(rowsOf(after(longer, 5, first, 0))).toEqual([0, 1, 1, 2, 3]);
+    // Back again: everything is where it was
+    expect(rowsOf(after(longer, 0, first, 0))).toEqual([0, 0, 0, 1, 2]);
   });
 
-  test('the nearest free row, below first', () => {
-    const before = timeline(bar(0, 0, 2), bar(1, 3, 5), bar(2, 3, 5), bar(3, 6, 8));
-    const now = dragged(before, effects([1, 1], [0, 0], [0, 0], [0, 0]), 3);
-    expect(keepRows(now, before, [1, 1, 2, 0], 0)[0]).toBe(0);
-    expect(keepRows(now, before, [0, 0, 1, 0], 0)[0]).toBe(2);
+  test('also in a drag of its own, after a drop', () => {
+    const over = dragged(chapters, effects(still, [1, 1], still, still, still), -2);
+    const dropped = settle(over, chapters, first, 1);
+    expect(rowsOf(dropped)).toEqual([1, 0, 0, 2, 3]);
+    // The edited source has the same times: nothing moves, whichever bar is next
+    expect(settle(over, over, dropped)).toEqual(dropped);
+    expect(settle(over, over, dropped, 0)).toEqual(dropped);
+    expect(rowsOf(settle(chapters, over, dropped, 1))).toEqual([0, 0, 0, 1, 2]);
+    // The bar that gave way keeps its row while it is dragged over the other, and is back past it
+    const past = dragged(over, effects([1, 1], still, still, still, still), 1);
+    expect(rowsOf(settle(past, over, dropped, 0))).toEqual([1, 0, 0, 2, 3]);
+  });
+
+  test('three on top of each other', () => {
+    const all = timeline(bar(0, 0, 4), bar(1, 0, 4), bar(2, 0, 4));
+    const { sub } = settle(all, chapters, { lane: [0, 0, 0], sub: [0, 0, 0] }, 2);
+    expect(sub).toEqual([1, 2, 0]);
+    expect(settle(all, all, { lane: [0, 0, 0], sub }, 1).sub).toEqual(sub);
   });
 });
