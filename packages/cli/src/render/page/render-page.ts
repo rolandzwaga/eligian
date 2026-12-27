@@ -7,6 +7,7 @@
 import type { IEngineConfiguration } from 'eligius';
 import { installClock } from './clock.js';
 import { type HideOptions, installControls, isSelector } from './controls.js';
+import { type LayoutFinding, layoutFindings } from './layout-findings.js';
 import { installMedia, type SoundClip } from './media.js';
 
 /** What `render.ts` wants of the page; in `window.__eligianRenderOptions` before this script */
@@ -33,10 +34,19 @@ export interface StartAnswer extends PageAnswer {
   readonly sources: readonly string[];
 }
 
+/** The answer to `look` */
+export interface LookAnswer extends PageAnswer {
+  /** Where the timeline is now, in seconds */
+  readonly position: number;
+  readonly findings: readonly LayoutFinding[];
+}
+
 export interface RenderPage {
   /** Waits until the engine plays; that moment is 0 for `step` */
   readonly start: () => Promise<StartAnswer>;
   readonly step: (time: number) => Promise<PageAnswer>;
+  /** For `eligian look`: pauses, seeks to a position and lets the CSS transitions end */
+  readonly look: (position: number) => Promise<LookAnswer>;
   /** Covers the page with `TEST_COLOUR`, or takes that away again */
   readonly cover: (covered: boolean) => void;
   /** Whether `--hide` has matched nothing in all steps */
@@ -48,6 +58,8 @@ export interface RenderPage {
 interface PageEngine {
   init: () => Promise<unknown>;
   on: (event: 'error', listener: (error: EngineError) => void) => unknown;
+  pause: () => unknown;
+  seek: (position: number) => Promise<unknown>;
   readonly currentTimelineUri?: string;
   readonly position?: number;
 }
@@ -68,6 +80,9 @@ type RenderedWindow = Window &
 
 /** The engine gets this long to start */
 const START_LIMIT_MS = 60_000;
+/** After a seek for `look`: how long the page's time runs on, and in what steps */
+const SETTLE_MS = 1500;
+const SETTLE_STEP_MS = 50;
 /** With nothing left to load, a start that waits this long waits for a timer */
 const STALLED_MS = 100;
 
@@ -196,6 +211,36 @@ function install(page: RenderedWindow, options: PageOptions): void {
       await clock.step(origin + time);
       hidesNothing &&= page.document.querySelector(hidden!) === null;
       return answer();
+    },
+    look: async position => {
+      const engine = (await page.EligiusBundled!.ready) as PageEngine;
+      engine.pause();
+      let done = false;
+      let failure: string | undefined;
+      engine.seek(position).then(
+        () => {
+          done = true;
+        },
+        error => {
+          done = true;
+          failure = describe(error);
+        }
+      );
+      // An operation of the seek can wait for time to pass, and time only passes here
+      const limit = clock.realNow() + START_LIMIT_MS;
+      while (!done && clock.realNow() < limit) {
+        await clock.delay(5);
+        if (!done) await clock.step(clock.nextTimer() ?? clock.now() + 16);
+      }
+      if (!done) failure = `the seek to ${position}s did not end in a minute`;
+      for (let passed = 0; passed < SETTLE_MS; passed += SETTLE_STEP_MS) {
+        await clock.step(clock.now() + SETTLE_STEP_MS);
+      }
+      return {
+        ...answer(failure),
+        position: engine.position ?? position,
+        findings: layoutFindings(page),
+      };
     },
     hidesNothing: () => hidesNothing,
     sounds: (from, to) => {

@@ -61,11 +61,18 @@ ${CHECK_LINE}
 ${SMOKE_LINE_3}
 ${COMPILE_LINE_3}`;
 
-/** Spec 062 phase 5: what a wrong picture or a runtime error leads to. */
-const SMOKE_LINE_4 = `- \`eligian_smoke\`: after fmt; pass a scenario for every interaction you wrote (click, key, seek), then determinism:true.
-  A runtime error: again with trace:{failed:true}. An element that looks wrong: trace:{element:"#id"}.`;
+/**
+ * `eligian_verify` is check, fmt and smoke in one call, so those lines say only what each is for on
+ * its own. Spec 062 phase 5: what a wrong picture or a runtime error leads to.
+ */
+const VERIFY_LINES = `- \`eligian_check\`: after EVERY edit until 0 errors and 0 warnings. Each diagnostic carries its fix.
+- \`eligian_verify\`: once check is clean, and before you say it is done: format, smoke-play and
+  determinism in one call. Pass a scenario for every interaction you wrote (click, key, seek).
+- \`eligian_look\`: after verify, pictures of each view; compare them with STORYBOARD.md.
+- \`eligian_smoke\`: why something fails: trace:{failed:true}; an element that looks wrong:
+  trace:{element:"#id"}. \`eligian_fmt\`: only the format.`;
 
-const INSPECT_LINE = `- \`eligian_inspect\`: the same trace, and play / seek / step, in the browser page of a running eligian dev.`;
+const INSPECT_LINE = `- \`eligian_inspect\`: what Eligius DevTools shows (trace, events, seek check), in the page of a running eligian dev.`;
 
 /**
  * Spec 059 Phase 3 (FR-002): the brief comes first, for a new presentation and for an
@@ -92,8 +99,7 @@ const WORKFLOW_PHASE_4 = `${WORKFLOW_INTRO}
 ${BRIEF_LINE}
 ${DOCS_LINE_4}
 ${PROJECT_LINE}
-${CHECK_LINE}
-${SMOKE_LINE_4}
+${VERIFY_LINES}
 ${INSPECT_LINE}
 ${COMPILE_LINE_3}`;
 
@@ -127,7 +133,13 @@ use a placeholder. Placeholder?". Put every round item to the user, never fill o
 yourself; delegated: true only after "you decide". Changed answer: ask its dependents again.
 Record only file paths the user gave.`;
 
-const RULES_PHASE_4 = `${ENGINE_RULES}
+/** Rule 3 also says how something stays: agents left the end block out, or stretched the range. */
+const ENGINE_RULES_4 = ENGINE_RULES.replace(
+  'and skipped ranges never run on seek.',
+  'and skipped ranges never run on seek.\n   What must stay gets an open range with both blocks, at 5s.. [ start ] [ end ], and the\n   timeline a duration: an open range does not make it longer.'
+);
+
+const RULES_PHASE_4 = `${ENGINE_RULES_4}
 ${USER_RULE}
 Review STORYBOARD.md against the compiled timelines before declaring done.`;
 

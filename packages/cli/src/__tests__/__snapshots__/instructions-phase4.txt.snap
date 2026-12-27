@@ -17,10 +17,12 @@ module of an Eligius presentation:
 - `eligian_project`: the ids, classes, locale keys, asset files and host names you may reference.
   Call before writing selectors; layout + CSS come before timelines.
 - `eligian_check`: after EVERY edit until 0 errors and 0 warnings. Each diagnostic carries its fix.
-- `eligian_fmt`: write:true once check is clean.
-- `eligian_smoke`: after fmt; pass a scenario for every interaction you wrote (click, key, seek), then determinism:true.
-  A runtime error: again with trace:{failed:true}. An element that looks wrong: trace:{element:"#id"}.
-- `eligian_inspect`: the same trace, and play / seek / step, in the browser page of a running eligian dev.
+- `eligian_verify`: once check is clean, and before you say it is done: format, smoke-play and
+  determinism in one call. Pass a scenario for every interaction you wrote (click, key, seek).
+- `eligian_look`: after verify, pictures of each view; compare them with STORYBOARD.md.
+- `eligian_smoke`: why something fails: trace:{failed:true}; an element that looks wrong:
+  trace:{element:"#id"}. `eligian_fmt`: only the format.
+- `eligian_inspect`: what Eligius DevTools shows (trace, events, seek check), in the page of a running eligian dev.
 - `eligian_compile`: once after your first timeline passes check (select it, explain:true), and whenever behaviour surprises you.
 
 Rules the engine imposes:
@@ -30,6 +32,8 @@ Rules the engine imposes:
 2. Nothing flows back from a called action. Start and end blocks are independent runs.
 3. The DOM is a function of the position: every visible state belongs to a range that covers it,
    an end block is the exact inverse of its start, and skipped ranges never run on seek.
+   What must stay gets an open range with both blocks, at 5s.. [ start ] [ end ], and the
+   timeline a duration: an open range does not make it longer.
 4. A selector must exist in layout.html or the imported CSS; check rejects the rest.
 5. Every controller added in on enter is removed in on leave. Durations live on the timeline,
    not in wait()/animate() milliseconds.

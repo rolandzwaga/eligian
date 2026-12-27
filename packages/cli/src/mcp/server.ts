@@ -2,8 +2,7 @@
  * Spec 058 Phase 1 (FR-002, FR-003, FR-018; plan C10): the Eligian MCP server.
  *
  * `effect/ai` is loaded here only, with a dynamic `import('effect/ai')` at server start (FR-003);
- * the tool modules get its values through their `makeTool(ai)`. The ten tools (spec 059 Phase 1 adds `eligian_brief`, spec 062 phase 5 `eligian_inspect`)
- * are registered with `McpServer.toolkit` over `McpServer.layerStdio`. Every handler runs inside the per-server
+ * the tool modules get its values through their `makeTool(ai)`. The twelve tools are registered with `McpServer.toolkit` over `McpServer.layerStdio`. Every handler runs inside the per-server
  * telemetry wrapper, with defects caught at the tool boundary and tagged errors mapped to the
  * declared `{ header, error }` failure (C3). The compiler lock is provided once per server, and
  * the stderr logger is the outermost provide, so the whole graph logs to stderr (C10).
@@ -34,9 +33,11 @@ import * as docs from './tools/docs.js';
 import * as fmt from './tools/fmt.js';
 import * as init from './tools/init.js';
 import * as inspect from './tools/inspect.js';
+import * as look from './tools/look.js';
 import * as operations from './tools/operations.js';
 import * as project from './tools/project.js';
 import * as smoke from './tools/smoke.js';
+import * as verify from './tools/verify.js';
 import { type LatestLookup, makeLatestLookup, makeUpdateNotice } from './versions.js';
 
 export interface ServerOptions {
@@ -158,6 +159,8 @@ export async function makeServerLayer(
     compile.makeTool(ai),
     project.makeTool(ai),
     smoke.makeTool(ai),
+    verify.makeTool(ai),
+    look.makeTool(ai),
     inspect.makeTool(ai)
   );
   // effect 4.1: the services a handler reads are request-level (`McpRequest<"Requires", …>`, met only
@@ -231,6 +234,28 @@ export async function makeServerLayer(
               ...(options.smoke === undefined ? {} : { smoke: options.smoke }),
             })
           ),
+        eligian_verify: params =>
+          call(
+            verify.NAME,
+            verify.summarizeArgs(params),
+            requestId =>
+              verify.handle(params, {
+                ...callContext(requestId),
+                ...(options.smoke === undefined ? {} : { smoke: options.smoke }),
+              }),
+            verify.summarizeResult
+          ),
+        eligian_look: params =>
+          call(
+            look.NAME,
+            look.summarizeArgs(params),
+            requestId =>
+              look.handle(params, {
+                ...callContext(requestId),
+                ...(options.smoke === undefined ? {} : { smoke: options.smoke }),
+              }),
+            look.summarizeResult
+          ),
         eligian_inspect: params =>
           call(inspect.NAME, inspect.summarizeArgs(params), requestId =>
             inspect.handle(params, callContext(requestId))
@@ -239,7 +264,9 @@ export async function makeServerLayer(
     })
   );
 
-  const tools = ai.McpServer.toolkit(toolkit).pipe(
+  const tools = ai.McpServer.toolkit(toolkit, {
+    content: { [look.NAME]: look.contentOf },
+  }).pipe(
     Layer.provide(handlers),
     // the one lock instance of this server
     Layer.provide(options.lock ?? CompilerLockLive)

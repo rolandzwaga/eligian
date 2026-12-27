@@ -4,6 +4,32 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.11.0 (2026-12-27)
+
+### Added
+
+- **Your coding agent can see the presentation.** The new tool `eligian_look` gives it pictures of a timeline, made in the Chrome or Edge you have, and says what looks wrong in the page: an element outside it, text that is cut off, an image that did not load. On the command line: `eligian look talk.eligian --at 0,4,9.5`.
+- **One call that says whether it is done.** The new tool `eligian_verify` checks, formats, plays every timeline, compares playing with seeking and tries your scenario. A clean `eligian_check` now says that this comes next: agents took a clean check for the end.
+- **Your coding agent can run the seek check of Eligius DevTools.** `eligian_inspect` compares, in the page you have open, every jump with playing, and names the operation behind each difference with its line. The docs for agents now also say which question to ask for each part of Eligius DevTools.
+- **`eligian check` finds more of what only playing showed.** `state-not-restored` is a warning for a class, text, style or attribute that a range changes and its own end block does not change back, so that a jump shows something else than playing does.
+- **A warning for an event that never starts** (`event-starts-after-timeline`). An open range does not make a timeline longer, so `at 6s..` after a last event that ends at 5 s did nothing, and nothing said so. State the length: `using raf duration 10s`.
+
+### Changed
+
+- **The docs for coding agents take less room.** `eligian_docs` leaves out the JSON that the examples compile to (`compiled: true` adds it), gives one section with `controllers#LottieController`, and takes the bare name of an operation or example. The list of all operations is less than half as long.
+- **The docs teach open ranges** (`at 5s.. [ start ] [ end ]`) for what appears and stays. They still showed the older ways, which a jump leaves in the wrong state.
+- **`event-ends-after-timeline` also counts relative times, labels, and the items of a `stagger` or `sequence`.** Before, only an event with plain times was checked.
+
+## Extension 1.6.1 (2026-12-27)
+
+### Added
+
+- **A warning for an event that never starts**, because it lies after the end of its timeline. An open range (`at 6s..`) does not make a timeline longer: state its length with `duration`.
+
+### Changed
+
+- **The warning for an event that ends after its timeline** also counts relative times, labels, and the items of a `stagger` or `sequence`.
+
 ## Extension 1.6.0 (2026-12-27)
 
 ### Added

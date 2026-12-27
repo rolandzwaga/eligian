@@ -138,6 +138,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     detach them on a timeline switch).
   - `class-never-removed`: an `addClass` that nothing in the same timeline
     removes again.
+  - `state-not-restored`: a range changes a class, text, style or attribute and its
+    own end block does not change it back, so a seek shows something else than
+    playing does. It is what `eligian smoke --determinism` finds by playing.
   - `media-file-missing`: the `from` file of a `video` or `audio` timeline does
     not exist. `media-from-duplicate`: two media timelines name the same file.
   - `timeline-container-not-in-layout`: a timeline's `in` selector names an id or
@@ -222,6 +225,32 @@ What else has no use in a video is for the presentation to say. `<html>` has the
 ```
 
 Exit codes: **0** made, **1** not made, **2** an invalid option, **130** stopped with Ctrl+C.
+
+### Look at a Presentation (`eligian look`)
+
+```bash
+eligian look talk.eligian --at 0,4,9.5 -o pictures
+  ✓ pictures/talk-main-1-0s.png
+  ✓ pictures/talk-main-2-4s.png
+    #caption: text-cut-off, its content is 612 x 24 in a box of 400 x 24 that hides the rest
+  ✓ pictures/talk-main-3-9.5s.png
+```
+
+Makes pictures of one timeline in the installed Chrome or Edge, and says what looks wrong in the
+page: a visible element that is outside it, text that is cut off, an image that did not load. Each
+position is reached by a seek with the presentation paused, after its CSS transitions.
+
+| Option | Default | |
+|---|---|---|
+| `--at <seconds>` | where the events start, at most 6 | The positions, separated by commas (at most 6) |
+| `-o, --output <directory>` | the current directory | Where the pictures go |
+| `--size <w>x<h>` | `1280x720` | The size of the page |
+| `--timeline <name>`, `--route <name>`, `--language <code>` | the first | What is shown |
+| `--type png\|jpeg` | `png` | |
+| `--format pretty\|json` | `pretty` | `json`: one object with the files, positions and findings |
+| `--browser <file>` | Chrome, then Edge | The browser |
+
+Exit codes: **0** made, **1** not made, **2** an invalid option.
 
 ### Work in the Browser (`eligian dev`)
 
@@ -558,13 +587,15 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | Tool | What it does |
 |---|---|
 | `eligian_brief` | The brief interview, the first call for a new presentation or an addition (see [The brief](#the-brief-eligian_brief) below). Actions `status`, `answer`, `confirm`, `approve-storyboard` and `accept-existing`; `scope` picks the presentation, an addition (`{ addition: 'view' \| 'language' \| 'host-module', name }`) or `adopt`. Returns the state, the next round of questions with the docs to read for a recommendation, the counts, the rejected answers and one `next` instruction. The only writer of `BRIEF.md`. |
-| `eligian_docs` | The curated knowledge: the index without arguments, cards by `ids`, full bodies with `detail: true`, a `query` search. Read-only. |
+| `eligian_docs` | The curated knowledge: the index without arguments, cards by `ids`, full bodies with `detail: true` (one section with `<id>#<heading>`), a `query` search. The JSON that the examples compile to is left out unless `compiled: true`. Read-only. |
 | `eligian_operations` | Operation lookup: NEEDS / PROVIDES / ERASES (the operation data each operation reads, writes and removes), parameters, the call form. Filters by name, category, `needs`, `provides`; `kind` lists controllers, timeline events, DOM events and keys; `path` adds a program's host operations. Read-only. |
-| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Read-only. |
+| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. `versions` compares the `eligian` of the project and of the server with the newest on npm and, when one is older, lists what changed since and the update command (see *Updates* below). Read-only. |
 | `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). `trace` records the operations: what each one got and changed and where it is written, for a failed one what took its selected element away, or with `element` the history of an element. Read-only. |
-| `eligian_inspect` | The presentation that is open in the browser, on a page of a running `eligian dev`: its state, the same `trace` as `eligian_smoke`, the `events`, and `do` to play, pause, stop, seek, step, go to a route or reload. See [Inspecting the open page](#inspecting-the-open-page-eligian_inspect). |
+| `eligian_verify` | Everything that must hold before a presentation is done, in one call: `eligian_check`, `eligian_fmt` (writes; `write: false` only looks), `eligian_smoke` with `determinism` and your `scenario`, and whether the beats of STORYBOARD.md name timelines that exist. Returns each step as ok, failed or skipped, the problems with their fixes, and `next`. |
+| `eligian_look` | Pictures of one timeline in the installed Chrome or Edge (`eligian look`), as images the agent sees, with the layout findings. `at` up to 6 positions, `timeline` or `route`, `language`, `width` and `height`. Read-only. |
+| `eligian_inspect` | The presentation that is open in the browser, on a page of a running `eligian dev`: its state, the same `trace` as `eligian_smoke`, the `events`, and `do` to play, pause, stop, seek, step, go to a route, reload or run the seek check. See [Inspecting the open page](#inspecting-the-open-page-eligian_inspect). |
 | `eligian_fmt` | Formats like `eligian fmt`: checks by default (a line diff per unformatted file), rewrites with `write: true`. |
 | `eligian_init` | Writes a starter project like `eligian init`, plus the agent files of each `client` (default `claude`; `agents: false` writes none). Existing agent files are merged as by `eligian agents setup`. |
 
@@ -575,6 +606,20 @@ The docs ship in the package (`node_modules/eligian/dist/docs`), so the server w
 Start `eligian dev`, open its page in a browser, and your agent can look into it: where the
 presentation is, which operations ran and with what data, and why an element looks the way it does.
 It can also move the playhead; you see that happen. The browser extension is not needed.
+
+It has what [Eligius DevTools](https://eligian.dev/devtools/) shows you, so you can ask about
+what you see there:
+
+| Eligius DevTools | Your agent |
+|---|---|
+| Operations | `trace`, with `{ "failed": true }` for the failed ones |
+| Element history | `trace: { "element": "#title" }` |
+| Events | `events` |
+| Seek check | `do: { "seekCheck": true }`, `timeline` for another one than the open one |
+
+- The seek check loads the page three times, and once more for every route of the timeline, and then
+  puts it back where it was. It needs one open page, and takes longer in a background tab.
+- Your agent cannot see the panel itself, or look into a presentation that is published.
 
 - The recording starts with the first question and ends ten minutes after the last one. A page
   that nobody asks about does no extra work.
@@ -758,8 +803,9 @@ gate on the generation tools and `eligian brief gate` exist from 1.2.0.
 - A host module (`extensions "./host.ts" { … }`) is your own code and runs with your
   permissions wherever the presentation runs (`eligian dev`, `eligian smoke`, a `--bundle`).
   Review what an agent writes into it as you would any code it runs.
-- The server never executes it. `eligian_smoke` is the only tool that runs a program, and it
-  does so in the `eligian smoke` child process it starts, which also loads the host module;
+- The server never executes it. `eligian_smoke`, `eligian_verify` and `eligian_look` run a program,
+  in a child process they start (`eligian smoke`, or `eligian look` with a browser), which also
+  loads the host module;
   `eligian_compile`, `eligian_project` and `eligian_check` only read its declarations.
 - `eligian_inspect` runs nothing itself: it asks the page that you have open, and can move its
   playhead. What the page answers is checked and handed to the agent as data.
@@ -798,8 +844,8 @@ chunk (and `brief-questions` for every question) to see how the agent is told to
   cancelled or not answered within 5 minutes (`elicitation-unavailable`, with a `ticket`), the
   agent shows you the same summary in the conversation and passes your reply verbatim as
   `confirmation` (with the `ticket`). The brief records which way it was signed (`elicitation` or `agent-reported`).
-- **The gate.** `eligian_check`, `eligian_compile`, `eligian_fmt`, `eligian_smoke` and
-  `eligian_init` refuse a program until its brief is approved: a tool failure of kind `gate`
+- **The gate.** `eligian_check`, `eligian_compile`, `eligian_fmt`, `eligian_smoke`, `eligian_verify`,
+  `eligian_look` and `eligian_init` refuse a program until its brief is approved: a tool failure of kind `gate`
   with a code, the brief's state, the next round of questions and the `next` call. The codes:
   `brief-required` (an unknown program with no brief; the reply also names `accept-existing`),
   `brief-incomplete`, `brief-not-confirmed`, `storyboard-not-approved`, `brief-changed` (answers
@@ -853,8 +899,8 @@ The prompt `new-presentation` takes one argument, `idea`, and lays out the whole
 brief interview with `eligian_brief` (rounds, `confirm`), the storyboard, decisions and
 project-layout docs, `STORYBOARD.md` and its `approve-storyboard`, `eligian_init`,
 `eligian_project`, the layout and CSS, then the timelines with `eligian_operations` lookups,
-`eligian_check` to 0 errors and 0 warnings, `eligian_compile` with `explain`, `eligian_fmt`,
-`eligian_smoke` with a scenario per interaction and `determinism`, `eligian dev` (reading
+`eligian_check` to 0 errors and 0 warnings, `eligian_compile` with `explain`,
+`eligian_verify` with a scenario per interaction, `eligian_look`, `eligian dev` (reading
 `.eligian/dev-errors.json`), and a last comparison with the storyboard. In Claude Code:
 
 ```text
@@ -865,7 +911,7 @@ The prompt `add-to-presentation` takes one argument, `addition` (what to add, in
 words), for an existing presentation: `eligian_project` on the program, then the decision
 whether it is an addition (a new view, a new language or a first host module) or an edit that
 needs no interview, the scoped brief interview with `eligian_brief` and its storyboard section,
-then the code, `eligian_check`, `eligian_fmt` and `eligian_smoke`:
+then the code, `eligian_check`, `eligian_verify` and `eligian_look`:
 
 ```text
 /mcp__eligian__add-to-presentation "a French translation"
@@ -881,6 +927,9 @@ Usage: eligian [compile] [options] <input>
        eligian smoke [--strict] [--format pretty|github|json|ndjson] [--timeline <name>]...
                      [--step-timeout-ms <n>] [--scenario <file>] [--determinism]
                      [--trace <filter>] <patterns...>
+       eligian look [--at <seconds>] [-o <directory>] [--size <w>x<h>] [--timeline <name>]
+                    [--route <name>] [--language <code>] [--type png|jpeg]
+                    [--format pretty|json] [--browser <file>] <input>
        eligian init [dir] [--template blank|chapters|video|library] [--title <title>] [--force]
                     [--client <client>]... [--no-agents]
        eligian agents setup [dir] [--client <client>]...

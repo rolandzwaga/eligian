@@ -69,6 +69,7 @@ export type CheckNeeds = 'ast-and-files' | 'compiled-config' | 'install';
 export const CHECK_NEEDS: Readonly<Record<ReviewCode, CheckNeeds>> = {
   'controller-imbalance': 'compiled-config',
   'class-never-removed': 'compiled-config',
+  'state-not-restored': 'compiled-config',
   'media-file-missing': 'ast-and-files',
   'media-from-duplicate': 'ast-and-files',
   'timeline-container-not-in-layout': 'ast-and-files',

@@ -4,6 +4,7 @@ title: "Verification ladder"
 kind: workflow
 use_cases:
   - "verify a presentation"
+  - "Eligius DevTools"
 see:
   - "storyboard"
   - "diagnostics"
@@ -13,7 +14,7 @@ card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev:
 
 # Verification ladder
 
-Climb it in order after every change, and do not declare a presentation done until every rung is clean. Each rung catches what the one below cannot; the last three are smoke with scenarios → determinism → `dev`.
+`eligian_verify({ paths, scenario })` climbs rungs 1 to 5 in one call; run it when check is clean, then look (rung 6). Do not declare a presentation done before. Each rung catches what the one below cannot.
 
 ## 1. check: 0 errors
 
@@ -26,7 +27,7 @@ The tool's defaults are the strict ones: `lint: true`, `review: true`, `selector
 Warnings are not optional here: the review pass reports, in the compiled program, the mistakes that compile but misbehave at runtime:
 
 - `controller-imbalance`: an `on enter` adds controllers its `on leave` does not remove (each `on click` / `on key` adds one);
-- `class-never-removed`: an `addClass` that no end block, later range or `on leave` removes;
+- `class-never-removed`, `state-not-restored`: a class, text, style or attribute that its own range does not change back;
 - `media-file-missing`, `media-from-duplicate`, `timeline-container-not-in-layout`, `media-timeline-first-without-start-gesture`, `entry-timeline-without-enter`: the timelines against the files and the layout;
 - `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
 
@@ -75,24 +76,17 @@ Video and audio timelines are walked too, on a media clock: smoke gives jsdom's 
 
 `determinism:true` on the tool, `--determinism` on the CLI: `eligian_smoke({ paths: ["main.eligian"], determinism: true })` (CLI: `npx eligian smoke main.eligian --determinism`). Smoke then plays every timeline, media included, on three fresh engines, plus one per route position, and compares, at every event boundary and route position, the classes, text, style and visibility of every layout id reached by linear play through the boundaries, a seek straight to the position, and a seek to the end and back. A route position is also reached a fourth way: a jump to the route on a fresh page, as a shared link does. A viewer who scrubs, seeks to a label, comes back from a later chapter or opens a shared link must see what linear play shows. Each difference is a `position-nondeterministic` error with the timeline, the position, the element, the property (for classes, the class name) and the value of each path, located at the range that selects the element.
 
-The usual cause is a start block that changes the DOM and an end block that does not undo it: an `addClass` with no `removeClass`, a `setElementContent` that nothing restores. Give the range an inverse end block, or move the change to `on enter` / `on leave`, and smoke again. What a later route needs on screen belongs in an open range (`at 5s..`). It combines with a scenario, `strict` and `timelines`; it is about three times slower than a plain smoke, plus one engine per route position, so pass `timelines` on a long presentation.
+The usual cause is a start block that changes the DOM and an end block that does not undo it: an `addClass` with no `removeClass`, a `setElementContent` that nothing restores. Give the range an inverse end block, open (`at 5s..`) when the state must stay or a later route needs it, and smoke again. It combines with a scenario, `strict` and `timelines`; it is about three times slower than a plain smoke, plus one engine per route position, so pass `timelines` on a long presentation.
 
-## 6. dev: look at it
+## 6. Look at it
+
+`eligian_look({ path: "main.eligian", at: [0, 4, 9] })` (CLI: `npx eligian look main.eligian --at 0,4,9`) returns pictures in the installed Chrome or Edge, with findings: an element outside the page, text cut off, an image not loaded. Compare each view with the storyboard: overlapping text and an empty view have no code.
 
 `npx eligian dev main.eligian` (`--port`, default 5180, `--open` to open the browser) serves the bundle and rebuilds it when a file changes: CSS is swapped in place, any other change reloads the page at the same timeline and position, and a build error shows as an overlay. It is a long-running process: start it for the user or tell them to run it.
 
-`eligian_inspect({ path: "main.eligian" })` looks into that page while it is open in a browser: the timeline and position, the recorded operations and element histories (`trace`, as in smoke) and the events. `do` plays, pauses, seeks, steps or goes to a route first; `do: { "reload": true }` records from the first operation. Use it for what only a real browser has, or for the state the user is looking at.
+`eligian_inspect({ path: "main.eligian" })` looks into that page while it is open in a browser: the timeline and position, the recorded operations and element histories (`trace`, as in smoke) and the events. `do` plays, pauses, seeks, steps or goes to a route first; `do: { "reload": true }` records from the first operation. `do: { "seekCheck": true }` is rung 5 in this page, with its real styles, media and layout: it names the operation behind each difference. Use it for what only a real browser has, or for the state the user is looking at. Real media playback (decoding, the browser's autoplay policy, the start gesture) is verified here, not in smoke.
 
-Runtime errors appear in the browser console. An agent with a browser tool can also open the page and drive the engine there:
-
-```js
-const engine = await window.EligiusBundled.ready;
-await engine.seek(5);
-engine.pause();
-[engine.currentTimelineUri, engine.position];
-```
-
-`engine.switchTimeline("<uri>", 0)` switches timelines (the uri is the timeline name, or the `from` path of a media timeline). Real media playback (decoding, the browser's autoplay policy, the start gesture) is verified here, not in smoke.
+**Eligius DevTools** is the same recorder as a browser extension, for people. You cannot read its panel, so ask here: *Operations* is `trace`, *Element history* `trace: { "element": "#title" }`, *Events* `events`, *Seek check* `do: { "seekCheck": true }`. Only the extension works on a published presentation.
 
 In VS Code, *Eligian: Preview Timeline* plays the presentation beside the editor; an engine error becomes an `eligius-runtime` diagnostic on the operation that failed.
 

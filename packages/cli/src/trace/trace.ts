@@ -47,8 +47,8 @@ export function parseTraceFilter(text: string): TraceFilter | { readonly message
 }
 
 /** `file:line:column`, from the project's directory */
-const Place = Schema.optionalKey(Schema.String);
-const Call = Schema.Struct({ action: Schema.String, at: Place });
+export const Place = Schema.optionalKey(Schema.String);
+export const Call = Schema.Struct({ action: Schema.String, at: Place });
 
 const Operation = Schema.Struct({
   /** Counts up in the order they started */
@@ -132,10 +132,8 @@ export interface Recorded {
 
 type Located = Pick<TracedOperation, 'actionId' | 'actionName' | 'phase' | 'index'>;
 
-export function describeTrace(recorded: Recorded, filter: TraceFilter): Trace {
-  const { operations, sources, cwd, timelineName = uri => uri } = recorded;
-  const limit = filter.limit ?? DEFAULT_LIMIT;
-
+/** Where operations are written: the place of one, and of one with the action it is in. */
+export function createPlaces({ sources, cwd }: Pick<Recorded, 'sources' | 'cwd'>) {
   // A map: the action ids can come from a page
   const actions = new Map(Object.entries(sources?.actions ?? {}));
 
@@ -148,6 +146,13 @@ export function describeTrace(recorded: Recorded, filter: TraceFilter): Trace {
     return { at: `${displayPath(sources.files[file], cwd)}:${line}:${column}` };
   };
   const callOf = (call: Located) => ({ action: call.actionName, ...placeOf(call) });
+  return { placeOf, callOf };
+}
+
+export function describeTrace(recorded: Recorded, filter: TraceFilter): Trace {
+  const { operations, timelineName = uri => uri } = recorded;
+  const limit = filter.limit ?? DEFAULT_LIMIT;
+  const { placeOf, callOf } = createPlaces(recorded);
 
   const isWanted = (
     when: { readonly timeline: string | null; readonly position: number | null },

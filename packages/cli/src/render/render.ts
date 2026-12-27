@@ -231,7 +231,7 @@ async function mediaFiles(directory: string): Promise<string[]> {
     .map(file => encodeURI(file.split(path.sep).join('/')));
 }
 
-function orRefuse<T extends object>(result: T | string): T {
+export function orRefuse<T extends object>(result: T | string): T {
   if (typeof result === 'string') throw new RenderError(result);
   return result;
 }
@@ -258,7 +258,7 @@ function shifted(clip: SoundClip, seconds: number): SoundClip {
   };
 }
 
-async function buildBundle(entry: string, outputDir: string): Promise<BundleResult> {
+export async function buildBundle(entry: string, outputDir: string): Promise<BundleResult> {
   const exit = await Effect.runPromiseExit(
     createBundle(path.resolve(entry), { outputDir, force: true })
   );
@@ -267,7 +267,7 @@ async function buildBundle(entry: string, outputDir: string): Promise<BundleResu
 }
 
 /** The bundle and the encoder's page, for this computer only, on a free port. */
-async function serveDirectory(directory: string) {
+export async function serveDirectory(directory: string) {
   const encoderPage = `<!doctype html><title>encoder</title><script>${pageScript('render-encoder.js')}</script>`;
   const server = http.createServer((request, response) => {
     const { pathname } = new URL(request.url ?? '/', 'http://localhost');
@@ -325,10 +325,10 @@ async function openEncoder(browser: Browser, url: string, shape: VideoShape) {
   };
 }
 
-async function openPresentation(
+export async function openPresentation(
   browser: Browser,
   url: string,
-  { width, height }: RenderOptions,
+  { width, height }: { readonly width: number; readonly height: number },
   options: PageOptions
 ): Promise<Tab> {
   const tab = await browser.openTab();
@@ -352,7 +352,7 @@ async function openPresentation(
 }
 
 /** What the page reports: an error of the engine ends the render, the rest are warnings. */
-function createReporter(
+export function createReporter(
   bundle: BundleResult,
   entry: string,
   onWarning: ((text: string) => void) | undefined

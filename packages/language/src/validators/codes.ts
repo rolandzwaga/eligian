@@ -126,6 +126,7 @@ const SOURCES = {
   'timeline-duration-relative': 'validator',
   'timeline-duration-not-positive': 'validator',
   'event-ends-after-timeline': 'validator',
+  'event-starts-after-timeline': 'validator',
   'break-outside-loop': 'validator',
   'continue-outside-loop': 'validator',
   'operation-in-timeline-event': 'validator',

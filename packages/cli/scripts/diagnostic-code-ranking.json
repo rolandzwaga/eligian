@@ -105,6 +105,10 @@
       "count": 2
     },
     {
+      "code": "event-starts-after-timeline",
+      "count": 2
+    },
+    {
       "code": "import-duplicate-default",
       "count": 2
     },
@@ -126,6 +130,10 @@
     },
     {
       "code": "route-unknown",
+      "count": 2
+    },
+    {
+      "code": "state-not-restored",
       "count": 2
     },
     {
@@ -326,6 +334,6 @@
     "parameter_count",
     "constant-cycle",
     "eligius-E140",
-    "media-from-duplicate"
+    "event-starts-after-timeline"
   ]
 }

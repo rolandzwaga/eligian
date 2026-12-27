@@ -6,7 +6,9 @@
  * `kind: example` entries (FR-075) as `{ id, title }` only, the others as
  * `{ id, title, kind, card }`. `ids` →
  * their cards, or with `detail` their bodies up to 6,000 words and 40,000 characters per response
- * (the rest in `notReturned`; the first body always comes back). `query` → the top 8 search hits with their cards. Unknown ids come back with the 3 closest known ids. Several
+ * (the rest in `notReturned`; the first body always comes back), without the compiled JSON of their
+ * examples unless `compiled` asks for it: it was a fifth of what agents read. `query` → the top 8 search hits with their cards. An id can name one section (`controllers#LottieController`), or be the bare name of an operation,
+ * example, starter or controller (`knowledge/select.ts`). Unknown ids come back with the 3 closest known ids. Several
  * inputs in one call are answered together in one payload.
  *
  * `Tool` is `@stability unstable` (roadmap decision 1: `effect` is pinned exactly).
@@ -17,6 +19,7 @@ import { Effect, Schema } from 'effect';
 import { type ToolError, ToolFailure } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { searchIndex } from '../knowledge/search.js';
+import { resolveId, type Selection, sectionOf, withoutCompiled } from '../knowledge/select.js';
 import type { IndexEntry, Knowledge } from '../knowledge/types.js';
 import type { EffectAi } from '../paths.js';
 
@@ -29,7 +32,9 @@ export const DESCRIPTION =
   'No arguments: the index (one card per chunk; examples by id and title; operations are not ' +
   'listed, `eligian_operations` has them). ' +
   'ids (at most 6): their cards; with detail: true their full bodies, up to 40,000 characters ' +
-  'per response, the rest listed in notReturned: ask for those in a next call. query: the 8 best matching chunks with their ' +
+  'per response, the rest listed in notReturned: ask for those in a next call. ' +
+  '`<id>#<heading>` is one section (`controllers#LottieController`). The JSON the examples ' +
+  'compile to is left out; compiled: true adds it. query: the 8 best matching chunks with their ' +
   'cards. Unknown ids come back with the closest known ids. Read `syntax-cheatsheet` and ' +
   '`operations-index` before writing Eligian; never write it from memory.';
 
@@ -46,6 +51,7 @@ const CLOSEST = 3;
 export const Parameters = Schema.Struct({
   ids: Schema.optionalKey(Schema.Array(Schema.String).check(Schema.isMaxLength(6))),
   detail: Schema.optionalKey(Schema.Boolean),
+  compiled: Schema.optionalKey(Schema.Boolean),
   query: Schema.optionalKey(Schema.String),
 });
 
@@ -105,6 +111,7 @@ export const header = (versions: ToolContext['versions']): string =>
 export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>> => ({
   ...(params.ids === undefined ? {} : { ids: params.ids }),
   ...(params.detail === undefined ? {} : { detail: params.detail }),
+  ...(params.compiled === undefined ? {} : { compiled: params.compiled }),
   ...(params.query === undefined ? {} : { query: params.query }),
 });
 
@@ -131,27 +138,36 @@ const indexItem = (entry: IndexEntry): typeof IndexItem.Type =>
     ? { id: entry.id, title: entry.title }
     : { id: entry.id, title: entry.title, kind: entry.kind, card: entry.card };
 
+const wordCount = (text: string): number => text.split(/\s+/).filter(word => word !== '').length;
+
+/** The id that asks for this selection again. */
+const idOf = ({ entry, section }: Selection): string =>
+  section === undefined ? entry.id : `${entry.id}#${section}`;
+
 /**
  * The bodies that fit in both caps, in request order; the rest by id. The first body is returned
  * whatever its size, so a chunk over the character cap can be read by asking for it alone.
  */
-const bodiesOf = (knowledge: Knowledge, entries: readonly IndexEntry[]) => {
+const bodiesOf = (knowledge: Knowledge, selections: readonly Selection[], compiled: boolean) => {
   const bodies: { id: string; title: string; body: string }[] = [];
   const notReturned: string[] = [];
   let words = 0;
   let chars = 0;
-  for (const entry of entries) {
-    const body = knowledge.body(entry.id);
+  for (const selection of selections) {
+    const { entry, section } = selection;
+    const whole = knowledge.body(entry.id);
+    const text = section === undefined || whole === undefined ? whole : sectionOf(whole, section);
+    const body = compiled || text === undefined ? text : withoutCompiled(text);
+    const count = body === undefined ? 0 : wordCount(body);
     const size = body === undefined ? 0 : JSON.stringify(body).length;
     const fits =
-      bodies.length === 0 ||
-      (words + entry.words <= BODY_WORD_CAP && chars + size <= BODY_CHAR_CAP);
+      bodies.length === 0 || (words + count <= BODY_WORD_CAP && chars + size <= BODY_CHAR_CAP);
     if (body !== undefined && fits) {
-      bodies.push({ id: entry.id, title: entry.title, body });
-      words += entry.words;
+      bodies.push({ id: idOf(selection), title: section ?? entry.title, body });
+      words += count;
       chars += size;
     } else {
-      notReturned.push(entry.id);
+      notReturned.push(idOf(selection));
     }
   }
   return { bodies, notReturned };
@@ -175,15 +191,26 @@ const answer = (params: Params, knowledge: Knowledge, head: string): Payload => 
     };
   }
 
-  const known = [...new Set(ids)].flatMap(id => byId.get(id) ?? []);
-  const unknown = [...new Set(ids)]
-    .filter(id => !byId.has(id))
-    .map(id => ({
+  const resolved = new Map(
+    ids.map(id => [id, resolveId(id, knowledge.index, knowledge.body)] as const)
+  );
+  // Two spellings of one id are one body
+  const known = [
+    ...new Map(
+      [...resolved.values()].flatMap(found => (found ? [[idOf(found), found] as const] : []))
+    ).values(),
+  ];
+  const unknown = [...resolved]
+    .filter(([, found]) => found === undefined)
+    .map(([id]) => ({
       id,
       closest: findSimilarClasses(id, new Set(byId.keys()), Number.POSITIVE_INFINITY, CLOSEST),
     }));
 
-  const detail = ids.length > 0 && params.detail === true ? bodiesOf(knowledge, known) : undefined;
+  const detail =
+    ids.length > 0 && params.detail === true
+      ? bodiesOf(knowledge, known, params.compiled === true)
+      : undefined;
   const hits =
     query === ''
       ? undefined
@@ -203,7 +230,9 @@ const answer = (params: Params, knowledge: Knowledge, head: string): Payload => 
   return {
     header: head,
     ...(ids.length > 0 && detail === undefined
-      ? { cards: known.map(entry => ({ id: entry.id, title: entry.title, card: entry.card })) }
+      ? {
+          cards: known.map(({ entry }) => ({ id: entry.id, title: entry.title, card: entry.card })),
+        }
       : {}),
     ...(detail === undefined ? {} : { bodies: detail.bodies }),
     ...(hits === undefined ? {} : { hits }),

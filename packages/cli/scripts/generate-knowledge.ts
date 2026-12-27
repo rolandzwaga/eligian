@@ -544,9 +544,9 @@ function exampleChunks(sources: readonly ExampleSource[]): Chunk[] {
 const operationsSorted = (): OperationSignature[] =>
   [...getAllOperations()].sort((a, b) => byText(a.systemName, b.systemName));
 
-function argumentTypes(signature: OperationSignature): string {
-  if (signature.parameters.length === 0) return 'no arguments';
-  return signature.parameters
+/** The call form with the type of each argument: `addClass(className: className)`. */
+function typedCall(signature: OperationSignature): string {
+  const args = signature.parameters
     .map(parameter => {
       const types = parameter.type;
       const type = isConstantValueArray(types)
@@ -555,6 +555,7 @@ function argumentTypes(signature: OperationSignature): string {
       return `${parameter.name}${parameter.required ? '' : '?'}: ${type}`;
     })
     .join(', ');
+  return `${signature.systemName}(${args})`;
 }
 
 const namesOf = (items: readonly { readonly name: string }[]): string =>
@@ -583,11 +584,6 @@ function resolvedFields(signature: OperationSignature): readonly string[] {
 const isEligiusOperation = (systemName: string): boolean =>
   Object.keys(eligiusMetadata).includes(systemName);
 
-function callForm(signature: OperationSignature): string {
-  const args = signature.parameters.map(p => `${p.name}${p.required ? '' : '?'}`);
-  return `${signature.systemName}(${args.join(', ')})`;
-}
-
 function operationsIndexChunk(): Chunk {
   const byCategory = getOperationsByCategory();
   const sections = Object.keys(byCategory)
@@ -596,18 +592,23 @@ function operationsIndexChunk(): Chunk {
       const lines = [...byCategory[category]]
         .sort((a, b) => byText(a.systemName, b.systemName))
         .map(signature => {
+          const known = (of: readonly { readonly name: string }[], label: string): string[] =>
+            of.length === 0 ? [] : [`${label} ${namesOf(of)}`];
           const erased = [
             ...signature.parameters.filter(parameter => parameter.erased),
             ...signature.outputs.filter(output => output.erased),
           ];
           const resolved = resolvedFields(signature);
+          const erasesArguments =
+            signature.parameters.length > 0 &&
+            erased.length === signature.parameters.length &&
+            signature.parameters.every(parameter => parameter.erased);
           return [
-            `- ${code(callForm(signature))}`,
-            argumentTypes(signature),
-            `NEEDS ${namesOf(signature.dependencies)}`,
-            `PROVIDES ${namesOf(signature.outputs)}`,
-            `ERASES ${namesOf(erased)}`,
-            `resolves chains in ${resolved.length === 0 ? 'none' : resolved.join(', ')}`,
+            `- ${code(typedCall(signature))}`,
+            ...known(signature.dependencies, 'NEEDS'),
+            ...known(signature.outputs, 'PROVIDES'),
+            ...(erasesArguments ? ['ERASES its arguments'] : known(erased, 'ERASES')),
+            ...(resolved.length === 0 ? [] : [`resolves chains in ${resolved.join(', ')}`]),
           ].join(' · ');
         });
       return [`## ${category}`, '', ...lines].join('\n');
@@ -620,9 +621,10 @@ function operationsIndexChunk(): Chunk {
     see: ['dataflow-tables', 'syntax-cheatsheet'],
     card: 'Every Eligius operation, one line each, by category: the call form, the argument types, NEEDS (what must be in the operation data before it), PROVIDES, ERASES, and the fields in which it resolves $operationdata chains. eligian_operations gives the full card.',
     body: [
-      'Every built-in operation, one line each: the Eligian call form, the argument types (`?` = optional),',
-      'NEEDS (operation data a previous operation must provide), PROVIDES (what it adds), ERASES',
-      '(what is removed after it runs) and the fields in which it resolves property chains.',
+      'Every built-in operation, one line each: the Eligian call with the type of each argument (`?` =',
+      'optional; a call has the values only), NEEDS (operation data a previous operation must provide),',
+      'PROVIDES (what it adds), ERASES (what is removed after it runs) and the fields in which it',
+      'resolves property chains. What a line does not name, there is none of.',
       'Call an operation exactly like an action: `addClass("visible")`.',
       '',
       ...sections.join('\n\n').split('\n'),
@@ -720,6 +722,18 @@ function dataflowChunk(): Chunk {
   };
 }
 
+/** The `##` headings of an overlay one level down, so that a controller is one section. */
+const demoted = (body: string): string => {
+  let fenced = false;
+  return body
+    .split('\n')
+    .map(line => {
+      if (/^`{3,}/.test(line)) fenced = !fenced;
+      return !fenced && line.startsWith('## ') ? `#${line}` : line;
+    })
+    .join('\n');
+};
+
 /** Every controller with the status of its overlay, the card, then the overlay body (FR-074). */
 function controllersChunk(overlays: ReadonlyMap<string, Merged<ControllerOverlay>>): Chunk {
   const controllers = [...CONTROLLERS].sort((a, b) => byText(a.name, b.name));
@@ -736,7 +750,7 @@ function controllersChunk(overlays: ReadonlyMap<string, Merged<ControllerOverlay
     kind: 'reference',
     use_cases: ['add a controller', 'addController', 'controller parameters'],
     see: ['operations-index', 'events'],
-    card: `The ${controllers.length} Eligius controllers: what each needs, its status, its parameters and the addController call.${flagged.length === 0 ? '' : ` ${flagged.join('; ')}.`}`,
+    card: `The ${controllers.length} Eligius controllers: needs, status, parameters, addController call. One: \`controllers#<Name>\`.${flagged.length === 0 ? '' : ` ${flagged.join('; ')}.`}`,
     body: [
       'A controller is attached with `addController("<Name>", …)` after a `selectElement`, and removed',
       'with `removeControllerFromElement("<Name>")`.',
@@ -752,7 +766,7 @@ function controllersChunk(overlays: ReadonlyMap<string, Merged<ControllerOverlay
           '',
           fence(controllerCard(controller, merged?.overlay), 'text'),
           '',
-          ...(merged === undefined ? [] : [merged.body.trim(), '']),
+          ...(merged === undefined ? [] : [demoted(merged.body.trim()), '']),
         ];
       }),
     ].join('\n'),
@@ -1003,7 +1017,8 @@ function syntaxCheatsheetChunk(): Chunk {
       '| Intent | Construct |',
       '|---|---|',
       '| one thing over a time range | `at <start>..<end> [ start ops ] [ end ops ]` or `at <start> for <d> […] […]`; `target "<sel>"` before the block selects first |',
-      '| several items one after another, a fixed delay apart (a list revealed item by item) | `stagger <delay> [items] at <t> for <d> [ start ops ] [ end ops ]`, `@@item` is the item: `stagger 400ms ["#a", "#b", "#c"] at 0s for 4s [ selectElement(@@item) addClass("visible") ] []`; or `stagger <delay> [items] with action() for <d>` |',
+      '| something that appears and stays until the view is left | `at <start>.. [ start ops ] [ end ops ]`: no end time, so it does not make the timeline longer (state `duration` in the header); the end ops, the inverse, run when a seek goes back before it. Several items that stay: `stagger 400ms [items] at 0s.. [ start ops ] [ end ops ]` |',
+      '| several items one after another, a fixed delay apart (a list revealed item by item) | `stagger <delay> [items] at <t> for <d> [ start ops ] [ end ops ]`, `@@item` is the item and `for` the length of each one: `stagger 400ms ["#a", "#b", "#c"] at 0s for 4s [ selectElement(@@item) addClass("visible") ] [ selectElement(@@item) removeClass("visible") ]`; or `stagger <delay> [items] with action() for <d>` |',
       '| several steps back to back, each with its own duration | `sequence { call() for 2s  for 1s [ ops ] [ ops ] }`, `sequence each [ prelude ] then [ postlude ] { … }` |',
       '| ops when the timeline is entered / left | `on enter [ ops ]` / `on leave [ ops ]` |',
       '| a click or a key that navigates, plays, pauses, seeks or runs an action | `on click "#sel" navigate "Other"`, `on key "ArrowRight" navigate "Next"`, `on click "#sel" run act(args)` |',

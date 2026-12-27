@@ -89,32 +89,25 @@ timeline "Slide 2" in "#stage" using raf {
 }
 ```
 
-## Replay: reset, then seek
+## Replay: seek to 0
 
-`navigate` to the current timeline does nothing, and a seek to 0 keeps state that earlier ranges left behind (a range without an end block, such as the `#box` beat below). Replay is an action that undoes that state and then broadcasts `timeline-seek-request` with `[0]`. The same reset runs in `on leave`.
+`navigate` to the current timeline does nothing, so replay is an action that broadcasts `timeline-seek-request` with `[0]`. With an inverse end block in every range it needs no reset: the seek runs them, also of open ranges (`at 1s..`).
 
 ```eligian probe
 styles "./probe.css"
 layout "./probe-layout.html"
 
-action resetView() [
-  selectElement("#box")
-  removeClass("visible")
-]
-
 action replay() [
-  resetView()
   broadcastEvent([0], "timeline-seek-request")
 ]
 
 timeline "Intro" in "#stage" using raf {
   on enter [ on click "#next" run replay() ]
   on leave [
-    resetView()
     selectElement("#next")
     removeControllerFromElement("DOMEventListenerController")
   ]
-  at 1s..2s target "#box" [ addClass("visible") ]
+  at 1s.. target "#box" [ addClass("visible") ] [ removeClass("visible") ]
   at 2s..4s target "#title" [ addClass("visible") ] [ removeClass("visible") ]
 }
 ```
@@ -196,7 +189,7 @@ timeline "Story" in "#stage" using raf {
 
 ## Staggered list
 
-`stagger <delay> [items] for <duration> [ start ] [ end ]` makes one range per item, each `delay` later; `@@item` is the item. `at` anchors the first item. The other form, `stagger 200ms [...] with reveal() for 2s`, passes each item as the action's first argument.
+`stagger <delay> [items] for <duration> [ start ] [ end ]` makes one range per item, each `delay` later; `@@item` is the item. `at` anchors the first item, and every item gets the whole `for` time: item 3 below ends at 4.8 s. For items that stay until the view is left, leave the end out, `stagger 400ms [...] at 1s.. [ start ] [ end ]`, and give the timeline a `duration`: open items do not make it longer. The other form, `stagger 200ms [...] with reveal() for 2s`, passes each item as the action's first argument.
 
 ```eligian probe
 styles "./probe.css"

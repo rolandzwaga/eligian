@@ -25,8 +25,8 @@ const TOOLS = [
   'eligian_operations',
   'eligian_check',
   'eligian_compile',
-  'eligian_fmt',
-  'eligian_smoke',
+  'eligian_verify',
+  'eligian_look',
 ];
 
 /** The lines that open a numbered step, with their number. */
@@ -110,8 +110,9 @@ describe('NEW_PRESENTATION', () => {
     expect(hostModule).toContain('extensions');
     expect(numbered[8].line).toContain('Write the timelines');
     expect(text).toContain('explain: true');
-    expect(text).toContain('write: true');
-    expect(text).toContain('determinism: true');
+    expect(numbered[11].line).toContain('eligian_verify');
+    expect(numbered[11].line).toContain('scenario');
+    expect(numbered[12].line).toContain('eligian_look');
     expect(text).toContain('.eligian/dev-errors.json');
     expect(text).toContain('npx eligian dev main.eligian');
     const last = numbered[14].line;
@@ -161,8 +162,8 @@ describe('ADD_TO_PRESENTATION', () => {
     expect(numbered[2].line).toContain('eligian_brief');
     expect(numbered[2].line).toContain('action: status');
     expect(numbered[3].line).toContain('eligian_check');
-    expect(numbered[3].line).toContain('eligian_fmt');
-    expect(numbered[3].line).toContain('eligian_smoke');
+    expect(numbered[3].line).toContain('eligian_verify');
+    expect(numbered[3].line).toContain('eligian_look');
   });
 
   it('names scope, eligian_project and approve-storyboard', () => {

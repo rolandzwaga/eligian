@@ -36,10 +36,12 @@
  * (`smoke/engine-error-format.ts`), written again because the page cannot import it. Both run the
  * cases of `__tests__/error-details-cases.ts`.
  */
+
 import { SELECTOR_MISS } from '../smoke/engine-error-format.js';
+import { PLAYHEAD_KEY } from './inspect-messages.js';
 
 export const DEV_CLIENT_SCRIPT = `(() => {
-  const KEY = 'eligian-dev-playhead';
+  const KEY = '${PLAYHEAD_KEY}';
   const OVERLAY = 'eligian-dev-overlay';
 
   // Runtime reports to the dev server

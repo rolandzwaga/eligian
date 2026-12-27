@@ -1,25 +1,16 @@
 /** The tab *Seek check*: is the page the same after a jump as after playing? */
 import type { ComponentChildren } from 'preact';
-import { changedAttribute } from '../agent/change-text.js';
-import type { PathKind } from '../agent/dom-state.js';
-import { preview } from '../agent/preview.js';
-import type { OperationPlace } from '../protocol.js';
-import { formatShort } from './layout.js';
 import {
   loadsOf,
+  PATH_LABELS,
   type ReportedDifference,
-  type ReportedValue,
   type SeekReport,
-} from './seek-check.js';
+  shownValue,
+} from '../agent/check-timeline.js';
+import type { OperationPlace } from '../protocol.js';
+import { formatShort } from './layout.js';
 import type { Session } from './session.js';
 import { EditorChoice, placeOf, SourceLink } from './source-link.js';
-
-const PATHS: Readonly<Record<PathKind, string>> = {
-  linear: 'After playing',
-  fresh: 'After a jump from the start',
-  'end-back': 'After a jump back from the end',
-  route: 'After opening the route',
-};
 
 interface ViewProps {
   readonly session: Session;
@@ -77,7 +68,7 @@ export function CheckProgress({ session }: { session: Session }) {
       <h1>Checking {timeline}</h1>
       <progress max={total} value={done} aria-label="Positions" />
       <p class="quiet">
-        {PATHS[path]}: {done} of {total} positions. Leave the page alone, and in front.
+        {PATH_LABELS[path]}: {done} of {total} positions. Leave the page alone, and in front.
       </p>
       <button type="button" onClick={cancel}>
         Cancel
@@ -147,24 +138,15 @@ function Row({ session, report, difference }: RowProps) {
       {shown.map(value => (
         <p key={value.path} class="change">
           <span class="quiet">
-            {PATHS[value.path]}
+            {PATH_LABELS[value.path]}
             {value.path === 'route' && ` "${route}"`}:
           </span>{' '}
-          {textOf(difference, value)}
+          {shownValue(difference, value)}
           <By session={session} report={report} by={value.by} />
         </p>
       ))}
     </li>
   );
-}
-
-function textOf({ key, className, values }: ReportedDifference, { path, value }: ReportedValue) {
-  if (className !== undefined) return value ? 'there' : 'not there';
-  if (key === 'visible') return value ? 'visible' : 'not visible';
-  if (key === 'style' && path !== 'linear') {
-    return changedAttribute('style', String(values.linear), String(value));
-  }
-  return value === '' ? 'empty' : preview(value);
 }
 
 interface ByProps {

@@ -53,7 +53,7 @@ export const DESCRIPTION =
   'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +
   'globs under the project root. The defaults are stricter than the CLI `eligian check`: ' +
   "`lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the " +
-  'layout HTML is reported) and `maxWarnings: 0`. `update`: a newer eligian; tell the user.';
+  'layout HTML is reported) and `maxWarnings: 0`. `next`: what to do now. `update`: a newer eligian; tell the user.';
 
 export const KEYWORDS: readonly string[] = ['check', 'diagnostic', 'eligian', 'lint'];
 
@@ -78,6 +78,8 @@ export const Success = Schema.Struct({
   files: Schema.Array(CheckedFile),
   diagnostics: Schema.Array(McpDiagnosticSchema),
   summary: Schema.String,
+  /** What to do now: a clean check is not the end */
+  next: Schema.String,
   /** A newer `eligian` is available: once per server (`versions.ts`) */
   update: Schema.optionalKey(Schema.String),
 });
@@ -125,6 +127,25 @@ const header = (context: ToolContext, resolvedPath: string): string =>
   `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/**
+ * What follows on this result. Eligius lint and the review pass need a compiled program, so with
+ * errors their findings are still to come: naming them now saves a round.
+ */
+function nextOf(
+  { errors, warnings }: { readonly errors: number; readonly warnings: number },
+  { paths }: typeof Parameters.Type,
+  options: ReturnType<typeof optionsOf>
+): string {
+  if (errors > 0) {
+    const later = options.review
+      ? ' The review pass runs only on a program without errors. Correct in the same edit what it would report: a controller that on enter adds and on leave does not remove, and a range whose end block does not undo its start block.'
+      : '';
+    return `Correct every error in one edit, then check again.${later}`;
+  }
+  if (warnings > options.maxWarnings) return 'Correct every warning in one edit, then check again.';
+  return `Not done yet: call eligian_verify(${JSON.stringify({ paths })}). It formats, plays every timeline and compares playing with seeking, which a check cannot do.`;
+}
 
 export const handle = (
   params: typeof Parameters.Type,
@@ -180,6 +201,7 @@ export const handle = (
       summary:
         `${plural(summary.files, 'file')}: ${plural(summary.errors, 'error')}, ` +
         `${plural(summary.warnings, 'warning')} (max ${options.maxWarnings})`,
+      next: nextOf(summary, params, options),
       ...(update === undefined ? {} : { update }),
     };
   });

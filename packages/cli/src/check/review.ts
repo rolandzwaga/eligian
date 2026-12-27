@@ -10,8 +10,12 @@
  * - `class-never-removed`: an `addClass` that nothing removes afterwards in
  *   the same timeline: not the same action's end block, a later range or
  *   `on leave`.
+ * - `state-not-restored`: state (a class, text, style or attribute) that a
+ *   range sets and its own end block does not undo, so a jump over the range
+ *   or back to before it shows something else than playing does. It is what
+ *   `smoke --determinism` finds by playing, for what can be read in the config.
  *
- * Both follow `requestAction` / `startAction` (and `endAction`, into the
+ * All follow `requestAction` / `startAction` (and `endAction`, into the
  * action's end block) with the call's arguments substituted (`walkOperations`, shared with `controllerBalance`).
  *
  * Phase 2 (FR-050, FR-056):
@@ -51,6 +55,7 @@ import type { CompileResult } from '../compile-file.js';
 export const REVIEW_CODES = [
   'controller-imbalance',
   'class-never-removed',
+  'state-not-restored',
   ...TIMELINE_REVIEW_CODES,
   'host-operation-in-block-without-select',
   'lottie-web-not-installed',
@@ -81,7 +86,7 @@ export function reviewConfig(compiled: Compiled, file: string): CheckDiagnostic[
     const name = point?.timeline ?? timeline.uri;
     return [
       ...(balance ? controllerImbalance(compiled, file, timeline, name, balance, point, text) : []),
-      ...classesNeverRemoved(compiled, file, timeline, name),
+      ...stateFindings(compiled, file, timeline, name),
     ];
   });
   return [
@@ -209,11 +214,13 @@ function removalFix(
   return { line, column, endLine: line, endColumn: column, newText };
 }
 
-// --- class-never-removed ----------------------------------------------------
+// --- class-never-removed, state-not-restored ----------------------------------
 
 type ClassEvent = Extract<WalkEvent, { readonly className: unknown }>;
+type StateEvent = Extract<WalkEvent, { readonly values: unknown }>;
 
 const isClassEvent = (event: WalkEvent): event is ClassEvent => 'className' in event;
+const isStateEvent = (event: WalkEvent): event is StateEvent => 'values' in event;
 const isLiteral = (value: unknown): value is string =>
   typeof value === 'string' && !RUNTIME_CHAIN.test(value);
 /** The selector + class of a class event, when both are literals. */
@@ -229,19 +236,29 @@ interface WalkedAction {
   readonly lifecycle: boolean;
   readonly start: readonly ClassEvent[];
   readonly end: readonly ClassEvent[];
+  readonly startState: readonly StateEvent[];
+  readonly endState: readonly StateEvent[];
 }
 
-/** The keys removed or toggled by `events`, from position `from` on. */
-const removedKeys = (events: readonly ClassEvent[], from = 0): Set<string> =>
+/** The keys that `events` add (`adds`) or remove, or toggle, from position `from` on. */
+const changedKeys = (
+  events: readonly ClassEvent[],
+  change: 'class-added' | 'class-removed',
+  from = 0
+): Set<string> =>
   new Set(
     events
       .slice(from)
-      .filter(event => event.kind !== 'class-added')
+      .filter(event => event.kind === change || event.kind === 'class-toggled')
       .map(classKey)
       .filter((key): key is string => key !== undefined)
   );
+const removedKeys = (events: readonly ClassEvent[], from = 0): Set<string> =>
+  changedKeys(events, 'class-removed', from);
+const addedKeys = (events: readonly ClassEvent[], from = 0): Set<string> =>
+  changedKeys(events, 'class-added', from);
 
-function classesNeverRemoved(
+function stateFindings(
   compiled: Compiled,
   file: string,
   timeline: Timeline,
@@ -249,17 +266,53 @@ function classesNeverRemoved(
 ): CheckDiagnostic[] {
   // Both lists: a ranged call of an endable action ends it (`endAction`) in the event's end ops
   const actions = new Map((compiled.config.actions ?? []).map(action => [action.name, action]));
-  const classEvents = (operations: Parameters<typeof walkOperations>[0]) =>
-    walkOperations(operations, actions).events.filter(isClassEvent);
-  const walked: WalkedAction[] = timeline.timelineActions.map((action, index) => ({
-    id: action.id,
-    index,
-    startTime: action.duration.start,
-    lifecycle: action.name === LIFECYCLE_ACTION,
-    start: classEvents(action.startOperations),
-    end: classEvents(action.endOperations),
-  }));
+  const eventsOf = (operations: Parameters<typeof walkOperations>[0]) =>
+    walkOperations(operations, actions).events;
+  const walked: WalkedAction[] = timeline.timelineActions.map((action, index) => {
+    const start = eventsOf(action.startOperations);
+    const end = eventsOf(action.endOperations);
+    return {
+      id: action.id,
+      index,
+      startTime: action.duration.start,
+      lifecycle: action.name === LIFECYCLE_ACTION,
+      start: start.filter(isClassEvent),
+      end: end.filter(isClassEvent),
+      startState: start.filter(isStateEvent),
+      endState: end.filter(isStateEvent),
+    };
+  });
+  const findings: CheckDiagnostic[] = [];
+  const reported = new Set<string>();
+  const report = (
+    action: WalkedAction,
+    phase: 'start' | 'end',
+    at: number,
+    code: ReviewCode,
+    message: string
+  ) => {
+    const id = [action.id, phase, at, message].join('\u0000');
+    if (reported.has(id)) return;
+    reported.add(id);
+    const mapped = compiled.map.actions[action.id];
+    findings.push(
+      diagnostic(file, code, message, mapped?.[phase][at]?.location ?? mapped?.location)
+    );
+  };
+  classFindings(walked, name, report);
+  otherStateFindings(walked, report);
+  return findings;
+}
 
+type Report = (
+  action: WalkedAction,
+  phase: 'start' | 'end',
+  at: number,
+  code: ReviewCode,
+  message: string
+) => void;
+
+function classFindings(walked: readonly WalkedAction[], name: string, report: Report): void {
   // A non-literal selector (or class) on an add or a removal suppresses that class
   const suppressed = new Set(
     walked
@@ -267,7 +320,9 @@ function classesNeverRemoved(
       .filter(event => typeof event.className === 'string' && classKey(event) === undefined)
       .map(event => event.className as string)
   );
-  const leaveRemovals = removedKeys(walked.find(action => action.lifecycle)?.end ?? []);
+  const lifecycle = walked.find(action => action.lifecycle);
+  const leaveRemovals = removedKeys(lifecycle?.end ?? []);
+  const enterAdditions = addedKeys(lifecycle?.start ?? []);
   const isLater = (other: WalkedAction, action: WalkedAction) =>
     other.startTime > action.startTime ||
     (other.startTime === action.startTime && other.index > action.index);
@@ -275,38 +330,156 @@ function classesNeverRemoved(
     action.lifecycle
       ? leaveRemovals
       : new Set([
-          ...removedKeys(action.end),
           ...walked
             .filter(other => !other.lifecycle && isLater(other, action))
             .flatMap(other => [...removedKeys(other.start), ...removedKeys(other.end)]),
           ...leaveRemovals,
         ]);
+  /** The class is added again by another range, so what holds after this one is not known here */
+  const addedElsewhere = (action: WalkedAction, key: string): boolean =>
+    walked.some(
+      other =>
+        other !== action &&
+        !other.lifecycle &&
+        (addedKeys(other.start).has(key) || addedKeys(other.end).has(key))
+    );
 
-  const findings: CheckDiagnostic[] = [];
-  const reported = new Set<string>();
   for (const action of walked) {
     const later = laterRemovals(action);
+    const ownRemovals = removedKeys(action.end);
     action.start.forEach((event, position) => {
+      const key = classKey(event);
+      if (key === undefined || suppressed.has(event.className as string)) return;
+      if (event.kind === 'class-added') {
+        // Removed further down the same list (add, wait, remove), or by the end block
+        if (removedKeys(action.start, position + 1).has(key) || ownRemovals.has(key)) return;
+        if (!later.has(key)) {
+          report(
+            action,
+            'start',
+            event.at,
+            'class-never-removed',
+            `addClass("${event.className}") on "${event.selector}" is never removed in timeline "${name}": remove it in the ${action.lifecycle ? 'on leave block' : 'end block of its range'}`
+          );
+        } else if (!action.lifecycle && action.startTime > 0) {
+          report(
+            action,
+            'start',
+            event.at,
+            'state-not-restored',
+            `addClass("${event.className}") on "${event.selector}" is not undone by the end block of its own range, only elsewhere, so a seek shows something else than playing does: remove it in the end block, and let the range last as long as the class must stay ("at 5s.." stays until the timeline is left)`
+          );
+        }
+        return;
+      }
+      if (
+        event.kind === 'class-removed' &&
+        !action.lifecycle &&
+        action.startTime > 0 &&
+        enterAdditions.has(key) &&
+        !addedKeys(action.start, position + 1).has(key) &&
+        !addedKeys(action.end).has(key) &&
+        !addedElsewhere(action, key)
+      ) {
+        report(
+          action,
+          'start',
+          event.at,
+          'state-not-restored',
+          `removeClass("${event.className}") on "${event.selector}" removes what on enter adds, and the end block does not add it again, so a seek back to before this range shows something else than playing does: add it in the end block`
+        );
+      }
+    });
+    if (action.lifecycle) continue;
+    const ownStart = removedKeys(action.start);
+    action.end.forEach((event, position) => {
       const key = classKey(event);
       if (event.kind !== 'class-added' || key === undefined) return;
       if (suppressed.has(event.className as string)) return;
-      // Removed further down the same list (add, wait, remove), or later in the timeline
-      if (removedKeys(action.start, position + 1).has(key) || later.has(key)) return;
-      const id = `${action.id}\u0000${event.at}\u0000${key}`;
-      if (reported.has(id)) return;
-      reported.add(id);
-      const mapped = compiled.map.actions[action.id];
-      findings.push(
-        diagnostic(
-          file,
-          'class-never-removed',
-          `addClass("${event.className}") on "${event.selector}" is never removed in timeline "${name}": remove it in the end block, a later range or on leave`,
-          mapped?.start[event.at]?.location ?? mapped?.location
-        )
+      if (ownStart.has(key) || removedKeys(action.end, position + 1).has(key)) return;
+      report(
+        action,
+        'end',
+        event.at,
+        'state-not-restored',
+        `addClass("${event.className}") on "${event.selector}" is in an end block, which a seek over the range never runs: add it in the start block of a range that begins here ("at 5s.." stays until the timeline is left), and remove it in that range's end block`
       );
     });
   }
-  return findings;
+}
+
+const STATE_OPERATIONS = {
+  'text-set': 'setElementContent',
+  'style-set': 'setStyle',
+  'attributes-set': 'setElementAttributes',
+} as const;
+
+/** One key per text, style property or attribute that the event sets on a literal selector. */
+const stateKeys = (event: StateEvent): string[] =>
+  !isLiteral(event.selector) || event.kind === 'content-removed'
+    ? []
+    : Object.keys(event.values).map(name => `${event.kind}\u0000${event.selector}\u0000${name}`);
+
+/** What a list leaves in each key: the last value it sets. */
+const lastValues = (events: readonly StateEvent[]): Map<string, unknown> =>
+  new Map(
+    events.flatMap(event =>
+      stateKeys(event).map((key): [string, unknown] => [
+        key,
+        event.values[key.split('\u0000')[2] as string],
+      ])
+    )
+  );
+
+/**
+ * Text, styles and attributes: only what one range alone sets, from after the start of the
+ * timeline. With two ranges that set the same thing, the last one decides, which is not judged here.
+ */
+function otherStateFindings(walked: readonly WalkedAction[], report: Report): void {
+  // A selector that is only known at runtime may restore anything
+  const all = walked.flatMap(action => [...action.startState, ...action.endState]);
+  if (all.some(event => !isLiteral(event.selector))) return;
+  for (const action of walked) {
+    if (action.lifecycle || action.startTime === 0) continue;
+    // The end block empties or removes something: the element itself, or what holds it
+    if (action.endState.some(event => event.kind === 'content-removed')) continue;
+    const restored = lastValues(action.endState);
+    const set = lastValues(action.startState);
+    const elsewhere = new Set(
+      walked
+        .filter(other => other !== action && !other.lifecycle)
+        .flatMap(other => [...other.startState, ...other.endState].flatMap(stateKeys))
+    );
+    for (const event of action.startState) {
+      if (event.kind === 'content-removed') continue;
+      const keys = stateKeys(event);
+      const describe = (of: readonly string[]) =>
+        `${STATE_OPERATIONS[event.kind as keyof typeof STATE_OPERATIONS]}(${
+          event.kind === 'text-set' ? '' : of.map(key => key.split('\u0000')[2]).join(', ')
+        }) on "${event.selector}"`;
+      const same = keys.filter(
+        key => isLiteral(set.get(key)) && restored.has(key) && restored.get(key) === set.get(key)
+      );
+      if (same.length > 0) {
+        report(
+          action,
+          'start',
+          event.at,
+          'state-not-restored',
+          `${describe(same)} sets the same in the start block and in the end block, so the end block undoes nothing and a seek over or back before the range shows something else than playing does: let the end block set what was there before the range; to keep the new state until the timeline is left, give the range no end ("at 5s..")`
+        );
+      }
+      const left = keys.filter(key => !restored.has(key) && !elsewhere.has(key));
+      if (left.length === 0) continue;
+      report(
+        action,
+        'start',
+        event.at,
+        'state-not-restored',
+        `${describe(left)} is not undone by the end block of its range, so a seek back to before the range shows something else than playing does: set what was there before in the end block`
+      );
+    }
+  }
 }
 
 // --- timeline checks (FR-050) -------------------------------------------------

@@ -5,18 +5,22 @@
 import * as http from 'node:http';
 import {
   type AgentRequest,
+  type CheckedPage,
   type ElementResponse,
   type EngineCommand,
   type LoggedEvent,
   type PollResponse,
+  parseCheckResponse,
+  parseDescription,
   parseElementResponse,
   parsePollResponse,
   parseSourceIndex,
   type SourceIndex,
+  type TimelineDescription,
   type TracedOperation,
 } from '@eligian/devtools/agent';
 import type { DevServerRecord } from './dev-server-record.js';
-import type { InspectAnswer, InspectRequest } from './inspect-messages.js';
+import type { InspectAnswer, InspectRequest, Playhead } from './inspect-messages.js';
 import { isAnswer } from './inspection.js';
 
 /** A page that loads: its bundle runs, and the engine starts */
@@ -95,6 +99,7 @@ export function createInspectClient({ port, secret }: DevServerRecord, signal: A
       );
     });
     if (status === 409 || status === 504) return undefined;
+    if (status === 422) throw new InspectError(JSON.parse(text).error);
     if (status !== 200) {
       throw new InspectError(`${url} is not the \`eligian dev\` of this program: start it again`);
     }
@@ -152,11 +157,28 @@ export function createInspectClient({ port, secret }: DevServerRecord, signal: A
       );
     },
 
-    reload: () => ask({ reload: true }),
+    reload: (at?: Playhead) => ask({ reload: true, ...(at ? { at } : {}) }),
     record: () => ask({ request: { type: 'record', on: true } }),
     command: (engine: number, command: EngineCommand) =>
       ask({ request: { type: 'command', engine, command } }),
     wait: (ms: number) => sleep(ms, signal),
+
+    timelines: async (engine: number): Promise<readonly TimelineDescription[]> => {
+      const { texts } = await ask({ request: { type: 'describe', engine } });
+      return understood(parseDescription(texts[0]));
+    },
+
+    /** The page, for `checkTimeline`. */
+    checked: {
+      status: async () => {
+        const answer = await tryAsk({ request: { type: 'check' } });
+        return answer && understood(parseCheckResponse(answer.texts[0]));
+      },
+      load: async plan => {
+        await ask({ check: plan });
+      },
+      wait: ms => sleep(ms, signal),
+    } satisfies CheckedPage,
 
     /** Everything that the page still has of an engine. */
     recorded: async (engine: number): Promise<Recording> => {

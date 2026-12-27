@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
 import { loadKnowledge } from '../mcp/knowledge/load.js';
 import { searchIndex } from '../mcp/knowledge/search.js';
+import { withoutCompiled } from '../mcp/knowledge/select.js';
 import type { IndexEntry, Knowledge } from '../mcp/knowledge/types.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle, NAME, type Parameters, type ToolContext } from '../mcp/tools/docs.js';
@@ -181,7 +182,7 @@ describe('eligian_docs', () => {
     const ids = largest.map(e => e.id);
     expect(largest.reduce((sum, e) => sum + e.words, 0)).toBeGreaterThan(BODY_WORD_CAP);
 
-    const payload = await call({ ids, detail: true });
+    const payload = await call({ ids, detail: true, compiled: true });
     const bodies = payload.bodies ?? [];
     const notReturned = payload.notReturned ?? [];
 
@@ -203,7 +204,7 @@ describe('eligian_docs', () => {
     const ids = ['storyboard', 'map-routes', 'presentation-patterns'];
     expect(ids.reduce((sum, id) => sum + entry(id).words, 0)).toBeLessThanOrEqual(BODY_WORD_CAP);
 
-    const payload = await call({ ids, detail: true });
+    const payload = await call({ ids, detail: true, compiled: true });
 
     expect(payload.bodies?.map(b => b.id)).toEqual(['storyboard', 'map-routes']);
     expect(payload.notReturned).toEqual(['presentation-patterns']);
@@ -212,14 +213,59 @@ describe('eligian_docs', () => {
     );
   });
 
+  it('detail: without the compiled JSON the three fit, and every example is still there', async () => {
+    const ids = ['storyboard', 'map-routes', 'presentation-patterns'];
+    const payload = await call({ ids, detail: true });
+
+    expect(payload.bodies?.map(b => b.id)).toEqual(ids);
+    expect(payload.notReturned).toBeUndefined();
+    const examples = (text = '') => text.split('\n').filter(line => /^`{3,}eligian/.test(line));
+    for (const { id, body } of payload.bodies ?? []) {
+      expect(body, id).not.toMatch(/^`{3,}json compiled$/m);
+      expect(examples(body), id).toEqual(examples(knowledge.body(id)));
+    }
+    const patterns = knowledge.body('presentation-patterns') ?? '';
+    expect(patterns).toMatch(/^`{3,}json compiled$/m);
+    expect(withoutCompiled(patterns).length).toBeLessThan(patterns.length / 3);
+  });
+
+  it('the bare name of an operation, example or controller is its id', async () => {
+    const payload = await call({ ids: ['addClass', 'operation/addClass', 'stagger-inline'] });
+    expect(payload.cards?.map(c => c.id)).toEqual(['operation/addClass', 'example/stagger-inline']);
+    expect(payload.unknown).toBeUndefined();
+
+    const controller = await call({ ids: ['LottieController'], detail: true });
+    expect(controller.bodies).toEqual([
+      expect.objectContaining({ id: 'controllers#LottieController', title: 'LottieController' }),
+    ]);
+    expect(controller.bodies?.[0].body.startsWith('## LottieController\n')).toBe(true);
+    // The headings of its overlay are inside its section, the next controller is not
+    expect(controller.bodies?.[0].body).toContain('### Pitfalls');
+    expect(controller.bodies?.[0].body).not.toMatch(/^## Mutation/m);
+  });
+
+  it('<id>#<heading> is one section; a wrong heading is an unknown id', async () => {
+    const payload = await call({
+      ids: ['decisions#state-lives-in-a-range', 'decisions#no such heading'],
+      detail: true,
+    });
+    expect(payload.bodies?.map(b => b.id)).toEqual(['decisions#State lives in a range']);
+    expect(payload.bodies?.[0].body.match(/^## /gm)).toHaveLength(1);
+    expect(payload.unknown?.map(u => u.id)).toEqual(['decisions#no such heading']);
+  });
+
   it('detail: a chunk over the character cap comes back when it is asked for first', async () => {
     expect(JSON.stringify(knowledge.body('controllers')).length).toBeGreaterThan(BODY_CHAR_CAP);
 
-    const first = await call({ ids: ['controllers', 'storyboard'], detail: true });
+    const first = await call({ ids: ['controllers', 'storyboard'], detail: true, compiled: true });
     expect(first.bodies?.map(b => b.id)).toEqual(['controllers']);
     expect(first.notReturned).toEqual(['storyboard']);
 
-    const second = await call({ ids: ['storyboard', 'controllers'], detail: true });
+    const second = await call({
+      ids: ['storyboard', 'controllers'],
+      detail: true,
+      compiled: true,
+    });
     expect(second.bodies?.map(b => b.id)).toEqual(['storyboard']);
     expect(second.notReturned).toEqual(['controllers']);
   });

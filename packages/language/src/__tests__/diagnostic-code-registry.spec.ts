@@ -73,6 +73,7 @@ const NEW_CODES: readonly string[] = [
   'timeline-duration-relative',
   'timeline-duration-not-positive',
   'event-ends-after-timeline',
+  'event-starts-after-timeline',
   'break-outside-loop',
   'continue-outside-loop',
   'operation-in-timeline-event',

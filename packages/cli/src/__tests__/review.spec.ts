@@ -64,16 +64,17 @@ describe('reviewConfig', () => {
     };
   }
 
-  it('REVIEW_CODES has nine codes in order', () => {
+  it('REVIEW_CODES has eleven codes in order', () => {
     expect(REVIEW_CODES).toEqual([
       'controller-imbalance',
       'class-never-removed',
+      'state-not-restored',
       ...TIMELINE_REVIEW_CODES,
       'host-operation-in-block-without-select',
       'lottie-web-not-installed',
       'gsap-not-installed',
     ]);
-    expect(REVIEW_CODES).toHaveLength(10);
+    expect(REVIEW_CODES).toHaveLength(11);
   });
 
   it('timeline findings become located warnings', async () => {
@@ -348,7 +349,7 @@ describe('reviewConfig', () => {
           severity: 'warning',
           code: 'class-never-removed',
           message:
-            'addClass("lit") on "#box" is never removed in timeline "main": remove it in the end block, a later range or on leave',
+            'addClass("lit") on "#box" is never removed in timeline "main": remove it in the end block of its range',
           line: 7,
           column: 5,
         }),
@@ -362,7 +363,7 @@ describe('reviewConfig', () => {
         expect.objectContaining({
           code: 'class-never-removed',
           message:
-            'addClass("is-active") on "#panel" is never removed in timeline "main": remove it in the end block, a later range or on leave',
+            'addClass("is-active") on "#panel" is never removed in timeline "main": remove it in the on leave block',
           line: 7,
         }),
       ]);

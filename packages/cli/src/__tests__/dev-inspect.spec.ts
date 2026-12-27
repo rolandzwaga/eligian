@@ -23,6 +23,21 @@ const FIXTURE = path.join(
   'lost-selection'
 );
 
+/** Nothing takes the class away: it is not there after a jump past its event. */
+const LEAKY = `layout "./layout.html"
+styles "./styles.css"
+
+timeline "Show" in "#stage" using raf {
+  route "late" at 3s
+  at 1s..2s [ selectElement("#title") addClass("lit") ]
+  at 3s..4s [ selectElement("#title") setElementContent("Late") ] [ selectElement("#title") setElementContent("Title") ]
+}
+
+timeline "Clean" in "#stage" using raf {
+  at 0s..1s [ selectElement("#title") addClass("lit") ] [ selectElement("#title") removeClass("lit") ]
+}
+`;
+
 interface Sent {
   readonly method?: string;
   readonly headers?: http.OutgoingHttpHeaders;
@@ -45,6 +60,7 @@ const send = (url: string, { method = 'GET', headers = {}, body }: Sent = {}) =>
 
 /** The browser: one tab with the page of the dev server. */
 class Tab {
+  loads = 0;
   private dom!: JSDOM;
   private stream: http.ClientRequest | undefined;
   private kept: Record<string, string> = {};
@@ -52,6 +68,7 @@ class Tab {
   constructor(private readonly url: string) {}
 
   async load(): Promise<void> {
+    this.loads++;
     const { url } = this;
     const [page, client, bundle] = await Promise.all(
       ['', '__eligian/client.js', 'bundle.js'].map(async file => (await send(url + file)).text)
@@ -90,7 +107,8 @@ class Tab {
           if (!name) continue;
           listeners.get(name)?.({ data });
           // jsdom cannot navigate: the page asks for its reload once it has answered
-          if (name === 'inspect' && 'reload' in JSON.parse(data))
+          const message = JSON.parse(data);
+          if (name === 'inspect' && ('reload' in message || 'check' in message))
             setTimeout(() => this.reload(), 50);
         }
       });
@@ -135,6 +153,7 @@ describe('eligian_inspect', () => {
     requireFreshBundle();
     directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-inspect-')));
     fs.cpSync(FIXTURE, directory, { recursive: true });
+    fs.writeFileSync(path.join(directory, 'leaky.eligian'), LEAKY);
     server = await startDevServer(path.join(directory, 'main.eligian'), { port: 0 });
     tab = new Tab(server.url);
   }, 30_000);
@@ -211,6 +230,78 @@ describe('eligian_inspect', () => {
     expect(await status(address, { authorization, host: `evil.example:${port}` })).toBe(403);
     expect(await status(`${address}/answer`, {})).toBe(403);
     expect(await status(`${address}/answer`, { origin: 'http://evil.example' })).toBe(403);
+  });
+
+  describe('the seek check', () => {
+    let leaky: DevServer;
+    let page: Tab;
+    const check = (timeline?: string) =>
+      inspect({ do: { seekCheck: true, ...(timeline ? { timeline } : {}) } }, 'leaky.eligian');
+
+    beforeAll(async () => {
+      leaky = await startDevServer(path.join(directory, 'leaky.eligian'), { port: 0 });
+      page = new Tab(leaky.url);
+      await page.load();
+    }, 30_000);
+
+    afterAll(async () => {
+      page.close();
+      await leaky.close();
+    });
+
+    it('names what a jump does not show, with the operation, and puts the page back', async () => {
+      await inspect({ do: { pause: true } }, 'leaky.eligian');
+      await inspect({ do: { seek: 1.5 } }, 'leaky.eligian');
+      const loads = page.loads;
+
+      const { seekCheck, state, notes } = await check();
+
+      expect(seekCheck).toMatchObject({ timeline: 'Show', positions: 5, elements: 2, total: 1 });
+      expect(seekCheck?.differences).toEqual([
+        {
+          element: '#title',
+          what: 'class lit',
+          position: 4,
+          earlierPositions: [3, 2, 0],
+          values: [
+            {
+              when: 'After playing',
+              value: 'there',
+              by: expect.objectContaining({ operation: 'addClass', at: 'leaky.eligian:6:39' }),
+            },
+            { when: 'After a jump from the start', value: 'not there' },
+            { when: 'After a jump back from the end', value: 'not there' },
+          ],
+        },
+      ]);
+      // Three paths, the route, and once to put it back
+      expect(page.loads - loads).toBe(5);
+      expect(notes).toEqual([expect.stringContaining('loaded the page 4 times')]);
+      expect(state).toMatchObject({ timeline: 'Show', playState: 'paused' });
+      expect(state.position).toBeCloseTo(1.5, 1);
+    }, 60_000);
+
+    it('checks another timeline than the one that is open, and says which there are', async () => {
+      const { seekCheck, state } = await check('Clean');
+      expect(seekCheck).toMatchObject({ timeline: 'Clean', total: 0, differences: [] });
+      expect(state.timeline).toBe('Show');
+
+      await expect(check('Nowhere')).rejects.toMatchObject({
+        message: expect.stringContaining('no timeline "Nowhere", only Show, Clean'),
+      });
+    }, 60_000);
+
+    it('asks for one open page', async () => {
+      const other = new Tab(leaky.url);
+      await other.load();
+      try {
+        await expect(check()).rejects.toMatchObject({
+          message: expect.stringContaining('close the other tabs'),
+        });
+      } finally {
+        other.close();
+      }
+    }, 30_000);
   });
 
   it('forgets the secret when the server stops', async () => {

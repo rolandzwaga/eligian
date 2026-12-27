@@ -85,7 +85,7 @@ Eligian checks far more than syntax, and the checks are the main reason to write
 - **Selectors and class names** are checked against the imported CSS and layout HTML, with "did you mean" suggestions. `eligian_check` treats an id selector that is in the CSS but not in the layout as a warning.
 - **Types**: optional annotations on action parameters (`selector: string`), with inference from how parameters are used. Types are `string`, `number`, `boolean`, `object`, `array`, `unknown`.
 - **Eligius lint**: the compiled configuration is linted by Eligius' own linter, findings mapped back to the source line.
-- **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) or a class that is added and never removed (`class-never-removed`).
+- **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) a class that is added and never removed (`class-never-removed`) or a state that a seek would leave wrong (`state-not-restored`).
 
 Every diagnostic carries a code; `diagnostics` lists them all with the overlay that explains the fix.
 
@@ -96,7 +96,8 @@ The `eligian` npm package is the compiler and command line; a project depends on
 - `eligian check main.eligian`: every error and warning, Eligius lint and review included; no output written. Tool: `eligian_check`, run after every edit.
 - `eligian fmt --write main.eligian`: whitespace-only formatting. Tool: `eligian_fmt`.
 - `eligian main.eligian`: compile to `main.json`. `--bundle` writes a standalone `main.bundle/` directory (`index.html` + `bundle.js`) that runs in a browser.
-- `eligian smoke main.eligian`: plays every timeline headlessly on the real engine and reports runtime failures at their source line.
+- `eligian smoke main.eligian`: plays every timeline headlessly on the real engine and reports runtime failures at their source line. Tool: `eligian_smoke`; `eligian_verify` runs check, fmt and smoke in one call.
+- `eligian look main.eligian`: pictures of a timeline at some positions, in the installed Chrome or Edge. Tool: `eligian_look`.
 - `eligian dev main.eligian`: serves the bundle in a browser and rebuilds it on change, keeping the playhead. A long-running process: run it in a terminal, not as a tool call.
 - `eligian init --template blank|chapters|video|library`: writes a starter project. Tool: `eligian_init`. The starters (`starter/blank`, `starter/chapters`, `starter/video`, `starter/library`) are known-good minimal projects; read one before writing a program from scratch.
 - `eligian mcp`: the MCP server these docs come from.
@@ -109,6 +110,6 @@ The VS Code extension adds highlighting, completion, hover docs, a live preview 
 2. Pick an architecture that fits the approved storyboard (`decisions`).
 3. Scaffold with `eligian_init`, then write the layout and CSS before the timelines.
 4. Before using a construct, read its `map-*` card; before calling an operation, read its card (`eligian_operations`). `operations-index` lists all of them on one page.
-5. Run `eligian_check` after every edit until it reports 0 errors and 0 warnings, then `eligian_fmt`.
+5. Run `eligian_check` after every edit until it reports 0 errors and 0 warnings, then `eligian_verify` with a scenario for every interaction, then `eligian_look`.
 
 see: what-is-eligius, project-layout

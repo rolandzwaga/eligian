@@ -109,6 +109,7 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   ['timeline-step-not-keyboard.eligian', 'timeline-step-not-keyboard', 'validator'],
   ['timeline-step-invalid.eligian', 'timeline-step-invalid', 'validator'],
   ['event-ends-after-timeline.eligian', 'event-ends-after-timeline', 'validator'], // :146
+  ['event-starts-after-timeline.eligian', 'event-starts-after-timeline', 'validator'],
   ['break-outside-loop.eligian', 'break-outside-loop', 'validator'], // action-validator.ts:355
   ['continue-outside-loop.eligian', 'continue-outside-loop', 'validator'], // :369
   ['operation-in-timeline-event.eligian', 'operation-in-timeline-event', 'validator'], // operation-existence-validator.ts:80

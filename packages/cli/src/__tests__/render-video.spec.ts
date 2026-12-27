@@ -48,8 +48,9 @@ describe.skipIf(!canRender)('eligian render', () => {
       expect(duration).toBeCloseTo(2, 1);
       const expected = [0, 0, 40, 100, 180, 200];
       for (const [index, left] of expected.entries()) {
-        expect(Math.abs(found[index][0] - left), `frame ${index}: ${found[index]}`).toBeLessThan(3);
-        expect(Math.abs(found[index][1] - left - 40)).toBeLessThan(3);
+        const seen = `frame ${index}: ${found[index]}`;
+        expect(Math.abs(found[index][0] - left), seen).toBeLessThan(3);
+        expect(Math.abs(found[index][1] - left - 40), seen).toBeLessThan(3);
       }
     },
     RENDER_LIMIT_MS
