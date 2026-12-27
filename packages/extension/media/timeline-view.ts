@@ -9,7 +9,8 @@
  * - `{ type: 'grabbed', press, effects }`: what moves along with the drag of that press
  *
  * Messages to the extension:
- * - `{ type: 'reveal', range }`: a bar, route marker or timeline name was clicked
+ * - `{ type: 'reveal', range, stay }`: a bar, route marker or timeline name was clicked, or Enter was
+ *   pressed on it; `stay` when this view keeps the focus
  * - `{ type: 'preview', timelineUri, seconds }`: a bar or route marker was double-clicked
  * - `{ type: 'grab', press, version, grab }`: the button went down on a bar, route or mark
  * - `{ type: 'edit', version, grab, by }`: it was dropped `by` seconds further
@@ -224,7 +225,9 @@ root.addEventListener('click', event => {
   event.preventDefault();
   // The click that ends a drag is not one
   if (wasDragged) return;
-  vscode.postMessage({ type: 'reveal', range: (hit.bar ?? hit.at ?? hit.timeline).range });
+  // A bar keeps the focus, for the keys; the name of a timeline is a link to the source
+  const { range } = hit.bar ?? hit.at ?? hit.timeline;
+  vscode.postMessage({ type: 'reveal', range, stay: hit.kind !== undefined });
 });
 
 // Ctrl + wheel (a pinch on a trackpad): zoom, and keep the time under the pointer there
@@ -314,7 +317,6 @@ function dragAt(on: EventTarget | null, x: number) {
 
 root.addEventListener('pointerdown', event => {
   wasDragged = false;
-  byKeyboard = false;
   keysHelp();
   // The release of the drag before this one was missed: that one is over
   if (dragging) drop();
@@ -619,8 +621,6 @@ type Item = { timeline: string; kind: 'bar' | 'route' | 'mark'; id: string };
 const stops = new Map<string, Item>();
 /** The item to give the focus when the view has it again */
 let refocus: Item | undefined;
-/** Whether the last thing the user did here was with the keyboard */
-let byKeyboard = false;
 /** Keys that came while the source was on its way, as with {@link waiting} */
 let heldKeys: KeyboardEvent[] = [];
 /** Why a key did nothing */
@@ -639,7 +639,7 @@ const say = (text: string) => {
 };
 
 function keysHelp(): void {
-  help.hidden = !byKeyboard || (!dragging && !focusedItem());
+  help.hidden = dragging ? !dragging.keys : !focusedItem();
   help.textContent = dragging
     ? '← → move · Shift: ten steps · Ctrl: 0.01s · Space: let go · Esc: put back'
     : 'Space: take it · S, E: take its start, its end · Arrows: go to another · Enter: source';
@@ -701,7 +701,6 @@ const STEPS: Record<string, 1 | -1 | undefined> = { ArrowLeft: -1, ArrowRight: 1
 const TAKES: Record<string, GanttDrag | undefined> = { ' ': 'move', s: 'start', e: 'end' };
 
 root.addEventListener('keydown', event => {
-  byKeyboard = true;
   if (onKey(event)) event.preventDefault();
   keysHelp();
 });
@@ -737,7 +736,7 @@ function onKey(event: KeyboardEvent): boolean {
   if (!hit?.kind || ctrlKey || altKey || metaKey) return false;
   if (key === 'Enter') {
     const { range } = hit.bar ?? hit.at ?? hit.timeline;
-    vscode.postMessage({ type: 'reveal', range });
+    vscode.postMessage({ type: 'reveal', range, stay: false });
   } else if (TAKES[key]) pickUp({ ...hit, drag: TAKES[key] });
   else goTo(hit.element, key as Arrow);
   return true;

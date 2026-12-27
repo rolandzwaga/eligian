@@ -35,7 +35,7 @@ interface MessageRange {
 
 type ViewMessage =
   | { type: 'ready' }
-  | { type: 'reveal'; range: MessageRange }
+  | { type: 'reveal'; range: MessageRange; stay: boolean }
   | { type: 'preview'; timelineUri: string; seconds: number }
   | { type: 'grab'; press: number; version: number; grab: TimelineGrab }
   | { type: 'edit'; version: number; grab: TimelineGrab; by: number }
@@ -163,7 +163,7 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
       const range = new vscode.Range(start.line, start.character, end.line, end.character);
       const editor = await vscode.window.showTextDocument(uri, {
         selection: new vscode.Range(range.start, range.start),
-        preserveFocus: false,
+        preserveFocus: message.stay,
       });
       editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
     } else if (message.type === 'preview') {
@@ -319,10 +319,9 @@ body.keys, body.keys * { cursor: default !important; }
 .bar.can-start:hover::before, .bar.can-end:hover::after { opacity: 0.7; }
 body.dragging .bar:not(.dragged)::before, body.dragging .bar:not(.dragged)::after { opacity: 0; }
 /* Keyboard */
-.bar:focus, .route:focus { outline: none; }
-.bar:focus-visible { z-index: 2; outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
-.route:focus-visible { z-index: 2; }
-.route:focus-visible span { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
+.bar:focus { z-index: 2; outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: 1px; }
+.route:focus { z-index: 2; outline: none; }
+.route:focus span { outline: 2px solid var(--vscode-focusBorder, #007fd4); outline-offset: -1px; }
 .help { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; padding: 3px 12px; font-size: 0.9em; color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground)); background: var(--vscode-editorHoverWidget-background, var(--vscode-editor-background)); border-top: 1px solid var(--vscode-editorHoverWidget-border, var(--vscode-focusBorder)); pointer-events: none; }
 .help[hidden] { display: none; }
 .live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

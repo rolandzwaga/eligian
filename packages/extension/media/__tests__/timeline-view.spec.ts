@@ -227,11 +227,11 @@ describe('timeline view webview script', () => {
     send({ type: 'update', fileName: 'main.eligian', timelines: [MAIN] });
     const bar = document.querySelectorAll<HTMLElement>('.bar')[1];
     bar.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(posted).toContainEqual({ type: 'reveal', range: range(4) });
+    expect(posted).toContainEqual({ type: 'reveal', range: range(4), stay: true });
     bar.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(posted).toContainEqual({ type: 'preview', timelineUri: 'Main <1>', seconds: 2.5 });
     document.querySelector('.name')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(posted).toContainEqual({ type: 'reveal', range: range(0) });
+    expect(posted).toContainEqual({ type: 'reveal', range: range(0), stay: false });
   });
 
   test('moves the playhead without redrawing, and hides it', () => {
@@ -254,7 +254,7 @@ describe('timeline view webview script', () => {
       timelines: [{ ...MAIN, routes: [{ name: 'b', position: 5, range: range(7) }] }],
     });
     document.querySelector('.route')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(posted).toContainEqual({ type: 'reveal', range: range(7) });
+    expect(posted).toContainEqual({ type: 'reveal', range: range(7), stay: true });
   });
 
   test('a double-click on a route marker previews from it (spec 061 phase 3)', () => {
@@ -278,7 +278,7 @@ describe('timeline view webview script', () => {
     };
     const [b, a] = Array.from(document.querySelectorAll('.route'));
     expect(fire(b, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 5 }]);
-    expect(fire(b, 'click')).toEqual([{ type: 'reveal', range: range(7) }]);
+    expect(fire(b, 'click')).toEqual([{ type: 'reveal', range: range(7), stay: true }]);
     // Position 0 is a position, not "nothing hit"
     expect(fire(a, 'dblclick')).toEqual([{ type: 'preview', timelineUri: 'Main <1>', seconds: 0 }]);
     expect(fire(document.querySelector('.name')!, 'dblclick')).toEqual([]);
@@ -641,7 +641,7 @@ describe('timeline view webview script', () => {
         expect(help().hidden).toBe(false);
         expect(help().textContent).toContain('Space: take it');
         key('Enter');
-        expect(posted).toEqual([{ type: 'reveal', range: range(9) }]);
+        expect(posted).toEqual([{ type: 'reveal', range: range(9), stay: false }]);
         expect(key('x')).toBe(false);
       });
 

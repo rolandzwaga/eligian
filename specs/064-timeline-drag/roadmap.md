@@ -93,6 +93,7 @@ The keys work on the same drag as the mouse (`takeHit`, `drag`, `drop`), so the 
 - **Tab stops once in every timeline**, at the item that had the focus last: the tour has timelines of 182 bars.
 - **Alt + arrow is not in the help**: in VS Code it goes back and forward, and a view cannot keep a key from VS Code.
 - **Keys during an edit are kept** until the source is back, like a press of the mouse.
+- **A click** on a bar shows its source and leaves the focus on the bar, as in the lists of VS Code. It used to go to the editor, which then got the keys. Enter, or a click on the name of the timeline, goes to the editor.
 - **The focus**: a redraw gives it back to the same item, only when the view has it, so typing in the editor is not disturbed. VS Code takes the focus from the element before the view loses it, so the view remembers the item at that moment.
 - **Undo**: the undo command works on what has the focus. The extension gives the focus to the source, undoes, and gives it back.
 - When the focus leaves the view during a drag, the bar stays where it is drawn, like a missed release of the mouse.

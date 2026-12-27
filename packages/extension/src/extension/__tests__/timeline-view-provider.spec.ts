@@ -144,11 +144,9 @@ describe('TimelineViewProvider', () => {
   it('goes to the source of a clicked bar and previews from a double-clicked one', async () => {
     const { send } = create();
     const range = { start: { line: 3, character: 2 }, end: { line: 3, character: 9 } };
-    await send({ type: 'reveal', range });
-    expect(showTextDocument).toHaveBeenCalledWith(
-      docUri,
-      expect.objectContaining({ preserveFocus: false })
-    );
+    await send({ type: 'reveal', range, stay: false });
+    await send({ type: 'reveal', range, stay: true });
+    expect(showTextDocument.mock.calls.map(call => call[1].preserveFocus)).toEqual([false, true]);
     expect(revealRange).toHaveBeenCalled();
     await send({ type: 'preview', timelineUri: 'Main', seconds: 2.5 });
     expect(executeCommand).toHaveBeenCalledWith(
