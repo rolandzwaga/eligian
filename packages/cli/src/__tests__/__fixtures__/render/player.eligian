@@ -1,0 +1,27 @@
+/**
+ * What `eligian render` picks and hides: `render-choices.spec.ts` measures where the word is, how
+ * wide it is, and whether the player bar beside it is in the picture.
+ */
+languages {
+  * "en-US" "English"
+    "fr-FR" "Français"
+}
+
+layout "./player.html"
+styles "./player.css"
+locales "./player.locales.json"
+
+init [
+  with "#word" { addController("LabelController", "word") }
+  with "#fill" { addController("ProgressbarController") }
+]
+
+timeline "first" in "#stage" using raf duration 1s {
+  route "start" at 0s
+  at 0s.. target "#stage" [ setStyle({ opacity: 1 }) ] [ ]
+}
+
+timeline "second" in "#stage" using raf duration 2s {
+  route "later" at 1s
+  at 0s.. target "#word" [ addClass("second") ] [ removeClass("second") ]
+}

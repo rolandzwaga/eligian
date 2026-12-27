@@ -818,7 +818,7 @@ function briefQuestionsChunk(): Chunk {
     kind: 'reference',
     use_cases: ['brief interview', 'eligian_brief', 'BRIEF.md', 'question tree'],
     see: ['decisions', 'storyboard'],
-    card: `The ${TREE.length} questions of the brief interview (eligian_brief), by branch: id, title, prerequisites, when each applies and the docs that inform the recommendation.`,
+    card: `The ${TREE.length} questions of the brief interview (eligian_brief), by branch: id, title, prerequisites, when each applies and the docs behind it.`,
     body: [
       'One line per template question of the brief interview, grouped by branch: id: title ·',
       'needs (the questions answered first) · applies (when it is asked) · docs (the chunks that',
@@ -1104,7 +1104,7 @@ function configShapeChunk(): Chunk {
     kind: 'reference',
     use_cases: ['compiled json', 'eligius configuration', 'what the compiler emits'],
     see: ['operations-index', 'diagnostics'],
-    card: 'The top-level properties of the Eligius configuration JSON that Eligian compiles to, the values Eligian fills in itself, and the rule: trust eligius/lint (eligian_check runs it), not the schema.',
+    card: 'The top-level properties of the compiled configuration, those Eligian fills in itself, and the rule: trust eligius/lint (eligian_check runs it), not the schema.',
     body: [
       'Eligian compiles a program to one Eligius configuration (JSON). Never write or patch that JSON',
       'by hand: change the .eligian source and compile again.',

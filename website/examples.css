@@ -90,6 +90,11 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
 .about section { padding: 0 .4rem; }
 .about h2 { font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
 
+.film { align-items: center; margin-top: 2rem; }
+.film .tile { height: auto; aspect-ratio: 16 / 9; }
+.film p + p { margin-top: .8rem; }
+.film code { display: inline-block; padding: .4rem .9rem; border-radius: .7rem; background: #fff; font: 400 1rem/1.4 var(--script); overflow-wrap: anywhere; }
+
 /* the editor window has a tab for every file */
 #source[open] { font-family: system-ui, sans-serif; }
 #source [role="tablist"] { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }

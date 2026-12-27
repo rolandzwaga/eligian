@@ -10,7 +10,7 @@ use_cases:
 see:
   - "map-canvas-rendering"
   - "map-timeline-and-providers"
-card: "setParameter sets a renderer or Lottie parameter once; animateParameter ramps it over a timeline action's range with an easing."
+card: "setParameter sets a renderer or Lottie parameter; animateParameter ramps it over the event's range, with an easing."
 ---
 
 ## The two operations

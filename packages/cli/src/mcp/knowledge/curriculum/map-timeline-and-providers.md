@@ -8,7 +8,7 @@ use_cases:
 see:
   - "decisions"
   - "runtime-scheduling"
-card: "timeline … using <provider>: ranges, marks (named moments to seek to), on enter / on leave, entry timeline."
+card: "timeline … using <provider>: ranges, marks (named moments), on enter / on leave, entry timeline."
 ---
 
 ## The declaration

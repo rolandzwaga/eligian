@@ -33,6 +33,7 @@ import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
 import { AssetError, CompilationError, ParseError } from '../compile-file.js';
+import { MIME, serveFile } from '../serve-file.js';
 import {
   describeRouteError,
   engineErrorText,
@@ -90,13 +91,13 @@ const INSPECT_PATH = '/__eligian/inspect';
 const MAX_LIVE_BUILDS = 20;
 
 /** The build the browsers run: its identity, and the map and config its reports are located with */
-interface CurrentBuild {
+export interface CurrentBuild {
   readonly buildId: string;
   readonly map: EligianMap;
   readonly config: IEngineConfiguration;
 }
 
-type NewDevError = Omit<DevError, 'count' | 'first' | 'last'>;
+export type NewDevError = Omit<DevError, 'count' | 'first' | 'last'>;
 
 /** The terminal prefixes of the page kinds (FR-017, FR-040) */
 const PAGE_PREFIX: Record<PageErrorReport['kind'], string> = {
@@ -104,34 +105,6 @@ const PAGE_PREFIX: Record<PageErrorReport['kind'], string> = {
   'console-warn': 'console warning: ',
   'window-error': 'page error: ',
   'unhandled-rejection': 'unhandled rejection: ',
-};
-
-const MIME: Record<string, string> = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.map': 'application/json',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.ico': 'image/x-icon',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.ogv': 'video/ogg',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.txt': 'text/plain; charset=utf-8',
 };
 
 /** Directories whose changes never affect the presentation. */
@@ -565,7 +538,7 @@ export function describeFailure(cause: Cause.Cause<unknown>): string {
  * page kinds with their prefix, and a location only for route errors (spec 061 phase 3, FR-014).
  * The line has paths relative to `root`, the entry absolute ones.
  */
-function describeReport(
+export function describeReport(
   report: RuntimeReport,
   build: CurrentBuild,
   root: string
@@ -694,51 +667,6 @@ function parseJson(text: string): unknown {
     return JSON.parse(text);
   } catch {
     return undefined;
-  }
-}
-
-async function serveFile(
-  file: string,
-  request: http.IncomingMessage,
-  response: http.ServerResponse
-): Promise<void> {
-  const stat = await fs.stat(file).catch(() => undefined);
-  if (!stat?.isFile()) {
-    response.writeHead(404, { 'Content-Type': MIME['.txt'] }).end('Not found');
-    return;
-  }
-  const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.range ?? '');
-  const handle = await fs.open(file);
-  try {
-    if (range && (range[1] || range[2])) {
-      const start = range[1] ? Number(range[1]) : Math.max(0, stat.size - Number(range[2]));
-      const end = range[1] && range[2] ? Math.min(Number(range[2]), stat.size - 1) : stat.size - 1;
-      if (start > end || start >= stat.size) {
-        response.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }).end();
-        return;
-      }
-      const buffer = Buffer.alloc(end - start + 1);
-      await handle.read(buffer, 0, buffer.length, start);
-      response.writeHead(206, {
-        'Content-Type': type,
-        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
-        'Accept-Ranges': 'bytes',
-        'Content-Length': buffer.length,
-        'Cache-Control': 'no-store',
-      });
-      response.end(buffer);
-      return;
-    }
-    response.writeHead(200, {
-      'Content-Type': type,
-      'Accept-Ranges': 'bytes',
-      'Content-Length': stat.size,
-      'Cache-Control': 'no-store',
-    });
-    response.end(await handle.readFile());
-  } finally {
-    await handle.close();
   }
 }
 

@@ -10,7 +10,7 @@ use_cases:
 see:
   - "map-canvas-rendering"
   - "map-imports-and-assets"
-card: "A .frag, .vert or .glsl import is a shader; @x becomes \"template:shader/<path>\", allowed only in a CanvasController's rendererOptions."
+card: "A .frag, .vert or .glsl import is a shader; @x becomes \"template:shader/<path>\", only for a CanvasController's rendererOptions."
 ---
 
 ## The shader asset type

@@ -1,0 +1,7 @@
+/* On the row that is measured: the word is a white bar as wide as its text, the player is at the right */
+body { margin: 0; background: #000; }
+#word { position: absolute; top: 80px; left: 0; background: #fff; color: #fff; font: 20px monospace; }
+#word.second { left: 100px; }
+#controls { position: absolute; top: 80px; left: 300px; width: 20px; height: 20px; overflow: hidden; background: #fff; }
+/* Room that only the video has */
+[data-eligian-render] #stage { position: relative; left: 20px; }

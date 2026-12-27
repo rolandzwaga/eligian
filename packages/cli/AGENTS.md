@@ -44,6 +44,12 @@ npm package `eligian` (CLI only, no library API): `dist/cli.mjs` bundles the wor
 - `eligian smoke --trace` / `eligian_smoke` `trace`: `src/smoke/smoke-trace.ts` puts the recorder on the engine of the scenario, or of the walk.
 - `eligian_inspect`: `dist/page-agent.js` (`src/dev/page-agent.ts`, built by `esbuild.mjs`, served in front of the dev client) puts the agent in the page. The tool (`inspect-client.ts`) posts to `/__eligian/inspect` of `eligian dev` with a secret from the state directory (`dev-server-record.ts`); `inspection.ts` passes it to the page over the event stream, and the page posts its answer back. The page is not trusted: answers go through the `parse…` functions of the protocol.
 
+## Video (`eligian render`, spec 063)
+- `src/render/`: `render-command.ts` (options, progress, exit codes), `render.ts` (the loop), `browser.ts` (finds the browser; the DevTools protocol over a pipe, no open port), `render-options.ts`; `page/` runs in the browser and is built by `esbuild.mjs` into `dist/render-page.js` (`clock.ts`, the page's time; `media.ts`, video and sound on that time; `controls.ts`, which hides the player controls; and the reports of `eligian dev`) and `dist/render-encoder.js` (`encoder.ts`, `i420.ts`, and `sound.ts`, which mixes the sound in stretches of 5 s).
+- The timeline and the language are chosen in the page: `render-page.ts` puts the timeline first in the bundle's `CONFIG`, and sets its `language`, before the engine is made.
+- Mediabunny (MPL-2.0) is a devDependency, compiled into `dist/render-encoder.js` with its licence comment. Keep that comment.
+- Something in a page that reads or waits for time must follow `clock.ts`, or it moves in real time while the video does not. Colours are converted to the limited range of BT.709 here, because Chrome's own conversion gives the full range.
+
 ## Gotchas
 - This is Effect code (tagged errors, no thrown exceptions). After edits run `pnpm effect:check:cli` and drive findings to 0/0/0 — they don't surface in plain `tsc` or `pnpm check`.
 - Compiler internals live in `@eligian/language` (`packages/language/src/compiler/`), not here — see that package's `AGENTS.md`.

@@ -14,7 +14,8 @@ const RACE = ['race.eligian', 'host.ts', 'race.css', 'scene.html'];
 
 /**
  * The examples in their rows. `file` is the program, below examples/; `files` are the others that
- * the editor window shows; `keys` hands the page's arrow keys to the program.
+ * the editor window shows; `keys` hands the page's arrow keys to the program; with `video`, build.mjs
+ * makes <id>.mp4 of it with `eligian render`, and the page shows that too.
  */
 export const GROUPS = [
   {
@@ -26,6 +27,7 @@ export const GROUPS = [
         card: 'A play button and a handle to drag.',
         tip: 'Press play, then drag the handle through the story. The race is right wherever you land.',
         shows: 'The browser’s own clock, playing, pausing and seeking. The controls come from a library, controls.eligian, that eight of these examples share.',
+        video: true,
       },
       {
         id: 'film', name: 'Film', file: 'race/film.eligian', files: ['film.html', 'film.locales.json', 'host.ts', 'race.css', ...CONTROLS],
@@ -111,6 +113,9 @@ export const GROUPS = [
     ],
   },
 ];
+
+/** Of the video on the page of an example, in pixels */
+export const VIDEO = { width: 960, height: 540 };
 
 export const EXAMPLES = GROUPS.flatMap(({ examples }) => examples);
 
@@ -255,6 +260,12 @@ ${GROUPS.map(
 ).join('\n')}
 </main>`;
 
+  const asVideo = (id, name) => `
+  <div class="about film">
+    <video class="tile" src="${id}.mp4" controls playsinline preload="metadata" width="${VIDEO.width}" height="${VIDEO.height}" aria-label="The race, as a video"></video>
+    <section><h2>The same program, as a video</h2><p>For the places that take a video and not a web page. One command made this one, without the play button and the slider:</p><p><code>npx eligian render ${name}</code></p></section>
+  </div>`;
+
   const page = (example, group) => {
     const folder = path.posix.dirname(example.file);
     const name = path.posix.basename(example.file);
@@ -306,7 +317,7 @@ ${beside}
   <div class="about">
     <section><h2>Try this</h2><p>${example.tip}</p></section>
     <section><h2>What it shows</h2><p>${example.shows}</p></section>
-  </div>
+  </div>${example.video ? asVideo(example.id, name) : ''}
 </main>
 <dialog id="source" aria-label="The source of ${example.name}">
   <div class="tab"><div role="tablist" aria-label="Files">${files

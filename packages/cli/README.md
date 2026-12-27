@@ -173,6 +173,56 @@ warnings, **2** nothing matched or an invalid option.
 
 `eligian <input>` is short for `eligian compile <input>`.
 
+### Make a Video (`eligian render`)
+
+```bash
+eligian render talk.eligian
+  ✓ talk.mp4: 36s, 1920x1080, 30 fps, 7.2 MB (made in 88s)
+```
+
+Makes an MP4 (H.264, AAC) of a presentation, with the installed Chrome or Edge. The
+time of the page stands still while a frame is made, so the video does not depend on the speed of
+the computer.
+
+| Option | Default | |
+| --- | --- | --- |
+| `-o, --output <file>` | `<input>.mp4` | The video; `--force` replaces an existing one |
+| `--size <width>x<height>` | `1920x1080` | Of the page and of the video; both even |
+| `--fps <n>` | `30` | Frames per second, 1 to 120 |
+| `--from <seconds>`, `--to <seconds>` | all of it | The part of the timeline that is in the video |
+| `--timeline <name>` | the first | The timeline that is rendered |
+| `--route <name>` | | Starts at this route, on its timeline; not with `--from` or `--timeline` |
+| `--language <code>` | the program's own | One of its languages: `fr-FR`, or `fr` |
+| `--no-sound` | | Leaves the sound out |
+| `--hide <selector>` | | Also hides these elements |
+| `--keep-controls` | | Leaves the play button and the progress bar in the picture |
+| `--browser <path>` | Chrome, then Edge | Another Chromium browser; it must be able to encode H.264 |
+| `-q, --quiet` | | No progress |
+
+- The timeline has to be `using raf`, `using video` or `using audio`. One that the viewer moves
+  (`scroll`, `keyboard`) has nobody to move it.
+- The sound is that of every `<audio>` and `<video>` that plays, with its volume. Sound made with Web
+  Audio is not in the video, and one that plays at another speed also gets another pitch.
+- Chrome on Linux cannot encode AAC: there the sound is Opus, which QuickTime does not play.
+- A program that opens with a menu waits for a click: choose a chapter with `--route` or `--timeline`.
+- The progress bar is hidden, with the controls around it: `input type="range"`, `progress`, the roles
+  `progressbar` and `slider`, and what a `ProgressbarController` fills. It hides the parent too, as
+  long as that holds only buttons, inputs and outputs besides the bar.
+- An error of the engine stops the render, with its place in the source. What may look wrong is a
+  warning: an `<iframe>`, a web worker and an animated GIF keep time of their own.
+- With `loop`, the video has one round.
+
+What else has no use in a video is for the presentation to say. `<html>` has the attribute
+`data-eligian-render` during the render (not with `--keep-controls`), and an element with
+`data-eligian-keep` always stays:
+
+```css
+[data-eligian-render] #back { display: none; }  /* a button that nobody can click */
+[data-eligian-render] #stage { bottom: 0; }     /* the room that was for the player */
+```
+
+Exit codes: **0** made, **1** not made, **2** an invalid option, **130** stopped with Ctrl+C.
+
 ### Work in the Browser (`eligian dev`)
 
 ```bash

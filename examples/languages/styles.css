@@ -22,3 +22,6 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3
 #bubble .on { opacity: 1; transition: opacity .3s; }
 
 #controls { position: absolute; inset: auto 0 0; }
+
+/* In a video (`eligian render`) nobody can click */
+[data-eligian-render] #languages { display: none; }

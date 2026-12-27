@@ -30,7 +30,7 @@
     },
     {
       "code": "entry-timeline-without-enter",
-      "count": 15
+      "count": 16
     },
     {
       "code": "timeline-empty",
@@ -38,7 +38,7 @@
     },
     {
       "code": "media-file-missing",
-      "count": 11
+      "count": 12
     },
     {
       "code": "missing-dependency",
@@ -61,15 +61,15 @@
       "count": 7
     },
     {
+      "code": "media-timeline-first-without-start-gesture",
+      "count": 5
+    },
+    {
       "code": "unknown_operation",
       "count": 5
     },
     {
       "code": "locales-import-error",
-      "count": 4
-    },
-    {
-      "code": "media-timeline-first-without-start-gesture",
       "count": 4
     },
     {
@@ -315,9 +315,9 @@
     "timeline-provider-invalid",
     "timeline-required",
     "unknown_event_name",
+    "media-timeline-first-without-start-gesture",
     "unknown_operation",
     "locales-import-error",
-    "media-timeline-first-without-start-gesture",
     "timeline-source-required",
     "timeline-source-unused",
     "unknown-listener-action",

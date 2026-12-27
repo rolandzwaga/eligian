@@ -157,6 +157,10 @@ body {
     color: var(--ink);
   }
 }
+/* in a video (`eligian render`) nobody can click */
+[data-eligian-render] :is(.to-hub, .play-toggle) {
+  display: none;
+}
 .play-toggle::before {
   content: "";
   width: 0.7rem;

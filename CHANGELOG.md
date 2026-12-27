@@ -4,6 +4,18 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.10.0 (2026-12-27)
+
+### Added
+
+- **A presentation as a video.** `eligian render talk.eligian` makes an MP4 of a presentation, for places that take a video and not a web page. It uses the Chrome or Edge you have, and nothing else to install. The time of the page stands still while each frame is made, so a slow computer gives the same video as a fast one, with CSS animations, GSAP and WebGL. The sound is in it too, also of a timeline that follows a video or a recording. The play button and the progress bar are left out (`--keep-controls` keeps them, `--hide <selector>` hides more). `--timeline`, `--route`, `--language`, `--from`, `--to`, `--size`, `--fps` and `--no-sound` choose what is in it.
+- **A stylesheet can lay out for the video.** While `eligian render` works, `<html>` has the attribute `data-eligian-render`: `[data-eligian-render] #back { display: none; }` hides a button that nobody can click there. An element with `data-eligian-keep` always stays.
+- **Coding agents know how to make a video.** `eligian_docs` has a new page, `render-video`: the command, which timelines can be rendered, and the CSS for it.
+
+### Known limits
+
+- Chrome on Linux cannot encode AAC, so a video made there has Opus sound, with a warning. QuickTime does not play that.
+
 ## DevTools 0.2.0 (2026-12-26)
 
 ### Added
