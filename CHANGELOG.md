@@ -13,13 +13,15 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A bar stays in its row.** The bar you drag is orange, and what moves along with it has a dashed outline. When it overlaps another bar, that one is shown directly below it, and goes back when there is room again.
 - **Give an open range an end**: drag the right edge of `at intro.start..` and it becomes `at intro.start for 4s`. This is not possible when a later event is timed from the event before it (`+1s`, a sequence), because it would move.
 - **Edges snap** to other events, routes, marks and the playhead of the preview. Alt turns that off, Escape cancels the drag.
-- **The same with the keyboard.** Click a bar, or go to the bars with Tab; the arrow keys go from one to another. Space takes a bar (S only its start, E only its end), the arrow keys move it, Space lets go and Escape puts it back. Shift makes the steps ten times as large, Ctrl makes them 0.01 s. The view shows these keys at the bottom. A click on a bar still shows its source, but the view keeps the focus; Enter goes to the editor.
+- **The same with the keyboard.** Click a bar, or go to the bars with Tab; the arrow keys go from one to another. Space takes a bar (S only its start, E only its end), the arrow keys move it, Space lets go and Escape puts it back. Shift makes the steps ten times as large, Ctrl makes them 0.01 s. The view shows these keys at the bottom.
 - **Undo without leaving the view**: Ctrl + Z and Ctrl + Y there undo and redo in the source.
 - **Zoom in** on a timeline with Ctrl + scroll wheel, or a pinch on a trackpad. The more you zoom in, the finer the steps of a drag.
 
 ### Changed
 
 - **The timeline view keeps its rows and its scale while you edit.** A bar no longer changes rows because another one moved. *Fit* shows the whole timeline again after it has become longer or shorter.
+- **A click on a bar, route or mark leaves the focus in the timeline view.** It still shows the source, but the editor no longer gets the focus. Press Enter, or click the name of the timeline, to go to the editor.
+- **The names of routes and marks no longer cover each other**, and are not cut off at the side of the view.
 - Click a route or mark in the timeline view on its name. Its line lies over the bars and is no longer in the way of a click on one.
 
 ### Fixed
