@@ -38,6 +38,12 @@ export interface Shown {
   readonly scale?: number;
 }
 
+/** The scale after a step of the wheel: up zooms in, to 1 s, or a hundredth of a long timeline. */
+export function zoomed(scale: number, wheel: number, end: number): number | undefined {
+  const next = scale * 1.2 ** Math.sign(wheel);
+  return next >= end ? undefined : Math.max(next, Math.min(end, Math.max(1, end / 100)));
+}
+
 /** The last time a timeline shows: its duration, or what lies past it. */
 export const lastTime = (timeline: GanttTimeline): number =>
   Math.max(
@@ -131,7 +137,7 @@ function timelineHtml(
     playhead && playhead.timelineUri === timeline.uri
       ? `<div class="playhead" style="left:${percent(playhead.position, scale)}%" title="Preview at ${seconds(playhead.position)}"></div>`
       : '';
-  return `<section class="timeline">${header}<div class="track"><div class="canvas">${axisHtml(end, scale)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${scale}" style="height:${rows * LANE_HEIGHT}px">${bars}${routes}${marks}${head}</div></div></div></section>`;
+  return `<section class="timeline">${header}<div class="track"><div class="canvas">${axisHtml(end, scale)}<div class="lanes" data-uri="${escapeHtml(timeline.uri)}" data-duration="${scale}" style="height:${rows * LANE_HEIGHT}px">${bars}${routes}${marks}${head}<div class="room" style="left:${percent(end, scale)}%"></div></div></div></div></section>`;
 }
 
 /**

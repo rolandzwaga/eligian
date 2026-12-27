@@ -4,7 +4,7 @@
  */
 import type { GanttBar, GanttTimeline } from '@eligian/language';
 import { beforeAll, describe, expect, test, vi } from 'vitest';
-import { playheadPercent, renderTimelines, tickStep } from '../timeline-view-render.js';
+import { playheadPercent, renderTimelines, tickStep, zoomed } from '../timeline-view-render.js';
 
 const range = (line: number) => ({
   start: { line, character: 2 },
@@ -126,6 +126,16 @@ describe('timeline view rendering', () => {
       playheadPercent({ uri: 'Main', duration: 10 }, { timelineUri: 'Other', position: 2 })
     ).toBeUndefined();
     expect(playheadPercent({ uri: 'Main', duration: 10 }, undefined)).toBeUndefined();
+  });
+
+  test('zooming: between the whole timeline and a second, or a hundredth of it', () => {
+    expect(zoomed(100, -1, 100)).toBeCloseTo(83.333, 3);
+    expect(zoomed(50, 1, 100)).toBe(60);
+    // Out again as far as it goes: the whole timeline, also when that gets longer
+    expect(zoomed(90, 1, 100)).toBeUndefined();
+    expect(zoomed(1.1, -1, 20)).toBe(1);
+    expect(zoomed(10.5, -1, 1000)).toBe(10);
+    expect(zoomed(0.5, -1, 0.5)).toBe(0.5);
   });
 
   test('route markers on the axis', () => {
@@ -301,6 +311,8 @@ describe('timeline view webview script', () => {
 
     let version = 0;
     const draw = (timeline: GanttTimeline) => {
+      // The end of whatever the test before left behind
+      send({ type: 'empty', message: '' });
       send({ ...DOC, version: ++version, timelines: [timeline] });
       // 100 px a second; the layout itself is the browser's
       HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
@@ -369,8 +381,11 @@ describe('timeline view webview script', () => {
       ]);
       expect(onScreen()).toEqual(drawnAt);
       expect(document.querySelector('.readout')).toBeNull();
+      // An update from before the drop does not put the bar back
+      send({ ...DOC, version, timelines: [three(0, 2, 4)] });
+      expect(onScreen()).toEqual(drawnAt);
       // The edited source: a longer timeline on the same scale
-      send({ ...DOC, version: ++version, timelines: [three(0, 2.5, 4.5)] });
+      send({ ...DOC, isDropped: true, version: ++version, timelines: [three(0, 2.5, 4.5)] });
       expect(onScreen()).toEqual(drawnAt);
       expect(document.querySelector<HTMLElement>('.lanes')?.dataset.duration).toBe('6');
       const fit = document.querySelector('.fit')!;
@@ -393,6 +408,7 @@ describe('timeline view webview script', () => {
       expect(onScreen()).toEqual(drawnAt);
       send({
         ...DOC,
+        isDropped: true,
         version: ++version,
         // As the server packs them, by their start
         timelines: [
@@ -437,9 +453,36 @@ describe('timeline view webview script', () => {
       pointer(element(0), 'pointermove', 50, { buttons: 0 });
       expect(onScreen()).toEqual(drawnAt);
       expect(posted[1]).toMatchObject({ type: 'edit', by: 1 });
-      // Until the edited source is back there is nothing to take
-      pointer(element(0), 'pointerdown', 100);
-      expect(posted).toHaveLength(2);
+    });
+
+    test('a press while the edited source is on its way starts when it is back', () => {
+      draw(three(0, 2, 4));
+      press(element(1), 300);
+      pointer(element(1), 'pointermove', 350);
+      pointer(element(1), 'pointerup', 350);
+      posted.length = 0;
+      const again = (release: boolean) => {
+        pointer(element(0), 'pointerdown', 100);
+        pointer(element(0), 'pointermove', 180);
+        if (release) pointer(element(0), 'pointerup', 180);
+        expect(posted).toEqual([]);
+      };
+      document.elementFromPoint = () => element(0);
+      again(true);
+      send({ ...DOC, isDropped: true, version: ++version, timelines: [three(0, 2.5, 4.5)] });
+      expect(posted).toMatchObject([{ type: 'grab', version, grab: { id: 0, drag: 'move' } }]);
+      const alone = { ...MOVES, bars: [{ start: 1, end: 1 }, MOVES.bars[0], MOVES.bars[0]] };
+      const grab = posted[0] as { press: number };
+      send({ type: 'grabbed', press: grab.press, effects: alone });
+      // 80 px further, snapped to nothing: 0.8 s; it was let go before, so it is dropped at once
+      expect(posted[1]).toMatchObject({ type: 'edit', version, by: 0.8 });
+
+      // Escape takes a waiting press back
+      posted.length = 0;
+      again(false);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      send({ ...DOC, isDropped: true, version: ++version, timelines: [three(0.8, 2.5, 4.5)] });
+      expect(posted).toEqual([]);
     });
 
     test('dropped before the server said what moves along: the drop waits for it', () => {
@@ -459,6 +502,28 @@ describe('timeline view webview script', () => {
       pointer(element(1), 'pointermove', 400);
       expect(onScreen()[1]).toEqual([2, 4, 0]);
       expect(posted).toHaveLength(1);
+    });
+
+    test('Ctrl + wheel zooms around the pointer, and a drag is as precise as the scale', () => {
+      draw({ ...three(0, 2, 4), name: 'zoom' });
+      const wheel = (deltaY: number, ctrlKey: boolean) => {
+        const event = new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY, ctrlKey });
+        // jsdom has no clientX in the init of a WheelEvent
+        Object.defineProperty(event, 'clientX', { value: 300 });
+        element(1).dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(wheel(-100, false)).toBe(false);
+      const scale = () => Number(document.querySelector<HTMLElement>('.lanes')?.dataset.duration);
+      expect(scale()).toBe(6);
+      expect(wheel(-100, true)).toBe(true);
+      expect(scale()).toBe(5);
+      // 3 s was at 300 of 600 px, and is at 360 of a width that shows 5 s
+      expect(document.querySelector('.track')?.scrollLeft).toBeCloseTo(60, 3);
+      expect(onScreen()[1]).toEqual([2, 4, 0]);
+      wheel(100, true);
+      expect(scale()).toBe(6);
+      expect(document.querySelector('.fit')).toBeNull();
     });
 
     test('an edge resizes, a mark is dragged by its name', () => {

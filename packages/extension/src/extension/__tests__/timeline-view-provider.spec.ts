@@ -210,7 +210,9 @@ describe('TimelineViewProvider', () => {
       ]);
       expect(revealRange).toHaveBeenCalled();
       expect(showTextDocument).not.toHaveBeenCalled();
-      expect(posted).toEqual([expect.objectContaining({ type: 'update', version: 8 })]);
+      expect(posted).toEqual([
+        expect.objectContaining({ type: 'update', version: 8, isDropped: true }),
+      ]);
     });
 
     it('leaves a source that changed in the meantime alone and draws the view again', async () => {
@@ -221,7 +223,10 @@ describe('TimelineViewProvider', () => {
       await send(edit);
       expect(applyEdit).not.toHaveBeenCalled();
       expect(setStatusBarMessage).toHaveBeenCalledTimes(2);
-      expect(posted.map(m => (m as { type: string }).type)).toEqual(['update', 'update']);
+      expect(posted).toMatchObject([
+        { type: 'update', isDropped: true },
+        { type: 'update', isDropped: true },
+      ]);
     });
   });
 

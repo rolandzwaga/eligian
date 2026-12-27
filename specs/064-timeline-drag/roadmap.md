@@ -41,7 +41,14 @@ Limits: nothing that moves gets before 0, and no bar that gets shorter gets shor
 3. **Drop.** The view leaves everything where it is and asks for the edits (`eligian/timelineEdit`), made from the same list of times as the rates. The extension applies them as one `WorkspaceEdit`.
 4. The timelines of the new version come back and draw the same picture. The scale stays; *Fit* in the header shows the whole timeline again.
 
+*Zoom*: Ctrl + wheel changes the scale of one timeline around the pointer. On a timeline of 130 s in a view of 1,000 pixels, a pixel is 0.13 s and the grid 0.5 s; zoomed in to 10 s the grid is 0.05 s.
+
 Every request names the version of the document that the view shows. The server answers when its AST belongs to that version, and says no when the document has changed since.
+
+In a program as large as the tour the server is busy for up to half a second after an edit. Two things follow from that:
+
+- A press in that time is kept, and starts when the edited source is back. It used to do nothing.
+- An update from before the drop can still arrive after it. The view ignores it and waits for the answer to its own drop (`isDropped`); otherwise the bar would jump back for a moment.
 
 ## 4. The first prototype, and why it was thrown away
 
@@ -56,7 +63,7 @@ It moved only the dragged bar and sent the edit. Every time it wrote was right (
 
 - `timeline-edit.spec.ts`: each kind of time, its text, and that everything in the timeline is where the rates said.
 - `timeline-view-drag.spec.ts`, `timeline-view.spec.ts`, `timeline-view-provider.spec.ts`: limits, snapping, rows, a missed release, a drop before the answer, a source that changed.
-- By hand, 2026-12-27: 1,534 drags over every program in the repository, each compared with what was drawn, and back to the same text; and drags with a mouse in VS Code itself (a plain program, one with every kind of time, and the tour), comparing the position of every bar at the drop and a second later, and undo.
+- By hand, 2026-12-27: 1,534 drags over every program in the repository, each compared with what was drawn, and back to the same text; and drags with a mouse in VS Code itself (a plain program, one with every kind of time, and the tour), comparing the position of every bar at the drop and a second later, and undo. Then 31 random drags on the tour, 0.1 s after each other: every one that hit a bar reached the source, and as many undos gave the original file.
 
 ## 6. Open questions
 

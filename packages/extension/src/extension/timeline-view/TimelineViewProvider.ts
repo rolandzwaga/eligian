@@ -99,8 +99,11 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
     this.refreshTimer = setTimeout(() => void this.refresh(), 150);
   }
 
-  /** Ask the server for the timelines of the followed document and draw them. */
-  async refresh(): Promise<void> {
+  /**
+   * Ask the server for the timelines of the followed document and draw them. `isDropped`: they are
+   * the answer to a drop, which the view waits for.
+   */
+  async refresh(isDropped = false): Promise<void> {
     const view = this.view;
     if (!view?.visible) return;
     const uri = this.documentUri;
@@ -134,6 +137,7 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
       fileName: path.basename(uri.fsPath),
       timelines,
       playhead: this.playheads.get(uri.toString()) ?? undefined,
+      ...(isDropped ? { isDropped } : {}),
     });
   }
 
@@ -231,7 +235,7 @@ export class TimelineViewProvider implements vscode.WebviewViewProvider, vscode.
         `The time could not be changed: ${error instanceof Error ? error.message : error}`
       );
     }
-    await this.refresh();
+    await this.refresh(true);
   }
 
   private html(webview: vscode.Webview): string {
@@ -266,16 +270,24 @@ body { overflow-x: hidden; padding: 0 12px 12px; color: var(--vscode-foreground)
 .name { color: var(--vscode-textLink-foreground); text-decoration: none; font-weight: 600; white-space: nowrap; }
 .name:hover { text-decoration: underline; }
 .meta { color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track { position: relative; overflow-x: auto; overflow-y: hidden; }
+/* The scrollbar always has its place: what is below must not move when it is needed */
+.track { position: relative; overflow-x: scroll; overflow-y: hidden; scrollbar-color: auto; background: linear-gradient(var(--vscode-panel-border, var(--vscode-widget-border, #8884)) 0 0) 0 16px / 100% 1px no-repeat; }
+.track::-webkit-scrollbar { height: 8px; }
+.track::-webkit-scrollbar-track, .track::-webkit-scrollbar-corner { background: transparent; }
+.track::-webkit-scrollbar-thumb { background: var(--vscode-scrollbarSlider-background, #79797966); }
+.track::-webkit-scrollbar-thumb:hover { background: var(--vscode-scrollbarSlider-hoverBackground, #646464b3); }
+/* Room after the end, to drag to; as wide when the timeline is wider than the view and scrolls */
 .canvas { margin-right: 48px; }
+.room { position: absolute; top: 0; width: 47px; height: 1px; pointer-events: none; }
 .fit { color: var(--vscode-textLink-foreground); }
-.axis { position: relative; height: 16px; border-bottom: 1px solid var(--vscode-panel-border, var(--vscode-widget-border, #8884)); margin-bottom: 2px; }
+.axis { position: relative; height: 17px; margin-bottom: 2px; }
 .tick { position: absolute; bottom: 2px; transform: translateX(-50%); font-size: 0.85em; color: var(--vscode-descriptionForeground); white-space: nowrap; }
 .tick:first-child { transform: none; }
 .lanes { position: relative; }
-.bar { position: absolute; height: 18px; min-width: 3px; box-sizing: border-box; border-radius: 3px; padding: 0 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 18px; font-size: 0.9em; cursor: pointer; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-editor-background); }
+.bar { position: absolute; height: 18px; min-width: 3px; box-sizing: border-box; border-radius: 3px; padding: 0 4px; overflow: clip; white-space: nowrap; line-height: 18px; font-size: 0.9em; cursor: pointer; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-editor-background); }
 .bar:hover { background: var(--vscode-button-hoverBackground); }
-.bar span { pointer-events: none; }
+/* The label of a bar that starts left of what is visible stays in sight */
+.bar span { position: sticky; left: 4px; pointer-events: none; }
 .kind-sequence { background: var(--vscode-charts-blue, #3794ff); }
 .kind-stagger { background: var(--vscode-charts-purple, #b180d7); }
 .bar.open { border-right-style: dashed; border-right-width: 3px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
