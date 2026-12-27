@@ -1,24 +1,15 @@
 /**
  * The sound of `eligian render` (spec 063) with a real browser: two tones go in, and the sound track
  * of the video has to hold each at its time and with its loudness.
- *
- * Needs the build (dist/render-*.js) and a Chrome or Edge. Without a browser it is skipped, but not
- * in CI, whose runners have one.
  */
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import * as http from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { browserCandidates, findBrowser, launchBrowser } from '../render/browser.js';
 import { type RenderOptions, renderVideo } from '../render/render.js';
-import { serveFile } from '../serve-file.js';
+import { canRender, RENDER_LIMIT_MS, withVideo } from './render-helpers.js';
 
 const fixtures = resolve(import.meta.dirname, '__fixtures__/render');
-const built = existsSync(resolve(import.meta.dirname, '../../dist/render-encoder.js'));
-const hasBrowser = browserCandidates().some(file => existsSync(file)) || !!process.env.CI;
-const LIMIT_MS = 90_000;
 
 const RATE = 48_000;
 const LOW = 440;
@@ -80,39 +71,23 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 /** The first channel of the sound track; undefined for a video without one */
 async function soundOf(file: string): Promise<Float32Array | undefined> {
-  const server = http.createServer((request, response) => {
-    if (request.url === '/video') void serveFile(file, request, response);
-    else response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html>');
-  });
-  await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
-  const browser = await launchBrowser(findBrowser());
-  try {
-    const tab = await browser.openTab();
-    const loaded = tab.once('Page.loadEventFired');
-    await tab.send('Page.navigate', {
-      url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
-    });
-    await loaded;
-    const base64 = await tab.evaluate<string | null>(`(async () => {
-      const file = await (await fetch('/video')).arrayBuffer();
-      const context = new OfflineAudioContext(1, 1, ${RATE});
-      const sound = await context.decodeAudioData(file).catch(() => null);
-      if (!sound) return null;
-      const bytes = new Uint8Array(sound.getChannelData(0).slice().buffer);
-      let text = '';
-      for (let i = 0; i < bytes.length; i += 0x8000) {
-        text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      }
-      return btoa(text);
-    })()`);
-    if (base64 === null) return undefined;
-    const bytes = Buffer.from(base64, 'base64');
-    return new Float32Array(new Uint8Array(bytes).buffer);
-  } finally {
-    await browser.close();
-    server.close();
-    server.closeAllConnections();
-  }
+  const base64 = await withVideo<string | null>(
+    file,
+    `(async () => {
+    const file = await (await fetch('/video')).arrayBuffer();
+    const context = new OfflineAudioContext(1, 1, ${RATE});
+    const sound = await context.decodeAudioData(file).catch(() => null);
+    if (!sound) return null;
+    const bytes = new Uint8Array(sound.getChannelData(0).slice().buffer);
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(text);
+  })()`
+  );
+  if (base64 === null) return undefined;
+  return new Float32Array(new Uint8Array(Buffer.from(base64, 'base64')).buffer);
 }
 
 /** How loud one frequency is in the 0.1 s from `time` on (Goertzel) */
@@ -133,7 +108,7 @@ function loudness(samples: Float32Array, frequency: number, time: number): numbe
 const onset = (samples: Float32Array) =>
   samples.findIndex(sample => Math.abs(sample) > LOUD / 4) / RATE;
 
-describe.skipIf(!built || !hasBrowser)('the sound of eligian render', { concurrent: true }, () => {
+describe.skipIf(!canRender)('the sound of eligian render', { concurrent: true }, () => {
   it(
     'has every sound at its time and with its loudness, to the end',
     async () => {
@@ -153,7 +128,7 @@ describe.skipIf(!built || !hasBrowser)('the sound of eligian render', { concurre
       expect(loudness(samples, HIGH, 1.4)).toBeCloseTo(LOUD / 2, 1);
       expect(loudness(samples, HIGH, 2.2)).toBeLessThan(0.01);
     },
-    LIMIT_MS
+    RENDER_LIMIT_MS
   );
 
   it(
@@ -165,7 +140,7 @@ describe.skipIf(!built || !hasBrowser)('the sound of eligian render', { concurre
       expect(loudness(samples, HIGH, 0.1)).toBeCloseTo(LOUD / 2, 1);
       expect(loudness(samples, HIGH, 0.7)).toBeLessThan(0.01);
     },
-    LIMIT_MS
+    RENDER_LIMIT_MS
   );
 
   it(
@@ -180,7 +155,7 @@ describe.skipIf(!built || !hasBrowser)('the sound of eligian render', { concurre
       expect(warnings).toEqual([]);
       expect(await soundOf(output)).toBeUndefined();
     },
-    LIMIT_MS
+    RENDER_LIMIT_MS
   );
 
   it(
@@ -206,7 +181,7 @@ timeline "late" in "#stage" using raf duration 1s { at 0.2s.. [ playLate() ] [ ]
       );
       expect(warnings.join()).toMatch(/sound of .+ is not in the video: the page did not have it/);
     },
-    LIMIT_MS
+    RENDER_LIMIT_MS
   );
 
   it(
@@ -215,6 +190,6 @@ timeline "late" in "#stage" using raf duration 1s { at 0.2s.. [ playLate() ] [ ]
       const result = await render('silent.mp4', { sound: false, to: 0.5 });
       expect(await soundOf(result.output)).toBeUndefined();
     },
-    LIMIT_MS
+    RENDER_LIMIT_MS
   );
 });

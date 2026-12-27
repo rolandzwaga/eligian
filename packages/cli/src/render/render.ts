@@ -22,8 +22,14 @@ import { contentType, serveFile } from '../serve-file.js';
 import { type Browser, findBrowser, launchBrowser, type Tab } from './browser.js';
 import type { EncoderAnswer, VideoShape } from './page/encoder.js';
 import type { SoundClip } from './page/media.js';
-import type { PageAnswer, StartAnswer } from './page/render-page.js';
-import { frameRange, whyNotRendered } from './render-options.js';
+import type { PageAnswer, PageOptions, StartAnswer } from './page/render-page.js';
+import {
+  chooseLanguage,
+  chooseTimeline,
+  controlsOf,
+  frameRange,
+  whyNotRendered,
+} from './render-options.js';
 
 /** The video could not be made; the message is for the user */
 export class RenderError extends Error {
@@ -38,8 +44,17 @@ export interface RenderOptions {
   /** In seconds of the timeline */
   readonly from?: number;
   readonly to?: number;
+  /** The uri of the timeline (default: the first) */
+  readonly timeline?: string;
+  /** The video starts at this route */
+  readonly route?: string;
+  readonly language?: string;
   /** Default true */
   readonly sound?: boolean;
+  /** Leaves the player controls in the picture */
+  readonly keepControls?: boolean;
+  /** A selector of what else is not in the picture */
+  readonly hide?: string;
   readonly browser?: string;
   readonly force?: boolean;
   readonly signal?: AbortSignal;
@@ -86,15 +101,16 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-render-'));
     undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
     const bundle = await buildBundle(entry, directory);
-    const refused = whyNotRendered(bundle.config);
+    const { config } = bundle;
+    const { timeline, from = options.from } = orRefuse(chooseTimeline(config, options));
+    const refused = whyNotRendered(timeline, config.timelines);
     if (refused) throw new RenderError(refused);
+    const language =
+      options.language === undefined
+        ? undefined
+        : orRefuse(chooseLanguage(config, options.language)).code;
     const { width, height, fps } = options;
-    const framesOf = (duration: number) => {
-      const range = frameRange(duration, fps, options.from, options.to);
-      if (typeof range === 'string') throw new RenderError(range);
-      return range;
-    };
-    const [timeline] = bundle.config.timelines;
+    const framesOf = (duration: number) => orRefuse(frameRange(duration, fps, from, options.to));
     // Before the browser starts; the length of a video or a recording is known only in the page
     if (timeline.type !== 'mediaplayer') framesOf(timeline.duration);
     stopIfAborted();
@@ -120,7 +136,12 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
       }
     };
 
-    const page = await openPresentation(browser, site.url, options);
+    const page = await openPresentation(browser, site.url, options, {
+      timeline: timeline.uri,
+      language,
+      controls: options.keepControls ? undefined : controlsOf(config),
+      hidden: options.hide,
+    });
     const check = createReporter(bundle, entry, options.onWarning);
     page.on('Runtime.consoleAPICalled', params => check.console(params));
 
@@ -174,6 +195,9 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
       options.onProgress?.(done, frames);
     }
     await encoding;
+    if (await page.evaluate<boolean>('__eligianRender.hidesNothing()')) {
+      check.warn(`--hide: nothing in the presentation matches "${options.hide}"`);
+    }
     await write(await encoder.finish());
     await file.close();
     const { size } = await fs.stat(partial);
@@ -190,6 +214,11 @@ async function mediaFiles(directory: string): Promise<string[]> {
   return files
     .filter(file => /^(audio|video)\//.test(contentType(file)))
     .map(file => encodeURI(file.split(path.sep).join('/')));
+}
+
+function orRefuse<T extends object>(result: T | string): T {
+  if (typeof result === 'string') throw new RenderError(result);
+  return result;
 }
 
 /** How long the timeline is; one that follows a video or a recording ends with it. */
@@ -283,7 +312,8 @@ async function openEncoder(browser: Browser, url: string, shape: VideoShape) {
 async function openPresentation(
   browser: Browser,
   url: string,
-  { width, height }: RenderOptions
+  { width, height }: RenderOptions,
+  options: PageOptions
 ): Promise<Tab> {
   const tab = await browser.openTab();
   await tab.send('Emulation.setDeviceMetricsOverride', {
@@ -296,7 +326,9 @@ async function openPresentation(
   await tab.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
   });
-  await tab.send('Page.addScriptToEvaluateOnNewDocument', { source: pageScript('render-page.js') });
+  await tab.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `window.__eligianRenderOptions = ${JSON.stringify(options)};${pageScript('render-page.js')}`,
+  });
   const ready = tab.once('Page.domContentEventFired');
   await tab.send('Page.navigate', { url: `${url}/` });
   await ready;

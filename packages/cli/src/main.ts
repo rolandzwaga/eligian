@@ -472,7 +472,12 @@ export default function main(): void {
     .option('--fps <n>', 'frames per second, 1 to 120', '30')
     .option('--from <seconds>', 'where in the timeline the video starts (default: 0)')
     .option('--to <seconds>', 'where in the timeline it ends (default: the end)')
+    .option('--timeline <name>', 'the timeline to render (default: the first)')
+    .option('--route <name>', 'start at this route, on its timeline')
+    .option('--language <code>', 'one of the languages of the program, such as fr-FR or fr')
     .option('--no-sound', 'leave the sound out')
+    .option('--hide <selector>', 'also hide these elements')
+    .option('--keep-controls', 'leave the play button and the progress bar in the picture', false)
     .option(
       '--browser <path>',
       'the Chromium browser to use (default: the installed Chrome or Edge)'

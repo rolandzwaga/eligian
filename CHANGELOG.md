@@ -8,7 +8,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Added
 
-- **A presentation as a video.** `eligian render talk.eligian` makes an MP4 of a presentation, for places that take a video and not a web page. It uses the Chrome or Edge you have, and nothing else to install. The time of the page stands still while each frame is made, so a slow computer gives the same video as a fast one, with CSS animations, GSAP and WebGL. The sound is in it too, also of a timeline that follows a video or a recording. `--size`, `--fps`, `--from`, `--to` and `--no-sound` choose what is in it. Not yet: leaving out the play button and the progress bar.
+- **A presentation as a video.** `eligian render talk.eligian` makes an MP4 of a presentation, for places that take a video and not a web page. It uses the Chrome or Edge you have, and nothing else to install. The time of the page stands still while each frame is made, so a slow computer gives the same video as a fast one, with CSS animations, GSAP and WebGL. The sound is in it too, also of a timeline that follows a video or a recording. The play button and the progress bar are left out (`--keep-controls` keeps them, `--hide <selector>` hides more). `--timeline`, `--route`, `--language`, `--from`, `--to`, `--size`, `--fps` and `--no-sound` choose what is in it.
+- **A stylesheet can lay out for the video.** While `eligian render` works, `<html>` has the attribute `data-eligian-render`: `[data-eligian-render] #back { display: none; }` hides a button that nobody can click there. An element with `data-eligian-keep` always stays.
 
 ## DevTools 0.2.0 (2026-12-26)
 

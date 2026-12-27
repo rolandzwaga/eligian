@@ -4,8 +4,17 @@
  *
  * Built as `dist/render-page.js`; `render.ts` calls it through `window.__eligianRender`.
  */
+import type { IEngineConfiguration } from 'eligius';
 import { installClock } from './clock.js';
+import { type HideOptions, installControls, isSelector } from './controls.js';
 import { installMedia, type SoundClip } from './media.js';
+
+/** What `render.ts` wants of the page; in `window.__eligianRenderOptions` before this script */
+export interface PageOptions extends HideOptions {
+  /** The uri of the timeline that is rendered: the presentation opens with it */
+  readonly timeline: string;
+  readonly language?: string;
+}
 
 /** The answer of the page to `start` and to every `step` */
 export interface PageAnswer {
@@ -28,6 +37,8 @@ export interface RenderPage {
   /** Waits until the engine plays; that moment is 0 for `step` */
   readonly start: () => Promise<StartAnswer>;
   readonly step: (time: number) => Promise<PageAnswer>;
+  /** Whether `--hide` has matched nothing in all steps */
+  readonly hidesNothing: () => boolean;
   /** What is heard in a stretch of time, in seconds since the start */
   readonly sounds: (from: number, to: number) => SoundClip[];
 }
@@ -47,7 +58,8 @@ interface EngineError {
 
 type RenderedWindow = Window &
   typeof globalThis & {
-    EligiusBundled?: { readonly ready?: Promise<unknown> };
+    EligiusBundled?: { readonly ready?: Promise<unknown>; readonly CONFIG: IEngineConfiguration };
+    __eligianRenderOptions?: PageOptions;
     __eligianDevHooks?: ((engine: PageEngine) => void)[];
     __eligianRender?: RenderPage;
   };
@@ -62,7 +74,7 @@ const TIMELINE_MEDIA = '.eligius-video';
 
 const describe = (value: unknown) => (value instanceof Error ? value.message : String(value));
 
-function install(page: RenderedWindow): void {
+function install(page: RenderedWindow, options: PageOptions): void {
   const clock = installClock(page);
   const media = installMedia(page, clock);
   let reports: object[] = [];
@@ -86,6 +98,19 @@ function install(page: RenderedWindow): void {
     timelineUri: engine.currentTimelineUri,
     position: engine.position,
   });
+
+  // The bundle starts at the same event, but it listens later
+  page.document.addEventListener('DOMContentLoaded', () => {
+    installControls(page, options);
+    const config = page.EligiusBundled?.CONFIG;
+    if (!config) return;
+    if (options.language) config.language = options.language as typeof config.language;
+    // The engine opens with the first timeline
+    const chosen = config.timelines.findIndex(({ uri }) => uri === options.timeline);
+    config.timelines.unshift(...config.timelines.splice(chosen, 1));
+  });
+  const { hidden } = options;
+  let hidesNothing = hidden !== undefined;
 
   page.addEventListener('error', event => {
     // Without a message: an image or a script that did not load
@@ -117,6 +142,9 @@ function install(page: RenderedWindow): void {
   page.__eligianRender = {
     start: async () => {
       const sources: string[] = [];
+      if (hidden !== undefined && !isSelector(page.document, hidden)) {
+        return { ...answer(`--hide: "${hidden}" is not a selector`), sources };
+      }
       const ready = page.EligiusBundled?.ready;
       if (!ready) {
         return { ...answer('the page has no element for the presentation'), sources };
@@ -147,13 +175,17 @@ function install(page: RenderedWindow): void {
         await clock.step(wait ? (clock.nextTimer() ?? clock.now() + 16) : clock.now());
       }
       origin = clock.now();
-      const followed = page.document.querySelector<HTMLMediaElement>(TIMELINE_MEDIA);
+      const { document, EligiusBundled } = page;
+      const stage = document.querySelector(EligiusBundled!.CONFIG.timelines[0].selector);
+      const followed = (stage ?? document).querySelector<HTMLMediaElement>(TIMELINE_MEDIA);
       return { ...answer(), mediaLength: followed?.duration, sources: media.sources() };
     },
     step: async time => {
       await clock.step(origin + time);
+      hidesNothing &&= page.document.querySelector(hidden!) === null;
       return answer();
     },
+    hidesNothing: () => hidesNothing,
     sounds: (from, to) => {
       const zero = origin / 1000;
       return media.sounds(from + zero, to + zero).map(clip => ({
@@ -166,4 +198,5 @@ function install(page: RenderedWindow): void {
   };
 }
 
-install(window as RenderedWindow);
+const page = window as RenderedWindow;
+install(page, page.__eligianRenderOptions!);

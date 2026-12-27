@@ -94,6 +94,17 @@ Exit: `film` and `aloud` render from start to end. The sound at the end of the f
 
 ### Phase 3: made for video
 
+**Status: built 2026-12-27**, also in CLI 1.10.0. Looked at in stills of every example that renders: no bar, no player, no empty strip. A chapter of the tour renders by its route.
+
+How the gaps below were closed:
+
+- The mark is `data-eligian-render` on `<html>`. The examples use it for the strip under the stage and for what only a click needs: "All cards", the language buttons, the two races of the chart, the Hub and pause buttons of the tour.
+- `data-eligian-keep` keeps an element, and everything around it, whatever the rule says. In `aloud` the waveform goes, as it is the progress bar there.
+- With `--keep-controls` the mark is not set: the page is as it is on the web.
+- A parent with only a bar and answer buttons is still hidden as a whole. `data-eligian-keep` is the way out.
+- `--route` plays the timeline from its start without a picture, as `--from` does, so what came before the route has happened.
+- Several routes in one file: not built (Q3).
+
 1. **Hiding the controls** (D2). The rule of the prototype: start at a bar (`input[type=range]`, `progress`, the roles `progressbar` and `slider`, the target of a `ProgressbarController`), go up as long as the parent holds nothing but controls, and never hide an element that holds the container of a timeline. It hid the right element in `race/play`, the globe, the GSAP example, the tour, `film` and `aloud`. In the compiled config a controller is a `getControllerInstance` operation after the `selectElement`, not `addController`. Known gaps:
    - The stage of the globe and of the GSAP example keeps 68px free for the bar, and that strip stays empty.
    - In `aloud` the waveform is a progress bar, so it goes too, with the time beside it. An author may see it as part of the picture: point 2 has to let them keep it.

@@ -32,3 +32,6 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3
 .open #back { visibility: visible; }
 
 #controls { position: absolute; inset: auto 0 0; }
+
+/* In a video (`eligian render`) nobody can click */
+[data-eligian-render] #back { display: none; }

@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { browserCandidates, findBrowser } from '../render/browser.js';
 import { rgbaToI420 } from '../render/page/i420.js';
 import {
+  chooseLanguage,
+  chooseTimeline,
+  controlsOf,
   frameRange,
   parseFps,
   parsePosition,
@@ -50,23 +53,80 @@ describe('frameRange', () => {
   });
 });
 
-describe('whyNotRendered', () => {
-  const program = (timeline: object) =>
-    ({
-      timelines: [{ uri: 'main', type: 'animation', duration: 5, ...timeline }],
-    }) as unknown as IEngineConfiguration;
+type Timeline = IEngineConfiguration['timelines'][number];
+const timeline = (more: object = {}) =>
+  ({ uri: 'main', type: 'animation', duration: 5, selector: '#stage', ...more }) as Timeline;
 
+describe('chooseTimeline', () => {
+  const [main, second] = [timeline(), timeline({ uri: 'second' })];
+  const program = {
+    timelines: [main, second],
+    routes: [{ name: 'later', timelineUri: 'second', position: 3 }],
+  } as unknown as IEngineConfiguration;
+
+  it('gives the first, the one with the name, or that of the route', () => {
+    expect(chooseTimeline(program, {})).toEqual({ timeline: main });
+    expect(chooseTimeline(program, { timeline: 'second' })).toEqual({ timeline: second });
+    expect(chooseTimeline(program, { route: 'later' })).toEqual({ timeline: second, from: 3 });
+  });
+
+  it('lists the names that there are', () => {
+    expect(chooseTimeline(program, { timeline: 'x' })).toMatch(/The timelines: "main", "second"/);
+    expect(chooseTimeline(program, { route: 'x' })).toMatch(/The routes: "later"/);
+    const without = { timelines: [main] } as unknown as IEngineConfiguration;
+    expect(chooseTimeline(without, { route: 'x' })).toMatch(/has no routes/);
+  });
+});
+
+describe('chooseLanguage', () => {
+  const program = {
+    language: 'en-US',
+    availableLanguages: [{ languageCode: 'en-US' }, { languageCode: 'fr-FR' }],
+  } as unknown as IEngineConfiguration;
+
+  it('takes a whole code or only the language', () => {
+    for (const wanted of ['fr-FR', 'fr', 'FR-fr']) {
+      expect(chooseLanguage(program, wanted)).toEqual({ code: 'fr-FR' });
+    }
+    expect(chooseLanguage(program, 'f')).toMatch(/The languages: "en-US", "fr-FR"/);
+  });
+});
+
+describe('controlsOf', () => {
+  it('finds what a ProgressbarController fills, however deep', () => {
+    const operations = [
+      { systemName: 'selectElement', operationData: { selector: '#title' } },
+      { systemName: 'selectElement', operationData: { selector: '#fill' } },
+      {
+        systemName: 'getControllerInstance',
+        operationData: { systemName: 'ProgressbarController' },
+      },
+    ];
+    const program = {
+      timelines: [timeline()],
+      initActions: [{ startOperations: operations }],
+    } as unknown as IEngineConfiguration;
+    expect(controlsOf(program)).toEqual({ fills: ['#fill'], stages: ['#stage'] });
+  });
+});
+
+describe('whyNotRendered', () => {
   it('accepts a timeline on the clock of the browser, a video or a recording', () => {
-    expect(whyNotRendered(program({}))).toBeUndefined();
-    expect(whyNotRendered(program({ type: 'mediaplayer', duration: 0 }))).toBeUndefined();
+    expect(whyNotRendered(timeline(), [])).toBeUndefined();
+    expect(whyNotRendered(timeline({ type: 'mediaplayer', duration: 0 }), [])).toBeUndefined();
   });
 
   it.each([
     ['the keyboard', { positionSource: { systemName: 'KeyboardStepSource' } }, /by the viewer/],
     ['scrolling', { positionSource: { systemName: 'ScrollPositionSource' } }, /by the viewer/],
     ['a menu', { duration: 0 }, /waits for a click/],
-  ])('refuses %s', (_, timeline, reason) => {
-    expect(whyNotRendered(program(timeline))).toMatch(reason);
+  ])('refuses %s', (_, more, reason) => {
+    expect(whyNotRendered(timeline(more), [])).toMatch(reason);
+  });
+
+  it('names the timelines that can be rendered instead of a menu', () => {
+    const menu = timeline({ uri: 'menu', duration: 0 });
+    expect(whyNotRendered(menu, [menu, timeline()])).toMatch(/with --timeline: "main"$/);
   });
 });
 

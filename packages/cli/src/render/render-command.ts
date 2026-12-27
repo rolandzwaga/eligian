@@ -34,6 +34,11 @@ export async function runRender(input: string, options: Record<string, unknown>)
       return usage(`--${name} must be a position in seconds (got "${options[name]}")`);
     }
   }
+  for (const other of ['timeline', 'from']) {
+    if (options.route !== undefined && options[other] !== undefined) {
+      return usage(`--route says where the video starts, so it does not go with --${other}`);
+    }
+  }
   const parsed = path.parse(input);
   const output = String(options.output ?? path.join(parsed.dir, `${parsed.name}.mp4`));
   if (path.extname(output).toLowerCase() !== '.mp4') {
@@ -54,7 +59,12 @@ export async function runRender(input: string, options: Record<string, unknown>)
       output,
       browser: options.browser as string | undefined,
       force: options.force === true,
+      timeline: options.timeline as string | undefined,
+      route: options.route as string | undefined,
+      language: options.language as string | undefined,
       sound: options.sound !== false,
+      keepControls: options.keepControls === true,
+      hide: options.hide as string | undefined,
       signal: controller.signal,
       onProgress: progress?.show,
       onWarning: text => {
