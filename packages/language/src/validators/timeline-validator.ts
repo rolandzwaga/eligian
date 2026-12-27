@@ -6,6 +6,11 @@ import {
   reportedElsewhere,
 } from '../compiler/transformers/route-times.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
+import {
+  type EventSpan,
+  formatSeconds,
+  type TimeSpan,
+} from '../compiler/transformers/time-schedule.js';
 import { propertyChainTimeMessage } from '../compiler/transformers/time-transformer.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
@@ -19,6 +24,7 @@ import {
   isMarkDeclaration,
   isProgram,
   isRouteDeclaration,
+  isSequenceBlock,
   isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
@@ -36,7 +42,6 @@ import { readLayoutHtml, scanLayoutElements } from '../html/layout-elements.js';
 import {
   containsRelativeTime,
   extractTimeValue,
-  parseTimeRange,
 } from '../type-system-typir/utils/time-expression.js';
 import {
   eventEdgeMessage,
@@ -167,7 +172,11 @@ export class TimelineValidator extends BaseValidator {
 
     this.checkTimelineStep(timeline, accept);
 
-    if (!timeline.duration) return;
+    if (!timeline.duration) {
+      // Without it a scroll timeline has an error already
+      if (timeline.provider !== 'scroll') this.checkStartsWithinTimeline(timeline, accept);
+      return;
+    }
     if (containsRelativeTime(timeline.duration)) {
       accept('error', RELATIVE_DURATION_MESSAGE, {
         node: timeline,
@@ -187,16 +196,80 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
 
-    for (const event of timeline.events) {
-      if (!isTimedEvent(event)) continue;
-      const { end } = parseTimeRange(event.timeRange);
-      if (end !== undefined && end > duration) {
+    this.checkStartsWithinTimeline(timeline, accept);
+    this.checkEndsWithinDuration(timeline, duration, accept);
+  }
+
+  /**
+   * An event or stagger item that starts after the end of the timeline never starts. An open range
+   * does not make the timeline longer, so it can lie past the last event that has an end.
+   */
+  private checkStartsWithinTimeline(timeline: Timeline, accept: ValidationAcceptor): void {
+    const { events, duration } = resolveTimelineTimes(timeline);
+    for (const [event, spans] of events) {
+      if (isSequenceBlock(event)) continue;
+      const late = spans.findIndex(({ start }) => outsideTimeline(start, timeline, duration));
+      // Before the start: event-start-negative
+      if (late === -1 || spans[late].start < 0) continue;
+      const what = isStaggerBlock(event) ? `Item ${late + 1} of this stagger` : 'This event';
+      const fix = timeline.duration
+        ? "raise the timeline's duration"
+        : 'an event without an end does not make the timeline longer, so state its duration ("using raf duration 10s")';
+      accept(
+        'warning',
+        `${what} ${outsideTimeline(spans[late].start, timeline, duration)}, so it never starts: ${fix}`,
+        {
+          node: event,
+          ...(isTimedEvent(event) ? { property: 'timeRange' as const } : {}),
+          code: diagnosticCode('event-starts-after-timeline'),
+        }
+      );
+    }
+  }
+
+  /**
+   * An event, stagger item or sequence item that ends after the explicit duration never ends.
+   * The times are those of the compiler, so relative times and labels count too.
+   */
+  private checkEndsWithinDuration(
+    timeline: Timeline,
+    duration: number,
+    accept: ValidationAcceptor
+  ): void {
+    const { events, sequenceItems } = resolveTimelineTimes(timeline);
+    const code = diagnosticCode('event-ends-after-timeline');
+    const message = (what: string, end: number) =>
+      `${what} ends at ${formatSeconds(end)}, after the timeline's duration (${formatSeconds(duration)}), so its end is never reached`;
+    // One that also starts too late is reported there
+    const isLate = (span: EventSpan | undefined): span is TimeSpan =>
+      span?.end !== undefined && span.end > duration && span.start <= duration;
+    for (const [event, spans] of events) {
+      if (isTimedEvent(event)) {
+        const [span] = spans;
+        if (!isLate(span)) continue;
         accept(
           'warning',
-          `This event ends at ${end}s, after the timeline's duration (${duration}s), so its end is never reached`,
-          { node: event, property: 'timeRange', code: diagnosticCode('event-ends-after-timeline') }
+          `${message('This event', span.end)}. To keep what it shows until the timeline is left, give it no end ("at ${formatSeconds(span.start)}..")`,
+          { node: event, property: 'timeRange', code }
+        );
+      } else if (isStaggerBlock(event)) {
+        const first = spans.findIndex(isLate);
+        const span = spans[first];
+        if (!isLate(span)) continue;
+        accept(
+          'warning',
+          `${message(`Item ${first + 1} of this stagger`, span.end)}. "for" is the length of each item, not of the whole stagger; to keep the items until the timeline is left, give them no end ("at ${formatSeconds(spans[0].start)}..")`,
+          { node: event, property: 'duration', code }
         );
       }
+    }
+    for (const [item, span] of sequenceItems) {
+      if (!isLate(span)) continue;
+      accept('warning', message('This sequence item', span.end), {
+        node: item,
+        property: 'duration',
+        code,
+      });
     }
   }
 

@@ -46,10 +46,12 @@ Make these choices before writing timelines, and record them in the storyboard h
 
 ## State lives in a range
 
-**Rule:** the DOM is a function of the position. Every visible state belongs to a range that covers it: its start block adds the state, its end block is the exact inverse. A state that holds for the whole view goes in `on enter` and is undone in `on leave`.
+**Rule:** the DOM is a function of the position. Every visible state belongs to a range that covers it: its start block adds the state, its end block is the exact inverse. A state that appears and then stays gets an open range, `at 5s..`: it lasts until the timeline is left. An open range does not make the timeline longer: state the length in the header (`using raf duration 12s`), or one after the last closed range never starts (`event-starts-after-timeline`). A state that holds for the whole view goes in `on enter` and is undone in `on leave`.
 
 ```eligian
 at 1s..4s target "#s2-point" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+at 5s..   target "#s2-sum"   [ addClass("is-visible") ] [ removeClass("is-visible") ]
+stagger 400ms ["#a", "#b"] at 6s.. [ selectElement(@@item) addClass("is-visible") ] [ selectElement(@@item) removeClass("is-visible") ]
 ```
 
 **Counter-example:** adding a class in one short range and removing it in a later one:
@@ -59,7 +61,7 @@ at 1s..2s [ selectElement("#a") addClass("is-visible") ]
 at 5s..6s [ selectElement("#a") removeClass("is-visible") ]
 ```
 
-A seek from 0 s to 3 s jumps over the first range, which then runs neither block, so `#a` is hidden where the author meant it visible. Without the second range check reports `class-never-removed`.
+A seek from 0 s to 3 s jumps over the first range, which then runs neither block, so `#a` is hidden where the author meant it visible. Check reports `state-not-restored`, and without the second range `class-never-removed`. Right: one range, `at 1s..5s`, with both blocks.
 
 ## CSS transitions over `animate`
 

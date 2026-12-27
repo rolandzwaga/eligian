@@ -256,7 +256,8 @@ const CASES: readonly (readonly [string, (recycling: boolean) => Promise<void>])
 
       // `pulse("#stage", "lit")`, line 36 of main.eligian, against `pulse(target)`
       expect(v0.map(d => [d.code, d.line])).toEqual([['invalid_parameter_count', 36]]);
-      expect(v1).toEqual([]);
+      // Now it compiles, so the review pass runs: v1 of the library adds the class and removes nothing
+      expect(v1.map(d => [d.code, d.line])).toEqual([['state-not-restored', 36]]);
       // setOperationData: `cls` is saved across selectElement, which erases operation data
       expect(operationsV1).toEqual(['selectElement', 'setOperationData', 'addClass']);
       expect(operationsV2).toEqual([

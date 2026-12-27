@@ -247,6 +247,17 @@ describe('computeMetrics', () => {
     expect(metrics('A1', 'us1-1', 'us1-1').rounds).toBe(1);
   });
 
+  it('a verify whose check failed is a round, another one is not; both format', () => {
+    const verify = (failed: string[]) => ({ tool: 'eligian_verify', result: { failed } });
+    const log = [{ tool: 'eligian_check' }, verify(['check']), verify(['play']), verify([])];
+    expect(computeMetrics('A1', [], log).rounds).toBe(1);
+    const call = {
+      type: 'assistant',
+      message: { content: [{ type: 'tool_use', id: '1', name: 'mcp__eligian__eligian_verify' }] },
+    };
+    expect(computeMetrics('A1', [call], log).fmtCalled).toBe(true);
+  });
+
   it('records the wall time when given', () => {
     expect(computeMetrics('A1', [], [], 1234).wallMs).toBe(1234);
     expect(computeMetrics('A1', [], []).wallMs).toBeUndefined();

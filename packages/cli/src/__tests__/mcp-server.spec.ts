@@ -1,7 +1,7 @@
 /**
  * Spec 058 Phase 1 (FR-002, FR-003, FR-005, FR-016–FR-018; SC-003, SC-004, SC-029; plan C10)
  * and Phase 2 (FR-001, FR-002, FR-004; SC-001, SC-002; plan D7): the composed MCP server,
- * in-process through `mcp-test-client.ts`: the ten tools, their annotations, the description
+ * in-process through `mcp-test-client.ts`: the twelve tools, their annotations, the description
  * and instruction budgets, the protocol list, the FR-005 payload shape of one valid call per
  * tool and the declared failure of the three Phase 2 tools.
  *
@@ -29,9 +29,11 @@ import * as docs from '../mcp/tools/docs.js';
 import * as fmt from '../mcp/tools/fmt.js';
 import * as init from '../mcp/tools/init.js';
 import * as inspect from '../mcp/tools/inspect.js';
+import * as look from '../mcp/tools/look.js';
 import * as operations from '../mcp/tools/operations.js';
 import * as project from '../mcp/tools/project.js';
 import * as smoke from '../mcp/tools/smoke.js';
+import * as verify from '../mcp/tools/verify.js';
 import { approvedBrief } from './brief-helpers.js';
 import { type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
@@ -50,6 +52,8 @@ const TOOL_NAMES: readonly string[] = [
   compile.NAME,
   project.NAME,
   smoke.NAME,
+  verify.NAME,
+  look.NAME,
   inspect.NAME,
 ];
 const UPFRONT: readonly string[] = [brief.NAME, docs.NAME, operations.NAME, check.NAME];
@@ -61,6 +65,8 @@ const DEFERRED = {
   [compile.NAME]: compile.KEYWORDS,
   [project.NAME]: project.KEYWORDS,
   [smoke.NAME]: smoke.KEYWORDS,
+  [verify.NAME]: verify.KEYWORDS,
+  [look.NAME]: look.KEYWORDS,
   [inspect.NAME]: inspect.KEYWORDS,
 };
 /** Per Phase 2 tool: a call on the `main.eligian` of `cwd`, and the same with a missing path */
@@ -121,7 +127,7 @@ describe('the MCP server', () => {
   });
 
   describe('tool surface', () => {
-    it('lists exactly ten tools', async () => {
+    it('lists exactly twelve tools', async () => {
       const tools = await listTools();
 
       expect(tools.map(tool => tool.name).sort()).toEqual([
@@ -132,9 +138,11 @@ describe('the MCP server', () => {
         'eligian_fmt',
         'eligian_init',
         'eligian_inspect',
+        'eligian_look',
         'eligian_operations',
         'eligian_project',
         'eligian_smoke',
+        'eligian_verify',
       ]);
       expect([...TOOL_NAMES].sort()).toEqual(tools.map(tool => tool.name).sort());
     });
@@ -185,6 +193,8 @@ describe('the MCP server', () => {
           expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
           expect(tool._meta ?? {}, tool.name).not.toHaveProperty(['anthropic/alwaysLoad']);
           expect(tool._meta?.['anthropic/maxResultSizeChars'], tool.name).toBe(200000);
+        } else if (tool.name === look.NAME) {
+          expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
         } else if (tool.name === inspect.NAME) {
           // It moves the presentation in the user's browser
           expect(tool.annotations?.readOnlyHint, tool.name).toBe(false);

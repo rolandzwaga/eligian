@@ -151,7 +151,7 @@ describe('the eligian npm package', () => {
     expect(help).toContain('(default: "ids")');
     const topHelp = execFileSync(process.execPath, [bin, '--help'], { encoding: 'utf-8' });
     expect(topHelp).toContain(
-      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, init, mcp) for its options."
+      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, init, mcp) for its options."
     );
   });
 
@@ -442,7 +442,7 @@ describe('the eligian npm package', () => {
       )) as Record<string, unknown>;
       expect(typeof evals.promotionEvidence).toBe('function');
       expect(typeof evals.renderPromotionEvidence).toBe('function');
-      expect(evals.REVIEW_CODES).toHaveLength(10);
+      expect(evals.REVIEW_CODES).toHaveLength(11);
     }
   );
 });

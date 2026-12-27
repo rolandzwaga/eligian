@@ -55,10 +55,13 @@ const writeFailed = (error: unknown): TelemetryWriteFailed => ({
   message: error instanceof Error ? error.message : String(error),
 });
 
-/** The JSON length of a payload; 0 when there is none or it does not serialise. */
+/** The JSON length of a payload without its images; 0 when there is none or it does not serialise. */
 function charsOf(payload: unknown): number {
   try {
-    return JSON.stringify(payload)?.length ?? 0;
+    return (
+      JSON.stringify(payload, (_, value) => (value instanceof Uint8Array ? null : value))?.length ??
+      0
+    );
   } catch {
     return 0;
   }

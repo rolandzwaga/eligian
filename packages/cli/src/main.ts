@@ -372,7 +372,7 @@ export default function main(): void {
     .version(version)
     .addHelpText(
       'after',
-      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, init, mcp) for its options."
+      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, init, mcp) for its options."
     );
 
   // Check command: every diagnostic of every matched file
@@ -488,6 +488,29 @@ export default function main(): void {
       const { runRender } = await import('./render/render-command.js');
       await printBriefWarnings({ input });
       process.exit(await runRender(input, cmdOptions));
+    });
+
+  // Look command: pictures of the presentation at positions of a timeline
+  program
+    .command('look')
+    .description('make pictures of a presentation at positions of a timeline, with Chrome or Edge')
+    .argument('<input>', 'input .eligian file')
+    .option('--at <seconds>', 'the positions, such as 0,2.5,8 (default: where its events start)')
+    .option('-o, --output <directory>', 'where the pictures go', '.')
+    .option('--size <width>x<height>', 'size of the page, in pixels', '1280x720')
+    .option('--timeline <name>', 'the timeline to look at (default: the first)')
+    .option('--route <name>', 'look at this route')
+    .option('--language <code>', 'one of the languages of the program, such as fr-FR or fr')
+    .option('--type <type>', 'png or jpeg', 'png')
+    .option('--format <format>', 'pretty, or json for a script', 'pretty')
+    .option(
+      '--browser <path>',
+      'the Chromium browser to use (default: the installed Chrome or Edge)'
+    )
+    .action(async (input: string, cmdOptions: Record<string, unknown>) => {
+      const { runLook } = await import('./render/look-command.js');
+      await printBriefWarnings({ input });
+      process.exit(await runLook(input, cmdOptions));
     });
 
   // Smoke command (idea #21): play every timeline headlessly

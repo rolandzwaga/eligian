@@ -78,6 +78,52 @@ describe('Open time ranges (validation)', () => {
     expect(codes.filter(c => c === 'event-ends-after-timeline')).toHaveLength(1);
   });
 
+  test('relative times, labels, stagger and sequence items count too, by the time they resolve to', async () => {
+    const late = async (body: string) => {
+      const { codes, messages } = await diagnostics(body, ' duration 10s');
+      expect(codes.filter(c => c === 'event-ends-after-timeline')).toHaveLength(
+        messages.filter(m => m.includes("after the timeline's duration")).length
+      );
+      return messages.filter(m => m.includes("after the timeline's duration"));
+    };
+    expect(await late('at 0s..8s a()\n at +1s..+4s a()')).toEqual([
+      expect.stringMatching(/^This event ends at 12s.*give it no end \("at 9s\.\."\)$/),
+    ]);
+    expect(await late('at 0s..9s as x a()\n at x.end..x.end + 2s a()')).toHaveLength(1);
+    // One warning for the stagger, at its first late item
+    expect(await late('stagger 2s ["#a", "#b", "#c"] at 5s with a() for 4s')).toEqual([
+      expect.stringMatching(
+        /^Item 2 of this stagger ends at 11s.*"for" is the length of each item/
+      ),
+    ]);
+    expect(await late('sequence { a() for 6s a() for 6s }')).toEqual([
+      expect.stringMatching(/^This sequence item ends at 12s/),
+    ]);
+    expect(await late('at 0s..8s a()\n at +0s..+2s a()')).toEqual([]);
+    expect(await late('stagger 2s ["#a", "#b"] at 5s.. with a()')).toEqual([]);
+  });
+
+  test('an event past the end of the timeline never starts', async () => {
+    const never = async (body: string, header = '') =>
+      (await diagnostics(body, header)).messages.filter(m => m.includes('so it never starts'));
+    // An open range is not counted in the duration, which is 2 s here
+    expect(await never('at 0s..2s a()\n at 3s.. a()')).toEqual([
+      expect.stringMatching(/^This event at 3s lies outside.*\(0s\.\.2s\).*using raf duration 10s/),
+    ]);
+    expect(await never('at 1s.. a()')).toHaveLength(1);
+    expect(await never('at 0s..2s a()\n stagger 1s ["#a", "#b"] at 1500ms.. with a()')).toEqual([
+      expect.stringMatching(/^Item 2 of this stagger at 2\.5s lies outside/),
+    ]);
+    expect(await never('at 0s..2s a()\n at 2s.. a()')).toEqual([]);
+    expect(await never('at 0s.. a()')).toEqual([]);
+
+    // With a duration in the header; not reported a second time as an event that ends too late
+    expect(await never('at 0s..2s a()\n at 3s.. a()', ' duration 10s')).toEqual([]);
+    const { codes } = await diagnostics('at 12s..14s a()', ' duration 10s');
+    expect(codes).toContain('event-starts-after-timeline');
+    expect(codes).not.toContain('event-ends-after-timeline');
+  });
+
   test('open stagger items: no duration check, the delay is still checked', async () => {
     const ok = await diagnostics('stagger 200ms ["#a", "#b"] at 1s.. with a()');
     expect(ok.all.filter(d => d.severity === 1 && !/CSS/.test(messageText(d.message)))).toEqual([]);

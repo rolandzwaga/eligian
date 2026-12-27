@@ -2672,7 +2672,8 @@ at @beat.. [ … ]                                   // a time constant
    ```
 
 2. **Duration**: an open range is not counted in the timeline's inferred duration (a timeline of
-   open ranges only has duration 0 unless its header states one).
+   open ranges only has duration 0 unless its header states one). One that starts after the end of
+   the timeline never starts: a warning (`event-starts-after-timeline`), as for any other event.
 3. **Relative times**: an open range is not "the previous event": a later `at +0s …` (or a
    sequence or stagger without an anchor) starts where the last *closed* event ends. Its own
    start may be relative (`at +1s..`), resolved against the previous closed event's end.

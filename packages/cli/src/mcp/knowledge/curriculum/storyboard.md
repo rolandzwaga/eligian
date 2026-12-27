@@ -55,7 +55,7 @@ leave: <the inverse: hide the view, remove every controller enter added>
 
 ## Column rules
 
-- `start` / `end`: seconds on that view's timeline. Every beat is a range; there are no point events in a storyboard.
+- `start` / `end`: seconds on that view's timeline. Every beat is a range. What stays until the view is left has `end` = `open`.
 - `selector`: an id that will exist in `layout.html` (`eligian_check` rejects selectors that are in neither the layout nor the CSS). Prefer ids for anything a beat changes.
 - `change`: the operation and its argument as you will write them, for example `addClass is-visible`. A change the operations do not cover is a host module, named in the header.
 - `end-block`: the exact inverse of `change` (`removeClass is-visible`). A seek leaves a range by running its end block, and a skipped range never runs at all, so a beat without an inverse leaves its change behind (see `runtime-scheduling`).
@@ -66,7 +66,7 @@ leave: <the inverse: hide the view, remove every controller enter added>
 
 - A view is `timeline "<name>" in "#<container>" using <provider> { … }`. The first view in the storyboard is the first timeline in `main.eligian`: the entry view.
 - `enter:` and `leave:` are the `on enter [ … ]` and `on leave [ … ]` blocks.
-- A beat row is `at <start>s..<end>s target "<selector>" [ <change> ] [ <end-block> ]`.
+- A beat row is `at <start>s..<end>s target "<selector>" [ <change> ] [ <end-block> ]`; `open` is `at <start>s..` with both blocks.
 - An interaction row is `on click "<sel>" <verb> …` or `on key "<Key>" <verb> …` inside that timeline's `on enter`, plus one `removeControllerFromElement` in its `on leave` (DOMEventListenerController on the clicked element; KeyboardController on the container).
 
 ## Worked example 1: two views on raf
@@ -218,6 +218,6 @@ Call `eligian_brief` with `action: approve-storyboard`; fix any mismatch and cal
 1. Every beat row has its `at` range in the right timeline, with that selector, that change and that end block.
 2. Every interaction row has its `on …` line in the right `on enter` and its removal in the matching `on leave`.
 3. Every selector in the tables is an id in `layout.html`, and every class in a change is in `styles.css`.
-4. `eligian_check` reports 0 errors and 0 warnings, then `eligian_fmt` with `write: true`.
+4. `eligian_verify` passes, and the pictures of `eligian_look` show what the storyboard says.
 5. When the code and the storyboard disagree, change the storyboard first, then the code: the storyboard stays the spec.
 6. `npx eligian dev main.eligian` shows it in a browser for a human look.

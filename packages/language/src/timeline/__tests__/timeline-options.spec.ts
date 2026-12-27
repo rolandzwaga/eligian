@@ -199,8 +199,10 @@ describe('timeline header options (Feature 049)', () => {
       const { warnings, result } = await check(
         `timeline "t" in ".c" using raf duration 5s { ${EVENTS} }`
       );
-      expect(warnings).toContain(
-        "This event ends at 10s, after the timeline's duration (5s), so its end is never reached"
+      expect(warnings).toContainEqual(
+        expect.stringMatching(
+          /^This event ends at 10s, after the timeline's duration \(5s\), so its end is never reached/
+        )
       );
       expect(result._tag).toBe('Success');
     });

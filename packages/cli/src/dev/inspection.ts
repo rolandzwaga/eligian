@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
+import { parseCheckPlan } from '@eligian/devtools/agent';
 import type { InspectAnswer, InspectRequest } from './inspect-messages.js';
 
 /** Hundreds of operations with their data */
@@ -21,6 +22,13 @@ export interface InspectReply {
 }
 
 const GONE: InspectReply = { status: 409, body: { error: 'no page is open' } };
+/** While one loads for the check, another would answer */
+const SEVERAL: InspectReply = {
+  status: 422,
+  body: {
+    error: 'the seek check needs one open page: close the other tabs with it, then ask again',
+  },
+};
 
 export function createInspection() {
   /** The one that was loaded last is asked */
@@ -63,6 +71,7 @@ export function createInspection() {
       if (!isRequest(request)) return { status: 400, body: { error: 'not a request' } };
       const page = pages[pages.length - 1];
       if (!page) return GONE;
+      if ('check' in request && pages.length > 1) return SEVERAL;
       keepRecording();
       const id = randomUUID();
       return new Promise(resolve => {
@@ -95,6 +104,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const isRequest = (value: unknown): value is InspectRequest =>
   isRecord(value) &&
   (value.reload === true ||
+    parseCheckPlan(JSON.stringify(value.check)) !== undefined ||
     (isRecord(value.request) &&
       (value.selector === undefined || typeof value.selector === 'string')));
 

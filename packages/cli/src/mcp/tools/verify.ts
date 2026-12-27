@@ -1,0 +1,268 @@
+/**
+ * `eligian_verify`: everything that has to hold before a presentation is done, in one call.
+ *
+ * It runs `eligian_check`, `eligian_fmt` (which writes, unless `write: false`) and `eligian_smoke`
+ * (strict, with determinism and the scenario) one after the other, by their own handlers, so its
+ * findings are theirs. An error in the check ends it there: such a program cannot be played. The
+ * steps' snapshots are left out of the answer; `eligian_smoke` has them.
+ *
+ * It exists because agents take a clean check for the end: in the eval of 2026-11-21, 6 of 42 runs
+ * never played the program.
+ *
+ * `Tool` is `@stability unstable`; the server is built on it (roadmap §2, decision 1: `effect` is
+ * pinned exactly).
+ */
+// @effect-diagnostics unstableApiUsage:off
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { Effect, Schema } from 'effect';
+import { isLibrary } from '../../check/files.js';
+import { Assertion, Scenario, ScenarioStep } from '../../smoke/scenario.js';
+import type { CompilerLock } from '../compiler-lock.js';
+import { McpDiagnosticSchema } from '../diagnostics.js';
+import { type ToolError, ToolFailure } from '../errors.js';
+import type { EffectAi } from '../paths.js';
+import { readStoryboard } from '../storyboard.js';
+import * as check from './check.js';
+import * as fmt from './fmt.js';
+import * as smoke from './smoke.js';
+
+/** What every tool handler receives from the server, plus the smoke seams. */
+export type ToolContext = check.ToolContext & Pick<smoke.ToolContext, 'smoke'>;
+
+export const NAME = 'eligian_verify' as const;
+
+export const KEYWORDS: readonly string[] = ['verify', 'done', 'eligian', 'smoke', 'format'];
+
+export const DESCRIPTION =
+  'Verify an Eligian presentation before you say it is done: check, format, smoke-play and ' +
+  'determinism in one call. A clean `eligian_check` is not the end: it cannot see what happens ' +
+  'when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), ' +
+  '`format` (writes the files; `write: false` only looks), `play` (every timeline on the real ' +
+  'engine, a selector that matches nothing is an error, and each position reached by playing, by ' +
+  'a seek and by a seek back must look the same) and `storyboard` (the beat rows of ' +
+  'STORYBOARD.md name timelines that exist). With errors in the check the other steps are ' +
+  'skipped. `problems` has every finding with its fix; correct them all in one edit, then call ' +
+  'this again. `next` says what is still to do. Pass a `scenario` for every interaction ' +
+  '(click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program ' +
+  "file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module " +
+  'is user code; it runs only in the child process that plays the program.';
+
+export const Parameters = Schema.Struct({
+  paths: Schema.Array(Schema.String).check(Schema.isMinLength(1)),
+  scenario: Schema.optionalKey(Schema.Union([Schema.Array(ScenarioStep), Scenario, Schema.String])),
+  assertions: Schema.optionalKey(Schema.Array(Assertion)),
+  timelines: Schema.optionalKey(Schema.Array(Schema.String)),
+  write: Schema.optionalKey(Schema.Boolean),
+  timeoutMs: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(1000))),
+});
+type Params = typeof Parameters.Type;
+
+const STEPS = ['check', 'format', 'play', 'storyboard'] as const;
+
+const Step = Schema.Struct({
+  step: Schema.Literals(STEPS),
+  result: Schema.Literals(['ok', 'failed', 'skipped']),
+  summary: Schema.String,
+});
+type Step = typeof Step.Type;
+
+export const Success = Schema.Struct({
+  header: Schema.String,
+  ok: Schema.Boolean,
+  next: Schema.String,
+  steps: Schema.Array(Step),
+  problems: Schema.Array(McpDiagnosticSchema),
+  /** How many problems are not in `problems` */
+  notShown: Schema.optionalKey(Schema.Int),
+});
+export type VerifySuccess = typeof Success.Type;
+
+/** One wrong beat can differ at many positions and in every element around it. */
+const MAX_PROBLEMS = 20;
+
+export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>> => ({
+  paths: params.paths.length,
+  write: params.write ?? true,
+  scenario:
+    params.scenario === undefined
+      ? 'none'
+      : typeof params.scenario === 'string'
+        ? 'file'
+        : 'inline',
+  ...(params.assertions === undefined ? {} : { assertions: params.assertions.length }),
+  ...(params.timelines === undefined ? {} : { timelines: params.timelines.length }),
+});
+
+/** The telemetry `result`: the steps that failed, and the codes as `eligian_check` counts them. */
+export const summarizeResult = (success: VerifySuccess): Readonly<Record<string, unknown>> => ({
+  failed: success.steps.filter(step => step.result === 'failed').map(step => step.step),
+  ...check.summarizeResult({ diagnostics: success.problems }),
+});
+
+export const makeTool = (ai: EffectAi) =>
+  ai.Tool.make(NAME, {
+    description: DESCRIPTION,
+    parameters: Parameters,
+    success: Success,
+    failure: ToolFailure,
+  })
+    .annotate(ai.Tool.Destructive, false)
+    .annotate(ai.Tool.Idempotent, true);
+
+const header = (context: ToolContext, resolvedPath: string): string =>
+  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
+
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** An interaction of the program: `on click "#next" …`, `on key "ArrowRight" …`. */
+const INTERACTION = /\bon\s+(?!event\b)[a-z]+\s+"/;
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
+const TIMELINE = /\btimeline\s+"([^"]*)"/g;
+
+interface ProgramText {
+  readonly file: string;
+  readonly text: string;
+}
+
+const readIfThere = (file: string): string | undefined => {
+  try {
+    return fs.readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+};
+
+/** The beat rows of the STORYBOARD.md beside each program, against its timelines. */
+function storyboardStep(programs: readonly ProgramText[]): Step {
+  const mismatches: string[] = [];
+  const directories = [...new Set(programs.map(({ file }) => path.dirname(file)))];
+  let found = 0;
+  for (const directory of directories) {
+    const text = readIfThere(path.join(directory, 'STORYBOARD.md'));
+    if (text === undefined) continue;
+    found += 1;
+    const { beats, ignoredRows } = readStoryboard(text);
+    // Programs can share a directory, and then its storyboard
+    const names = new Set(
+      programs
+        .filter(({ file }) => path.dirname(file) === directory)
+        .flatMap(program => [...program.text.matchAll(TIMELINE)].map(match => match[1]))
+    );
+    const unknown = [...new Set(beats.map(beat => beat.timeline))].filter(name => !names.has(name));
+    if (unknown.length > 0) {
+      mismatches.push(
+        `STORYBOARD.md has beats for ${unknown.map(name => `"${name}"`).join(', ')}, and the program has no such timeline`
+      );
+    }
+    if (ignoredRows > 0) {
+      mismatches.push(`${plural(ignoredRows, 'table row')} with a wrong number of cells`);
+    }
+  }
+  if (found === 0) return { step: 'storyboard', result: 'skipped', summary: 'no STORYBOARD.md' };
+  return mismatches.length === 0
+    ? { step: 'storyboard', result: 'ok', summary: 'every beat row names a timeline' }
+    : { step: 'storyboard', result: 'failed', summary: mismatches.join('; ') };
+}
+
+const skipped = (step: Step['step'], summary: string): Step => ({
+  step,
+  result: 'skipped',
+  summary,
+});
+
+function nextOf(steps: readonly Step[], untested: boolean): string {
+  const failed = steps.filter(step => step.result === 'failed').map(step => step.step);
+  if (failed.length > 0) {
+    const skippedToo = steps.some(step => step.result === 'skipped' && step.step === 'play');
+    return `Not done: ${failed.join(', ')} failed. Correct everything in one edit, then call eligian_verify again${skippedToo ? '; the program has not been played yet' : ''}.`;
+  }
+  return untested
+    ? 'The program has interactions and no scenario was given, so no click or key has been tried. Call eligian_verify again with a scenario that uses each of them, and assertions for what it should show.'
+    : 'Every step passed. Compare STORYBOARD.md with what you built, and look at each view once with eligian_look.';
+}
+
+export const handle = (
+  params: Params,
+  context: ToolContext
+): Effect.Effect<VerifySuccess, ToolError, CompilerLock> =>
+  Effect.gen(function* () {
+    const { paths } = params;
+    const checked = yield* check.handle({ paths }, context);
+    const errors = checked.files.reduce((sum, file) => sum + file.errors, 0);
+    const steps: Step[] = [
+      { step: 'check', result: checked.ok ? 'ok' : 'failed', summary: checked.summary },
+    ];
+    const problems = [...checked.diagnostics];
+    const programs = checked.files
+      .map(({ file }) => ({ file, text: (readIfThere(file) ?? '').replace(COMMENTS, '') }))
+      .filter(({ text }) => !isLibrary(text));
+
+    if (errors > 0) {
+      const why = 'the check has errors';
+      steps.push(skipped('format', why), skipped('play', why));
+    } else {
+      const write = params.write ?? true;
+      const formatted = yield* fmt.handle({ paths, write }, context);
+      const left = formatted.files.filter(file => !file.formatted && !write);
+      steps.push({
+        step: 'format',
+        result: left.length === 0 ? 'ok' : 'failed',
+        summary:
+          left.length > 0
+            ? `not formatted: ${left.map(file => path.basename(file.file)).join(', ')}`
+            : formatted.written.length > 0
+              ? `formatted ${formatted.written.map(file => path.basename(file)).join(', ')}`
+              : 'nothing to change',
+      });
+      if (programs.length === 0) {
+        steps.push(skipped('play', 'only libraries: verify a program that imports them'));
+      } else {
+        const played = yield* smoke.handle(
+          {
+            paths,
+            strict: true,
+            determinism: true,
+            ...(params.scenario === undefined ? {} : { scenario: params.scenario }),
+            ...(params.assertions === undefined ? {} : { assertions: params.assertions }),
+            ...(params.timelines === undefined ? {} : { timelines: params.timelines }),
+            ...(params.timeoutMs === undefined ? {} : { timeoutMs: params.timeoutMs }),
+          },
+          context
+        );
+        problems.push(...played.problems);
+        const timelines = played.files.reduce((sum, file) => sum + file.timelines.length, 0);
+        const wrong = played.problems.filter(problem => problem.severity === 'error').length;
+        steps.push({
+          step: 'play',
+          result: played.ok ? 'ok' : 'failed',
+          summary: [
+            `${plural(timelines, 'timeline')} played`,
+            ...(params.scenario === undefined
+              ? []
+              : [`a scenario of ${plural(played.steps.length, 'step')}`]),
+            plural(wrong, 'error'),
+            ...(played.partial
+              ? ['stopped before the end: raise timeoutMs, or pass timelines']
+              : []),
+          ].join(', '),
+        });
+      }
+    }
+    steps.push(storyboardStep(programs));
+
+    const untested =
+      params.scenario === undefined && programs.some(({ text }) => INTERACTION.test(text));
+    const ok = steps.every(step => step.result !== 'failed');
+    return {
+      header: header(
+        context,
+        checked.files.length === 1 && checked.files[0] ? checked.files[0].file : checked.root
+      ),
+      ok,
+      next: nextOf(steps, untested),
+      steps,
+      problems: problems.slice(0, MAX_PROBLEMS),
+      ...(problems.length > MAX_PROBLEMS ? { notShown: problems.length - MAX_PROBLEMS } : {}),
+    };
+  });

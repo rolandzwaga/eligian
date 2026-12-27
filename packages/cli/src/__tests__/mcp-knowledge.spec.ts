@@ -1024,6 +1024,7 @@ describe('overlays', () => {
       'media-file-missing',
       'media-from-duplicate',
       'media-timeline-first-without-start-gesture',
+      'state-not-restored',
       'timeline-container-not-in-layout',
     ]);
     const overlays = codeOverlays();
@@ -1306,7 +1307,7 @@ describe('phase 2 generator', () => {
     await expect(broken).rejects.toThrow(/noSuchOperation/);
   }, 120_000);
 
-  it('the diagnostics catalogue lists SMOKE_CODES (smoke), the ten REVIEW_CODES (review) and unknown-listener-action', async () => {
+  it('the diagnostics catalogue lists SMOKE_CODES (smoke), the REVIEW_CODES (review) and unknown-listener-action', async () => {
     const diagnostics = fs.readFileSync(
       path.join(await generatedDocs(), 'generated', 'diagnostics.md'),
       'utf8'
@@ -1320,7 +1321,7 @@ describe('phase 2 generator', () => {
     );
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     for (const code of SMOKE_CODES) expect(sources.get(code), code).toBe('smoke');
-    expect(REVIEW_CODES).toHaveLength(10);
+    expect(REVIEW_CODES).toHaveLength(11);
     for (const code of REVIEW_CODES) expect(sources.get(code), code).toBe('review');
     expect(sources.get('unknown-listener-action')).toBe('validator');
   }, 120_000);
@@ -1702,12 +1703,12 @@ describe('verification ladder', () => {
     expect(text).toContain('no decoding');
     expect(text).toContain('no autoplay policy');
 
-    // The step sits after scenarios and before dev
+    // The step sits after scenarios and before the look at the page (eligian look, dev)
     const headings = text.split('\n').filter(line => line.startsWith('## '));
     const at = (pattern: RegExp): number => headings.findIndex(line => pattern.test(line));
     const scenarios = at(/smoke with scenarios/);
     const determinism = at(/determinism/);
-    const dev = at(/^## \d+\. dev\b/);
+    const dev = at(/^## \d+\. Look at it\b/);
     expect(scenarios, headings.join(' | ')).toBeGreaterThanOrEqual(0);
     expect(determinism, headings.join(' | ')).toBe(scenarios + 1);
     expect(dev, headings.join(' | ')).toBe(determinism + 1);

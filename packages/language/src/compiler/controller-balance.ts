@@ -1,6 +1,6 @@
 /**
- * Walks compiled operation lists the way the engine handles the selection, controllers and
- * classes, following `requestAction` + `startAction` (`endAction`) into the start (end) operations
+ * Walks compiled operation lists the way the engine handles the selection, controllers, classes
+ * and other element state (text, styles, attributes), following `requestAction` + `startAction` (`endAction`) into the start (end) operations
  * of `config.actions` with the call's operationData substituted. Lifted from `tour-controllers.spec.ts` (spec 058, FR-028); calls
  * it cannot follow are recorded in `unresolved` instead of throwing.
  */
@@ -34,6 +34,14 @@ export type WalkEvent =
       readonly selector: unknown;
       readonly className: unknown;
       readonly at: number;
+    }
+  | {
+      /** `content-removed`: `clearElement` or `removeElement` */
+      readonly kind: 'text-set' | 'style-set' | 'attributes-set' | 'content-removed';
+      readonly selector: unknown;
+      /** What is set: `{ text }`, or the style properties or attributes; empty when not literal */
+      readonly values: OperationData;
+      readonly at: number;
     };
 
 /** An action the walker can descend into: `startAction` runs its start, `endAction` its end. */
@@ -65,6 +73,15 @@ const CLASS_EVENTS = {
   addClass: 'class-added',
   removeClass: 'class-removed',
   toggleClass: 'class-toggled',
+} as const;
+
+/** The operations that set other state of an element: the event, and the property with the values. */
+const STATE_EVENTS = {
+  setElementContent: { kind: 'text-set', object: 'template' },
+  setStyle: { kind: 'style-set', object: 'properties' },
+  setElementAttributes: { kind: 'attributes-set', object: 'attributes' },
+  clearElement: { kind: 'content-removed', object: undefined },
+  removeElement: { kind: 'content-removed', object: undefined },
 } as const;
 
 /** `$operationdata.<name>` references, resolved deeply against `data`; other values unchanged. */
@@ -151,6 +168,22 @@ function walk(
           at: position,
         });
         break;
+      case 'setElementContent':
+      case 'setStyle':
+      case 'setElementAttributes':
+      case 'clearElement':
+      case 'removeElement': {
+        const { kind, object } = STATE_EVENTS[operation.systemName];
+        const set = object === undefined ? undefined : property(own, object, data);
+        const values = kind === 'text-set' ? { text: set } : set;
+        state.events.push({
+          kind,
+          selector,
+          values: typeof values === 'object' && values !== null ? (values as OperationData) : {},
+          at: position,
+        });
+        break;
+      }
       case 'requestAction':
         requested = String(resolveOperationData(own.systemName, data));
         break;
@@ -181,9 +214,10 @@ function walk(
 }
 
 /**
- * Walk an operation list as the engine does for the selection, controllers and classes
- * (selectElement, setOperationData, getControllerInstance, addControllerToElement,
- * removeControllerFromElement, addClass, removeClass, toggleClass), descending into
+ * Walk an operation list as the engine does for the selection, controllers, classes and other
+ * element state (selectElement, setOperationData, getControllerInstance, addControllerToElement,
+ * removeControllerFromElement, addClass, removeClass, toggleClass, and the operations of
+ * STATE_EVENTS), descending into
  * requestAction + startAction (the action's start operations) and requestAction + endAction
  * (its end operations: a ranged call of an endable action ends it) with a copy of the
  * caller's data plus the call's arguments; nothing flows back. `actions`: action name → body.

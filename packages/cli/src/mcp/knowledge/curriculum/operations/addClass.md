@@ -1,6 +1,6 @@
 ---
 operation: addClass
-card: "Adds a CSS class to the selected element(s); select first. Undo it where the effect should end (the end block, on leave), or the class-never-removed review warning fires. Prefer classes plus CSS transitions over setStyle."
+card: "Adds a CSS class to the selected element(s); select first. Undo it in the end block of the same range; to keep it until the view is left, use an open range (at 5s..), not a missing end block, in a timeline with a duration. Prefer classes plus CSS transitions over setStyle."
 ---
 
 ## Example
@@ -33,7 +33,7 @@ timeline "main" in "#stage" using raf {
   `removeClass` at the right time. The look stays in the stylesheet, the timing in Eligian.
 - Several classes in a row share one selection.
 - A start block adds, the end block of the same range removes: seeking into and out of the
-  range then gives the right state.
+  range then gives the right state. A class that stays: `at 5s.. target "#box" [ addClass("visible") ] [ removeClass("visible") ]`.
 
 ## Pitfalls
 
@@ -41,4 +41,5 @@ timeline "main" in "#stage" using raf {
 - One class name per call, without a leading dot: `addClass("visible")`, not `".visible"`.
 - The class must exist in an imported stylesheet (`unknown_css_class`, with a suggestion).
 - A seek re-runs start blocks but never undoes what earlier blocks did to the DOM: a class
-  added without a matching removal stays (`class-never-removed`).
+  added without a matching removal stays (`class-never-removed`), and one that only a later range
+  removes is wrong after a seek (`state-not-restored`).

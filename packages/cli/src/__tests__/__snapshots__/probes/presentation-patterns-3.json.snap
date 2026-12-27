@@ -1,36 +1,7 @@
 {
   "actions": {
-    "resetView": {
-      "startOperations": [
-        {
-          "systemName": "selectElement",
-          "operationData": {
-            "selector": "#box"
-          }
-        },
-        {
-          "systemName": "removeClass",
-          "operationData": {
-            "className": "visible"
-          }
-        }
-      ],
-      "endOperations": []
-    },
     "replay": {
       "startOperations": [
-        {
-          "systemName": "requestAction",
-          "operationData": {
-            "systemName": "resetView"
-          }
-        },
-        {
-          "systemName": "startAction",
-          "operationData": {
-            "actionOperationData": {}
-          }
-        },
         {
           "systemName": "broadcastEvent",
           "operationData": {
@@ -79,18 +50,6 @@
           ],
           "endOperations": [
             {
-              "systemName": "requestAction",
-              "operationData": {
-                "systemName": "resetView"
-              }
-            },
-            {
-              "systemName": "startAction",
-              "operationData": {
-                "actionOperationData": {}
-              }
-            },
-            {
               "systemName": "selectElement",
               "operationData": {
                 "selector": "#next"
@@ -105,10 +64,9 @@
           ]
         },
         {
-          "name": "timeline-action-1-2",
+          "name": "timeline-action-1-open",
           "duration": {
-            "start": 1,
-            "end": 2
+            "start": 1
           },
           "startOperations": [
             {
@@ -124,7 +82,20 @@
               }
             }
           ],
-          "endOperations": []
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ]
         },
         {
           "name": "timeline-action-2-4",

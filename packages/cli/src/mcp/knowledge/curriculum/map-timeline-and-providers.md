@@ -112,8 +112,9 @@ start, and the end list when the timeline is left or a seek goes back before the
 for a reveal that should stay for the rest of the timeline: undo the reveal in the end list, and
 every seek gives the same page as playing there. An open range:
 
-- is not counted in the duration, and is not "the previous event": `at +1s …` after it counts
-  from the last closed event;
+- is not counted in the duration: state `duration` in the header when one starts after the last
+  closed event (`event-starts-after-timeline`);
+- is not "the previous event": `at +1s …` after it counts from the last closed event;
 - may be labeled; `keep.start` works, `keep.end` is an error;
 - works in every `at` form (`at 5s.. fadeIn("#box")`, `target`, `+2s..`, `@beat..`).
 
@@ -124,7 +125,7 @@ starts a delay later and none ends.
 styles "./probe.css"
 layout "./probe-layout.html"
 
-timeline "Steps" in "#stage" using raf {
+timeline "Steps" in "#stage" using raf duration 5s {
   at 0s..2s as intro target "#title" [ addClass("visible") ] [ removeClass("visible") ]
   at intro.start + 1s.. target "#panel" [ addClass("visible") ] [ removeClass("visible") ]
   stagger 500ms ["#box", "#next"] at intro.end.. [
@@ -137,8 +138,9 @@ timeline "Steps" in "#stage" using raf {
 }
 ```
 
-Read the output: the duration is 2 (only `intro` counts); the open range is `{ "start": 1 }`
-and the two stagger items `{ "start": 2 }` and `{ "start": 2.5 }`, none with an `end`.
+Read the output: the duration is the header's 5 (without it 2: only `intro` counts, and the
+second item would never start); the open range is
+`{ "start": 1 }` and the two stagger items `{ "start": 2 }` and `{ "start": 2.5 }`, none with an `end`.
 
 ## Media timelines
 

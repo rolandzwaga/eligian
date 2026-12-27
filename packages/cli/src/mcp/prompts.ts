@@ -23,8 +23,8 @@ const TOOL = {
   operations: 'eligian_operations',
   check: 'eligian_check',
   compile: 'eligian_compile',
-  fmt: 'eligian_fmt',
-  smoke: 'eligian_smoke',
+  verify: 'eligian_verify',
+  look: 'eligian_look',
 } as const;
 
 const DOC = {
@@ -53,8 +53,8 @@ Work through these steps in order; do not skip a gate.
 9. Write the timelines one view at a time; before using an operation you have not used yet, look it up with \`${TOOL.operations}\` (batch the names in one call).
 10. Run \`${TOOL.check}\` until it reports 0 errors and 0 warnings; apply the fixes it attaches.
 11. Once the first timeline passes, call \`${TOOL.compile}\` with \`select\` and \`explain: true\` once and compare the operations with the storyboard.
-12. Call \`${TOOL.fmt}\` with \`write: true\`.
-13. Call \`${TOOL.smoke}\` with a scenario per interaction and \`determinism: true\`; fix every problem at the source it names.
+12. Call \`${TOOL.verify}\` with a scenario per interaction, until every step passes: it formats, plays every timeline and compares playing with seeking. Fix every problem at the source it names.
+13. Call \`${TOOL.look}\` on each view and compare the pictures with STORYBOARD.md: overlapping text, an empty view, unreadable colours.
 14. For a human look, start \`npx eligian dev main.eligian\` (it keeps running and rebuilds on save); the page's runtime errors land in \`.eligian/dev-errors.json\`, read it after each change.
 15. Before declaring done, compare STORYBOARD.md with \`${TOOL.project}\`'s storyboard section and the compiled timelines, and read "${DOC.runtimeStatePitfalls}" with \`${TOOL.docs}\`.
 `;
@@ -65,7 +65,7 @@ export const NEW_PRESENTATION = {
   title: 'New Eligian presentation',
   description:
     'Plan, build and verify a new Eligian presentation from an idea: the brief interview, ' +
-    'storyboard, starter, layout, timelines, then check, compile, fmt, smoke and dev.',
+    'storyboard, starter, layout, timelines, then check, compile, verify, look and dev.',
   docIds: Object.values(DOC),
   tools: Object.values(TOOL),
   text,
@@ -77,8 +77,8 @@ const ADD_TOOL = {
   brief: TOOL.brief,
   docs: TOOL.docs,
   check: TOOL.check,
-  fmt: TOOL.fmt,
-  smoke: TOOL.smoke,
+  verify: TOOL.verify,
+  look: TOOL.look,
 } as const;
 
 const ADD_DOC = {
@@ -93,7 +93,7 @@ Work through these steps in order; do not skip a gate.
 1. Call \`${ADD_TOOL.project}\` on the program to see its views, languages and host module.
 2. Decide which addition this is: a new view, a new language or a first host module. A change inside an existing view is an edit and needs no interview: make it, then go to step 4.
 3. Call \`${ADD_TOOL.brief}\` with \`scope: { "addition": "view" | "language" | "host-module", "name": "<name>" }\` and \`action: status\` (read "${ADD_DOC.interview}" with \`${ADD_TOOL.docs}\` first); ask each round in one message with your recommended answers, record the replies with \`action: answer\` until the state is \`complete\`, call \`action: confirm\`, add the addition's section to STORYBOARD.md (see "${ADD_DOC.storyboard}") and call \`action: approve-storyboard\`, passing the same \`scope\` on every call.
-4. Write the code, then run \`${ADD_TOOL.check}\` until it reports 0 errors and 0 warnings, \`${ADD_TOOL.fmt}\` with \`write: true\`, and \`${ADD_TOOL.smoke}\` with a scenario per interaction.
+4. Write the code, then run \`${ADD_TOOL.check}\` until it reports 0 errors and 0 warnings, \`${ADD_TOOL.verify}\` with a scenario per interaction until every step passes, and \`${ADD_TOOL.look}\` on what you added.
 `;
 
 /** The `add-to-presentation` prompt (spec 059 FR-008): metadata, its doc ids and tools, the text. */
@@ -102,7 +102,7 @@ export const ADD_TO_PRESENTATION = {
   title: 'Add to an Eligian presentation',
   description:
     'Add a new view, a new language or a first host module to an existing Eligian presentation: ' +
-    'the scoped brief interview, its storyboard section, then the code, check, fmt and smoke.',
+    'the scoped brief interview, its storyboard section, then the code, check, verify and look.',
   docIds: Object.values(ADD_DOC),
   tools: Object.values(ADD_TOOL),
   text: additionText,

@@ -172,7 +172,8 @@ describe('phase 3 instructions', () => {
 /** Spec 059 Phase 3 (FR-001 to FR-005, SC-004): the brief-first instructions. */
 describe('phase 4 instructions', () => {
   const text = INSTRUCTIONS[4];
-  const PHASE_4_TOOLS = ['eligian_brief', ...PHASE_2_TOOLS, 'eligian_inspect'] as const;
+  const LATER_TOOLS = ['eligian_verify', 'eligian_look', 'eligian_inspect'];
+  const PHASE_4_TOOLS = ['eligian_brief', ...PHASE_2_TOOLS, ...LATER_TOOLS] as const;
 
   it('MCP_PHASE is 4 and INSTRUCTIONS[4] ≤ 4096', () => {
     expect(MCP_PHASE).toBe(4);
@@ -228,13 +229,13 @@ describe('phase 4 instructions', () => {
 
   it('backticked tokens are tools or ids', () => {
     const unknown = unknownTokens(text).filter(
-      token => !['eligian_brief', 'eligian_inspect'].includes(token)
+      token => !['eligian_brief', ...LATER_TOOLS].includes(token)
     );
     expect(unknown).toEqual([]);
   });
 
-  it('names all ten tools', () => {
-    expect(PHASE_4_TOOLS).toHaveLength(10);
+  it('names all twelve tools', () => {
+    expect(PHASE_4_TOOLS).toHaveLength(12);
     for (const tool of PHASE_4_TOOLS) expect(text).toContain(`\`${tool}\``);
   });
 });

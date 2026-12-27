@@ -179,7 +179,8 @@ const header = (context: ToolContext, resolvedPath: string): string =>
   `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 /** The `bin/cli.js` beside the running bundle (`dist/cli.mjs` → `bin/cli.js`). */
-const defaultCliPath = (): string => fileURLToPath(new URL('../bin/cli.js', import.meta.url));
+export const defaultCliPath = (): string =>
+  fileURLToPath(new URL('../bin/cli.js', import.meta.url));
 
 /** How the child gets its scenario: none, a file as is, or a temp file to write. */
 type ScenarioSource =
@@ -267,7 +268,7 @@ interface ChildOutcome {
 }
 
 /** Kills the child (unless it already exited) and resolves once it has exited. */
-const killAndWait = (child: ChildProcess): Promise<void> =>
+export const killAndWait = (child: ChildProcess): Promise<void> =>
   new Promise(resolve => {
     if (child.exitCode !== null || child.signalCode !== null) {
       resolve();

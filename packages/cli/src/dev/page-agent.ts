@@ -8,11 +8,17 @@
  */
 import {
   type AgentHook,
+  CHECK_KEY,
   installAgent,
   LISTENING_KEY,
   RECORDING_KEY,
 } from '@eligian/devtools/agent';
-import { type InspectAnswer, type InspectMessage, MAX_ELEMENTS } from './inspect-messages.js';
+import {
+  type InspectAnswer,
+  type InspectMessage,
+  MAX_ELEMENTS,
+  PLAYHEAD_KEY,
+} from './inspect-messages.js';
 
 const ANSWER_URL = '/__eligian/inspect/answer';
 
@@ -39,6 +45,11 @@ export function installInspector(page: InspectedWindow): void {
       // The agent of the next page load reads these when it starts
       page.sessionStorage.setItem(LISTENING_KEY, '1');
       page.sessionStorage.setItem(RECORDING_KEY, '1');
+      if (message.at) page.sessionStorage.setItem(PLAYHEAD_KEY, JSON.stringify(message.at));
+      return [];
+    }
+    if ('check' in message) {
+      page.sessionStorage.setItem(CHECK_KEY, JSON.stringify(message.check));
       return [];
     }
     const { request, selector } = message;
@@ -59,7 +70,8 @@ export function installInspector(page: InspectedWindow): void {
         answer = { id: message.id, visible, texts: [], error: text };
       }
       await page.fetch(ANSWER_URL, { method: 'POST', body: JSON.stringify(answer) });
-      if ('reload' in message && answer.error === undefined) page.location.reload();
+      const loads = 'reload' in message || 'check' in message;
+      if (loads && answer.error === undefined) page.location.reload();
     },
     keep: () => {
       const end = Number.MAX_SAFE_INTEGER;

@@ -152,7 +152,8 @@ function toolCallResult(name: string, response: JsonRpcResponse): ToolCallResult
   };
   const payload = JSON.parse(raw.content[0].text);
   const isError = raw.isError === true;
-  if (!isError) expect(payload).toEqual(raw.structuredContent);
+  // A tool that answers with pictures has no structured content (the rest is the text block)
+  if (!isError && raw.content.length === 1) expect(payload).toEqual(raw.structuredContent);
   return { payload, isError, raw };
 }
 

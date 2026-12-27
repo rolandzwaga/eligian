@@ -1,0 +1,7 @@
+// timeline-validator.ts: an open event past the last event that has an end
+styles "./styles.css"
+action show [ selectElement("#app") ]
+timeline "t" in "#app" using raf {
+  at 0s..5s show()
+  at 6s.. show()
+}

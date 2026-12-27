@@ -11,14 +11,15 @@
       }
     ],
     "diagnostics": [],
-    "summary": "1 file: 0 errors, 0 warnings (max 0)"
+    "summary": "1 file: 0 errors, 0 warnings (max 0)",
+    "next": "Not done yet: call eligian_verify({\"paths\":[\"tour.eligian\"]}). It formats, plays every timeline and compares playing with seeking, which a check cannot do."
   },
   "isError": false,
   "raw": {
     "content": [
       {
         "type": "text",
-        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"root\":\"<TMP>\",\"files\":[{\"file\":\"<TMP>/tour.eligian\",\"errors\":0,\"warnings\":0}],\"diagnostics\":[],\"summary\":\"1 file: 0 errors, 0 warnings (max 0)\"}"
+        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"root\":\"<TMP>\",\"files\":[{\"file\":\"<TMP>/tour.eligian\",\"errors\":0,\"warnings\":0}],\"diagnostics\":[],\"summary\":\"1 file: 0 errors, 0 warnings (max 0)\",\"next\":\"Not done yet: call eligian_verify({\\\"paths\\\":[\\\"tour.eligian\\\"]}). It formats, plays every timeline and compares playing with seeking, which a check cannot do.\"}"
       }
     ],
     "structuredContent": {
@@ -33,7 +34,8 @@
         }
       ],
       "diagnostics": [],
-      "summary": "1 file: 0 errors, 0 warnings (max 0)"
+      "summary": "1 file: 0 errors, 0 warnings (max 0)",
+      "next": "Not done yet: call eligian_verify({\"paths\":[\"tour.eligian\"]}). It formats, plays every timeline and compares playing with seeking, which a check cannot do."
     },
     "isError": false
   }

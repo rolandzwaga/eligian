@@ -253,7 +253,15 @@ export function computeMetrics(
   wallMs?: number
 ): RunMetrics {
   const entries = toolEntries(events);
-  const checkToolCalls = log.filter(line => line.tool === 'eligian_check').length;
+  // An eligian_verify whose check step fails is one more round of check and correct
+  const failedVerifies = log.filter(
+    line =>
+      line.tool === 'eligian_verify' &&
+      isRecord(line.result) &&
+      Array.isArray(line.result.failed) &&
+      line.result.failed.includes('check')
+  ).length;
+  const checkToolCalls = log.filter(line => line.tool === 'eligian_check').length + failedVerifies;
   const checkBashCalls = entries.filter(isCheckBashCall).length;
   const toolChars = sum(log.map(line => (typeof line.chars === 'number' ? line.chars : 0)));
   const transcriptToolChars = sum(entries.map(entry => entry.resultChars));
@@ -282,7 +290,10 @@ export function computeMetrics(
       entry => entry.name === `${MCP}eligian_compile` && entry.input.explain === true
     ),
     fmtCalled: entries.some(
-      entry => entry.name === `${MCP}eligian_fmt` || FMT_COMMAND.test(bashCommand(entry))
+      entry =>
+        entry.name === `${MCP}eligian_fmt` ||
+        entry.name === `${MCP}eligian_verify` ||
+        FMT_COMMAND.test(bashCommand(entry))
     ),
     ...(wallMs === undefined ? {} : { wallMs }),
   };

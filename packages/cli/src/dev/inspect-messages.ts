@@ -1,5 +1,14 @@
 /** What `eligian_inspect`, `eligian dev` and the page say to each other (spec 062 phase 5). */
-import type { AgentRequest } from '@eligian/devtools/agent';
+import type { AgentRequest, CheckPlan } from '@eligian/devtools/agent';
+
+/** Where a page was, for the dev client of its next load (in `sessionStorage`) */
+export const PLAYHEAD_KEY = 'eligian-dev-playhead';
+
+export interface Playhead {
+  readonly uri: string;
+  readonly position: number;
+  readonly playing: boolean;
+}
 
 /** The tool's request; the server passes it to the page with an `id`. */
 export type InspectRequest =
@@ -9,7 +18,13 @@ export type InspectRequest =
       readonly selector?: string;
     }
   /** Load the page again and record from its first operation */
-  | { readonly reload: true };
+  | {
+      readonly reload: true;
+      /** Go back to this place */
+      readonly at?: Playhead;
+    }
+  /** Load the page again for one path of a seek check */
+  | { readonly check: CheckPlan };
 
 export type InspectMessage = InspectRequest & { readonly id: string };
 
