@@ -886,12 +886,12 @@ describe('css.hasRule', () => {
   });
   it('a selector that ends in the element counts, one that only passes it does not', () => {
     const cssDir = tempProject();
-    const has = (selector: string) => {
+    const has = (selector: string, wanted = '.eligius-video') => {
       fs.writeFileSync(path.join(cssDir, 'styles.css'), `${selector} { width: 100%; }`);
       const config = configOf({ timelines: [], cssFiles: ['./styles.css'] });
       return evaluate(inputOf(config, { projectDir: cssDir }), {
         kind: 'css.hasRule',
-        selector: '.eligius-video',
+        selector: wanted,
         anyProperty: ['width'],
       }).pass;
     };
@@ -899,6 +899,10 @@ describe('css.hasRule', () => {
     expect(has('#player>.eligius-video')).toBe(true);
     expect(has('.eligius-video .bar')).toBe(false);
     expect(has('.my.eligius-video-frame')).toBe(false);
+    // a list: one of them is enough
+    expect(has('#player video', '.eligius-video, video')).toBe(true);
+    expect(has('#player video', '.eligius-video')).toBe(false);
+    expect(has('#my-video', '.eligius-video, video')).toBe(false);
   });
 });
 

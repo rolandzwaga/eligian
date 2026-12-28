@@ -20,7 +20,7 @@ The eval harness in the repository (`pnpm evals:mcp`). It is in no published pac
 - **The eval gate accepts a storyboard beat that ends in `open`.** The docs for coding agents teach `open` as the end of what stays until the view is left, but the gate could only read seconds, so it failed programs that followed the docs. An open range (`at 5s..`) that starts in time and touches the element now covers such a beat. A range with an end does not, and neither does `on enter`.
 - **The case `scrollytelling` counts open ranges.** It asks for illustrations that appear and stay, and still wanted four ranges with an end.
 - **A storyboard without timed rows is accepted** when it has interaction rows. In a deck of plain slides, nothing changes at a time.
-- **The check for a CSS rule accepts `#player .eligius-video`**, as the docs write it, and not only `.eligius-video`.
+- **The case `video-subtitles` accepts more ways to size the video**: `#player .eligius-video`, as the docs write it, and `#player video`, not only `.eligius-video`.
 
 ## CLI 1.11.0 (2026-12-27)
 

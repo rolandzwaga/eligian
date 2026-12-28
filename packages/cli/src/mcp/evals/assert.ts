@@ -1253,18 +1253,23 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   },
 
   'css.hasRule': (ctx, a) => {
-    const selector = (str(a, 'selector') ?? '').trim().replace(/\s+/g, ' ');
+    // a selector list, as in CSS: one of them is enough
+    const selectors = (str(a, 'selector') ?? '')
+      .split(',')
+      .map(selector => selector.trim().replace(/\s+/g, ' '));
     const wanted = (strs(a, 'anyProperty') ?? []).map(property => property.toLowerCase());
     // `#player .eligius-video` (as the docs write it) styles the element too
-    const targets = (candidate: string) =>
-      ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`.endsWith(` ${selector}`);
+    const targets = (candidate: string) => {
+      const path = ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`;
+      return selectors.some(selector => path.endsWith(` ${selector}`));
+    };
     const found = cssRules(projectCss(ctx)).some(
       rule =>
         rule.selectors.some(targets) && rule.properties.some(property => wanted.includes(property))
     );
     return found
-      ? { pass: true, detail: `a ${selector} rule sets one of ${list(wanted)}` }
-      : fail(`no ${selector} rule sets any of ${list(wanted)}`);
+      ? { pass: true, detail: `a ${list(selectors)} rule sets one of ${list(wanted)}` }
+      : fail(`no ${list(selectors)} rule sets any of ${list(wanted)}`);
   },
 
   'locales.languages': (ctx, a) => {

@@ -264,7 +264,7 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
       requires: [
         {
           kind: 'css.hasRule',
-          selector: '.eligius-video',
+          selector: '.eligius-video, video, video.eligius-video',
           anyProperty: ['width', 'height', 'max-width', 'max-height', 'inline-size', 'block-size'],
         },
       ],
