@@ -11,7 +11,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A play button, a slider and a clock without JavaScript.** Eligius 4.9 brings `PlayToggleController`, `ScrubberController` and `PositionTextController`. The button shows whether the timeline plays, waits or has ended, and the slider seeks by dragging, touch and keys.
 - **The timeline can write CSS variables.** With `addController("CssParameterController", "race")`, `animateParameter("race", "hare", 0, 232)` sets `--hare` on the element in every frame, and your stylesheet draws the rest.
 - **A language picker**: `LanguageController`, on the element with your language buttons (`<button value="nl-NL">`). A bundle, and `eligian dev`, of a program that uses it also remember the choice, in the address (`?lang=nl`) and for the next visit, and keep the `lang` of the page right.
-- **The docs for coding agents have a page part for each of these five controllers**, and point to them where agents wrote a host module before.
+- **The docs for coding agents have a page part for each of these five controllers**, and point to them where agents wrote a host module before. A search for "clock", "slider" or "language picker" finds them.
 
 ### Changed
 

@@ -4,6 +4,7 @@ title: "Controllers"
 kind: mapping
 use_cases:
   - "addController"
+  - "play button, slider, clock that shows the time, language picker"
 see:
   - "controllers"
   - "map-events-and-interactions"
@@ -81,7 +82,8 @@ prefix, `actionOperationData`, or a controller with no interaction syntax.
 ## KeyboardController precedence
 
 The KeyboardController metadata of the installed Eligius states: presses in `input`, `select`,
-`textarea` and contenteditable elements are ignored; a held key runs the actions once; when the
+`textarea` and contenteditable elements are ignored, but a slider (`<input type="range">`) only
+keeps the arrow keys, Home, End, Page Up and Page Down; a held key runs the actions once; when the
 keys include the engine's play toggle hotkey (space by default) or a key its KeyboardStepSource
 binds (the arrow keys, `home`, `end`), the controller wins and playback is not toggled or
 stepped. With `scope` `"element"` the keys only work while the focus is inside the selected
@@ -97,8 +99,9 @@ element.
 
 ## Controls that serve every timeline
 
-`PlayToggleController`, `ScrubberController`, `PositionTextController` and `LanguageController` go
-on elements outside the views. Attach them once in `init` and never remove them: they follow the
+A play button (`PlayToggleController`), a slider (`ScrubberController`), a clock
+(`PositionTextController`) and a language picker (`LanguageController`) go on elements outside the
+views. Attach them once in `init` and never remove them: they follow the
 engine through every timeline switch.
 
 ```
@@ -111,3 +114,17 @@ init [
 ```
 
 Do not write these as host controllers.
+
+## CSS that follows the timeline
+
+`CssParameterController` lets the timeline write CSS variables on its element. Attach it once in
+`init` too, under a name, and move the variable with `animateParameter`:
+
+```
+init [
+  with "#race" { addController("CssParameterController", "race") }
+]
+```
+
+`animateParameter("race", "hare", 0, 232)` in a range then sets `--hare` on `#race` in every
+frame, and the stylesheet draws it: `translate: calc(var(--hare) * 1px)`.
