@@ -22,7 +22,8 @@ export {
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
-export { isCssImport } from './css/css-import-paths.js';
+export * from './css/css-check-codes.js';
+export { getCssImportPaths, isCssImport } from './css/css-import-paths.js';
 export * from './css/css-parser.js';
 export * from './css/css-registry.js';
 // CSS service exports (Feature 017 - Phase 2)
@@ -59,6 +60,8 @@ export { extractTranslationKeys } from './locales/translation-key-extractor.js';
 export * from './lsp/asset-notifications.js';
 // Block-label detection (parse-free core + LSP request contract)
 export * from './lsp/block-labels.js';
+// Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
+export * from './lsp/css-check-notifications.js';
 // Idea #22: navigation between .eligian, CSS and the layout HTML
 export {
   CSS_REFERENCE_LENSES_REQUEST,
@@ -70,7 +73,6 @@ export {
 } from './lsp/css-navigation.js';
 // CSS validation exports
 export * from './lsp/css-notifications.js';
-// Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
 export * from './lsp/eligius-lint-notifications.js';
 // Idea #15: format .eligian text headlessly (`eligian fmt`)
 export {

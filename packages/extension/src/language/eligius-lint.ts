@@ -19,7 +19,8 @@ import {
   tryCompileProgramWithMap,
 } from '@eligian/language';
 import { lintCompiledConfig } from '@eligian/language/eligius-lint';
-import { type Disposable, DocumentState, type LangiumDocument, URI } from 'langium';
+import { type Disposable, type LangiumDocument, URI } from 'langium';
+import { registerProgramCheck } from './program-checks.js';
 
 /** Milliseconds between a program's last validation and its lint */
 export const LINT_DELAY = 200;
@@ -66,51 +67,5 @@ export function registerEligiusLint(
   send: (params: EligiusLintParams) => void,
   delay = LINT_DELAY
 ): Disposable {
-  const builder = services.shared.workspace.DocumentBuilder;
-  const documents = services.shared.workspace.LangiumDocuments;
-  const timers = new Map<string, ReturnType<typeof setTimeout>>();
-
-  const run = (key: string) => {
-    timers.delete(key);
-    const document = documents.getDocument(URI.parse(key));
-    // Another build is under way: its validation schedules the lint again
-    if (!document || document.state < DocumentState.Validated) return;
-    if (!isProgram(document.parseResult.value)) return;
-    try {
-      send(lintDocument(services, document));
-    } catch (error) {
-      // The lint is extra information: it must never take the server down
-      console.error('[Eligius lint] failed:', error);
-    }
-  };
-
-  const schedule = (document: LangiumDocument) => {
-    if (!document.uri.path.endsWith('.eligian')) return;
-    const key = document.uri.toString();
-    clearTimeout(timers.get(key));
-    timers.set(
-      key,
-      setTimeout(() => run(key), delay)
-    );
-  };
-
-  const validated = builder.onDocumentPhase(DocumentState.Validated, schedule);
-  const updated = builder.onUpdate((_changed, deleted) => {
-    for (const uri of deleted) {
-      const key = uri.toString();
-      if (!key.endsWith('.eligian')) continue;
-      clearTimeout(timers.get(key));
-      timers.delete(key);
-      send({ programUri: key, files: [] });
-    }
-  });
-
-  return {
-    dispose: () => {
-      validated.dispose();
-      updated.dispose();
-      for (const timer of timers.values()) clearTimeout(timer);
-      timers.clear();
-    },
-  };
+  return registerProgramCheck(services, { name: 'Eligius lint', delay, check: lintDocument }, send);
 }

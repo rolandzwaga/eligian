@@ -1,9 +1,15 @@
 /**
- * The Eligius lint findings the language server sends (ELIGIUS_LINT_NOTIFICATION),
- * shown in a diagnostic collection of their own ('eligius-lint'), so the
- * server's validations do not replace them while typing.
+ * What the language server finds a while after it validated a program (Eligius'
+ * lint: ELIGIUS_LINT_NOTIFICATION; the CSS check: CSS_CHECK_NOTIFICATION), each
+ * shown in a diagnostic collection of its own, so the server's validations do
+ * not replace it while typing.
  */
-import { ELIGIUS_LINT_NOTIFICATION, type EligiusLintParams, messageText } from '@eligian/language';
+import {
+  CSS_CHECK_NOTIFICATION,
+  ELIGIUS_LINT_NOTIFICATION,
+  type EligiusLintParams,
+  messageText,
+} from '@eligian/language';
 import * as vscode from 'vscode';
 import type { LanguageClient } from 'vscode-languageclient/node';
 
@@ -55,14 +61,27 @@ function toVscode(diagnostic: Diagnostic): vscode.Diagnostic {
   );
   result.source = diagnostic.source;
   if (diagnostic.code !== undefined) result.code = diagnostic.code;
+  // The numbers of the tags are the same in both
+  if (diagnostic.tags) result.tags = [...diagnostic.tags];
   return result;
 }
 
 /** Show the language server's Eligius lint findings in Problems. */
-export function registerEligiusLintDiagnostics(client: LanguageClient): vscode.Disposable {
-  const collection = vscode.languages.createDiagnosticCollection('eligius-lint');
+export const registerEligiusLintDiagnostics = (client: LanguageClient): vscode.Disposable =>
+  showFindings(client, ELIGIUS_LINT_NOTIFICATION, 'eligius-lint');
+
+/** Show the language server's findings in the stylesheets in Problems. */
+export const registerCssCheckDiagnostics = (client: LanguageClient): vscode.Disposable =>
+  showFindings(client, CSS_CHECK_NOTIFICATION, 'eligian-css');
+
+function showFindings(
+  client: LanguageClient,
+  notification: string,
+  name: string
+): vscode.Disposable {
+  const collection = vscode.languages.createDiagnosticCollection(name);
   const store = new EligiusLintStore();
-  const listener = client.onNotification(ELIGIUS_LINT_NOTIFICATION, (params: EligiusLintParams) => {
+  const listener = client.onNotification(notification, (params: EligiusLintParams) => {
     for (const uri of store.update(params)) {
       const findings = store.get(uri);
       const target = vscode.Uri.parse(uri);

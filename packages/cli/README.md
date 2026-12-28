@@ -170,6 +170,11 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `css-invalid-value`: `width: 10pz`.
   - `css-unknown-at-rule`: `@keyframe`, close to a name that exists.
   - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
+  - `css-unused-class`: a class that is not in the program, its libraries, its
+    layout or its host module, nor in another program in or below the same
+    directory. Any mention counts, a comment too, and `"card-" + i` uses
+    `.card-1`. A stylesheet outside the program's directory is shared, so its
+    classes are left alone.
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor

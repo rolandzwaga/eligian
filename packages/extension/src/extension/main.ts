@@ -18,7 +18,10 @@ import { registerPreviewAtCommand, registerPreviewCommand } from './commands/pre
 import { registerCssReferenceFeatures } from './css-references/css-reference-features.js';
 import { CSSWatcherManager } from './css-watcher.js';
 import { BlockLabelDecorationProvider } from './decorations/block-label-decoration-provider.js';
-import { registerEligiusLintDiagnostics } from './eligius-lint-diagnostics.js';
+import {
+  registerCssCheckDiagnostics,
+  registerEligiusLintDiagnostics,
+} from './eligius-lint-diagnostics.js';
 import { HTMLWatcherManager } from './html-watcher.js';
 import { createLabelEntry } from './label-entry-creator.js';
 import { createLabelsFile } from './label-file-creator.js';
@@ -162,6 +165,8 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
 
   // Eligius' configuration lint of every program (run by the language server)
   context.subscriptions.push(registerEligiusLintDiagnostics(client));
+  // … and the check of its stylesheets
+  context.subscriptions.push(registerCssCheckDiagnostics(client));
 
   // Idea #20: the "Eligian Timeline" view (a swimlane per timeline, a bar per event)
   const timelineView = new TimelineViewProvider(context.extensionUri, client);

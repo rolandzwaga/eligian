@@ -9,11 +9,22 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Added
 
 - **`eligian check` reads your CSS.** It warns about what a browser would skip without a word: a property that does not exist (`colr`), a value that its property does not take (`width: 10pz`), a mistyped at-rule (`@keyframe`) and a mistyped media feature (`max-widht`). Each warning is at its line in the stylesheet, with the name you probably meant. Stylesheets that yours `@import` are checked too.
+- **It also finds dead CSS**: a class that is not in the program, its libraries, its layout or its host module. Names that code puts together (`"card-" + i`) count as used, and so does any mention in a comment.
+
+### Fixed
+
+- **The `video` starter no longer has a rule for a title it does not show.**
 - **`--no-css`** skips it. CSS inside `@supports` is never checked, so a feature that is newer than the check goes there.
 
 ### MCP server
 
-- **`eligian_check` and `eligian_verify` check the CSS as well**, so an agent corrects its typos before it calls a presentation done. The docs have a page for each of the four warnings.
+- **`eligian_check` and `eligian_verify` check the CSS as well**, so an agent corrects its typos before it calls a presentation done. The docs have a page for each of the five warnings.
+
+## Extension 1.8.0 (2026-12-28)
+
+### Added
+
+- **Warnings in your stylesheets**, the same as `eligian check` gives: properties that do not exist, invalid values, mistyped at-rules and media features, and classes that nothing uses, which are faded. They are in Problems with the source *Eligian CSS*, and a change shows when you save the stylesheet. The setting `eligian.validation.css` turns them off.
 
 ## CLI 1.12.0 (2026-12-28)
 

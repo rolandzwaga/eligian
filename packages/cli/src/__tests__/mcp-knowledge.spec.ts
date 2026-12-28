@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CSS_CODES,
   checkFiles,
   compileWithMap,
   DIAGNOSTIC_CODES,
@@ -46,7 +47,6 @@ import {
   type OperationRanking,
   rankOperations,
 } from '../../scripts/rank-operations.js';
-import { CSS_CODES } from '../check/css.js';
 import { REVIEW_CODES } from '../check/review.js';
 import { TREE } from '../mcp/brief/tree.js';
 import { sourceOf } from '../mcp/diagnostics.js';

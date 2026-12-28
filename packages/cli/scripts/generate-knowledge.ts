@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  CSS_CODES,
   compileWithMap,
   DIAGNOSTIC_CODES,
   formatErrors,
@@ -50,7 +51,6 @@ import {
 } from '@eligian/language/mcp';
 import { Effect } from 'effect';
 import { metadata as eligiusMetadata } from 'eligius/metadata';
-import { CSS_CODES } from '../src/check/css.js';
 import { REVIEW_CODES } from '../src/check/review.js';
 import { BRANCHES, type Question, TREE } from '../src/mcp/brief/tree.js';
 import { configFragment } from '../src/mcp/config-fragment.js';

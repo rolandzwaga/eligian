@@ -7,7 +7,7 @@
  *
  * With `lint`, every program without errors is also compiled and checked by
  * Eligius' configuration lint (see lint.ts); with `review`, by the review
- * pass (see review.ts); with `css`, its stylesheets are checked (see css.ts). `checkPaths` is the check `eligian_check` shares.
+ * pass (see review.ts); with `css`, its stylesheets are checked (see `@eligian/language/css-check`). `checkPaths` is the check `eligian_check` shares.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -19,7 +19,6 @@ import {
 } from '@eligian/language';
 import { Effect } from 'effect';
 import { compileFile } from '../compile-file.js';
-import { checkProgramCss } from './css.js';
 import { expandPatterns, isLibrary } from './files.js';
 import { lintCompiled } from './lint.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
@@ -105,7 +104,7 @@ export interface CompiledChecks {
   readonly lint: boolean;
   /** The review pass (review.ts) */
   readonly review: boolean;
-  /** The CSS check (css.ts), on by default */
+  /** The CSS check (`@eligian/language/css-check`), on by default */
   readonly css?: boolean;
 }
 
@@ -136,6 +135,8 @@ export async function withCompiledChecks(
 ): Promise<CheckFileResult[]> {
   const { css = true } = checks;
   if (!checks.lint && !checks.review && !css) return [...results];
+  // Loaded when it is needed: css-tree is large
+  const { checkProgramCss } = css ? await import('@eligian/language/css-check') : {};
   const checkedCss = new Set<string>();
   const extra = new Map<string, CheckDiagnostic[]>();
   const add = (diagnostic: CheckDiagnostic) => {
@@ -154,7 +155,9 @@ export async function withCompiledChecks(
       const found = [
         ...(checks.lint ? lintCompiled(result.file, compiled) : []),
         ...(checks.review ? reviewConfig(compiled, result.file) : []),
-        ...(css ? await checkProgramCss(result.file, compiled.config.cssFiles, checkedCss) : []),
+        ...(checkProgramCss?.(result.file, compiled.config.cssFiles ?? [], {
+          checked: checkedCss,
+        }) ?? []),
       ];
       for (const diagnostic of found) add(diagnostic);
     } catch (error) {

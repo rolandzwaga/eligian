@@ -283,27 +283,18 @@ importers:
       '@modelcontextprotocol/inspector':
         specifier: 2.20.0
         version: 2.20.0(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)
-      '@types/css-tree':
-        specifier: 3.2.0
-        version: 3.2.0
       '@types/jsdom':
         specifier: 30.0.0
         version: 30.0.0
       '@types/three':
         specifier: 0.188.0
         version: 0.188.0
-      css-tree:
-        specifier: 3.2.1
-        version: 3.2.1
       gsap:
         specifier: 3.15.1
         version: 3.15.1
       mediabunny:
         specifier: 1.66.8
         version: 1.66.8
-      postcss:
-        specifier: 8.5.35
-        version: 8.5.35
       three:
         specifier: 0.188.0
         version: 0.188.0
@@ -393,6 +384,9 @@ importers:
       ajv:
         specifier: 8.20.0
         version: 8.20.0
+      css-tree:
+        specifier: 3.2.1
+        version: 3.2.1
       htmlparser2:
         specifier: 12.0.0
         version: 12.0.0
@@ -412,6 +406,9 @@ importers:
         specifier: 0.3.4
         version: 0.3.4
     devDependencies:
+      '@types/css-tree':
+        specifier: 3.2.0
+        version: 3.2.0
       '@types/jsdom':
         specifier: 30.0.0
         version: 30.0.0

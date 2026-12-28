@@ -1,5 +1,6 @@
 /**
- * The CSS check of `eligian check` and `eligian_check`: what a browser would skip without a word
+ * The CSS check of `eligian check`, `eligian_check` and the language server. Imported as
+ * `@eligian/language/css-check` (a bundle of its own), because css-tree is large. It reports what a browser would skip without a word
  * in the stylesheets of a program, and in the local ones they `@import`.
  *
  * - `css-unknown-property`: a property that does not exist (`colr`, `widht`).
@@ -7,24 +8,31 @@
  * - `css-unknown-at-rule`: an at-rule that is one or two letters away from an existing one.
  * - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
  *
+ * And what nothing uses, in the stylesheets below the program's directory: `css-unused-class`
+ * (unused-classes.ts).
+ *
  * PostCSS reads the stylesheet, and css-tree knows what CSS has. It is behind the newest browsers, so what may be right is left
  * alone: everything inside `@supports`, vendor prefixes, values with `var()` or a function it does
  * not know, and descriptors (`@property`, `@font-face`). Syntax errors are the validation's
  * (`invalid_css_file`).
  */
-import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { type CheckDiagnostic, findSimilarClasses, levenshteinDistance } from '@eligian/language';
-import type { AtRule, ChildNode, Declaration, Root } from 'postcss';
-import { inlineCssImports } from '../bundler/css-imports.js';
-
-export const CSS_CODES = [
-  'css-unknown-property',
-  'css-invalid-value',
-  'css-unknown-at-rule',
-  'css-unknown-media-feature',
-] as const;
-export type CssCode = (typeof CSS_CODES)[number];
+// The bundled build of css-tree: the other one reads its data from files, which a bundle has not
+// @ts-expect-error the same module as `css-tree`, without types of its own
+import * as bundledCssTree from 'css-tree/dist/csstree.esm';
+import postcss, {
+  type AtRule,
+  type ChildNode,
+  type Declaration,
+  type Root,
+  type Rule,
+} from 'postcss';
+import selectorParser from 'postcss-selector-parser';
+import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
+import type { CssCode } from './css-check-codes.js';
+import { parseCSS } from './css-parser.js';
+import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
+import { type ReadText, readFromDisk, unusedNames } from './unused-classes.js';
 
 /** Media features with a `min-` and a `max-` form */
 const RANGES = [
@@ -67,21 +75,24 @@ type CssTree = typeof import('css-tree') & {
   readonly lexer: Readonly<Record<'properties' | 'atrules' | 'types', object>>;
 };
 
-/** What browsers would skip in one stylesheet. */
-export async function checkCss(css: string, file: string): Promise<CheckDiagnostic[]> {
-  // css-tree's bundled build: the other one reads its data from files, which the CLI's bundle has not
-  const [{ generate, lexer, parse, walk }, { default: postcss }] = await Promise.all([
-    // @ts-expect-error the same module as `css-tree`, without types of its own
-    import('css-tree/dist/csstree.esm') as Promise<CssTree>,
-    import('postcss'),
-  ]);
-  const properties = new Set(Object.keys(lexer.properties));
-  const atRules = new Set(Object.keys(lexer.atrules));
-  const functions = new Set(
-    Object.keys(lexer.types)
-      .filter(type => type.endsWith('()'))
-      .map(type => type.slice(0, -2))
-  );
+const { generate, lexer, parse, walk } = bundledCssTree as CssTree;
+const properties = new Set(Object.keys(lexer.properties));
+const atRules = new Set(Object.keys(lexer.atrules));
+const functions = new Set(
+  Object.keys(lexer.types)
+    .filter(type => type.endsWith('()'))
+    .map(type => type.slice(0, -2))
+);
+
+/**
+ * What browsers would skip in one stylesheet, and the classes that are `unused` (asked by name;
+ * without it they are not checked).
+ */
+export function checkCss(
+  css: string,
+  file: string,
+  unused?: (name: string) => boolean
+): CheckDiagnostic[] {
   const found: CheckDiagnostic[] = [];
 
   let root: Root;
@@ -207,12 +218,34 @@ export async function checkCss(css: string, file: string): Promise<CheckDiagnost
     });
   };
 
+  const reported = new Set<string>();
+  const checkClasses = ({ raws, selector }: Rule, start: number) => {
+    const text = raws.selector?.raw ?? selector;
+    const visitClasses = selectorParser(selectors => {
+      selectors.walkClasses(({ value, sourceIndex }) => {
+        if (reported.has(value) || !unused?.(value)) return;
+        reported.add(value);
+        report(
+          'css-unused-class',
+          `Nothing uses the class '${value}': it is not in the program, its layout or its host code.`,
+          [start + sourceIndex, value.length + 1]
+        );
+      });
+    });
+    try {
+      visitClasses.processSync(text);
+    } catch {
+      // Not a selector: the validation reports it
+    }
+  };
+
   /** `styled`: inside a rule; without one, a declaration is a descriptor */
   const visit = (nodes: readonly ChildNode[], styled: boolean) => {
     for (const node of nodes) {
       const start = node.source?.start?.offset ?? 0;
       if (isSupports(node)) continue;
       if (node.type === 'decl' && styled) checkDeclaration(node, start);
+      if (node.type === 'rule' && unused) checkClasses(node, start);
       if (node.type === 'atrule') {
         const name = node.name.toLowerCase();
         if (name === 'media') checkMedia(node, start);
@@ -234,30 +267,53 @@ export async function checkCss(css: string, file: string): Promise<CheckDiagnost
   return found;
 }
 
+export interface ProgramCssOptions {
+  /** Reads the stylesheets and the texts that may use their classes (default: from disk) */
+  readonly read?: ReadText;
+  /** What is done already, so a stylesheet that several programs share is reported once */
+  readonly checked?: Set<string>;
+}
+
+const isBelow = (directory: string, file: string): boolean => {
+  const relative = path.relative(directory, file);
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+};
+
 /**
- * The CSS findings of a compiled program: every local stylesheet it uses, except those of a
- * package, which are not the author's. `checked` holds the files that are done, so a stylesheet
- * that several programs share is reported once.
+ * The CSS findings of a program: every local stylesheet it uses and what those `@import`, except
+ * the stylesheets of a package, which are not the author's. A stylesheet outside the program's
+ * directory is shared with others, so its classes are not checked for use.
  */
-export async function checkProgramCss(
+export function checkProgramCss(
   program: string,
-  cssFiles: readonly string[] | undefined,
-  checked: Set<string>
-): Promise<CheckDiagnostic[]> {
-  const found: CheckDiagnostic[] = [];
-  for (const cssFile of cssFiles ?? []) {
-    let files: readonly string[];
-    try {
-      ({ files } = await inlineCssImports(path.resolve(path.dirname(program), cssFile)));
-    } catch {
+  cssFiles: readonly string[],
+  { read = readFromDisk, checked = new Set() }: ProgramCssOptions = {}
+): CheckDiagnostic[] {
+  const directory = path.dirname(program);
+  const unused = unusedNames(program, read);
+  const readOrFail = (file: string): string => {
+    const text = read(file);
+    if (text === undefined) throw new Error(`Cannot read ${file}`);
+    return text;
+  };
+  const files = new Set(
+    cssFiles.flatMap(cssFile => {
+      const file = path.resolve(directory, cssFile);
+      const css = read(file);
       // A file that is not there is reported where it is imported
-      continue;
-    }
-    for (const file of files) {
-      if (checked.has(file) || file.split(path.sep).includes('node_modules')) continue;
-      checked.add(file);
-      found.push(...(await checkCss(await fs.readFile(file, 'utf-8'), file)));
-    }
-  }
-  return found;
+      if (css === undefined) return [];
+      return [...(parseCSS(css, file, { readFile: readOrFail }).importedFiles ?? []), file];
+    })
+  );
+  return [...files].flatMap(file => {
+    if (file.split(path.sep).includes('node_modules')) return [];
+    const own = isBelow(directory, file);
+    const done = checked.has(file);
+    const classesDone = !own || checked.has(`classes ${file}`);
+    if (done && classesDone) return [];
+    checked.add(file);
+    if (own) checked.add(`classes ${file}`);
+    const found = checkCss(read(file) ?? '', file, classesDone ? undefined : unused);
+    return done ? found.filter(({ code }) => code === 'css-unused-class') : found;
+  });
 }
