@@ -611,9 +611,24 @@ const parseSeconds = (text: string): number | undefined => {
   return m === null ? undefined : Number(m[1]);
 };
 
-/** Whether the action is active from `start` to `end`; an open range is when the beat ends with its timeline. */
-function covers(action: TimelineActionLike, timeline: TimelineLike, start: number, end: number) {
+/** The end of a beat that stays until its view is left (the storyboard docs' `end` = `open`). */
+const OPEN_END = 'open';
+
+const parseBeatEnd = (text: string): number | typeof OPEN_END | undefined =>
+  text.trim().toLowerCase() === OPEN_END ? OPEN_END : parseSeconds(text);
+
+/**
+ * Whether the action is active from `start` to `end`. Only an open range covers a beat with an
+ * open end; it also covers a beat that ends with its timeline.
+ */
+function covers(
+  action: TimelineActionLike,
+  timeline: TimelineLike,
+  start: number,
+  end: number | typeof OPEN_END
+) {
   if ((action.duration?.start ?? 0) > start + POSITION_TOLERANCE_S) return false;
+  if (end === OPEN_END) return isOpen(action);
   if (isOpen(action)) return Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
   return isRanged(action) && (action.duration?.end ?? 0) >= end - POSITION_TOLERANCE_S;
 }
@@ -623,8 +638,9 @@ function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
   if (typeof index === 'string') return index;
   const start = parseSeconds(row.start);
-  const end = parseSeconds(row.end);
-  if (start === undefined || end === undefined) return 'start / end are not seconds';
+  const end = parseBeatEnd(row.end);
+  if (start === undefined) return 'start is not in seconds';
+  if (end === undefined) return `end is neither seconds nor '${OPEN_END}'`;
   const timeline = ctx.timelines[index];
   const covering = timeline.timelineActions.filter(action => covers(action, timeline, start, end));
   if (covering.length === 0) return `no timeline action covers ${start}..${end}`;

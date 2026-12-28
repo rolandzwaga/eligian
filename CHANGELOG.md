@@ -4,6 +4,14 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## 2026-12-28: the MCP evals
+
+Only the eval harness in the repository changed (`pnpm evals:mcp`), so there is no new version of the CLI or the extension.
+
+### Fixed
+
+- **The eval gate accepts a storyboard beat that ends in `open`.** The docs for coding agents teach `open` as the end of what stays until the view is left, but the gate could only read seconds, so it failed programs that followed the docs. An open range (`at 5s..`) that starts in time and touches the element now covers such a beat. A range with an end does not, and neither does `on enter`.
+
 ## CLI 1.11.0 (2026-12-27)
 
 ### Added

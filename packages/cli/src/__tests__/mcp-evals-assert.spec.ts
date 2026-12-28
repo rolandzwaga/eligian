@@ -1313,6 +1313,45 @@ describe('storyboard.beatsCovered', () => {
     // without a duration the timeline ends at 0s, so 3s is never reached
     expect(covered([row(3, 8, '#tip')], [], withDuration(0)).pass).toBe(false);
   });
+  it('only an open range covers a beat with the end `open`', () => {
+    // `at 3s.. target "#tip"` and `at 0s..8s target "#text"` on a timeline of 8s
+    const input = inputOf(
+      configOf({
+        timelines: [
+          timeline(
+            'Grind',
+            [
+              lifecycle([op('selectElement', { selector: '#grind' })]),
+              openRange(3, [op('selectElement', { selector: '#tip' })]),
+              ranged(0, 8, [op('selectElement', { selector: '#text' })]),
+            ],
+            { duration: 8 }
+          ),
+        ],
+      })
+    );
+    const row = (start: string, end: string, selector: string) =>
+      covered(
+        [`| Grind | ${start} | ${end} | ${selector} | addClass in | removeClass in |`],
+        [],
+        input
+      );
+    expect(row('3', 'open', '#tip').pass).toBe(true);
+    expect(row('3s', 'Open', '#tip').pass).toBe(true);
+    // it starts later than the beat
+    expect(row('0', 'open', '#tip').detail).toContain('0..open');
+    // the closed range ends with the timeline and takes its state away there
+    expect(row('0', 'open', '#text').pass).toBe(false);
+    // the lifecycle action is no beat
+    expect(row('0', 'open', '#grind').pass).toBe(false);
+  });
+  it('names the time of a beat that it cannot read', () => {
+    const row = (start: string, end: string) =>
+      covered([`| Intro | ${start} | ${end} | #box | addClass visible | removeClass visible |`])
+        .detail;
+    expect(row('open', '2')).toContain('start is not in seconds');
+    expect(row('1', 'later')).toContain("end is neither seconds nor 'open'");
+  });
   it('a run row matches its declared action', () => {
     expect(covered([], ['| click #restart | replay() | run | Intro |']).pass).toBe(true);
     expect(covered([], ['| click #restart | resetView() | run | Intro |']).pass).toBe(false);
