@@ -576,6 +576,10 @@ writeHead(path.join(site, 'engine', 'index.html'), {
   },
 });
 
+// The turning drum that is there until the machine is (engine/loader.html)
+const enginePage = path.join(site, 'engine', 'index.html');
+writeFileSync(enginePage, replaceOnce(read(enginePage), '</body>', `${read(here, 'engine', 'loader.html')}</body>`));
+
 // The tour's way back to the landing page. It is added here, not in the tour's layout: the tour
 // also runs on its own (`eligian dev`), where there is no landing page. It sits outside the
 // engine's container, on every view; the chapters' header makes room for it.

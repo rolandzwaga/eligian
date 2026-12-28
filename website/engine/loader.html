@@ -1,0 +1,68 @@
+<!-- What there is to see while the script loads and the machine is built: the drum, where the real one
+  will be. build.mjs puts it beside the container, because the engine writes the layout again when it
+  starts. Building the machine keeps the page busy for a second or more, and only an animation of
+  `transform` or `opacity` goes on meanwhile: no scripts here, and nothing else that moves. -->
+<style>
+  /* --u is a unit of the machine: WIDE in machine/chapters.ts, in the free part of the page (look in machine.ts) */
+  #loading { --u: min(63vw / 18, (100vh - 92px) / 17.6); --ink: calc(var(--u) * .07) solid #1e1b4b; position: absolute; inset: 0 0 92px 37%; display: grid; place-items: center; pointer-events: none; transition: opacity .4s; }
+  #loading.done { opacity: 0; }
+  #loading .drum { position: relative; width: calc(var(--u) * 7.6); height: calc(var(--u) * 4.6); translate: calc(var(--u) * -1.15) calc(var(--u) * -.3); rotate: -8deg; }
+  #loading .paper, #loading .paper::before { position: absolute; inset: 0; border-radius: 0 calc(var(--u) * .9) calc(var(--u) * .9) 0 / 0 50% 50% 0; }
+  #loading .paper { right: calc(var(--u) * -.9); overflow: hidden; border: var(--ink); background: #fff; }
+  /* The lanes: the same round end, over and over */
+  #loading .paper::before { content: ""; right: auto; width: calc(var(--u) * 2.4); background: #fff; box-shadow: calc(var(--u) * 1.5) 0 #e0e7ff, calc(var(--u) * 3) 0 #fff, calc(var(--u) * 4.5) 0 #e0e7ff; }
+  /* Seen a little from the left, so the round end is .9 / 2.3 = sin(23deg) */
+  #loading .axle, #loading .turning { position: absolute; inset: 0; transform-style: preserve-3d; }
+  #loading .axle { transform: rotateY(23deg); transform-origin: 0 50%; }
+  #loading .turning { animation: loading-turns 5s linear infinite; }
+  #loading .turning > * { position: absolute; top: 50%; backface-visibility: hidden; }
+  #loading .line { left: 0; width: 108%; height: 2px; margin-top: -1px; background: #a5b4fc; transform: rotateX(var(--at)) translateZ(calc(var(--u) * 2.27)); }
+  #loading .pin { left: calc(var(--u) * (1.05 + var(--lane) * 1.5)); width: calc(var(--u) * .5); height: calc(var(--u) * .5); margin-top: calc(var(--u) * -.25); border: var(--ink); border-radius: 50%; background: #fbbf24; transform: rotateX(var(--at)) translateZ(calc(var(--u) * 2.3)); }
+  #loading .pin.end { margin-left: calc(var(--u) * .66); background: #f472b6; }
+  #loading .wheel { left: calc(var(--u) * -2.6); width: calc(var(--u) * 5.2); margin-top: calc(var(--u) * -2.6); transform: rotateY(-90deg); }
+  #loading p { position: absolute; top: calc(50% + var(--u) * 3.6); translate: calc(var(--u) * -1.15); font-weight: 800; }
+  @keyframes loading-turns { to { transform: rotateX(-1turn); } }
+  @media (max-width: 820px) {
+    #loading { --u: min(100vw / 18, (100vh - 92px) * .73 / 17.6); inset: calc((100% - 92px) * .27) 0 92px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #loading { transition: none; }
+    #loading .turning { animation: none; }
+  }
+  @media (scripting: none) {
+    #loading { display: none; }
+  }
+</style>
+<div id="loading" role="status">
+  <div class="drum" aria-hidden="true">
+    <div class="paper"></div>
+    <div class="axle"><div class="turning">
+      <i class="line" style="--at: 0deg"></i><i class="line" style="--at: 36deg"></i><i class="line" style="--at: 72deg"></i><i class="line" style="--at: 108deg"></i><i class="line" style="--at: 144deg"></i><i class="line" style="--at: 180deg"></i><i class="line" style="--at: 216deg"></i><i class="line" style="--at: 252deg"></i><i class="line" style="--at: 288deg"></i><i class="line" style="--at: 324deg"></i>
+      <i class="pin" style="--lane: 0; --at: 20deg"></i><i class="pin end" style="--lane: 0; --at: 95deg"></i><i class="pin" style="--lane: 1; --at: 75deg"></i><i class="pin end" style="--lane: 1; --at: 150deg"></i>
+      <i class="pin" style="--lane: 2; --at: 130deg"></i><i class="pin end" style="--lane: 2; --at: 215deg"></i><i class="pin" style="--lane: 3; --at: 200deg"></i><i class="pin end" style="--lane: 3; --at: 290deg"></i>
+      <i class="pin" style="--lane: 0; --at: 185deg"></i><i class="pin end" style="--lane: 0; --at: 265deg"></i><i class="pin" style="--lane: 1; --at: 245deg"></i><i class="pin end" style="--lane: 1; --at: 330deg"></i>
+      <i class="pin" style="--lane: 2; --at: 300deg"></i><i class="pin end" style="--lane: 2; --at: 30deg"></i><i class="pin" style="--lane: 3; --at: 350deg"></i><i class="pin end" style="--lane: 3; --at: 60deg"></i>
+      <svg class="wheel" viewBox="-52 -52 104 104">
+        <path d="M44.5 0.0L49.9 2.5L49.8 4.9L44.0 6.5L43.6 8.7L48.5 12.1L47.8 14.5L41.9 15.0L41.1 17.0L45.2 21.4L44.1 23.6L38.2 22.9L37.0 24.7L40.2 29.8L38.7 31.7L33.0 29.9L31.5 31.5L33.6 37.0L31.7 38.7L26.5 35.7L24.7 37.0L25.7 42.9L23.6 44.1L19.0 40.2L17.0 41.1L16.8 47.1L14.5 47.8L10.8 43.2L8.7 43.6L7.3 49.5L4.9 49.8L2.2 44.4L0.0 44.5L-2.5 49.9L-4.9 49.8L-6.5 44.0L-8.7 43.6L-12.1 48.5L-14.5 47.8L-15.0 41.9L-17.0 41.1L-21.4 45.2L-23.6 44.1L-22.9 38.2L-24.7 37.0L-29.8 40.2L-31.7 38.7L-29.9 33.0L-31.5 31.5L-37.0 33.6L-38.7 31.7L-35.7 26.5L-37.0 24.7L-42.9 25.7L-44.1 23.6L-40.2 19.0L-41.1 17.0L-47.1 16.8L-47.8 14.5L-43.2 10.8L-43.6 8.7L-49.5 7.3L-49.8 4.9L-44.4 2.2L-44.5 0.0L-49.9 -2.5L-49.8 -4.9L-44.0 -6.5L-43.6 -8.7L-48.5 -12.1L-47.8 -14.5L-41.9 -15.0L-41.1 -17.0L-45.2 -21.4L-44.1 -23.6L-38.2 -22.9L-37.0 -24.7L-40.2 -29.8L-38.7 -31.7L-33.0 -29.9L-31.5 -31.5L-33.6 -37.0L-31.7 -38.7L-26.5 -35.7L-24.7 -37.0L-25.7 -42.9L-23.6 -44.1L-19.0 -40.2L-17.0 -41.1L-16.8 -47.1L-14.5 -47.8L-10.8 -43.2L-8.7 -43.6L-7.3 -49.5L-4.9 -49.8L-2.2 -44.4L-0.0 -44.5L2.5 -49.9L4.9 -49.8L6.5 -44.0L8.7 -43.6L12.1 -48.5L14.5 -47.8L15.0 -41.9L17.0 -41.1L21.4 -45.2L23.6 -44.1L22.9 -38.2L24.7 -37.0L29.8 -40.2L31.7 -38.7L29.9 -33.0L31.5 -31.5L37.0 -33.6L38.7 -31.7L35.7 -26.5L37.0 -24.7L42.9 -25.7L44.1 -23.6L40.2 -19.0L41.1 -17.0L47.1 -16.8L47.8 -14.5L43.2 -10.8L43.6 -8.7L49.5 -7.3L49.8 -4.9L44.4 -2.2Z" fill="#fbbf24" stroke="#1e1b4b" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M0 0V-26" stroke="#1e1b4b" stroke-width="13" stroke-linecap="round"/>
+        <path d="M0 0V-26" stroke="#fbbf24" stroke-width="8" stroke-linecap="round"/>
+        <circle cy="-26" r="7" fill="#f472b6" stroke="#1e1b4b" stroke-width="2.5"/>
+      </svg>
+    </div></div>
+  </div>
+  <p>Loading…</p>
+</div>
+<script type="module">
+  // The script of the page ran before this one, unless it could not be loaded
+  document.addEventListener('DOMContentLoaded', () => {
+    const loading = document.getElementById('loading');
+    const done = () => {
+      loading.classList.add('done');
+      setTimeout(() => loading.remove(), 500);
+    };
+    // Also when the start fails: a drum that turns forever promises too much.
+    // The second frame comes after the machine is drawn for the first time
+    const drawn = () => requestAnimationFrame(() => requestAnimationFrame(done));
+    Promise.resolve(window.EligiusBundled?.ready).then(drawn, done);
+  });
+</script>
