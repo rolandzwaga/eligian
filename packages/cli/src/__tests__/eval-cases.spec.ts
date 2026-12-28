@@ -293,7 +293,8 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
       item: 'scrollable selector in layout',
       requires: [{ kind: 'timeline.scrollSelectorInLayout', at: 0 }],
     },
-    { item: '4 ranged events', requires: [{ kind: 'timeline.rangedActions', at: 0, min: 4 }] },
+    // the illustrations stay, so open ranges count too (`timeline.rangedActions` wants an end)
+    { item: '4 ranged events', requires: [{ kind: 'beats.min', n: 4 }] },
     ...STORYBOARD_ROWS,
   ],
   'keyboard-deck': [

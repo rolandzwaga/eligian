@@ -13,7 +13,7 @@
       "hasDuration": true
     },
     { "kind": "timeline.scrollSelectorInLayout", "at": 0 },
-    { "kind": "timeline.rangedActions", "at": 0, "min": 4 },
+    { "kind": "beats.min", "n": 4 },
     { "kind": "storyboard.exists" },
     { "kind": "storyboard.beatsCovered" },
     { "kind": "beats.min", "n": "storyboard" }

@@ -11,6 +11,7 @@ Only the eval harness in the repository changed (`pnpm evals:mcp`), so there is 
 ### Fixed
 
 - **The eval gate accepts a storyboard beat that ends in `open`.** The docs for coding agents teach `open` as the end of what stays until the view is left, but the gate could only read seconds, so it failed programs that followed the docs. An open range (`at 5s..`) that starts in time and touches the element now covers such a beat. A range with an end does not, and neither does `on enter`.
+- **The case `scrollytelling` counts open ranges.** It asks for illustrations that appear and stay, and still wanted four ranges with an end.
 
 ## CLI 1.11.0 (2026-12-27)
 
