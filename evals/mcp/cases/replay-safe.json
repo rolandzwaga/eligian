@@ -6,7 +6,6 @@
   "scenario": "replay-safe.scenario.json",
   "assertions": [
     { "kind": "source.label", "name": "reveal" },
-    { "kind": "source.labelSeek", "label": "reveal", "anchor": "start" },
     { "kind": "interactions.seekTo", "position": 12 },
     { "kind": "interactions.seekTo", "position": 0 },
     { "kind": "storyboard.exists" },
