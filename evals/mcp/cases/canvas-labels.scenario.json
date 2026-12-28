@@ -4,6 +4,6 @@
     { "after": "start", "timeline": "globe" },
     { "after": "start", "selector": "#globe", "controllers": ["CanvasController"] },
     { "after": "start", "selector": "#label-iss", "controllers": ["PinnedLabelController"] },
-    { "after": "mid", "selector": "#label-iss", "visible": true }
+    { "after": "mid", "position": 5 }
   ]
 }

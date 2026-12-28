@@ -296,6 +296,7 @@ const SEEK_REQUEST = 'timeline-seek-request';
 const DOM_LISTENER = 'DOMEventListenerController';
 const KEYBOARD = 'KeyboardController';
 const NAVIGATION = 'NavigationController';
+const CANVAS = 'CanvasController';
 const MAX_DEPTH = 20;
 
 const verdict = (problems: readonly string[], ok: string): Outcome =>
@@ -618,19 +619,60 @@ const parseBeatEnd = (text: string): number | typeof OPEN_END | undefined =>
   text.trim().toLowerCase() === OPEN_END ? OPEN_END : parseSeconds(text);
 
 /**
- * Whether the action is active from `start` to `end`. Only an open range covers a beat with an
- * open end; it also covers a beat that ends with its timeline.
+ * Whether the actions are active from `start` to `end` without a gap: one of them, or several back
+ * to back, such as the items of a `stagger`. Only an open range covers an open end; it also covers
+ * a beat that ends with its timeline.
  */
-function covers(
-  action: TimelineActionLike,
+function cover(
+  actions: readonly TimelineActionLike[],
   timeline: TimelineLike,
   start: number,
   end: number | typeof OPEN_END
-) {
-  if ((action.duration?.start ?? 0) > start + POSITION_TOLERANCE_S) return false;
-  if (end === OPEN_END) return isOpen(action);
-  if (isOpen(action)) return Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
-  return isRanged(action) && (action.duration?.end ?? 0) >= end - POSITION_TOLERANCE_S;
+): boolean {
+  const untilTheEnd =
+    end === OPEN_END || Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
+  const spans = actions
+    .filter(action => isRanged(action) || (untilTheEnd && isOpen(action)))
+    .map(action => ({
+      from: action.duration?.start ?? 0,
+      to: action.duration?.end ?? Number.POSITIVE_INFINITY,
+    }))
+    .sort((a, b) => a.from - b.from);
+  let covered = start;
+  let active = false;
+  for (const { from, to } of spans) {
+    if (from > covered + POSITION_TOLERANCE_S) break;
+    if (to < start) continue;
+    active = true;
+    covered = Math.max(covered, to);
+  }
+  return (
+    active && covered >= (end === OPEN_END ? Number.POSITIVE_INFINITY : end - POSITION_TOLERANCE_S)
+  );
+}
+
+/** The elements of the canvases, by the name the frame parameters use for them. */
+function canvasElements(ctx: Context): ReadonlyMap<string, string> {
+  const elements = new Map<string, string>();
+  for (const operations of operationLists(ctx.config)) {
+    for (const { controller, selector, data } of listenersOf(operations, ctx.actions)) {
+      if (controller === CANVAS && typeof data.target === 'string' && typeof selector === 'string')
+        elements.set(data.target, selector);
+    }
+  }
+  return elements;
+}
+
+/** Whether the action touches the element, or animates or sets a parameter of its canvas. */
+function touches(ctx: Context, action: TimelineActionLike, selector: string): boolean {
+  if (touched(action, ctx.actions).has(selector)) return true;
+  const canvases = canvasElements(ctx);
+  return [...action.startOperations, ...(action.endOperations ?? [])].some(
+    ({ systemName, operationData }) =>
+      (systemName === 'animateParameter' || systemName === 'setParameter') &&
+      typeof operationData?.target === 'string' &&
+      canvases.get(operationData.target) === selector
+  );
 }
 
 /** Why a beat row is not covered; undefined when it is. */
@@ -642,11 +684,11 @@ function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   if (start === undefined) return 'start is not in seconds';
   if (end === undefined) return `end is neither seconds nor '${OPEN_END}'`;
   const timeline = ctx.timelines[index];
-  const covering = timeline.timelineActions.filter(action => covers(action, timeline, start, end));
-  if (covering.length === 0) return `no timeline action covers ${start}..${end}`;
-  return covering.some(action => touched(action, ctx.actions).has(row.selector))
-    ? undefined
-    : `no timeline action covering ${start}..${end} touches ${row.selector}`;
+  const touching = timeline.timelineActions.filter(action => touches(ctx, action, row.selector));
+  if (cover(touching, timeline, start, end)) return undefined;
+  return cover(timeline.timelineActions, timeline, start, end)
+    ? `no timeline action covering ${start}..${end} touches ${row.selector}`
+    : `no timeline action covers ${start}..${end}`;
 }
 
 type TriggerMatch = (listener: Listener) => boolean;
@@ -1293,8 +1335,15 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   },
 
   'source.labelSeek': (ctx, a) => {
-    const target = `${str(a, 'label')}.${str(a, 'anchor')}`;
-    return sourceMatch(ctx, new RegExp(`\\bseek\\s+${escapeRegExp(target)}\\b`), `seek ${target}`);
+    const label = str(a, 'label') ?? '';
+    const anchor = str(a, 'anchor');
+    // A bare label is the start of its event
+    const suffix = anchor === 'start' ? '(?:\\.start\\b|(?![\\w.]))' : `\\.${anchor}\\b`;
+    return sourceMatch(
+      ctx,
+      new RegExp(`\\bseek\\s+${escapeRegExp(label)}${suffix}`),
+      `seek ${label}.${anchor}`
+    );
   },
 
   'source.extensions': (ctx, a) =>

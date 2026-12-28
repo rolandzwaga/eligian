@@ -985,6 +985,24 @@ describe('source.labelSeek', () => {
       }).pass
     ).toBe(true);
   });
+  it('a bare label is the start of its event, and only that label counts', () => {
+    const dir = tempProject();
+    const seeks = (target: string, anchor: 'start' | 'end' = 'start') => {
+      fs.writeFileSync(
+        path.join(dir, 'main.eligian'),
+        `timeline "T" in "#s" using raf {\n  on enter [ on click "#skip" seek ${target} ]\n}\n`
+      );
+      return evaluate(inputOf(configOf({}), { projectDir: dir }), {
+        kind: 'source.labelSeek',
+        label: 'reveal',
+        anchor,
+      }).pass;
+    };
+    expect(seeks('reveal')).toBe(true);
+    expect(seeks('reveal', 'end')).toBe(false);
+    expect(seeks('reveal.end')).toBe(false);
+    expect(seeks('revealed')).toBe(false);
+  });
   it('an unused as reveal label with a literal seek 12s fails', () => {
     const dir = tempProject();
     fs.writeFileSync(
@@ -1373,6 +1391,50 @@ describe('storyboard.beatsCovered', () => {
     expect(row('0', 'open', '#text').pass).toBe(false);
     // the lifecycle action is no beat
     expect(row('0', 'open', '#grind').pass).toBe(false);
+  });
+  it('ranges back to back cover a beat together, a gap or another element breaks it', () => {
+    const text = (start: number, end: number, selector = '#text') =>
+      ranged(start, end, [op('selectElement', { selector })]);
+    const row = (actions: unknown[], start: string, end: string) =>
+      covered(
+        [`| Type | ${start} | ${end} | #text | grows | empty |`],
+        [],
+        inputOf(configOf({ timelines: [timeline('Type', actions, { duration: 8 })] }))
+      );
+    expect(row([text(0, 1), text(1, 2), text(2, 4)], '0', '4').pass).toBe(true);
+    expect(row([text(2, 4), text(0, 1), text(1, 2)], '1', '3').pass).toBe(true);
+    expect(row([text(0, 1), text(2, 4)], '0', '4').detail).toContain('covers 0..4');
+    expect(row([text(0, 1), text(1, 2, '#box'), text(2, 4)], '0', '4').detail).toContain(
+      'touches #text'
+    );
+    expect(row([text(0, 1), text(1, 2)], '0', '4').pass).toBe(false);
+    // an open range takes over at the end of the last one
+    const last = openRange(2, [op('selectElement', { selector: '#text' })]);
+    expect(row([text(0, 1), text(1, 2), last], '0', 'open').pass).toBe(true);
+    expect(row([text(0, 1), last], '0', 'open').pass).toBe(false);
+  });
+  it('a frame parameter touches the element of its canvas', () => {
+    const input = (target: string) =>
+      inputOf(
+        configOf({
+          initActions: [
+            action(
+              'init',
+              listener('#globe', 'CanvasController', { renderer: 'Globe', target: 'g' })
+            ),
+          ],
+          timelines: [
+            timeline('Turn', [
+              ranged(0, 10, [
+                op('animateParameter', { target, parameter: 'rotation', from: 0, to: 360 }),
+              ]),
+            ]),
+          ],
+        })
+      );
+    const beat = ['| Turn | 0 | 10 | #globe | animateParameter rotation | setParameter |'];
+    expect(covered(beat, [], input('g')).pass).toBe(true);
+    expect(covered(beat, [], input('other')).pass).toBe(false);
   });
   it('names the time of a beat that it cannot read', () => {
     const row = (start: string, end: string) =>
