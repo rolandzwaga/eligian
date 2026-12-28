@@ -18,7 +18,7 @@ card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev:
 
 ## 1. check: 0 errors
 
-`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: the review pass only runs on a program that compiles.
+`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass and a check of the CSS. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: the review pass and the CSS check only run on a program that compiles.
 
 The tool's defaults are the strict ones: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Do not turn them off to get to green.
 
@@ -30,6 +30,8 @@ Warnings are not optional here: the review pass reports, in the compiled program
 - `class-never-removed`, `state-not-restored`: a class, text, style or attribute that its own range does not change back;
 - `media-file-missing`, `media-from-duplicate`, `timeline-container-not-in-layout`, `media-timeline-first-without-start-gesture`, `entry-timeline-without-enter`: the timelines against the files and the layout;
 - `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
+
+The stylesheets count too: `css-unknown-property`, `css-invalid-value`, `css-unknown-at-rule` and `css-unknown-media-feature` name what a browser would skip without a word.
 
 Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well. Reach 0 / 0.
 

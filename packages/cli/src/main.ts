@@ -385,6 +385,7 @@ export default function main(): void {
     .option('--warnings-as-errors', 'fail on any warning (same as --max-warnings 0)', false)
     .option('--no-lint', "skip Eligius' configuration lint of the compiled programs (eligius/lint)")
     .option('--no-review', 'skip the review pass')
+    .option('--no-css', 'skip the check of the stylesheets')
     .option(
       '--selector-not-in-layout <mode>',
       'in a program that imports a layout, warn about selector ids (ids) or ids and classes (all) that are in the CSS but not in the layout HTML: off, ids, all',
@@ -424,6 +425,7 @@ export default function main(): void {
         warningsAsErrors: cmdOptions.warningsAsErrors === true,
         lint: cmdOptions.lint !== false,
         review: cmdOptions.review !== false,
+        css: cmdOptions.css !== false,
         cwd: process.cwd(),
         version,
       });
