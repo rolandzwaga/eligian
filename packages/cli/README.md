@@ -162,6 +162,19 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     `node_modules/lottie-web` from the program's directory upward.
   - `gsap-not-installed`: a `tween`, `runChoreography` or `loadGsap`, and no
     `node_modules/gsap` from the program's directory upward (`npm install gsap`).
+- **CSS:** the stylesheets of each program without errors, and the local ones they
+  `@import`, are checked for what a browser would skip without a word, with warnings
+  at the line in the CSS file. `--no-css` skips it. CSS inside `@supports`, vendor
+  prefixes, values with `var()` and stylesheets in `node_modules` are left alone.
+  - `css-unknown-property`: `colr: red`.
+  - `css-invalid-value`: `width: 10pz`.
+  - `css-unknown-at-rule`: `@keyframe`, close to a name that exists.
+  - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
+  - `css-unused-class`: a class that is not in the program, its libraries, its
+    layout or its host module, nor in another program in or below the same
+    directory. Any mention counts, a comment too, and `"card-" + i` uses
+    `.card-1`. A stylesheet outside the program's directory is shared, so its
+    classes are left alone.
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor
@@ -174,6 +187,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--warnings-as-errors` | Fail on any warning (same as `--max-warnings 0`). |
 | `--no-lint` | Skip the Eligius lint of the compiled programs. |
 | `--no-review` | Skip the review pass. |
+| `--no-css` | Skip the check of the stylesheets. |
 | `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
@@ -597,7 +611,7 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | `eligian_brief` | The brief interview, the first call for a new presentation or an addition (see [The brief](#the-brief-eligian_brief) below). Actions `status`, `answer`, `confirm`, `approve-storyboard` and `accept-existing`; `scope` picks the presentation, an addition (`{ addition: 'view' \| 'language' \| 'host-module', name }`) or `adopt`. Returns the state, the next round of questions with the docs to read for a recommendation, the counts, the rejected answers and one `next` instruction. The only writer of `BRIEF.md`. |
 | `eligian_docs` | The curated knowledge: the index without arguments, cards by `ids`, full bodies with `detail: true` (one section with `<id>#<heading>`), a `query` search. The JSON that the examples compile to is left out unless `compiled: true`. Read-only. |
 | `eligian_operations` | Operation lookup: NEEDS / PROVIDES / ERASES (the operation data each operation reads, writes and removes), parameters, the call form. Filters by name, category, `needs`, `provides`; `kind` lists controllers, timeline events, DOM events and keys; `path` adds a program's host operations. Read-only. |
-| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
+| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass, CSS), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. `versions` compares the `eligian` of the project and of the server with the newest on npm and, when one is older, lists what changed since and the update command (see *Updates* below). Read-only. |
 | `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). `trace` records the operations: what each one got and changed and where it is written, for a failed one what took its selected element away, or with `element` the history of an element. Read-only. |

@@ -41,7 +41,8 @@ describe('eligian check', () => {
   const CLEAN = `styles "./s.css"
 timeline "t" in ".c" using raf { at 0s..1s [ selectElement("#a") addClass("on") ] [] }
 `;
-  const WARNING = `styles "./s.css"\ntimeline "t" in ".c" using raf {}\n`;
+  // The comment uses the classes of s.css: the empty timeline is the one warning
+  const WARNING = `// .on\nstyles "./s.css"\ntimeline "t" in ".c" using raf {}\n`;
   const TWO_ERRORS = `styles "./s.css"
 action a() [ selectElement("#a") addClass("nope") ]
 timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") addClass("bad") ] [] }

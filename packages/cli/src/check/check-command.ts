@@ -7,7 +7,7 @@
  *
  * With `lint`, every program without errors is also compiled and checked by
  * Eligius' configuration lint (see lint.ts); with `review`, by the review
- * pass (see review.ts). `checkPaths` is the check `eligian_check` shares.
+ * pass (see review.ts); with `css`, its stylesheets are checked (see `@eligian/language/css-check`). `checkPaths` is the check `eligian_check` shares.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -40,6 +40,8 @@ export interface CheckOptions {
   readonly lint?: boolean;
   /** Also run the review pass (controller balance, classes never removed) over them */
   readonly review?: boolean;
+  /** Also check the stylesheets of the programs (default: on) */
+  readonly css?: boolean;
 }
 
 export interface CheckOutcome {
@@ -77,6 +79,7 @@ export async function runCheck(
     selectorNotInLayout: options.selectorNotInLayout,
     lint: options.lint ?? false,
     review: options.review ?? false,
+    css: options.css,
   });
   const summary = summarize(results);
   const output = formatResults(options.format, results, options.cwd, options.version);
@@ -101,6 +104,8 @@ export interface CompiledChecks {
   readonly lint: boolean;
   /** The review pass (review.ts) */
   readonly review: boolean;
+  /** The CSS check (`@eligian/language/css-check`), on by default */
+  readonly css?: boolean;
 }
 
 /** checkFiles + withCompiledChecks: the check `eligian check` and `eligian_check` share. */
@@ -108,29 +113,31 @@ export async function checkPaths(
   files: readonly string[],
   options: {
     readonly selectorNotInLayout?: SelectorNotInLayout;
-    readonly lint: boolean;
-    readonly review: boolean;
-  }
+  } & CompiledChecks
 ): Promise<CheckFileResult[]> {
   const checked = await Effect.runPromise(
     checkFiles(files, { selectorNotInLayout: options.selectorNotInLayout })
   );
-  return withCompiledChecks(checked, { lint: options.lint, review: options.review });
+  return withCompiledChecks(checked, options);
 }
 
 /**
  * For every program without errors (libraries are checked through the
  * programs that import them): compile it once and add the Eligius lint
- * findings and the review warnings. A finding in an imported library goes to
- * that library's result, which is added when the library was not checked
- * itself. A program that checks clean but does not compile gets a
+ * findings, the review warnings and those of its CSS. A finding in an imported
+ * library or in a stylesheet goes to the result of that file, which is added when
+ * it was not checked itself. A program that checks clean but does not compile gets a
  * `compile-failed` error.
  */
 export async function withCompiledChecks(
   results: readonly CheckFileResult[],
   checks: CompiledChecks
 ): Promise<CheckFileResult[]> {
-  if (!checks.lint && !checks.review) return [...results];
+  const { css = true } = checks;
+  if (!checks.lint && !checks.review && !css) return [...results];
+  // Loaded when it is needed: css-tree is large
+  const { checkProgramCss } = css ? await import('@eligian/language/css-check') : {};
+  const checkedCss = new Set<string>();
   const extra = new Map<string, CheckDiagnostic[]>();
   const add = (diagnostic: CheckDiagnostic) => {
     // Library locations come from document URIs (a lower-case drive on Windows)
@@ -148,6 +155,9 @@ export async function withCompiledChecks(
       const found = [
         ...(checks.lint ? lintCompiled(result.file, compiled) : []),
         ...(checks.review ? reviewConfig(compiled, result.file) : []),
+        ...(checkProgramCss?.(result.file, compiled.config.cssFiles ?? [], {
+          checked: checkedCss,
+        }) ?? []),
       ];
       for (const diagnostic of found) add(diagnostic);
     } catch (error) {

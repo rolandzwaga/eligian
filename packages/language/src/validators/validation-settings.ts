@@ -10,6 +10,9 @@
  *
  * `eligian.validation.eligiusLint` (default on): the language server lints
  * every program with Eligius' lint (`packages/extension/src/language/eligius-lint.ts`).
+ *
+ * `eligian.validation.css` (default on): it checks the stylesheets of every program
+ * (`packages/extension/src/language/css-check.ts`).
  */
 import type { EligianServices } from '../eligian-module.js';
 
@@ -26,6 +29,8 @@ export class ValidationSettings {
   selectorNotInLayout: SelectorNotInLayout = 'off';
   /** `eligian.validation.eligiusLint`: the language server lints each program with Eligius' lint */
   eligiusLint = true;
+  /** `eligian.validation.css`: the language server checks the stylesheets of each program */
+  css = true;
 
   constructor(services?: EligianServices) {
     if (!services) return;
@@ -42,9 +47,10 @@ export class ValidationSettings {
       .catch(() => {});
     configuration.onConfigurationSectionUpdate(update => {
       if (update.section !== 'eligian') return;
-      const before = [this.selectorNotInLayout, this.eligiusLint];
+      const values = () => [this.selectorNotInLayout, this.eligiusLint, this.css].join();
+      const before = values();
       this.apply(update.configuration?.validation);
-      if (this.selectorNotInLayout === before[0] && this.eligiusLint === before[1]) return;
+      if (values() === before) return;
       // Re-validate the open documents with the new setting
       const uris = services.shared.workspace.LangiumDocuments.all.map(d => d.uri).toArray();
       void services.shared.workspace.DocumentBuilder.update(uris, []).catch(() => {});
@@ -56,5 +62,6 @@ export class ValidationSettings {
     const values = (settings ?? {}) as Record<string, unknown>;
     this.selectorNotInLayout = parseSelectorNotInLayout(values.selectorNotInLayout) ?? 'off';
     this.eligiusLint = values.eligiusLint !== false;
+    this.css = values.css !== false;
   }
 }

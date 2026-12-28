@@ -37,7 +37,7 @@ const ctxCjs = await esbuild.context({
   format: 'cjs',
   loader: { '.ts': 'ts', '.json': 'json' },
   // Bundle everything except vscode and problematic ESM packages
-  external: ['vscode', 'css-tree'],
+  external: ['vscode'],
   platform: 'node',
   sourcemap: !minify,
   minify,
@@ -77,6 +77,22 @@ const ctxLint = await esbuild.context({
   plugins,
 });
 
+// The CSS check as a separate bundle: it brings css-tree (about 200 KB), which
+// only `eligian check` and the language server use.
+const ctxCssCheck = await esbuild.context({
+  entryPoints: ['src/css/css-check.ts'],
+  outfile: 'dist/css-check/index.cjs',
+  bundle: true,
+  // css-tree has lookbehinds and Object.hasOwn of its own
+  target: 'ES2018',
+  format: 'cjs',
+  external: ['vscode'],
+  platform: 'node',
+  sourcemap: !minify,
+  minify,
+  plugins,
+});
+
 // The entry of the Eligian MCP server (spec 058): the language-server data and
 // helpers it reads beyond the package root.
 const ctxMcp = await esbuild.context({
@@ -93,7 +109,7 @@ const ctxMcp = await esbuild.context({
   plugins,
 });
 
-const contexts = [ctxCjs, ctxErrors, ctxLint, ctxMcp];
+const contexts = [ctxCjs, ctxErrors, ctxLint, ctxCssCheck, ctxMcp];
 if (watch) {
   await Promise.all(contexts.map(ctx => ctx.watch()));
 } else {

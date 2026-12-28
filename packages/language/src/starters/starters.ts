@@ -169,7 +169,7 @@ function locales(en: Record<string, unknown>, nl: Record<string, unknown>): stri
   return `${JSON.stringify({ 'en-US': en, 'nl-NL': nl }, null, 2)}\n`;
 }
 
-const BASE_CSS = `/* The element the presentation runs in */
+const STAGE_CSS = `/* The element the presentation runs in */
 #stage {
   position: relative;
   width: 100%;
@@ -179,14 +179,16 @@ const BASE_CSS = `/* The element the presentation runs in */
   color: #1d2433;
   background: #f6f7fb;
 }
+`;
 
-.title {
+const TITLE_CSS = `.title {
   margin: 0;
   padding: 2rem 2rem 0;
   font-size: 2.5rem;
 }
+`;
 
-/* Hidden until an event adds .is-visible */
+const BEAT_CSS = `/* Hidden until an event adds .is-visible */
 .beat {
   margin: 1rem 2rem;
   font-size: 1.5rem;
@@ -213,6 +215,8 @@ const BASE_CSS = `/* The element the presentation runs in */
   font: inherit;
 }
 `;
+
+const BASE_CSS = [STAGE_CSS, TITLE_CSS, BEAT_CSS].join('\n');
 
 // ---------------------------------------------------------------------------
 // blank
@@ -509,7 +513,8 @@ timeline "${title}" in "#player" using video from "./media/intro.mp4" {
   </div>
 </div>
 `,
-    'styles.css': `${BASE_CSS}
+    'styles.css': `${STAGE_CSS}
+${BEAT_CSS}
 /* Eligius renders a <video class="eligius-video"> into #player; give it a size */
 #player .eligius-video {
   display: block;

@@ -647,12 +647,6 @@ timeline "Demo Talk" in "#player" using video from "./media/intro.mp4" {
   background: #f6f7fb;
 }
 
-.title {
-  margin: 0;
-  padding: 2rem 2rem 0;
-  font-size: 2.5rem;
-}
-
 /* Hidden until an event adds .is-visible */
 .beat {
   margin: 1rem 2rem;

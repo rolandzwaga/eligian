@@ -2,7 +2,7 @@
   "counts": [
     {
       "code": "unknown_css_id_in_selector",
-      "count": 68
+      "count": 71
     },
     {
       "code": "unknown_css_class",
@@ -43,6 +43,10 @@
     {
       "code": "missing-dependency",
       "count": 11
+    },
+    {
+      "code": "css-unused-class",
+      "count": 8
     },
     {
       "code": "host-operation-in-block-without-select",
@@ -319,6 +323,7 @@
     "timeline-empty",
     "media-file-missing",
     "missing-dependency",
+    "css-unused-class",
     "host-operation-in-block-without-select",
     "timeline-provider-invalid",
     "timeline-required",
@@ -333,7 +338,6 @@
     "circular_library_import",
     "parameter_count",
     "constant-cycle",
-    "eligius-E140",
-    "event-starts-after-timeline"
+    "eligius-E140"
   ]
 }

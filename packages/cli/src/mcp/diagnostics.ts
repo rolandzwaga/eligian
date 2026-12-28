@@ -15,6 +15,7 @@ import {
   type CheckDiagnostic,
   type CheckFileResult,
   type CheckSeverity,
+  CSS_CODES,
   DIAGNOSTIC_CODES,
   type QuickFix,
 } from '@eligian/language';
@@ -31,6 +32,7 @@ export type McpDiagnosticSource =
   | 'compiler'
   | 'eligius-lint'
   | 'review'
+  | 'css'
   | 'fmt'
   | 'smoke';
 
@@ -73,6 +75,7 @@ const MCP_DIAGNOSTIC_SOURCES = [
   'compiler',
   'eligius-lint',
   'review',
+  'css',
   'fmt',
   'smoke',
 ] as const;
@@ -114,12 +117,14 @@ const REGISTRY_SOURCES: ReadonlyMap<string, McpDiagnosticSource> = new Map(
 
 const REVIEW: ReadonlySet<string> = new Set(REVIEW_CODES);
 
+const CSS: ReadonlySet<string> = new Set(CSS_CODES);
+
 const SMOKE: ReadonlySet<string> = new Set(SMOKE_CODES);
 
 /**
  * The stage that emitted a code: the registry's source for registry codes, then
  * the CLI-layer codes (`eligius-<rule>`, `compile-failed`, the review codes,
- * the smoke codes); anything else (such as `uncoded`) is `validator`.
+ * the CSS codes, the smoke codes); anything else (such as `uncoded`) is `validator`.
  */
 export function sourceOf(code: string): McpDiagnosticSource {
   const registered = REGISTRY_SOURCES.get(code);
@@ -127,6 +132,7 @@ export function sourceOf(code: string): McpDiagnosticSource {
   if (code.startsWith('eligius-')) return 'eligius-lint';
   if (code === 'compile-failed') return 'compiler';
   if (REVIEW.has(code)) return 'review';
+  if (CSS.has(code)) return 'css';
   if (SMOKE.has(code)) return 'smoke';
   return 'validator';
 }

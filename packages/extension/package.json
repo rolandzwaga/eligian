@@ -1,7 +1,7 @@
 {
   "name": "eligian",
   "description": "Language support for Eligian, a concise DSL for Eligius presentations: highlighting, validation, completion, a live preview and compilation to Eligius JSON.",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "displayName": "Eligian",
   "type": "module",
   "publisher": "rolandzwaga",
@@ -93,6 +93,11 @@
           "type": "boolean",
           "default": true,
           "description": "Check each program with Eligius' own lint (eligius/lint) a moment after you stop typing, and show its findings at their source line (source 'Eligius lint'), for example a value outside an operation's allowed values. Programs with errors are not checked."
+        },
+        "eligian.validation.css": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check the stylesheets of each program (source 'Eligian CSS'): properties that do not exist, invalid values, mistyped at-rules and media features, and classes that nothing uses. A change in a stylesheet shows when you save it."
         },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",

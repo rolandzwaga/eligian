@@ -35,6 +35,7 @@ function padZeroes(i) {
  */
 const WORKSPACE_SOURCES = {
   '@eligian/language': '../language/src/index.ts',
+  '@eligian/language/css-check': '../language/src/css/css-check.ts',
   '@eligian/language/eligius-lint': '../language/src/compiler/eligius-lint.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
