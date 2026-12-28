@@ -1,6 +1,6 @@
 /**
  * declaredParameterTargets: the parameter targets a program and the libraries
- * it imports declare through CanvasController / LottieController calls
+ * it imports declare through CanvasController, LottieController and CssParameterController calls
  * (spec 060 phase 1, FR-013, FR-029).
  */
 
@@ -77,6 +77,17 @@ describe('declaredParameterTargets', () => {
 
     expect(targets).toEqual({ names: ['globe', 'intro'], open: false });
     expect(Object.isFrozen(targets)).toBe(true);
+  });
+
+  it('the target of CssParameterController is its first argument', async () => {
+    const program = await programOf(
+      `${timeline('selectElement("#a") addController("CssParameterController", "race")')}`
+    );
+
+    expect(declaredParameterTargets(program, resolveLibrary)).toEqual({
+      names: ['race'],
+      open: false,
+    });
   });
 
   it('PinnedLabelController never declares', async () => {

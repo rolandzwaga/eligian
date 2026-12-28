@@ -192,8 +192,8 @@ importers:
         specifier: 4.2.1
         version: 4.2.1
       eligius:
-        specifier: 4.8.0
-        version: 4.8.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.9.1
+        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.11
@@ -256,8 +256,8 @@ importers:
         specifier: 4.2.1
         version: 4.2.1
       eligius:
-        specifier: 4.8.0
-        version: 4.8.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.9.1
+        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -315,8 +315,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       eligius:
-        specifier: 4.8.0
-        version: 4.8.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.9.1
+        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       jquery:
         specifier: 4.1.0
         version: 4.1.0
@@ -2315,8 +2315,8 @@ packages:
   effect@4.2.1:
     resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
-  eligius@4.8.0:
-    resolution: {integrity: sha512-w+CR9C2UIfTFTDRfePQ+VODNbIgz8Z+aG0rTBcte8MMYZzo8cSJZyFg7GL/l6GBX7ljVW4hXqYUyK1D8dx8iYA==}
+  eligius@4.9.1:
+    resolution: {integrity: sha512-aM+V+vi9DOWKqqobC96/1Y7wSeUqsLj3tgdSqX85d8dlxrC/1EU35ME+2zK7k00jTDzU/cDMnO3Se0SUGofwmA==}
     engines: {node: '>=24'}
     peerDependencies:
       '@types/jquery': ^4.0.1
@@ -2569,8 +2569,8 @@ packages:
     resolution: {integrity: sha512-kyCuEOWjJqZuDbRHzL8V93NzQhwIB71oFWSyzVo+KPZI+pnQPPxucdkrOZvkLRnrf5URsQM+IJ09Dw29cRALIA==}
     engines: {node: '>=10'}
 
-  hotkeys-js@4.1.4:
-    resolution: {integrity: sha512-RwTcrHKL2fwFtzZ/3+IPDLFnbWLAmZgmPOcfpxde5eyhlGjFViiB2jm1iOSMo9FLjvX8ussMTTODc8/Ays6hIw==}
+  hotkeys-js@4.1.5:
+    resolution: {integrity: sha512-YyvAQ7ebjpVgStu4yTM/63EjWKWkpGi1XDN5Kpp9JBFkS8T0oA+A5xVfl3qls4WkqI5W4saMwFZOzwoj23i4MQ==}
 
   html-encoding-sniffer@7.0.0:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
@@ -5461,9 +5461,9 @@ snapshots:
 
   effect@4.2.1: {}
 
-  eligius@4.8.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
+  eligius@4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
     dependencies:
-      hotkeys-js: 4.1.4
+      hotkeys-js: 4.1.5
       jquery: 4.1.0
       rosetta: 1.1.0
       ts-is-present: 1.2.3
@@ -5729,7 +5729,7 @@ snapshots:
     dependencies:
       lru-cache: 6.0.0
 
-  hotkeys-js@4.1.4: {}
+  hotkeys-js@4.1.5: {}
 
   html-encoding-sniffer@7.0.0:
     dependencies:

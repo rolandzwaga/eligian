@@ -415,10 +415,10 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
   ],
   'replay-safe': [
     {
-      item: '`as reveal` label and `seek reveal.start`',
+      // the task asks for the label and for a jump to 12s, not for a seek that names the label
+      item: '`as reveal` label, and Skip seeks to 12',
       requires: [
         { kind: 'source.label', name: 'reveal' },
-        { kind: 'source.labelSeek', label: 'reveal', anchor: 'start' },
         { kind: 'interactions.seekTo', position: 12 },
       ],
     },

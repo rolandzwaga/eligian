@@ -11,8 +11,6 @@ import globeFrag from "./globe.frag"
 
 extensions "./host.ts" {
   renderer Globe
-  controller PlayButton()
-  controller Scrubber()
 }
 
 init [

@@ -45,8 +45,9 @@ the clock that moves them is another one each time:
 | `keys.eligian` | `keyboard step 2s` | the arrow keys |
 
 - Shared: `race.eligian` (the narrator), `scene.html` (the picture), `story.html` (the lines),
-  `race.css` and `host.ts`. The timeline writes where each animal is with `setParameter` and
-  `animateParameter`; the host module makes CSS variables of them and `race.css` draws the rest.
+  `race.css`. The timeline writes where each animal is with `setParameter` and
+  `animateParameter`; a `CssParameterController` makes CSS variables of them and `race.css` draws the
+  rest. Only `keys.eligian` has a host module, for the keys on the screen.
 - At every moment exactly one event says where an animal is, so a jump to any position is right.
 - The voice in `fable.mp3` is made with [ElevenLabs](https://elevenlabs.io). Keep that credit where you
   use the recording. `race.mp4` is this scene, filmed.
@@ -82,11 +83,11 @@ Three programs that hand the timeline something else to move:
 - **[live-chart/](live-chart/)**: `loadJson` for one of two data files, a `for` loop that gives every
   bar its height, and a `stagger` that shows them minute by minute.
 - **[languages/](languages/)**: a `languages` block, a locales file, and `LabelController`s that
-  write a sentence again when the language changes.
+  write a sentence again when the language changes. The buttons are a `LanguageController`.
 
 The drawings of the animals are in **[cast/](cast/)**, and the play button and the slider
-under eight of the examples in **[controls/](controls/)**: a library with one action, its HTML and CSS,
-and two host controllers. Watch any of them with `eligian dev`, for example `node packages/cli/bin/cli.js dev examples/quiz/main.eligian --open` from the repo root.
+under eight of the examples in **[controls/](controls/)**: a library with one action, and its
+HTML and CSS. The controllers are Eligius' own. Watch any of them with `eligian dev`, for example `node packages/cli/bin/cli.js dev examples/quiz/main.eligian --open` from the repo root.
 
 ## Files
 

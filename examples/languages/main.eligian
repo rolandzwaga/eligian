@@ -3,6 +3,7 @@
  *
  * The timeline says which sentence is there, and the locales file says what it is in every
  * language. A `LabelController` writes the text, and writes it again when the language changes.
+ * The buttons that change it are a `LanguageController`.
  */
 languages {
   * "en-US" "English"
@@ -18,26 +19,9 @@ locales "./tale.locales.json"
 import { showControls } from "../controls/controls.eligian"
 import controls from "../controls/controls.html"
 
-extensions "../controls/controls.ts" {
-  controller PlayButton()
-  controller Scrubber()
-}
-
 init [
-  on click "#en-US" run speak("en-US")
-  on click "#nl-NL" run speak("nl-NL")
-  on click "#de-DE" run speak("de-DE")
-  on click "#fr-FR" run speak("fr-FR")
-
+  with "#languages" { addController("LanguageController") }
   showControls(@controls)
-]
-
-action speak(language: string) [
-  broadcastEvent([language], "language-change")
-  selectElement("#languages button")
-  setElementAttributes({ "aria-pressed": "false" })
-  selectElement("#" + language)
-  setElementAttributes({ "aria-pressed": "true" })
 ]
 
 /** Writes one label for as long as it lasts */

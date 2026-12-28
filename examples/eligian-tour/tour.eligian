@@ -46,9 +46,7 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
-  controller Languages()
-  controller Scrubber()
-  controller PlayToggle()
+  controller PageText()
   renderer Orbit
 }
 // @mcp-end
@@ -291,9 +289,14 @@ init [
   labelChapter6()
   labelChapter7()
   labelChapter8()
-  with "#languages" { addController("Languages") }
-  with "#scrubber" { addController("Scrubber") }   // the handle of the progress bar
-  with ".play-toggle" { addController("PlayToggle") }   // the button at the end of every header
+  with "#languages" { addController("LanguageController") }   // the flags of the hub
+  with "#stage" { addController("PageText") }   // the page's own title (host.js)
+  // The handle of the progress bar: two seconds per arrow key
+  with "#scrubber" { addController("ScrubberController", "scrubber.time", 2) }
+  // The button at the end of every header
+  with ".play-toggle" {
+    addController("PlayToggleController", "playback.play", "playback.pause", "playback.again")
+  }
   // Chapter 06's canvas (beats 9–10): both controllers attach once, at engine.init(),
   // so the canvas is not recreated on every loop or backward seek.
   selectElement("#c5-fx-orbit")
@@ -380,7 +383,7 @@ action ch5Stamp() [
 ]
 // @mcp-end
 
-// The language buttons: the engine listens for language-change and sets the
+// The language buttons of beat 7: the engine listens for language-change and sets the
 // locale; every LabelController re-renders.
 action speak(language: string) [
   broadcastEvent([language], "language-change")
@@ -388,13 +391,9 @@ action speak(language: string) [
 
 // Hub unwiring — the engine never detaches controllers on a timeline switch, so
 // the hub's on leave removes every controller its on enter attached: one
-// listener per language button, one KeyboardController per `on key`
+// KeyboardController per `on key`
 // (on #stage, the timeline's container) and the cards' NavigationController.
 action hubUnwire() [
-  with "#lang-en" { removeControllerFromElement("DOMEventListenerController") }
-  with "#lang-fr" { removeControllerFromElement("DOMEventListenerController") }
-  with "#lang-de" { removeControllerFromElement("DOMEventListenerController") }
-  with "#lang-nl" { removeControllerFromElement("DOMEventListenerController") }
   with "#stage" {
     removeControllerFromElement("KeyboardController")
     removeControllerFromElement("KeyboardController")
@@ -413,17 +412,13 @@ action hubUnwire() [
 // chapter. The cards name their routes in layout.html (data-route), and one
 // NavigationController makes them the menu. The hub has no events, so it ends at
 // once: the menu (its argument true) and the keys (`play`) ask for playback.
-// The flags switch the language of the whole tour.
+// The flags switch the language of the whole tour (a LanguageController, attached in init).
 // ===========================================================================
 // @mcp-example hub-navigation A hub timeline: a route menu and digit keys
 timeline "Hub" in "#stage" using raf {
   route "hub" at 0s unlisted
   on enter [
     showView("#hub")
-    on click "#lang-en" run speak("en-US")
-    on click "#lang-fr" run speak("fr-FR")
-    on click "#lang-de" run speak("de-DE")
-    on click "#lang-nl" run speak("nl-NL")
     with "#hub-cards" { addController("NavigationController", true) }
     on key "1" navigate to route "timeline-and-time" play
     on key "2" navigate to route "actions" play

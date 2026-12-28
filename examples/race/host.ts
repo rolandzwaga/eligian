@@ -1,83 +1,34 @@
 /**
- * The host module of the race: small controllers for what the language has no words for.
+ * The host module of the keyboard version (keys.eligian): the one thing that Eligius has no
+ * controller for.
  */
-import type { IController, IEngineServices, IEventbus } from 'eligius';
-import { PlayButton, Scrubber } from '../controls/controls';
+import type { IController } from 'eligius';
 
-interface IElementData {
-  selectedElement: JQuery;
-}
+/** Keys on the screen for who has no keyboard: a button presses the key in its data-key */
+class ScreenKeys implements IController<{ selectedElement: JQuery }> {
+  name = 'ScreenKeys';
+  private element!: HTMLElement;
 
-/** The parts that attach registers and detach undoes */
-abstract class Part implements IController<IElementData> {
-  abstract name: string;
-  protected element!: HTMLElement;
-  private undo: (() => void)[] = [];
-
-  init({ selectedElement }: IElementData): void {
+  init({ selectedElement }: { selectedElement: JQuery }): void {
     this.element = selectedElement[0];
   }
 
-  abstract attach(eventbus: IEventbus, services: IEngineServices): void;
+  attach(): void {
+    this.element.addEventListener('click', this.press);
+  }
 
   detach(): void {
-    for (const undo of this.undo.splice(0)) undo();
+    this.element.removeEventListener('click', this.press);
   }
 
-  protected later(undo: () => void): void {
-    this.undo.push(undo);
-  }
-
-  protected listen(target: Element, type: string, handler: (event: Event) => void): void {
-    target.addEventListener(type, handler);
-    this.later(() => target.removeEventListener(type, handler));
-  }
-}
-
-/**
- * Lets the timeline write CSS variables: `animateParameter("race", "hare", 0, 232)` sets
- * `--hare` on the element in every frame, and race.css turns it into the picture.
- */
-class CssParameters extends Part {
-  name = 'CssParameters';
-
-  attach(_eventbus: IEventbus, services: IEngineServices): void {
-    const { style } = this.element;
-    this.later(
-      services.getParameterRegistry().register('race', {
-        setParameter: (name, value) => style.setProperty(`--${name}`, String(value)),
-      })
-    );
-  }
-}
-
-/** Keys on the screen for who has no keyboard: a button presses the key in its data-key */
-class ScreenKeys extends Part {
-  name = 'ScreenKeys';
-
-  attach(): void {
-    for (const button of this.element.querySelectorAll<HTMLElement>('[data-key]')) {
-      this.listen(button, 'click', () => {
-        const [key, keyCode] = [button.dataset.key, Number(button.dataset.code)];
-        for (const type of ['keydown', 'keyup']) {
-          document.dispatchEvent(new KeyboardEvent(type, { key, keyCode, bubbles: true }));
-        }
-      });
+  private press = ({ target }: Event): void => {
+    const button = (target as Element).closest<HTMLElement>('[data-key]');
+    if (!button) return;
+    const [key, keyCode] = [button.dataset.key, Number(button.dataset.code)];
+    for (const type of ['keydown', 'keyup']) {
+      document.dispatchEvent(new KeyboardEvent(type, { key, keyCode, bubbles: true }));
     }
-  }
+  };
 }
 
-/** Writes the position under the picture: "13.0 s" */
-class Clock extends Part {
-  name = 'Clock';
-
-  attach(eventbus: IEventbus): void {
-    const show = (position: number) => {
-      this.element.textContent = `${position.toFixed(1)} s`;
-    };
-    this.later(eventbus.on('timeline-time', show));
-    show(0);
-  }
-}
-
-export const controllers = { PlayButton, Scrubber, CssParameters, ScreenKeys, Clock };
+export const controllers = { ScreenKeys };

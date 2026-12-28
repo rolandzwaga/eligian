@@ -12,6 +12,7 @@ VS Code extension for the Eligian DSL - providing language support for `.eligian
 - **Live Preview**: Interactive preview with Eligius engine integration, with a scrubber and time readout, a timeline picker and a language picker
 - **Selectors through actions**: string literals passed to an action parameter that ends up as a selector or class name are checked (and completed) like those passed to operations; selectors may use ids and classes of the imported CSS and of the layout HTML; *Change to '…'* quick fix for suggestions; optional warning for selector ids/classes that are in the CSS but not in the layout (setting `eligian.validation.selectorNotInLayout`: `off` / `ids` / `all`)
 - **Host modules**: `extensions "./host.ts" { operation trackEvent(eventName: string) … }` declares your own operations, controllers, functions, renderers (`renderer Globe`, drawn on a canvas by a `CanvasController`) and choreographies (`choreography Hop`, a GSAP animation that `runChoreography` runs), and with `setup` a function that gets the engine before it starts; they are validated, completed and shown in signature help like Eligius' own. In a trusted workspace the preview bundles the module (esbuild, built in: no Node.js needed) and runs it, and saving it reloads the preview; in an untrusted workspace its operations do nothing, and a declared renderer is a stand-in that draws nothing
+- **Player controls**: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `ProgressbarController` and `LanguageController` are Eligius' own play button, slider, clock, progress bar and language picker, and `CssParameterController` writes CSS variables from the timeline; all with completion, hover and checks, and they work in the preview (which does not remember the chosen language, as a bundle does)
 - **GSAP animations**: `tween({ opacity: 0 })` in a timeline event follows pause and seek; install GSAP in your project (`npm install gsap`, [licence](https://gsap.com/standard-license)). The preview runs that copy in a trusted workspace; the extension does not contain GSAP
 - **Canvas**: renderer completion in `addController("CanvasController", …)` and parameter-target completion in `setParameter` / `animateParameter`; checks of pinned-label anchors and of where `animateParameter` is placed; Go to Definition and hover on a shader import (`import globeFrag from "./globe.frag"`); saving a shader file recompiles the preview
 - **CSS / HTML navigation**: Go to Definition (Ctrl+Click, F12) on a class or id in a selector or class-name string (`addClass("on")`, `selectElement(".card.on")`, an action argument, `target`, `with`, `on click`, the timeline container) opens its CSS rule and its elements in the layout HTML; *Eligian: Find Eligian References* (context menu in CSS and HTML files) lists the .eligian strings that use the class or id under the cursor; CSS rules show "N Eligian references" (setting `eligian.codeLens.cssReferences`)
@@ -48,7 +49,7 @@ code --install-extension rolandzwaga.eligian
 ### From VSIX
 
 ```bash
-code --install-extension eligian-1.1.0.vsix
+code --install-extension eligian-<version>.vsix
 ```
 
 ## Usage
@@ -79,7 +80,7 @@ The compiled JSON output will be written to a `.json` file with the same name, a
 ### Syntax Highlighting
 
 Full syntax highlighting for:
-- Keywords (`timeline`, `video`, `audio`, `raf`)
+- Keywords (`timeline`, `video`, `audio`, `raf`, `scroll`, `keyboard`)
 - Time ranges (`0..5`)
 - Strings and numbers
 - Property chains (`$scope.foo`)
@@ -223,7 +224,7 @@ timeline "main" in "#stage" using raf {
 
 ## Visual Locale Editor
 
-The extension includes a visual editor for managing translation locale files used with Eligius's `LabelController`.
+The extension includes a visual editor for managing translation locale files used with Eligius's `LabelController` and the player controls.
 
 ### Opening the Editor
 
@@ -327,7 +328,7 @@ When you compile, the extension:
 
 ## Coding agents (MCP)
 
-The extension registers the Eligian MCP server for Copilot agent mode automatically. It gives the agent ten `eligian_*` tools: `brief` (the interview before anything is written), `docs`, `operations`, `check`, `fmt`, `init`, `compile`, `project`, `smoke` and `inspect` (the page of a running `eligian dev`). You do not need a `.vscode/mcp.json` file; the server appears in **MCP: List Servers** as **Eligian**.
+The extension registers the Eligian MCP server for Copilot agent mode automatically. It gives the agent twelve `eligian_*` tools: `brief` (the interview before anything is written), `docs`, `operations`, `check`, `fmt`, `init`, `compile`, `project`, `smoke`, `verify` (check, format and play in one call), `look` (pictures of the presentation) and `inspect` (the page of a running `eligian dev`). The tools come from the `eligian` version in your folder; 1.11 or later has all of them. You do not need a `.vscode/mcp.json` file; the server appears in **MCP: List Servers** as **Eligian**.
 
 ### Getting started
 

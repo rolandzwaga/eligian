@@ -1,53 +1,27 @@
 {
-  "actions": {
-    "setLanguage": {
-      "startOperations": [
-        {
-          "systemName": "broadcastEvent",
-          "operationData": {
-            "eventArgs": [
-              "$operationdata.code"
-            ],
-            "eventName": "language-change"
-          }
-        }
-      ],
-      "endOperations": []
-    }
-  },
+  "actions": {},
   "timelines": {
     "Main": {
       "type": "animation",
-      "duration": 0,
+      "duration": 5,
       "timelineActions": [
         {
-          "name": "timeline-lifecycle",
+          "name": "timeline-action-0-5",
           "duration": {
-            "start": 0
+            "start": 0,
+            "end": 5
           },
           "startOperations": [
             {
               "systemName": "selectElement",
               "operationData": {
-                "selector": "#next"
+                "selector": "#title"
               }
             },
             {
-              "systemName": "getControllerInstance",
+              "systemName": "addClass",
               "operationData": {
-                "systemName": "DOMEventListenerController"
-              }
-            },
-            {
-              "systemName": "addControllerToElement",
-              "operationData": {
-                "eventName": "click",
-                "actions": [
-                  "setLanguage"
-                ],
-                "actionOperationData": {
-                  "code": "nl-NL"
-                }
+                "className": "visible"
               }
             }
           ],
@@ -55,18 +29,42 @@
             {
               "systemName": "selectElement",
               "operationData": {
-                "selector": "#next"
+                "selector": "#title"
               }
             },
             {
-              "systemName": "removeControllerFromElement",
+              "systemName": "removeClass",
               "operationData": {
-                "controllerName": "DOMEventListenerController"
+                "className": "visible"
               }
             }
           ]
         }
       ]
     }
-  }
+  },
+  "initActions": [
+    {
+      "name": "init",
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#panel"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LanguageController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ]
 }

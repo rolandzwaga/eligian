@@ -1,5 +1,5 @@
 {
-  "eligius": "4.8.0",
+  "eligius": "4.9.1",
   "uri": "The race",
   "duration": 7.5,
   "names": {
@@ -92,14 +92,19 @@
     ],
     "controllers": [
       "CanvasController",
+      "CssParameterController",
       "DOMEventListenerController",
       "KeyboardController",
       "LabelController",
+      "LanguageController",
       "LottieController",
       "MutationObserverController",
       "NavigationController",
       "PinnedLabelController",
+      "PlayToggleController",
+      "PositionTextController",
       "ProgressbarController",
+      "ScrubberController",
       "SubtitlesController"
     ],
     "providers": [

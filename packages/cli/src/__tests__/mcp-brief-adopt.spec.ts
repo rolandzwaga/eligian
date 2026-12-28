@@ -51,11 +51,6 @@ const REMOTE_VIDEO = path.join(ADOPT, 'remote-video');
 /** Loading the tour and compiling it takes a few seconds. */
 const SLOW = 60_000;
 
-/** The interactions of the tour's hub: a button per language */
-const HUB_INTERACTIONS = ['en-US', 'fr-FR', 'de-DE', 'nl-NL']
-  .map(code => `on click "#lang-${code.slice(0, 2)}" run speak("${code}")`)
-  .join('\n');
-
 let tmp: string;
 let stateDir: string;
 let tourRoot: string;
@@ -318,8 +313,8 @@ describe('factAnswers', () => {
           : { duration: 'none', pacing: 'none', 'cues-from': '-' }
       );
     }
-    // The hub's cards are a NavigationController, which is no interaction
-    expect(byId.get('V6:Hub')).toBe(HUB_INTERACTIONS);
+    // The hub's cards and languages are controllers, which are no interactions
+    expect(byId.get('V6:Hub')).toBe('none');
     expect(byId.get('V6:Logic')).toContain('on click "#c3-to-hub" navigate to route "hub"');
   });
 
@@ -708,7 +703,7 @@ describe('tour', () => {
     }
   });
 
-  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub its language buttons only (its cards are a route menu), V6 of Logic lists its back button; counts.fromCode > 0', () => {
+  it('I1 not none; V2 "in the code: tour.eligian"; V5 per FR-042; V6 of Hub none (its cards are a route menu, its languages a LanguageController), V6 of Logic lists its back button; counts.fromCode > 0', () => {
     const answers = answersOf(project.root);
     expect(answers.get('I1')?.value).not.toBe('none');
     for (const view of tourTimelines()) {
@@ -720,7 +715,7 @@ describe('tour', () => {
           : { duration: 'none', pacing: 'none', 'cues-from': '-' }
       );
     }
-    expect(answers.get('V6:Hub')?.value).toBe(HUB_INTERACTIONS);
+    expect(answers.get('V6:Hub')?.value).toBe('none');
     expect(answers.get('V6:Logic')?.value).toContain(
       'on click "#c3-to-hub" navigate to route "hub"'
     );

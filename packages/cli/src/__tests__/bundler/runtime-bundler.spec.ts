@@ -624,6 +624,32 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       expect(entry.split('{ routeHistory: true }')).toHaveLength(2);
     });
 
+    it('remembers the language of a program with a LanguageController', () => {
+      const { routes: _, ...config } = controllerConfig('LanguageController', {});
+
+      const entry = generateEntryPoint(config, ['selectElement']);
+
+      expect(entry).toContain(
+        'new EngineFactory(createBundleImporter(), window, { languagePreference: true });'
+      );
+      expect(entry).toContain('const { engine, eventbus, localeManager } =');
+      expect(entry).toContain('document.documentElement.lang = localeManager.locale;');
+      expect(entry).toContain("eventbus.on('language-change', showLanguage);");
+    });
+
+    it('combines the language with routes', () => {
+      const entry = generateEntryPoint(controllerConfig('LanguageController', {}), []);
+
+      expect(entry).toContain('{ routeHistory: true, languagePreference: true }');
+    });
+
+    it('stores no language without a LanguageController', () => {
+      const entry = generateEntryPoint(controllerConfig('LabelController', {}), []);
+
+      expect(entry).not.toContain('languagePreference');
+      expect(entry).not.toContain('localeManager');
+    });
+
     it('leaves the entry alone for an empty routes array', () => {
       const entry = generateEntryPoint({ ...createMinimalConfig(), routes: [] }, ['selectElement']);
 

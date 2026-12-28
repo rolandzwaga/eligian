@@ -2,8 +2,8 @@
  * Declared parameter targets (spec 060 phase 1, FR-013, FR-029).
  *
  * `setParameter` / `animateParameter` name a parameter target that a
- * `CanvasController` or `LottieController` registers under its `target`
- * argument. The declared targets of a Program or Library are the string-literal
+ * `CanvasController`, `LottieController` or `CssParameterController` registers
+ * under its `target` argument. The declared targets of a Program or Library are the string-literal
  * `target` arguments of those `addController` calls in the document and in
  * every library it imports, directly or through another library (all actions,
  * private ones too).
@@ -20,11 +20,18 @@ import { isOperationCall, isProgram, isStringLiteral } from '../generated/ast.js
 import { type ActionScopeRoot, getLibraryImportsOf, type LibraryResolver } from './action-scope.js';
 import { getOperationCallName } from './operation-call-utils.js';
 
-/** The controllers whose `target` argument declares a parameter target. */
-export const TARGET_DECLARING_CONTROLLERS = ['CanvasController', 'LottieController'] as const;
+/**
+ * The controllers whose `target` argument declares a parameter target, each with the index of
+ * that argument in the `addController` call (metadata: Canvas `renderer, target, …`; Lottie
+ * `url, target`; CssParameter `target`).
+ */
+export const TARGET_ARGUMENT_INDEX = {
+  CanvasController: 2,
+  LottieController: 2,
+  CssParameterController: 1,
+} as const;
 
-/** Call argument index of `target` for both (metadata: Canvas `renderer, target, …`; Lottie `url, target`). */
-export const TARGET_ARGUMENT_INDEX = 2;
+type TargetDeclaringController = keyof typeof TARGET_ARGUMENT_INDEX;
 
 export interface DeclaredTargets {
   /** The literal target names, sorted and unique. */
@@ -33,16 +40,18 @@ export interface DeclaredTargets {
   readonly open: boolean;
 }
 
-const DECLARING: ReadonlySet<string> = new Set(TARGET_DECLARING_CONTROLLERS);
+const DECLARING: ReadonlySet<string> = new Set(Object.keys(TARGET_ARGUMENT_INDEX));
 
 /** The controllers whose target a `PinnedLabelController` may name (phase 3 FR-029). */
-export const PROJECTION_DECLARING: ReadonlySet<string> = new Set(['CanvasController']);
+export const PROJECTION_DECLARING: ReadonlySet<TargetDeclaringController> = new Set([
+  'CanvasController',
+]);
 
 /**
  * The parameter targets declared in `root` and the libraries it imports
  * (transitively; import cycles terminate, unresolved libraries contribute
  * nothing). Pure: reads the ASTs only. `declaring` names the controllers whose
- * `target` argument counts: CanvasController and LottieController by default,
+ * `target` argument counts: all of {@link TARGET_ARGUMENT_INDEX} by default,
  * {@link PROJECTION_DECLARING} for a PinnedLabelController's target.
  */
 export function declaredParameterTargets(
@@ -75,7 +84,8 @@ export function declaredParameterTargets(
         continue;
       }
       if (declaring.has(controller.value)) {
-        const target = node.args[TARGET_ARGUMENT_INDEX];
+        const target =
+          node.args[TARGET_ARGUMENT_INDEX[controller.value as TargetDeclaringController]];
         if (target === undefined) {
           continue;
         }

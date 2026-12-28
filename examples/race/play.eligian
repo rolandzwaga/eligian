@@ -11,18 +11,12 @@ import controls from "../controls/controls.html"
 import scene from "./scene.html"
 import story from "./story.html"
 
-extensions "./host.ts" {
-  controller CssParameters()
-  controller PlayButton()
-  controller Scrubber()
-  controller Clock()
-}
-
 init [
   with "#scene" { setElementContent(@scene) }
   with "#story" { setElementContent(@story) }
-  with "#race" { addController("CssParameters") }
-  with "#clock" { addController("Clock") }
+  // The timeline writes CSS variables on it: "hare" is --hare, and race.css draws the rest
+  with "#race" { addController("CssParameterController", "race") }
+  with "#clock" { addController("PositionTextController", "{{tenths}} s") }
   showControls(@controls)
 ]
 

@@ -75,12 +75,12 @@ LabelController that `labelChapter1()`–`labelChapter8()` attach in `init`. The
 `<chapter>.<beat>.say` and `.note`, in four languages; the storyboards quote the English ones. A language switch
 changes all of them at once, also in the middle of a beat.
 
-The progress bar has a handle on every chapter: `#scrubber` (host.js `Scrubber`, attached once in `init`) lies over
-the bar and turns a drag or an arrow key into `timeline-seek-request`. A drag pauses the chapter and plays on when
+The progress bar has a handle on every chapter: `#scrubber` (an `<input type="range">` with a
+`ScrubberController`, attached once in `init`) lies over the bar and turns a drag or an arrow key into a seek. A drag pauses the chapter and plays on when
 let go, unless it was paused before. The reveals are open ranges, so dragging back shows what playing shows.
 
-Every header ends with a play / pause button: `.play-toggle` (host.js `PlayToggle`, attached once in `init` to all
-eight). It does what `space` does, and shows what the engine does: pause, play, or play again at the end.
+Every header ends with a play / pause button: `.play-toggle` (a `PlayToggleController`, attached once in
+`init` to all eight). It does what `space` does, and shows what the engine does: pause, play, or play again at the end.
 
 `revealBlock`, `demo` and `revealCard` are `endable action`s, called as **open ranges** (`at open.start.. revealBlock("#code-ch1")`):
 a block comes in at its beat's start and stays until the chapter is left; a seek back before that start runs the

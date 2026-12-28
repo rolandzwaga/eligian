@@ -19,20 +19,25 @@ describe('Controller Metadata Generation', () => {
     expect(typeof ctrlmetadata).toBe('object');
   });
 
-  test('All 10 controllers generated', () => {
-    expect(CONTROLLERS).toHaveLength(10);
+  test('All 15 controllers generated', () => {
+    expect(CONTROLLERS).toHaveLength(15);
 
     // Verify all expected controllers are present
     const expectedControllers = [
       'CanvasController',
+      'CssParameterController',
       'DOMEventListenerController',
       'KeyboardController',
       'LabelController',
+      'LanguageController',
       'LottieController',
       'MutationObserverController',
       'NavigationController',
       'PinnedLabelController',
+      'PlayToggleController',
+      'PositionTextController',
       'ProgressbarController',
+      'ScrubberController',
       'SubtitlesController',
     ];
 

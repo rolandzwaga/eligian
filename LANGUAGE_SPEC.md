@@ -1,10 +1,16 @@
 # Eligian Language Specification
 
-**Version**: 1.14.1
-**Last Updated**: 2026-12-27
+**Version**: 1.15.0
+**Last Updated**: 2026-12-28
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.14.1):
+**Recent Changes** (v1.15.0):
+- Eligius 4.9: five built-in controllers, `PlayToggleController`, `ScrubberController`,
+  `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1);
+  `CssParameterController` declares a parameter target (section 8.1.3); a bundle remembers the
+  visitor's language (section 3.6); the event `timeline-play-state-request`
+
+**Previous Changes** (v1.14.1):
 - Styles for a video: the attributes `data-eligian-render` and `data-eligian-keep`, for
   `eligian render` (section 12.6)
 
@@ -78,7 +84,7 @@
 - Locales JSON uses the Eligius 2.2 nested format keyed by locale code; compiles to `config.locales`
 - Locales import requires a `languages` block
 - Translation keys are referenced in dot-notation via `LabelController`
-- Event names MUST be one of the 33 Eligius events (Feature 029); custom names are compile errors
+- Event names MUST be one of the 34 Eligius events (Feature 029); custom names are compile errors
 - Event argument types map to DSL annotations (`TLanguageCode` → `string`, `T[]` → `array`); `any` and callback arguments cannot be annotated
 - Duplicate event handlers are warnings, not errors; the compiler treats every diagnostic as fatal
 - Corrected the valid event list in section 5.10 (previous list contained non-existent events)
@@ -1159,6 +1165,17 @@ languages {
 // }
 ```
 
+**Switching at runtime**: put a `LanguageController` (§8.1.1) on an element with a button per
+language. A bundle (`--bundle`, `eligian dev`) of a program that uses it remembers the visitor's
+choice, opens in it the next time, lets `?lang=nl` in the address choose, and keeps the `lang`
+attribute of `<html>` right.
+
+```eligian
+init [
+  with "#languages" { addController("LanguageController") }
+]
+```
+
 **IDE Support**:
 
 - **Hover Tooltips**: Hovering over the `languages` keyword shows type information:
@@ -1705,7 +1722,7 @@ on event <eventName> (topic <topicName>)? action <ActionName> (( <parameters>? )
 ```
 
 Where:
-- `<eventName>` is a string literal naming one of the 33 Eligius events (e.g., `"language-change"`, `"timeline-play"`); see section 5.10
+- `<eventName>` is a string literal naming one of the 34 Eligius events (e.g., `"language-change"`, `"timeline-play"`); see section 5.10
 - `(topic <topicName>)?` is optional - use parentheses to indicate optionality in BNF
 - `<ActionName>` is an identifier starting with an uppercase letter
 - `<parameters>?` is an optional comma-separated parameter list; with no parameters the parentheses can be omitted (`action ShowCompletionMessage [ ... ]`), as for regular actions
@@ -1830,7 +1847,7 @@ on event "timeline-play" action handlePlay() [...]
 
 ### 5.5 Event Names
 
-Event names are **restricted** to the 33 events Eligius fires (full list in section 5.10). Any other name is a compile error with "Did you mean?" suggestions. Use a `topic` to give the same event several handlers for different contexts.
+Event names are **restricted** to the 34 events Eligius fires (full list in section 5.10). Any other name is a compile error with "Did you mean?" suggestions. Use a `topic` to give the same event several handlers for different contexts.
 
 Commonly used events:
 
@@ -2017,7 +2034,7 @@ timeline "main" in "#app" using raf {
 
 ### 5.10 Event Name Validation (Feature 029)
 
-The compiler validates event names against the 33 events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
+The compiler validates event names against the 34 events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
 
 **Validation Features**:
 - Unknown event names are errors with "Did you mean?" suggestions (Levenshtein distance ≤ 2)
@@ -2049,7 +2066,7 @@ on event "language-change" action HandleLanguageChange(language: number) [...]
 on event "dom-mutation" action HandleMutation(payload: object) [...]
 ```
 
-**Valid Eligius Events** (all 33 of eligius 4.5, arguments in parentheses; `?` marks an optional one):
+**Valid Eligius Events** (all 34 of eligius 4.9, arguments in parentheses; `?` marks an optional one):
 ```
 Timeline:
   timeline-complete, timeline-firstframe, timeline-pause, timeline-pause-request,
@@ -2069,7 +2086,8 @@ Engine Request:
   request-current-language, request-current-timeline-position,
   request-label-collection (language, callback), request-label-collections (labelIds, callback),
   request-timeline-cleanup, request-timeline-uri (uri, position?),
-  request-translation (key, params?), timeline-request-current-timeline
+  request-translation (key, params?), timeline-request-current-timeline,
+  timeline-play-state-request
 
 Language Manager:
   language-change (language: TLanguageCode)
@@ -2089,7 +2107,7 @@ The VS Code extension provides intelligent code completion for event actions, au
 **Trigger**: Type `on event ` and press **Ctrl+Space** (or Cmd+Space on macOS)
 
 **What You Get**:
-- Dropdown list of all 33 Eligius events with descriptions
+- Dropdown list of all 34 Eligius events with descriptions
 - Selecting an event auto-generates a complete action skeleton:
   - Action name in camelCase convention (e.g., `handleLanguageChange`)
   - Parameters named after the event arguments, annotated with the DSL equivalent of the Eligius type (`TLanguageCode` → `string`, `string[]` → `array`); arguments typed `any` or as callbacks are emitted untyped
@@ -2100,7 +2118,7 @@ The VS Code extension provides intelligent code completion for event actions, au
 // 1. Type this and press Ctrl+Space
 on event "|"
 
-// 2. Dropdown shows 33 events:
+// 2. Dropdown shows 34 events:
 //    - language-change: Fires when language changes (param: language: string)
 //    - timeline-complete: Fires when timeline finishes ()
 //    - timeline-route-change: Fires when the current route changes (params: routeName, ...)
@@ -2364,8 +2382,10 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   `+`-joined modifiers (`shift`, `alt`, `ctrl`, `meta`): `"shift+ArrowRight, space"`. An unknown
   name is an error; completion offers common keys. Without `in`, the keys work while the focus is
   anywhere in the presentation or nowhere; with `in "<selector>"`, only while the focus is inside
-  that element. Presses in input fields are ignored, a held key runs once, and a key the
-  presentation binds for playback (space, the arrow keys of a keyboard timeline) is taken over.
+  that element. Presses in input fields are ignored, except that a slider (`<input type="range">`)
+  only keeps the keys that move it: the arrow keys, Home, End, Page Up and Page Down. A held key
+  runs once, and a key the presentation binds for playback (space, the arrow keys of a keyboard
+  timeline) is taken over.
   The listener is attached to the `in` element, else to the container of the timeline the
   statement is in (in an action: of the first timeline).
 - **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the marks and
@@ -3089,14 +3109,19 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 | Controller | Positional parameters (* = required) | Needs | Status |
 |------------|--------------------------------------|-------|--------|
 | `CanvasController` | `renderer`* (renderer name), `target` (string), `rendererOptions` (object), `maxPixelRatio` (number), `renderWhenHidden` (boolean) | `selectedElement` | **Constrained**: `renderer` names a renderer declared in an `extensions` block (§3.2.5), so it needs that host module. Attach it in `init` (§8.1.2) |
+| `CssParameterController` | `target`* (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | `selectedElement` | The timeline writes CSS variables on the selected element: the parameter `hare` is `--hare` |
 | `DOMEventListenerController` | `eventName`* (event name), `actions` (array), `actionOperationData` (object) | `selectedElement` | Also generated by `on <event> "<selector>" <verb>` (§6.1, "Interactions") |
 | `KeyboardController` | `keys`* (string), `actions` (array), `actionOperationData` (object), `scope` (`"document"` or `"element"`) | `selectedElement` | Also generated by `on key "<keys>" <verb>` (§6.1, "Interactions") |
 | `LabelController` | `translationKey`* (string), `attributeName` (string) | `selectedElement` | A literal `translationKey` is checked against the `locales` import |
+| `LanguageController` | none | `selectedElement` | The buttons in the selected element choose the language: `<button value="nl-NL">`. The current one has `aria-current="true"`. With it a bundle remembers the choice (§3.6) |
 | `LottieController` | `url` (url), `target` (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | | **Constrained**: `lottie-web` is an optional peer dependency of `eligius`, loaded with a dynamic `import()` the first time a LottieController attaches. Of the Eligian packages only the VS Code extension depends on `lottie-web` (`packages/extension/package.json`); the CLI does not |
 | `MutationObserverController` | `observeAttributes`, `observeChildList`, `observeCharacterData`, `observeSubtree`, `attributeOldValue`, `characterDataOldValue` (booleans), `attributeFilter` (array) | `selectedElement` | |
 | `NavigationController` | `play` (boolean), `itemTemplate` (HTML), `currentClass` (class name) | `selectedElement` | A menu of the program's `route` declarations ([Routes](#routes)): the elements with `data-route="<route>"` in the selected element, copies of `itemTemplate`, or a `ul > li > a` list. With `play` a click plays from the route whatever the play state is |
 | `PinnedLabelController` | `target`* (a `CanvasController` target), `anchor`* (array or string), `translationKey` (label id) | `selectedElement` | Keeps the selected element on a point the renderer projects (§8.1.2). A literal `translationKey` is checked against the `locales` import |
+| `PlayToggleController` | `playTranslationKey`, `pauseTranslationKey`, `replayTranslationKey` (label ids) | `selectedElement` | Buttons that play and pause; `data-state` is `playing`, `paused` or `ended`. It counts as the start button of a media timeline |
+| `PositionTextController` | `format` (string), `translationKey` (label id) | `selectedElement` | The position as text, `1:05`; placeholders `{{position}}`, `{{duration}}`, `{{seconds}}`, `{{total}}`, `{{tenths}}`, `{{totalTenths}}` |
 | `ProgressbarController` | none | `selectedElement`, `textElement` | |
+| `ScrubberController` | `translationKey` (label id), `step` (number), `pageStep` (number) | `selectedElement` | An `<input type="range">` that shows the position and seeks; it writes `--progress` (0 to 1) |
 | `SubtitlesController` | `language` (language code), `subtitleData` (array) | `selectedElement` | |
 
 **Example** (compiled next to the `layout.html` and `styles.css` of §11.2): a click on `#title` runs the action `highlight`.
@@ -3384,8 +3409,9 @@ drawn and `render` is not called.
 ### 8.1.3 Frame parameters: `setParameter` and `animateParameter`
 
 A **parameter target** is a named object whose parameters the timeline writes: a renderer
-registered by a `CanvasController`'s `target`, or a Lottie animation registered by a
-`LottieController`'s `target`.
+registered by a `CanvasController`'s `target`, a Lottie animation registered by a
+`LottieController`'s `target`, or an element whose CSS variables a `CssParameterController`
+writes.
 
 **Syntax**:
 
@@ -3406,13 +3432,14 @@ animateParameter("<target>", "<parameter>", <from>, <to>, "<easing>"?)
   Any other literal is a `parameter_type` error with "did you mean"; the editor completes the
   list.
 
-**Targets**: `addController("CanvasController", renderer, target, …)` (§8.1.2) and
-`addController("LottieController", url, target?)`. A Lottie target has the parameters `progress`
+**Targets**: `addController("CanvasController", renderer, target, …)` (§8.1.2),
+`addController("LottieController", url, target?)` and
+`addController("CssParameterController", target)`, whose parameters may have any name. A Lottie target has the parameters `progress`
 (0..1 over the current segment) and `frame`; once a value arrives, the timeline drives the
 animation instead of autoplay. The editor completes the first argument of `setParameter` /
 `animateParameter` with the targets the program's string literals declare. A string-literal
-target that no `CanvasController` or `LottieController` of the program (or of a library it
-imports) declares is the warning `unknown-parameter-target`, with "did you mean": a host may
+target that none of these controllers in the program (or in a library it imports) declares is
+the warning `unknown-parameter-target`, with "did you mean": a host may
 register a target itself, so it is not an error. A program that attaches a host controller, or
 passes a target that is not a string literal, has an open set of targets and nothing is
 reported.
@@ -4653,6 +4680,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.15.0 | 2026-12-28 | **Eligius 4.9 - Player controls**: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1); a `CssParameterController` declares a parameter target (section 8.1.3) and a `PlayToggleController` counts as a start button (`media-timeline-first-without-start-gesture`); a bundle of a program with a `LanguageController` remembers the visitor's language (section 3.6). The event list of sections 5.5 and 5.10 has 34 events, with `timeline-play-state-request`. |
 | 1.14.1 | 2026-12-27 | **Spec 063 - Styles for a video** (section 12.6): the attributes `data-eligian-render` on `<html>` and `data-eligian-keep` in the layout, for `eligian render`. |
 | 1.14.0 | 2026-12-24 | **Marks** (section 6.3): `mark <name> at <time>` in a timeline body names a moment, used by its name wherever a time is written (`seek vscode`, `navigate "Hub" at cards`, `at vscode + 2s..`); an event label without an edge is the start of its event (`intro` = `intro.start`). New codes `mark-time-unknown` and `mark-time-out-of-range`. `mark` is a contextual keyword. Routes and marks of `video` and `audio` timelines are checked against the length of the file. |
 | 1.13.0 | 2026-12-24 | **Keyboard timelines** (section 6.1): the provider `keyboard` (KeyboardStepSource) with the header option `step`; the codes `timeline-step-not-keyboard` and `timeline-step-invalid`. Keywords `keyboard` and `step` (contextual); the grammar summary of `Timeline` gains the header options and `Provider` the names it lacked. |

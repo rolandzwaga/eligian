@@ -16,10 +16,10 @@
       #chc        (.view .chapter)   08 · The Command Line (mock terminal)
       #narration                     SHARED subtitle bar (toggled per chapter)
       #progress                      SHARED chapter progress bar (ProgressbarController)
-      #scrubber                      SHARED the area to drag its handle in (Scrubber, host.js)
+      #scrubber                      SHARED the area to drag its handle in (ScrubberController)
 
   Each chapter is a self-contained view with its own chrome (Hub button, chapter
-  dots, name, and .play-toggle: PlayToggle, host.js) / .code-pane /
+  dots, name, and .play-toggle: PlayToggleController) / .code-pane /
   .effect-pane / .callout-layer. Structural panes are CLASSES shared across
   chapters; only leaf elements the .eligian selects keep ids (namespaced #cN-…).
   Switching timelines toggles which view is .is-active (showView / hideView).
@@ -51,8 +51,8 @@
         <li id="card-chc" class="card" data-route="the-command-line"><span class="card-num">08</span><span class="card-name">The Command Line</span></li>
       </ul>
       <p id="hub-hint">Click a card or press 1–8 · Esc returns here · space pauses · r replays</p>
-      <!-- The languages: each button broadcasts language-change (speak); the Languages
-           controller of host.js marks the current one and remembers it -->
+      <!-- The languages: a LanguageController switches to the value of a button, and marks
+           the current one -->
       <div id="languages" role="group" aria-label="Choose a language">
         <button id="lang-en" type="button" value="en-US" lang="en"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#012169" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="4" d="M0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="1.6" d="M0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/></svg>English</button>
         <button id="lang-fr" type="button" value="fr-FR" lang="fr"><svg viewBox="0 0 30 20" aria-hidden="true"><path fill="#fff" d="M0 0h30v20H0z"/><path fill="#0055a4" d="M0 0h10v20H0z"/><path fill="#ef4135" d="M20 0h10v20H20z"/></svg>Français</button>
@@ -642,7 +642,8 @@
         <span class="fx-chip" data-controller="DOMEventListenerController">DOMEventListener</span><span class="fx-chip" data-controller="KeyboardController">Keyboard</span><span class="fx-chip" data-controller="LabelController">Label</span>
         <span class="fx-chip" data-controller="LottieController">Lottie</span><span class="fx-chip" data-controller="MutationObserverController">MutationObserver</span><span class="fx-chip" data-controller="NavigationController">Navigation</span>
         <span class="fx-chip" data-controller="ProgressbarController">Progressbar</span><span class="fx-chip" data-controller="SubtitlesController">Subtitles</span>
-        <span class="fx-chip" data-controller="CanvasController">Canvas</span><span class="fx-chip" data-controller="PinnedLabelController">PinnedLabel</span>
+        <span class="fx-chip" data-controller="CanvasController">Canvas</span><span class="fx-chip" data-controller="PinnedLabelController">PinnedLabel</span><span class="fx-chip" data-controller="CssParameterController">CssParameter</span>
+        <span class="fx-chip" data-controller="PlayToggleController">PlayToggle</span><span class="fx-chip" data-controller="ScrubberController">Scrubber</span><span class="fx-chip" data-controller="PositionTextController">PositionText</span><span class="fx-chip" data-controller="LanguageController">Language</span>
       </div>
       <!-- Beat 7: the span is filled by a LabelController (data-fallback:
            tour.greeting in locales.json; en-US "Hello from a LabelController",
@@ -734,7 +735,7 @@
 <span class="tok fn">rev</span>▎                        <span class="tok com">// your actions, imported ones too</span>
 <span class="tok kw">navigate</span> <span class="tok str">"▎</span>                 <span class="tok com">// the program's timelines</span>
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"▎</span>                   <span class="tok com">// key names</span>
-<span class="tok fn">addController</span>(<span class="tok str">"▎</span>            <span class="tok com">// the ten controllers</span></code></pre>
+<span class="tok fn">addController</span>(<span class="tok str">"▎</span>            <span class="tok com">// the fifteen controllers</span></code></pre>
 
       <pre id="c6-code-hints" class="code"><code><span class="tok fn" id="c6-tok-hints">broadcastEvent</span>([<span class="tok str">"#c5-fx-panel"</span>], <span class="tok str">"tour-ping"</span>)
 <span class="tok kw">for</span> <span class="tok num">7s</span> <span class="tok kw">as</span> <span class="tok">editBeat</span> [ … ]
@@ -975,7 +976,7 @@
           <div class="ide-line is-current"><span class="tok fn">#tok-timeline</span> { <span class="tok kw">anchor-name</span>: --cl-name; }<span class="ide-caret"></span></div>
           <div id="c6-pop-nav-peek" class="ide-pop ide-palette">
             <div class="ide-palette-item">Eligian: Find Eligian References</div>
-            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">478</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
+            <div class="ide-palette-item is-sel">tour.eligian <span class="ide-dim">473</span>   <span class="tok fn">spotlight</span>(<span class="tok str">"#tok-timeline"</span>)</div>
           </div>
         </div>
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span></div>
@@ -1579,8 +1580,8 @@
   <!-- Chapter progress, under the narration (filled by the ProgressbarController
        enterChapter attaches). The inline style is what the controller writes at 0s, so a
        jump to a chapter's start shows the same bar. #scrubber lies over it: the area to
-       drag in (host.js Scrubber); the handle you see is the end of the fill -->
+       drag in (a ScrubberController); the handle you see is the end of the fill -->
   <div id="progress" aria-hidden="true"><div id="progress-fill" style="pointer-events: none; width: 0%;"></div></div>
-  <div id="scrubber" role="slider" tabindex="0" aria-label="Position in the chapter" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+  <input id="scrubber" type="range" aria-label="Position in the chapter">
 
 </div>

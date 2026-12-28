@@ -93,6 +93,9 @@ CSS embedded), `bundle.js` (the Eligius engine with the operations, providers an
 the configuration uses, plus the host module of an `extensions` block) and `assets/` for the
 referenced files that are not inlined.
 
+When the program uses a `LanguageController`, the bundle remembers the language that the viewer
+chose, in the address (`?lang=nl`) and for the next visit, and keeps the `lang` of `<html>` right.
+
 When the program declares routes (`route "<name>" at <time>`), the bundle follows and writes the
 URL hash, `#/<name>`: a link to `index.html#/chapter-2` opens the presentation at that route (a
 deep link), and the browser's Back button returns to where a `navigate to route` came from.
@@ -128,8 +131,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   configuration lint (`eligius/lint`) as the engine would get it, and each finding
   is reported at its source line with the code `eligius-<rule>`, for example
   `eligius-E120` for `scrollToElement(200, "nowhere")` (not an allowed `block`).
-  A finding in an imported library is reported in the library. W111 is left out:
-  Eligian checks action parameters at every call. `--no-lint` skips it.
+  A finding in an imported library is reported in the library. Four rules that Eligian
+  checks itself are left out: W111 (action parameters), E320 (renderers), E330 and W331
+  (routes). `--no-lint` skips the lint.
 - **Review:** each compiled program is also reviewed for what neither the
   validation nor Eligius' lint can see, with warnings at the source.
   `--no-review` skips it.
@@ -146,8 +150,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `timeline-container-not-in-layout`: a timeline's `in` selector names an id or
     class that the imported layout HTML does not have.
   - `media-timeline-first-without-start-gesture`: the first timeline is a media
-    timeline whose `on enter` has no `on click … play` or `toggle` (browsers
-    block media that no user gesture started).
+    timeline, and neither its `on enter` nor `init` has an `on click … play` or
+    `toggle`, or a `PlayToggleController` (browsers block media that no user
+    gesture started).
   - `entry-timeline-without-enter`: a program with two or more timelines whose
     first timeline has no `on enter`.
   - `host-operation-in-block-without-select`: a host operation runs with no
@@ -263,7 +268,9 @@ eligian dev examples/eligian-tour/tour.eligian --open
 ```
 
 Serves the bundle (the same as `--bundle`) on `localhost` and rebuilds it when a file in the
-entry's directory changes: the program, libraries, layout, styles, locales and media.
+entry's directory changes: the program, libraries, layout, styles, locales and media. A file
+outside that directory counts too when the program uses it, such as a shared library
+(`../controls/controls.eligian`) and the files that library brings along.
 
 - A stylesheet change swaps the styles in place: the presentation keeps running.
 - Any other change reloads the page, which resumes at the same timeline and position (and
@@ -275,7 +282,8 @@ entry's directory changes: the program, libraries, layout, styles, locales and m
   the file is fixed.
 - `--port <n>` (default 5180; the next free port is used when it is taken), `--open` opens the
   default browser. Media is served with Range requests, so video can seek.
-- Only files under the entry's directory are watched.
+- With a `LanguageController` in the program, the page remembers the chosen language, like the
+  bundle.
 
 **Runtime errors.** The page reports what goes wrong while it plays, and `dev` prints one line per
 problem in its terminal:
@@ -637,9 +645,9 @@ sends nothing about you or your project. It is the server's only use of the inte
 connection the newest version is `null` and everything else works. Set
 `ELIGIAN_NO_UPDATE_CHECK=1` in the server's environment to turn the request off.
 
-**Setup.** Add `eligian` 1.2 or later to the project (`npm install -D eligian`; 1.1 has the
-other eight tools but not the brief), then register
-the project-local install with your client. A direct `node` launch starts fastest (no `npx`
+**Setup.** Add `eligian` to the project (`npm install -D eligian`), then register the project-local
+install with your client. Version 1.11 or later has all twelve tools: `eligian_brief` came in 1.2,
+`eligian_inspect` in 1.9, `eligian_verify` and `eligian_look` in 1.11. A direct `node` launch starts fastest (no `npx`
 download, no shell wrapper). The path must be absolute; on Windows write it with backslashes
 (`"C:\work\my-talk\node_modules\eligian\bin\cli.js"` in JSON). `eligian agents setup` writes
 the entries for you; the snippets after it show them by hand.
@@ -930,6 +938,10 @@ Usage: eligian [compile] [options] <input>
        eligian look [--at <seconds>] [-o <directory>] [--size <w>x<h>] [--timeline <name>]
                     [--route <name>] [--language <code>] [--type png|jpeg]
                     [--format pretty|json] [--browser <file>] <input>
+       eligian render [-o <file>] [--size <w>x<h>] [--fps <n>] [--from <seconds>] [--to <seconds>]
+                      [--timeline <name>] [--route <name>] [--language <code>] [--no-sound]
+                      [--hide <selector>] [--keep-controls] [--browser <file>] [--force]
+                      [-q] <input>
        eligian init [dir] [--template blank|chapters|video|library] [--title <title>] [--force]
                     [--client <client>]... [--no-agents]
        eligian agents setup [dir] [--client <client>]...
@@ -981,13 +993,20 @@ Options:
 ### Video Annotation
 
 ```eligian
-styles "./styles.css"   // must define #player, #title, #content, .visible
+styles "./styles.css"   // must define #player, #play, #title, #content, .visible
+
+init [
+  on click "#play" toggle   // browsers play no video before a click
+]
 
 timeline "annotations" in "#player" using video from "presentation.mp4" {
   at 0s..5s [
     selectElement("#title")
     addClass("visible")
-  ] []
+  ] [
+    selectElement("#title")
+    removeClass("visible")
+  ]
 
   at 5s..10s [
     selectElement("#content")
@@ -1021,11 +1040,14 @@ timeline "slides" in "#app" using raf {
   at 3s..6s [
     selectElement(".slide-2")
     addClass("active")
-  ] []
+  ] [
+    selectElement(".slide-2")
+    removeClass("active")
+  ]
 }
 ```
 
-Compile with optimization:
+Compile:
 ```bash
 eligian presentation.eligian
 ```

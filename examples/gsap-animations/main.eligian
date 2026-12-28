@@ -21,8 +21,6 @@ extensions "./host.ts" {
   operation captureFlipState(selector?: string)
   operation playFlip(duration?: number, ease?: string)
   choreography Hop
-  controller PlayButton()
-  controller Scrubber()
   setup
 }
 

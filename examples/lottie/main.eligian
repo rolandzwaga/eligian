@@ -13,11 +13,6 @@ styles "./styles.css"
 import { showControls } from "../controls/controls.eligian"
 import controls from "../controls/controls.html"
 
-extensions "../controls/controls.ts" {
-  controller PlayButton()
-  controller Scrubber()
-}
-
 init [
   selectElement("#drawing")
   loadJson("./tortoise.json")

@@ -91,9 +91,9 @@ describe('eligian_operations', () => {
     );
   });
 
-  it('kind controller: 10 with statuses', async () => {
+  it('kind controller: 15 with statuses', async () => {
     const result = await run({ kind: 'controller' });
-    expect(result.entries).toHaveLength(10);
+    expect(result.entries).toHaveLength(15);
     const description = (name: string) =>
       result.entries?.find(entry => entry.name === name)?.description ?? '';
     expect(description('NavigationController')).toMatch(/^STATUS: do-not-use\n/);
@@ -122,9 +122,9 @@ describe('eligian_operations', () => {
     }
   });
 
-  it('kind event: 33', async () => {
+  it('kind event: 34', async () => {
     const result = await run({ kind: 'event' });
-    expect(result.entries).toHaveLength(33);
+    expect(result.entries).toHaveLength(34);
     expect(result.entries?.map(entry => entry.name)).toContain('timeline-route-change');
     for (const entry of result.entries ?? []) expect(entry.name).not.toContain('\n');
   });

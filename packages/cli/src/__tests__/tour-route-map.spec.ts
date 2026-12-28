@@ -145,12 +145,12 @@ describe('the routes of the tour (spec 061 phase 4)', () => {
         .filter(event => event.controller === 'NavigationController')
         .map(event => event.selector)
     ).toEqual(['#hub-cards']);
-    // The only clicks of the hub's own are its language buttons
+    // The hub has no clicks of its own: its language buttons are a LanguageController of init
     expect(
       added
         .filter(event => event.controller === 'DOMEventListenerController')
         .map(event => event.selector)
-    ).toEqual(['#lang-en', '#lang-fr', '#lang-de', '#lang-nl']);
+    ).toEqual([]);
   });
 
   it('each digit key starts its chapter', () => {

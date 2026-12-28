@@ -52,6 +52,7 @@ import { sourceOf } from '../mcp/diagnostics.js';
 import { chunkFile } from '../mcp/instructions.js';
 import { ELIGIUS_LINT_RULES } from '../mcp/knowledge/lint-rules.js';
 import { eventName } from '../mcp/knowledge/render.js';
+import { withoutCompiled } from '../mcp/knowledge/select.js';
 import type { IndexEntry, Overlays } from '../mcp/knowledge/types.js';
 import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
@@ -192,17 +193,17 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 10 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(10);
+  it('names the 15 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(15);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
     }
   });
 
-  it('names the 33 timeline events', () => {
+  it('names the 34 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(33);
+    expect(new Set(names).size).toBe(34);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });
@@ -279,13 +280,15 @@ describe('generated docs', () => {
     expect(fs.existsSync(path.join(dir, 'index.json'))).toBe(true);
   }, 120_000);
 
-  it('cards ≤ 120 words; generated chunks ≤ 6000 words', () => {
+  it('cards ≤ 120 words; generated chunks ≤ 6000 words without their compiled JSON', () => {
     const files = chunkFiles();
     expect(index.length).toBeGreaterThan(0);
     for (const entry of index) {
       expect(wordCount(entry.card), entry.id).toBeLessThanOrEqual(120);
       if (files.get(entry.id)?.startsWith('generated/')) {
-        expect(entry.words, entry.id).toBeLessThanOrEqual(6000);
+        // As `eligian_docs` returns them
+        const body = chunkOf(read(files.get(entry.id) ?? '')).body;
+        expect(wordCount(withoutCompiled(body)), entry.id).toBeLessThanOrEqual(6000);
       }
     }
     for (const id of ['diagnostics', 'operations-index']) {
@@ -1373,8 +1376,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('10 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(10);
+  it('15 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(15);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1406,14 +1409,19 @@ describe('phase 2 knowledge', () => {
     }
     expect(statuses).toEqual({
       CanvasController: 'constrained',
+      CssParameterController: 'recommended',
       DOMEventListenerController: 'recommended',
       KeyboardController: 'recommended',
       LabelController: 'recommended',
+      LanguageController: 'recommended',
       LottieController: 'constrained',
       MutationObserverController: 'recommended',
       NavigationController: 'recommended',
       PinnedLabelController: 'constrained',
+      PlayToggleController: 'recommended',
+      PositionTextController: 'recommended',
       ProgressbarController: 'recommended',
+      ScrubberController: 'recommended',
       SubtitlesController: 'recommended',
     });
     expect(readText(path.join(dir, 'LottieController.md'))).toContain('lottie-web');
@@ -1458,7 +1466,7 @@ describe('phase 2 knowledge', () => {
       const rest = lines.slice(start, end).filter(line => !description.has(line));
       expect(wordCount(rest.join('\n')), name).toBeLessThanOrEqual(600);
     }
-    expect(entry('controllers')?.words).toBeLessThanOrEqual(6000);
+    expect(wordCount(withoutCompiled(lines.join('\n')))).toBeLessThanOrEqual(6000);
   });
 
   // Phase 3 SC-005(1) / FR-055: an overlay for every registry operation. getAllOperations()

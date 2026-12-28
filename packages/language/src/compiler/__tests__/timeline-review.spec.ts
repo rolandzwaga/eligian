@@ -112,6 +112,12 @@ describe('timelineFindings', () => {
       expect(codesAndLines(await findingsOf('media-present'))).toEqual([]);
     });
 
+    it('reports nothing when init puts a PlayToggleController on a button', async () => {
+      const findings = await findingsOf('start-gesture-player', { exists: () => true });
+
+      expect(codesAndLines(findings)).toEqual([]);
+    });
+
     it('reports nothing when init calls a library action that has the click', async () => {
       const findings = await findingsOf('start-gesture-in-library', { exists: () => true });
 

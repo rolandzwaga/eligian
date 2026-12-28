@@ -1,6 +1,5 @@
-/** The host module: the machine, the controls that the examples share, and the live panel */
+/** The host module: the machine and the live panel */
 import type { IController, IEligiusEngine, IEngineServices, IEventbus } from 'eligius';
-import { controllers as controls } from '../../examples/controls/controls';
 import { MusicBox } from './machine';
 import page from './page.json';
 
@@ -75,7 +74,7 @@ class Live implements IController<{ selectedElement: JQuery }> {
 }
 
 export const renderers = { MusicBox };
-export const controllers = { ...controls, Live };
+export const controllers = { Live };
 
 /** Who asked the computer for less motion presses play first */
 export function setup({ engine }: { engine: IEligiusEngine }): void {

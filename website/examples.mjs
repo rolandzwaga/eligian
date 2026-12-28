@@ -9,8 +9,8 @@ import { mainNav } from './header.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 
 /** The play button and the slider that eight examples share: a library and what comes with it */
-const CONTROLS = ['controls.eligian', 'controls.html', 'controls.css', 'controls.ts'].map(file => `../controls/${file}`);
-const RACE = ['race.eligian', 'host.ts', 'race.css', 'scene.html'];
+const CONTROLS = ['controls.eligian', 'controls.html', 'controls.css'].map(file => `../controls/${file}`);
+const RACE = ['race.eligian', 'race.css', 'scene.html'];
 
 /**
  * The examples in their rows. `file` is the program, below examples/; `files` are the others that
@@ -30,7 +30,7 @@ export const GROUPS = [
         video: true,
       },
       {
-        id: 'film', name: 'Film', file: 'race/film.eligian', files: ['film.html', 'film.locales.json', 'host.ts', 'race.css', ...CONTROLS],
+        id: 'film', name: 'Film', file: 'race/film.eligian', files: ['film.html', 'film.locales.json', 'race.css', ...CONTROLS],
         card: 'A video with subtitles in four languages.',
         tip: 'Switch the language, then pause the film and drag it back. The subtitles, the tags and the lit lines go back with it.',
         shows: 'A video as the clock, and subtitles and labels that switch language while it plays.',
@@ -49,7 +49,7 @@ export const GROUPS = [
         shows: 'The scroll position as the clock. Nothing plays by itself.',
       },
       {
-        id: 'keys', name: 'Keys', file: 'race/keys.eligian', files: ['keys.html', 'story.html', ...RACE], keys: true,
+        id: 'keys', name: 'Keys', file: 'race/keys.eligian', files: ['keys.html', 'story.html', 'host.ts', ...RACE], keys: true,
         card: 'One step for each press of an arrow.',
         tip: 'Press the right and left arrow keys. Home and End jump to the start and the finish.',
         shows: 'The arrow keys as the clock, two seconds a step, as in a slide deck.',

@@ -215,7 +215,7 @@ Real-time validation of CSS class names and selectors used in operation calls. T
 - Validates `selector` parameters (selectElement, reparentElement: `ParameterType:selector`)
 - Validates string literals passed to action parameters with a `selector` / `className` role (`parameter-roles.ts`: roles are inferred from how the action uses the parameter, through nested and library action calls), e.g. `spotlight("#tok-timelin")`
 - Validates the selectors of `with "<sel>" { }`, `at … target "<sel>"`, `on <event> "<sel>"` interactions and the timeline container
-- Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. Optional warning for a selector name the CSS defines but the layout does not contain (`eligian.validation.selectorNotInLayout` / `eligian check --selector-not-in-layout`, off by default)
+- Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. Optional warning for a selector name the CSS defines but the layout does not contain (the editor setting `eligian.validation.selectorNotInLayout`, off by default; `eligian check --selector-not-in-layout`, `ids` by default)
 - Provides "Did you mean?" suggestions using Levenshtein distance (`findSimilarClasses`)
 - Validates CSS file syntax errors
 - Hot-reloads validation when CSS files change

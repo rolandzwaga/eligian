@@ -100,19 +100,24 @@ export function operationCard(
 
 /**
  * The controllers whose card carries only the first paragraph of Eligius' description
- * (spec 060 FR-028): their full descriptions alone would push the `controllers` chunk past
- * its 6000-word limit. Only these two; every other card keeps its whole description.
+ * (spec 060 FR-028): the full descriptions would push the `controllers` chunk past its
+ * 6000-word limit. Their overlays carry the rest; every other card keeps its whole description.
  */
 const FIRST_PARAGRAPH_ONLY: ReadonlySet<string> = new Set([
   'CanvasController',
+  'CssParameterController',
+  'LanguageController',
   'PinnedLabelController',
+  'PlayToggleController',
+  'PositionTextController',
+  'ScrubberController',
 ]);
 
 /**
  * A controller card: the status line first and the overlay card last when the controller
  * has an overlay, its single status source (FR-074). A `do-not-use` controller leaves out
- * Eligius' own description: its overlay card says why and what to use instead. The canvas
- * controllers (`FIRST_PARAGRAPH_ONLY`) keep the first paragraph of their description only,
+ * Eligius' own description: its overlay card says why and what to use instead. The
+ * controllers of `FIRST_PARAGRAPH_ONLY` keep the first paragraph of their description only,
  * so the chunk stays within its word limit (spec 060 FR-028).
  */
 export function controllerCard(metadata: ControllerMetadata, overlay?: ControllerOverlay): string {

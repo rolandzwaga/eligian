@@ -72,6 +72,7 @@ import hint from "./hint.html"
 extensions "./host.js" {
   operation stampTime(selector: string)
   function shout
+  controller PageText()
   renderer Orbit
 }
 
@@ -243,9 +244,9 @@ scoped to this timeline.
   params name, name?, name: type".
 - **Effect pane** `#cf-fx-ext`: an `.fx-frame` `host.js: export const operations = { stampTime }`.
 - **Real code:** `tour.eligian` declares
-  `extensions "./host.js" { operation stampTime(selector: string) function shout renderer Orbit }` and `host.js`
-  exports all three. The `controller Confetti` line is display only and must not be copied into the real
-  declaration: `host.js` exports no controller, and `smoke` fails on a declared name the module does not export
+  `extensions "./host.js" { operation stampTime(selector: string) function shout controller PageText() renderer Orbit }` and
+  `host.js` exports all four. The `controller Confetti` line is display only and must not be copied into the real
+  declaration: `host.js` exports no such controller, and `smoke` fails on a declared name the module does not export
   (`the extensions module …\host.js does not export controllers.Confetti`). Engine Reach (Chapter 06) calls
   `stampTime` (on a click on its clock) and draws with `Orbit`.
 - **Errors** (re-captured): `A program has one extensions import; declare everything in the first one`
@@ -329,7 +330,7 @@ scoped to this timeline.
 - **An unused named import does not warn:** the `theme` line of `#cf-code-named` passes `check --max-warnings 0` in
   the scratch program although nothing reads `@theme`.
 - **`controller Confetti` is display only** (Beat 6): the real declaration has `operation stampTime`,
-  `function shout` and `renderer Orbit`, all exported by `host.js`.
+  `function shout`, `controller PageText` and `renderer Orbit`, all exported by `host.js`.
 - **`provider` today:** the import is checked (relative path, the file exists, one per file), but nothing is
   compiled from it: a `video` / `audio` timeline without `from` still reports
   `Timeline provider 'video' requires a source file. Add: from "<file path>"`, and a config compiled with and
@@ -349,7 +350,7 @@ examples/eligian-tour/
 │                   #   (data-route="files-and-imports")
 ├── tour.css        # anchors (#cf-tok-*), fallback rows, #card-chf in the live-card list, the 4-column hub, .hint
 ├── hint.html       # the named asset import (a <p class="hint"> per language; tour.css shows the one of <html lang>)
-├── host.js         # the host module: operations.stampTime, functions.shout, controllers.Languages, renderers.Orbit
+├── host.js         # the host module: operations.stampTime, functions.shout, controllers.PageText, renderers.Orbit
 └── locales.json    # the texts in four languages (the locales import of Beat 3)
 ```
 

@@ -41,6 +41,7 @@ timeline "Keys" in "#stage" using raf {
 
 - A key the controller handles (space, the arrow keys, `home`, `end` included) no longer toggles
   playback or steps the timeline: bind those keys only when you mean to replace that behaviour.
-- Presses in `input`, `select`, `textarea` and contenteditable elements are ignored; a held key
+- Presses in `input`, `select`, `textarea` and contenteditable elements are ignored. A slider
+  (`<input type="range">`) only keeps the arrow keys, Home, End, Page Up and Page Down. A held key
   runs the actions once.
 - Remove it in `on leave`, once per controller attached (`controller-imbalance`).

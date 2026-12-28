@@ -23,7 +23,7 @@ The Eligian DSL provides a concise, readable syntax for creating Eligius timelin
   - Type checking
   - Optimization pass (dead code elimination)
   - JSON emission
-- **Operation Registry**: Complete validation of all 79 Eligius operations (generated from the installed `eligius` package)
+- **Operation Registry**: Complete validation of every Eligius operation (generated from the installed `eligius` package)
 - **Error Reporting**: Helpful error messages with source locations and hints
 
 ## Example
@@ -151,7 +151,7 @@ src/
 │   │   ├── types.ts             # Operation type definitions
 │   │   ├── generate-registry.ts # Generates registry.generated.ts
 │   │   ├── registry.generated.ts # Generated operation registry (do not edit)
-│   │   ├── host-operations.ts   # Host module operations/controllers/functions
+│   │   ├── host-operations.ts   # Host module operations/controllers/functions/renderers/choreographies
 │   │   ├── validator.ts         # Operation validation
 │   │   ├── mapper.ts            # Parameter mapping
 │   │   └── index.ts             # Public API
@@ -209,7 +209,7 @@ pnpm watch           # (repo root) tsc -b in watch mode
 - **Typir / typir-langium** (0.3): Type system framework
 - **PostCSS** + **postcss-selector-parser**: CSS parsing
 - **Effect** (4): Functional effect system for the compiler (root workspace dependency)
-- **Eligius** (4.3): Target runtime library (root workspace dependency)
+- **Eligius** (4.9): Target runtime library (root workspace dependency)
 
 ## Related Packages
 

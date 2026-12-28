@@ -489,8 +489,8 @@ const languageLinks = page => `
   ${alternatesOf(page).map(({ hreflang, href }) => `<link rel="alternate" hreflang="${hreflang}" href="${href}">`).join('\n  ')}
   <meta property="og:locale" content="${ogLocale(languages[0])}">
   ${languages.slice(1).map(language => `<meta property="og:locale:alternate" content="${ogLocale(language)}">`).join('\n  ')}`;
-// The language of the address, or else of the last visit, is applied by the Languages controller of
-// each program. The canonical address depends on it, so it is written here and not in the HTML.
+// The language of the address, or else of the last visit, is applied by the engine of each program
+// (its option languagePreference). The canonical address depends on it, so it is written here and not in the HTML.
 const languageScript = (page, translated = '') => `let language = new URLSearchParams(location.search).get('lang');
     try {
       language ??= localStorage.getItem('language');
@@ -517,7 +517,6 @@ const landingScript = `
       motion ||= sessionStorage.getItem('motion') === '1';
     } catch {}
     ${languageScript(URL_BASE, `
-      document.documentElement.dataset.language = language;
       document.documentElement.classList.add('translating');`)}
     document.documentElement.classList.add(motion || !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'motion' : 'still');
   </script>`;

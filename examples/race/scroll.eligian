@@ -8,16 +8,12 @@ import { narrate } from "./race.eligian"
 import scene from "./scene.html"
 import story from "./story.html"
 
-extensions "./host.ts" {
-  controller CssParameters()
-  controller Clock()
-}
-
 init [
   with "#scene" { setElementContent(@scene) }
   with "#story" { setElementContent(@story) }
-  with "#race" { addController("CssParameters") }
-  with "#clock" { addController("Clock") }
+  // The timeline writes CSS variables on it: "hare" is --hare, and race.css draws the rest
+  with "#race" { addController("CssParameterController", "race") }
+  with "#clock" { addController("PositionTextController", "{{tenths}} s") }
 ]
 
 timeline "race" in "#race" using scroll "#scroller" duration 36s {

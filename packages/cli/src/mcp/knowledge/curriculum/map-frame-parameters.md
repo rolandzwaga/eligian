@@ -7,10 +7,11 @@ use_cases:
   - "ramp a renderer parameter over a timeline"
   - "setParameter once"
   - "drive a Lottie animation frame from the timeline"
+  - "write a CSS variable from the timeline"
 see:
   - "map-canvas-rendering"
   - "map-timeline-and-providers"
-card: "setParameter sets a renderer or Lottie parameter; animateParameter ramps it over the event's range, with an easing."
+card: "setParameter sets a renderer, Lottie or CSS parameter; animateParameter ramps it over the event's range, with an easing."
 ---
 
 ## The two operations
@@ -50,9 +51,11 @@ A target is declared by the `target` argument of a controller:
 - `addController("LottieController", "./anim.json", "intro")`: a Lottie animation registered as
   `intro`, with the parameters `progress` (0..1 over the current segment) and `frame` (a frame
   number). Once a value arrives the timeline drives the animation instead of autoplay.
+- `addController("CssParameterController", "race")`: the selected element registered as `race`; the
+  parameter `hare` is the CSS variable `--hare` on it, for any name.
 
-A string-literal target that no `CanvasController` or `LottieController` of the program (or of a
-library it imports) declares is a warning, `unknown-parameter-target`, with "did you mean". It is
+A string-literal target that none of these controllers in the program (or in a library it
+imports) declares is a warning, `unknown-parameter-target`, with "did you mean". It is
 not an error: a host may register a target itself, from its own code or a host controller's
 `addParameterTarget`. A program that attaches a host controller, or passes a target that is not a
 string literal, has an open set of targets, and nothing is reported. Inside a library nothing is
