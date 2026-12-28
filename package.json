@@ -34,7 +34,7 @@
     "effect:patch": "effect-tsgo patch --typescript"
   },
   "dependencies": {
-    "effect": "4.2.1",
+    "effect": "4.2.2",
     "eligius": "4.9.1"
   },
   "devDependencies": {
