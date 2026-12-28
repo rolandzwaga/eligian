@@ -884,6 +884,26 @@ describe('css.hasRule', () => {
     expect(result).toMatchObject({ kind: 'css.hasRule', pass: false });
     expect(result.detail).toContain('.visible');
   });
+  it('a selector that ends in the element counts, one that only passes it does not', () => {
+    const cssDir = tempProject();
+    const has = (selector: string, wanted = '.eligius-video') => {
+      fs.writeFileSync(path.join(cssDir, 'styles.css'), `${selector} { width: 100%; }`);
+      const config = configOf({ timelines: [], cssFiles: ['./styles.css'] });
+      return evaluate(inputOf(config, { projectDir: cssDir }), {
+        kind: 'css.hasRule',
+        selector: wanted,
+        anyProperty: ['width'],
+      }).pass;
+    };
+    expect(has('#player .eligius-video')).toBe(true);
+    expect(has('#player>.eligius-video')).toBe(true);
+    expect(has('.eligius-video .bar')).toBe(false);
+    expect(has('.my.eligius-video-frame')).toBe(false);
+    // a list: one of them is enough
+    expect(has('#player video', '.eligius-video, video')).toBe(true);
+    expect(has('#player video', '.eligius-video')).toBe(false);
+    expect(has('#my-video', '.eligius-video, video')).toBe(false);
+  });
 });
 
 describe('locales.languages', () => {
@@ -1242,6 +1262,15 @@ describe('storyboard.exists', () => {
   });
 });
 
+describe('storyboard.exists without beats', () => {
+  it('passes with interaction rows only: a deck of plain slides', () => {
+    const storyboard = storyboardOf([], ['| click #next | Details | navigate | Intro |']);
+    expect(evaluate({ ...interactions, storyboard }, { kind: 'storyboard.exists' }).pass).toBe(
+      true
+    );
+  });
+});
+
 describe('storyboard.beatsCovered', () => {
   const covered = (beats: readonly string[], rows: readonly string[] = [], input = interactions) =>
     evaluate(
@@ -1312,6 +1341,45 @@ describe('storyboard.beatsCovered', () => {
     expect(covered([row(0, 8, '#grind')], [], withDuration(8)).pass).toBe(false);
     // without a duration the timeline ends at 0s, so 3s is never reached
     expect(covered([row(3, 8, '#tip')], [], withDuration(0)).pass).toBe(false);
+  });
+  it('only an open range covers a beat with the end `open`', () => {
+    // `at 3s.. target "#tip"` and `at 0s..8s target "#text"` on a timeline of 8s
+    const input = inputOf(
+      configOf({
+        timelines: [
+          timeline(
+            'Grind',
+            [
+              lifecycle([op('selectElement', { selector: '#grind' })]),
+              openRange(3, [op('selectElement', { selector: '#tip' })]),
+              ranged(0, 8, [op('selectElement', { selector: '#text' })]),
+            ],
+            { duration: 8 }
+          ),
+        ],
+      })
+    );
+    const row = (start: string, end: string, selector: string) =>
+      covered(
+        [`| Grind | ${start} | ${end} | ${selector} | addClass in | removeClass in |`],
+        [],
+        input
+      );
+    expect(row('3', 'open', '#tip').pass).toBe(true);
+    expect(row('3s', 'Open', '#tip').pass).toBe(true);
+    // it starts later than the beat
+    expect(row('0', 'open', '#tip').detail).toContain('0..open');
+    // the closed range ends with the timeline and takes its state away there
+    expect(row('0', 'open', '#text').pass).toBe(false);
+    // the lifecycle action is no beat
+    expect(row('0', 'open', '#grind').pass).toBe(false);
+  });
+  it('names the time of a beat that it cannot read', () => {
+    const row = (start: string, end: string) =>
+      covered([`| Intro | ${start} | ${end} | #box | addClass visible | removeClass visible |`])
+        .detail;
+    expect(row('open', '2')).toContain('start is not in seconds');
+    expect(row('1', 'later')).toContain("end is neither seconds nor 'open'");
   });
   it('a run row matches its declared action', () => {
     expect(covered([], ['| click #restart | replay() | run | Intro |']).pass).toBe(true);

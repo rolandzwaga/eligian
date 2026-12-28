@@ -611,9 +611,24 @@ const parseSeconds = (text: string): number | undefined => {
   return m === null ? undefined : Number(m[1]);
 };
 
-/** Whether the action is active from `start` to `end`; an open range is when the beat ends with its timeline. */
-function covers(action: TimelineActionLike, timeline: TimelineLike, start: number, end: number) {
+/** The end of a beat that stays until its view is left (the storyboard docs' `end` = `open`). */
+const OPEN_END = 'open';
+
+const parseBeatEnd = (text: string): number | typeof OPEN_END | undefined =>
+  text.trim().toLowerCase() === OPEN_END ? OPEN_END : parseSeconds(text);
+
+/**
+ * Whether the action is active from `start` to `end`. Only an open range covers a beat with an
+ * open end; it also covers a beat that ends with its timeline.
+ */
+function covers(
+  action: TimelineActionLike,
+  timeline: TimelineLike,
+  start: number,
+  end: number | typeof OPEN_END
+) {
   if ((action.duration?.start ?? 0) > start + POSITION_TOLERANCE_S) return false;
+  if (end === OPEN_END) return isOpen(action);
   if (isOpen(action)) return Math.abs((timeline.duration ?? 0) - end) <= POSITION_TOLERANCE_S;
   return isRanged(action) && (action.duration?.end ?? 0) >= end - POSITION_TOLERANCE_S;
 }
@@ -623,8 +638,9 @@ function beatProblem(ctx: Context, row: StoryboardBeat): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
   if (typeof index === 'string') return index;
   const start = parseSeconds(row.start);
-  const end = parseSeconds(row.end);
-  if (start === undefined || end === undefined) return 'start / end are not seconds';
+  const end = parseBeatEnd(row.end);
+  if (start === undefined) return 'start is not in seconds';
+  if (end === undefined) return `end is neither seconds nor '${OPEN_END}'`;
   const timeline = ctx.timelines[index];
   const covering = timeline.timelineActions.filter(action => covers(action, timeline, start, end));
   if (covering.length === 0) return `no timeline action covers ${start}..${end}`;
@@ -1237,16 +1253,23 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   },
 
   'css.hasRule': (ctx, a) => {
-    const selector = (str(a, 'selector') ?? '').trim().replace(/\s+/g, ' ');
+    // a selector list, as in CSS: one of them is enough
+    const selectors = (str(a, 'selector') ?? '')
+      .split(',')
+      .map(selector => selector.trim().replace(/\s+/g, ' '));
     const wanted = (strs(a, 'anyProperty') ?? []).map(property => property.toLowerCase());
+    // `#player .eligius-video` (as the docs write it) styles the element too
+    const targets = (candidate: string) => {
+      const path = ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`;
+      return selectors.some(selector => path.endsWith(` ${selector}`));
+    };
     const found = cssRules(projectCss(ctx)).some(
       rule =>
-        rule.selectors.includes(selector) &&
-        rule.properties.some(property => wanted.includes(property))
+        rule.selectors.some(targets) && rule.properties.some(property => wanted.includes(property))
     );
     return found
-      ? { pass: true, detail: `a ${selector} rule sets one of ${list(wanted)}` }
-      : fail(`no ${selector} rule sets any of ${list(wanted)}`);
+      ? { pass: true, detail: `a ${list(selectors)} rule sets one of ${list(wanted)}` }
+      : fail(`no ${list(selectors)} rule sets any of ${list(wanted)}`);
   },
 
   'locales.languages': (ctx, a) => {
@@ -1401,9 +1424,14 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   'storyboard.exists': ctx => {
     const storyboard = ctx.input.storyboard;
     if (storyboard === undefined) return fail('no storyboard');
-    return storyboard.beats.length > 0
-      ? { pass: true, detail: `STORYBOARD.md has ${storyboard.beats.length} beat rows` }
-      : fail('STORYBOARD.md has no beat rows');
+    // a deck of plain slides has no beats: what shows for the whole view is no row
+    const { beats, interactionRows } = storyboard;
+    return beats.length + interactionRows.length > 0
+      ? {
+          pass: true,
+          detail: `STORYBOARD.md has ${beats.length} beat rows and ${interactionRows.length} interaction rows`,
+        }
+      : fail('STORYBOARD.md has no beat rows and no interaction rows');
   },
 
   'storyboard.beatsCovered': ctx => {

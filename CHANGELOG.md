@@ -2,7 +2,25 @@
 
 All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code extension.
 
-The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
+The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
+
+## CLI 1.11.1 (2026-12-28)
+
+### MCP server
+
+- **The docs for coding agents have one rule for what shows during a whole view.** It goes in `on enter`, and on the `enter:` line of the storyboard. A row in the storyboard's table is for what changes at a time, and is always an `at` line. Agents wrote the same thing in both places, so the storyboard did not match the program.
+- **The docs point to `ProgressbarController` where a progress bar is planned**: on the storyboard page and in the cheatsheet. Agents built the bar from a range per step, so it jumped, and a click on it did nothing.
+
+## 2026-12-28: the MCP evals
+
+The eval harness in the repository (`pnpm evals:mcp`). It is in no published package, so it has no version.
+
+### Fixed
+
+- **The eval gate accepts a storyboard beat that ends in `open`.** The docs for coding agents teach `open` as the end of what stays until the view is left, but the gate could only read seconds, so it failed programs that followed the docs. An open range (`at 5s..`) that starts in time and touches the element now covers such a beat. A range with an end does not, and neither does `on enter`.
+- **The case `scrollytelling` counts open ranges.** It asks for illustrations that appear and stay, and still wanted four ranges with an end.
+- **A storyboard without timed rows is accepted** when it has interaction rows. In a deck of plain slides, nothing changes at a time.
+- **The case `video-subtitles` accepts more ways to size the video**: `#player .eligius-video`, as the docs write it, and `#player video`, not only `.eligius-video`.
 
 ## CLI 1.11.0 (2026-12-27)
 

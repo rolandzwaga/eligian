@@ -17,7 +17,7 @@
     { "kind": "controllers.used", "anyOf": ["ProgressbarController", "SubtitlesController"] },
     {
       "kind": "css.hasRule",
-      "selector": ".eligius-video",
+      "selector": ".eligius-video, video, video.eligius-video",
       "anyProperty": ["width", "height", "max-width", "max-height", "inline-size", "block-size"]
     },
     { "kind": "timeline", "at": 0, "type": "animation" },
