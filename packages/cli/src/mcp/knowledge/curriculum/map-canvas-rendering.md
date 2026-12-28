@@ -110,8 +110,10 @@ no CSS size draws nothing.
 - **`eligian smoke`**: the jsdom window gets fake 2D and WebGL contexts that draw nothing and
   write nothing; three.js runs on them too. The renderer's `setup`, parameter writes and
   projection run, so a throwing `setup`, an unknown parameter or a missing export
-  (`smoke-host-export-missing`) is found. `render` is not called, so an error in it and what the
-  canvas looks like are not checked. Look at the result in `eligian dev`.
+  (`smoke-host-export-missing`) is found. A canvas has no size
+  there: `render` is not called and every pinned label stays hidden, so an error in `render`, what
+  the canvas looks like and where a label is are not checked. Look at the result with
+  `eligian_look` or in `eligian dev`.
 
 See `host-modules-contract` for the renderer members, `map-frame-parameters` for driving them
 from a timeline, `map-pinned-labels` for HTML labels on projected points and `map-shaders` for

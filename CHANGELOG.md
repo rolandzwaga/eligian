@@ -10,6 +10,9 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **The docs for coding agents have one rule for what shows during a whole view.** It goes in `on enter`, and on the `enter:` line of the storyboard. A row in the storyboard's table is for what changes at a time, and is always an `at` line. Agents wrote the same thing in both places, so the storyboard did not match the program.
 - **The docs point to `ProgressbarController` where a progress bar is planned**: on the storyboard page and in the cheatsheet. Agents built the bar from a range per step, so it jumped, and a click on it did nothing.
+- **The docs show how to type a text and count a number**: one `stagger` with an action, in the cheatsheet. Agents wrote an event per letter by hand.
+- **The storyboard page says how a `stagger` or `sequence` is written down**: one row per element, from the first start to the last end.
+- **The docs say that `eligian smoke` cannot place a pinned label**, because a canvas has no size there. It always counts as hidden.
 
 ## 2026-12-28: the MCP evals
 
@@ -21,6 +24,10 @@ The eval harness in the repository (`pnpm evals:mcp`). It is in no published pac
 - **The case `scrollytelling` counts open ranges.** It asks for illustrations that appear and stay, and still wanted four ranges with an end.
 - **A storyboard without timed rows is accepted** when it has interaction rows. In a deck of plain slides, nothing changes at a time.
 - **The case `video-subtitles` accepts more ways to size the video**: `#player .eligius-video`, as the docs write it, and `#player video`, not only `.eligius-video`.
+- **Ranges back to back cover a storyboard beat together**, such as the items of a `stagger`. The gate wanted one range over the whole beat.
+- **Animating a parameter of a canvas counts as a change of the canvas element.**
+- **A refused check is no round of check and correct**: a call before the file exists, or before the storyboard is approved.
+- **Three cases no longer ask for more than their task says.** `replay-safe` accepts `seek reveal` and needs no reset before a restart, which the docs call unnecessary; `typewriter-counter` accepts a `stagger` and does not prescribe operations; `canvas-labels` does not expect to see a pinned label in smoke, where every one is hidden.
 
 ## CLI 1.11.0 (2026-12-27)
 

@@ -323,14 +323,14 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
     ...STORYBOARD_ROWS,
   ],
   'typewriter-counter': [
-    { item: '`for`/`sequence`', requires: [{ kind: 'source.blocks', anyOf: ['for', 'sequence'] }] },
+    // not `calc` / `math` or erased parameters: the prompt asks for a text, not for operations
     {
-      item: '`calc`/`math` + `setElementContent`',
-      requires: [{ kind: 'operations.used', anyOf: ['calc', 'math'], all: ['setElementContent'] }],
+      item: '`for`/`sequence`/`stagger`, not a range per letter by hand',
+      requires: [{ kind: 'source.blocks', anyOf: ['for', 'sequence', 'stagger'] }],
     },
     {
-      item: 'erased-parameter save/restore compiles',
-      requires: [{ kind: 'origins.present', all: ['erased-save', 'erased-restore'] }],
+      item: '`setElementContent`',
+      requires: [{ kind: 'operations.used', all: ['setElementContent'] }],
     },
     { item: 'W151 clean', requires: [{ kind: 'check.codesAbsent', codes: ['eligius-W151'] }] },
     ...STORYBOARD_ROWS,
@@ -423,8 +423,9 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
       ],
     },
     {
-      item: 'Restart = reset-then-seek',
-      requires: [{ kind: 'replay.resetThenSeek', trigger: '#restart' }],
+      // the inverse end blocks reset the page (the scenario compares it with a fresh start)
+      item: 'Restart seeks to 0',
+      requires: [{ kind: 'interactions.seekTo', position: 0 }],
     },
     ...STORYBOARD_ROWS,
   ],

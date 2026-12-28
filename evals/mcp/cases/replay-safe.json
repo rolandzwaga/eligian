@@ -8,7 +8,7 @@
     { "kind": "source.label", "name": "reveal" },
     { "kind": "source.labelSeek", "label": "reveal", "anchor": "start" },
     { "kind": "interactions.seekTo", "position": 12 },
-    { "kind": "replay.resetThenSeek", "trigger": "#restart" },
+    { "kind": "interactions.seekTo", "position": 0 },
     { "kind": "storyboard.exists" },
     { "kind": "storyboard.beatsCovered" },
     { "kind": "beats.min", "n": "storyboard" }

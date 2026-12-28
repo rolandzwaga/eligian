@@ -258,6 +258,15 @@ describe('computeMetrics', () => {
     expect(computeMetrics('A1', [call], log).fmtCalled).toBe(true);
   });
 
+  it('a refused check is no round', () => {
+    const log = [
+      { tool: 'eligian_check', ok: false },
+      { tool: 'eligian_check', ok: true },
+      { tool: 'eligian_check', ok: true },
+    ];
+    expect(computeMetrics('A1', [], log)).toMatchObject({ checkToolCalls: 2, rounds: 1 });
+  });
+
   it('records the wall time when given', () => {
     expect(computeMetrics('A1', [], [], 1234).wallMs).toBe(1234);
     expect(computeMetrics('A1', [], []).wallMs).toBeUndefined();

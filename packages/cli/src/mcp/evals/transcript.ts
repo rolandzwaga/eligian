@@ -30,6 +30,7 @@ export interface ToolEntry extends ToolCall {
 /** A line of `ELIGIAN_MCP_LOG` (`telemetry.ts` `TelemetryLine`), as read back. */
 export interface TelemetryLike {
   readonly tool?: unknown;
+  readonly ok?: unknown;
   readonly chars?: unknown;
   readonly args?: unknown;
   readonly result?: unknown;
@@ -38,7 +39,7 @@ export interface TelemetryLike {
 export interface RunMetrics {
   /** checkToolCalls + checkBashCalls − 1 (Phase 1, `GateMetrics`) */
   readonly rounds: number;
-  /** `eligian_check` lines in the telemetry log */
+  /** `eligian_check` lines in the telemetry log that checked something */
   readonly checkToolCalls: number;
   /** Bash calls that run `eligian check` / `cli.js check` */
   readonly checkBashCalls: number;
@@ -261,7 +262,9 @@ export function computeMetrics(
       Array.isArray(line.result.failed) &&
       line.result.failed.includes('check')
   ).length;
-  const checkToolCalls = log.filter(line => line.tool === 'eligian_check').length + failedVerifies;
+  // A refused call (no such file yet, storyboard not approved) checked nothing: no round
+  const checkToolCalls =
+    log.filter(line => line.tool === 'eligian_check' && line.ok !== false).length + failedVerifies;
   const checkBashCalls = entries.filter(isCheckBashCall).length;
   const toolChars = sum(log.map(line => (typeof line.chars === 'number' ? line.chars : 0)));
   const transcriptToolChars = sum(entries.map(entry => entry.resultChars));

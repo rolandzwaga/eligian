@@ -5,9 +5,8 @@
   "model": "claude-sonnet-5-5",
   "scenario": "typewriter-counter.scenario.json",
   "assertions": [
-    { "kind": "source.blocks", "anyOf": ["for", "sequence"] },
-    { "kind": "operations.used", "anyOf": ["calc", "math"], "all": ["setElementContent"] },
-    { "kind": "origins.present", "all": ["erased-save", "erased-restore"] },
+    { "kind": "source.blocks", "anyOf": ["for", "sequence", "stagger"] },
+    { "kind": "operations.used", "all": ["setElementContent"] },
     { "kind": "check.codesAbsent", "codes": ["eligius-W151"] },
     { "kind": "storyboard.exists" },
     { "kind": "storyboard.beatsCovered" },

@@ -57,12 +57,13 @@ leave: <the inverse: hide the view, remove every controller enter added>
 
 - A row is something that changes at a time. What shows for the whole view (its section, a title there from the start) is no row: it goes in `enter:` and `leave:`. Never write one state in both places. A view where nothing changes at a time, such as a hub or a plain slide, has no table.
 - A progress bar is no row either: `enter:` adds a `ProgressbarController` to its fill (`presentation-patterns`), which follows the position.
-- `start` / `end`: seconds on that view's timeline. Every beat is a range. What appears during the view and stays until it is left has `end` = `open`.
+- A `stagger` or `sequence` on one element is one row, from its first start to its last end.
+- `start` / `end`: seconds on that view's timeline. What appears during the view and stays until it is left has `end` = `open`.
 - `selector`: an id that will exist in `layout.html`. Prefer ids for anything a beat changes.
 - `change`: the operation and its argument as you will write them, for example `addClass is-visible`. A change the operations do not cover is a host module, named in the header.
 - `end-block`: the exact inverse of `change` (`removeClass is-visible`). Without it, a seek leaves the change behind (see `runtime-scheduling`).
 - `target` in the interactions table: the timeline name for `navigate`, the time for `seek`, the action call for `run`, `-` for `play`, `pause`, `toggle` and `stop`.
-- `timeline` in the interactions table: the view whose `on enter` wires the listener. Its `on leave` removes it again.
+- `timeline` in the interactions table: the view whose `on enter` wires the listener.
 
 ## From rows to code
 
@@ -209,7 +210,7 @@ timeline "Tour" in "#player" using video from "./media/tour.mp4" {
 }
 ```
 
-The `video` starter of `eligian_init` has this shape. The media file is the author's: name it in `assets` and tell the user when it is missing.
+The media file is the author's: name it in `assets` and tell the user when it is missing.
 
 ## Approval
 
