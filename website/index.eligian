@@ -23,7 +23,7 @@ locales "./locales.json"
 
 extensions "./host.mjs" {
   controller Playhead(duration: number, race: string)
-  controller Languages()
+  controller PageLanguage()
 }
 
 // Every text on the page, in the language of the moment. What is code or comes out of a tool
@@ -93,7 +93,10 @@ init [
   with "#strip [data-source]" { addController("LabelController", "source.open", "aria-label") }
   with "#strip [data-source]" { addController("LabelController", "source.open", "title") }
   with "#source [data-close]" { addController("LabelController", "source.close", "aria-label") }
-  with "#languages" { addController("Languages") }
+  with "#languages" {
+    addController("LanguageController")
+    addController("PageLanguage")
+  }
 ]
 
 // @actions
@@ -161,11 +164,6 @@ endable action shell(does: string) [
   removeClass("on")
 ]
 
-/** Every label follows this event, wherever the story is */
-action speak(language: string) [
-  broadcastEvent([language], "language-change")
-]
-
 timeline "The race" in "#page" using scroll "#scroller" duration 130s {
   on enter [
     selectElement("#scroller")
@@ -175,10 +173,6 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
     on click "#to-agent" seek agent
     on click "#to-shell" seek shell
     on click "#to-cast" seek cast
-    on click "#speak-en" run speak("en-GB")
-    on click "#speak-fr" run speak("fr-FR")
-    on click "#speak-de" run speak("de-DE")
-    on click "#speak-nl" run speak("nl-NL")
   ]
   on leave [
     selectElement("#scroller")
@@ -188,10 +182,6 @@ timeline "The race" in "#page" using scroll "#scroller" duration 130s {
     with "#to-agent" { removeControllerFromElement("DOMEventListenerController") }
     with "#to-shell" { removeControllerFromElement("DOMEventListenerController") }
     with "#to-cast" { removeControllerFromElement("DOMEventListenerController") }
-    with "#speak-en" { removeControllerFromElement("DOMEventListenerController") }
-    with "#speak-fr" { removeControllerFromElement("DOMEventListenerController") }
-    with "#speak-de" { removeControllerFromElement("DOMEventListenerController") }
-    with "#speak-nl" { removeControllerFromElement("DOMEventListenerController") }
   ]
 
   // @acts

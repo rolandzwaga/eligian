@@ -4,7 +4,7 @@
 // or `--race` (the race's own time, which later acts rewind and play again), so it runs
 // backwards as well as forwards. The controller also makes the timeline strip draggable and plays the story
 // in real time by scrolling it; any scroll, touch or key of the visitor takes over.
-// A second controller, at the end, keeps what is outside the page's own labels in its language.
+// A second controller, at the end, keeps what the labels do not reach in the page's language.
 
 // The build puts a script in the head that picks the animated or the still version before the
 // first paint (build.mjs). The preview of the VS Code extension and `eligian dev` run the program
@@ -171,11 +171,12 @@ class Playhead {
   }
 }
 
-// The language picker, on the menu with a button per language. The labels are the program's; this
-// keeps the document in step: its language, title, description and address (`?lang=fr`, so that
-// every language can be linked to and found), and the visitor's choice for the next visit.
-class Languages {
-  name = 'Languages';
+// What the labels do not reach when the language changes: the page's own language, title,
+// description and canonical address (every language can be linked to and found, `?lang=fr`). It
+// also opens and closes the menu of the languages; the buttons in it are Eligius'
+// LanguageController, and the bundle keeps the choice in the address and for the next visit.
+class PageLanguage {
+  name = 'PageLanguage';
   menu = null;
   cleanups = [];
 
@@ -187,37 +188,23 @@ class Languages {
   attach(eventbus) {
     const { menu } = this;
     const root = document.documentElement;
-    const choices = [...menu.querySelectorAll('button')];
-    const show = code => {
-      const { lang } = choices.find(({ value }) => value === code);
-      root.lang = lang;
+    const first = menu.querySelector('button').value;
+    const show = () => {
+      const code = eventbus.request('request-current-language');
+      root.lang = code;
       document.title = eventbus.request('request-translation', 'page.title');
       document
         .querySelector('meta[name="description"]')
         ?.setAttribute('content', eventbus.request('request-translation', 'page.description'));
-      for (const choice of choices) {
-        if (choice.value === code) choice.setAttribute('aria-current', 'true');
-        else choice.removeAttribute('aria-current');
-      }
-      root.classList.remove('translating');
-      const query = new URLSearchParams(location.search);
-      if (lang === choices[0].lang) query.delete('lang');
-      else query.set('lang', lang);
       const canonical = document.querySelector('link[rel="canonical"]');
       if (canonical) {
-        canonical.href = canonical.href.split('?')[0] + (query.has('lang') ? `?lang=${lang}` : '');
+        const query = code === first ? '' : `?lang=${code.split('-')[0]}`;
+        canonical.href = canonical.href.split('?')[0] + query;
       }
-      try {
-        const search = query.size ? `?${query}` : '';
-        history.replaceState(history.state, '', location.pathname + search + location.hash);
-        if (query.has('lang') || localStorage.getItem('language')) {
-          localStorage.setItem('language', lang);
-        }
-      } catch {
-        // No storage: the choice lasts as long as the page
-      }
+      root.classList.remove('translating');
     };
     this.cleanups.push(eventbus.on('language-change', show));
+    show();
 
     const button = document.querySelector('#language');
     const place = () => {
@@ -234,11 +221,6 @@ class Languages {
       menu.removeEventListener('click', close);
       window.removeEventListener('resize', close);
     });
-
-    // The language of the address, or of the last visit (see the head, in build.mjs)
-    const first = choices.find(({ lang }) => lang === root.dataset.language);
-    if (first) eventbus.broadcast('language-change', [first.value]);
-    else show(choices[0].value);
   }
 
   detach() {
@@ -246,4 +228,4 @@ class Languages {
   }
 }
 
-export const controllers = { Playhead, Languages };
+export const controllers = { Playhead, PageLanguage };

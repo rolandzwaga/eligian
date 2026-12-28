@@ -10,7 +10,6 @@ import type {
   TParameterValue,
   TProjectionAnchor,
 } from 'eligius';
-import { PlayButton, Scrubber } from '../controls/controls';
 import { drawWorld } from './world';
 
 const DEGREES = Math.PI / 180;
@@ -132,4 +131,3 @@ class Globe {
 }
 
 export const renderers = { Globe };
-export const controllers = { PlayButton, Scrubber };

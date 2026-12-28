@@ -11,10 +11,12 @@ import { parseSelector } from '../css/selector-parser.js';
 import {
   isInteractionStatement,
   isOperationCall,
+  isStringLiteral,
   type Program,
   type Timeline,
 } from '../generated/ast.js';
 import { readLayoutHtml, scanLayoutElements } from '../html/layout-elements.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { resolveImportRelativePath } from '../utils/path-utils.js';
 import { getInitBlocks, getTimelines } from '../utils/program-helpers.js';
 
@@ -53,7 +55,7 @@ const comparable = (p: string): string => (process.platform === 'win32' ? p.toLo
 
 /**
  * Whether a click plays or toggles from the start: `on click "<sel>" play` or
- * `toggle` in the entry's `on enter`, in `init`, or in an action one of the two
+ * `toggle`, or a `PlayToggleController`, in the entry's `on enter`, in `init`, or in an action one of the two
  * calls (a library's too).
  */
 const hasStartGesture = (program: Program, entry: Timeline): boolean => {
@@ -74,7 +76,10 @@ const hasStartGesture = (program: Program, entry: Timeline): boolean => {
       ) {
         return true;
       }
-      const action = isOperationCall(node) ? node.operationName?.ref : undefined;
+      if (!isOperationCall(node)) continue;
+      const controller = getOperationCallName(node) === 'addController' ? node.args[0] : undefined;
+      if (isStringLiteral(controller) && controller.value === 'PlayToggleController') return true;
+      const action = node.operationName?.ref;
       if (action) work.push(action);
     }
   }
@@ -179,7 +184,7 @@ export function timelineFindings(
       entry,
       'media-timeline-first-without-start-gesture',
       'name',
-      `The entry timeline "${entry.name}" is a ${entry.provider} timeline, but neither its 'on enter' nor 'init' has an 'on click "<selector>" play' or 'toggle': browsers block media playback without a user gesture`
+      `The entry timeline "${entry.name}" is a ${entry.provider} timeline, but neither its 'on enter' nor 'init' has an 'on click "<selector>" play' or 'toggle', or a PlayToggleController: browsers block media playback without a user gesture`
     );
   }
 

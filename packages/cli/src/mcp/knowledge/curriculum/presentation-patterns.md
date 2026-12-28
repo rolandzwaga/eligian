@@ -168,7 +168,7 @@ timeline "Steps" in "#stage" using raf {
 
 ## Progress bar
 
-`ProgressbarController` sets its element's CSS `width` to the timeline's progress in percent and seeks when the parent element is clicked. It follows pause, seek and timeline switches.
+`ProgressbarController` sets its element's CSS `width` to the timeline's progress in percent and seeks when the parent element is clicked. It follows pause, seek and timeline switches. Player controls (a play button, a slider to drag, the time) are `PlayToggleController`, `ScrubberController` and `PositionTextController`, once in `init` (`map-controllers`).
 
 ```eligian probe
 styles "./probe.css"
@@ -237,7 +237,7 @@ timeline "Count" in "#stage" using raf {
 
 ## Language toggle
 
-The engine changes language on the broadcast `language-change` with the language code; every `LabelController` re-renders. Put the broadcast in an action and call it with `on click … run`. With a `locales` import, label elements with `addController("LabelController", "<key>")` in `on enter`.
+One `<button value="nl-NL">` per language, and a `LanguageController` on their container: a click renders every `LabelController` again and marks the button (`map-locales-and-languages`).
 
 ```eligian probe
 languages {
@@ -248,16 +248,10 @@ languages {
 styles "./probe.css"
 layout "./probe-layout.html"
 
-action setLanguage(code: string) [
-  broadcastEvent([code], "language-change")
-]
+init [ with "#panel" { addController("LanguageController") } ]
 
 timeline "Main" in "#stage" using raf {
-  on enter [ on click "#next" run setLanguage("nl-NL") ]
-  on leave [
-    selectElement("#next")
-    removeControllerFromElement("DOMEventListenerController")
-  ]
+  at 0s..5s target "#title" [ addClass("visible") ] [ removeClass("visible") ]
 }
 ```
 

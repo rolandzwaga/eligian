@@ -8,7 +8,7 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3
 
 #languages { display: flex; flex-wrap: wrap; gap: 8px; padding: 18px; }
 #languages button { min-height: 44px; padding: 0 16px; border: 2px solid #a5b4fc; border-radius: 22px; background: none; color: #fff; font: inherit; cursor: pointer; }
-#languages [aria-pressed="true"] { border-color: #fbbf24; background: #fbbf24; color: #1e1b4b; }
+#languages [aria-current="true"] { border-color: #fbbf24; background: #fbbf24; color: #1e1b4b; }
 
 #ground { position: absolute; inset: auto 0 0; height: 16%; background: #22c55e; }
 #tortoise { position: absolute; left: 6%; bottom: 14%; width: 36%; max-width: 260px; }

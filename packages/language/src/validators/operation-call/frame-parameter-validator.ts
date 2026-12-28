@@ -239,8 +239,8 @@ export class FrameParameterValidator extends BaseValidator {
 
   /**
    * A string-literal first argument of `setParameter` / `animateParameter` that no
-   * `CanvasController` / `LottieController` of the program (or a library it imports)
-   * declares is a warning (FR-015). Nothing is reported for an open target set, a
+   * `CanvasController`, `LottieController` or `CssParameterController` of the program (or a
+   * library it imports) declares is a warning (FR-015). Nothing is reported for an open target set, a
    * non-literal argument or a library document (FR-016, FR-029).
    */
   checkParameterTarget(operation: OperationCall, accept: ValidationAcceptor): void {
@@ -262,7 +262,7 @@ export class FrameParameterValidator extends BaseValidator {
     const didYouMean = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
     accept(
       'warning',
-      `Parameter target '${target.value}' is not declared by a CanvasController or LottieController in this program ${declared}.${didYouMean} A host may register the target itself (a host controller's addParameterTarget, or the host's code), so this is a warning.`,
+      `Parameter target '${target.value}' is not declared by a CanvasController, LottieController or CssParameterController in this program ${declared}.${didYouMean} A host may register the target itself (a host controller's addParameterTarget, or the host's code), so this is a warning.`,
       {
         node: operation,
         property: 'args',

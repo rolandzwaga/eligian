@@ -4,6 +4,32 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.12.0 (2026-12-28)
+
+### Added
+
+- **A play button, a slider and a clock without JavaScript.** Eligius 4.9 brings `PlayToggleController`, `ScrubberController` and `PositionTextController`. The button shows whether the timeline plays, waits or has ended, and the slider seeks by dragging, touch and keys.
+- **The timeline can write CSS variables.** With `addController("CssParameterController", "race")`, `animateParameter("race", "hare", 0, 232)` sets `--hare` on the element in every frame, and your stylesheet draws the rest.
+- **A language picker**: `LanguageController`, on the element with your language buttons (`<button value="nl-NL">`). A bundle, and `eligian dev`, of a program that uses it also remember the choice, in the address (`?lang=nl`) and for the next visit, and keep the `lang` of the page right.
+- **The docs for coding agents have a page part for each of these five controllers**, and point to them where agents wrote a host module before.
+
+### Changed
+
+- **Eligius 4.9.0** (was 4.8).
+- **A `PlayToggleController` counts as a start button**, so `media-timeline-first-without-start-gesture` no longer asks for `on click … play` next to it.
+- **The examples and the tour use the new controllers** instead of copies of their own in a host module.
+
+## Extension 1.7.0 (2026-12-28)
+
+### Added
+
+- **The five new controllers of Eligius 4.9** in completion, hover, checks and the preview: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `CssParameterController` and `LanguageController`.
+- **Completion and hover for the event `timeline-play-state-request`.**
+
+### Changed
+
+- **The locale editor knows the labels of the player controls.** It counts a text as used when a play button, a slider or a clock uses it.
+
 ## CLI 1.11.1 (2026-12-28)
 
 ### MCP server

@@ -273,15 +273,32 @@ export function generateEntryPoint(
   lines.push('  return Promise.resolve().then(() => {');
   // spec 061: with routes, the URL hash is the presentation's address (deep links, Back and
   // Forward); no option without routes, so every other entry is byte-identical
-  const routeOptions = (config.routes?.length ?? 0) > 0 ? ', { routeHistory: true }' : '';
+  const options = (config.routes?.length ?? 0) > 0 ? ['routeHistory: true'] : [];
+  // A visitor who can choose the language keeps it: in the address (`?lang=nl`) and for the next
+  // visit. The `lang` of the page is up to the host of the engine, and that is this page
+  const languageChoice = controllers.includes('LanguageController');
+  if (languageChoice) options.push('languagePreference: true');
+  const factoryOptions = options.length > 0 ? `, { ${options.join(', ')} }` : '';
   lines.push(
-    `    const factory = new EngineFactory(createBundleImporter(), window${routeOptions});`
+    `    const factory = new EngineFactory(createBundleImporter(), window${factoryOptions});`
   );
   // `setup` in the extensions import: host code that needs the engine (Flip jumps), before
   // init() so that it also sees the navigation of a deep link
   const setup = host?.setup === true;
-  lines.push(`    const { engine${setup ? ', eventbus' : ''} } = factory.createEngine(CONFIG);`);
+  const parts = [
+    'engine',
+    ...(setup || languageChoice ? ['eventbus'] : []),
+    ...(languageChoice ? ['localeManager'] : []),
+  ];
+  lines.push(`    const { ${parts.join(', ')} } = factory.createEngine(CONFIG);`);
   lines.push(DEV_HOOK_SNIPPET.slice(0, -1));
+  if (languageChoice) {
+    lines.push(
+      '    const showLanguage = () => { document.documentElement.lang = localeManager.locale; };'
+    );
+    lines.push('    showLanguage();');
+    lines.push("    eventbus.on('language-change', showLanguage);");
+  }
   if (setup) lines.push('    host.setup({ engine, eventbus });');
   const start = hasMediaTimeline(config) ? `engine.start()${MEDIA_START_CATCH}` : 'engine.start()';
   lines.push(`    return engine.init().then(() => ${start}).then(() => engine);`);

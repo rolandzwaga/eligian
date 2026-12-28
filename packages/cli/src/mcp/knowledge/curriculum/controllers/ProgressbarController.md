@@ -23,6 +23,11 @@ timeline "Progress" in "#stage" using raf {
 }
 ```
 
+## Instead
+
+- A handle to drag, keys, touch: `ScrubberController` on an `<input type="range">`.
+- The time or a percentage as text: `PositionTextController`.
+
 ## Idioms
 
 - Attach it in `on enter` of each timeline (or in a shared enter action) and remove it in
@@ -33,5 +38,5 @@ timeline "Progress" in "#stage" using raf {
 ## Pitfalls
 
 - Its metadata also lists a `textElement` for a percentage text; Eligian has no argument for it,
-  so the percentage text is not rendered. Show a number with your own operations if you need it.
+  so the percentage text is not rendered.
 - Selecting the track instead of the fill makes the whole track grow.

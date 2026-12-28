@@ -1,0 +1,7 @@
+init [
+  with "#play" { addController("PlayToggleController") }
+]
+
+timeline "Clip" in "#stage" using video from "./clip.mp4" {
+  at 0s..1s [ selectElement("#stage") ]
+}

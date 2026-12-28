@@ -176,7 +176,7 @@ describe('eligian_docs', () => {
 
   it('detail: bodies, overflow in notReturned', async () => {
     const largest = index
-      .filter(e => e.kind !== 'operation')
+      .filter(e => e.kind !== 'operation' && e.words <= BODY_WORD_CAP)
       .sort((a, b) => b.words - a.words)
       .slice(0, 6);
     const ids = largest.map(e => e.id);

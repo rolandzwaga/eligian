@@ -17,7 +17,15 @@ import * as render from '../mcp/knowledge/render.js';
 import { controllerCard, eventLine, eventName, operationCard } from '../mcp/knowledge/render.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const CANVAS_CONTROLLERS = ['CanvasController', 'PinnedLabelController'];
+const FIRST_PARAGRAPH_ONLY = [
+  'CanvasController',
+  'CssParameterController',
+  'LanguageController',
+  'PinnedLabelController',
+  'PlayToggleController',
+  'PositionTextController',
+  'ScrubberController',
+];
 const STATUSES = ['recommended', 'constrained', 'do-not-use'] as const;
 
 function signature(name: string): OperationSignature {
@@ -97,7 +105,7 @@ describe('controllers', () => {
     // FR-074: the overlay statuses are the single source; the render table is gone
     expect(render).not.toHaveProperty('CONTROLLER_STATUS');
     expect(render).not.toHaveProperty('STATUS_REASON');
-    expect(CONTROLLERS).toHaveLength(10);
+    expect(CONTROLLERS).toHaveLength(15);
     for (const controller of CONTROLLERS) {
       // no overlay: no status line
       expect(controllerCard(controller)).not.toContain('STATUS:');
@@ -121,9 +129,9 @@ describe('controllers', () => {
     expect(card).toContain('addController("LabelController", translationKey, attributeName?)');
   });
 
-  test('canvas cards: first paragraph only', () => {
-    // FR-028: the canvas controllers' long descriptions stop at their first paragraph
-    for (const name of CANVAS_CONTROLLERS) {
+  test('canvas and player cards: first paragraph only', () => {
+    // FR-028: the long descriptions stop at their first paragraph
+    for (const name of FIRST_PARAGRAPH_ONLY) {
       const controller = CONTROLLERS.find(c => c.name === name);
       if (!controller) throw new Error(`no ${name}`);
       const card = controllerCard(controller, { status: 'constrained', card: 'x.' });
@@ -143,7 +151,7 @@ describe('controllers', () => {
     );
     expect(Object.keys(golden).sort()).toEqual(
       CONTROLLERS.map(c => c.name)
-        .filter(name => !CANVAS_CONTROLLERS.includes(name))
+        .filter(name => !FIRST_PARAGRAPH_ONLY.includes(name))
         .sort()
     );
     for (const [name, cards] of Object.entries(golden)) {
@@ -167,7 +175,7 @@ describe('controllers', () => {
 describe('events', () => {
   test('eventName is the first line', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(names).toHaveLength(33);
+    expect(names).toHaveLength(34);
     for (const name of names) expect(name).not.toContain('\n');
     expect(names).toContain('request-timeline-uri');
   });

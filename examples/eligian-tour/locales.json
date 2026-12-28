@@ -224,7 +224,7 @@
         "note": "a KeyboardController; unknown names are errors; input fields are ignored"
       },
       "b6": {
-        "say": "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of ten.",
+        "say": "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what on click desugars to — one of fifteen.",
         "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController"
       },
       "b7": {
@@ -605,7 +605,7 @@
         "note": "un KeyboardController ; un nom inconnu est une erreur ; les champs de saisie sont ignorés"
       },
       "b6": {
-        "say": "Sous ces deux formes se trouve un contrôleur : un comportement durable attaché à un élément sélectionné. Voici ce que devient on click : un contrôleur parmi dix.",
+        "say": "Sous ces deux formes se trouve un contrôleur : un comportement durable attaché à un élément sélectionné. Voici ce que devient on click : un contrôleur parmi quinze.",
         "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · nouveaux en 4.4 : CanvasController · PinnedLabelController"
       },
       "b7": {
@@ -986,7 +986,7 @@
         "note": "ein KeyboardController; unbekannte Namen sind Fehler; Eingabefelder werden ignoriert"
       },
       "b6": {
-        "say": "Unter beiden Formen steckt ein Controller: dauerhaftes Verhalten an einem ausgewählten Element. Das hier wird aus on click: einer von zehn.",
+        "say": "Unter beiden Formen steckt ein Controller: dauerhaftes Verhalten an einem ausgewählten Element. Das hier wird aus on click: einer von fünfzehn.",
         "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · neu in 4.4: CanvasController · PinnedLabelController"
       },
       "b7": {
@@ -1367,7 +1367,7 @@
         "note": "een KeyboardController; een onbekende naam is een fout; invoervelden tellen niet mee"
       },
       "b6": {
-        "say": "Onder beide vormen zit een controller: blijvend gedrag aan een geselecteerd element. Dit wordt er van on click: één van de tien.",
+        "say": "Onder beide vormen zit een controller: blijvend gedrag aan een geselecteerd element. Dit wordt er van on click: één van de vijftien.",
         "note": "DOMEventListener · Keyboard · Label · Lottie · MutationObserver · Navigation · Progressbar · Subtitles · nieuw in 4.4: CanvasController · PinnedLabelController"
       },
       "b7": {

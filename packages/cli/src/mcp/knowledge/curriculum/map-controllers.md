@@ -91,7 +91,23 @@ element.
 
 - `LottieController`: **constrained**; `lottie-web` is an optional peer dependency of Eligius
   that the Eligian CLI does not ship.
-- The others (`LabelController`, `MutationObserverController`, `NavigationController`,
-  `ProgressbarController`, `SubtitlesController` and the two listeners) carry no status line;
-  check each one's needs in the `controllers` chunk (`NavigationController` needs routes in the
-  program, see `map-routes`; `ProgressbarController` also needs `textElement`).
+- `CanvasController` and `PinnedLabelController` need a renderer in a host module
+  (`map-canvas-rendering`), `NavigationController` needs routes in the program (`map-routes`).
+- The others work as they are; the `controllers` chunk has what each one needs.
+
+## Controls that serve every timeline
+
+`PlayToggleController`, `ScrubberController`, `PositionTextController` and `LanguageController` go
+on elements outside the views. Attach them once in `init` and never remove them: they follow the
+engine through every timeline switch.
+
+```
+init [
+  with "#play" { addController("PlayToggleController") }
+  with "#bar" { addController("ScrubberController") }
+  with "#time" { addController("PositionTextController", "{{position}} / {{duration}}") }
+  with "#languages" { addController("LanguageController") }
+]
+```
+
+Do not write these as host controllers.

@@ -10,7 +10,7 @@ see:
   - "map-event-actions"
   - "controllers"
   - "map-imports-and-assets"
-card: "languages block + locales import; LabelController; switch = broadcast language-change."
+card: "languages block + locales import; LabelController; LanguageController for language buttons."
 ---
 
 ## Declaring languages
@@ -71,9 +71,29 @@ A literal key is checked against the locales file: `unknown_label_id` with the c
 
 ## Switching the language at runtime
 
-The engine listens to the `language-change` event: broadcast it with the new code, and every
-`LabelController` renders its key in that language. The recipe is one action, called from an
-interaction:
+Give every language a button in the layout, with its code as `value`, and put a
+`LanguageController` on their container, once in `init`:
+
+```html
+<div id="languages">
+  <button type="button" value="en-US" lang="en">English</button>
+  <button type="button" value="nl-NL" lang="nl">Nederlands</button>
+</div>
+```
+
+```
+init [ with "#languages" { addController("LanguageController") } ]
+```
+
+A click renders every label in that language, and the button of the current one gets
+`aria-current="true"`. In a bundle and in `eligian dev` the choice is also in the address
+(`?lang=nl`) and kept for the next visit, and the `lang` of the page follows. A link can open the
+presentation in a language that way.
+
+## Switching from an action
+
+Something else than such a button (a key, an event of the timeline) switches with a broadcast of
+`language-change` with the code:
 
 ```eligian probe
 languages {
@@ -103,8 +123,7 @@ timeline "Languages" in "#stage" using raf {
 Read the output: `setLanguage` is one `broadcastEvent` with `eventName: "language-change"` and
 `eventArgs` holding `$operationdata.code`; the click listener runs it with
 `actionOperationData: { code: "nl-NL" }`. `showLanguage` is an event action (in `eventActions`,
-not shown) that receives the code as its first argument: use one like it to mark the active
-language button.
+not shown) that receives the code as its first argument.
 
 This probe has no `locales` import (the probe folder has no locales file). In a real program,
 every code you switch to has an entry in `locales.json`; otherwise the engine warns
@@ -112,8 +131,8 @@ every code you switch to has an entry in `locales.json`; otherwise the engine wa
 
 ## Rules
 
-- Use `on click "<button>" run setLanguage("<code>")`, one button per language; the action
-  broadcasts, the engine and the controllers do the rest. Do not rewrite texts yourself.
+- Language buttons get a `LanguageController`, not an action per button. Do not rewrite texts
+  yourself.
 - Only codes declared in the `languages` block, with entries in the locales file.
 - Put every visible text that must follow the language in the locales file and show it with a
   `LabelController`; one controller per element, removed in `on leave`.

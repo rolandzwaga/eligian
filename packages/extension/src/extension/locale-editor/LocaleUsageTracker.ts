@@ -35,7 +35,8 @@ interface KeyUsage {
  * Compiled regex patterns that match a translation key reference in DSL source.
  *
  * 1. @{key}                                      - template reference
- * 2. addController("LabelController", "key", ...) - controller syntax
+ * 2. addController("LabelController", "key", ...) - controller syntax; the controllers of a play
+ *    button, a slider and a time have theirs at any place
  *
  * Both use the 'g' flag, so callers must reset `lastIndex` before each use.
  */
@@ -51,7 +52,10 @@ function buildKeyUsagePatterns(key: string): KeyUsagePatterns {
   const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return {
     template: new RegExp(`@\\{${escaped}\\}`, 'g'),
-    controller: new RegExp(`addController\\s*\\(\\s*"LabelController"\\s*,\\s*"${escaped}"`, 'g'),
+    controller: new RegExp(
+      `addController\\s*\\(\\s*(?:"LabelController"\\s*,\\s*|"(?:PlayToggle|Scrubber|PositionText)Controller"\\s*,[^)]*?)"${escaped}"`,
+      'g'
+    ),
   };
 }
 

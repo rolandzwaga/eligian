@@ -63,11 +63,11 @@ on event "tour-ping" action ch5OnPing(target) [   // target ← eventArgs[0]
 
 action ch5Stamp() [ stampTime("#c5-fx-clock") ]   // a host operation (host.js), run by a click on the clock
 
-action speak(language: string) [ broadcastEvent([language], "language-change") ]   // LabelControllers re-render; also the hub's flags
+action speak(language: string) [ broadcastEvent([language], "language-change") ]   // LabelControllers re-render
 ```
 
 `stampTime` is declared in the program head (`extensions "./host.js" { operation stampTime(selector: string)
-function shout renderer Orbit }`, Chapter 05) and exported by `host.js`, which writes
+function shout controller PageText() renderer Orbit }`, Chapter 05) and exported by `host.js`, which writes
 `new Date().toLocaleTimeString()` into the element `operationData.selector` names. The program head also holds the
 canvas's `init` block (beats 9–10):
 
@@ -271,7 +271,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 ### Beat 6 — controllers (40–48 s, `as b6`)
 
 - **Narration:** "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what
-  on click desugars to — one of ten."
+  on click desugars to — one of fifteen."
 - **Code** `#c5-code-controller`:
   ```eligian
   selectElement("#c5-fx-ping")
@@ -281,7 +281,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
   ```
 - **Spot / callout:** `#c5-tok-ctrl`; `#c5-cl-ctrl` "DOMEventListener · Keyboard · Label · Lottie · MutationObserver ·
   Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
-- **Effect pane** `#c5-fx-ctrl`: ten chips, one per controller of the installed eligius, each with its full name in
+- **Effect pane** `#c5-fx-ctrl`: fifteen chips, one per controller of the installed eligius, each with its full name in
   `data-controller` (`DOMEventListenerController` … `CanvasController`, `PinnedLabelController`); the tour-canvas test
   compares them with the controller metadata.
 - **Positional parameters:** `addController(name, …params)` takes the controller's parameters in order after the name.
@@ -309,7 +309,8 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
   engine's LocaleEventbusAdapter set the locale; every LabelController re-renders, so the span reads
   `Hallo van een LabelController`. The controller sits on the span, not on the panel, because it renders with
   `selectedElement.html(text)`, which would wipe the buttons. The language stays as
-  chosen: the host controller `Languages` keeps it in `<html lang>`, the address (`?lang=nl`) and the next visit.
+  chosen: the bundle keeps it in `<html lang>`, the address (`?lang=nl`) and the next visit, because the hub's
+  flags are a `LanguageController`.
 - **`locales.json`** (one file, every language keyed by its code): every text of the tour, and
   `tour.greeting` for this beat. A typo in the key reports
   `Unknown translation key: 'tour.greetin'. Did you mean: 'tour.greeting'?` (`unknown_label_id`).
@@ -437,7 +438,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 4. The canvas (`tour-canvas.spec.ts`, its scenario `__fixtures__/tour-canvas.scenario.json`): seeking to 75 s, the
    `CanvasController` is attached to `#c5-fx-orbit`, the `PinnedLabelController` to `#c5-fx-pin`, `#c5-code-canvas`
    and `#c5-code-param` are revealed, `#c5-fx-canvas` is shown and `#c5-code-recap` is not; the chips of `#c5-fx-ctrl`
-   show ten controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
+   show fifteen controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
    chapter keeps the old, smaller count. In a browser (`eligian dev examples/eligian-tour/tour.eligian --open`, or the
    preview in a trusted workspace): the canvas is drawn (the circle and the moon dot) at 65 s, and during beat 10 the
    moon goes once round the circle and the `moon` label follows the angle.
@@ -503,7 +504,7 @@ examples/eligian-tour/
 │                   #   ch5BroadcastPing, ch5OnPing, ch5Stamp, speak, the "Engine Reach" timeline
 │                   #   (its route, on enter / on leave per §1, beats 1–12); key 6 (and its removal in hubUnwire)
 ├── layout.html     # #ch5: chrome, twelve code blocks, nine effect panels (+ the done card), eleven callout chips;
-│                   #   ten controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
+│                   #   fifteen controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
 │                   #   #c5-fx-deeplink (the link); #card-ch5 (data-route="engine-reach")
 ├── tour.css        # anchors (#c5-tok-*), fallback rows 1–11, .keycap, the #c5-fx-label layout, .ping-btn,
 │                   #   the #c5-fx-orbit size, the #c5-fx-pin label and the #c5-fx-deeplink link

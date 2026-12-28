@@ -169,6 +169,23 @@ describe('LocaleUsageTracker (Feature 036, User Story 7)', () => {
     expect(result).toHaveLength(1);
     expect(result[0]).toBe(mockUri);
   });
+
+  it('finds the label keys of the player controls, at any place', async () => {
+    const mockUri = { scheme: 'file', path: '/test.eligian', fsPath: '/test.eligian' };
+    vi.mocked(vscode.workspace.findFiles).mockResolvedValue([mockUri as vscode.Uri]);
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
+      getText: () =>
+        'addController("PlayToggleController", "play.start", "play.pause")\n' +
+        'addController("ScrubberController", "play.at", 2)\n' +
+        'addController("LabelController", "play.label", "title")',
+    } as vscode.TextDocument);
+
+    for (const key of ['play.start', 'play.pause', 'play.at', 'play.label']) {
+      expect(await searchWorkspace(key), key).toHaveLength(1);
+    }
+    // The attribute of a LabelController is no key
+    expect(await searchWorkspace('title')).toEqual([]);
+  });
 });
 
 describe('getKeyUsageDetails (Feature 045, T057)', () => {

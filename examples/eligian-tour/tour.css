@@ -131,7 +131,7 @@ body {
   border-color: var(--accent);
   color: var(--ink);
 }
-/* the play / pause button (host.js PlayToggle sets data-state); its icon is one
+/* the play / pause button (the PlayToggleController sets data-state); its icon is one
    shape of eight points: two bars that fold into a triangle */
 .play-toggle {
   appearance: none;
@@ -1579,8 +1579,8 @@ body {
 /* enterChapter attaches the engine's ProgressbarController to #progress-fill:
    it sets the fill's width from the timeline's position and duration, so the
    bar follows pause, seek and replay. No chapter length is kept here. The handle
-   is the end of the fill; #scrubber (host.js) is the taller, invisible area over
-   the bar that is clicked and dragged. */
+   is the end of the fill; #scrubber (a ScrubberController) is the taller, invisible
+   slider over the bar that is clicked and dragged. */
 #progress {
   position: absolute;
   left: 1.5rem;
@@ -1616,35 +1616,42 @@ body {
 #scrubber {
   position: absolute;
   z-index: 3;
-  left: 1.5rem;
-  right: 1.5rem;
+  /* half a handle longer than the bar at both ends, so its handle is where the fill ends */
+  --side: 1.5rem;
+  left: calc(var(--side) - 14px);
+  width: calc(100% - 2 * var(--side) + 28px);
   bottom: calc(var(--bar-bottom) + 1.5px - 1.125rem);
   height: 2.25rem;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
   visibility: hidden;
-  outline: none;
   cursor: grab;
   touch-action: none;
-  user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-/* the handle can be grabbed at both ends of the bar, half of it outside */
-#scrubber::before {
-  content: "";
-  position: absolute;
-  inset: 0 -14px;
+#scrubber::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 2.25rem;
 }
-#scrubber[data-dragging] {
+#scrubber::-moz-range-thumb {
+  width: 28px;
+  height: 2.25rem;
+  border: 0;
+}
+#scrubber:active {
   cursor: grabbing;
 }
 #progress:has(+ #scrubber:hover) #progress-fill::after,
-#progress:has(+ #scrubber[data-dragging]) #progress-fill::after {
+#progress:has(+ #scrubber:active) #progress-fill::after {
   scale: 1.3;
 }
 #progress:has(+ #scrubber:focus-visible) #progress-fill::after {
   box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent);
 }
 /* under the pointer, without the glide of normal playback */
-#progress:has(+ #scrubber[data-dragging]) #progress-fill {
+#progress:has(+ #scrubber:active) #progress-fill {
   transition: none;
 }
 #stage:has(.chapter.is-active) #progress {
@@ -1843,10 +1850,12 @@ body {
   #stage {
     --bar-bottom: 0.9rem;
   }
-  #progress,
-  #scrubber {
+  #progress {
     left: 0.75rem;
     right: 0.75rem;
+  }
+  #scrubber {
+    --side: 0.75rem;
   }
 }
 
@@ -1919,10 +1928,12 @@ body {
   #stage {
     --bar-bottom: 0.7rem;
   }
-  #progress,
-  #scrubber {
+  #progress {
     left: 1rem;
     right: 1rem;
+  }
+  #scrubber {
+    --side: 1rem;
   }
 }
 

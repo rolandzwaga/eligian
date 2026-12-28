@@ -64,9 +64,9 @@ Browsers refuse to start media with sound until the user has interacted with the
    }
    ```
 
-2. **A visible play button in the media timeline's own `on enter`**: `on click "#play" play` or `on click "#play" toggle`, as the `video` starter does.
+2. **A visible play button in the media timeline's own `on enter`**: `on click "#play" play` or `on click "#play" toggle`, as the `video` starter does; or a `PlayToggleController` on the button in `init`.
 
-When the first declared timeline (the entry) is a media timeline whose `on enter` (or `init`, or an action they call) has neither `on click … play` nor `on click … toggle`, check warns `media-timeline-first-without-start-gesture`.
+When the first declared timeline (the entry) is a media timeline whose `on enter` (or `init`, or an action they call) has no `on click … play`, `on click … toggle` or `PlayToggleController`, check warns `media-timeline-first-without-start-gesture`.
 
 ## scroll
 

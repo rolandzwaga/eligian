@@ -15,8 +15,6 @@ import controls from "../../examples/controls/controls.html"
 
 extensions "./host.ts" {
   renderer MusicBox
-  controller PlayButton()
-  controller Scrubber()
   controller Live()
   setup
 }
