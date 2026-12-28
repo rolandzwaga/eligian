@@ -32,5 +32,6 @@ In a real layout the element is `<input type="range" id="bar" aria-label="Positi
 
 ## Pitfalls
 
-- While the slider has the focus, also after a drag, no `on key` runs and a keyboard timeline does
-  not step: the arrow keys move the slider only. A click elsewhere gives the keys back.
+- While the slider has the focus, also after a drag, the arrow keys, Home, End, Page Up and Page
+  Down move the slider only: `on key "ArrowRight" …` and a keyboard timeline do not see them. All
+  other keys, such as space, work as always.

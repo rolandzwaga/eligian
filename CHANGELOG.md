@@ -15,7 +15,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Changed
 
-- **Eligius 4.9.0** (was 4.8).
+- **Eligius 4.9.1** (was 4.8).
 - **A `PlayToggleController` counts as a start button**, so `media-timeline-first-without-start-gesture` no longer asks for `on click … play` next to it.
 - **The examples and the tour use the new controllers** instead of copies of their own in a host module.
 

@@ -72,7 +72,7 @@ action fadeIn(selector, duration) [
 
 ### 🎨 Concise, Readable Syntax
 - **Action definitions**: Define reusable operations with parameters and JSDoc documentation
-- **Timeline operations**: 75+ built-in operations from Eligius (DOM, animation, data, events, etc.)
+- **Timeline operations**: more than 80 built-in operations from Eligius (DOM, animation, data, events, etc.)
 - **Custom actions**: Call your own defined actions alongside built-in operations
 - **Control flow**: `if/else` conditionals, `for` loops, `break/continue` statements
 - **Variable references**: Access loop variables (`@@item`), system properties (`@@currentItem`, `@@loopIndex`)
@@ -80,6 +80,8 @@ action fadeIn(selector, duration) [
 - **Event actions**: Runtime event handlers with compile-time validation
 - **Routes and deep links**: `route "<name>" at <time>` names a place in a timeline and `navigate to route "<name>"` goes there; in the bundle every route is a deep link (`#/<name>`) and the browser's Back button works
 - **GSAP animations**: `tween` and host choreographies (`choreography` in `extensions`) animate on the timeline's clock, so pause and seek show the right picture; Flip morphs between views (GSAP is installed by your project)
+- **Moments with names**: `at … as intro` and `mark` name a time that other times are attached to (`at intro.end + 2s..`); an open range (`at 5s.. [ start ] [ end ]`) stays until the view is left
+- **Player controls**: a play button, a slider, a clock, a progress bar and a language picker are built-in controllers, with no JavaScript of your own; `CssParameterController` lets the timeline write CSS variables
 - **Canvas rendering**: host renderers on a canvas (`renderer` in `extensions`, `CanvasController`), labels pinned to projected points, `setParameter` / `animateParameter` with easings, shader imports as templates, attached once in an `init` block
 
 ### 🔒 Type-Safe Compilation
@@ -98,13 +100,14 @@ action fadeIn(selector, duration) [
   - ✅ JSDoc template auto-generation (`/**` + Enter)
   - Context-aware filtering (only valid items at cursor position)
 - **Live preview**: Compile and preview timelines in real-time with CSS hot-reload
+- **Timeline view**: every event as a bar at its time; drag a bar or its edge to change the time in the source
 - **Real-time diagnostics**: Error detection as you type
 - **CSS validation**: Class name validation with "Did you mean?" suggestions
 - **Hover documentation**: View JSDoc, CSS rule locations, and type information
 
 ### ⚡ Powerful Compiler
 - Built with **Langium** (language workbench), **TypeScript** and **Effect**
-- **Multi-stage pipeline**: Parse → Validate → Type Check → Transform → Optimize → Emit
+- **Multi-stage pipeline**: Parse → Validate → Transform → Type Check → Optimize → Emit
 - **Metadata generation**: Auto-generates the operation registry from the operation metadata of the `eligius` package
 - **Optimization**: Constant folding, dead code elimination
 - **Eligian map**: Maps compiled actions and operations back to their `.eligian` source locations (`--eligian-map`), so runtime errors point at the source
@@ -136,6 +139,7 @@ packages/
 │   │   ├── completion/              # Completion modules
 │   │   ├── css/                     # CSS validation and hover
 │   │   ├── jsdoc/                   # JSDoc parsing and generation
+│   │   ├── lsp/                     # Outline, timeline view, hints, formatting, navigation
 │   │   └── __tests__/               # Comprehensive test suites
 │   └── package.json
 │
@@ -144,6 +148,7 @@ packages/
 │   │   ├── main.ts
 │   │   ├── bundler/                 # Standalone bundles (--bundle)
 │   │   ├── check/ dev/ smoke/       # check, dev and smoke commands
+│   │   ├── render/                  # render (video) and look (pictures) commands
 │   │   └── mcp/                     # MCP server for coding agents
 │   └── package.json
 │
@@ -151,6 +156,9 @@ packages/
 │   ├── src/
 │   │   ├── extension/               # Extension entry point
 │   │   │   ├── preview/             # Live preview manager
+│   │   │   ├── timeline-view/       # Timeline view
+│   │   │   ├── locale-editor/       # Visual locale editor
+│   │   │   ├── mcp/                 # Registers the MCP server
 │   │   │   └── commands/            # Extension commands
 │   │   └── language/                # Language server entry point
 │   └── package.json
@@ -186,13 +194,13 @@ DSL Source (.eligian)
     ↓
 [1] Parse (Langium) → AST
     ↓
-[2] Validate → Validated AST (semantic checks)
+[2] Validate → Validated AST (semantic checks, type annotations + inference)
     ↓
-[3] Type Check → Typed AST (optional type annotations + inference)
+[3] Transform → Intermediate representation (constants are folded here)
     ↓
-[4] Transform → Eligius Configuration Object
+[4] Type Check → Checked representation
     ↓
-[5] Optimize → Optimized Configuration (constant folding, etc.)
+[5] Optimize → Optimized representation (dead code elimination)
     ↓
 [6] Emit → Eligius JSON
 ```
@@ -306,14 +314,18 @@ npx eligian example.eligian --bundle
 # Serve the presentation in the browser and rebuild it on change
 npx eligian dev example.eligian --open
 
-# Make a video of the presentation (MP4), with the installed Chrome or Edge
+# Play every timeline without a browser and report what fails at runtime
+npx eligian smoke example.eligian
+
+# Make a video (MP4), or pictures at some positions, with the installed Chrome or Edge
 npx eligian render example.eligian
+npx eligian look example.eligian --at 0,3,6
 
 # Create a starter project (templates: blank, chapters, video, library)
 npx eligian init my-presentation --template chapters
 ```
 
-`eligian <file>` is short for `eligian compile <file>`. Run `npx eligian --help` for all commands (also `fmt`, `smoke` and `mcp`) and `npx eligian <command> --help` for their options.
+`eligian <file>` is short for `eligian compile <file>`. Run `npx eligian --help` for all commands (also `fmt`, `mcp` and `agents`) and `npx eligian <command> --help` for their options.
 
 ## 📚 DSL Syntax Overview
 
@@ -391,7 +403,7 @@ Access system properties with `@@` prefix:
 
 ### Built-in Operations
 
-75+ operations from Eligius, including:
+More than 80 operations from Eligius, including:
 
 **DOM Operations**:
 ```eligian
@@ -438,13 +450,14 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 
 - ✅ **Syntax Highlighting**: Keywords, identifiers, literals
 - ✅ **Code Completion**:
-  - Operation names (75+ operations) with descriptions
+  - Operation names (more than 80 operations) with descriptions
   - Custom action names with parameter signatures and JSDoc
   - Event action skeletons (every Eligius timeline event, with auto-generated handlers)
   - JSDoc template generation (`/**` + Enter above actions)
   - Loop variables (`@@item`, `@@currentItem`, etc.)
   - Smart sorting (most relevant items first)
 - ✅ **Live Preview**: Compile and preview timelines in real-time with CSS hot-reload
+- ✅ **Timeline View**: Every event as a bar at its time, with the playhead of the preview; drag to change times
 - ✅ **Real-time Validation**: Error detection as you type with helpful hints
 - ✅ **Hover Information**:
   - JSDoc documentation on action hover
@@ -490,7 +503,7 @@ Install **Eligian** (`rolandzwaga.eligian`) from the [VS Code Marketplace](https
 
 ## 🤖 Coding Agents (MCP)
 
-`eligian mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for coding agents. It interviews you about a new presentation before anything is written, and lets the agent read the Eligian docs, look up operations, and check, compile, format and play what it writes.
+`eligian mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server for coding agents. It interviews you about a new presentation before anything is written, and lets the agent read the Eligian docs, look up operations, and check, compile, format and play what it writes. It can also look at pictures of the presentation, and into the page that `eligian dev` has open.
 
 First add the CLI to your presentation project:
 
@@ -590,6 +603,11 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 
 ### Recent Feature Specs
 
+- **[Drag to Edit](specs/064-timeline-drag/roadmap.md)**: Change times by dragging in the timeline view
+- **[Render](specs/063-render/roadmap.md)**: `eligian render`, a presentation as a video
+- **[Eligius DevTools](specs/062-devtools/roadmap.md)**: The browser extension
+- **[Routes](specs/061-routes/roadmap.md)**: Routes and deep links
+- **[Canvas Rendering](specs/060-canvas-rendering/roadmap.md)**: Host renderers, pinned labels, shaders and the `init` block
 - **[Presentation Assistant](specs/059-presentation-assistant/roadmap.md)**: The brief interview of the MCP server
 - **[MCP Server](specs/058-mcp-server/roadmap.md)**: `eligian mcp` for coding agents
 - **[Interactions](specs/057-interactions/spec.md)**: `on click "<sel>" navigate / play / pause / seek …` and key presses (complete)
@@ -614,10 +632,11 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 - ✅ **Event Actions**: Runtime event handlers with validation (Eligius timeline events)
 - ✅ **Library Imports**: Import actions from `.eligian` library files
 - ✅ **Asset Loading**: CSS and HTML file imports with validation
-- ✅ **Metadata Generation**: Auto-generated operation registry from Eligius source
-- ✅ **CLI Compiler**: `eligian` on npm (compile, check, fmt, smoke, dev, render, bundle, MCP server)
+- ✅ **Metadata Generation**: Auto-generated operation registry from the metadata of the `eligius` package
+- ✅ **CLI Compiler**: `eligian` on npm (compile, check, fmt, smoke, dev, render, look, init, bundle, MCP server)
 - ✅ **Package Publishing**: the CLI on [npm](https://www.npmjs.com/package/eligian), the extension on the [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=rolandzwaga.eligian)
 - ✅ **Eligian Map**: Compiled actions and operations mapped to their source locations (`compileWithMap`, CLI `--eligian-map`); runtime errors in the preview shown at their source
+- ✅ **Eligius DevTools**: A browser extension that shows the timelines, operations and events of a running presentation ([README](packages/devtools/README.md))
 
 ### Planned ⏳
 

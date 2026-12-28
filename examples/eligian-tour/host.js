@@ -17,7 +17,6 @@ export const operations = {
 /**
  * What the labels do not reach: the language, title and description of the page itself, and its
  * canonical address. The buttons are Eligius' LanguageController; the bundle remembers the choice.
- * It also gives the keys back to the chapter after a drag of the slider.
  */
 class PageText {
   name = 'PageText';
@@ -40,17 +39,8 @@ class PageText {
         canonical.href = canonical.href.split('?')[0] + query;
       }
     };
-    const stop = eventbus.on('language-change', show);
+    this.stop = eventbus.on('language-change', show);
     show();
-    // `on key` does not work while a slider has the focus: after a drag, space, r and Esc are the
-    // chapter's again. (Its arrow keys send no `change`, so they keep the focus.)
-    const slider = document.querySelector('#scrubber');
-    const letGo = () => slider.blur();
-    slider?.addEventListener('change', letGo);
-    this.stop = () => {
-      stop();
-      slider?.removeEventListener('change', letGo);
-    };
   }
 
   detach() {

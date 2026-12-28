@@ -2382,8 +2382,10 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   `+`-joined modifiers (`shift`, `alt`, `ctrl`, `meta`): `"shift+ArrowRight, space"`. An unknown
   name is an error; completion offers common keys. Without `in`, the keys work while the focus is
   anywhere in the presentation or nowhere; with `in "<selector>"`, only while the focus is inside
-  that element. Presses in input fields are ignored, a held key runs once, and a key the
-  presentation binds for playback (space, the arrow keys of a keyboard timeline) is taken over.
+  that element. Presses in input fields are ignored, except that a slider (`<input type="range">`)
+  only keeps the keys that move it: the arrow keys, Home, End, Page Up and Page Down. A held key
+  runs once, and a key the presentation binds for playback (space, the arrow keys of a keyboard
+  timeline) is taken over.
   The listener is attached to the `in` element, else to the container of the timeline the
   statement is in (in an action: of the first timeline).
 - **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the marks and

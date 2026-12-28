@@ -278,7 +278,7 @@ VS Code extension testing:
 
 ### Type Errors Not Showing in IDE
 
-1. Check language server is running (VS Code Output → Eligian Language Server)
+1. Check language server is running (VS Code Output → Eligian)
 2. Verify Typir initialization: Add logging in `onInitialize()`
 3. Built-in operation argument errors come from the Langium operation-call validator, not Typir
 
