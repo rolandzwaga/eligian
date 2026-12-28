@@ -10,11 +10,11 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **`eligian check` reads your CSS.** It warns about what a browser would skip without a word: a property that does not exist (`colr`), a value that its property does not take (`width: 10pz`), a mistyped at-rule (`@keyframe`) and a mistyped media feature (`max-widht`). Each warning is at its line in the stylesheet, with the name you probably meant. Stylesheets that yours `@import` are checked too.
 - **It also finds dead CSS**: a class that is not in the program, its libraries, its layout or its host module. Names that code puts together (`"card-" + i`) count as used, and so does any mention in a comment.
+- **`--no-css`** skips it. CSS inside `@supports` is never checked, so a feature that is newer than the check goes there.
 
 ### Fixed
 
 - **The `video` starter no longer has a rule for a title it does not show.**
-- **`--no-css`** skips it. CSS inside `@supports` is never checked, so a feature that is newer than the check goes there.
 
 ### MCP server
 
