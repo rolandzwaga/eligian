@@ -1255,10 +1255,12 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   'css.hasRule': (ctx, a) => {
     const selector = (str(a, 'selector') ?? '').trim().replace(/\s+/g, ' ');
     const wanted = (strs(a, 'anyProperty') ?? []).map(property => property.toLowerCase());
+    // `#player .eligius-video` (as the docs write it) styles the element too
+    const targets = (candidate: string) =>
+      ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`.endsWith(` ${selector}`);
     const found = cssRules(projectCss(ctx)).some(
       rule =>
-        rule.selectors.includes(selector) &&
-        rule.properties.some(property => wanted.includes(property))
+        rule.selectors.some(targets) && rule.properties.some(property => wanted.includes(property))
     );
     return found
       ? { pass: true, detail: `a ${selector} rule sets one of ${list(wanted)}` }

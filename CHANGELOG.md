@@ -9,6 +9,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### MCP server
 
 - **The docs for coding agents have one rule for what shows during a whole view.** It goes in `on enter`, and on the `enter:` line of the storyboard. A row in the storyboard's table is for what changes at a time, and is always an `at` line. Agents wrote the same thing in both places, so the storyboard did not match the program.
+- **The docs point to `ProgressbarController` where a progress bar is planned**: on the storyboard page and in the cheatsheet. Agents built the bar from a range per step, so it jumped, and a click on it did nothing.
 
 ## 2026-12-28: the MCP evals
 
@@ -19,6 +20,7 @@ The eval harness in the repository (`pnpm evals:mcp`). It is in no published pac
 - **The eval gate accepts a storyboard beat that ends in `open`.** The docs for coding agents teach `open` as the end of what stays until the view is left, but the gate could only read seconds, so it failed programs that followed the docs. An open range (`at 5s..`) that starts in time and touches the element now covers such a beat. A range with an end does not, and neither does `on enter`.
 - **The case `scrollytelling` counts open ranges.** It asks for illustrations that appear and stay, and still wanted four ranges with an end.
 - **A storyboard without timed rows is accepted** when it has interaction rows. In a deck of plain slides, nothing changes at a time.
+- **The check for a CSS rule accepts `#player .eligius-video`**, as the docs write it, and not only `.eligius-video`.
 
 ## CLI 1.11.0 (2026-12-27)
 

@@ -14,7 +14,7 @@ card: "Draft STORYBOARD.md from the confirmed brief, then approve it with eligia
 
 # Storyboard: draft STORYBOARD.md from the confirmed brief
 
-The storyboard is the spec of the presentation. Draft it after the brief is confirmed (`interview`), as `STORYBOARD.md` beside `BRIEF.md`, have it approved, then write `layout.html` and `styles.css` from it, then one timeline per view. It is machine-readable: every beat row maps to one timed range and every interaction row to one listener.
+Draft the storyboard after the brief is confirmed (`interview`), as `STORYBOARD.md` beside `BRIEF.md`, have it approved, then write `layout.html` and `styles.css` from it, then one timeline per view. Every beat row maps to one timed range and every interaction row to one listener.
 
 ## From the brief
 
@@ -56,6 +56,7 @@ leave: <the inverse: hide the view, remove every controller enter added>
 ## Column rules
 
 - A row is something that changes at a time. What shows for the whole view (its section, a title there from the start) is no row: it goes in `enter:` and `leave:`. Never write one state in both places. A view where nothing changes at a time, such as a hub or a plain slide, has no table.
+- A progress bar is no row either: `enter:` adds a `ProgressbarController` to its fill (`presentation-patterns`), which follows the position.
 - `start` / `end`: seconds on that view's timeline. Every beat is a range. What appears during the view and stays until it is left has `end` = `open`.
 - `selector`: an id that will exist in `layout.html`. Prefer ids for anything a beat changes.
 - `change`: the operation and its argument as you will write them, for example `addClass is-visible`. A change the operations do not cover is a host module, named in the header.
@@ -221,4 +222,4 @@ Call `eligian_brief` with `action: approve-storyboard`; fix any mismatch and cal
 3. Every selector in the tables is an id in `layout.html`, and every class in a change is in `styles.css`.
 4. `eligian_verify` passes, and the pictures of `eligian_look` show what the storyboard says.
 5. When the code and the storyboard disagree, change the storyboard first, then the code.
-6. `npx eligian dev main.eligian` shows it in a browser for a human look.
+6. `npx eligian dev main.eligian` shows it in a browser.

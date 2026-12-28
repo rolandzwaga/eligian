@@ -884,6 +884,22 @@ describe('css.hasRule', () => {
     expect(result).toMatchObject({ kind: 'css.hasRule', pass: false });
     expect(result.detail).toContain('.visible');
   });
+  it('a selector that ends in the element counts, one that only passes it does not', () => {
+    const cssDir = tempProject();
+    const has = (selector: string) => {
+      fs.writeFileSync(path.join(cssDir, 'styles.css'), `${selector} { width: 100%; }`);
+      const config = configOf({ timelines: [], cssFiles: ['./styles.css'] });
+      return evaluate(inputOf(config, { projectDir: cssDir }), {
+        kind: 'css.hasRule',
+        selector: '.eligius-video',
+        anyProperty: ['width'],
+      }).pass;
+    };
+    expect(has('#player .eligius-video')).toBe(true);
+    expect(has('#player>.eligius-video')).toBe(true);
+    expect(has('.eligius-video .bar')).toBe(false);
+    expect(has('.my.eligius-video-frame')).toBe(false);
+  });
 });
 
 describe('locales.languages', () => {
