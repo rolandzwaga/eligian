@@ -10,7 +10,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **The docs for coding agents have one rule for what shows during a whole view.** It goes in `on enter`, and on the `enter:` line of the storyboard. A row in the storyboard's table is for what changes at a time, and is always an `at` line. Agents wrote the same thing in both places, so the storyboard did not match the program.
 - **The docs point to `ProgressbarController` where a progress bar is planned**: on the storyboard page and in the cheatsheet. Agents built the bar from a range per step, so it jumped, and a click on it did nothing.
-- **The docs show how to type a text and count a number**: one `stagger` with an action, in the cheatsheet. Agents wrote an event per letter by hand.
+- **The docs show how to type a text and count a number**: one `stagger` with an action, in the cheatsheet. Each step ends where the next one begins, and only the last value stays. Agents wrote an event per letter by hand.
 - **The storyboard page says how a `stagger` or `sequence` is written down**: one row per element, from the first start to the last end.
 - **The docs say that `eligian smoke` cannot place a pinned label**, because a canvas has no size there. It always counts as hidden.
 
