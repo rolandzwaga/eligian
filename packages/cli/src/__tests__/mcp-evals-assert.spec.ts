@@ -1242,6 +1242,15 @@ describe('storyboard.exists', () => {
   });
 });
 
+describe('storyboard.exists without beats', () => {
+  it('passes with interaction rows only: a deck of plain slides', () => {
+    const storyboard = storyboardOf([], ['| click #next | Details | navigate | Intro |']);
+    expect(evaluate({ ...interactions, storyboard }, { kind: 'storyboard.exists' }).pass).toBe(
+      true
+    );
+  });
+});
+
 describe('storyboard.beatsCovered', () => {
   const covered = (beats: readonly string[], rows: readonly string[] = [], input = interactions) =>
     evaluate(

@@ -1417,9 +1417,14 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   'storyboard.exists': ctx => {
     const storyboard = ctx.input.storyboard;
     if (storyboard === undefined) return fail('no storyboard');
-    return storyboard.beats.length > 0
-      ? { pass: true, detail: `STORYBOARD.md has ${storyboard.beats.length} beat rows` }
-      : fail('STORYBOARD.md has no beat rows');
+    // a deck of plain slides has no beats: what shows for the whole view is no row
+    const { beats, interactionRows } = storyboard;
+    return beats.length + interactionRows.length > 0
+      ? {
+          pass: true,
+          detail: `STORYBOARD.md has ${beats.length} beat rows and ${interactionRows.length} interaction rows`,
+        }
+      : fail('STORYBOARD.md has no beat rows and no interaction rows');
   },
 
   'storyboard.beatsCovered': ctx => {

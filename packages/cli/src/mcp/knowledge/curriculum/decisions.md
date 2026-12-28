@@ -46,7 +46,7 @@ Make these choices before writing timelines, and record them in the storyboard h
 
 ## State lives in a range
 
-**Rule:** the DOM is a function of the position. Every visible state belongs to a range that covers it: its start block adds the state, its end block is the exact inverse. A state that appears and then stays gets an open range, `at 5s..`: it lasts until the timeline is left. An open range does not make the timeline longer: state the length in the header (`using raf duration 12s`), or one after the last closed range never starts (`event-starts-after-timeline`). A state that holds for the whole view goes in `on enter` and is undone in `on leave`.
+**Rule:** the DOM is a function of the position. Every visible state belongs to a range that covers it: its start block adds the state, its end block is the exact inverse. A state that appears and then stays gets an open range, `at 5s..`: it lasts until the timeline is left. An open range does not make the timeline longer: state the length in the header (`using raf duration 12s`), or one after the last closed range never starts (`event-starts-after-timeline`). A state that holds for the whole view is no range: it goes in `on enter` and is undone in `on leave` (in the storyboard: the `enter:` and `leave:` lines, not a beat row).
 
 ```eligian
 at 1s..4s target "#s2-point" [ addClass("is-visible") ] [ removeClass("is-visible") ]
