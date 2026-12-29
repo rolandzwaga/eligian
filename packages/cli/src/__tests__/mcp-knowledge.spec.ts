@@ -59,6 +59,7 @@ import type { IndexEntry, Overlays } from '../mcp/knowledge/types.js';
 import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle as docsHandle } from '../mcp/tools/docs.js';
+import { PAGE_A11Y_CODES } from '../render/a11y-codes.js';
 import { SMOKE_CODES } from '../smoke/smoke-runner.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -330,6 +331,8 @@ describe('generated docs', () => {
       ...REVIEW_CODES,
       ...CSS_CODES,
       ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -998,7 +1001,8 @@ describe('overlays', () => {
         ...REVIEW_CODES,
         ...CSS_CODES,
         ...A11Y_CODES,
-        ...A11Y_CODES,
+        ...PAGE_A11Y_CODES,
+        'a11y-color-contrast',
         ...SMOKE_CODES,
         'compile-failed',
         ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1055,6 +1059,8 @@ describe('overlays', () => {
       ...REVIEW_CODES,
       ...CSS_CODES,
       ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
       ...SMOKE_CODES,
       'unknown-listener-action',
     ];

@@ -134,6 +134,19 @@ Exit: a fixture per code, with a case that must stay silent; no finding in the e
 
 ### Phase 3: checks on the page (G4)
 
+**Status: ✅ COMPLETE (2026-12-29)**. What came out differently, or is good to know for the later phases:
+
+- **The positions are the ends of the beats**, not their starts: the last moment before something else starts or ends. At the start of a beat the element is not there yet when a `tween` or `animate` brings it in. Items that follow each other within a second and stay are looked at once, together.
+- **Nothing half-faded is measured**: a position is measured when its transitions have ended. An element that stays at a low `opacity` is.
+- **`eligian a11y` takes patterns**, as `eligian check` does, so that one command does all examples. Libraries are skipped.
+- **Own codes** beside the rules of axe-core (`a11y-<rule>`): `a11y-control-not-reached`, `a11y-focus-not-visible`, `a11y-focus-trapped`, `a11y-reduced-motion-hides`. What the rules cannot decide goes to a list of its own, `lookAt` in `eligian_verify`.
+- **Rules left out**: `bypass` (a presentation has no blocks to skip), and doubts about a text of one character or an icon.
+- **The comparison with the brief** does not need the browser, and is also done when the page check is skipped. `X3` is asked of programs with more than one view. An operation of a host module may do what is missing, so it counts as done. `X4` = transcript is not compared: what a transcript is cannot be known.
+- **Without a browser** the step is `skipped` and `next` tells the agent to say so to the user. The command itself fails then, so that CI cannot pass unnoticed.
+- **Time.** The step runs next to the smoke play and adds at most 0.4 s to `eligian_verify`: the `chapters` starter 4.6 s with it and 4.4 s without, `slide-deck` 4.4 and 4.2, `languages` 5.9 and 5.9, `race/aloud` 7.8 and 7.8, `quiz` 9.7 and 9.3 (one run each). By itself the command needs about 0.2 s per position. All examples take 50 s, of which the tour 33 (120 positions). So the step visits every beat; the way out in the risks below was not needed.
+- **Found and corrected in the examples**: in the tour, cards that were list items and links at the same time, code panes that scroll but could not be reached with the keyboard, and texts dimmed by `opacity` or grey on a lighter background; in `gsap-animations`, cards that lost their name when another one is open. The docs of `NavigationController` had the list items too.
+- **Not looked at**: what only a click or a key brings on the page, and other sizes than 1280 x 720 (`--size`). The command says the first every time.
+
 1. `eligian a11y <entry>` (D3, D4) visits the positions that `eligian look` would (where the events start) and runs the rules on the page as it is there. It shares the browser, bundle and stepped clock of `eligian look`.
 2. Contrast is measured when a transition has ended, or a half-faded text is reported. Text over an image, video or canvas cannot be measured: it is listed as "look at this yourself", not as passed.
 3. The same finding at ten positions is one finding, with its first position.

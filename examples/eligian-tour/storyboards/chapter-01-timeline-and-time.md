@@ -227,7 +227,7 @@ when the chapter is left or a seek goes back before 50 s. An open range is not "
   at 5s for 2s [ selectElement("#box") addClass("spot") ]   // no end block
   ```
 - **Spot / callout:** `#c1-tok-target`; `#c1-cl-target` "selectElement at the head of both blocks; nothing carries from start to end".
-- **Effect pane** `#c1-fx-target` > `span#c1-target-box.fx-hero-box` (dim until lit).
+- **Effect pane** `#c1-fx-target` > `span#c1-target-box.fx-hero-box` (dark blue until lit).
 - **Self-demo:** the beat is `at constants.end for 7s as targets target "#c1-target-box" [ addClass("lit") … ] [ removeClass("lit") ]`:
   the compiled start operations begin `selectElement("#c1-target-box")`, `addClass("lit")`, the end operations
   `selectElement("#c1-target-box")`, `removeClass("lit")`. The box lights at 43 s and unlights at 50 s. Beats 1–6
@@ -266,7 +266,7 @@ when the chapter is left or a seek goes back before 50 s. An open range is not "
 4. Every displayed snippet passes `eligian check` when pasted into a scratch program (the `…` elisions filled in;
    `#player`, `#scroller` (scrollable), `#bg`, `#box`, `#hero` present in the scratch layout).
 5. Leaving and re-entering, or pressing `r`, starts the chapter like the first visit (all blocks hidden again,
-   the box dim).
+   the box dark blue).
 
 ## 3. Verification notes and resolved decisions
 

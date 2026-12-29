@@ -12,7 +12,6 @@
  */
 import * as path from 'node:path';
 import {
-  A11Y_CODES,
   type CheckDiagnostic,
   type CheckFileResult,
   type CheckSeverity,
@@ -122,8 +121,6 @@ const REVIEW: ReadonlySet<string> = new Set(REVIEW_CODES);
 
 const CSS: ReadonlySet<string> = new Set(CSS_CODES);
 
-const ACCESSIBILITY: ReadonlySet<string> = new Set(A11Y_CODES);
-
 const SMOKE: ReadonlySet<string> = new Set(SMOKE_CODES);
 
 /**
@@ -138,7 +135,8 @@ export function sourceOf(code: string): McpDiagnosticSource {
   if (code === 'compile-failed') return 'compiler';
   if (REVIEW.has(code)) return 'review';
   if (CSS.has(code)) return 'css';
-  if (ACCESSIBILITY.has(code)) return 'accessibility';
+  // Those of `eligian a11y` too: a rule of axe-core is `a11y-<rule>`
+  if (code.startsWith('a11y-')) return 'accessibility';
   if (SMOKE.has(code)) return 'smoke';
   return 'validator';
 }
@@ -197,7 +195,10 @@ export function toMcpDiagnostics(
 }
 
 /** A smoke problem of a program file (the file it was played from). */
-export type FileSmokeProblem = SmokeProblem & { readonly file: string };
+export type FileSmokeProblem = Omit<SmokeProblem, 'code'> & {
+  readonly code: string;
+  readonly file: string;
+};
 
 /**
  * The `McpDiagnostic`s of smoke problems, in problem order: located at their
@@ -248,7 +249,7 @@ export function smokeToMcpDiagnostics(
   }));
 }
 
-function stepFields(problem: SmokeProblem): Partial<McpDiagnostic> {
+function stepFields(problem: FileSmokeProblem): Partial<McpDiagnostic> {
   return {
     ...(problem.timeline !== undefined ? { timeline: problem.timeline } : {}),
     ...(problem.time !== undefined ? { time: problem.time } : {}),

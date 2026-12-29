@@ -72,6 +72,7 @@ import type {
   OperationOverlay,
   Overlay,
 } from '../src/mcp/knowledge/types.js';
+import { PAGE_A11Y_CODES } from '../src/render/a11y-codes.js';
 import { SMOKE_CODES } from '../src/smoke/smoke-runner.js';
 
 export interface GenerateOptions {
@@ -1170,6 +1171,8 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       ...REVIEW_CODES,
       ...CSS_CODES,
       ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1191,7 +1194,8 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       'One line per code: `code · source · overlay id`. The source is the stage that reports it',
       '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `accessibility`, `smoke`). The',
       "overlay holds the cause and the fix; the tools put its text in the diagnostic's `fix` field.",
-      '`-` means the code has no overlay yet.',
+      '`-` means the code has no overlay yet. `eligian_verify` also gives the rules of axe-core, as',
+      '`a11y-<rule>`.',
       '',
       ...lines,
     ].join('\n'),

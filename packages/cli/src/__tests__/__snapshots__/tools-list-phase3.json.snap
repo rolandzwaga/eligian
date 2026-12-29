@@ -3896,7 +3896,7 @@
   },
   {
     "name": "eligian_verify",
-    "description": "Verify an Eligian presentation before you say it is done: check, format, smoke-play and determinism in one call. A clean `eligian_check` is not the end: it cannot see what happens when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), `format` (writes the files; `write: false` only looks), `play` (every timeline on the real engine, a selector that matches nothing is an error, and each position reached by playing, by a seek and by a seek back must look the same) and `storyboard` (the beat rows of STORYBOARD.md name timelines that exist). With errors in the check the other steps are skipped. `problems` has every finding with its fix; correct them all in one edit, then call this again. `next` says what is still to do. Pass a `scenario` for every interaction (click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module is user code; it runs only in the child process that plays the program.",
+    "description": "Verify an Eligian presentation before you say it is done: check, format, smoke-play and determinism in one call. A clean `eligian_check` is not the end: it cannot see what happens when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), `format` (writes the files; `write: false` only looks), `play` (every timeline on the real engine, a selector that matches nothing is an error, and each position reached by playing, by a seek and by a seek back must look the same), `accessibility` (the page in the installed Chrome or Edge at every beat: WCAG 2.2 AA, the Tab key, reduced motion, and what BRIEF.md asks for; `lookAt` is for you to judge) and `storyboard` (the beat rows of STORYBOARD.md name timelines that exist). With errors in the check the other steps are skipped. `problems` has every finding with its fix; correct them all in one edit, then call this again. `next` says what is still to do. Pass a `scenario` for every interaction (click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module is user code; it runs only in the child process that plays the program.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4390,6 +4390,7 @@
                   "check",
                   "format",
                   "play",
+                  "accessibility",
                   "storyboard"
                 ]
               },
@@ -4558,6 +4559,12 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "lookAt": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [

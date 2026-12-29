@@ -7,7 +7,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { VerifySuccess } from '../mcp/tools/verify.js';
+import { approvedBrief } from './brief-helpers.js';
 import { BIN, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
+import { canRender } from './render-helpers.js';
 
 const DOCS = path.join(import.meta.dirname, '__fixtures__', 'mcp', 'docs-mini');
 const SMOKE_LIMIT_MS = 60_000;
@@ -66,6 +68,7 @@ describe('eligian_verify', () => {
         check: 'ok',
         format: 'ok',
         play: 'ok',
+        accessibility: canRender ? 'ok' : 'skipped',
         storyboard: 'skipped',
       });
       expect(verified.ok).toBe(true);
@@ -96,6 +99,7 @@ describe('eligian_verify', () => {
       check: 'failed',
       format: 'skipped',
       play: 'skipped',
+      accessibility: 'skipped',
     });
     expect(verified.problems.length).toBeGreaterThan(0);
     expect(verified.next).toContain('has not been played yet');
@@ -163,8 +167,65 @@ describe('eligian_verify', () => {
       write('STORYBOARD.md', STORYBOARD('Intro'));
       const verified = await call({ paths: ['main.eligian'] });
       expect(results(verified).storyboard).toBe('failed');
-      expect(verified.steps[3]?.summary).toContain('"Intro"');
+      expect(verified.steps[4]?.summary).toContain('"Intro"');
       expect(verified.ok).toBe(false);
+    },
+    SMOKE_LIMIT_MS
+  );
+
+  it.skipIf(!canRender)(
+    'has what is wrong on the page, and what to judge by eye',
+    async () => {
+      write('main.eligian', GOOD);
+      write(
+        'page.html',
+        '<div id="page"><button id="a">A</button><p id="b">Grey</p><p id="c">On a gradient</p></div>'
+      );
+      write(
+        'page.css',
+        '#b { color: #aaa; } #c { background: linear-gradient(#fff, #eee); } .on { color: #a00; }'
+      );
+      const verified = await call({ paths: ['main.eligian'] });
+      expect(results(verified)).toMatchObject({ play: 'ok', accessibility: 'failed' });
+      expect(verified.problems).toMatchObject([
+        { code: 'a11y-color-contrast', source: 'accessibility', line: 1 },
+      ]);
+      expect(verified.problems[0]?.message).toContain('#b');
+      expect(verified.lookAt).toHaveLength(1);
+      expect(verified.lookAt?.[0]).toContain('#c');
+    },
+    SMOKE_LIMIT_MS
+  );
+
+  it(
+    'compares the program with the approved brief',
+    async () => {
+      const stateDir = path.join(cwd, 'state');
+      server = await startInMemoryServer({
+        cwd,
+        docsRoot: DOCS,
+        smoke: { cliPath: BIN },
+        brief: { stateDir },
+      });
+      // Its D7 is `remove`, and its one view is "hours"
+      await approvedBrief(server, cwd, { stateDir });
+      write('main.eligian', GOOD.replace('"main"', '"hours"'));
+      const motion = '.on { transform: none; } #a { transition: transform 1s; }';
+      write('page.css', motion);
+      const verified = await call({ paths: ['main.eligian'] });
+      const summary = ({ steps }: VerifySuccess) =>
+        steps.find(({ step }) => step === 'accessibility')?.summary;
+      expect(results(verified).accessibility).toBe('failed');
+      expect(summary(verified)).toContain('not as in the brief: D7 (reduced motion)');
+      expect(verified.next).toContain('accessibility');
+
+      write(
+        'page.css',
+        `${motion}\n@media (prefers-reduced-motion: reduce) { #a { transition: none; } }`
+      );
+      const corrected = await call({ paths: ['main.eligian'] });
+      expect(results(corrected).accessibility).toBe(canRender ? 'ok' : 'skipped');
+      expect(summary(corrected)).not.toContain('brief');
     },
     SMOKE_LIMIT_MS
   );

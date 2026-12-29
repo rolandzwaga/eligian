@@ -12,20 +12,35 @@ export interface LayoutFinding {
 
 const MAX_FINDINGS = 20;
 
+/** The two boxes have a part in common, seen along one axis */
+function overlaps(element: Element, other: Element, axis: 'X' | 'Y'): boolean {
+  const [one, two] = [element.getBoundingClientRect(), other.getBoundingClientRect()];
+  return axis === 'X'
+    ? one.right > two.left && one.left < two.right
+    : one.bottom > two.top && one.top < two.bottom;
+}
+
+/** What is outside can be scrolled into view: by the page, or by a parent */
+export function canBeReached(
+  page: Window & typeof globalThis,
+  element: Element,
+  axis: 'X' | 'Y'
+): boolean {
+  const { document, innerWidth, innerHeight } = page;
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent === document.body || parent === document.documentElement) continue;
+    const overflow = page.getComputedStyle(parent)[`overflow${axis}`];
+    if (overflow === 'auto' || overflow === 'scroll') return true;
+    // Cut off by this parent; inside its box it moves along with whatever scrolls further up
+    const cuts = overflow === 'hidden' || overflow === 'clip';
+    if (cuts && !overlaps(element, parent, axis)) return false;
+  }
+  const root = document.documentElement;
+  return axis === 'Y' ? root.scrollHeight > innerHeight : root.scrollWidth > innerWidth;
+}
+
 export function layoutFindings(page: Window & typeof globalThis): LayoutFinding[] {
   const { document, innerWidth, innerHeight } = page;
-  const styleOf = (element: Element) => page.getComputedStyle(element);
-  /** What is outside can be scrolled into view: by the page, or by a parent */
-  const canBeReached = (element: Element, axis: 'X' | 'Y'): boolean => {
-    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-      if (parent === document.body || parent === document.documentElement) continue;
-      const overflow = styleOf(parent)[`overflow${axis}`];
-      if (overflow === 'auto' || overflow === 'scroll') return true;
-      if (overflow === 'hidden' || overflow === 'clip') return false;
-    }
-    const root = document.documentElement;
-    return axis === 'Y' ? root.scrollHeight > innerHeight : root.scrollWidth > innerWidth;
-  };
   const findings: LayoutFinding[] = [];
   for (const element of document.querySelectorAll<HTMLElement>('[id]')) {
     if (findings.length === MAX_FINDINGS) break;
@@ -41,7 +56,10 @@ export function layoutFindings(page: Window & typeof globalThis): LayoutFinding[
 
     const beside = box.right <= 0 || box.left >= innerWidth;
     const above = box.bottom <= 0 || box.top >= innerHeight;
-    if ((beside && !canBeReached(element, 'X')) || (above && !canBeReached(element, 'Y'))) {
+    if (
+      (beside && !canBeReached(page, element, 'X')) ||
+      (above && !canBeReached(page, element, 'Y'))
+    ) {
       add(
         'outside-the-page',
         `visible, but at x ${Math.round(box.left)} to ${Math.round(box.right)}, y ${Math.round(box.top)} to ${Math.round(box.bottom)} of a page of ${innerWidth} x ${innerHeight}`
@@ -51,7 +69,7 @@ export function layoutFindings(page: Window & typeof globalThis): LayoutFinding[
     const hasText = [...element.childNodes].some(
       node => node.nodeType === 3 && node.textContent?.trim()
     );
-    const { overflowX, overflowY } = styleOf(element);
+    const { overflowX, overflowY } = page.getComputedStyle(element);
     const cuts = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
     // A pixel of difference is rounding
     const wide = cuts(overflowX) && element.scrollWidth > element.clientWidth + 1;

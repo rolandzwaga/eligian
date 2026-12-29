@@ -5,6 +5,7 @@
  * Built as `dist/render-page.js`; `render.ts` calls it through `window.__eligianRender`.
  */
 import type { IEngineConfiguration } from 'eligius';
+import { type AccessibilityPage, installAccessibility } from './accessibility.js';
 import { installClock } from './clock.js';
 import { type HideOptions, installControls, isSelector } from './controls.js';
 import { type LayoutFinding, layoutFindings } from './layout-findings.js';
@@ -15,6 +16,8 @@ export interface PageOptions extends HideOptions {
   /** The uri of the timeline that is rendered: the presentation opens with it */
   readonly timeline: string;
   readonly language?: string;
+  /** A smooth scroll runs in real time, not in that of the clock: go there at once */
+  readonly instantScroll?: boolean;
 }
 
 /** The answer of the page to `start` and to every `step` */
@@ -42,11 +45,16 @@ export interface LookAnswer extends PageAnswer {
 }
 
 export interface RenderPage {
+  /** For `eligian a11y` */
+  readonly accessibility: AccessibilityPage;
   /** Waits until the engine plays; that moment is 0 for `step` */
   readonly start: () => Promise<StartAnswer>;
   readonly step: (time: number) => Promise<PageAnswer>;
-  /** For `eligian look`: pauses, seeks to a position and lets the CSS transitions end */
-  readonly look: (position: number) => Promise<LookAnswer>;
+  /**
+   * For `eligian look`: pauses, seeks to a position and lets the CSS transitions end. With
+   * `untilRest` also the longer ones, except those that never end.
+   */
+  readonly look: (position: number, untilRest?: boolean) => Promise<LookAnswer>;
   /** Covers the page with `TEST_COLOUR`, or takes that away again */
   readonly cover: (covered: boolean) => void;
   /** Whether `--hide` has matched nothing in all steps */
@@ -83,6 +91,8 @@ const START_LIMIT_MS = 60_000;
 /** After a seek for `look`: how long the page's time runs on, and in what steps */
 const SETTLE_MS = 1500;
 const SETTLE_STEP_MS = 50;
+/** For `untilRest` */
+const REST_LIMIT_MS = 6000;
 /** With nothing left to load, a start that waits this long waits for a timer */
 const STALLED_MS = 100;
 
@@ -92,11 +102,31 @@ const TEST_COLOUR = '#00ff00';
 /** The class Eligius gives the media element of a timeline */
 const TIMELINE_MEDIA = '.eligius-video';
 
+/** Every scroll that a script asks for is instant. */
+function scrollAtOnce(page: Window & typeof globalThis): void {
+  const targets = [
+    [page.Element.prototype, ['scrollIntoView', 'scroll', 'scrollTo', 'scrollBy']],
+    [page, ['scroll', 'scrollTo', 'scrollBy']],
+  ] as const;
+  for (const [target, names] of targets) {
+    const methods = target as unknown as Record<string, (...args: unknown[]) => void>;
+    for (const name of names) {
+      const real = methods[name]!;
+      methods[name] = function (this: unknown, first?: unknown, ...rest) {
+        const options =
+          typeof first === 'object' && first !== null ? { ...first, behavior: 'instant' } : first;
+        real.call(this, ...(first === undefined ? [] : [options]), ...rest);
+      };
+    }
+  }
+}
+
 const describe = (value: unknown) => (value instanceof Error ? value.message : String(value));
 
 function install(page: RenderedWindow, options: PageOptions): void {
   const clock = installClock(page);
   const media = installMedia(page, clock);
+  if (options.instantScroll) scrollAtOnce(page);
   let reports: object[] = [];
   let origin = 0;
 
@@ -212,7 +242,8 @@ function install(page: RenderedWindow, options: PageOptions): void {
       hidesNothing &&= page.document.querySelector(hidden!) === null;
       return answer();
     },
-    look: async position => {
+    accessibility: installAccessibility(page, clock),
+    look: async (position, untilRest = false) => {
       const engine = (await page.EligiusBundled!.ready) as PageEngine;
       engine.pause();
       let done = false;
@@ -233,7 +264,18 @@ function install(page: RenderedWindow, options: PageOptions): void {
         if (!done) await clock.step(clock.nextTimer() ?? clock.now() + 16);
       }
       if (!done) failure = `the seek to ${position}s did not end in a minute`;
-      for (let passed = 0; passed < SETTLE_MS; passed += SETTLE_STEP_MS) {
+      const moves = () =>
+        page.document
+          .getAnimations()
+          .some(
+            ({ playState, effect }) =>
+              playState === 'running' && Number.isFinite(effect?.getComputedTiming().endTime)
+          );
+      for (
+        let passed = 0;
+        passed < SETTLE_MS || (untilRest && passed < REST_LIMIT_MS && moves());
+        passed += SETTLE_STEP_MS
+      ) {
         await clock.step(clock.now() + SETTLE_STEP_MS);
       }
       return {

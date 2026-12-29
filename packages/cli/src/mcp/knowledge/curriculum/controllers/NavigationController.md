@@ -50,10 +50,10 @@ When the selected element contains elements with `data-route`, those are the men
 rendered. In the layout, with `with "#cards" { addController("NavigationController", true) }`:
 
 ```html
-<ul id="cards">
-  <li class="card" data-route="intro"><span>01</span> <b data-route-label></b></li>
-  <li class="card" data-route="credits"><span>02</span> <b>My own text</b></li>
-</ul>
+<nav id="cards" aria-label="Chapters">
+  <button type="button" class="card" data-route="intro"><span>01</span> <b data-route-label></b></button>
+  <button type="button" class="card" data-route="credits"><span>02</span> <b>My own text</b></button>
+</nav>
 ```
 
 Only `data-route-label` elements get text. An `unlisted` route may be named too.

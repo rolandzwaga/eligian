@@ -312,7 +312,7 @@ export interface ProjectBrief {
 }
 
 /** The value of an answered instance (a settled answer or a code fact), else `undefined`. */
-const answeredValue = (evaluation: Evaluation, id: string): AnswerValue | undefined => {
+export const answeredValue = (evaluation: Evaluation, id: string): AnswerValue | undefined => {
   const instance = evaluation.instances.find(i => i.id === id);
   return instance?.status === 'answered' ? instance.value : undefined;
 };

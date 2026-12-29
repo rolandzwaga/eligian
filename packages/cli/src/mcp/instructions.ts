@@ -66,8 +66,8 @@ ${COMPILE_LINE_3}`;
  * its own. Spec 062 phase 5: what a wrong picture or a runtime error leads to.
  */
 const VERIFY_LINES = `- \`eligian_check\`: after EVERY edit until 0 errors and 0 warnings. Each diagnostic carries its fix.
-- \`eligian_verify\`: once check is clean, and before you say it is done: format, smoke-play and
-  determinism in one call. Pass a scenario for every interaction you wrote (click, key, seek).
+- \`eligian_verify\`: once check is clean, and before you say it is done: format, smoke-play,
+  determinism and accessibility in one call. Pass a scenario for every interaction you wrote (click, key, seek).
 - \`eligian_look\`: after verify, pictures of each view; compare them with STORYBOARD.md.
 - \`eligian_smoke\`: why something fails: trace:{failed:true}; an element that looks wrong:
   trace:{element:"#id"}. \`eligian_fmt\`: only the format.`;

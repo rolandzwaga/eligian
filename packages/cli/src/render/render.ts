@@ -329,7 +329,8 @@ export async function openPresentation(
   browser: Browser,
   url: string,
   { width, height }: { readonly width: number; readonly height: number },
-  options: PageOptions
+  options: PageOptions,
+  motion: 'no-preference' | 'reduce' = 'no-preference'
 ): Promise<Tab> {
   const tab = await browser.openTab();
   await tab.send('Emulation.setDeviceMetricsOverride', {
@@ -340,7 +341,7 @@ export async function openPresentation(
   });
   // The browser takes over the setting of the computer, and the video would lose its animations
   await tab.send('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }],
+    features: [{ name: 'prefers-reduced-motion', value: motion }],
   });
   await tab.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__eligianRenderOptions = ${JSON.stringify(options)};${pageScript('render-page.js')}`,

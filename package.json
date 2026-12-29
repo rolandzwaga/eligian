@@ -25,6 +25,7 @@
     "check:examples": "node packages/cli/bin/cli.js check \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\" --max-warnings 0",
     "smoke:examples": "node packages/cli/bin/cli.js smoke \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\"",
     "smoke:examples:determinism": "node packages/cli/bin/cli.js smoke \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\" --determinism",
+    "a11y:examples": "node packages/cli/bin/cli.js a11y \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\"",
     "evals:mcp": "tsx evals/mcp/run.ts",
     "evals:interview": "tsx evals/mcp/run.ts --persona terse --persona detailed --persona vague",
     "evals:mcp:evidence": "tsx evals/mcp/promotion-evidence.ts",

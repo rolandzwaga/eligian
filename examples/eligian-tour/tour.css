@@ -296,9 +296,6 @@ body {
   outline-offset: 2px;
 }
 #hub-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr); /* two rows */
   gap: 1rem;
@@ -381,6 +378,13 @@ body {
 .tok.com {
   color: var(--muted);
   font-style: italic;
+}
+/* muted would be too dim on the background of these */
+.tok.com.spot,
+.is-sel > .ide-complete-detail,
+.is-sel > .ide-dim,
+.ide-selection {
+  color: var(--ink);
 }
 
 /* ---- Callout chips ---------------------------------------------------- */
@@ -814,14 +818,17 @@ body {
 }
 
 /* Chapter 1 — the box its `target` beat lights (start block) and unlights (end
-   block). Dim until then: the id rule beats the one-class .lit, so the lit
-   state is declared here (see the state-class section). */
+   block). Dim until then, by its colours, so that its text can be read: the id
+   rule beats the one-class .lit, so the lit state is declared here (see the
+   state-class section). */
 #c1-target-box {
-  opacity: 0.35;
-  transition: opacity 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  background: #1f3a5c;
+  color: #a5c8f0;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 #c1-target-box.lit {
-  opacity: 1;
+  background: var(--accent);
+  color: #0b1320;
   box-shadow: 0 0 0 3px var(--ink), 0 0 18px var(--accent);
 }
 
@@ -846,19 +853,22 @@ body {
   transform: translateY(8px);
   transition: opacity 0.22s var(--ease), visibility 0.22s, transform 0.22s var(--ease);
 }
-/* Chapter 3 — the badge a real if / else if / else sets: active (full) → muted
-   (dimmer, grey) → plain. The id rule beats the one-class .active and .muted,
+/* Chapter 3 — the badge a real if / else if / else sets: active (light blue) →
+   muted (grey) → plain (dark blue). The id rule beats the one-class .active and .muted,
    so both states are declared here (see the state-class section). */
 #c3-badge {
-  opacity: 0.35;
-  transition: opacity 0.22s var(--ease), filter 0.22s var(--ease);
+  background: #1f3a5c;
+  color: #a5c8f0;
+  transition: background 0.22s var(--ease), color 0.22s var(--ease);
 }
 #c3-badge.active {
-  opacity: 1;
+  background: var(--accent);
+  color: #0b1320;
 }
 #c3-badge.muted {
-  opacity: 0.2;
-  filter: grayscale(1);
+  opacity: 1;
+  background: #21262d;
+  color: var(--muted);
 }
 /* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot: the
    sequence's each unlights it and its then lights it, so it stays dark through
@@ -882,11 +892,10 @@ button.fx-chip {
   cursor: pointer;
 }
 #c4-fx-cascade .fx-chip {
-  opacity: 0.45;
-  transition: opacity 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+  color: var(--muted);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
 #c4-fx-cascade .fx-chip.lit {
-  opacity: 1;
   background: var(--accent);
   color: #0b1320;
 }
@@ -1059,7 +1068,7 @@ button.fx-chip {
   display: inline-block;
   width: 2.2rem;
   padding-right: 0.6rem;
-  color: #6e7681;
+  color: #7d8590;
   text-align: right;
 }
 .ide-caret {
