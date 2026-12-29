@@ -44,15 +44,15 @@ Rules:
 - **Every timeline container exists in the layout.** `timeline "Hub" in "#stage"` needs `#stage`; otherwise check warns `timeline-container-not-in-layout`. Several timelines may share one container; the starters put every raf timeline in `#stage`.
 - **An id for every element a timeline selects**: each beat's target, each button an interaction listens on, each element a `LabelController` fills. Ids are kebab-case and say where they belong (`c1-beat-1`, `back-1`). An id that is in the CSS but not in the layout is the warning `selector_not_in_layout`: it would only match an element created at runtime.
 - **Classes in the layout describe what an element is** (`view`, `beat`, `card`); state classes (`is-visible`, `is-active`) are added and removed by the program and are not written in the layout.
-- **Buttons are `<button>` elements** with an id: `on click "#back-1" navigate "Hub"`. For keys, nothing is needed in the layout: an `on key` without `in` listens on the timeline's container.
+- **Buttons are `<button>` elements** with an id: `on click "#back-1" navigate "Hub"`. They work with Tab, Enter and a screen reader; a `<div>` with an `on click` does not. A button with only an icon has an `aria-label`. For keys, nothing is needed in the layout: an `on key` without `in` listens on the timeline's container.
 - **Texts that change with the language are empty elements** filled by `addController("LabelController", "hub.title")` from `locales.json`. Fixed text can stay in the HTML.
 - **Media timelines get an empty container**: `timeline "Film" in "#player" using video from "./media/intro.mp4"` with `<div id="player"></div>`. Eligius creates the `<video class="eligius-video">` inside it; size it in CSS (`#player .eligius-video { width: 100%; }`). Captions and buttons are siblings of the player, not children.
-- **Images** use paths relative to `layout.html` (`<img id="poster" src="./assets/poster.svg">`). `--bundle` copies them, or inlines small ones; a missing file fails the bundle.
+- **Images** use paths relative to `layout.html` (`<img id="poster" src="./assets/poster.svg" alt="The harbour at night">`). Each has an `alt`: what it tells, or `alt=""` when it is decoration. `--bundle` copies them, or inlines small ones; a missing file fails the bundle.
 - **No `<script>`**: code goes in a host module (`host-modules-contract`). No inline `style` attributes for the initial state either: an inline style beats every class rule, so a state class could not override it. Put the initial state in CSS.
 
 ## Views
 
-One section per view, hidden by default in CSS and shown by a state class:
+One section per view, hidden by default in CSS and shown by a state class. `display: none` also hides it from the keyboard and from screen readers:
 
 ```css
 .view { display: none; }

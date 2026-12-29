@@ -401,9 +401,10 @@ body {
   font-size: 0.8rem;
   font-weight: 600;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(4px) scale(0.98);
   pointer-events: none;
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: opacity 0.2s var(--ease), visibility 0.2s, transform 0.2s var(--ease);
 }
 
 /* Longer words than the English: a wider chip instead of a third line, which
@@ -841,8 +842,9 @@ body {
   font-size: 0.9rem;
   /* hidden until the loop adds .in */
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
-  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+  transition: opacity 0.22s var(--ease), visibility 0.22s, transform 0.22s var(--ease);
 }
 /* Chapter 3 — the badge a real if / else if / else sets: active (full) → muted
    (dimmer, grey) → plain. The id rule beats the one-class .active and .muted,
@@ -933,8 +935,9 @@ body {
   color: var(--ink);
   font-size: 0.85rem;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
-  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+  transition: opacity 0.22s var(--ease), visibility 0.22s, transform 0.22s var(--ease);
 }
 #c5-fx-panel {
   min-width: 0;
@@ -1072,11 +1075,13 @@ body {
 }
 .ide-pop {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(4px);
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: opacity 0.2s var(--ease), visibility 0.2s, transform 0.2s var(--ease);
 }
 .ide-pop.in {
   opacity: 1;
+  visibility: inherit;
   transform: none;
 }
 /* hover card: a diagnostic and / or the provider's markdown */
@@ -1440,13 +1445,16 @@ body {
 .term-line.out,
 .term-line.cmd.later {
   opacity: 0;
+  visibility: hidden;
 }
 .term-line.out.in {
   opacity: 1;
+  visibility: inherit;
   transition: opacity 0.15s var(--ease);
 }
 .term-line.cmd.later.in {
   opacity: 1;
+  visibility: inherit;
   animation: clip-sweep 0.9s var(--ease) both;
 }
 /* the colours the CLI prints (chalk) */
@@ -1669,6 +1677,7 @@ body {
    single-class and is declared before this section. */
 .in {
   opacity: 1;
+  visibility: inherit;
   transform: translateY(0);
 }
 .typing {
@@ -1680,6 +1689,7 @@ body {
 }
 .show {
   opacity: 1;
+  visibility: inherit;
   transform: translateY(0) scale(1);
 }
 .active {
@@ -1702,6 +1712,18 @@ body {
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Less motion for who asks for it: every state is there at once, without the way to it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+  .typing {
+    animation: none;
   }
 }
 

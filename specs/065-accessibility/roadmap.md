@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: **decided, not started**.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phase 1 done, the rest not started.
 
 ## 1. Goal and non-goals
 
@@ -85,6 +85,13 @@ D5 has a price. With hidden beats, what a screen reader can read depends on the 
 Phases 1 to 4 are Eligian only and need nothing from Eligius. Phase 5 is work in the Eligius repository and can start at any time. Phase 6 takes it into Eligian.
 
 ### Phase 1: defaults (G1, G2, G3)
+
+**Status: ✅ COMPLETE (2026-12-29)**. What came out differently, or is good to know for the later phases:
+
+- `.is-visible` has `visibility: inherit`, not `visible`: it cannot show through a hidden view (the risk of section 5).
+- Reduced motion takes away what moves, grows or turns, and keeps the fades. So `canvas-globe` and `languages`, whose CSS only fades, have no such rule, and `gsap-animations` has none because its motion is GSAP's (G6). `a11y-motion-without-reduced` (phase 2) must not warn about a fade.
+- The tour scrolls smoothly in real time, so two runs of `eligian look` on the unchanged tour give different pictures. Phase 3 has to wait for the scroll, or switch it off.
+- The preview of the VS Code extension still says `<html lang="en">`.
 
 1. **Page language**: `generateHTML` takes the language of the configuration (`config.language`, which the compiler always fills in). The `LanguageController` code stays: it changes the language later.
 2. A program without a `languages` block gets `en-US` from the compiler, right or not. The docs and the brief say: declare `languages` for a presentation in one other language too.

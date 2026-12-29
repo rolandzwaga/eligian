@@ -179,6 +179,12 @@ const STAGE_CSS = `/* The element the presentation runs in */
   color: #1d2433;
   background: #f6f7fb;
 }
+
+/* Where the keyboard is */
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
 `;
 
 const TITLE_CSS = `.title {
@@ -188,18 +194,28 @@ const TITLE_CSS = `.title {
 }
 `;
 
-const BEAT_CSS = `/* Hidden until an event adds .is-visible */
+const BEAT_CSS = `/* Hidden until an event adds .is-visible; visibility hides it from screen readers
+   and from the Tab key as well, which opacity alone does not */
 .beat {
   margin: 1rem 2rem;
   font-size: 1.5rem;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(0.5rem);
-  transition: opacity 0.4s, transform 0.4s;
+  transition: opacity 0.4s, visibility 0.4s, transform 0.4s;
 }
 
 .is-visible {
   opacity: 1;
+  visibility: inherit;
   transform: none;
+}
+
+/* For a visitor who asked for less motion: the beat fades and stays in its place */
+@media (prefers-reduced-motion: reduce) {
+  .beat {
+    transform: none;
+  }
 }
 
 .controls {

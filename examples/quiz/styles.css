@@ -37,6 +37,7 @@ input { width: 110px; min-height: 52px; border: 0; border-radius: 26px; backgrou
 #tortoise.walks { left: 79%; transition: left 6.6s linear; }
 #hare.runs { left: 52%; transition: left 1.4s ease-in-out; }
 #hare.sprints { left: 61%; transition: left 2.2s ease-in; }
+@media (prefers-reduced-motion: reduce) { #tortoise.walks, #hare.runs, #hare.sprints { transition: none; } }
 #post { left: 84% !important; width: 8px; height: 100%; background: repeating-linear-gradient(#fff 0 12px, #1e1b4b 12px 24px); }
 
 #points { font-size: 2em; color: #fbbf24; }

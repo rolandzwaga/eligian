@@ -29,8 +29,9 @@ So write the rule before the call: add `.is-visible` to `styles.css`, then `addC
 
 ## Initial state and state classes
 
-- **Elements start in their initial state in CSS**, usually hidden: `.beat { opacity: 0; transform: translateY(0.5rem); transition: opacity 0.4s, transform 0.4s; }`.
-- **A state class says what is true now**, named as an adjective with `is-`: `.is-visible { opacity: 1; transform: none; }`, `.is-active`, `.is-current`. One state class serves many elements; do not create a class per element.
+- **Elements start in their initial state in CSS**, usually hidden: `.beat { opacity: 0; visibility: hidden; transform: translateY(0.5rem); transition: opacity 0.4s, visibility 0.4s, transform 0.4s; }`.
+- **Hide with `visibility: hidden`, not with `opacity: 0` alone.** An element that is only transparent is still read aloud by a screen reader, before its time, and a button in it still gets the Tab key. In the transition, `visibility` keeps the element there until it has faded out.
+- **A state class says what is true now**, named as an adjective with `is-`: `.is-visible { opacity: 1; visibility: inherit; transform: none; }`, `.is-active`, `.is-current`. One state class serves many elements; do not create a class per element. Write `visibility: inherit`, not `visible`: a `visible` element stays reachable inside a view that is hidden with `visibility`.
 - **The transition lives on the element's base rule**, so it runs both ways: the start block adds the class (fade in), the end block removes it (fade out).
 - **Views**: `.view { display: none; }` and `.is-active { display: block; }`. `display` does not transition; fade the view's children instead if the switch must be soft.
 
@@ -46,7 +47,8 @@ A state class must win over the base rule. Keep both at the same specificity and
 - **Durations are CSS durations**, short (0.2–0.8 s). The time an element stays in a state is the length of its range on the timeline, not a CSS delay.
 - **`tween`** (GSAP, `map-gsap-animations`) when the motion must follow the timeline through pause, scrub and seek; a CSS transition runs on its own clock. Not both on one property.
 - **Not `animate()` or `setStyle()` for state**: they write inline styles, which a seek does not undo unless the end block writes the inverse (`decisions`).
-- Respect reduced motion: `@media (prefers-reduced-motion: reduce) { .beat { transition: none; } }`.
+- **Every stylesheet that moves something has a rule for visitors who asked for less motion**: `@media (prefers-reduced-motion: reduce) { .beat { transform: none; } }`. Take away what moves, grows or turns and keep the fade; an animation gets `animation: none` and must look finished without it. It goes after the rules it changes.
+- **Keyboard focus stays visible**: `:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }`, in a colour that stands out from the background. Never `outline: none` without something in its place.
 
 ## Media, images and layout
 
