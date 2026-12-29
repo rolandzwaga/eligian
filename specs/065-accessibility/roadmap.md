@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: **draft**. The decisions of section 3 are proposals until the user has ruled on them.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: **decided, not started**.
 
 ## 1. Goal and non-goals
 
@@ -65,9 +65,11 @@ So someone who moves the scrubber with the arrow keys loses it as soon as they e
 
 The second row shows the way around it until Eligius changes: an action that is already active is not started again. `on enter` compiles to an action from 0 without an end, so a `setFocus` there should run on a view change and not on a seek within the view. Phase 4 tests this before the guide says it.
 
-## 3. Decisions to make
+## 3. Decisions
 
-| # | Question | Proposal | Alternative |
+Decided by the user on 2026-12-29.
+
+| # | Question | Decision | Rejected |
 |---|---|---|---|
 | D1 | Is accessibility something to choose, or the starting point? | **Starting point.** `X1` becomes "WCAG 2.2 AA, or less, and why?", the recommendation is always AA, and an answer of "you decide" records AA. Less than AA needs the user's own answer | Keep the three options and only recommend AA |
 | D2 | How strict are the static checks? | **Warnings** in `eligian check` and the editor, with codes `a11y-*`, on by default, `--no-a11y` and a setting `eligian.validation.accessibility` | Off by default; errors |
@@ -165,4 +167,4 @@ Exit: the `video` starter has a caption file; the tour passes success criterion 
 
 ## 6. What can be done first
 
-Phase 1, point 1 (the page language) stands by itself: it is small, needs none of the decisions, and improves every bundle that is not in English. Phase 5 depends on releases of another repository, so it helps to hand it over early.
+Phase 1, point 1 (the page language) stands by itself: it is small and improves every bundle that is not in English. Phase 5 depends on releases of another repository, so it helps to hand it over early.
