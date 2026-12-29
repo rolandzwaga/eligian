@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 to 3 done; phase 4 built, its baseline run not done; the rest not started.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 to 3 done; phase 4 built, baseline run done; the rest not started.
 
 ## 1. Goal and non-goals
 
@@ -159,8 +159,9 @@ Exit: each rule proven on a fixture that fails and one that passes; the examples
 
 ### Phase 4: what the MCP server teaches (G5)
 
-**Status: built (2026-12-29); the exit is open**: the one baseline run is not done. It is a `claude -p` run on a subscription, so it starts only when the user says so. What came out differently, or is good to know for the later phases:
+**Status: built, baseline run done (2026-12-29)**. What came out differently, or is good to know for the later phases:
 
+- **The baseline** (`bike-teaser`, arm A1, Sonnet 5.5, one run of 71 s, list price $0.42): no accessibility findings, and focus, announcement and pause control in place (`accessibility.clean` passes); rubric 4 of 5. **The gate as a whole failed**, on `storyboard.beatsCovered`: the storyboard has a row `click #pause | toggle`, the program does that with a `PlayToggleController` in `init`, as the guide says, and the assertion knows listeners in `on enter` only. Not corrected yet. The run starts from a filled-in brief that already says AA, so it shows that the agent builds what the brief asks, not that the interview gets there.
 - **The why of "less than AA" is a question of its own, `X6`**, not a field of `X1`. So a brief that was signed with `best-effort` stays readable and approved. `X6` is asked only after `best-effort` or `none`, and like less than AA itself it cannot be delegated.
 - **`X1` is in the first round without new prerequisites** on the questions about colours and motion: those would have made the answers of signed briefs stale. The first round is now `X1`, `C1`, `P5`, `C4`, `P4`, `C3`, `C5`; `P3` moved to the second.
 - **`on enter` runs on a view change and not on a seek within the view**: tested (`mcp-runtime-claims.spec.ts`), as the note under G7 asked. A hidden heading does not take the focus, so the heading of a view is no beat.
