@@ -1459,6 +1459,28 @@ describe('storyboard.beatsCovered', () => {
     expect(row([text(0, 1), text(1, 2), last], '0', 'open').pass).toBe(true);
     expect(row([text(0, 1), last], '0', 'open').pass).toBe(false);
   });
+  it('a PlayToggleController is the click that toggles, in `init` or in its own timeline', () => {
+    const toggle = listener('#pause', 'PlayToggleController', {});
+    const row = (where: 'init' | 'Ride' | 'Save', trigger: string, verb: string) =>
+      covered(
+        [],
+        [`| ${trigger} | - | ${verb} | Ride |`],
+        inputOf(
+          configOf({
+            initActions: where === 'init' ? [action('init', toggle)] : [],
+            timelines: ['Ride', 'Save'].map(name =>
+              timeline(name, [lifecycle(where === name ? toggle : [])])
+            ),
+          })
+        )
+      );
+    expect(row('init', 'click #pause', 'toggle').pass).toBe(true);
+    expect(row('Ride', 'click #pause', 'toggle').pass).toBe(true);
+    // on another timeline only, on another element, and another verb
+    expect(row('Save', 'click #pause', 'toggle').detail).toContain('no listener for click #pause');
+    expect(row('init', 'click #next', 'toggle').pass).toBe(false);
+    expect(row('init', 'click #pause', 'stop').pass).toBe(false);
+  });
   it('a frame parameter touches the element of its canvas', () => {
     const input = (target: string) =>
       inputOf(
