@@ -1165,6 +1165,10 @@ languages {
 // }
 ```
 
+**The language of the page**: a bundle (`--bundle`, `eligian dev`) writes the default language as
+the `lang` of `<html>`, and a screen reader picks its pronunciation by it. So declare the language of
+a presentation in one language too: without a `languages` block it says `en-US`.
+
 **Switching at runtime**: put a `LanguageController` (§8.1.1) on an element with a button per
 language. A bundle (`--bundle`, `eligian dev`) of a program that uses it remembers the visitor's
 choice, opens in it the next time, lets `?lang=nl` in the address choose, and keeps the `lang`

@@ -497,6 +497,12 @@ export interface HTMLGeneratorConfig {
   title: string;
 
   /**
+   * Language of the page (`lang` of <html>): the configuration's default language.
+   * A screen reader picks its pronunciation by it.
+   */
+  language: string;
+
+  /**
    * Combined CSS content to embed in <style> tag
    */
   css: string;

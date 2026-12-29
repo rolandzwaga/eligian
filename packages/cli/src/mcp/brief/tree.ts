@@ -623,6 +623,7 @@ const DEFINITIONS: readonly Definition[] = [
   {
     id: 'L1',
     title: 'Which languages, and which is the default?',
+    ask: 'Which languages, and which is the default? (One language is declared in the program as well: it becomes the language of the page, which screen readers go by.)',
     shape: table([language('code'), yesNo('default')]),
     needs: ['P3'],
     check: checkL1,

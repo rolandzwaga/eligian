@@ -289,6 +289,7 @@ export function createBundle(
 
     const html = generateHTML({
       title: deriveTitle(config, inputPath),
+      language: config.language,
       css: combinedCSS,
       layoutTemplate: rewrittenLayoutTemplate,
       containerSelector,

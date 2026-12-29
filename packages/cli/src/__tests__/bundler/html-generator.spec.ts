@@ -60,6 +60,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
     test('should generate complete HTML document with all fields populated', () => {
       const config: HTMLGeneratorConfig = {
         title: 'My Presentation',
+        language: 'en-US',
         css: '.slide { background: #fff; }',
         layoutTemplate: '<div class="slide">Content</div>',
         containerSelector: '#presentation',
@@ -69,7 +70,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
       const html = generateHTML(config);
 
       expect(html).toContain('<!DOCTYPE html>');
-      expect(html).toContain('<html lang="en">');
+      expect(html).toContain('<html lang="en-US">');
       expect(html).toContain('<title>My Presentation</title>');
       expect(html).toContain('.slide { background: #fff; }');
       expect(html).toContain('<div class="slide">Content</div>');
@@ -77,9 +78,24 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
       expect(html).toContain('<script type="module" src="bundle.js"></script>');
     });
 
+    test('should give the page the language of the presentation', () => {
+      const page = (language: string) =>
+        generateHTML({
+          title: 'T',
+          language,
+          css: '',
+          layoutTemplate: '',
+          containerSelector: '#app',
+        });
+
+      expect(page('nl-NL')).toContain('<html lang="nl-NL">');
+      expect(page('"><b>')).toContain('<html lang="&quot;&gt;&lt;b&gt;">');
+    });
+
     test('should generate minimal HTML wrapper when no layout template (FR-017)', () => {
       const config: HTMLGeneratorConfig = {
         title: 'Minimal',
+        language: 'en-US',
         css: '',
         layoutTemplate: '', // No layout template
         containerSelector: '#app',
@@ -106,6 +122,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
 
       const config: HTMLGeneratorConfig = {
         title: 'With Layout',
+        language: 'en-US',
         css: '',
         layoutTemplate: layoutHTML,
         containerSelector: '#container',
@@ -123,6 +140,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
     test('should handle empty CSS gracefully', () => {
       const config: HTMLGeneratorConfig = {
         title: 'No CSS',
+        language: 'en-US',
         css: '',
         layoutTemplate: '<div>Content</div>',
         containerSelector: '#app',
@@ -138,6 +156,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
     test('should use default bundle path when not specified', () => {
       const config: HTMLGeneratorConfig = {
         title: 'Default Bundle',
+        language: 'en-US',
         css: '',
         layoutTemplate: '',
         containerSelector: '#app',
@@ -151,6 +170,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
     test('should HTML-escape special characters in title', () => {
       const config: HTMLGeneratorConfig = {
         title: 'Test <script>alert("xss")</script>',
+        language: 'en-US',
         css: '',
         layoutTemplate: '',
         containerSelector: '#app',
@@ -166,6 +186,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
     test('should include viewport meta tag for responsive design', () => {
       const config: HTMLGeneratorConfig = {
         title: 'Responsive',
+        language: 'en-US',
         css: '',
         layoutTemplate: '',
         containerSelector: '#app',
@@ -180,6 +201,7 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
       const largeCSS = '.class { color: red; }\n'.repeat(1000);
       const config: HTMLGeneratorConfig = {
         title: 'Large CSS',
+        language: 'en-US',
         css: largeCSS,
         layoutTemplate: '',
         containerSelector: '#app',
