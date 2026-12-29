@@ -1,0 +1,168 @@
+# Roadmap: accessible presentations by default (spec 065)
+
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: **draft**. The decisions of section 3 are proposals until the user has ruled on them.
+
+## 1. Goal and non-goals
+
+### Goal
+
+A presentation made with Eligian is accessible unless its author decides otherwise, and the tools say so when it is not.
+
+The MCP server leads: it asks, advises and verifies. It is not enough by itself, for two reasons. Advice is forgotten where a failing check is not, and some barriers are in what Eligian and Eligius put on the page, where no author can reach them. So the order is: good defaults, then checks, then the guide that points at those checks. Eligius gets a short list of changes of its own.
+
+The yardstick is WCAG 2.2 AA, plus one criterion of level AAA: 2.3.3, motion that can be turned off. Presentations are mostly motion.
+
+### Non-goals
+
+- A claim or certificate of conformance. Automatic checks find a part of the problems; the rest needs a person with a keyboard and a screen reader.
+- Writing alt text, captions or transcripts for the author. The tools ask for them and notice when they are missing.
+- Accessibility of the VS Code extension and of Eligius DevTools.
+- Accessibility of an MP4 from `eligian render`, apart from what the picture shows (contrast, burnt-in captions).
+
+### Success criterion
+
+1. A new presentation from each starter gives no finding in the checks of phases 2 and 3.
+2. Every example gives no finding, or carries a written reason why not.
+3. In the evals, a brief whose user says nothing about accessibility still ends in a program that passes those checks.
+4. The tour can be followed from start to end with the keyboard alone, and with a screen reader (by hand, noted in the compliance file).
+
+## 2. Where it stands
+
+### What works
+
+| Part | What it does |
+|---|---|
+| The brief | `X1` (target), `X2` (keyboard only), `X3` (focus and announcement on a view change), `X4` (captions or transcript), `X5` (pause control), `D7` (reduced motion), `A5` (alt text) in `packages/cli/src/mcp/brief/tree.ts` |
+| Eligius operations | `announceToScreenReader`, `setFocus`, `setElementAttributes` |
+| Eligius controllers | `NavigationController` (`aria-current`; role, tab stop, Enter and Space on elements that are not a link or button), `ScrubberController` (`aria-valuetext`), `PlayToggleController` (`aria-label` that follows the state), `LanguageController` (`aria-current`) |
+| `animateWithClass` | Does not wait for an animation that reduced motion has switched off |
+| The starters | Use real `<button>` elements |
+
+### What is missing
+
+| # | Gap | Where | Can the author solve it today? |
+|---|---|---|---|
+| G1 | A bundle says `<html lang="en">` whatever its language. Only a program with a `LanguageController` corrects it at run time. A screen reader then reads Dutch with English pronunciation (WCAG 3.1.1) | `html-generator.ts:109`, `runtime-bundler.ts:277-301` | No, except by adding a language menu |
+| G2 | The starters have no `prefers-reduced-motion` rule, and of the 12 example folders only `eligian-tour` and `race` have one | `starters.ts`, `examples/` | Yes |
+| G3 | A `.beat` is hidden with `opacity: 0` only. It stays in the accessibility tree, so a screen reader reads every beat before its time, and a button in it can be reached with Tab while it cannot be seen | `starters.ts:195`, `css-conventions.md:32` | Yes, but the guide teaches the opposite |
+| G4 | Nothing looks at the result: no check for alt text, names of controls, click targets or contrast, and `eligian_verify` does not compare the program with the brief's answers | `check/`, `mcp/tools/verify.ts` | No |
+| G5 | The `X` questions carry no `docs`, there is no accessibility chunk, `X1` offers `none`, and "you decide" lets the model choose it | `tree.ts:815-852` | – |
+| G6 | `animate` and `tween` ignore the reduced-motion setting, and CSS cannot reach their motion | Eligius | Only with a host module |
+| G7 | `setFocus` runs again on a seek (section 2.1) | Eligius | In part: `setFocus` in `on enter` |
+| G8 | The `<video>` that Eligius creates has no caption tracks. `SubtitlesController` puts captions on the page, which is a valid way to caption; what is missing is that the visitor can turn them on and off and that existing `.vtt` files can be used | Eligius | In part |
+
+### 2.1 Measured: a seek takes the focus
+
+Tested on 2026-12-29 with Eligius 4.9.1 in jsdom: a timeline action from 5 to 8 seconds with `selectElement`, `setFocus` and `announceToScreenReader`, with the focus put on a range input before the steps.
+
+| Step | Focus after it |
+|---|---|
+| `seek(6)`, into the range | **on the heading** |
+| `seek(6.5)`, inside the range | on the range input |
+| `seek(10)`, then `seek(6)` | **on the heading** |
+
+So someone who moves the scrubber with the arrow keys loses it as soon as they enter such a range, and the next key press goes elsewhere. The message is announced too, which can be useful after a seek.
+
+The second row shows the way around it until Eligius changes: an action that is already active is not started again. `on enter` compiles to an action from 0 without an end, so a `setFocus` there should run on a view change and not on a seek within the view. Phase 4 tests this before the guide says it.
+
+## 3. Decisions to make
+
+| # | Question | Proposal | Alternative |
+|---|---|---|---|
+| D1 | Is accessibility something to choose, or the starting point? | **Starting point.** `X1` becomes "WCAG 2.2 AA, or less, and why?", the recommendation is always AA, and an answer of "you decide" records AA. Less than AA needs the user's own answer | Keep the three options and only recommend AA |
+| D2 | How strict are the static checks? | **Warnings** in `eligian check` and the editor, with codes `a11y-*`, on by default, `--no-a11y` and a setting `eligian.validation.accessibility` | Off by default; errors |
+| D3 | Where do the checks on the rendered page run? | **In the browser of `eligian look`**, as a command `eligian a11y` and a step of `eligian_verify`. Without a browser the step is `skipped` and says so | Only in `eligian look` |
+| D4 | Own rules or axe-core for the rendered page? | **axe-core** (4.14.1, MPL-2.0), as a dependency of the CLI that is only loaded for this. It covers names, roles, ARIA and contrast with rules others maintain | Own rules for contrast and names |
+| D5 | How is a beat hidden? | **`opacity: 0` with `visibility: hidden`**, both in the transition. It leaves the accessibility tree and the tab order, and still fades | Keep it readable from the start |
+| D6 | Process | One pass per phase on a branch; phase 2 and later may use a phase workflow | A phase workflow for all of it |
+
+D5 has a price. With hidden beats, what a screen reader can read depends on the time, as for everybody else, so the pause control (`X5`) and announcements matter more. The alternative reads everything at once, in the order of the layout.
+
+## 4. Phases
+
+Phases 1 to 4 are Eligian only and need nothing from Eligius. Phase 5 is work in the Eligius repository and can start at any time. Phase 6 takes it into Eligian.
+
+### Phase 1: defaults (G1, G2, G3)
+
+1. **Page language**: `generateHTML` takes the language of the configuration (`config.language`, which the compiler always fills in). The `LanguageController` code stays: it changes the language later.
+2. A program without a `languages` block gets `en-US` from the compiler, right or not. The docs and the brief say: declare `languages` for a presentation in one other language too.
+3. **Starters**: D5 for `.beat`, a `prefers-reduced-motion` rule, a visible focus style.
+4. **`css-conventions`, `layout-html`, `presentation-patterns`**: the same pattern as the starters.
+5. **Examples**: a reduced-motion rule wherever there is motion in CSS, and D5 where beats hold controls or text.
+
+Exit: a program whose default language is `nl-NL` bundles to `<html lang="nl-NL">`; `init.spec.ts` green; the example gates green, `smoke:examples:determinism` included; the starters look the same with motion on (`eligian look` before and after).
+
+### Phase 2: checks on the source (G4)
+
+New warnings in `eligian check`, the MCP tools and the language server, at their place in the source or the layout:
+
+| Code | Finds | WCAG |
+|---|---|---|
+| `a11y-image-without-alt` | `<img>` without `alt` in a layout or an HTML import (`alt=""` is fine: decoration) | 1.1.1 |
+| `a11y-control-without-name` | A button, link or input without text, label or `aria-label`. A `LabelController` or `PlayToggleController` that fills it counts | 4.1.2 |
+| `a11y-click-target-not-operable` | `on click` on an element that is no button, link or input and has no role with a tab stop. An `on key` that does the same is not enough: the element still has no role | 2.1.1, 4.1.2 |
+| `a11y-motion-without-reduced` | CSS transitions or animations that move something, in a program without any `prefers-reduced-motion` rule. Once per program | 2.3.3 |
+| `a11y-focus-outline-removed` | `outline: none` or `0` on a `:focus` or `:focus-visible` rule that puts nothing in its place | 2.4.7 |
+| `a11y-focus-in-timed-range` | `setFocus` in a timed event (G7). Removed again when Eligius has solved it | 2.4.3 |
+
+Each gets a diagnostic card in `knowledge/curriculum/diagnostics/`, and a quick fix where there is one right answer (`role` and `tabindex` are not one: the fix is a `<button>`).
+
+A check that cannot know says nothing. An element made by `createElement`, a selector from a parameter or markup from a host module is left to phase 3.
+
+Exit: a fixture per code, with a case that must stay silent; no finding in the examples; the time of `check:examples` measured before and after.
+
+### Phase 3: checks on the page (G4)
+
+1. `eligian a11y <entry>` (D3, D4) visits the positions that `eligian look` would (where the events start) and runs the rules on the page as it is there. It shares the browser, bundle and stepped clock of `eligian look`.
+2. Contrast is measured when a transition has ended, or a half-faded text is reported. Text over an image, video or canvas cannot be measured: it is listed as "look at this yourself", not as passed.
+3. The same finding at ten positions is one finding, with its first position.
+4. A walk with the Tab key: every control on screen is reached, nothing invisible is, and the focus does not get stuck.
+5. A run with `prefers-reduced-motion: reduce`, to see that every view still shows its content.
+6. `eligian_verify` gets a step `accessibility`, with the brief next to the result: `X2` = yes needs the Tab walk clean, `X3` = yes a focus move and an announcement in each view's `on enter`, `X4` = captions a `SubtitlesController` (or tracks, phase 6), `X5` = yes a pause control, `D7` a reduced-motion rule, `A5` the alt texts in the layout.
+7. CI runs it on the examples in the browser that the render specs use.
+
+Exit: each rule proven on a fixture that fails and one that passes; the examples clean; the extra time in `eligian_verify` measured and written down here.
+
+### Phase 4: what the MCP server teaches (G5)
+
+1. **A chunk `accessibility`**, short, with one pattern per situation: a view change (focus on the heading in `on enter`, an announcement), a beat, a control, captions, a pause control, motion and its reduced form, a canvas or chart with a text beside it. Every pattern is a compiled probe. It ends with the check by hand, with the keyboard and a screen reader.
+2. **The brief**: D1 for `X1`; `docs: ['accessibility']` on every `X` question, `D7` and `A5`; `TREE_VERSION` up. `X1` moves to the front of the interview, because colours, motion and structure depend on it.
+3. **What the user hears**: the agent recommends in terms of their audience ("captions, because people watch this in an open office"), and tells them what is left out when they choose less.
+4. **`interview`, `decisions`, `verification-ladder`, `storyboard`**: the accessible form is the normal form in their examples, not a section at the end.
+5. **Evals**: the rubric counts the findings of phases 2 and 3 in every case. One new case whose user never mentions accessibility. The briefs of the cases that now say `best-effort` or `X2` = no are looked at again.
+
+Exit: success criterion 3, over at least three runs per case, compared with a run from before phase 1.
+
+### Phase 5: Eligius (G6, G7, G8)
+
+To hand over to the Eligius repository, in this order:
+
+1. **Reduced motion** (G6). An engine option `motion: 'system' | 'full' | 'reduced'`, readable through the services so that controllers, renderers and choreographies can follow it.
+   - `animate`: the end state at once, and the operation resolves.
+   - `tween` and choreographies: not every tween is decoration, some show the data. The default is that a tween shows its end state from its start, with a way for one tween to say that it must keep moving. A seek has to give the same picture as playing.
+   - `animateParameter`: unchanged. It usually is the content; the option is there for the renderer to use.
+   - To decide there: `'system'` as the default changes existing presentations for visitors with the setting. That is the point of it, but it belongs in a major version or behind the option.
+2. **`setFocus` and seeks** (G7): no focus move when a seek starts the action; a focus move when a navigation does. The engine already tells the two apart (`jumpStart` has `"seek"` or `"navigate"`). Also worth having: `preventScroll`, and a warning when the element cannot take the focus.
+3. **Caption tracks** (G8): `tracks` beside `sources` and `poster` in the video position source, as `<track>` elements, following `language-change`. The engine creates the video without the browser's controls, so this needs a way to switch captions on and off, such as a `CaptionsToggleController`.
+4. **`announceToScreenReader`** makes its live region on the first use, and waits 100 ms before it writes. Try with NVDA and VoiceOver whether the first message is always read; if not, create the region at `init()`.
+
+### Phase 6: Eligius into Eligian
+
+1. The bundle, `eligian dev` and the preview use `motion: 'system'`; `eligian render` uses `'full'` (it already asks its browser for `no-preference`). `eligian smoke --determinism` also runs with `'reduced'`.
+2. Syntax for caption files, and their import, bundling and "file is missing" check. The form is the spec's to propose.
+3. The checks and the guide follow: `a11y-focus-in-timed-range` goes, `a11y-motion-without-reduced` covers only CSS, captions can be tracks.
+
+Exit: the `video` starter has a caption file; the tour passes success criterion 4.
+
+## 5. Risks
+
+- **Too many warnings.** An agent that must reach zero warnings will write `alt="image"` to get there. The cards say what a good text is, the rubric of the evals looks at it, and rules that guess do not go in.
+- **Existing programs get new warnings.** `eligian check` may fail in someone's CI after an update. The CHANGELOG names the codes and `--no-a11y`.
+- **A passing check is taken for "accessible".** The output says what was not checked, every time.
+- **Time.** Phase 3 needs a browser and visits many positions. If `eligian_verify` gets too slow for agents, the step visits the starts of the views only and `eligian a11y` does the rest.
+- **D5 and other CSS.** `visibility` inherits, but a child with `visibility: visible` shows through a hidden parent. The beats of the examples need a look for that.
+- **MCP knowledge budgets**: a new chunk has to fit, as in the roadmaps of specs 060 and 061.
+
+## 6. What can be done first
+
+Phase 1, point 1 (the page language) stands by itself: it is small, needs none of the decisions, and improves every bundle that is not in English. Phase 5 depends on releases of another repository, so it helps to hand it over early.
