@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 to 3 done; phase 4 built, its eval runs not done; the rest not started.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 to 3 done; phase 4 built, its baseline run not done; the rest not started.
 
 ## 1. Goal and non-goals
 
@@ -159,7 +159,7 @@ Exit: each rule proven on a fixture that fails and one that passes; the examples
 
 ### Phase 4: what the MCP server teaches (G5)
 
-**Status: built (2026-12-29); the exit is open**: the eval runs (three per case, and a run from before phase 1) are not done. They are `claude -p` runs on a subscription. What came out differently, or is good to know for the later phases:
+**Status: built (2026-12-29); the exit is open**: the one baseline run is not done. It is a `claude -p` run on a subscription, so it starts only when the user says so. What came out differently, or is good to know for the later phases:
 
 - **The why of "less than AA" is a question of its own, `X6`**, not a field of `X1`. So a brief that was signed with `best-effort` stays readable and approved. `X6` is asked only after `best-effort` or `none`, and like less than AA itself it cannot be delegated.
 - **`X1` is in the first round without new prerequisites** on the questions about colours and motion: those would have made the answers of signed briefs stale. The first round is now `X1`, `C1`, `P5`, `C4`, `P4`, `C3`, `C5`; `P3` moved to the second.
@@ -169,7 +169,6 @@ Exit: each rule proven on a fixture that fails and one that passes; the examples
 - **The `chapters` starter moves the focus**, because `decisions` quotes it.
 - **The findings are recorded, not judged**: each eval record has the `a11y-*` codes of `check` and of `eligian a11y`, and the summary has a column for them. The prompt of the rubric is unchanged. The new assertion `accessibility.clean` makes them count; `bike-teaser`, the new case, uses it. Its user asks for light greys and a round icon button, and says nothing about accessibility.
 - **The briefs of all 14 cases** have AA, and `X2` = yes. `X3` stays no for `port-from-json`, which has to equal its JSON. A browser now looks at every reference solution (`mcp-solutions-*.spec.ts`); one had grey text with too little contrast.
-- **A run from before phase 1 has no `eligian a11y`**: its record says `null`. For the comparison, run the `eligian a11y` of today on the projects it leaves behind.
 - **Corrected from phase 3**: `eligian_verify` never compared `X3` with the program (it looked for `true` where the brief has `"yes"`), and it called captions that are timed elements missing. `eligian look` called the text of an announcement outside the page.
 
 1. **A chunk `accessibility`**, short, with one pattern per situation: a view change (focus on the heading in `on enter`, an announcement), a beat, a control, captions, a pause control, motion and its reduced form, a canvas or chart with a text beside it. Every pattern is a compiled probe. It ends with the check by hand, with the keyboard and a screen reader.
@@ -178,7 +177,7 @@ Exit: each rule proven on a fixture that fails and one that passes; the examples
 4. **`interview`, `decisions`, `verification-ladder`, `storyboard`**: the accessible form is the normal form in their examples, not a section at the end.
 5. **Evals**: the rubric counts the findings of phases 2 and 3 in every case. One new case whose user never mentions accessibility. The briefs of the cases that now say `best-effort` or `X2` = no are looked at again.
 
-Exit: success criterion 3, over at least three runs per case, compared with a run from before phase 1.
+Exit: success criterion 3, shown by one baseline: a single run of `bike-teaser`. No repeats, no other cases and no comparison with a run from before phase 1 (decided 2026-12-29: about a hundred agent runs cost far more than they would tell).
 
 ### Phase 5: Eligius (G6, G7, G8)
 
