@@ -22,6 +22,10 @@
 
 .line {
   margin: 0.5rem 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 1.5rem;
   color: #8a91a3;
   cursor: pointer;

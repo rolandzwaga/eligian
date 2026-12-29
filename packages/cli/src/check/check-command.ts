@@ -7,7 +7,9 @@
  *
  * With `lint`, every program without errors is also compiled and checked by
  * Eligius' configuration lint (see lint.ts); with `review`, by the review
- * pass (see review.ts); with `css`, its stylesheets are checked (see `@eligian/language/css-check`). `checkPaths` is the check `eligian_check` shares.
+ * pass (see review.ts); with `css`, its stylesheets are checked (see `@eligian/language/css-check`);
+ * with `a11y`, its accessibility (`checkProgramAccessibility`). `checkPaths` is the check
+ * `eligian_check` shares.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -15,6 +17,7 @@ import {
   type CheckDiagnostic,
   type CheckFileResult,
   checkFiles,
+  checkProgramAccessibility,
   type SelectorNotInLayout,
 } from '@eligian/language';
 import { Effect } from 'effect';
@@ -42,6 +45,8 @@ export interface CheckOptions {
   readonly review?: boolean;
   /** Also check the stylesheets of the programs (default: on) */
   readonly css?: boolean;
+  /** Also check the accessibility of the programs (default: on) */
+  readonly a11y?: boolean;
 }
 
 export interface CheckOutcome {
@@ -80,6 +85,7 @@ export async function runCheck(
     lint: options.lint ?? false,
     review: options.review ?? false,
     css: options.css,
+    a11y: options.a11y,
   });
   const summary = summarize(results);
   const output = formatResults(options.format, results, options.cwd, options.version);
@@ -106,6 +112,8 @@ export interface CompiledChecks {
   readonly review: boolean;
   /** The CSS check (`@eligian/language/css-check`), on by default */
   readonly css?: boolean;
+  /** The accessibility check (`checkProgramAccessibility`), on by default */
+  readonly a11y?: boolean;
 }
 
 /** checkFiles + withCompiledChecks: the check `eligian check` and `eligian_check` share. */
@@ -124,7 +132,7 @@ export async function checkPaths(
 /**
  * For every program without errors (libraries are checked through the
  * programs that import them): compile it once and add the Eligius lint
- * findings, the review warnings and those of its CSS. A finding in an imported
+ * findings, the review warnings and those of its CSS and its accessibility. A finding in an imported
  * library or in a stylesheet goes to the result of that file, which is added when
  * it was not checked itself. A program that checks clean but does not compile gets a
  * `compile-failed` error.
@@ -133,8 +141,8 @@ export async function withCompiledChecks(
   results: readonly CheckFileResult[],
   checks: CompiledChecks
 ): Promise<CheckFileResult[]> {
-  const { css = true } = checks;
-  if (!checks.lint && !checks.review && !css) return [...results];
+  const { css = true, a11y = true } = checks;
+  if (!checks.lint && !checks.review && !css && !a11y) return [...results];
   // Loaded when it is needed: css-tree is large
   const { checkProgramCss } = css ? await import('@eligian/language/css-check') : {};
   const checkedCss = new Set<string>();
@@ -145,7 +153,16 @@ export async function withCompiledChecks(
       [...results.map(r => r.file), ...extra.keys()].find(
         file => path.relative(file, diagnostic.file) === ''
       ) ?? diagnostic.file;
-    extra.set(owner, [...(extra.get(owner) ?? []), { ...diagnostic, file: owner }]);
+    const own = extra.get(owner) ?? [];
+    // Two programs with the same layout or stylesheet both find what is wrong in it
+    const known = own.some(
+      ({ code, line, column }) =>
+        code.startsWith('a11y-') &&
+        code === diagnostic.code &&
+        line === diagnostic.line &&
+        column === diagnostic.column
+    );
+    if (!known) extra.set(owner, [...own, { ...diagnostic, file: owner }]);
   };
   for (const result of results) {
     if (result.diagnostics.some(d => d.severity === 'error')) continue;
@@ -158,6 +175,7 @@ export async function withCompiledChecks(
         ...(checkProgramCss?.(result.file, compiled.config.cssFiles ?? [], {
           checked: checkedCss,
         }) ?? []),
+        ...(a11y ? checkProgramAccessibility(result.file, compiled) : []),
       ];
       for (const diagnostic of found) add(diagnostic);
     } catch (error) {

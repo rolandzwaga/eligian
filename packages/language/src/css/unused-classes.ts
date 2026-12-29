@@ -33,7 +33,7 @@ const TEXTS: ReadonlySet<string> = new Set(['.eligian', '.html', '.htm', '.svg',
 const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'out']);
 
 /** The texts of `file` and of every local file it names, by path. */
-function collectTexts(file: string, read: ReadText, texts: Map<string, string>): void {
+export function collectTexts(file: string, read: ReadText, texts: Map<string, string>): void {
   if (texts.has(file)) return;
   const text = read(file);
   if (text === undefined) return;

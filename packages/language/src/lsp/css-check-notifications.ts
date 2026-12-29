@@ -18,11 +18,12 @@ export const CSS_CHECK_SOURCE = 'Eligian CSS';
 /** LSP's DiagnosticTag.Unnecessary: the editor fades it out */
 const UNNECESSARY = 1;
 
-/** The CSS findings of a program as diagnostics, per stylesheet. */
+/** The findings of a program's CSS (or its accessibility: `source`) as diagnostics, per file. */
 export function cssFindingsToParams(
   programUri: string,
   findings: readonly CheckDiagnostic[],
-  fileUri: (file: string) => string
+  fileUri: (file: string) => string,
+  source: string = CSS_CHECK_SOURCE
 ): CssCheckParams {
   const files = new Map<string, Diagnostic[]>();
   for (const { file, line, column, endLine, endColumn, message, code } of findings) {
@@ -35,7 +36,7 @@ export function cssFindingsToParams(
           end: { line: endLine - 1, character: endColumn - 1 },
         },
         severity: 2,
-        source: CSS_CHECK_SOURCE,
+        source,
         code,
         message,
         ...(code === 'css-unused-class' ? { tags: [UNNECESSARY] } : {}),

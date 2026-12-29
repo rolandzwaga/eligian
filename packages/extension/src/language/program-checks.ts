@@ -3,7 +3,12 @@
  * while after its last validation (a debounce: one run when typing pauses),
  * and send what they found to the extension.
  */
-import { type EligianServices, type EligiusLintParams, isProgram } from '@eligian/language';
+import {
+  type EligianServices,
+  type EligiusLintParams,
+  isProgram,
+  tryCompileProgramWithMap,
+} from '@eligian/language';
 import { type Disposable, DocumentState, type LangiumDocument, URI } from 'langium';
 
 export interface ProgramCheck {
@@ -14,6 +19,21 @@ export interface ProgramCheck {
   check(services: EligianServices, document: LangiumDocument): EligiusLintParams;
   /** The programs whose findings depend on the text of others: they are checked again with these */
   dependent?(): Iterable<string>;
+}
+
+/**
+ * A program document compiled in memory, with the parsed program (nothing is written or bundled);
+ * undefined when it has errors: it does not compile, and those come first.
+ */
+export function compileClean(document: LangiumDocument) {
+  const program = document.parseResult.value;
+  const clean =
+    isProgram(program) &&
+    document.parseResult.lexerErrors.length === 0 &&
+    document.parseResult.parserErrors.length === 0 &&
+    !(document.diagnostics ?? []).some(d => d.severity === 1);
+  const compiled = clean ? tryCompileProgramWithMap(program, document.uri.fsPath) : undefined;
+  return clean && compiled ? { ...compiled, program } : undefined;
 }
 
 /** Run a check for every Eligian program after its validation; a deleted program sends no findings. */

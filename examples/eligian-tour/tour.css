@@ -875,6 +875,12 @@ body {
 /* Chapter 4 — the wave chips a real inline stagger lights 150ms apart and
    unlights 2 s later. Dim at rest; the two-class rule beats the one-class .lit,
    so the lit state is declared here (see the state-class section). */
+/* The clock of chapter 5, which a click stamps: a button that looks like a chip */
+button.fx-chip {
+  border: 0;
+  line-height: inherit;
+  cursor: pointer;
+}
 #c4-fx-cascade .fx-chip {
   opacity: 0.45;
   transition: opacity 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);

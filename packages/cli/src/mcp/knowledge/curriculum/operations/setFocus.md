@@ -1,6 +1,6 @@
 ---
 operation: setFocus
-card: "Moves keyboard focus to the first selected element: setFocus(), no arguments, needs selectedElement. Fits a button or form field the viewer should act on next. The element must be focusable (a button, link, form control, or an element with a tabindex attribute)."
+card: "Moves keyboard focus to the first selected element: setFocus(), no arguments, needs selectedElement. Fits the heading of a view that opens, or the control a click opened. The element must be focusable (a button, link, form control, or an element with a tabindex attribute)."
 ---
 
 ## Example
@@ -10,6 +10,10 @@ styles "./probe.css"
 layout "./probe-layout.html"
 
 timeline "main" in "#stage" using raf {
+  on enter [
+    selectElement("#next")
+    setFocus()
+  ]
   at 0s..4s [
     selectElement("#box")
     addClass("visible")
@@ -17,26 +21,21 @@ timeline "main" in "#stage" using raf {
     selectElement("#box")
     removeClass("visible")
   ]
-  at 4s..6s [
-    selectElement("#next")
-    addClass("highlight")
-    setFocus()
-  ] [
-    selectElement("#next")
-    removeClass("highlight")
-  ]
 }
 ```
 
 ## Idioms
 
-- Focus the control a step asks for when it appears, together with a visible cue
-  (`addClass("highlight")`).
+- In `on enter`, when a view opens: focus its heading (`<h2 id="title" tabindex="-1">`), so a
+  screen reader reads on from there, or the control the view is about.
+- In an action that a click or a key runs: focus what it opened.
 - `getFocusedElement` reads the focus back; `announceToScreenReader` speaks a change without
   moving focus.
 
 ## Pitfalls
 
+- Not in a timed event (`a11y-focus-in-timed-range`): a seek to its range runs it too, and takes
+  the focus away from the slider the viewer is dragging.
 - It needs `selectedElement`; an empty selection (a selector that matched nothing) throws at
   runtime.
 - Only the first matched element is focused.

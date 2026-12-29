@@ -19,6 +19,7 @@ import { registerCssReferenceFeatures } from './css-references/css-reference-fea
 import { CSSWatcherManager } from './css-watcher.js';
 import { BlockLabelDecorationProvider } from './decorations/block-label-decoration-provider.js';
 import {
+  registerAccessibilityDiagnostics,
   registerCssCheckDiagnostics,
   registerEligiusLintDiagnostics,
 } from './eligius-lint-diagnostics.js';
@@ -167,6 +168,8 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
   context.subscriptions.push(registerEligiusLintDiagnostics(client));
   // … and the check of its stylesheets
   context.subscriptions.push(registerCssCheckDiagnostics(client));
+  // … and of its accessibility
+  context.subscriptions.push(registerAccessibilityDiagnostics(client));
 
   // Idea #20: the "Eligian Timeline" view (a swimlane per timeline, a bar per event)
   const timelineView = new TimelineViewProvider(context.extensionUri, client);

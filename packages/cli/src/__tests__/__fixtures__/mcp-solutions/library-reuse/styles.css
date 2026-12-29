@@ -86,3 +86,12 @@
     transform: translateY(100vh);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .from-left,
+  .from-right,
+  .from-top,
+  .from-bottom {
+    animation: none;
+  }
+}

@@ -9,6 +9,10 @@
       "count": 67
     },
     {
+      "code": "a11y-control-without-name",
+      "count": 53
+    },
+    {
       "code": "class-never-removed",
       "count": 42
     },
@@ -147,6 +151,14 @@
     {
       "code": "unknown-action-in-timeline-event",
       "count": 2
+    },
+    {
+      "code": "a11y-click-target-not-operable",
+      "count": 1
+    },
+    {
+      "code": "a11y-motion-without-reduced",
+      "count": 1
     },
     {
       "code": "break-outside-loop",
@@ -316,6 +328,7 @@
     "syntax-error",
     "unknown_css_id_in_selector",
     "unknown_css_class",
+    "a11y-control-without-name",
     "class-never-removed",
     "unknown_css_class_in_selector",
     "controller-imbalance",
@@ -337,7 +350,6 @@
     "unresolved-reference",
     "circular_library_import",
     "parameter_count",
-    "constant-cycle",
-    "eligius-E140"
+    "constant-cycle"
   ]
 }

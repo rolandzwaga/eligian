@@ -1,10 +1,11 @@
 /**
  * What the language server finds a while after it validated a program (Eligius'
- * lint: ELIGIUS_LINT_NOTIFICATION; the CSS check: CSS_CHECK_NOTIFICATION), each
- * shown in a diagnostic collection of its own, so the server's validations do
+ * lint: ELIGIUS_LINT_NOTIFICATION; the CSS check: CSS_CHECK_NOTIFICATION;
+ * the accessibility check: A11Y_CHECK_NOTIFICATION), each shown in a diagnostic collection of its own, so the server's validations do
  * not replace it while typing.
  */
 import {
+  A11Y_CHECK_NOTIFICATION,
   CSS_CHECK_NOTIFICATION,
   ELIGIUS_LINT_NOTIFICATION,
   type EligiusLintParams,
@@ -73,6 +74,10 @@ export const registerEligiusLintDiagnostics = (client: LanguageClient): vscode.D
 /** Show the language server's findings in the stylesheets in Problems. */
 export const registerCssCheckDiagnostics = (client: LanguageClient): vscode.Disposable =>
   showFindings(client, CSS_CHECK_NOTIFICATION, 'eligian-css');
+
+/** Show the language server's accessibility findings in Problems. */
+export const registerAccessibilityDiagnostics = (client: LanguageClient): vscode.Disposable =>
+  showFindings(client, A11Y_CHECK_NOTIFICATION, 'eligian-accessibility');
 
 function showFindings(
   client: LanguageClient,

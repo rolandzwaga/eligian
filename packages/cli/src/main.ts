@@ -386,6 +386,7 @@ export default function main(): void {
     .option('--no-lint', "skip Eligius' configuration lint of the compiled programs (eligius/lint)")
     .option('--no-review', 'skip the review pass')
     .option('--no-css', 'skip the check of the stylesheets')
+    .option('--no-a11y', 'skip the accessibility check')
     .option(
       '--selector-not-in-layout <mode>',
       'in a program that imports a layout, warn about selector ids (ids) or ids and classes (all) that are in the CSS but not in the layout HTML: off, ids, all',
@@ -426,6 +427,7 @@ export default function main(): void {
         lint: cmdOptions.lint !== false,
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
+        a11y: cmdOptions.a11y !== false,
         cwd: process.cwd(),
         version,
       });

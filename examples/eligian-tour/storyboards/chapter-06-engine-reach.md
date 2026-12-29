@@ -327,7 +327,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
   ```
 - **Spot / callout:** `#c5-tok-host` (on `stampTime` in the declaration); `#c5-cl-host` "bundled by --bundle, dev,
   smoke and the preview (trusted workspaces)".
-- **Effect pane** `#c5-fx-host` (REAL): `span#c5-fx-clock.fx-chip`, `--:--:--` until it is clicked: the
+- **Effect pane** `#c5-fx-host` (REAL): `button#c5-fx-clock.fx-chip`, `--:--:--` until it is clicked: the
   `on click "#c5-fx-clock" run ch5Stamp()` of `on enter` runs `ch5Stamp()`, which writes the local time of that
   moment; every click stamps it again. The clock is live from the moment the chapter is entered and is unwired in
   `on leave`. No beat calls `ch5Stamp()`: a wall-clock stamp differs on every run, so a beat that wrote it would make

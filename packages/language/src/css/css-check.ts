@@ -30,8 +30,8 @@ import postcss, {
 import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import type { CssCode } from './css-check-codes.js';
-import { parseCSS } from './css-parser.js';
 import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
+import { isInPackage, programStylesheets } from './program-stylesheets.js';
 import { type ReadText, readFromDisk, unusedNames } from './unused-classes.js';
 
 /** Media features with a `min-` and a `max-` form */
@@ -291,22 +291,8 @@ export function checkProgramCss(
 ): CheckDiagnostic[] {
   const directory = path.dirname(program);
   const unused = unusedNames(program, read);
-  const readOrFail = (file: string): string => {
-    const text = read(file);
-    if (text === undefined) throw new Error(`Cannot read ${file}`);
-    return text;
-  };
-  const files = new Set(
-    cssFiles.flatMap(cssFile => {
-      const file = path.resolve(directory, cssFile);
-      const css = read(file);
-      // A file that is not there is reported where it is imported
-      if (css === undefined) return [];
-      return [...(parseCSS(css, file, { readFile: readOrFail }).importedFiles ?? []), file];
-    })
-  );
-  return [...files].flatMap(file => {
-    if (file.split(path.sep).includes('node_modules')) return [];
+  return programStylesheets(program, cssFiles, read).flatMap(file => {
+    if (isInPackage(file)) return [];
     const own = isBelow(directory, file);
     const done = checked.has(file);
     const classesDone = !own || checked.has(`classes ${file}`);

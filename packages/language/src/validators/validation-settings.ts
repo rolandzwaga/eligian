@@ -13,6 +13,9 @@
  *
  * `eligian.validation.css` (default on): it checks the stylesheets of every program
  * (`packages/extension/src/language/css-check.ts`).
+ *
+ * `eligian.validation.accessibility` (default on): it checks the accessibility of every program
+ * (`packages/extension/src/language/a11y-check.ts`).
  */
 import type { EligianServices } from '../eligian-module.js';
 
@@ -31,6 +34,8 @@ export class ValidationSettings {
   eligiusLint = true;
   /** `eligian.validation.css`: the language server checks the stylesheets of each program */
   css = true;
+  /** `eligian.validation.accessibility`: it checks the accessibility of each program */
+  accessibility = true;
 
   constructor(services?: EligianServices) {
     if (!services) return;
@@ -47,7 +52,8 @@ export class ValidationSettings {
       .catch(() => {});
     configuration.onConfigurationSectionUpdate(update => {
       if (update.section !== 'eligian') return;
-      const values = () => [this.selectorNotInLayout, this.eligiusLint, this.css].join();
+      const values = () =>
+        [this.selectorNotInLayout, this.eligiusLint, this.css, this.accessibility].join();
       const before = values();
       this.apply(update.configuration?.validation);
       if (values() === before) return;
@@ -63,5 +69,6 @@ export class ValidationSettings {
     this.selectorNotInLayout = parseSelectorNotInLayout(values.selectorNotInLayout) ?? 'off';
     this.eligiusLint = values.eligiusLint !== false;
     this.css = values.css !== false;
+    this.accessibility = values.accessibility !== false;
   }
 }

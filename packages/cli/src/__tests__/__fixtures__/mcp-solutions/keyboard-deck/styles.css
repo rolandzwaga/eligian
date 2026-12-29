@@ -34,6 +34,12 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .is-entering {
+    animation: none;
+  }
+}
+
 /* The slide number, bottom-right */
 .counter {
   position: absolute;

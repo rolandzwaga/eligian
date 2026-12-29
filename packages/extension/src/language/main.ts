@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import {
+  A11Y_CHECK_NOTIFICATION,
   BLOCK_LABELS_REQUEST,
   type BlockLabelsParams,
   CSS_CHECK_NOTIFICATION,
@@ -44,6 +45,7 @@ import { startLanguageServer } from 'langium/lsp';
 import { NodeFileSystem } from 'langium/node';
 import { createConnection, ProposedFeatures } from 'vscode-languageserver/node';
 import { URI } from 'vscode-uri';
+import { registerAccessibilityCheck } from './a11y-check.js';
 import { createAssetUpdateHandlers } from './asset-update-handlers.js';
 import { registerCssCheck } from './css-check.js';
 import { registerEligiusLint } from './eligius-lint.js';
@@ -343,6 +345,11 @@ registerEligiusLint(Eligian, params => {
 // The CSS check of every program's stylesheets, a while after its validation
 registerCssCheck(Eligian, params => {
   connection.sendNotification(CSS_CHECK_NOTIFICATION, params).catch(() => {});
+});
+
+// … and the check of its accessibility
+registerAccessibilityCheck(Eligian, params => {
+  connection.sendNotification(A11Y_CHECK_NOTIFICATION, params).catch(() => {});
 });
 
 // Start the language server with the shared services

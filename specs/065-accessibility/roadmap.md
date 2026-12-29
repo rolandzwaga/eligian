@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phase 1 done, the rest not started.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 and 2 done, the rest not started.
 
 ## 1. Goal and non-goals
 
@@ -102,6 +102,18 @@ Phases 1 to 4 are Eligian only and need nothing from Eligius. Phase 5 is work in
 Exit: a program whose default language is `nl-NL` bundles to `<html lang="nl-NL">`; `init.spec.ts` green; the example gates green, `smoke:examples:determinism` included; the starters look the same with motion on (`eligian look` before and after).
 
 ### Phase 2: checks on the source (G4)
+
+**Status: ✅ COMPLETE (2026-12-29)**. What came out differently, or is good to know for the later phases:
+
+- It is `checkProgramAccessibility` in `packages/language/src/a11y/`. It reads the compiled program, so a program with errors is not checked. `css-select` (already in the lockfile) matches selectors to elements.
+- `a11y-click-target-not-operable` is silent when a button does the same, or when a control lies inside the element: its click arrives there too.
+- `a11y-control-without-name`: a `ScrubberController` gives its slider no name, and a `PlayToggleController` names its button only with translation keys. Without them the button is reported.
+- `a11y-motion-without-reduced` leaves `transition: all` alone, because what it moves is not known. The page check of phase 3 can see it.
+- `a11y-focus-outline-removed` looks at `:focus` rules only. `button { outline: none }` removes the ring as well, and is not found yet.
+- The one quick fix is that of `a11y-focus-outline-removed`: it deletes the declaration.
+- Found and corrected: the clock in the tour was a `<span>` with an `on click`, the example of `setFocus` was in a timed event, and seven reference programs of the evals had a gap.
+- Not corrected: `website/engine/specimen.eligian` has an `on click` on a `<div>`. That page shows a recording and names the element in its text, so both have to change together.
+- The accessibility check adds at most 0.6 s to `check:examples`, within the noise: 5.1, 5.3 and 5.6 s with `--no-a11y`, 5.7, 5.3 and 5.9 s with the check.
 
 New warnings in `eligian check`, the MCP tools and the language server, at their place in the source or the layout:
 

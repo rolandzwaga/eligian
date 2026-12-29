@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  A11Y_CODES,
   CSS_CODES,
   compileWithMap,
   DIAGNOSTIC_CODES,
@@ -1168,6 +1169,7 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       ...DIAGNOSTIC_CODES.map(entry => entry.code),
       ...REVIEW_CODES,
       ...CSS_CODES,
+      ...A11Y_CODES,
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1187,7 +1189,7 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
     card: 'Every diagnostic code eligian_check and eligian_smoke can report, with the stage that reports it and the id of its overlay (cause + fix). Both tools inline the overlay text in the diagnostic.',
     body: [
       'One line per code: `code · source · overlay id`. The source is the stage that reports it',
-      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `smoke`). The',
+      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `accessibility`, `smoke`). The',
       "overlay holds the cause and the fix; the tools put its text in the diagnostic's `fix` field.",
       '`-` means the code has no overlay yet.',
       '',

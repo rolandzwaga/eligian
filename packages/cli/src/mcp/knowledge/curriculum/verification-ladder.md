@@ -18,7 +18,7 @@ card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev:
 
 ## 1. check: 0 errors
 
-`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass and a check of the CSS. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: the review pass and the CSS check only run on a program that compiles.
+`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass, a check of the CSS and one of the accessibility. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: these last three only run on a program that compiles.
 
 The tool's defaults are the strict ones: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Do not turn them off to get to green.
 
@@ -32,6 +32,8 @@ Warnings are not optional here: the review pass reports, in the compiled program
 - `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
 
 The stylesheets count too: `css-unknown-property`, `css-invalid-value`, `css-unknown-at-rule` and `css-unknown-media-feature` are lines a browser skips; `css-unused-class` is dead CSS.
+
+The `a11y-*` codes (listed in `diagnostics`) are people who are left out: no text for an image, no name for a button, a click the keyboard cannot do. Write what they need, not `alt="image"`.
 
 Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well. Reach 0 / 0.
 
@@ -72,7 +74,7 @@ Limits: a scenario applies to one program file; `timelines: ["Hub"]` (CLI `--tim
 
 When something fails or an element looks wrong, let the run show why: `trace` records the operations of the scenario, or of the walk without one. `trace: { "failed": true }` gives each failed operation with its data and, in `selectionLostBy`, the operation that took its selected element away. `trace: { "element": "#title" }` is the history of an element: which operation changed what, and at which line. `timeline`, `from` and `to` (seconds), `action` and `operation` narrow both. In `data`, a text is a value that stayed the same, `{ before, after }` one that the operation changed.
 
-Video and audio timelines are walked too, on a media clock: smoke gives jsdom's media elements a fake clock whose duration is the compiled timeline's, so the walk visits their boundaries, a scenario `seek` moves them and a `wait` while one plays advances it in real time. The clock has three limits. It models positions only: `currentTime`, `duration` and the play, pause and seek events, no frames and no sound. There is no decoding: the media file is never read, so a missing or broken file still smokes (`check` reports a missing one as `media-file-missing`). There is no autoplay policy: `play()` always succeeds, where a browser may refuse it without a user gesture (`media-timeline-first-without-start-gesture`). Those three are verified in `dev`.
+Video and audio timelines are walked too, on a media clock: the walk visits their boundaries, a scenario `seek` moves them and a `wait` while one plays advances it in real time. The clock models positions only. There is no decoding: the media file is never read, so a missing or broken file still smokes (`check` reports a missing one as `media-file-missing`). There is no autoplay policy: `play()` always succeeds, where a browser may refuse it without a user gesture (`media-timeline-first-without-start-gesture`). Both are verified in `dev`.
 
 ## 5. determinism
 

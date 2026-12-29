@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  A11Y_CODES,
   CSS_CODES,
   checkFiles,
   compileWithMap,
@@ -328,6 +329,7 @@ describe('generated docs', () => {
       ...DIAGNOSTIC_CODES.map(entry => entry.code),
       ...REVIEW_CODES,
       ...CSS_CODES,
+      ...A11Y_CODES,
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -995,6 +997,8 @@ describe('overlays', () => {
         ...DIAGNOSTIC_CODES.map(entry => entry.code),
         ...REVIEW_CODES,
         ...CSS_CODES,
+        ...A11Y_CODES,
+        ...A11Y_CODES,
         ...SMOKE_CODES,
         'compile-failed',
         ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1047,7 +1051,13 @@ describe('overlays', () => {
 
   // SC-013(6) / FR-076: the codes Phase 2 adds (review, smoke, FR-055) have overlays
   it('new codes have overlays', async () => {
-    const newCodes = [...REVIEW_CODES, ...CSS_CODES, ...SMOKE_CODES, 'unknown-listener-action'];
+    const newCodes = [
+      ...REVIEW_CODES,
+      ...CSS_CODES,
+      ...A11Y_CODES,
+      ...SMOKE_CODES,
+      'unknown-listener-action',
+    ];
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     const overlays = codeOverlays();
     const generatedOverlays: Overlays = JSON.parse(
