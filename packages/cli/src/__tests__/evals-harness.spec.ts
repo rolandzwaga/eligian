@@ -248,6 +248,7 @@ describe('argv builders', () => {
       setup.allowedTools,
       '--output-format',
       'json',
+      '--verbose',
       '--model',
       'm',
     ]);

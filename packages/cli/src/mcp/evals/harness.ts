@@ -374,6 +374,8 @@ const agentFlags = (
   setup.allowedTools,
   '--output-format',
   'json',
+  // without it, `json` is the final result only, and the metrics count no tool calls
+  '--verbose',
   '--model',
   model,
 ];
