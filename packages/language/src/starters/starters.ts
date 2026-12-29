@@ -352,10 +352,12 @@ function chapters(title: string, routes: boolean): Record<string, string> {
   return {
     'main.eligian': `${HEADER}
 
-/** Show a view: selects it and adds .is-active */
-action showView(selector: string) [
+/** Show a view, and move the focus to its heading: a screen reader then reads where it is */
+action showView(selector: string, heading: string) [
   selectElement(selector)
   addClass("is-active")
+  selectElement(heading)
+  setFocus()
 ]
 
 /** Hide a view again */
@@ -377,9 +379,9 @@ action conceal(selector: string) [
 ${variant.hubComment}
 timeline "Hub" in "#stage" using raf {
 ${variant.route('"hub" at 0s unlisted')}  on enter [
-    showView("#hub")
     selectElement("#hub-title")
     addController("LabelController", "hub.title")
+    showView("#hub", "#hub-title")
 ${variant.cardsEnter}
   ]
   // on leave removes every controller on enter added
@@ -393,7 +395,7 @@ ${variant.cardsLeave}
 
 timeline "Chapter 1" in "#stage" using raf {
 ${variant.route('"chapter-1" at 0s label "Chapter 1"')}  on enter [
-    showView("#chapter-1")
+    showView("#chapter-1", "#c1-title")
     on click "#back-1" ${variant.toHub}
     on key "Escape" ${variant.toHub}
     // The right arrow skips to the second beat (a label of this timeline)
@@ -415,7 +417,7 @@ ${variant.spaceLeave}  ]
 
 timeline "Chapter 2" in "#stage" using raf {
 ${variant.route('"chapter-2" at 0s label "Chapter 2"')}  on enter [
-    showView("#chapter-2")
+    showView("#chapter-2", "#c2-title")
     on click "#back-2" ${variant.toHub}
     on key "Escape" ${variant.toHub}
 ${variant.spaceEnter}  ]
@@ -432,7 +434,7 @@ ${variant.spaceLeave}  ]
 `,
     'layout.html': `<div id="stage">
   <section id="hub" class="view">
-    <h1 id="hub-title" class="title"></h1>
+    <h1 id="hub-title" class="title" tabindex="-1"></h1>
     <div${variant.cardsId} class="cards">
       <button id="card-1" class="card"${variant.cardRoute('chapter-1')}>Chapter 1</button>
       <button id="card-2" class="card"${variant.cardRoute('chapter-2')}>Chapter 2</button>
@@ -440,14 +442,14 @@ ${variant.spaceLeave}  ]
   </section>
 
   <section id="chapter-1" class="view">
-    <h1 class="title">Chapter 1</h1>
+    <h1 id="c1-title" class="title" tabindex="-1">Chapter 1</h1>
     <p id="c1-beat-1" class="beat">Press → to skip to the next beat.</p>
     <p id="c1-beat-2" class="beat">Press Esc to go back to the hub.</p>
     <div class="controls"><button id="back-1">Back to the hub</button></div>
   </section>
 
   <section id="chapter-2" class="view">
-    <h1 class="title">Chapter 2</h1>
+    <h1 id="c2-title" class="title" tabindex="-1">Chapter 2</h1>
     <p id="c2-beat-1" class="beat">Each chapter is a timeline of its own.</p>
     <div class="controls"><button id="back-2">Back to the hub</button></div>
   </section>
@@ -461,6 +463,11 @@ ${variant.spaceLeave}  ]
 
 .is-active {
   display: block;
+}
+
+/* The headings get the focus when their view opens, but are no control: no ring */
+.title:focus {
+  outline: none;
 }
 
 .cards {

@@ -43,7 +43,7 @@ export function briefMismatches(
   const answer = value('X3') as { focus?: unknown; announce?: unknown } | undefined;
   const views = (features?.views.length ?? 0) > 1 ? features!.views : [];
   const without = (kind: 'focus' | 'announce') =>
-    answer?.[kind] === true ? views.filter(view => !view[kind]).map(view => view.timeline) : [];
+    answer?.[kind] === 'yes' ? views.filter(view => !view[kind]).map(view => view.timeline) : [];
   const listed = (names: readonly string[]) => names.map(name => `"${name}"`).join(', ');
   const [noFocus, silent] = [without('focus'), without('announce')];
   const alts = value('A5');
@@ -73,7 +73,7 @@ export function briefMismatches(
       ? [`X3 (announce the view): no announceToScreenReader in the on enter of ${listed(silent)}`]
       : []),
     ...(value('X4') === 'captions' && features?.captions === false
-      ? ['X4 (captions): no SubtitlesController']
+      ? ['X4 (captions): no SubtitlesController, and nothing timed on a video or audio timeline']
       : []),
     ...(value('X5') === true && features?.pause === false
       ? ['X5 (a pause control): nothing pauses the presentation']

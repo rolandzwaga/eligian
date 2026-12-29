@@ -130,9 +130,26 @@ describe('what the program has for the brief', () => {
     });
   });
 
+  it('takes a timed event on a video timeline for a caption', () => {
+    const film = (...names: string[]) =>
+      accessibilityFeatures({
+        actions: [],
+        timelines: [
+          {
+            uri: 'film.mp4',
+            type: 'mediaplayer',
+            timelineActions: names.map(name => ({ name, startOperations: [] })),
+          },
+        ],
+      } as unknown as IEngineConfiguration).captions;
+    expect(film('timeline-lifecycle')).toBe(false);
+    expect(film('timeline-lifecycle', 'caption')).toBe(true);
+  });
+
+  // The values in the form in which a brief has them: a cell of a record is a text
   const answers: Readonly<Record<string, unknown>> = {
     X2: true,
-    X3: { focus: true, announce: true },
+    X3: { focus: 'yes', announce: 'yes' },
     X4: 'captions',
     X5: true,
     D7: 'remove',
@@ -152,6 +169,11 @@ describe('what the program has for the brief', () => {
     expect(found.map(text => text.slice(0, 2))).toEqual(['X2', 'X3', 'X3', 'X4', 'X5', 'D7', 'A5']);
     expect(found[1]).toBe('X3 (move the focus): no setFocus in the on enter of "one"');
     expect(found[6]).toContain('"A tree", of tree.svg');
+  });
+
+  it('asks for no focus move where the brief says no', () => {
+    const no = { X3: { focus: 'no', announce: 'no' } } as Readonly<Record<string, unknown>>;
+    expect(briefMismatches(id => no[id], program)).toEqual([]);
   });
 
   it('is fine when the brief asks for nothing, or the program has it', () => {

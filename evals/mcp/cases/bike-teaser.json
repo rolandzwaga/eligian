@@ -1,0 +1,15 @@
+{
+  "id": "bike-teaser",
+  "prompt": "A teaser for a bike-sharing service: three screens, Ride, Save and Join, 8 seconds of text each. Each screen has a big heading and two short facts that slide in under it, one at 1s and one at 3s (write your own words). One small round icon button pauses and plays, another goes to the next screen. Keep it light and airy: white, soft greys and one green. The entry file is `main.eligian` in the current directory. Name the timelines `Ride`, `Save` and `Join`; the teaser starts on `Ride`. Use these element ids: `#ride`, `#save` and `#join` (the screens, each visible only while its timeline is active); `#ride-fact-1`, `#ride-fact-2`, `#save-fact-1`, `#save-fact-2`, `#join-fact-1` and `#join-fact-2` (the facts, each hidden before its time and visible from then on until its screen goes); `#pause` (pauses while the teaser plays, plays it while it is paused); `#next` (the next screen; on `Join` it goes back to `Ride`). An element counts as hidden when it or an ancestor has the `hidden` attribute or computes `display: none`, `visibility: hidden` or `opacity: 0` from your CSS; otherwise it is visible.",
+  "entry": "main.eligian",
+  "model": "claude-sonnet-5-5",
+  "scenario": "bike-teaser.scenario.json",
+  "assertions": [
+    { "kind": "timelines.count", "equals": 3 },
+    { "kind": "controllers.balanced" },
+    { "kind": "accessibility.clean", "has": ["focus", "announce", "pause"] },
+    { "kind": "storyboard.exists" },
+    { "kind": "storyboard.beatsCovered" },
+    { "kind": "beats.min", "n": "storyboard" }
+  ]
+}

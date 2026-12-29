@@ -6,11 +6,11 @@
 - assets: none
 - host module: none
 
-Every slide is the same view shape: its own timeline in `#deck`, `slide-1` first. A slide's on enter shows it, writes `<n> / 12` into `#counter` and binds its keys on `#deck`; its on leave hides it and removes one KeyboardController from `#deck` per key. `slide-1` has no ArrowLeft and no Home (it is slide 1), `slide-12` no ArrowRight.
+Every slide is the same view shape: its own timeline in `#deck`, `slide-1` first. A slide's on enter shows it, writes `<n> / 12` into `#counter`, moves the focus to its heading, announces `Slide <n> of 12` and binds its keys on `#deck`; its on leave hides it and removes one KeyboardController from `#deck` per key. `slide-1` has no ArrowLeft and no Home (it is slide 1), `slide-12` no ArrowRight.
 
 ## view slide-1 (container #deck)
 
-enter: show #slide-1, write `1 / 12` into #counter, bind the keys on #deck
+enter: show #slide-1, write `1 / 12` into #counter, focus #title-1, announce it, bind the keys on #deck
 leave: hide #slide-1, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -19,7 +19,7 @@ leave: hide #slide-1, remove one KeyboardController per key from #deck
 
 ## view slide-2 (container #deck)
 
-enter: show #slide-2, write `2 / 12` into #counter, bind the keys on #deck
+enter: show #slide-2, write `2 / 12` into #counter, focus #title-2, announce it, bind the keys on #deck
 leave: hide #slide-2, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -28,7 +28,7 @@ leave: hide #slide-2, remove one KeyboardController per key from #deck
 
 ## view slide-3 (container #deck)
 
-enter: show #slide-3, write `3 / 12` into #counter, bind the keys on #deck
+enter: show #slide-3, write `3 / 12` into #counter, focus #title-3, announce it, bind the keys on #deck
 leave: hide #slide-3, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -37,7 +37,7 @@ leave: hide #slide-3, remove one KeyboardController per key from #deck
 
 ## view slide-4 (container #deck)
 
-enter: show #slide-4, write `4 / 12` into #counter, bind the keys on #deck
+enter: show #slide-4, write `4 / 12` into #counter, focus #title-4, announce it, bind the keys on #deck
 leave: hide #slide-4, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -46,7 +46,7 @@ leave: hide #slide-4, remove one KeyboardController per key from #deck
 
 ## view slide-5 (container #deck)
 
-enter: show #slide-5, write `5 / 12` into #counter, bind the keys on #deck
+enter: show #slide-5, write `5 / 12` into #counter, focus #title-5, announce it, bind the keys on #deck
 leave: hide #slide-5, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -55,7 +55,7 @@ leave: hide #slide-5, remove one KeyboardController per key from #deck
 
 ## view slide-6 (container #deck)
 
-enter: show #slide-6, write `6 / 12` into #counter, bind the keys on #deck
+enter: show #slide-6, write `6 / 12` into #counter, focus #title-6, announce it, bind the keys on #deck
 leave: hide #slide-6, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -64,7 +64,7 @@ leave: hide #slide-6, remove one KeyboardController per key from #deck
 
 ## view slide-7 (container #deck)
 
-enter: show #slide-7, write `7 / 12` into #counter, bind the keys on #deck
+enter: show #slide-7, write `7 / 12` into #counter, focus #title-7, announce it, bind the keys on #deck
 leave: hide #slide-7, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -73,7 +73,7 @@ leave: hide #slide-7, remove one KeyboardController per key from #deck
 
 ## view slide-8 (container #deck)
 
-enter: show #slide-8, write `8 / 12` into #counter, bind the keys on #deck
+enter: show #slide-8, write `8 / 12` into #counter, focus #title-8, announce it, bind the keys on #deck
 leave: hide #slide-8, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -82,7 +82,7 @@ leave: hide #slide-8, remove one KeyboardController per key from #deck
 
 ## view slide-9 (container #deck)
 
-enter: show #slide-9, write `9 / 12` into #counter, bind the keys on #deck
+enter: show #slide-9, write `9 / 12` into #counter, focus #title-9, announce it, bind the keys on #deck
 leave: hide #slide-9, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -91,7 +91,7 @@ leave: hide #slide-9, remove one KeyboardController per key from #deck
 
 ## view slide-10 (container #deck)
 
-enter: show #slide-10, write `10 / 12` into #counter, bind the keys on #deck
+enter: show #slide-10, write `10 / 12` into #counter, focus #title-10, announce it, bind the keys on #deck
 leave: hide #slide-10, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -100,7 +100,7 @@ leave: hide #slide-10, remove one KeyboardController per key from #deck
 
 ## view slide-11 (container #deck)
 
-enter: show #slide-11, write `11 / 12` into #counter, bind the keys on #deck
+enter: show #slide-11, write `11 / 12` into #counter, focus #title-11, announce it, bind the keys on #deck
 leave: hide #slide-11, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |
@@ -109,7 +109,7 @@ leave: hide #slide-11, remove one KeyboardController per key from #deck
 
 ## view slide-12 (container #deck)
 
-enter: show #slide-12, write `12 / 12` into #counter, bind the keys on #deck
+enter: show #slide-12, write `12 / 12` into #counter, focus #title-12, announce it, bind the keys on #deck
 leave: hide #slide-12, remove one KeyboardController per key from #deck
 
 | timeline | start | end | selector | change | end-block |

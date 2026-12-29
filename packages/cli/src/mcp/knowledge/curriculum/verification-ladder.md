@@ -9,6 +9,7 @@ see:
   - "storyboard"
   - "diagnostics"
   - "presentation-patterns"
+  - "accessibility"
 card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev: each rung clean before the next."
 ---
 
@@ -16,7 +17,7 @@ card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev:
 
 `eligian_verify({ paths, scenario })` climbs rungs 1 to 5 in one call; run it when check is clean, then look (rung 6). Do not declare a presentation done before.
 
-It also opens the page in the installed Chrome or Edge, at every beat (`npx eligian a11y main.eligian`): WCAG 2.2 AA, the Tab key, what reduced motion shows, and what BRIEF.md asks for. Judge its `lookAt` yourself, and tell the user to try the keyboard and a screen reader: no tool can.
+It also opens the page in the installed Chrome or Edge, at every beat (`npx eligian a11y main.eligian`): WCAG 2.2 AA, the Tab key, what reduced motion shows, and what BRIEF.md asks for. Judge its `lookAt` yourself, and give the user the list "By hand" of `accessibility`: no tool can do that.
 
 ## 1. check: 0 errors
 
@@ -102,4 +103,4 @@ In VS Code, *Eligian: Preview Timeline* plays the presentation beside the editor
 
 Compare `STORYBOARD.md` with `eligian_project`'s `storyboard` section (beat rows per timeline against the compiled ranges), and with `eligian_compile` (`select: { timeline: "<name>" }`) when a beat does not behave as planned.
 
-see: storyboard, diagnostics, presentation-patterns
+see: storyboard, diagnostics, presentation-patterns, accessibility

@@ -8,13 +8,13 @@
 
 ## view Start (container #stage)
 
-enter: show #intro, wire #start
+enter: show #intro, focus #intro-title, announce it, wire #start
 leave: hide #intro, remove the #start listener
 
 ## view Song (container #player)
 
-enter: show #lyrics, wire #line-1 to #line-5
-leave: hide #lyrics, remove the five line listeners
+enter: show #song, focus #song-title, announce it, wire #line-1 to #line-5
+leave: hide #song, remove the five line listeners
 
 | timeline | start | end | selector | change | end-block |
 | --- | --- | --- | --- | --- | --- |

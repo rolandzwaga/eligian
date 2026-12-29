@@ -13,7 +13,10 @@ export interface AccessibilityFeatures {
     readonly focus: boolean;
     readonly announce: boolean;
   }[];
-  /** A `SubtitlesController` */
+  /**
+   * A `SubtitlesController`, or something timed on a video or audio timeline: a caption can be an
+   * element that is shown for a while
+   */
   readonly captions: boolean;
   /** Something that pauses the presentation */
   readonly pause: boolean;
@@ -56,7 +59,12 @@ export function accessibilityFeatures(config: IEngineConfiguration): Accessibili
         announce: unknown || names.includes('announceToScreenReader'),
       };
     }),
-    captions: text.includes('"SubtitlesController"'),
+    captions:
+      text.includes('"SubtitlesController"') ||
+      config.timelines.some(
+        ({ type, timelineActions }) =>
+          type === 'mediaplayer' && timelineActions.some(({ name }) => name !== LIFECYCLE_ACTION)
+      ),
     pause: PAUSES.test(text),
   };
 }

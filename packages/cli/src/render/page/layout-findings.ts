@@ -12,6 +12,9 @@ export interface LayoutFinding {
 
 const MAX_FINDINGS = 20;
 
+/** Where Eligius puts what `announceToScreenReader` says: outside the page on purpose */
+const LIVE_REGION = 'aria-live-region';
+
 /** The two boxes have a part in common, seen along one axis */
 function overlaps(element: Element, other: Element, axis: 'X' | 'Y'): boolean {
   const [one, two] = [element.getBoundingClientRect(), other.getBoundingClientRect()];
@@ -44,6 +47,7 @@ export function layoutFindings(page: Window & typeof globalThis): LayoutFinding[
   const findings: LayoutFinding[] = [];
   for (const element of document.querySelectorAll<HTMLElement>('[id]')) {
     if (findings.length === MAX_FINDINGS) break;
+    if (element.id === LIVE_REGION) continue;
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     const add = (problem: LayoutFinding['problem'], detail: string) =>
       findings.push({ selector: `#${element.id}`, problem, detail });

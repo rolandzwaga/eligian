@@ -270,6 +270,9 @@ was not found on the given element` when there is none;
   holds its last frame, so `on leave` does **not** run when the content ends. (probed: "on leave does not run when the content ends")
 - A switch to the timeline that is already current changes nothing: no `on leave`, no
   `on enter`, and a following `seek(0)` adds neither. (probed: "a switch to the timeline that is already current is a no-op")
+- A seek within the timeline, back to 0 included, does not run `on enter` again. So it is
+  the place to move the keyboard focus (`setFocus`): in a timed range a seek would take the
+  focus away from the slider the viewer is using. (probed: "on enter runs when its timeline is entered, and not on a seek within it")
 - **Consequence:** each timeline manages **only its own view**
   (`on enter [ enterChapter("#ch3") … ]` / `on leave [ leaveChapter("#ch3", …) ]`);
   no timeline hides the others (O(1) per chapter, not O(N)).

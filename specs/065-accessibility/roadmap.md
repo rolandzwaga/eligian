@@ -1,6 +1,6 @@
 # Roadmap: accessible presentations by default (spec 065)
 
-From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 and 2 done, the rest not started.
+From 2026-12-29 (Eligian commit `ace8ec2`, Eligius 4.9.1). Status: phases 1 to 3 done; phase 4 built, its eval runs not done; the rest not started.
 
 ## 1. Goal and non-goals
 
@@ -158,6 +158,19 @@ Exit: a fixture per code, with a case that must stay silent; no finding in the e
 Exit: each rule proven on a fixture that fails and one that passes; the examples clean; the extra time in `eligian_verify` measured and written down here.
 
 ### Phase 4: what the MCP server teaches (G5)
+
+**Status: built (2026-12-29); the exit is open**: the eval runs (three per case, and a run from before phase 1) are not done. They are `claude -p` runs on a subscription. What came out differently, or is good to know for the later phases:
+
+- **The why of "less than AA" is a question of its own, `X6`**, not a field of `X1`. So a brief that was signed with `best-effort` stays readable and approved. `X6` is asked only after `best-effort` or `none`, and like less than AA itself it cannot be delegated.
+- **`X1` is in the first round without new prerequisites** on the questions about colours and motion: those would have made the answers of signed briefs stale. The first round is now `X1`, `C1`, `P5`, `C4`, `P4`, `C3`, `C5`; `P3` moved to the second.
+- **`on enter` runs on a view change and not on a seek within the view**: tested (`mcp-runtime-claims.spec.ts`), as the note under G7 asked. A hidden heading does not take the focus, so the heading of a view is no beat.
+- **An announcement is not translated.** In a presentation in several languages the heading says where you are, and the brief of `three-chapters` has `announce` = no for that reason. A localized announcement is a wish for phase 5.
+- **When views follow each other by themselves, only announce**: moving the focus takes somebody off the pause button. (`eligian smoke --determinism` refuses such a program anyway: the last position belongs to two timelines. That was so before this spec.)
+- **The `chapters` starter moves the focus**, because `decisions` quotes it.
+- **The findings are recorded, not judged**: each eval record has the `a11y-*` codes of `check` and of `eligian a11y`, and the summary has a column for them. The prompt of the rubric is unchanged. The new assertion `accessibility.clean` makes them count; `bike-teaser`, the new case, uses it. Its user asks for light greys and a round icon button, and says nothing about accessibility.
+- **The briefs of all 14 cases** have AA, and `X2` = yes. `X3` stays no for `port-from-json`, which has to equal its JSON. A browser now looks at every reference solution (`mcp-solutions-*.spec.ts`); one had grey text with too little contrast.
+- **A run from before phase 1 has no `eligian a11y`**: its record says `null`. For the comparison, run the `eligian a11y` of today on the projects it leaves behind.
+- **Corrected from phase 3**: `eligian_verify` never compared `X3` with the program (it looked for `true` where the brief has `"yes"`), and it called captions that are timed elements missing. `eligian look` called the text of an announcement outside the page.
 
 1. **A chunk `accessibility`**, short, with one pattern per situation: a view change (focus on the heading in `on enter`, an announcement), a beat, a control, captions, a pause control, motion and its reduced form, a canvas or chart with a text beside it. Every pattern is a compiled probe. It ends with the check by hand, with the keyboard and a screen reader.
 2. **The brief**: D1 for `X1`; `docs: ['accessibility']` on every `X` question, `D7` and `A5`; `TREE_VERSION` up. `X1` moves to the front of the interview, because colours, motion and structure depend on it.

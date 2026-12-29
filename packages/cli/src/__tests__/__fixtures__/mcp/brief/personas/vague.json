@@ -62,6 +62,7 @@
     "L1": { "value": [{ "code": "en-GB", "default": "yes" }] },
     "H1": { "value": "none" },
     "X1": { "value": "none" },
+    "X6": { "value": "Only we see it, and there is no time for it." },
     "X2": { "value": false },
     "X3": { "value": { "focus": "no", "announce": "no" } },
     "R1": { "value": { "choice": "standalone", "detail": "the intranet" } },

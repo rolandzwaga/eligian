@@ -1,12 +1,15 @@
 layout "./layout.html"
 styles "./styles.css"
 
-/** Shows a slide and writes its number into the counter */
-action showSlide(slide: string, number: string) [
+/** Shows a slide with its number, moves the focus to its heading and says which slide it is */
+action showSlide(slide: string, heading: string, number: string, place: string) [
   selectElement(slide)
   addClass("is-active")
   selectElement("#counter")
   setElementContent(number)
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
 ]
 
 /** Hides a slide */
@@ -17,7 +20,7 @@ action hideSlide(slide: string) [
 
 timeline "slide-1" in "#deck" using raf {
   on enter [
-    showSlide("#slide-1", "1 / 12")
+    showSlide("#slide-1", "#title-1", "1 / 12", "Slide 1 of 12")
     on key "ArrowRight" navigate "slide-2"
   ]
   on leave [
@@ -31,7 +34,7 @@ timeline "slide-1" in "#deck" using raf {
 
 timeline "slide-2" in "#deck" using raf {
   on enter [
-    showSlide("#slide-2", "2 / 12")
+    showSlide("#slide-2", "#title-2", "2 / 12", "Slide 2 of 12")
     on key "ArrowRight" navigate "slide-3"
     on key "ArrowLeft" navigate "slide-1"
     on key "Home" navigate "slide-1"
@@ -49,7 +52,7 @@ timeline "slide-2" in "#deck" using raf {
 
 timeline "slide-3" in "#deck" using raf {
   on enter [
-    showSlide("#slide-3", "3 / 12")
+    showSlide("#slide-3", "#title-3", "3 / 12", "Slide 3 of 12")
     on key "ArrowRight" navigate "slide-4"
     on key "ArrowLeft" navigate "slide-2"
     on key "Home" navigate "slide-1"
@@ -67,7 +70,7 @@ timeline "slide-3" in "#deck" using raf {
 
 timeline "slide-4" in "#deck" using raf {
   on enter [
-    showSlide("#slide-4", "4 / 12")
+    showSlide("#slide-4", "#title-4", "4 / 12", "Slide 4 of 12")
     on key "ArrowRight" navigate "slide-5"
     on key "ArrowLeft" navigate "slide-3"
     on key "Home" navigate "slide-1"
@@ -85,7 +88,7 @@ timeline "slide-4" in "#deck" using raf {
 
 timeline "slide-5" in "#deck" using raf {
   on enter [
-    showSlide("#slide-5", "5 / 12")
+    showSlide("#slide-5", "#title-5", "5 / 12", "Slide 5 of 12")
     on key "ArrowRight" navigate "slide-6"
     on key "ArrowLeft" navigate "slide-4"
     on key "Home" navigate "slide-1"
@@ -103,7 +106,7 @@ timeline "slide-5" in "#deck" using raf {
 
 timeline "slide-6" in "#deck" using raf {
   on enter [
-    showSlide("#slide-6", "6 / 12")
+    showSlide("#slide-6", "#title-6", "6 / 12", "Slide 6 of 12")
     on key "ArrowRight" navigate "slide-7"
     on key "ArrowLeft" navigate "slide-5"
     on key "Home" navigate "slide-1"
@@ -121,7 +124,7 @@ timeline "slide-6" in "#deck" using raf {
 
 timeline "slide-7" in "#deck" using raf {
   on enter [
-    showSlide("#slide-7", "7 / 12")
+    showSlide("#slide-7", "#title-7", "7 / 12", "Slide 7 of 12")
     on key "ArrowRight" navigate "slide-8"
     on key "ArrowLeft" navigate "slide-6"
     on key "Home" navigate "slide-1"
@@ -139,7 +142,7 @@ timeline "slide-7" in "#deck" using raf {
 
 timeline "slide-8" in "#deck" using raf {
   on enter [
-    showSlide("#slide-8", "8 / 12")
+    showSlide("#slide-8", "#title-8", "8 / 12", "Slide 8 of 12")
     on key "ArrowRight" navigate "slide-9"
     on key "ArrowLeft" navigate "slide-7"
     on key "Home" navigate "slide-1"
@@ -157,7 +160,7 @@ timeline "slide-8" in "#deck" using raf {
 
 timeline "slide-9" in "#deck" using raf {
   on enter [
-    showSlide("#slide-9", "9 / 12")
+    showSlide("#slide-9", "#title-9", "9 / 12", "Slide 9 of 12")
     on key "ArrowRight" navigate "slide-10"
     on key "ArrowLeft" navigate "slide-8"
     on key "Home" navigate "slide-1"
@@ -175,7 +178,7 @@ timeline "slide-9" in "#deck" using raf {
 
 timeline "slide-10" in "#deck" using raf {
   on enter [
-    showSlide("#slide-10", "10 / 12")
+    showSlide("#slide-10", "#title-10", "10 / 12", "Slide 10 of 12")
     on key "ArrowRight" navigate "slide-11"
     on key "ArrowLeft" navigate "slide-9"
     on key "Home" navigate "slide-1"
@@ -193,7 +196,7 @@ timeline "slide-10" in "#deck" using raf {
 
 timeline "slide-11" in "#deck" using raf {
   on enter [
-    showSlide("#slide-11", "11 / 12")
+    showSlide("#slide-11", "#title-11", "11 / 12", "Slide 11 of 12")
     on key "ArrowRight" navigate "slide-12"
     on key "ArrowLeft" navigate "slide-10"
     on key "Home" navigate "slide-1"
@@ -211,7 +214,7 @@ timeline "slide-11" in "#deck" using raf {
 
 timeline "slide-12" in "#deck" using raf {
   on enter [
-    showSlide("#slide-12", "12 / 12")
+    showSlide("#slide-12", "#title-12", "12 / 12", "Slide 12 of 12")
     on key "ArrowLeft" navigate "slide-11"
     on key "Home" navigate "slide-1"
   ]

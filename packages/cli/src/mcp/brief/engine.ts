@@ -1127,6 +1127,10 @@ function applyOne(
     return { rejection: { id, reason: checked.reason, message: checked.message } };
   }
   const value = checked.value;
+  const refused = item.delegated === true ? question.notDelegable?.(value) : undefined;
+  if (refused !== undefined) {
+    return { rejection: { id, reason: 'invalid-value', message: `${id}: ${refused}` } };
+  }
 
   const by: By = item.delegated === true ? 'delegated' : 'user';
   const basis = view === undefined ? {} : { basis: viewBasis(brief, view) };
@@ -1202,7 +1206,8 @@ export function approve(
 // Round selection (FR-017).
 
 /**
- * The frontier instances ranked for a round (FR-017): by the number of distinct unsettled
+ * The frontier instances ranked for a round (FR-017): the questions marked `first`, then by the
+ * number of distinct unsettled
  * instances that transitively depend on each one (through the reverse instance graph), descending;
  * ties by tree order, then S2 view order. A `V:<name>` instance ranks just before branch V.
  */
@@ -1240,6 +1245,7 @@ export function rankFrontier(
     .map(i => ({ instance: i, dependents: countDependents(i) }))
     .sort(
       (l, r) =>
+        Number(r.instance.question.first === true) - Number(l.instance.question.first === true) ||
         r.dependents - l.dependents ||
         position(l.instance) - position(r.instance) ||
         viewIndex(l.instance) - viewIndex(r.instance)

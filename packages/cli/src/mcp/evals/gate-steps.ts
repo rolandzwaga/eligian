@@ -13,7 +13,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { EligianMap, IEngineConfiguration } from '@eligian/language';
 import { readStoryboard } from '../storyboard.js';
-import { type Assertion, type AssertionResult, evaluateAssertions } from './assert.js';
+import {
+  type AccessibilityOutcome,
+  type Assertion,
+  type AssertionResult,
+  evaluateAssertions,
+} from './assert.js';
 import type { Budget } from './harness.js';
 
 export interface GateCase {
@@ -37,6 +42,8 @@ export interface StepsResult {
   readonly failures: readonly string[];
   readonly checkCodes?: readonly string[];
   readonly assertions: readonly AssertionResult[];
+  /** Spec 065 phase 4: recorded for every case; it fails one only through `accessibility.clean` */
+  readonly accessibility: AccessibilityOutcome;
   /** Step 4's --eligian-map file (eligianMapPath('out/config.json') = out/config.eligian-map.json, cli-options.ts:50-52), read back; SC-011(1)'s solutions half */
   readonly map?: EligianMap;
 }
@@ -113,6 +120,35 @@ function readJson<T>(file: string): T | undefined {
   return fs.existsSync(file) ? readJsonText<T>(fs.readFileSync(file, 'utf8')) : undefined;
 }
 
+interface AccessibilityReport {
+  readonly files?: readonly {
+    readonly skipped?: string;
+    readonly failure?: string;
+    readonly features?: Exclude<AccessibilityOutcome, { readonly error: string }>['features'];
+    /** Absent when the program has errors, or the page did not open */
+    readonly findings?: readonly { readonly code: string; readonly selectors: readonly string[] }[];
+  }[];
+}
+
+/** The `a11y-*` codes of step 1, and what `eligian a11y` finds on the page */
+function accessibilityOutcome(
+  report: AccessibilityReport | undefined,
+  checkCodes: readonly string[],
+  error: string
+): AccessibilityOutcome {
+  const [file] = report?.files ?? [];
+  if (file?.findings === undefined || file.features === undefined || file.skipped !== undefined) {
+    return { error: file?.skipped ?? file?.failure ?? error };
+  }
+  return {
+    findings: [
+      ...checkCodes.filter(code => code.startsWith('a11y-')).map(code => `${code}: in the source`),
+      ...file.findings.map(({ code, selectors }) => `${code}: ${selectors.join(', ')}`),
+    ],
+    features: file.features,
+  };
+}
+
 /** Steps 1–5: check, fmt --check, smoke --strict --scenario --determinism, compile --eligian-map + assertions, the scenario's results. */
 export function runGateSteps(options: StepOptions): StepsResult {
   const { dir, cli, casesDir, evalCase } = options;
@@ -183,6 +219,12 @@ export function runGateSteps(options: StepOptions): StepsResult {
       `step 4 (compile): exit ${compile.status}; ${tail(compile.stderr || compile.stdout)}`
     );
   }
+  const a11y = eligian(['a11y', entry, '--format', 'json']);
+  const accessibility = accessibilityOutcome(
+    readJsonText(a11y.stdout),
+    checkCodes ?? [],
+    tail(a11y.stderr || a11y.stdout)
+  );
   const config =
     compile.status === 0
       ? readJson<IEngineConfiguration>(path.join(out, 'config.json'))
@@ -208,6 +250,7 @@ export function runGateSteps(options: StepOptions): StepsResult {
           ? readStoryboard(fs.readFileSync(storyboardFile, 'utf8'))
           : undefined,
         checkCodes,
+        accessibility,
         startDir: fs.existsSync(startDir) ? startDir : undefined,
         casesDir,
         eligian: args => {
@@ -227,5 +270,5 @@ export function runGateSteps(options: StepOptions): StepsResult {
     failures.push(`step 5 (scenario): ${describeProblems(scenarioProblems)}`);
   }
 
-  return { failures, checkCodes, assertions, map };
+  return { failures, checkCodes, assertions, accessibility, map };
 }

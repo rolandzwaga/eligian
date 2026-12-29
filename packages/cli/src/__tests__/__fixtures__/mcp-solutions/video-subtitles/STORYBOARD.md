@@ -8,12 +8,12 @@
 
 ## view Start (container #stage)
 
-enter: show #start-view, wire #start
+enter: show #start-view, focus #start-title, announce it, wire #start
 leave: hide #start-view, remove the #start listener
 
 ## view Video (container #player)
 
-enter: show #video-view, add the ProgressbarController to the fill inside the #progress bar
+enter: show #video-view, focus #video-title, announce it, add the ProgressbarController to the fill inside the #progress bar
 leave: hide #video-view, remove the ProgressbarController
 
 | timeline | start | end | selector | change | end-block |

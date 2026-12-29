@@ -171,6 +171,7 @@ describe('ASSERTION_KINDS', () => {
         'stagger.spaced',
         'origins.present',
         'check.codesAbsent',
+        'accessibility.clean',
         'files.exist',
         'layout.hasId',
         'layout.gainedCssOnlyIds',
@@ -796,6 +797,51 @@ describe('check.codesAbsent', () => {
     expect(
       evaluate(inputOf(compiled.config), { kind: 'check.codesAbsent', codes: ['x'] }).pass
     ).toBe(false);
+  });
+});
+
+describe('accessibility.clean', () => {
+  const view = (timeline: string, focus: boolean, announce: boolean) => ({
+    timeline,
+    focus,
+    announce,
+  });
+  const page = (
+    findings: readonly string[],
+    features = { views: [view('One', true, true)], captions: false, pause: true }
+  ) => ({ ...interactions, accessibility: { findings, features } });
+
+  it('passes', () => {
+    expect(evaluate(page([]), { kind: 'accessibility.clean' }).pass).toBe(true);
+    expect(
+      evaluate(page([]), { kind: 'accessibility.clean', has: ['focus', 'announce', 'pause'] }).pass
+    ).toBe(true);
+  });
+  it('fails', () => {
+    const found = evaluate(page(['a11y-color-contrast: #a']), { kind: 'accessibility.clean' });
+    expect(found).toMatchObject({ kind: 'accessibility.clean', pass: false });
+    expect(found.detail).toContain('a11y-color-contrast: #a');
+
+    const features = {
+      views: [view('One', true, false), view('Two', false, true)],
+      captions: false,
+      pause: false,
+    };
+    expect(
+      evaluate(page([], features), {
+        kind: 'accessibility.clean',
+        has: ['focus', 'announce', 'captions', 'pause'],
+      }).detail
+    ).toBe('Two has no focus; One has no announce; no captions; no pause control');
+  });
+  it('fails when nobody could look at the page', () => {
+    expect(evaluate(interactions, { kind: 'accessibility.clean' }).pass).toBe(false);
+    const result = evaluate(
+      { ...interactions, accessibility: { error: 'no browser' } },
+      { kind: 'accessibility.clean' }
+    );
+    expect(result.pass).toBe(false);
+    expect(result.detail).toContain('no browser');
   });
 });
 

@@ -81,6 +81,8 @@ interface RunRecord {
   } | null;
   readonly wallMs: number;
   readonly assertions: readonly AssertionResult[];
+  /** Spec 065 phase 4: null when the page could not be checked */
+  readonly accessibility: { readonly findings: readonly string[] } | null;
   readonly rubric: { readonly score: number; readonly model: string } | null;
   /** Spec 059 FR-031 / FR-032: the brief fixture written, and an approved brief after the agent */
   readonly brief?: { readonly fixture: boolean; readonly approved: boolean };
@@ -582,7 +584,7 @@ async function runOnce(ctx: RunContext, id: string, arm: Arm, n: number): Promis
   const aborted = final === undefined;
 
   // 6. The gate, steps 1–6.
-  let gate: Pick<GateResult, 'pass' | 'steps' | 'assertions' | 'metrics'>;
+  let gate: Pick<GateResult, 'pass' | 'steps' | 'assertions' | 'accessibility' | 'metrics'>;
   try {
     gate = await runGate({
       dir,
@@ -601,6 +603,7 @@ async function runOnce(ctx: RunContext, id: string, arm: Arm, n: number): Promis
         failures: step === 1 ? [`gate: ${message(error)}`] : [],
       })),
       assertions: [],
+      accessibility: null,
       metrics: lib.computeMetrics(arm, events, lib.readMcpLog(mcpLog), wallMs),
     };
   }
@@ -629,6 +632,7 @@ async function runOnce(ctx: RunContext, id: string, arm: Arm, n: number): Promis
     usage: usageOf(final),
     wallMs,
     assertions: gate.assertions,
+    accessibility: gate.accessibility,
     rubric,
     brief: { fixture: setup?.briefFixture ?? false, approved },
     isolation: ctx.isolation,

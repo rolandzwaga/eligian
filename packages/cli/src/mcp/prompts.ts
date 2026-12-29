@@ -30,6 +30,7 @@ const TOOL = {
 const DOC = {
   interview: 'interview',
   storyboard: 'storyboard',
+  accessibility: 'accessibility',
   decisions: 'decisions',
   projectLayout: 'project-layout',
   runtimeStatePitfalls: 'runtime-state-pitfalls',
@@ -48,7 +49,7 @@ Work through these steps in order; do not skip a gate.
 4. Read "${DOC.storyboard}", "${DOC.decisions}" and "${DOC.projectLayout}" with \`${TOOL.docs}\`, draft STORYBOARD.md from the brief, and call \`${TOOL.brief}\` with \`action: approve-storyboard\`.
 5. Call \`${TOOL.init}\` with the starter the provider choice in "${DOC.decisions}" points to.
 6. Call \`${TOOL.project}\` to confirm the inventory and the asset files.
-7. Write the layout and the CSS first: one container per timeline, an id for everything a timeline selects, state classes in the CSS.
+7. Write the layout and the CSS first: one container per timeline, an id for everything a timeline selects, state classes in the CSS, and what "${DOC.accessibility}" asks of a view, a control and motion (read it with \`${TOOL.docs}\`).
 8. If the brief lists custom code (H1 is not \`none\`), write the host module and its \`extensions\` block now, before the timelines that call it; read "${DOC.hostModulesContract}" with \`${TOOL.docs}\` first, and for a canvas also "${DOC.mapCanvasRendering}" and "${DOC.mapPinnedLabels}" (the renderer, the \`init\` block that attaches it, the pinned labels).
 9. Write the timelines one view at a time; before using an operation you have not used yet, look it up with \`${TOOL.operations}\` (batch the names in one call).
 10. Run \`${TOOL.check}\` until it reports 0 errors and 0 warnings; apply the fixes it attaches.

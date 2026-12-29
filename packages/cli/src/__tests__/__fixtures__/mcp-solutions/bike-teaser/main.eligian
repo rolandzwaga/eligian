@@ -1,0 +1,64 @@
+layout "./layout.html"
+styles "./styles.css"
+
+// The buttons are outside the screens, so they are there all the time
+init [
+  with "#pause" { addController("PlayToggleController") }
+]
+
+/** Show a screen, move the focus to its heading and say which screen it is */
+action showScreen(screen: string, heading: string, place: string) [
+  selectElement(screen)
+  addClass("is-active")
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
+]
+
+/** Hide a screen again */
+action hideScreen(screen: string) [
+  selectElement(screen)
+  removeClass("is-active")
+]
+
+timeline "Ride" in "#stage" using raf duration 8s {
+  on enter [
+    showScreen("#ride", "#ride-title", "Screen 1 of 3")
+    on click "#next" navigate "Save"
+  ]
+  on leave [
+    hideScreen("#ride")
+    with "#next" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+
+  at 1s.. target "#ride-fact-1" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s.. target "#ride-fact-2" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}
+
+timeline "Save" in "#stage" using raf duration 8s {
+  on enter [
+    showScreen("#save", "#save-title", "Screen 2 of 3")
+    on click "#next" navigate "Join"
+  ]
+  on leave [
+    hideScreen("#save")
+    with "#next" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+
+  at 1s.. target "#save-fact-1" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s.. target "#save-fact-2" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}
+
+timeline "Join" in "#stage" using raf duration 8s {
+  on enter [
+    showScreen("#join", "#join-title", "Screen 3 of 3")
+    on click "#next" navigate "Ride"
+  ]
+  on leave [
+    hideScreen("#join")
+    with "#next" { removeControllerFromElement("DOMEventListenerController") }
+  ]
+
+  at 1s.. target "#join-fact-1" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 3s.. target "#join-fact-2" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+}

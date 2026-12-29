@@ -541,19 +541,19 @@ none
 
 ## X: Accessibility
 
-### X1: Which target: WCAG 2.2 AA, best effort, or none stated?
+### X1: Which target: WCAG 2.2 AA, or less?
 
 - by: delegated
 - round: 9
 
-best-effort
+wcag-2.2-aa
 
 ### X2: Must every interaction work with the keyboard alone?
 
 - by: delegated
 - round: 9
 
-no
+yes
 
 ### X3: On a view change: move focus, and announce the view to screen readers?
 

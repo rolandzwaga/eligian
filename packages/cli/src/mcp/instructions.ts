@@ -88,7 +88,7 @@ const BRIEF_LINE = `- \`eligian_brief\`: FIRST for a new presentation or an addi
  * block within 8,192 bytes.
  */
 const DOCS_LINE_4 = `- \`eligian_docs\`: \`interview\` before the first round; once the brief is confirmed,
-  \`storyboard\`, \`decisions\`, \`project-layout\`, draft STORYBOARD.md, call \`action: approve-storyboard\`.
+  \`storyboard\`, \`decisions\`, \`project-layout\`, \`accessibility\`, draft STORYBOARD.md, call \`action: approve-storyboard\`.
   Before each construct new this session: its map-* card or body (detail:true). Read
   \`operations-index\` once.
 - \`eligian_operations\`: BEFORE any operation new this session; batch with names:[...]. Cards

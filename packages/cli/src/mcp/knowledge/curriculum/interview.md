@@ -11,6 +11,7 @@ see:
   - "provider-choice"
   - "presentation-patterns"
   - "css-conventions"
+  - "accessibility"
   - "storyboard"
 card: "Interview the user with eligian_brief before any file: rounds, recommendations, facts you look up, delegated answers, the sign-offs."
 ---
@@ -55,8 +56,17 @@ Every question carries `docs`: the ids to read before you recommend. The usual s
 - `provider-choice`: what drives each view's time (`raf`, `video`, `audio`, `scroll`, `keyboard`) and the start gesture media needs.
 - `presentation-patterns`: hub and chapters, keyboard deck, auto-advance, next and previous, progress, language toggle.
 - `css-conventions`: hidden by default, `is-` state classes with transitions, motion.
+- `accessibility`: who is left out by a choice, and the pattern that includes them.
 
 A recommendation names a concrete value, never "it depends". When two answers are equally good, recommend the simpler one and say what the other would buy.
+
+### Everybody in the audience
+
+`X1`, the accessibility target, is in the first round, because colours, motion and structure follow from it. Recommend `wcag-2.2-aa`, always: "I'll build it so that people who use a keyboard, a screen reader or large text can follow it too (WCAG 2.2 AA). Yes?" A "you decide" records it; less is refused as a delegated answer.
+
+Recommend the rest in terms of the audience of `P3` and `C1` to `C4`, not of a standard: "Captions, because people watch this in an open office with the sound off. Yes?"; "A pause button, because the text goes on by itself and not everybody reads as fast. Yes?".
+
+When the user chooses less, say once who is left out, record their answer and go on: "Without captions, people who are deaf and everybody with the sound off miss what is said. Keep it that way?" Less than AA brings `X6` into the round: why, in the user's own words. Do not argue, and do not decide it for them.
 
 ## Facts, not questions
 

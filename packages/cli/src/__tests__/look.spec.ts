@@ -21,6 +21,7 @@ beforeAll(() => {
     `<div id="page">
   <div id="box"></div>
   <p id="far">Nobody sees this</p>
+  <div id="aria-live-region">An announcement for a screen reader is there on purpose</div>
   <p id="hidden-far">Nor this, but it is not visible</p>
   <p id="narrow">A long text in a small box</p>
   <img id="picture" src="data:image/png;base64,AAAA" alt="">
@@ -32,7 +33,7 @@ beforeAll(() => {
 #page { position: relative; height: 180px; overflow: hidden; }
 #box { width: 100px; height: 100px; background: #f00; transition: width 1s; }
 #box.wide { width: 200px; }
-#far, #hidden-far { position: absolute; left: 900px; top: 0; }
+#far, #hidden-far, #aria-live-region { position: absolute; left: 900px; top: 0; }
 #hidden-far { opacity: 0; }
 #narrow { width: 40px; height: 12px; margin: 0; overflow: hidden; }`
   );

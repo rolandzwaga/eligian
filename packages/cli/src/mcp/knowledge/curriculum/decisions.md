@@ -8,6 +8,7 @@ see:
   - "storyboard"
   - "project-layout"
   - "map-routes"
+  - "accessibility"
 card: "Rules for providers, timelines, action kinds; default architectures."
 ---
 
@@ -81,16 +82,20 @@ A seek from 0 s to 3 s jumps over the first range, which then runs neither block
 
 ## Default architectures
 
-**Slide deck:** one timeline per slide, all in `#stage`; each `on enter` shows its slide and wires the keys, each `on leave` hides it and removes the keyboard controllers. `showView` / `hideView` are the actions of the `chapters` starter; `highlight` is the endable action above.
+**Slide deck:** one timeline per slide, all in `#stage`; each `on enter` shows its slide, puts the focus on its heading (`tabindex="-1"`), says which slide it is and wires a button and the keys; each `on leave` hides it and removes the controllers. `showView` / `hideView` are the actions of the `chapters` starter; `highlight` is the endable action above. Why the focus and the announcement: `accessibility`.
 
 ```eligian
 timeline "Slide 1" in "#stage" using raf {
   on enter [
-    showView("#slide-1")
+    showView("#slide-1", "#slide-1-title")
+    announceToScreenReader("Slide 1 of 5")
+    on click "#next-1" navigate "Slide 2"
     on key "ArrowRight" navigate "Slide 2"
   ]
   on leave [
     hideView("#slide-1")
+    selectElement("#next-1")
+    removeControllerFromElement("DOMEventListenerController")
     selectElement("#stage")
     removeControllerFromElement("KeyboardController")
   ]
@@ -118,12 +123,13 @@ timeline "Start" in "#stage" using raf {
 }
 
 timeline "Film" in "#player" using video from "./media/intro.mp4" {
+  on enter [ selectElement("#film-title") setFocus() ]
   at 1s..4s target "#caption" [ addClass("is-visible") ] [ removeClass("is-visible") ]
 }
 ```
 
-Add play / pause and restart buttons in the film's `on enter`, as the `video` starter does.
+The ranges are the captions of what is said. Add play / pause and restart buttons in the film's `on enter`, as the `video` starter does.
 
 **Scrollytelling:** one `scroll` timeline with an explicit `duration`; the reader's scroll position is the time, so every fact is a range that shows it while it is in view and hides it after.
 
-see: storyboard, project-layout, map-routes
+see: storyboard, project-layout, map-routes, accessibility

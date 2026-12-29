@@ -39,6 +39,8 @@ timeline "main" in "#stage" using raf {
 - It needs `selectedElement`; an empty selection (a selector that matched nothing) throws at
   runtime.
 - Only the first matched element is focused.
+- An element that is hidden (`visibility: hidden`, `display: none`) does not take the focus: show
+  the view first, and do not make a beat of its heading.
 - Focus on a plain `div` without `tabindex` does nothing.
 - Moving focus takes the keyboard away from what the viewer was using: a `keydown` listener on
   another element stops firing, since it fires only while its element has focus.

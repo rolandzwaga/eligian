@@ -24,10 +24,20 @@ import {
 } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import { JSDOM } from 'jsdom';
+import type { AccessibilityFeatures } from '../../render/a11y-features.js';
 import { POSITION_TOLERANCE_S } from '../../smoke/scenario.js';
 import { touchedSelectors } from '../../smoke/touched-selectors.js';
 import { configFragment, type Json } from '../config-fragment.js';
 import type { Storyboard, StoryboardBeat, StoryboardInteraction } from '../storyboard.js';
+
+/** What the page of a run has for accessibility (spec 065 phase 4), or why nobody knows. */
+export type AccessibilityOutcome =
+  | {
+      /** `<code>: <selectors>` of each finding, of the source and of the page */
+      readonly findings: readonly string[];
+      readonly features: AccessibilityFeatures;
+    }
+  | { readonly error: string };
 
 export interface AssertionInput {
   readonly projectDir: string;
@@ -43,6 +53,8 @@ export interface AssertionInput {
   readonly startDir?: string;
   /** evals/mcp: the base of config.equivalent fixtures */
   readonly casesDir: string;
+  /** accessibility.clean: what `eligian a11y` reported (gate step 4) */
+  readonly accessibility?: AccessibilityOutcome;
   /** library.checksClean: runs the CLI */
   readonly eligian?: (args: readonly string[]) => {
     status: number | null;
@@ -73,6 +85,7 @@ export const ASSERTION_KINDS = [
   'stagger.spaced',
   'origins.present',
   'check.codesAbsent',
+  'accessibility.clean',
   'files.exist',
   'layout.hasId',
   'layout.gainedCssOnlyIds',
@@ -150,6 +163,9 @@ const PARAMETERS: { readonly [K in AssertionKind]: Schema.Struct.Fields } = {
   'stagger.spaced': { count: Count, gap: Schema.Finite },
   'origins.present': { all: Strings },
   'check.codesAbsent': { codes: Strings },
+  'accessibility.clean': {
+    has: opt(Schema.Array(Schema.Literals(['focus', 'announce', 'captions', 'pause']))),
+  },
   'files.exist': { paths: Strings },
   'layout.hasId': { ids: Strings },
   'layout.gainedCssOnlyIds': {},
@@ -1230,6 +1246,25 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       .filter(code => codes.includes(code))
       .map(code => `check reports ${code}`);
     return verdict(problems, 'none of the codes is reported');
+  },
+
+  'accessibility.clean': (ctx, a) => {
+    const outcome = ctx.input.accessibility;
+    if (outcome === undefined) return fail('eligian a11y did not run');
+    if ('error' in outcome) return fail(`eligian a11y: ${outcome.error}`);
+    const { views, captions, pause } = outcome.features;
+    const without = (feature: 'focus' | 'announce') =>
+      views.filter(view => !view[feature]).map(view => `${view.timeline} has no ${feature}`);
+    const missing: Readonly<Record<string, readonly string[]>> = {
+      focus: without('focus'),
+      announce: without('announce'),
+      captions: captions ? [] : ['no captions'],
+      pause: pause ? [] : ['no pause control'],
+    };
+    return verdict(
+      [...outcome.findings, ...(strs(a, 'has') ?? []).flatMap(feature => missing[feature] ?? [])],
+      'no accessibility findings'
+    );
   },
 
   'files.exist': (ctx, a) => {
