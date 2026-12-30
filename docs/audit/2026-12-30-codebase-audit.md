@@ -684,7 +684,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A seek made when a timeline reaches its end is lost, and on a looping RAF timeline the position goes negative
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F114
 - **Location:** eligius:src/eligius-engine.ts:1246, eligius:src/eligius-engine.ts:1262, eligius:src/eligius-engine.ts:2494, eligius:src/timelineproviders/position-sources/raf-position-source.ts:294, eligius:src/timelineproviders/position-sources/raf-position-source.ts:301, eligius:src/timelineproviders/position-sources/video-position-source.ts:955
 - **Category:** bug, medium
@@ -1234,7 +1234,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Navigating to a route at 0 of a scroll timeline that was left scrolled ends at the old scroll position
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F115
 - **Location:** eligius:src/eligius-engine.ts:1929, eligius:src/eligius-engine.ts:1935, eligius:src/timelineproviders/position-sources/base-position-source.ts:194, eligius:src/timelineproviders/position-sources/scroll-position-source.ts:117
 - **Category:** bug, medium
@@ -1245,7 +1245,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `pause()` or `stop()` during init does not cancel a `start()` that is waiting
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F116
 - **Location:** eligius:src/eligius-engine.ts:1157, eligius:src/eligius-engine.ts:1164, eligius:src/eligius-engine.ts:1186, eligius:src/eligius-engine.ts:1193
 - **Category:** bug, medium
@@ -1256,7 +1256,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A looping RAF timeline ignores a pause or stop made at its end
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F117
 - **Location:** eligius:src/timelineproviders/position-sources/raf-position-source.ts:297, eligius:src/timelineproviders/position-sources/video-position-source.ts:962, eligius:src/timelineproviders/position-sources/scroll-position-source.ts:222
 - **Category:** bug, medium
@@ -1267,7 +1267,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `destroy()` waits for start operations that are still running
 
-- **Status:** Open
+- **Status:** Open ([Eligius pull request 269](https://github.com/rolandzwaga/eligius/pull/269) fixes it)
 - **Id:** F118
 - **Location:** eligius:src/eligius-engine.ts:2390, eligius:src/eligius-engine.ts:2472, eligius:src/action/timeline-action.ts:227, [packages/extension/media/preview.ts:168](../../packages/extension/media/preview.ts#L168)
 - **Category:** bug, medium
@@ -1278,7 +1278,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Controllers of a selection of several elements share one list, and an existing list is overwritten
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F120
 - **Location:** eligius:src/operation/helper/attach-controller-to-element.ts:6, eligius:src/operation/add-controller-to-element.ts:24, eligius:src/operation/helper/detach-controllers-within.ts:33, eligius:src/operation/remove-controller-from-element.ts:34
 - **Category:** bug, medium
@@ -1289,7 +1289,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### animateWithClass ends too early with several animations and never ends with includeDescendants when nothing animates
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F121
 - **Location:** eligius:src/operation/animate-with-class.ts:160, eligius:src/operation/animate-with-class.ts:179
 - **Category:** bug, medium
@@ -1300,7 +1300,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### formatDate prints the day before for a date-only text west of UTC
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F122
 - **Location:** eligius:src/operation/format-date.ts:53, eligius:src/operation/format-date.ts:61, eligius:src/operation/compare-date.ts:49
 - **Category:** bug, medium
@@ -1311,7 +1311,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### createElement silently drops attributes with the value 0 or an empty text, and aria attributes with false
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F123
 - **Location:** eligius:src/operation/create-element.ts:91, eligius:src/operation/set-element-attributes.ts:36
 - **Category:** bug, medium
@@ -1322,7 +1322,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### setData writes an indexed target such as $scope.variables.items[0] to a property named 'items[0]'
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F124
 - **Location:** eligius:src/operation/set-data.ts:121, eligius:src/operation/set-data.ts:195, eligius:src/operation/helper/chain-cache.ts:49
 - **Category:** bug, medium
@@ -1333,7 +1333,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligius/lint reports certain errors for operation fields that hold a `json:` or `config:` placeholder
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F126
 - **Location:** eligius:src/lint/rules.ts:100, eligius:src/lint/rules.ts:413, eligius:src/lint/rules.ts:471, eligius:src/lint/rules.ts:575, eligius:src/lint/rules.ts:617, eligius:src/lint/rules.ts:672, eligius:src/lint/rules.ts:707, eligius:src/lint/rules.ts:769
 - **Category:** bug, medium
@@ -1344,7 +1344,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligius/lint reports E001 for a list, number or duration that comes from a `json:` placeholder whose value it does not know
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F127
 - **Location:** eligius:src/lint/lint-importer.ts:99, eligius:src/lint/lint-importer.ts:134, eligius:src/lint/types.ts:60, eligius:src/configuration/configuration-resolver.ts:263, eligius:src/configuration/configuration-resolver.ts:784
 - **Category:** bug, medium
@@ -1355,7 +1355,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### SubtitleImporter throws away the frames of AVID timecodes, so short captions get length zero
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F128
 - **Location:** eligius:src/configuration/api/subtitle-converter.ts:64, eligius:src/configuration/api/subtitle-converter.ts:72, eligius:src/controllers/subtitles-controller.ts:150
 - **Category:** bug, medium
@@ -1608,7 +1608,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### clearStorage clears the persistent storage for an unknown storageType, which loadFromStorage and saveToStorage refuse
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F125
 - **Location:** eligius:src/operation/clear-storage.ts:59, eligius:src/operation/load-from-storage.ts:66, eligius:src/operation/save-to-storage.ts:68
 - **Category:** bug, low
@@ -1619,7 +1619,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A locale file whose whole content is a `$ref` is not followed
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F129
 - **Location:** eligius:src/locale/locale-loader.ts:212, eligius:src/locale/locale-loader.ts:215, eligius:src/locale/locale-loader.ts:382, eligius:src/locale/locale-loader.ts:404
 - **Category:** bug, low
