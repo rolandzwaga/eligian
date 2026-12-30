@@ -5,38 +5,21 @@
 import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
 import * as path from 'node:path';
+import { fileType } from '@eligian/shared-utils';
 
+/** The text types; the others are in the table of shared-utils */
 export const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.map': 'application/json',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.webp': 'image/webp',
-  '.avif': 'image/avif',
-  '.ico': 'image/x-icon',
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.ogv': 'video/ogg',
-  '.mp3': 'audio/mpeg',
-  '.ogg': 'audio/ogg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
   '.vtt': 'text/vtt; charset=utf-8',
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
   '.txt': 'text/plain; charset=utf-8',
 };
 
 export const contentType = (file: string): string =>
-  MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
+  MIME[path.extname(file).toLowerCase()] ?? fileType(file)?.mime ?? 'application/octet-stream';
 
 export async function serveFile(
   file: string,

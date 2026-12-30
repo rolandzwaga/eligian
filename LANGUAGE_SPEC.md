@@ -495,7 +495,7 @@ import <name> from "<path>" as <type>
 **Type Inference**: The compiler automatically infers the import type from file extensions:
 - `.html`, `.htm` → `html`
 - `.css` → `css`
-- `.jpg`, `.jpeg`, `.png`, `.gif`, `.svg`, `.webp`, `.mp3`, `.wav`, `.ogg`, `.mp4`, `.webm`, `.ogv` → `media`
+- `.mp4`, `.m4v`, `.webm`, `.ogv`, `.mov`, `.avi`, `.mkv`, `.mp3`, `.m4a`, `.aac`, `.wav`, `.oga`, `.flac` → `media`
 - `.frag`, `.vert`, `.glsl` → `shader`
 
 **Examples**:
@@ -504,10 +504,11 @@ import <name> from "<path>" as <type>
 // Type inferred from extension
 import tooltip from "./tooltip.html"       // Inferred as 'html'
 import theme from "./theme.css"            // Inferred as 'css'
-import logo from "./logo.png"              // Inferred as 'media'
+import intro from "./intro.mp4"            // Inferred as 'media'
 import globeFrag from "./globe.frag"       // Inferred as 'shader'
 
-// Explicit type override (for unknown extensions)
+// Explicit type (for other extensions, and for `.ogg`, which can be sound or video)
+import logo from "./logo.png" as media
 import template from "./template.tpl" as html
 import custom from "./custom.unknown" as media
 ```

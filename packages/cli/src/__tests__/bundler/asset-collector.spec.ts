@@ -20,9 +20,9 @@ import {
   extractHTMLUrls,
   generateUniqueOutputPath,
   mapConfigAssetRefs,
-  resolveAssetPath,
 } from '../../bundler/asset-collector.js';
 import { createBundle } from '../../bundler/index.js';
+import { resolveAddress } from '../../bundler/url-utils.js';
 import { buildConfig, withProviderSettings } from './config-fixtures.js';
 
 /**
@@ -376,13 +376,13 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     });
   });
 
-  describe('resolveAssetPath', () => {
+  describe('resolveAddress', () => {
     test('should resolve relative path from CSS file', () => {
       // Use tmpdir-based paths for cross-platform compatibility
       const cssFilePath = path.join(tmpdir, 'styles', 'main.css');
       const urlRef = './images/hero.png';
 
-      const resolved = resolveAssetPath(urlRef, cssFilePath);
+      const { absolutePath: resolved } = resolveAddress(urlRef, cssFilePath);
 
       // path.resolve produces platform-specific paths
       expect(resolved).toBe(path.join(tmpdir, 'styles', 'images', 'hero.png'));
@@ -392,7 +392,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
       const cssFilePath = path.join(tmpdir, 'styles', 'components', 'button.css');
       const urlRef = '../../images/hero.png';
 
-      const resolved = resolveAssetPath(urlRef, cssFilePath);
+      const { absolutePath: resolved } = resolveAddress(urlRef, cssFilePath);
 
       expect(resolved).toBe(path.join(tmpdir, 'images', 'hero.png'));
     });
@@ -401,7 +401,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
       const cssFilePath = path.join(tmpdir, 'styles', 'main.css');
       const urlRef = 'images/hero.png';
 
-      const resolved = resolveAssetPath(urlRef, cssFilePath);
+      const { absolutePath: resolved } = resolveAddress(urlRef, cssFilePath);
 
       expect(resolved).toBe(path.join(tmpdir, 'styles', 'images', 'hero.png'));
     });

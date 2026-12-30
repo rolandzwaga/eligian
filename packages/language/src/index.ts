@@ -25,6 +25,7 @@ export { hasImports, loadProgramAssets } from './asset-loading/compiler-integrat
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
 export { isBuiltInOperation } from './compiler/operations/index.js';
+export * from './css/css-addresses.js';
 export * from './css/css-check-codes.js';
 export { getCssImportPaths, isCssImport } from './css/css-import-paths.js';
 export * from './css/css-parser.js';

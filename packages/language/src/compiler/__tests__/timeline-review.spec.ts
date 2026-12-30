@@ -3,6 +3,8 @@
  * the five AST review checks on a timeline program, one positive and one
  * negative fixture per code.
  */
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { isProgram, type Program } from '../../generated/ast.js';
@@ -95,6 +97,38 @@ describe('timelineFindings', () => {
     it('reports nothing for distinct files', async () => {
       expect(codesAndLines(await findingsOf('media-from-distinct'))).toEqual([]);
     });
+  });
+
+  it('leaves a web address alone, and reads the address of a file as a URL (F046)', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'eligian-review-'));
+    const file = path.join(dir, 'main.eligian');
+    try {
+      writeFileSync(path.join(dir, 'my clip.mp4'), '');
+      writeFileSync(
+        file,
+        `
+        timeline "Remote" in "#stage" using video from "https://example.com/a.mp4" {
+          on enter [
+            selectElement("#stage")
+            on click "#stage" play
+          ]
+        }
+
+        timeline "Again" in "#stage" using video from "https://example.com/a.mp4" {}
+
+        timeline "Encoded" in "#stage" using video from "./my%20clip.mp4" {}
+
+        timeline "Part" in "#stage" using video from "./my%20clip.mp4#t=5" {}
+      `
+      );
+      const findings = await withProgram(file, program => timelineFindings(program, file));
+
+      expect(codesAndLines(findings)).toEqual([['media-from-duplicate', 9]]);
+      expect(findings[0].message).toContain('"Remote": https://example.com/a.mp4');
+      expect(findings[0].path).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   describe('timeline-container-not-in-layout', () => {

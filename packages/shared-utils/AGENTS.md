@@ -8,6 +8,8 @@ Small cross-package utilities. Keep it dependency-light — it's imported by `la
 - `errors.ts` — shared tagged-error definitions (`_tag` discriminants; Effect-compatible).
 - `file-loader.ts` — file reading helpers.
 - `path-resolver.ts` — path resolution (mind the Windows path rule in root AGENTS.md).
+- `address.ts` — the address of a file as a URL: local or not, its file name and suffix. Use it for every address in CSS, HTML or a config.
+- `file-types.ts` — the one table of extension → MIME type and kind.
 - `tag-guard.ts` — tagged-union type guards.
 - `locale-guards.ts` — `isLocaleReference` etc., inlined from eligius (see gotcha below).
 - `index.ts` — package exports.

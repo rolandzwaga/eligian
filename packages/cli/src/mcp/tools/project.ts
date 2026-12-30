@@ -51,6 +51,7 @@ import {
   timelineNamed,
   timelineNames,
 } from '@eligian/language/mcp';
+import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { Effect, Fiber, Schema } from 'effect';
 import { isLibrary } from '../../check/check-command.js';
 import { type CompileResult, compileFile } from '../../compile-file.js';
@@ -466,8 +467,11 @@ function inspect(
   const namedImports = statementsOf(program, 'NamedImport');
   for (const named of namedImports) files.push({ path: resolve(named.path), kind: 'asset' });
   for (const timeline of statementsOf(program, 'Timeline')) {
-    if ((timeline.provider === 'video' || timeline.provider === 'audio') && timeline.source) {
-      files.push({ path: resolve(timeline.source), kind: 'media' });
+    if (
+      (timeline.provider === 'video' || timeline.provider === 'audio') &&
+      isLocalAddress(timeline.source)
+    ) {
+      files.push({ path: resolve(splitAddress(timeline.source).file), kind: 'media' });
     }
     for (const { path } of timeline.captions.flatMap(({ entries }) => entries)) {
       files.push({ path: resolve(path), kind: 'media' });

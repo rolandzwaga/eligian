@@ -9,6 +9,8 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { cssAddresses } from '@eligian/language';
+import { fileType, isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { maskLocalCssImports } from './css-imports.js';
@@ -20,19 +22,8 @@ import {
   CSSProcessError,
   canInline,
   getMimeType,
-  NEVER_INLINE_EXTENSIONS,
 } from './types.js';
-import {
-  isDataUri,
-  isExternalUrl,
-  isFragmentOnlyUrl,
-  maskCssComments,
-  resolveAssetPath,
-  resolveCssUrlFile,
-} from './url-utils.js';
-
-// Re-export for consumers that imported it from this module (e.g. tests)
-export { resolveAssetPath } from './url-utils.js';
+import { bundledAddress, resolveAddress } from './url-utils.js';
 
 /**
  * Options for asset collection
@@ -57,11 +48,6 @@ export interface CollectOptions {
    */
   layoutTemplatePath?: string;
 }
-
-/**
- * URL regex pattern for extracting url() from CSS
- */
-const URL_REGEX = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
 
 /**
  * Regex for src attribute on img, source, video, audio elements
@@ -99,32 +85,14 @@ interface CSSUrlRef {
  * @returns Array of { url, line } objects
  */
 export function extractCSSUrlsWithLines(cssContent: string): CSSUrlRef[] {
-  const results: CSSUrlRef[] = [];
-  // Comments are blanked (newlines preserved) so url() inside them is ignored
-  const lines = maskCssComments(cssContent).split('\n');
-
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex];
-    // Reset regex state for each line
-    URL_REGEX.lastIndex = 0;
-
-    let match: RegExpExecArray | null;
-    while ((match = URL_REGEX.exec(line)) !== null) {
-      const url = match[2].trim();
-
-      // Skip external URLs, data URIs and fragment-only references
-      if (isExternalUrl(url) || isDataUri(url) || isFragmentOnlyUrl(url)) {
-        continue;
-      }
-
-      results.push({
-        url,
-        line: lineIndex + 1, // 1-indexed
-      });
-    }
-  }
-
-  return results;
+  let line = 1;
+  let counted = 0;
+  return cssAddresses(cssContent)
+    .filter(({ address }) => isLocalAddress(address))
+    .map(({ address, start }) => {
+      for (; counted < start; counted++) if (cssContent[counted] === '\n') line++;
+      return { url: address, line };
+    });
 }
 
 /**
@@ -136,26 +104,7 @@ export function extractCSSUrlsWithLines(cssContent: string): CSSUrlRef[] {
  * @returns Array of unique URL references
  */
 export function extractCSSUrls(cssContent: string): string[] {
-  const urls = new Set<string>();
-  let match: RegExpExecArray | null;
-
-  const masked = maskCssComments(cssContent);
-
-  // Reset regex state
-  URL_REGEX.lastIndex = 0;
-
-  while ((match = URL_REGEX.exec(masked)) !== null) {
-    const url = match[2].trim();
-
-    // Skip external URLs, data URIs and fragment-only references
-    if (isExternalUrl(url) || isDataUri(url) || isFragmentOnlyUrl(url)) {
-      continue;
-    }
-
-    urls.add(url);
-  }
-
-  return [...urls];
+  return [...new Set(extractCSSUrlsWithLines(cssContent).map(({ url }) => url))];
 }
 
 /**
@@ -206,7 +155,7 @@ export function extractHTMLUrls(htmlContent: string): string[] {
   let match: RegExpExecArray | null;
   while ((match = HTML_SRC_COMBINED_REGEX.exec(htmlContent)) !== null) {
     const url = match[2].trim();
-    if (!isExternalUrl(url) && !isDataUri(url)) {
+    if (isLocalAddress(url)) {
       urls.add(url);
     }
   }
@@ -214,7 +163,7 @@ export function extractHTMLUrls(htmlContent: string): string[] {
   // Extract poster attributes from video elements
   while ((match = HTML_POSTER_COMBINED_REGEX.exec(htmlContent)) !== null) {
     const url = match[2].trim();
-    if (!isExternalUrl(url) && !isDataUri(url)) {
+    if (isLocalAddress(url)) {
       urls.add(url);
     }
   }
@@ -224,20 +173,13 @@ export function extractHTMLUrls(htmlContent: string): string[] {
     const srcsetValue = match[2];
     const srcsetUrls = parseSrcset(srcsetValue);
     for (const url of srcsetUrls) {
-      if (!isExternalUrl(url) && !isDataUri(url)) {
+      if (isLocalAddress(url)) {
         urls.add(url);
       }
     }
   }
 
   return [...urls];
-}
-
-/**
- * True when `ref` is a local file reference (not empty, not external, not a data URI)
- */
-function isLocalRef(ref: unknown): ref is string {
-  return typeof ref === 'string' && ref !== '' && !isExternalUrl(ref) && !isDataUri(ref);
 }
 
 /**
@@ -259,7 +201,7 @@ function mapHolderRefs(holder: unknown, map: (ref: string) => string, direct: bo
   if (direct) {
     for (const key of ['src', 'path']) {
       const value = out[key];
-      if (isLocalRef(value)) {
+      if (isLocalAddress(value)) {
         out[key] = map(value);
       }
     }
@@ -270,7 +212,7 @@ function mapHolderRefs(holder: unknown, map: (ref: string) => string, direct: bo
     const mapSrc = (list: unknown) =>
       Array.isArray(list)
         ? list.map(item =>
-            item && typeof item === 'object' && isLocalRef((item as { src?: unknown }).src)
+            item && typeof item === 'object' && isLocalAddress((item as { src?: unknown }).src)
               ? { ...(item as object), src: map((item as { src: string }).src) }
               : item
           )
@@ -290,7 +232,7 @@ function mapHolderRefs(holder: unknown, map: (ref: string) => string, direct: bo
  * not `http:`, `https:`, `data:`, `blob:`, `//` or `/`-rooted.
  */
 function isLocalRelativeUrl(ref: unknown): ref is string {
-  return isLocalRef(ref) && !ref.startsWith('/') && !ref.startsWith('blob:');
+  return isLocalAddress(ref) && !ref.startsWith('/');
 }
 
 interface OperationLike {
@@ -392,7 +334,7 @@ function extractConfigAssets(
 
   mapConfigAssetRefs(config, ref => {
     assets.push({
-      absolutePath: path.resolve(basePath, ref),
+      absolutePath: path.resolve(basePath, splitAddress(ref).file),
       originalRef: ref,
       sourceType: 'config',
     });
@@ -414,8 +356,9 @@ export function rewriteConfigAssetRefs(
   basePath: string
 ): IEngineConfiguration {
   return mapConfigAssetRefs(config, ref => {
-    const asset = manifest.assets.get(path.resolve(basePath, ref));
-    return asset?.dataUri ?? asset?.outputPath ?? ref;
+    const { file, suffix } = splitAddress(ref);
+    const asset = manifest.assets.get(path.resolve(basePath, file));
+    return asset ? bundledAddress(asset, suffix) : ref;
   });
 }
 
@@ -428,12 +371,6 @@ export function rewriteConfigAssetRefs(
  * @returns true if the asset should be inlined
  */
 function shouldInlineAsset(extension: string, size: number, threshold: number): boolean {
-  // Never inline media files
-  if (NEVER_INLINE_EXTENSIONS.has(extension.toLowerCase())) {
-    return false;
-  }
-
-  // Check if type can be inlined and size is under threshold
   return canInline(extension) && threshold > 0 && size <= threshold;
 }
 
@@ -589,7 +526,7 @@ export function collectAssets(
       // Process each URL
       for (const { url: urlRef, line } of urlRefs) {
         // Strip ?query / #fragment and percent-decode to get the real file path
-        const { absolutePath } = resolveCssUrlFile(urlRef, cssFilePath);
+        const { absolutePath } = resolveAddress(urlRef, cssFilePath);
 
         // Check if asset exists (include source location in error)
         const stat = yield* Effect.tryPromise({
@@ -654,7 +591,7 @@ export function collectAssets(
       const mimeType = getMimeType(extension);
       // Video and audio are never inlined, captions always are: a browser loads them only from the
       // origin of the page, which a page opened from disk does not have
-      const shouldInline = extension.toLowerCase() === '.vtt';
+      const shouldInline = fileType(absolutePath)?.kind === 'captions';
 
       const source: AssetSource = {
         file: 'configuration',
@@ -690,7 +627,7 @@ export function collectAssets(
       const htmlUrls = extractHTMLUrls(options.layoutTemplate);
 
       for (const urlRef of htmlUrls) {
-        const absolutePath = resolveAssetPath(urlRef, options.layoutTemplatePath);
+        const { absolutePath } = resolveAddress(urlRef, options.layoutTemplatePath);
 
         // Check if asset exists
         const stat = yield* Effect.tryPromise({

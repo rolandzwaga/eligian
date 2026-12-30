@@ -6,6 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
+import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { type AstNode, AstUtils, type CstNode, GrammarUtils } from 'langium';
 import { parseSelector } from '../css/selector-parser.js';
 import {
@@ -44,7 +45,7 @@ export interface TimelineFinding {
   readonly column: number;
   readonly endLine: number;
   readonly endColumn: number;
-  /** Media codes: the resolved absolute path */
+  /** Media codes: the resolved absolute path; none for a web address */
   readonly path?: string;
 }
 
@@ -144,8 +145,11 @@ export function timelineFindings(
   const firstBySource = new Map<string, Timeline>();
   for (const timeline of timelines) {
     if (!isMedia(timeline) || !timeline.source) continue;
-    const mediaPath = resolveImportRelativePath(timeline.source, path.dirname(file));
-    if (!exists(mediaPath)) {
+    // A web address cannot be checked, but two timelines can still play the same one
+    const mediaPath = isLocalAddress(timeline.source)
+      ? resolveImportRelativePath(splitAddress(timeline.source).file, path.dirname(file))
+      : undefined;
+    if (mediaPath !== undefined && !exists(mediaPath)) {
       report(
         timeline,
         'media-file-missing',
@@ -154,14 +158,17 @@ export function timelineFindings(
         mediaPath
       );
     }
-    const key = comparable(mediaPath);
+    const key =
+      mediaPath === undefined
+        ? timeline.source
+        : comparable(mediaPath) + splitAddress(timeline.source).suffix;
     const first = firstBySource.get(key);
     if (first) {
       report(
         timeline,
         'media-from-duplicate',
         'source',
-        `Timeline "${timeline.name}" plays the same file as timeline "${first.name}": ${mediaPath}`,
+        `Timeline "${timeline.name}" plays the same file as timeline "${first.name}": ${mediaPath ?? timeline.source}`,
         mediaPath
       );
     } else {

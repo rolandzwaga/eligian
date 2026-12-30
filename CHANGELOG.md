@@ -17,6 +17,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **`@@item` and `@@loopIndex` of a `stagger` work everywhere in it**: in an `if`, in a string built with `+`, in a `for` inside the stagger, and in the arguments of `with action(…)`.
 - **Translation keys from a `$ref` in the locales file are known.** A program that used one did not compile (`no_labels_import` or `unknown_label_id`).
 - **`eligian_check` notices that a `locales` import was removed.** It kept the keys of an earlier check in the same MCP server.
+- **`--bundle` reads `url(…)` as a browser does.** An SVG data URI with a `url(…)` inside, such as a gradient, stopped the bundle, and a picture with parentheses or a quote in its name was missing from it.
+- **A web address as the `from` of a video or audio timeline** is no longer reported as a missing file.
+- **An address with `%20`, `?…` or `#…` finds its file everywhere**: also in an `@import`, in a layout, and in the `from` of a timeline (`from "./talk.mp4#t=10"`). **A `%`, `?` or `#` in the name of a media file now has to be written as `%25`, `%3F` or `%23`**, as browsers need it.
+- **All common media files are treated the same**: a small `.ogv` or `.m4v` in a layout is copied into the bundle as a video, `eligian dev` serves `.m4v`, `.mov`, `.aac` and `.flac` with their type, `eligian render` hears `.aac` and `.flac`, and an audio timeline plays an `.ogg` as sound.
 
 ## CLI 1.14.0 (2026-12-30)
 
@@ -68,6 +72,9 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **The locale editor shows a key or locale that you add**, and selects the new key. You had to close and open the editor to translate it.
 - **The locale editor shows what is wrong when you save**: at the field, at the key in the tree, and in a list. Empty translations no longer stop the editor's own save.
 - **The locale editor accepts every language code that Eligian does**, such as `fil-PH`, and no longer replaces a locale that is in another file (`$ref`) when you add it again.
+- **The preview shows an SVG data URI with a `url(…)` inside**, and pictures with parentheses or a quote in their name.
+- **The preview plays every media file that a bundle does**, such as `.m4v`, `.oga` and `.aac`, and reports the ones that are missing.
+- **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)

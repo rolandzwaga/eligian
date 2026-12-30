@@ -95,7 +95,8 @@ export interface LoadedCSS {
 
 import * as crypto from 'node:crypto';
 import * as path from 'node:path';
-import { loadFileAsync } from '@eligian/shared-utils';
+import { isLocalAddress, loadFileAsync, splitAddress } from '@eligian/shared-utils';
+import { rewriteCssAddresses } from './css-addresses.js';
 
 // Note: parseCSS is available from css-parser.js directly
 // We don't re-export it here to avoid naming conflicts
@@ -143,76 +144,21 @@ export function rewriteUrls(
 ): string {
   const cssDir = path.dirname(cssFilePath);
 
-  // Match url(...) patterns in CSS
-  // Handles: url(./file), url("./file"), url('../file'), url('file'), url( "file" )
-  const urlRegex = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
+  return rewriteCssAddresses(css, address => {
+    // What is not a file stays as written: `#id`, `//host`, and every scheme (http:, data:, blob:)
+    if (!isLocalAddress(address)) return undefined;
 
-  // Bare-string @import targets: @import "./x.css" / @import './x.css'
-  // (@import url(...) is covered by urlRegex)
-  const importRegex = /@import\s+(['"])([^'"]+)\1/g;
-
-  return css
-    .replace(urlRegex, (match, _quote, rawUrl: string) => {
-      const ref = toWebviewRef(rawUrl, cssDir, converter);
-      return ref === undefined ? match : `url('${ref}')`;
-    })
-    .replace(importRegex, (match, _quote, rawUrl: string) => {
-      const ref = toWebviewRef(rawUrl, cssDir, converter);
-      return ref === undefined ? match : `@import '${ref}'`;
+    // The converter percent-encodes the path as needed
+    const { file, suffix } = splitAddress(address);
+    // CSS doesn't accept the backslashes of Windows
+    const normalizedPath = path.resolve(cssDir, file).replace(/\\/g, '/');
+    const webviewUri = converter.convertToWebviewUri({
+      scheme: 'file',
+      path: normalizedPath,
+      toString: () => `file://${normalizedPath}`,
     });
-}
-
-/**
- * Webview URI (quote-escaped, ?query / #fragment kept) for a local CSS reference, or
- * undefined for references that must stay as written.
- */
-function toWebviewRef(
-  rawUrl: string,
-  cssDir: string,
-  converter: WebviewUriConverter
-): string | undefined {
-  const url = rawUrl.trim();
-
-  // Leave non-file references untouched: fragment-only (#id), protocol-relative (//host),
-  // and anything with a URL scheme (http:, https:, data:, blob:, ...)
-  if (
-    url === '' ||
-    url.startsWith('#') ||
-    url.startsWith('//') ||
-    /^[a-z][a-z0-9+.-]+:/i.test(url)
-  ) {
-    return undefined;
-  }
-
-  // Separate the file path from any ?query / #fragment, which must survive rewriting
-  const suffixIndex = url.search(/[?#]/);
-  const rawPath = suffixIndex === -1 ? url : url.slice(0, suffixIndex);
-  const suffix = suffixIndex === -1 ? '' : url.slice(suffixIndex);
-
-  // Percent-decode for file lookup (the converter re-encodes as needed)
-  let urlPath = rawPath;
-  try {
-    urlPath = decodeURIComponent(rawPath);
-  } catch {
-    // Malformed escape: use the path as written
-  }
-
-  // Resolve relative path to absolute
-  const absolutePath = path.resolve(cssDir, urlPath);
-
-  // Normalize Windows paths (CSS doesn't accept backslashes)
-  const normalizedPath = absolutePath.replace(/\\/g, '/');
-
-  // Convert to webview URI using platform-specific converter
-  const fileUri: Uri = {
-    scheme: 'file',
-    path: normalizedPath,
-    toString: () => `file://${normalizedPath}`,
-  };
-  const webviewUri = converter.convertToWebviewUri(fileUri);
-
-  // The result goes inside url('...'): escape backslashes first, then quotes
-  return `${webviewUri.toString().replace(/\\/g, '\\\\').replace(/'/g, "\\'")}${suffix}`;
+    return `${webviewUri.toString()}${suffix}`;
+  });
 }
 
 /**

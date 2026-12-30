@@ -6,6 +6,7 @@
  * generate layout/provider settings, build the source map, and strip/convert IR
  * types into their Eligius equivalents.
  */
+import { fileType } from '@eligian/shared-utils';
 import type { VideoPositionSourceConfig } from 'eligius';
 import { AstUtils } from 'langium';
 import selectorParser from 'postcss-selector-parser';
@@ -597,34 +598,16 @@ export function mapProviderToTimelineType(provider: string): 'animation' | 'medi
   }
 }
 
-/** MIME types of common media file extensions (lowercase, without the dot). */
-const MEDIA_MIME_TYPES: Readonly<Record<string, string>> = {
-  mp4: 'video/mp4',
-  m4v: 'video/mp4',
-  webm: 'video/webm',
-  ogv: 'video/ogg',
-  ogg: 'video/ogg',
-  mov: 'video/quicktime',
-  m3u8: 'application/x-mpegURL',
-  mpd: 'application/dash+xml',
-  mp3: 'audio/mpeg',
-  m4a: 'audio/mp4',
-  aac: 'audio/aac',
-  wav: 'audio/wav',
-  oga: 'audio/ogg',
-  flac: 'audio/flac',
-};
-
 /**
  * MIME type of a media source, from its file extension. Unknown extensions fall back
  * to `video/<ext>` / `audio/<ext>` according to the timeline provider.
  */
 export function mediaMimeType(src: string, provider: string): string {
-  const ext = /\.([a-z0-9]+)(?:[?#].*)?$/i.exec(src)?.[1]?.toLowerCase() ?? '';
-  const known = Object.keys(MEDIA_MIME_TYPES).includes(ext) ? MEDIA_MIME_TYPES[ext] : undefined;
-  if (known) return known;
   const kind = provider === 'audio' ? 'audio' : 'video';
-  return ext ? `${kind}/${ext}` : `${kind}/mp4`;
+  const known = fileType(src, kind)?.mime;
+  if (known) return known;
+  const ext = /\.([a-z0-9]+)(?:[?#].*)?$/i.exec(src)?.[1]?.toLowerCase();
+  return `${kind}/${ext ?? 'mp4'}`;
 }
 
 /**

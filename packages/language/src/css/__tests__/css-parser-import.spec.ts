@@ -111,6 +111,8 @@ describe('parseCSS @import handling', () => {
     expect(extractImportTarget('url("./x.css?v=1") layer(a)')).toBe('./x.css');
     expect(extractImportTarget('url(https://a/b.css)')).toBeUndefined();
     expect(extractImportTarget('"//cdn/x.css"')).toBeUndefined();
+    expect(extractImportTarget('"my%20theme.css"')).toBe('my theme.css');
+    expect(extractImportTarget('"theme (1).css"')).toBe('theme (1).css');
     expect(extractImportTarget('')).toBeUndefined();
   });
 });

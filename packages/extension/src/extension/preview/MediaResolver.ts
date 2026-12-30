@@ -1,10 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { resolvePath } from '@eligian/shared-utils';
+import {
+  type FileKind,
+  fileType,
+  isLocalAddress,
+  resolvePath,
+  splitAddress,
+} from '@eligian/shared-utils';
 import type { IEngineConfiguration } from 'eligius';
 import * as vscode from 'vscode';
 
-type MediaType = 'video' | 'audio' | 'image' | 'captions';
+type MediaType = Exclude<FileKind, 'font'>;
 
 /**
  * Media reference found in compiled Eligius configuration
@@ -17,16 +23,6 @@ interface MediaReference {
   /** Type of media file */
   type: MediaType;
 }
-
-/**
- * Media file extensions we recognize and need to resolve
- */
-const MEDIA_EXTENSIONS: Readonly<Record<MediaType, readonly string[]>> = {
-  video: ['.mp4', '.webm', '.ogg', '.mov', '.avi'],
-  audio: ['.mp3', '.wav', '.ogg', '.m4a', '.flac'],
-  captions: ['.vtt'],
-  image: ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp'],
-};
 
 /**
  * Property names that hold media references in Eligius configs (lower case).
@@ -44,10 +40,6 @@ const MEDIA_PROPERTY_NAMES = [
   'audiosrc',
   'imagesrc',
 ];
-
-/** A URL scheme prefix such as `https:`, `data:` or `blob:` (but not a `C:` drive letter). */
-const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
-const WINDOWS_DRIVE = /^[a-z]:[\\/]/i;
 
 /**
  * Resolves media file paths in Eligius configurations to webview-accessible URIs.
@@ -98,7 +90,7 @@ export class MediaResolver {
       const resolved =
         ref.type === 'captions'
           ? this.captionsDataUri(ref.originalValue)
-          : this.resolveMediaPath(ref.originalValue)?.toString();
+          : this.resolveMediaPath(ref.originalValue);
       if (resolved) {
         this.setValueAtPath(resolvedConfig, ref.path, resolved);
       }
@@ -198,18 +190,9 @@ export class MediaResolver {
    * path (no media extension, or a URL such as https:, data: or blob:).
    */
   private getLocalMediaType(value: string): MediaType | null {
-    if (URL_SCHEME.test(value) && !WINDOWS_DRIVE.test(value)) {
-      return null; // http(s) and other URLs pass through unchanged
-    }
-
-    const lowerValue = value.toLowerCase();
-    for (const [type, extensions] of Object.entries(MEDIA_EXTENSIONS)) {
-      if (extensions.some(ext => lowerValue.endsWith(ext))) {
-        return type as MediaType;
-      }
-    }
-
-    return null;
+    if (!isLocalAddress(value)) return null; // http(s) and other URLs pass through unchanged
+    const kind = fileType(value)?.kind;
+    return kind === undefined || kind === 'font' ? null : kind;
   }
 
   /**
@@ -217,7 +200,10 @@ export class MediaResolver {
    * the files of a webview do not have. The bundle does the same.
    */
   private captionsDataUri(captionsPath: string): string | undefined {
-    const file = resolvePath(captionsPath, path.dirname(this.documentUri.fsPath));
+    const file = resolvePath(
+      splitAddress(captionsPath).file,
+      path.dirname(this.documentUri.fsPath)
+    );
     try {
       return `data:text/vtt;base64,${fs.readFileSync(file).toString('base64')}`;
     } catch {
@@ -235,15 +221,16 @@ export class MediaResolver {
    * @param mediaPath - Original media path from config
    * @returns Resolved webview URI or null if conversion failed
    */
-  private resolveMediaPath(mediaPath: string): vscode.Uri | null {
-    const absolutePath = resolvePath(mediaPath, path.dirname(this.documentUri.fsPath));
+  private resolveMediaPath(mediaPath: string): string | null {
+    const { file, suffix } = splitAddress(mediaPath);
+    const absolutePath = resolvePath(file, path.dirname(this.documentUri.fsPath));
 
     if (!this.missingFiles.includes(mediaPath) && !fs.existsSync(absolutePath)) {
       this.missingFiles.push(mediaPath);
     }
 
     try {
-      return this.webview.asWebviewUri(vscode.Uri.file(absolutePath));
+      return `${this.webview.asWebviewUri(vscode.Uri.file(absolutePath))}${suffix}`;
     } catch (error) {
       console.warn(`[MediaResolver] Failed to convert to webview URI: ${mediaPath}`, error);
       return null;

@@ -223,4 +223,22 @@ describe('MediaResolver.resolveMediaPaths', () => {
     expect(webviewPathOf(result.timelines[0].uri)).toBe(path.resolve(file));
     expect(media.getMissingFiles()).toEqual([]);
   });
+
+  test('resolves every kind of media file, by its address (F150)', () => {
+    const files = ['a.m4v', 'b.oga', 'c.avif', 'my clip.mp4'].map(touch);
+    const media = resolver();
+
+    const { sources } = media.resolveMediaPaths(
+      asConfig({
+        sources: ['./a.m4v', './b.oga', './c.avif', './my%20clip.mp4', 'https://x.y/a.m4v'],
+      })
+    ) as any;
+
+    expect(sources.slice(0, 4).map(webviewPathOf)).toEqual(files);
+    expect(sources[4]).toBe('https://x.y/a.m4v');
+    expect(media.getMissingFiles()).toEqual([]);
+
+    const cut = media.resolveMediaPaths(asConfig({ src: './my%20clip.mp4#t=5' })) as any;
+    expect(cut.src).toBe(`${sources[3]}#t=5`);
+  });
 });
