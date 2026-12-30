@@ -142,8 +142,12 @@ interface BaselineEntry {
   readonly sites: readonly string[];
 }
 
+/** Codes of the baseline that nothing emitted, removed with their dead code (audit F165) */
+const REMOVED_CODES: ReadonlySet<string> = new Set(['DUPLICATE_DEFAULT_IMPORT']);
+
 function readBaseline(): readonly BaselineEntry[] {
-  return JSON.parse(readFileSync(BASELINE_PATH, 'utf-8')) as BaselineEntry[];
+  const entries = JSON.parse(readFileSync(BASELINE_PATH, 'utf-8')) as BaselineEntry[];
+  return entries.filter(({ code }) => !REMOVED_CODES.has(code));
 }
 
 /** Every string of every `code: 'A' | 'B';` union in a source module. */

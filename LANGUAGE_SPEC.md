@@ -3820,7 +3820,7 @@ action demo(selector: string, duration: number) [
 Type checking occurs at:
 
 1. **Operation calls**: Arguments validated against operation parameter types
-2. **Action calls**: Arguments validated against action parameter types
+2. **Action calls**: Arguments validated against action parameter types, wherever the call stands
 3. **Variable assignments**: (Future feature - not yet implemented)
 
 **Example**:
@@ -3837,6 +3837,13 @@ timeline "test" in "#app" using raf {
   at 2s..3s fadeIn("#box", "slow")       // ❌ ERROR: duration expects number
 }
 ```
+
+The type of an argument is followed through constants, annotated parameters and operators. A wrong
+type is an **error** in an action call that is an event itself (`at`, its `for` and `if`, a
+`sequence` item) and for a literal argument of an operation. Everywhere else it is a **warning**:
+`selectElement(@n)` with `const n = 5`, and an action call in a block, in another action, in
+`stagger … with` or in `run`. What is only known while the presentation plays (`$operationdata.x`, a
+parameter without an annotation) is not checked.
 
 ### 9.4 Type Inference
 

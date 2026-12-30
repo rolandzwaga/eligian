@@ -50,8 +50,7 @@ type-system-typir/
 │   ├── timeline-validation.ts  # Timeline validation (US5)
 │   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
 └── utils/                  # Utility functions
-    ├── time-expression.ts  # Parse time-literal AST nodes (0s, 100ms)
-    ├── asset-type-inferrer.ts # Infer asset types from extensions
+    ├── checked-calls.ts    # Which action calls Typir checks as function calls
     ├── const-cycles.ts     # Detect self-referencing constants
     ├── label-registry.ts   # LabelRegistryService (translation keys per document)
     └── locale-metadata-extractor.ts # Extract locale metadata for the label registry
@@ -123,7 +122,9 @@ timeline "test" in "#app" using raf {
 }
 ```
 
-Only action calls in a timeline are checked this way (an `at` event, also inside its `for` / `if`, and `sequence` items); calls inside action bodies, inline `[ ... ]` blocks, `on enter` / `on leave` and `stagger … with` are not. A mismatch is reported only when the argument count matches and every argument has an inferred type.
+Typir checks the action calls that are an event themselves (an `at` event, also inside its `for` / `if`, and `sequence` items; `utils/checked-calls.ts`): a mismatch is an error. It is reported only when the argument count matches and every argument has an inferred type.
+
+The parameter validator (`validators/operation-call/parameter-validator.ts`) checks all other arguments: of action calls in action bodies, inline `[ ... ]` blocks, `on enter` / `on leave`, `run` and `stagger … with`, and of operations and controllers. It asks Typir for the type of the argument. There a literal of a wrong type for an operation is an error, and everything else a warning (`parameter_type`).
 
 ### Gradual Typing
 

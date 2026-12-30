@@ -36,7 +36,6 @@ describe('the literals that fit a parameter type of Eligius', () => {
       'ParameterType:Date',
       'ParameterType:RegExp',
       'ParameterType:Element',
-      'ParameterType:Text',
       'ParameterType:Comment',
       'ParameterType:Document',
       'ParameterType:DocumentFragment',

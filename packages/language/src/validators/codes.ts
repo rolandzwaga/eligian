@@ -7,12 +7,7 @@
  */
 
 import type { OperationValidationError } from '../compiler/operations/validation/errors.js';
-import type {
-  DuplicateDefaultImportError,
-  ImportNameError,
-  PathError,
-  TypeInferenceError,
-} from './validation-errors.js';
+import type { ImportNameError, PathError, TypeInferenceError } from './validation-errors.js';
 
 /** The stage that emits a diagnostic code. */
 export type DiagnosticSource = 'parser' | 'validator' | 'type' | 'linker' | 'compiler';
@@ -32,7 +27,6 @@ const SOURCES = {
   // Codes emittable before Phase 0 (baseline/emittable-codes-before.json), verbatim
   ABSOLUTE_PATH: 'validator',
   AMBIGUOUS_EXTENSION: 'validator',
-  DUPLICATE_DEFAULT_IMPORT: 'validator',
   DUPLICATE_IMPORT_NAME: 'validator',
   INVALID_PATH_FORMAT: 'validator',
   OPERATION_NAME_CONFLICT: 'validator',
@@ -260,5 +254,4 @@ void ([] as (
   | PathError['code']
   | ImportNameError['code']
   | TypeInferenceError['code']
-  | DuplicateDefaultImportError['code']
 )[] satisfies readonly DiagnosticCode[]);
