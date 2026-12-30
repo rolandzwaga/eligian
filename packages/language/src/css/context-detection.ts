@@ -3,11 +3,6 @@
  *
  * This module detects when the cursor is in a position where CSS class or ID
  * completions should be shown (className parameters or selector strings).
- *
- * LIMITATION: Due to Langium framework constraints, CSS completions only work when
- * the cursor is BETWEEN parentheses (e.g., addClass(|)), not INSIDE existing string
- * literals (e.g., addClass(""|)). When completions are triggered between parens,
- * the inserted text includes quotes automatically (e.g., "className").
  */
 
 import { AstUtils, CstUtils } from 'langium';
@@ -15,7 +10,7 @@ import type { CompletionContext } from 'langium/lsp';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { isOffsetInStringLiteral } from '../utils/string-utils.js';
-import { CLASS_NAME_OPERATIONS, SELECTOR_OPERATIONS } from './css-operations.js';
+import { cssStringAt } from './css-strings.js';
 import { argumentRole, calledAction } from './parameter-roles.js';
 
 /**
@@ -45,77 +40,29 @@ export enum CompletionContextType {
  * @returns Type of CSS completion context
  */
 export function detectCompletionContext(context: CompletionContext): CompletionContextType {
-  const document = context.document;
-  const offset = context.offset;
+  const { document, offset } = context;
 
-  // Find the AST node at cursor position
-  const astNode = document.parseResult.value.$cstNode
-    ? CstUtils.findLeafNodeAtOffset(document.parseResult.value.$cstNode, offset)?.astNode
-    : undefined;
-
-  if (!astNode) {
-    return CompletionContextType.None;
-  }
-
-  // Check if we're inside an operation call
-  const operationCall = AstUtils.getContainerOfType(astNode, isOperationCall);
-  if (!operationCall) {
-    return CompletionContextType.None;
-  }
-
-  const operationName = getOperationCallName(operationCall);
-
-  // Idea #18: an action parameter with a selector / className role, or a
-  // controller parameter with one (spec 061 FR-042)
-  if (calledAction(operationCall) || operationName === 'addController') {
-    const role = argumentRole(operationCall, argumentIndexAt(operationCall, offset));
-    if (role === 'className' && isCursorInStringLiteral(context, offset)) {
-      return CompletionContextType.ClassName;
-    }
-    if (role === 'selector') {
-      const prefixChar = getSelectorPrefixChar(context, offset);
-      if (prefixChar === '.') return CompletionContextType.SelectorClass;
-      if (prefixChar === '#') return CompletionContextType.SelectorID;
-    }
-    return CompletionContextType.None;
-  }
-
-  // Check if inside className operation
-  if (CLASS_NAME_OPERATIONS.has(operationName)) {
-    // Check if cursor is inside a string literal argument
-    const inString = isCursorInStringLiteral(context, offset);
-    if (inString) {
-      return CompletionContextType.ClassName;
-    }
-
-    // Also handle case where cursor is between parens but no string yet: addClass(|)
-    // In this case, we're inside the operation call's arguments area
-    // Check if we're in the first argument position (before any comma)
-    const text = context.document.textDocument.getText();
-    const textBeforeCursor = text.substring(0, offset);
-    const lastOpenParen = textBeforeCursor.lastIndexOf('(');
-    const lastCloseParen = textBeforeCursor.lastIndexOf(')');
-
-    // If last paren before cursor is '(' (not ')'), we're inside the argument list
-    if (lastOpenParen > lastCloseParen) {
-      return CompletionContextType.ClassName;
-    }
-  }
-
-  // Check if inside selector operation
-  if (SELECTOR_OPERATIONS.has(operationName)) {
-    // Check if cursor is in string literal and get the prefix character
+  const string = cssStringAt(document, offset);
+  if (string?.role === 'className') return CompletionContextType.ClassName;
+  if (string) {
     const prefixChar = getSelectorPrefixChar(context, offset);
-    if (prefixChar === '.') {
-      return CompletionContextType.SelectorClass;
-    }
-    if (prefixChar === '#') {
-      return CompletionContextType.SelectorID;
-    }
-    // If no prefix but inside selector string, return None (could extend to suggest typing . or #)
+    if (prefixChar === '.') return CompletionContextType.SelectorClass;
+    if (prefixChar === '#') return CompletionContextType.SelectorID;
+    return CompletionContextType.None;
   }
 
-  return CompletionContextType.None;
+  // Between the parens of an operation, without a string yet: addClass(|)
+  const root = document.parseResult.value.$cstNode;
+  const leaf = root && CstUtils.findLeafNodeAtOffset(root, offset);
+  const call = AstUtils.getContainerOfType(leaf?.astNode, isOperationCall);
+  if (!call || calledAction(call) || getOperationCallName(call) === 'addController') {
+    return CompletionContextType.None;
+  }
+  const before = document.textDocument.getText().substring(0, offset);
+  return before.lastIndexOf('(') > before.lastIndexOf(')') &&
+    argumentRole(call, argumentIndexAt(call, offset)) === 'className'
+    ? CompletionContextType.ClassName
+    : CompletionContextType.None;
 }
 
 /** The index of the call argument the cursor at `offset` is in (or would start). */

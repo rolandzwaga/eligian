@@ -63,7 +63,7 @@ describe('CSS State Isolation', () => {
     const source = programWith('button');
     expect(await parse('a', source)).toBe(VALID);
     expect(await parse('a', source.replace('styles "./styles.css"', ''))).toEqual(
-      expect.stringContaining("Unknown CSS ID in timeline container selector: 'box'")
+      expect.stringContaining("Unknown CSS ID in selector: 'box'")
     );
   });
 });

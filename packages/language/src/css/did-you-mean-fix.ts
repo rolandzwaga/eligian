@@ -23,11 +23,12 @@ export function didYouMeanCodeActions(
 ): CodeAction[] {
   const actions: CodeAction[] = [];
   for (const diagnostic of diagnostics) {
-    const code = (diagnostic.data as { code?: string } | undefined)?.code;
+    const { code, suggestions = [] } = (diagnostic.data ?? {}) as {
+      code?: string;
+      suggestions?: readonly string[];
+    };
     if (!code || !CODES.has(code)) continue;
-    const message = messageText(diagnostic.message);
-    const unknown = /'([^']+)'/.exec(message)?.[1];
-    const suggestions = /Did you mean: ([^?]+)\?/.exec(message)?.[1]?.split(', ') ?? [];
+    const unknown = /'([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
 
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)

@@ -7,6 +7,7 @@
  */
 
 import type { Hover } from 'vscode-languageserver-protocol';
+import { fileUri } from '../lsp/css-navigation.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
 import type { CSSSourceLocation } from './css-parser.js';
@@ -172,11 +173,12 @@ function buildCSSIdentifierInfo<M>(
     const rule = rules.get(name);
 
     if (location && rule) {
-      files.push({
-        uri,
-        line: location.startLine,
-        rule,
-      });
+      // The file of the rule itself: the imported stylesheet may have it from an `@import`
+      const file = fileUri(location.filePath);
+      const line = location.startLine;
+      if (!files.some(known => known.uri === file && known.line === line)) {
+        files.push({ uri: file, line, rule });
+      }
     }
   }
 

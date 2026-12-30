@@ -91,6 +91,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
 - **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
 - **Completion inside the quotes of `on event "…"` and `topic "…"`** shows the events and topics. It showed nothing.
+- **Classes and ids have completion and a hover wherever they are checked**: also in `with "#…"`, `target "#…"`, `on click "#…"`, the container of a timeline and an argument of your own action. The hover names the stylesheet that has the rule, also behind an `@import`.
+- **A typo in the container of a timeline has the right fix.** For a class, *Change to* wrote a second dot; for an id there was no fix.
 - **An accepted completion leaves the rest of the string alone.** A timeline or route name with a space left a part of the old name behind, and an id or class in the middle of a selector (`"#he| .btn"`) removed what came after it.
 - ***Move to init* takes the element that is selected at the canvas**, also when a constant names it. It took another one, and is not offered now when the selector cannot move. *Insert selectElement* fills in the element of the start block in a `sequence` and `stagger` too.
 - **The hover on a timeline shows its duration** also with a `sequence`, a `stagger`, a relative time or a label, and without rounding errors such as `0.30000000000000004s`.

@@ -12,9 +12,9 @@ import {
   formatSeconds,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
-import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
+import { reportSelectorIssues } from '../css/selector-validation.js';
 import {
   type BinaryTimeExpression,
   type EventTimeReference,
@@ -491,10 +491,7 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
 
-    // Parse timeline container selector
-    const { classes, ids, valid, error } = parseSelector(timeline.containerSelector);
-
-    // Check syntax
+    const { valid, error } = parseSelector(timeline.containerSelector);
     if (!valid) {
       accept('error', `Invalid CSS selector syntax: ${error}`, {
         node: timeline,
@@ -504,36 +501,14 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
 
-    // Validate classes exist
-    for (const className of classes) {
-      if (!availableClasses.has(className)) {
-        const suggestions = findSimilarClasses(className, availableClasses);
-        const suggestionText =
-          suggestions.length > 0
-            ? ` (Did you mean: ${suggestions.map(s => `.${s}`).join(', ')}?)`
-            : '';
-        accept(
-          'error',
-          `Unknown CSS class in timeline container selector: '${className}'${suggestionText}`,
-          {
-            node: timeline,
-            property: 'containerSelector',
-            data: { code: diagnosticCode('unknown_css_class_in_selector'), suggestions },
-          }
-        );
-      }
-    }
-
-    // Validate IDs exist
-    for (const id of ids) {
-      if (!availableIDs.has(id)) {
-        accept('error', `Unknown CSS ID in timeline container selector: '${id}'`, {
-          node: timeline,
-          property: 'containerSelector',
-          data: { code: diagnosticCode('unknown_css_id_in_selector') },
-        });
-      }
-    }
+    reportSelectorIssues(
+      timeline.containerSelector,
+      timeline,
+      availableClasses,
+      availableIDs,
+      accept,
+      'containerSelector'
+    );
 
     // Optional (eligian.validation.selectorNotInLayout): in the CSS but not the layout
     reportNotInLayout(
