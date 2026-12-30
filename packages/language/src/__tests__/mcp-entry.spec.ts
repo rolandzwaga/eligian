@@ -50,6 +50,7 @@ describe('@eligian/language/mcp', () => {
       'navigatesTo',
       'parameterRoles',
       'programRoutes',
+      'programStyleRules',
       'readLayoutHtml',
       'resolveOperationData',
       'resolveRouteTime',
