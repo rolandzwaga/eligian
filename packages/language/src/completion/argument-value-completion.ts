@@ -30,6 +30,7 @@ import { isStringLiteral } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { endsInOpenString } from '../utils/string-utils.js';
+import { replacingString } from './in-string.js';
 
 /**
  * Constant-list values at the cursor (FR-002, FR-004), replacing the default list;
@@ -54,7 +55,8 @@ export function argumentValueCompletions(
 
   const text = document.textDocument.getText();
   const inString = endsInOpenString(text.slice(active.argumentStart, offset));
-  return { items: constantListItems(param.name, param.type, inString), isIncomplete: false };
+  const items = constantListItems(param.name, param.type, inString);
+  return { items: replacingString(document, offset, items), isIncomplete: false };
 }
 
 /** The operations whose argument 0 names a parameter target (FR-014). */
@@ -91,7 +93,7 @@ export function parameterTargetItemsAt(
 
   const text = document.textDocument.getText();
   const inString = endsInOpenString(text.slice(active.argumentStart, offset));
-  return parameterTargetItems(names, inString);
+  return replacingString(document, offset, parameterTargetItems(names, inString));
 }
 
 /**
@@ -112,7 +114,7 @@ export function rendererItemsAt(document: LangiumDocument, offset: number): Comp
 
   const text = document.textDocument.getText();
   const inString = endsInOpenString(text.slice(active.argumentStart, offset));
-  return parameterTargetItems(names, inString, 'renderer');
+  return replacingString(document, offset, parameterTargetItems(names, inString, 'renderer'));
 }
 
 /** Declared-choreography items at argument 0 of `runChoreography`; `[]` elsewhere. */
@@ -124,7 +126,7 @@ export function choreographyItemsAt(document: LangiumDocument, offset: number): 
   const names = hostChoreographies(active.call).map(choreography => choreography.name);
   const text = document.textDocument.getText();
   const inString = endsInOpenString(text.slice(active.argumentStart, offset));
-  return parameterTargetItems(names, inString, 'choreography');
+  return replacingString(document, offset, parameterTargetItems(names, inString, 'choreography'));
 }
 
 /**

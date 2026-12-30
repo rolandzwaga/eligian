@@ -117,6 +117,8 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Fixed
 
+- **The preview no longer takes the keyboard focus** when you go back to its `.eligian` editor: what you typed went to the preview.
+- **Completing a translation key replaces the whole key**: `"nav.h"` became `"nav.nav.home"`. The same for the names of parameter targets, renderers, choreographies, controllers and easings.
 - **The quick fix *Create labels file* writes a file that the program can use**, with an example text per language. It wrote a list of label groups, which is refused.
 - **Completion shows the parameters of an operation in the order of the call**, as the hover does.
 - **`getElementDimensions("+10h")` compiles**: its modifier is a string.
