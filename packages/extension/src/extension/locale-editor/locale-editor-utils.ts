@@ -5,6 +5,15 @@
  * All functions are immutable - they return new objects rather than mutating.
  */
 
+import {
+  findBlockingKey,
+  findUnsafeKeySegment,
+  getTranslation,
+  isSafeName,
+  isSafeTranslationKey,
+  withoutTranslation,
+  withTranslation,
+} from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration, TLocaleData, TLocaleEntry } from 'eligius';
 import { buildKeyTree, extractLocales } from './key-tree-builder.js';
 import type { KeyTreeNode, SerializableKeyTreeNode, TLanguageCode } from './types.js';
@@ -113,113 +122,23 @@ export function serializableToKeyTree(serializable: SerializableKeyTreeNode[]): 
   }));
 }
 
-/**
- * Deep clone an ILocalesConfiguration.
- */
-function cloneConfig(config: ILocalesConfiguration): ILocalesConfiguration {
-  return JSON.parse(JSON.stringify(config));
-}
+export { findUnsafeKeySegment };
 
-/**
- * Path segments that would reach `Object.prototype` (or a constructor) when used as
- * a plain property name. User-typed keys are split on '.' and walked with bracket
- * access, so these must never be traversed or assigned (prototype pollution).
- */
-const UNSAFE_SEGMENTS: ReadonlySet<string> = new Set(['__proto__', 'prototype', 'constructor']);
+/** Whether a locale has its texts here, and not in another file (`$ref`). */
+const hasOwnTexts = (entry: TLocaleEntry | undefined): entry is TLocaleData =>
+  typeof entry === 'object' && entry !== null && !('$ref' in entry);
 
-/**
- * Find the first segment of a dot-notation key that is unsafe to use as a property
- * name (`__proto__`, `prototype`, `constructor`).
- *
- * @returns The offending segment, or undefined when every segment is safe
- */
-export function findUnsafeKeySegment(key: string): string | undefined {
-  return key.split('.').find(segment => UNSAFE_SEGMENTS.has(segment));
-}
-
-/** Own-property test (`Object.hasOwn` is not in this project's lib target). */
-function hasOwn(data: object, segment: string): boolean {
-  return Object.getOwnPropertyDescriptor(data, segment) !== undefined;
-}
-
-/**
- * Own-property lookup that never reaches the prototype chain.
- */
-function getOwn(data: object, segment: string): unknown {
-  return hasOwn(data, segment) ? (data as Record<string, unknown>)[segment] : undefined;
-}
-
-/**
- * Get value at a dot-notation path in locale data.
- */
-function getAtPath(data: TLocaleData, path: string[]): string | TLocaleData | undefined {
-  let current: TLocaleData | string = data;
-
-  for (const segment of path) {
-    if (typeof current === 'string' || typeof current === 'function' || current === undefined) {
-      return undefined;
-    }
-    if (current === null || UNSAFE_SEGMENTS.has(segment)) return undefined;
-    const next = getOwn(current, segment) as TLocaleData | string | undefined;
-    // Skip function values (parameterized translations)
-    if (typeof next === 'function') return undefined;
-    current = next as TLocaleData | string;
-  }
-
-  return current;
-}
-
-/**
- * Find the first intermediate segment of `path` that is already a leaf value
- * (string, function, array or other non-branch value). Setting anything beneath
- * such a segment would destroy the existing translation.
- *
- * @returns Dot-notation path of the blocking leaf, or undefined when the path is free
- */
-function findBlockingLeaf(data: TLocaleData, path: string[]): string | undefined {
-  let current: TLocaleData = data;
-
-  for (let i = 0; i < path.length - 1; i++) {
-    const next = getOwn(current, path[i]);
-    if (next === undefined) return undefined; // Rest of the path can be created freely
-    if (typeof next !== 'object' || next === null || Array.isArray(next)) {
-      return path.slice(0, i + 1).join('.');
-    }
-    current = next as TLocaleData;
-  }
-
-  return undefined;
-}
-
-/**
- * Set value at a dot-notation path in locale data.
- * Creates intermediate objects as needed. Never replaces an existing leaf
- * translation with an intermediate object.
- *
- * @returns false (leaving data untouched) when an intermediate segment is an existing leaf
- */
-function setAtPath(data: TLocaleData, path: string[], value: string | TLocaleData): boolean {
-  if (path.some(segment => UNSAFE_SEGMENTS.has(segment))) {
-    return false;
-  }
-  if (findBlockingLeaf(data, path) !== undefined) {
-    return false;
-  }
-
-  let current: TLocaleData = data;
-
-  for (let i = 0; i < path.length - 1; i++) {
-    const segment = path[i];
-    const next = getOwn(current, segment);
-    if (typeof next !== 'object' || next === null) {
-      current[segment] = {};
-    }
-    current = current[segment] as TLocaleData;
-  }
-
-  current[path[path.length - 1]] = value;
-  return true;
-}
+/** `config` with `change` made to every locale that has its texts here. */
+const mapLocales = (
+  config: ILocalesConfiguration,
+  change: (texts: TLocaleData) => TLocaleData
+): ILocalesConfiguration =>
+  Object.fromEntries(
+    Object.entries(config as IndexableLocales).map(([locale, entry]) => [
+      locale,
+      hasOwnTexts(entry) ? change(entry) : entry,
+    ])
+  );
 
 /**
  * Detect whether adding or updating `key` would require turning an existing
@@ -236,86 +155,17 @@ export function findKeyConflict(
   key: string,
   locale?: string
 ): string | undefined {
-  const path = key.split('.');
-  if (path.some(segment => UNSAFE_SEGMENTS.has(segment))) return undefined;
+  if (findUnsafeKeySegment(key) !== undefined) return undefined;
   const locales = config as unknown as IndexableLocales;
   const names = locale === undefined ? Object.keys(locales) : [locale];
 
   for (const name of names) {
     const entry = locales[name];
-    if (typeof entry !== 'object' || entry === null || '$ref' in entry) continue;
-    const blocker = findBlockingLeaf(entry as TLocaleData, path);
+    const blocker = hasOwnTexts(entry) ? findBlockingKey(entry, key) : undefined;
     if (blocker !== undefined) return blocker;
   }
 
   return undefined;
-}
-
-/**
- * Delete value at a dot-notation path in locale data.
- * Cleans up empty parent objects.
- */
-function deleteAtPath(data: TLocaleData, path: string[]): boolean {
-  if (path.length === 0 || path.some(segment => UNSAFE_SEGMENTS.has(segment))) return false;
-
-  if (path.length === 1) {
-    if (hasOwn(data, path[0])) {
-      delete data[path[0]];
-      return true;
-    }
-    return false;
-  }
-
-  // Navigate to parent
-  const parentPath = path.slice(0, -1);
-  const key = path[path.length - 1];
-  let current: TLocaleData = data;
-
-  for (const segment of parentPath) {
-    const next = getOwn(current, segment);
-    if (typeof next !== 'object' || next === null) {
-      return false;
-    }
-    current = next as TLocaleData;
-  }
-
-  if (!hasOwn(current, key)) {
-    return false;
-  }
-
-  delete current[key];
-
-  // Clean up empty parent objects (recursive)
-  cleanEmptyParents(data, parentPath);
-
-  return true;
-}
-
-/**
- * Recursively clean up empty parent objects.
- */
-function cleanEmptyParents(data: TLocaleData, path: string[]): void {
-  if (path.length === 0) return;
-
-  let current: TLocaleData = data;
-  const parents: { obj: TLocaleData; key: string }[] = [];
-
-  for (const segment of path) {
-    if (typeof getOwn(current, segment) !== 'object') return;
-    parents.push({ obj: current, key: segment });
-    current = current[segment] as TLocaleData;
-  }
-
-  // Check from deepest to shallowest
-  for (let i = parents.length - 1; i >= 0; i--) {
-    const { obj, key } = parents[i];
-    const child = obj[key];
-    if (typeof child === 'object' && Object.keys(child).length === 0) {
-      delete obj[key];
-    } else {
-      break; // Stop if we hit a non-empty object
-    }
-  }
 }
 
 /**
@@ -334,24 +184,13 @@ export function updateTranslationInConfig(
   locale: string,
   value: string
 ): ILocalesConfiguration {
-  const result = cloneConfig(config) as IndexableLocales;
-  const path = key.split('.');
-
-  // Refuse keys/locales that would reach Object.prototype (prototype pollution)
-  if (UNSAFE_SEGMENTS.has(locale) || findUnsafeKeySegment(key) !== undefined) {
-    return result as ILocalesConfiguration;
-  }
-
-  // Ensure locale exists
-  if (!result[locale] || typeof result[locale] !== 'object' || '$ref' in result[locale]) {
-    result[locale] = {};
-  }
-
-  // Never destroy an existing leaf translation by nesting a key beneath it
-  // (setAtPath refuses and leaves the data untouched in that case).
-  setAtPath(result[locale] as TLocaleData, path, value);
-
-  return result as ILocalesConfiguration;
+  if (!isSafeName(locale)) return config;
+  const entry = (config as IndexableLocales)[locale];
+  // A text that is in the way is never replaced by a group: withTranslation leaves it as it is
+  return {
+    ...config,
+    [locale]: withTranslation(hasOwnTexts(entry) ? entry : {}, key, value),
+  };
 }
 
 /**
@@ -363,31 +202,11 @@ export function updateTranslationInConfig(
  * @returns New configuration with added key
  */
 export function addKeyToConfig(config: ILocalesConfiguration, key: string): ILocalesConfiguration {
-  const result = cloneConfig(config) as IndexableLocales;
-  const path = key.split('.');
-
-  if (findUnsafeKeySegment(key) !== undefined) {
-    return result as ILocalesConfiguration;
-  }
-
-  // All-or-nothing: if any locale holds a leaf translation on the way to the new
-  // key, adding it would replace that translation, so leave every locale untouched.
-  if (findKeyConflict(config, key) !== undefined) {
-    return result as ILocalesConfiguration;
-  }
-
-  for (const locale of Object.keys(result)) {
-    const entry = result[locale];
-    if (typeof entry !== 'object' || '$ref' in entry) continue;
-
-    // Check if key already exists
-    const existing = getAtPath(entry as TLocaleData, path);
-    if (existing === undefined) {
-      setAtPath(entry as TLocaleData, path, '');
-    }
-  }
-
-  return result as ILocalesConfiguration;
+  // All-or-nothing: a locale with a text on the way to the new key would not get it
+  if (findKeyConflict(config, key) !== undefined) return config;
+  return mapLocales(config, texts =>
+    getTranslation(texts, key) === undefined ? withTranslation(texts, key, '') : texts
+  );
 }
 
 /**
@@ -402,17 +221,7 @@ export function deleteKeyFromConfig(
   config: ILocalesConfiguration,
   key: string
 ): ILocalesConfiguration {
-  const result = cloneConfig(config) as IndexableLocales;
-  const path = key.split('.');
-
-  for (const locale of Object.keys(result)) {
-    const entry = result[locale];
-    if (typeof entry !== 'object' || '$ref' in entry) continue;
-
-    deleteAtPath(entry as TLocaleData, path);
-  }
-
-  return result as ILocalesConfiguration;
+  return mapLocales(config, texts => withoutTranslation(texts, key));
 }
 
 /**
@@ -428,38 +237,13 @@ export function renameKeyInConfig(
   oldKey: string,
   newKey: string
 ): ILocalesConfiguration {
-  const result = cloneConfig(config) as IndexableLocales;
-  const oldPath = oldKey.split('.');
-  const newPath = newKey.split('.');
-
-  if (findUnsafeKeySegment(oldKey) !== undefined || findUnsafeKeySegment(newKey) !== undefined) {
-    return result as ILocalesConfiguration;
-  }
-
-  // All-or-nothing: moving a value beneath an existing leaf would destroy that
-  // translation (and, since the old key is deleted first, the moved one too).
-  if (findKeyConflict(config, newKey) !== undefined) {
-    return result as ILocalesConfiguration;
-  }
-
-  for (const locale of Object.keys(result)) {
-    const entry = result[locale];
-    if (typeof entry !== 'object' || '$ref' in entry) continue;
-
-    const data = entry as TLocaleData;
-    const value = getAtPath(data, oldPath);
-
-    // getAtPath already returns undefined for function (parameterized) values,
-    // so any defined value here is either a string leaf or a branch object.
-    // Both must be renamed — previously only string leaves were moved, which
-    // silently dropped renames of intermediate (branch) keys.
-    if (value !== undefined) {
-      // Delete old key
-      deleteAtPath(data, oldPath);
-      // Set at new key (string leaf or nested branch object)
-      setAtPath(data, newPath, value);
-    }
-  }
-
-  return result as ILocalesConfiguration;
+  // All-or-nothing: a value cannot move under a text, nor to a name that cannot be written
+  if (!isSafeTranslationKey(newKey) || findKeyConflict(config, newKey) !== undefined) return config;
+  return mapLocales(config, texts => {
+    // A text, or a group with all that is in it
+    const value = getTranslation(texts, oldKey);
+    return value === undefined
+      ? texts
+      : withTranslation(withoutTranslation(texts, oldKey), newKey, value);
+  });
 }

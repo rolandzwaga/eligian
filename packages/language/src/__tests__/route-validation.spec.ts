@@ -12,6 +12,7 @@ import { compile } from '../compiler/index.js';
 import type { Program } from '../generated/ast.js';
 import { isDiagnosticCode } from '../validators/codes.js';
 import {
+  besideLabelsFile,
   createTestContext,
   getErrors,
   getWarnings,
@@ -282,16 +283,13 @@ describe('route validation (spec 061, SC-007)', () => {
       source: string,
       labels: boolean
     ): Promise<{ document: LangiumDocument<Program>; diagnostics: Diagnostic[] }> {
-      const document = await ctx.parse(source);
+      const keys = [{ id: 'menu.x', translationCount: 1, languageCodes: ['en-US'] }];
+      const document = await ctx.parse(
+        source,
+        labels ? { documentUri: besideLabelsFile(keys) } : undefined
+      );
       const documentUri = document.uri.toString();
       ctx.services.Eligian.css.CSSRegistry.registerImports(documentUri, ['file:///styles.css']);
-      if (labels) {
-        const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-        labelRegistry.updateLabelsFile('file:///labels.json', [
-          { id: 'menu.x', translationCount: 1, languageCodes: ['en-US'] },
-        ]);
-        labelRegistry.registerImports(documentUri, 'file:///labels.json');
-      }
       await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
       return { document, diagnostics: document.diagnostics ?? [] };
     }
@@ -334,16 +332,17 @@ describe('route validation (spec 061, SC-007)', () => {
       expect(count(diagnostics, 'no_labels_import')).toBe(1);
     });
 
-    it('a locales file that does not exist: one no_labels_import on the key', async () => {
+    it('a locales file that does not exist: one missing_labels_file, nothing about the key', async () => {
       const { document, diagnostics } = await validate(
         'languages {\n  * "en-US" "English"\n}\nlocales "./missing.json"\n' +
           program(raf('Main', ['route "a" at 0s label key "menu.x"'])),
         false
       );
 
-      const missing = withCode(diagnostics, 'no_labels_import');
+      expect(count(diagnostics, 'no_labels_import')).toBe(0);
+      const missing = withCode(diagnostics, 'missing_labels_file');
       expect(missing).toHaveLength(1);
-      expect(textOf(document, missing[0])).toBe('"menu.x"');
+      expect(textOf(document, missing[0])).toContain('./missing.json');
     });
   });
 

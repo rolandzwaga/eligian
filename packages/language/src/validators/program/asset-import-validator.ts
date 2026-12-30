@@ -18,6 +18,7 @@ import {
 import { getImports } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { type DiagnosticCode, diagnosticCode } from '../codes.js';
+import { validateLocalesJSON } from '../locale-import-validator.js';
 
 /** The diagnostic code of each asset error (total over `AssetError['_tag']`). */
 const ASSET_ERROR_CODES: Record<AssetError['_tag'], DiagnosticCode> = {
@@ -118,6 +119,9 @@ export class ProgramAssetImportValidator extends BaseValidator {
             (isDefaultImport(imp) && imp.path === error.filePath) ||
             (isNamedImport(imp) && imp.path === error.filePath)
         );
+
+        // checkLocalesImports reports what is wrong with the locales
+        if (importStmt && isDefaultImport(importStmt) && importStmt.type === 'locales') continue;
 
         // A CSS syntax error of a `styles` import that is in the CSS registry is
         // reported by validateCSSFileErrors (checkCSSImports) at the same node;
@@ -244,7 +248,8 @@ export class ProgramAssetImportValidator extends BaseValidator {
    * extracts translation key metadata, and populates the locale registry.
    * This enables translation key validation in operation parameters.
    *
-   * TODO: Full implementation in Phase 3 (US1)
+   * The one place that reports what is wrong with a locales file. It runs before the checks of the
+   * calls and routes that use the keys: Langium goes from the root of the program down.
    *
    * @param program - AST Program node
    * @param accept - Validation acceptor for reporting errors
@@ -277,7 +282,6 @@ export class ProgramAssetImportValidator extends BaseValidator {
           }
         );
       }
-      return; // Don't process locales without languages block
     }
 
     // Resolve locales file path
@@ -289,6 +293,13 @@ export class ProgramAssetImportValidator extends BaseValidator {
       const localesPath = stripImportQuotes(localesImport.path); // Unquoted path for display
       // D4: shared resolution (path.join handles ./, ., ../)
       const absolutePath = resolveImportRelativePath(localesImport.path, docDir);
+
+      // Until the file can be used its keys are not known: nothing is said about the keys that
+      // the program uses, for they may well be right.
+      const labelRegistry = this.services.labels.LabelRegistry;
+      const fileUri = URI.file(absolutePath).toString();
+      labelRegistry.updateLabelsFile(fileUri, [], false);
+      labelRegistry.registerImports(documentUri, fileUri);
 
       // B25: probe existence asynchronously so the LSP validation cycle never
       // blocks the event loop on synchronous disk I/O.
@@ -317,23 +328,23 @@ export class ProgramAssetImportValidator extends BaseValidator {
         continue;
       }
 
-      // Feature 045 Phase 3 - Load locale file, extract keys, populate registry
+      const report = (message: string, hint?: string) =>
+        accept('error', formatValidationMessage(message, hint), {
+          node: localesImport,
+          property: 'path',
+          code: ASSET_ERROR_CODES.LocalesImportError,
+        });
       try {
         const content = await fs.promises.readFile(absolutePath, 'utf-8');
+        const fault = validateLocalesJSON(content, localesPath);
+        if (fault) {
+          report(fault.message, fault.hint);
+          continue;
+        }
         const { keys, complete } = readLocaleKeys(content, absolutePath);
-
-        // Populate the label registry with extracted keys
-        const labelRegistry = this.services.labels.LabelRegistry;
-        const fileUri = URI.file(absolutePath).toString();
         labelRegistry.updateLabelsFile(fileUri, keys, complete);
-        labelRegistry.registerImports(documentUri, fileUri);
       } catch (e) {
-        // JSON parse errors or other issues - report as warning
-        const errorMessage = e instanceof Error ? e.message : String(e);
-        accept('warning', `Failed to parse locales file: ${errorMessage}`, {
-          node: localesImport,
-          code: diagnosticCode('locales-parse-failed'),
-        });
+        report(`Failed to load asset: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
   }

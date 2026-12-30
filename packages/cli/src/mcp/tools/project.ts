@@ -416,7 +416,7 @@ function readLocales(
       locales: empty,
       problems: [
         {
-          code: 'locales-parse-failed',
+          code: 'locales-import-error',
           message: `Failed to parse locales file: ${message}`,
           path: localesPath,
           ...startOf(localesImport),

@@ -6,6 +6,7 @@
  */
 
 import { isLanguageCode } from '@eligian/shared-utils/language-code';
+import { isTranslationKeySegment } from '@eligian/shared-utils/translation-keys';
 import type { SerializableKeyTreeNode } from '../src/extension/locale-editor/types.js';
 
 export type { SerializableKeyTreeNode };
@@ -80,7 +81,7 @@ export function validateKeySegment(segment: string): string | null {
   }
 
   // Alphanumeric, underscores, hyphens only
-  if (!/^[a-zA-Z0-9_-]+$/.test(segment)) {
+  if (!isTranslationKeySegment(segment)) {
     return 'Key segment can only contain letters, numbers, underscores, and hyphens';
   }
 

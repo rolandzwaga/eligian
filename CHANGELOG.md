@@ -12,6 +12,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 - **An event that would never play is an error**, also when its time comes from a label, a mark or a relative time: `at intro.end..6s` after an intro that ends at 8s, or `at intro.start - 3s..`. It was left out of the presentation without a message.
 - **A relative duration or delay in a `sequence` or `stagger` is an error**, as it was in `at … for`: `sequence { show("#a") for +2s }`, `stagger +200ms …`. It gave a length of the start time plus 2 seconds.
+- **Diagnostic codes that are gone.** They reported a mistake a second time, so programs are accepted or refused as before; change scripts that look for them. `locales-parse-failed` is `locales-import-error`, and a missing locales file is only `missing_labels_file`; the translation keys of the program are not reported as long as the file cannot be used. `languages-duplicate-code`, `languages-missing-default` and `languages-multiple-defaults` are `duplicate_language_code`, `missing_default_marker` and `multiple_default_markers`, which stands at each `*` too many.
 
 ### Added
 
@@ -96,6 +97,10 @@ A project can get new errors after this update. Nearly every program they reject
 
 ## Extension (unreleased)
 
+### Breaking
+
+- **A program can get new errors**: the ones under *Breaking* of the CLI section above, also in the preview.
+
 ### Added
 
 - **A warning for a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`.
@@ -107,6 +112,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Fixed
 
+- **The quick fix *Create labels file* writes a file that the program can use**, with an example text per language. It wrote a list of label groups, which is refused.
 - **Completion shows the parameters of an operation in the order of the call**, as the hover does.
 - **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **The locale editor finds every use of a key** before it deletes it: also in a route's `label key`, in single quotes and as an argument of an action, and no longer in comments.

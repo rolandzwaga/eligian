@@ -48,7 +48,6 @@ type-system-typir/
 │   ├── event-validation.ts     # Event validation (US3)
 │   ├── control-flow-validation.ts # Control flow validation (US4)
 │   ├── timeline-validation.ts  # Timeline validation (US5)
-│   ├── languages-validation.ts # Languages block validation (Feature 037)
 │   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
 └── utils/                  # Utility functions
     ├── time-expression.ts  # Parse time-literal AST nodes (0s, 100ms)

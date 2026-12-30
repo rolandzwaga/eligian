@@ -54,7 +54,6 @@ import { findConstCycle } from './utils/const-cycles.js';
 import { registerConstantValidation } from './validation/constant-validation.js';
 import { registerControlFlowValidation } from './validation/control-flow-validation.js';
 import { registerImportValidation } from './validation/import-validation.js';
-import { registerLanguagesValidation } from './validation/languages-validation.js';
 import { registerTimelineValidation } from './validation/timeline-validation.js';
 
 /**
@@ -206,9 +205,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
     // Register languages inference rules (LanguagesBlock)
     registerLanguagesInference(typir, this._languagesFactory);
-
-    // Register languages validation rules (duplicate codes, default marker rules)
-    registerLanguagesValidation(typir);
 
     // Register constant validation rules (reserved keyword detection)
     registerConstantValidation(typir);

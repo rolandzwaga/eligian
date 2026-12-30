@@ -1,22 +1,15 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import type { AstNode, ValidationAcceptor } from 'langium';
-import { URI } from 'vscode-uri';
 import { getOperationSignature } from '../../compiler/index.js';
 import {
   controllerMetadata,
   isKnownController,
 } from '../../compiler/operations/host-operations.js';
-import type { OperationCall, Program } from '../../generated/ast.js';
+import type { OperationCall } from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
-import { readLocaleKeys } from '../../locales/locales-file.js';
 import { validateLabelID } from '../../type-system-typir/validation/label-id-validation.js';
 import type { MissingLabelIDData } from '../../types/code-actions.js';
-import { isDefaultImport } from '../../utils/ast-helpers.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
-import { resolveImportRelativePath } from '../../utils/path-utils.js';
-import { getImports } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 
@@ -25,9 +18,8 @@ import { diagnosticCode } from '../codes.js';
  * against the keys declared in imported locales/labels files (Features 034/035/041).
  *
  * Split out of the former monolithic `OperationCallValidator` (W1) as the
- * "controller / label-ID parameter" check family. Owns the lazy labels-import
- * registration state because both checks depend on the label registry being
- * populated regardless of Langium validator ordering.
+ * "controller / label-ID parameter" check family. The label registry has
+ * the keys by then: `checkLocalesImports` runs on the program, before the calls in it.
  */
 export class LabelParameterValidator extends BaseValidator {
   /**
@@ -136,9 +128,6 @@ export class LabelParameterValidator extends BaseValidator {
     const documentUri = programNode?.$document?.uri?.toString();
     if (!programNode || !documentUri) return;
 
-    // CRITICAL: Ensure labels are registered before validation
-    this.ensureLabelsImportsRegistered(programNode, documentUri);
-
     // Feature 041: Get labels file URI and language codes for extended diagnostic data
     const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
     const languageCodes = extractLanguageCodes(programNode);
@@ -226,8 +215,6 @@ export class LabelParameterValidator extends BaseValidator {
     const documentUri = programNode?.$document?.uri?.toString();
     if (!programNode || !documentUri) return;
 
-    this.ensureLabelsImportsRegistered(programNode, documentUri);
-
     const error = validateLabelID(documentUri, labelId, labelRegistry);
     if (error) {
       this.reportLabelIDError(
@@ -239,61 +226,6 @@ export class LabelParameterValidator extends BaseValidator {
         accept,
         property
       );
-    }
-  }
-
-  /**
-   * Helper to ensure labels imports are registered before validation
-   *
-   * Langium validators can run in any order, so we need to lazily initialize
-   * the locales registry if it hasn't been populated yet. This is called from both:
-   * 1. checkLocalesImports (program-level) - initial registration
-   * 2. checkControllerLabelParameter (operation-level) - ensure registered before validating
-   * 3. checkLabelIDParameter (operation-level) - ensure registered before validating
-   *
-   * @param program - AST Program node
-   * @param documentUri - Document URI string
-   */
-  private ensureLabelsImportsRegistered(program: Program, documentUri: string): void {
-    if (!this.services) return;
-
-    // The registration itself says that the file was read; the number of keys does not,
-    // because a file may have none.
-    const labelRegistry = this.services.labels.LabelRegistry;
-    if (labelRegistry.hasImport(documentUri)) {
-      return;
-    }
-
-    // Find locales imports
-    const localesImports = getImports(program)
-      .filter(isDefaultImport)
-      .filter(imp => imp.type === 'locales');
-
-    // Resolve and load each locales file into the label registry. This mirrors
-    // the loading half of checkLocalesImports, but without diagnostics — those
-    // are reported by checkLocalesImports itself. Inlining here guarantees the
-    // registry is populated even when label-ID checks run before the
-    // program-level locales validator (Langium validator ordering is not fixed).
-    const docDir = path.dirname(URI.parse(documentUri).fsPath);
-
-    for (const localesImport of localesImports) {
-      if (!localesImport.path) continue;
-
-      // D4: shared resolution (path.join handles ./, ., ../)
-      const absolutePath = resolveImportRelativePath(localesImport.path, docDir);
-
-      if (!fs.existsSync(absolutePath)) continue;
-
-      try {
-        const content = fs.readFileSync(absolutePath, 'utf-8');
-        const { keys, complete } = readLocaleKeys(content, absolutePath);
-        const fileUri = URI.file(absolutePath).toString();
-        labelRegistry.updateLabelsFile(fileUri, keys, complete);
-        labelRegistry.registerImports(documentUri, fileUri);
-      } catch {
-        // Parse/read errors are surfaced by checkLocalesImports; ignore here so a
-        // single malformed file doesn't block registration of the others.
-      }
     }
   }
 
@@ -349,9 +281,6 @@ export class LabelParameterValidator extends BaseValidator {
     if (labelIDParamIndices.length === 0) {
       return;
     }
-
-    // CRITICAL: Ensure labels are registered before validation
-    this.ensureLabelsImportsRegistered(programNode, documentUri);
 
     // Feature 041: Get labels file URI and language codes for extended diagnostic data
     const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);

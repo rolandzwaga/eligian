@@ -9,87 +9,19 @@
  * @module labels/label-entry-generator
  */
 
+import {
+  getTranslation,
+  isSafeName,
+  isSafeTranslationKey,
+  withTranslation,
+} from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration, TLanguageCode, TLocaleData } from 'eligius';
 
-/**
- * Key path segments that must never be used to walk or write into a plain object.
- * Writing through them would reach `Object.prototype` (prototype pollution).
- */
-const UNSAFE_SEGMENTS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+export { isSafeTranslationKey };
 
-/**
- * Whether a language code can be used as a key of the locale configuration object.
- * `__proto__`, `constructor` and `prototype` are rejected: indexing a parsed JSON object with
- * them reaches `Object.prototype` (prototype pollution) or replaces the object's prototype.
- */
-function isSafeLanguageCode(code: string): boolean {
-  return code !== '' && !UNSAFE_SEGMENTS.has(code);
-}
-
-/** Own-property check (`Object.hasOwn` needs a newer lib target than this package uses). */
-function hasOwn(target: object, key: string): boolean {
-  return Object.keys(target).includes(key);
-}
-
-/**
- * Whether a dot-notation translation key can safely be written into a locale object.
- *
- * Rejects empty keys, empty segments (`a..b`, `.a`, `a.`) and the segments `__proto__`,
- * `constructor` and `prototype`.
- *
- * @param translationKey - Dot-notation translation key (e.g., "nav.home")
- */
-export function isSafeTranslationKey(translationKey: string): boolean {
-  if (translationKey === '') return false;
-  return translationKey
-    .split('.')
-    .every(segment => segment !== '' && !UNSAFE_SEGMENTS.has(segment));
-}
-
-/**
- * Set a nested value in a locale data object using dot-notation key path.
- *
- * Existing translations are never overwritten: if the key (or one of its parent segments)
- * already holds a string/array/other leaf, the data is left untouched. Only own properties are
- * considered, so inherited names such as `toString` behave like any other key.
- *
- * @param data - The locale data object to modify (mutated)
- * @param keyPath - Dot-notation key path (e.g., "nav.home")
- * @param value - Value to set at the path
- * @returns true if the value was written, false if the key is unsafe or collides with an existing entry
- *
- * @example
- * ```typescript
- * const data = {};
- * setNestedValue(data, 'nav.home', '');
- * // data = { nav: { home: '' } }
- * ```
- */
-function setNestedValue(data: TLocaleData, keyPath: string, value: string): boolean {
-  if (!isSafeTranslationKey(keyPath)) return false;
-
-  const segments = keyPath.split('.');
-  let current: TLocaleData = data;
-
-  for (let i = 0; i < segments.length - 1; i++) {
-    const segment = segments[i];
-    const next: unknown = hasOwn(current, segment) ? current[segment] : undefined;
-
-    if (next === undefined || next === null) {
-      current[segment] = {};
-    } else if (typeof next !== 'object' || Array.isArray(next)) {
-      // Parent segment is already a translation leaf: cannot nest below it
-      return false;
-    }
-    current = current[segment] as TLocaleData;
-  }
-
-  // Set the final value, but never clobber an existing entry
-  const lastSegment = segments[segments.length - 1];
-  if (hasOwn(current, lastSegment) && current[lastSegment] !== null) return false;
-  current[lastSegment] = value;
-  return true;
-}
+/** `data` with an empty text at `key`, unless there is something already. */
+const withEmptyText = (data: TLocaleData, key: string): TLocaleData =>
+  (getTranslation(data, key) ?? undefined) === undefined ? withTranslation(data, key, '') : data;
 
 /**
  * Generate a partial ILocalesConfiguration with a new translation key.
@@ -123,10 +55,8 @@ export function generateLocaleEntry(
   const result: ILocalesConfiguration = {};
 
   for (const localeCode of languageCodes) {
-    if (!isSafeLanguageCode(localeCode)) continue;
-    const localeData: TLocaleData = {};
-    setNestedValue(localeData, translationKey, '');
-    result[localeCode as TLanguageCode] = localeData;
+    if (!isSafeName(localeCode)) continue;
+    result[localeCode as TLanguageCode] = withEmptyText({}, translationKey);
   }
 
   return result;
@@ -193,13 +123,13 @@ export function mergeLocaleEntryWithSkipped(
   }
 
   for (const localeCode of languageCodes) {
-    if (!isSafeLanguageCode(localeCode)) {
+    if (!isSafeName(localeCode)) {
       invalidLanguageCodes.push(localeCode);
       continue;
     }
     const code = localeCode as TLanguageCode;
     // Own properties only: an inherited member is never a locale entry
-    let localeData = hasOwn(result, code) ? result[code] : undefined;
+    const localeData = Object.keys(result).includes(code) ? result[code] : undefined;
 
     if (isLocaleRef(localeData)) {
       // Can't merge into a reference; keep the pointer intact.
@@ -207,13 +137,10 @@ export function mergeLocaleEntryWithSkipped(
       continue;
     }
 
-    if (!localeData || typeof localeData !== 'object') {
-      localeData = {};
-      result[code] = localeData;
-    }
-
-    // Add the new key
-    setNestedValue(localeData as TLocaleData, translationKey, '');
+    result[code] = withEmptyText(
+      localeData && typeof localeData === 'object' ? (localeData as TLocaleData) : {},
+      translationKey
+    );
   }
 
   return { config: result, skipped, invalidKey: false, invalidLanguageCodes };

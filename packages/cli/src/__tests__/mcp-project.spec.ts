@@ -418,7 +418,7 @@ timeline "Second" in "#stage" using raf {
     expect(program.files).toContainEqual({ path: hint, kind: 'asset', exists: false });
   });
 
-  it('malformed locales.json → keys [] and one locales-parse-failed problem, no isError', async () => {
+  it('malformed locales.json → keys [] and one locales-import-error problem, no isError', async () => {
     const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-project-')));
     tempDirs.push(dir);
     fs.cpSync(at('bad-locales'), dir, { recursive: true });
@@ -431,7 +431,7 @@ timeline "Second" in "#stage" using raf {
     expect(program.locales).toEqual({ languages: ['en-US'], keys: [] });
     expect(program.assets.problems).toEqual([
       {
-        code: 'locales-parse-failed',
+        code: 'locales-import-error',
         message: expect.stringContaining('Failed to parse locales file'),
         path: path.join(dir, 'locales.json'),
         line: 7,

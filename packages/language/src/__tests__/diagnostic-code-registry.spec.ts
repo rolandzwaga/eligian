@@ -60,9 +60,6 @@ const NEW_CODES: readonly string[] = [
   'stagger-duration-not-positive',
   'import-duplicate-default',
   'asset-type-conflict',
-  'languages-duplicate-code',
-  'languages-missing-default',
-  'languages-multiple-defaults',
   'timeline-empty',
   // validator
   'captions-duplicate',
@@ -87,7 +84,6 @@ const NEW_CODES: readonly string[] = [
   'media-import-error',
   'locales-import-error',
   'locales-without-languages',
-  'locales-parse-failed',
   'timeline-required',
   'validation-exception',
   'unknown-listener-action', // Phase 2 (FR-055)
