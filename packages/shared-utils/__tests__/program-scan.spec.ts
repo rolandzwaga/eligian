@@ -31,3 +31,11 @@ it('timelineHeader finds a name with an escape', () => {
   expect(source.slice(header.start, header.end)).toBe('timeline "a\\"b"');
   expect(timelineHeader(source, 'a')).toBeUndefined();
 });
+
+it('blankComments leaves what follows an unterminated string, and is quick on many quotes', () => {
+  expect(blankComments('a // x\nb "c // d')).toBe('a     \nb "c // d');
+  const long = `"${'\\"'.repeat(50_000)}`;
+  const start = performance.now();
+  expect(blankComments(long)).toBe(long);
+  expect(performance.now() - start).toBeLessThan(1000);
+});

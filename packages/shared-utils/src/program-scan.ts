@@ -48,7 +48,10 @@ const isIdPart = (c: string): boolean => /\w/.test(c);
  * keywords and numbers; anything else is one punctuation character. An unterminated string or
  * block comment ends the token list with what was read.
  */
-export function tokenize(source: string): Token[] {
+export const tokenize = (source: string): Token[] => readTokens(source).tokens;
+
+/** The tokens, and where the reading stopped: the end, or an unterminated string or comment. */
+function readTokens(source: string): { readonly tokens: Token[]; readonly end: number } {
   const tokens: Token[] = [];
   const n = source.length;
   let i = 0;
@@ -59,7 +62,7 @@ export function tokenize(source: string): Token[] {
       while (i < n && source.charAt(i) !== '\n' && source.charAt(i) !== '\r') i++;
     } else if (c === '/' && next === '*') {
       const end = source.indexOf('*/', i + 2);
-      if (end < 0) return tokens;
+      if (end < 0) return { tokens, end: i };
       i = end + 2;
     } else if (c === '"' || c === "'") {
       let text = '';
@@ -68,7 +71,7 @@ export function tokenize(source: string): Token[] {
         const ch = source.charAt(j);
         if (ch === '\\') {
           j++;
-          if (j >= n) return tokens;
+          if (j >= n) return { tokens, end: i };
           const escaped = source.charAt(j);
           text += ESCAPES[escaped] ?? escaped;
         } else {
@@ -76,7 +79,7 @@ export function tokenize(source: string): Token[] {
         }
         j++;
       }
-      if (j >= n) return tokens;
+      if (j >= n) return { tokens, end: i };
       tokens.push({ kind: 'string', text, start: i, end: j + 1 });
       i = j + 1;
     } else if (isDigit(c)) {
@@ -98,7 +101,7 @@ export function tokenize(source: string): Token[] {
       i++;
     }
   }
-  return tokens;
+  return { tokens, end: i };
 }
 
 const isWord = (token: Token | undefined, text: string): boolean =>
@@ -106,12 +109,20 @@ const isWord = (token: Token | undefined, text: string): boolean =>
 const isPunct = (token: Token | undefined, text: string): boolean =>
   token?.kind === 'punct' && token.text === text;
 
-/** `source` with its comments as spaces: every offset and line stays. */
-export const blankComments = (source: string): string =>
-  source.replace(
-    /("(?:[^"\\]|\\[\s\S])*"|'(?:[^'\\]|\\[\s\S])*')|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g,
-    (found, text?: string) => text ?? found.replace(/[^\r\n]/g, ' ')
+/**
+ * `source` with its comments as spaces: every offset and line stays. What follows an unterminated
+ * string or comment stays as it is.
+ */
+export function blankComments(source: string): string {
+  const { tokens, end } = readTokens(source);
+  // Between two tokens there are only comments and white space
+  const gap = (from: number, to: number) => source.slice(from, to).replace(/\S/g, ' ');
+  const parts = tokens.map(
+    (token, index) =>
+      gap(tokens[index - 1]?.end ?? 0, token.start) + source.slice(token.start, token.end)
   );
+  return parts.join('') + gap(tokens[tokens.length - 1]?.end ?? 0, end) + source.slice(end);
+}
 
 /** The strings that come right after the word `keyword`: `timeline "…"`, `locales "…"`. */
 export function stringsAfter(source: string, keyword: string): Token[] {

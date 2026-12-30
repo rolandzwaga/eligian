@@ -56,8 +56,8 @@ const FILE_TYPES: ReadonlyMap<string, FileType> = new Map([
 ]);
 
 /** The extension of a path or address, in lower case and without the dot; `''` without one. */
-const extensionOf = (file: string): string =>
-  /\.([a-z0-9]+)(?:[?#].*)?$/i.exec(file)?.[1].toLowerCase() ?? '';
+export const extensionOf = (file: string): string =>
+  /\.([a-z0-9]+)(?=[?#]|$)/i.exec(file)?.[1].toLowerCase() ?? '';
 
 /**
  * The type of the file at a path or address. An `.ogg` can be sound or video: it is sound, unless

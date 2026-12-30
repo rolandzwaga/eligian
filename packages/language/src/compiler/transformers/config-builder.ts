@@ -6,7 +6,7 @@
  * generate layout/provider settings, build the source map, and strip/convert IR
  * types into their Eligius equivalents.
  */
-import { fileType } from '@eligian/shared-utils';
+import { extensionOf, fileType } from '@eligian/shared-utils';
 import type { VideoPositionSourceConfig } from 'eligius';
 import { AstUtils } from 'langium';
 import selectorParser from 'postcss-selector-parser';
@@ -595,8 +595,7 @@ export function mediaMimeType(src: string, provider: string): string {
   const kind = provider === 'audio' ? 'audio' : 'video';
   const known = fileType(src, kind)?.mime;
   if (known) return known;
-  const ext = /\.([a-z0-9]+)(?:[?#].*)?$/i.exec(src)?.[1]?.toLowerCase();
-  return `${kind}/${ext ?? 'mp4'}`;
+  return `${kind}/${extensionOf(src) || 'mp4'}`;
 }
 
 /**
