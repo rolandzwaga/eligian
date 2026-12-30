@@ -19,6 +19,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Fixed
 
 - **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.
+- **What a `for` body erases is gone after the loop and in its next iteration.** `selectElement("#a") for (x in [1]) { clearOperationData() } addClass("on")` passed the check and failed when it played; it is an `erased-property-access` error now.
+- **Actions that call each other inside `with` are a recursion error**, as they already were outside it.
 - **`on event` with an event of your own works when a library action or a constant names it** in `broadcastEvent`. It was an error, `unknown_event_name`. When a host module may broadcast the event, it is a warning.
 - **A `const` can refer to one that is written after it** in arithmetic. It gave an error about runtime values.
 - **A time that is divided by zero is an error** (`at 2s..4s / 0`). It compiled to a configuration that does not load.
@@ -88,6 +90,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **The preview plays every media file that a bundle does**, such as `.m4v`, `.oga` and `.aac`, and reports the ones that are missing.
 - **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
 - **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
+- ***Move to init* takes the element that is selected at the canvas**, also when a constant names it. It took another one, and is not offered now when the selector cannot move. *Insert selectElement* fills in the element of the start block in a `sequence` and `stagger` too.
 - **The hover on a timeline shows its duration** also with a `sequence`, a `stagger`, a relative time or a label, and without rounding errors such as `0.30000000000000004s`.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 

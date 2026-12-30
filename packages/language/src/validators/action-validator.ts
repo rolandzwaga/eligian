@@ -14,6 +14,7 @@ import type {
   SequenceItem,
   TimelineLifecycle,
 } from '../generated/ast.js';
+import { operationCallsIn, operationListsOf } from '../utils/operation-lists.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { reportControlFlowPairing } from './control-flow-pairing.js';
@@ -184,46 +185,7 @@ export class ActionValidator extends BaseValidator {
   private getAllOperationCalls(
     action: RegularActionDefinition | EndableActionDefinition
   ): OperationCall[] {
-    const calls: OperationCall[] = [];
-
-    if (action.$type === 'RegularActionDefinition') {
-      // Regular action: check operations array
-      this.collectOperationCallsFromStatements(action.operations, calls);
-    } else if (action.$type === 'EndableActionDefinition') {
-      // Endable action: check both startOperations and endOperations
-      this.collectOperationCallsFromStatements(action.startOperations, calls);
-      this.collectOperationCallsFromStatements(action.endOperations, calls);
-    }
-
-    return calls;
-  }
-
-  /**
-   * Helper: Recursively collect OperationCall nodes from operation statements.
-   *
-   * Handles nested structures like if statements, for loops, and sequence blocks.
-   *
-   * @param statements - Array of operation statements to search
-   * @param calls - Array to accumulate found OperationCall nodes
-   */
-  private collectOperationCallsFromStatements(
-    statements: OperationStatement[],
-    calls: OperationCall[]
-  ): void {
-    for (const stmt of statements) {
-      if (stmt.$type === 'OperationCall') {
-        // Direct operation call
-        calls.push(stmt);
-      } else if (stmt.$type === 'IfStatement') {
-        // Recursively check if/else branches
-        this.collectOperationCallsFromStatements(stmt.thenOps, calls);
-        this.collectOperationCallsFromStatements(stmt.elseOps, calls);
-      } else if (stmt.$type === 'ForStatement') {
-        // Recursively check for loop body
-        this.collectOperationCallsFromStatements(stmt.body, calls);
-      }
-      // VariableDeclaration, BreakStatement, ContinueStatement don't contain calls
-    }
+    return operationListsOf(action).flatMap(({ statements }) => operationCallsIn(statements));
   }
 
   /**

@@ -204,6 +204,23 @@ describe('Move to init', () => {
     expect(text.indexOf('init [')).toBeLessThan(text.indexOf('timeline "t"'));
   });
 
+  it.each([
+    [
+      'before the one of the end block',
+      'at 0s..5s [ selectElement(@stage) addController("CanvasController", "R") ] [ selectElement("#other") removeClass("x") ]',
+    ],
+    [
+      'before an older literal',
+      'at 0s..5s [ selectElement("#a") addClass("x") selectElement(@stage) addController("CanvasController", "R") ]',
+    ],
+  ])('takes a selection with a constant %s', async (_case, event) => {
+    const { document } = await fix(source(event, 'const stage = "#stage"'));
+    expect(initStart(document)).toEqual([
+      'selectElement(@stage)',
+      'addController("CanvasController", "R")',
+    ]);
+  });
+
   it('appends to an existing init block', async () => {
     const { document } = await fix(
       source(
@@ -332,6 +349,10 @@ describe('Move to init', () => {
     [
       'stagger item',
       'stagger 200ms ["#a", "#b"] for 1s [ selectElement("#s") addController("CanvasController", @@currentItem) ]',
+    ],
+    [
+      'selectElement(<local>) after an older literal',
+      'at 0s..5s [ const own = "#stage" selectElement("#a") addClass("x") selectElement(@own) addController("CanvasController", "R") ]',
     ],
     [
       'with <local>',

@@ -35,6 +35,7 @@ import {
   isOperationCall,
   isParameterReference,
   isProgram,
+  isSequenceBlock,
   isTimeline,
   isVariableDeclaration,
   isVariableReference,
@@ -57,6 +58,7 @@ import {
   libraryCalls,
   libraryHostNameUses,
 } from './utils/library-host-names.js';
+import { operationListInfo, operationListOf } from './utils/operation-lists.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -564,13 +566,12 @@ function getPrecedingDeclarations(child: AstNode, parent: AstNode): VariableDecl
     }
   }
   // An end block also sees the consts of its start block, last first.
-  const startProperty = START_LIST_OF_END_LIST[property];
-  const startList = startProperty
-    ? (parent as unknown as Record<string, unknown>)[startProperty]
-    : undefined;
-  if (Array.isArray(startList)) {
+  // (The `then` of a sequence does not see the consts of its `each`: every item has its own.)
+  const list = isSequenceBlock(parent) ? undefined : operationListInfo(parent, property);
+  const startList = list?.isEnd && list.pair ? operationListOf(parent, list.pair) : undefined;
+  if (startList) {
     for (let i = startList.length - 1; i >= 0; i--) {
-      const statement: unknown = startList[i];
+      const statement = startList[i];
       if (isVariableDeclaration(statement)) {
         declarations.push(statement);
       }
@@ -578,13 +579,3 @@ function getPrecedingDeclarations(child: AstNode, parent: AstNode): VariableDecl
   }
   return declarations;
 }
-
-/**
- * End-block property → start-block property of the same node: endable action
- * definitions and inline endable actions (`endOperations`), inline stagger
- * blocks (`endOps`).
- */
-const START_LIST_OF_END_LIST: Readonly<Record<string, string>> = {
-  endOperations: 'startOperations',
-  endOps: 'startOps',
-};

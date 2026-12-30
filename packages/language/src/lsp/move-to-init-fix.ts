@@ -22,7 +22,6 @@ import {
 } from 'vscode-languageserver-protocol';
 import {
   type Expression,
-  InlineEndableAction,
   isArrayLiteral,
   isBinaryExpression,
   isBooleanLiteral,
@@ -46,15 +45,13 @@ import {
   type OperationCall,
   type OperationStatement,
   type Program,
-  SequenceBlock,
-  SequenceItem,
-  StaggerBlock,
-  type WithStatement,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { operationListOwner } from '../utils/operation-list-owner.js';
+import { operationListInfo, operationListOf } from '../utils/operation-lists.js';
 import { getInitBlocks, getTimelines } from '../utils/program-helpers.js';
 import { isCanvasControllerInTimelineEvent } from '../validators/operation-call/canvas-placement-validator.js';
+import { type Selection, selectionAt } from './selection.js';
 
 const CODE = 'canvas-controller-in-timeline';
 const TITLE = 'Move to init';
@@ -65,66 +62,10 @@ export interface MoveToInitFix {
   readonly edits: readonly TextEdit[];
 }
 
-type SelectionSource = 'with' | 'own-list' | 'sibling' | 'target' | 'none';
-
-interface Selection {
-  /** Source text to insert: `"#stage"`, a constant reference, or `""` for 'none' */
-  readonly text: string;
-  readonly source: SelectionSource;
-  /** The WithStatement, or the supplying selectElement call */
-  readonly node?: AstNode;
-}
-
 interface ListOwner {
   readonly owner: AstNode;
   readonly property: string;
 }
-
-/** The start list ↔ end list pairs of the timeline-event owners (`<$type>.<property>`). */
-const SIBLING_LIST: ReadonlyMap<string, string> = new Map([
-  [
-    `${InlineEndableAction.$type}.${InlineEndableAction.startOperations}`,
-    InlineEndableAction.endOperations,
-  ],
-  [
-    `${InlineEndableAction.$type}.${InlineEndableAction.endOperations}`,
-    InlineEndableAction.startOperations,
-  ],
-  [`${SequenceItem.$type}.${SequenceItem.startOps}`, SequenceItem.endOps],
-  [`${SequenceItem.$type}.${SequenceItem.endOps}`, SequenceItem.startOps],
-  [`${StaggerBlock.$type}.${StaggerBlock.startOps}`, StaggerBlock.endOps],
-  [`${StaggerBlock.$type}.${StaggerBlock.endOps}`, StaggerBlock.startOps],
-  [`${SequenceBlock.$type}.${SequenceBlock.prelude}`, SequenceBlock.postlude],
-  [`${SequenceBlock.$type}.${SequenceBlock.postlude}`, SequenceBlock.prelude],
-]);
-
-/** The start-side lists, whose sibling end list may hold a `removeControllerFromElement`. */
-const START_LISTS: ReadonlySet<string> = new Set([
-  `${InlineEndableAction.$type}.${InlineEndableAction.startOperations}`,
-  `${SequenceItem.$type}.${SequenceItem.startOps}`,
-  `${StaggerBlock.$type}.${StaggerBlock.startOps}`,
-  `${SequenceBlock.$type}.${SequenceBlock.prelude}`,
-]);
-
-const listOf = (owner: AstNode, property: string): OperationStatement[] | undefined => {
-  const value = (owner as unknown as Record<string, unknown>)[property];
-  return Array.isArray(value) ? (value as OperationStatement[]) : undefined;
-};
-
-/** The `selectElement` calls with a string literal selector in `statements`, nested ones included. */
-function selectElementLiterals(statements: readonly OperationStatement[]): OperationCall[] {
-  return statements
-    .flatMap(statement => [statement, ...AstUtils.streamAllContents(statement)])
-    .filter(isOperationCall)
-    .filter(
-      call => getOperationCallName(call) === 'selectElement' && isStringLiteral(call.args[0])
-    );
-}
-
-const selectorText = (call: OperationCall): string => {
-  const arg = call.args[0];
-  return isStringLiteral(arg) ? JSON.stringify(arg.value) : '""';
-};
 
 /** Literals, object / array literals, operators and program-level constants only. */
 function isMovableExpression(expression: Expression): boolean {
@@ -146,18 +87,6 @@ function isMovableExpression(expression: Expression): boolean {
   );
 }
 
-/** The nearest enclosing `with` between `call` and its list owner, if any. */
-function enclosingWith(call: OperationCall, at: ListOwner): WithStatement | undefined {
-  for (
-    let node: AstNode | undefined = call.$container;
-    node && node !== at.owner;
-    node = node.$container
-  ) {
-    if (isWithStatement(node)) return node;
-  }
-  return undefined;
-}
-
 /** Whether a `for` or `if` stands between `call` and its list owner. */
 function insideControlFlow(call: OperationCall, at: ListOwner): boolean {
   for (
@@ -170,48 +99,9 @@ function insideControlFlow(call: OperationCall, at: ListOwner): boolean {
   return false;
 }
 
-/** The statement of `owner`'s list that holds `node` (the node itself, or an enclosing statement). */
-function statementIn(list: readonly OperationStatement[], node: AstNode): AstNode | undefined {
-  for (let current: AstNode | undefined = node; current; current = current.$container) {
-    if ((list as readonly AstNode[]).includes(current)) return current;
-  }
-  return undefined;
-}
-
 /** The event (or sequence item, stagger block) owning `at`; for prelude / postlude, the sequence block. */
 const eventOf = (at: ListOwner): AstNode =>
   isInlineEndableAction(at.owner) && at.owner.$container ? at.owner.$container : at.owner;
-
-/** The selection in force at `call`, nearest first (FR-025 step 3 as amended by A-1). */
-function selectionAt(call: OperationCall, at: ListOwner): Selection {
-  const withStatement = enclosingWith(call, at);
-  if (withStatement) {
-    return {
-      text: withStatement.selector.$cstNode?.text ?? '""',
-      source: 'with',
-      node: withStatement,
-    };
-  }
-  const list = listOf(at.owner, at.property);
-  if (list) {
-    const top = statementIn(list, call);
-    const before = selectElementLiterals(
-      list.slice(0, top ? list.indexOf(top as OperationStatement) : 0)
-    );
-    const own = before[before.length - 1];
-    if (own) return { text: selectorText(own), source: 'own-list', node: own };
-    const siblingProperty = SIBLING_LIST.get(`${at.owner.$type}.${at.property}`);
-    const sibling = siblingProperty ? listOf(at.owner, siblingProperty) : undefined;
-    const literals = sibling ? selectElementLiterals(sibling) : [];
-    const last = literals[literals.length - 1];
-    if (last) return { text: selectorText(last), source: 'sibling', node: last };
-  }
-  const event = eventOf(at);
-  if (isTimedEvent(event) && event.target !== undefined) {
-    return { text: JSON.stringify(event.target), source: 'target' };
-  }
-  return { text: '""', source: 'none' };
-}
 
 /** The statements of the event (item, block clause) owning `at`, both lists. */
 function eventStatements(at: ListOwner): AstNode[] {
@@ -222,32 +112,38 @@ function eventStatements(at: ListOwner): AstNode[] {
       : [event.action];
   }
   if (isSequenceBlock(event)) return [...event.prelude, ...event.postlude];
-  const start = listOf(event, 'startOps') ?? [];
-  const end = listOf(event, 'endOps') ?? [];
+  const start = operationListOf(event, 'startOps') ?? [];
+  const end = operationListOf(event, 'endOps') ?? [];
   return [...start, ...end];
 }
 
 /** The nodes A-1 / FR-025 steps 1, 1a and 4 delete. */
-function deletions(call: OperationCall, at: ListOwner, selection: Selection): AstNode[] {
+function deletions(
+  call: OperationCall,
+  at: ListOwner,
+  selection: Selection | undefined
+): AstNode[] {
   const removed: AstNode[] = [];
   // Step 1 / 1a: the call, or the `with` it emptied
-  if (selection.source === 'with' && isWithStatement(selection.node)) {
-    removed.push(selection.node.body.length === 1 ? selection.node : call);
+  const around = selection?.node;
+  if (isWithStatement(around)) {
+    removed.push(around.body.length === 1 ? around : call);
   } else {
     removed.push(call);
   }
-  const list = listOf(at.owner, at.property);
+  const list = operationListOf(at.owner, at.property);
   // Step 1a: the supplying selectElement, when the call is the only statement after it
-  if (selection.source === 'own-list' && selection.node && list) {
+  if (selection?.source === 'own-list' && selection.node && list) {
     const index = list.indexOf(selection.node as OperationStatement);
     if (index >= 0 && index === list.length - 2 && list[list.length - 1] === call) {
       removed.push(selection.node);
     }
   }
   // Step 4: the sibling end list's single removeControllerFromElement("CanvasController")
-  const key = `${at.owner.$type}.${at.property}`;
-  const siblingProperty = START_LISTS.has(key) ? SIBLING_LIST.get(key) : undefined;
-  const sibling = siblingProperty ? listOf(at.owner, siblingProperty) : undefined;
+  // Only the end list of a start list may hold the `removeControllerFromElement`
+  const info = operationListInfo(at.owner, at.property);
+  const siblingProperty = info?.isEnd ? undefined : info?.pair;
+  const sibling = siblingProperty ? operationListOf(at.owner, siblingProperty) : undefined;
   if (sibling) {
     const removes = sibling
       .flatMap(statement => [statement, ...AstUtils.streamAllContents(statement)])
@@ -261,7 +157,7 @@ function deletions(call: OperationCall, at: ListOwner, selection: Selection): As
     if (removes.length === 1) {
       const remove = removes[0];
       removed.push(remove);
-      const container = listOf(remove.$container, remove.$containerProperty ?? '');
+      const container = operationListOf(remove.$container, remove.$containerProperty ?? '');
       const index = container ? container.indexOf(remove) : -1;
       const previous = container && index > 0 ? container[index - 1] : undefined;
       if (
@@ -412,11 +308,9 @@ export function moveToInitFix(
   const at = operationListOwner(call);
   if (!at || insideControlFlow(call, at)) return undefined;
 
-  const selection = selectionAt(call, at);
+  const selection = selectionAt(call);
   if (!call.args.every(isMovableExpression)) return undefined;
-  if (isWithStatement(selection.node) && !isMovableExpression(selection.node.selector)) {
-    return undefined;
-  }
+  if (selection?.selector && !isMovableExpression(selection.selector)) return undefined;
 
   const text = document.textDocument.getText();
   const removed = deletions(call, at, selection);
@@ -428,7 +322,7 @@ export function moveToInitFix(
     newText: '',
   }));
   const insert = insertion(document.textDocument, program, [
-    `selectElement(${selection.text})`,
+    `selectElement(${selection?.text ?? '""'})`,
     reindented(text, call, INDENT),
   ]);
   if (!insert) return undefined;
