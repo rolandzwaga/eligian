@@ -849,7 +849,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `on event` with a custom event is an error when a library action or a constant broadcasts it
 
-- **Status:** Open
+- **Status:** Fixed (5905915)
 - **Id:** F030
 - **Location:** [packages/language/src/validators/event-action-validator.ts:151](../../packages/language/src/validators/event-action-validator.ts#L151), [packages/language/src/validators/event-action-validator.ts:183](../../packages/language/src/validators/event-action-validator.ts#L183), [packages/language/src/utils/automatic-lists.ts:112](../../packages/language/src/utils/automatic-lists.ts#L112), [packages/language/src/validators/route-references.ts:63](../../packages/language/src/validators/route-references.ts#L63), [packages/language/src/eligian-scope-provider.ts:254](../../packages/language/src/eligian-scope-provider.ts#L254)
 - **Category:** bug, medium
@@ -893,7 +893,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A const that refers to a later const is not folded, so arithmetic on it is rejected and the editor shows no error
 
-- **Status:** Open
+- **Status:** Fixed (5905915)
 - **Id:** F043
 - **Location:** [packages/language/src/compiler/constant-folder.ts:131](../../packages/language/src/compiler/constant-folder.ts#L131), [packages/language/src/compiler/constant-folder.ts:139](../../packages/language/src/compiler/constant-folder.ts#L139), [packages/language/src/compiler/expression-evaluator.ts:171](../../packages/language/src/compiler/expression-evaluator.ts#L171), [packages/language/src/compiler/expression-evaluator.ts:218](../../packages/language/src/compiler/expression-evaluator.ts#L218), [packages/language/src/validators/expression-validator.ts:241](../../packages/language/src/validators/expression-validator.ts#L241)
 - **Category:** bug, medium
@@ -948,7 +948,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Four evaluators for time arithmetic; they disagree on division by zero, and compile then writes `null` times
 
-- **Status:** Open
+- **Status:** Fixed (5905915)
 - **Id:** F053
 - **Location:** [packages/language/src/compiler/transformers/time-transformer.ts:47](../../packages/language/src/compiler/transformers/time-transformer.ts#L47), [packages/language/src/compiler/transformers/time-transformer.ts:158](../../packages/language/src/compiler/transformers/time-transformer.ts#L158), [packages/language/src/compiler/transformers/time-transformer.ts:177](../../packages/language/src/compiler/transformers/time-transformer.ts#L177), [packages/language/src/compiler/transformers/time-resolver.ts:80](../../packages/language/src/compiler/transformers/time-resolver.ts#L80), [packages/language/src/compiler/transformers/time-resolver.ts:114](../../packages/language/src/compiler/transformers/time-resolver.ts#L114), [packages/language/src/utils/time-constants.ts:71](../../packages/language/src/utils/time-constants.ts#L71), [packages/language/src/utils/time-constants.ts:96](../../packages/language/src/utils/time-constants.ts#L96), [packages/language/src/type-system-typir/utils/time-expression.ts:67](../../packages/language/src/type-system-typir/utils/time-expression.ts#L67)
 - **Category:** duplication, medium
@@ -1465,7 +1465,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The timeline hover computes the duration with its own, weaker model than the compiler and the inlay hint
 
-- **Status:** Open
+- **Status:** Fixed (5905915)
 - **Id:** F009
 - **Location:** [packages/language/src/hover/timeline-hover.ts:18](../../packages/language/src/hover/timeline-hover.ts#L18), [packages/language/src/hover/timeline-hover.ts:53](../../packages/language/src/hover/timeline-hover.ts#L53), [packages/language/src/compiler/transformers/time-resolver.ts:139](../../packages/language/src/compiler/transformers/time-resolver.ts#L139), [packages/language/src/compiler/transformers/time-resolver.ts:179](../../packages/language/src/compiler/transformers/time-resolver.ts#L179), [packages/language/src/lsp/eligian-inlay-hint-provider.ts:184](../../packages/language/src/lsp/eligian-inlay-hint-provider.ts#L184)
 - **Category:** duplication, low
@@ -1509,7 +1509,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Validating event-time references is quadratic: isLabelBefore walks the AST of the whole timeline for each reference
 
-- **Status:** Open
+- **Status:** Fixed (5905915)
 - **Id:** F038
 - **Location:** [packages/language/src/utils/time-constants.ts:211](../../packages/language/src/utils/time-constants.ts#L211), [packages/language/src/utils/time-constants.ts:212](../../packages/language/src/utils/time-constants.ts#L212), [packages/language/src/validators/timeline-validator.ts:641](../../packages/language/src/validators/timeline-validator.ts#L641), [packages/language/src/validators/timeline-validator.ts:700](../../packages/language/src/validators/timeline-validator.ts#L700), [packages/language/src/utils/time-constants.ts:227](../../packages/language/src/utils/time-constants.ts#L227), [packages/language/src/eligian-scope-provider.ts:367](../../packages/language/src/eligian-scope-provider.ts#L367)
 - **Category:** performance, low
