@@ -1157,7 +1157,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligian_verify fails on a shared STORYBOARD.md when only one of the programs is verified
 
-- **Status:** Open
+- **Status:** Fixed (5e3afe8)
 - **Id:** F081
 - **Location:** [packages/cli/src/mcp/tools/verify.ts:143](../../packages/cli/src/mcp/tools/verify.ts#L143), [packages/cli/src/mcp/tools/verify.ts:152](../../packages/cli/src/mcp/tools/verify.ts#L152), [packages/cli/src/mcp/tools/verify.ts:154](../../packages/cli/src/mcp/tools/verify.ts#L154), [packages/cli/src/mcp/tools/verify.ts:158](../../packages/cli/src/mcp/tools/verify.ts#L158)
 - **Category:** bug, medium
@@ -1443,7 +1443,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Tools read Eligian source with their own regular expressions instead of the parser or the existing tokenizer, and get valid programs wrong
 
-- **Status:** Open
+- **Status:** Fixed (5e3afe8)
 - **Id:** F167
 - **Location:** [packages/cli/src/check/files.ts:10](../../packages/cli/src/check/files.ts#L10), [packages/cli/src/mcp/tools/verify.ts:125](../../packages/cli/src/mcp/tools/verify.ts#L125), [packages/cli/src/mcp/tools/verify.ts:127](../../packages/cli/src/mcp/tools/verify.ts#L127), [packages/cli/src/mcp/tools/verify.ts:218](../../packages/cli/src/mcp/tools/verify.ts#L218), [packages/cli/src/render/a11y.ts:244](../../packages/cli/src/render/a11y.ts#L244), [packages/cli/src/render/a11y.ts:259](../../packages/cli/src/render/a11y.ts#L259), [packages/cli/src/mcp/brief/known-programs.ts:57](../../packages/cli/src/mcp/brief/known-programs.ts#L57), [packages/cli/src/mcp/brief/known-programs.ts:124](../../packages/cli/src/mcp/brief/known-programs.ts#L124), [packages/cli/src/mcp/evals/assert.ts:474](../../packages/cli/src/mcp/evals/assert.ts#L474), [packages/cli/scripts/capture-bundle-baseline.ts:61](../../packages/cli/scripts/capture-bundle-baseline.ts#L61), [packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:51](../../packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts#L51), [packages/extension/src/extension/locale-link-provider.ts:47](../../packages/extension/src/extension/locale-link-provider.ts#L47), [packages/extension/src/extension/commands/locale.ts:70](../../packages/extension/src/extension/commands/locale.ts#L70)
 - **Category:** architecture, medium
