@@ -618,7 +618,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Event ranges are checked with a second time model that knows no labels, marks or previous end, so the optimizer silently drops an event that ends before it starts
 
-- **Status:** Open
+- **Status:** Fixed (424f928)
 - **Id:** F162
 - **Location:** [packages/language/src/type-system-typir/utils/time-expression.ts:36](../../packages/language/src/type-system-typir/utils/time-expression.ts#L36), [packages/language/src/type-system-typir/validation/event-validation.ts:63](../../packages/language/src/type-system-typir/validation/event-validation.ts#L63), [packages/language/src/compiler/transformers/time-resolver.ts:80](../../packages/language/src/compiler/transformers/time-resolver.ts#L80), [packages/language/src/compiler/transformers/time-transformer.ts:47](../../packages/language/src/compiler/transformers/time-transformer.ts#L47), [packages/language/src/compiler/transformers/time-transformer.ts:158](../../packages/language/src/compiler/transformers/time-transformer.ts#L158), [packages/language/src/compiler/optimizer.ts:68](../../packages/language/src/compiler/optimizer.ts#L68), [packages/language/src/compiler/optimizer.ts:74](../../packages/language/src/compiler/optimizer.ts#L74), [packages/language/src/completion/timeline-events.ts:25](../../packages/language/src/completion/timeline-events.ts#L25), [packages/language/src/hover/timeline-hover.ts:18](../../packages/language/src/hover/timeline-hover.ts#L18)
 - **Category:** architecture, high
@@ -860,7 +860,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A relative duration or delay in sequence and stagger is accepted and compiles to absurd times
 
-- **Status:** Open
+- **Status:** Fixed (424f928)
 - **Id:** F032
 - **Location:** [packages/language/src/type-system-typir/validation/event-validation.ts:133](../../packages/language/src/type-system-typir/validation/event-validation.ts#L133), [packages/language/src/type-system-typir/validation/event-validation.ts:163](../../packages/language/src/type-system-typir/validation/event-validation.ts#L163), [packages/language/src/type-system-typir/validation/event-validation.ts:164](../../packages/language/src/type-system-typir/validation/event-validation.ts#L164), [packages/language/src/type-system-typir/validation/event-validation.ts:79](../../packages/language/src/type-system-typir/validation/event-validation.ts#L79), [packages/language/src/compiler/transformers/timeline-transformer.ts:393](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L393), [packages/language/src/compiler/transformers/timeline-transformer.ts:553](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L553), [packages/language/src/compiler/transformers/timeline-transformer.ts:560](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L560)
 - **Category:** bug, medium
