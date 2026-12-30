@@ -4,7 +4,7 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
-## CLI (unreleased)
+## CLI 1.15.0 (2026-12-30)
 
 ### Breaking
 
@@ -102,7 +102,7 @@ A project can get new errors after this update. Nearly every program they reject
 - **`eligian_check` gives the accessibility warnings**, and the docs have a page for each.
 - **`eligian_verify` has a step `accessibility`**: `eligian a11y`, and whether the program does what the brief asks. Without a browser the page check is skipped, and the result says so.
 
-## Extension (unreleased)
+## Extension 1.10.0 (2026-12-30)
 
 ### Breaking
 
