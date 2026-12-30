@@ -2127,7 +2127,7 @@ Controller:
 
 The VS Code extension provides intelligent code completion for event actions, auto-generating complete action skeletons from event metadata.
 
-**Trigger**: Type `on event ` and press **Ctrl+Space** (or Cmd+Space on macOS)
+**Trigger**: Type `on event ` and press **Ctrl+Space** (or Cmd+Space on macOS), also between the quotes of `on event ""` and `topic ""`. In an event action that is there already, only the name is replaced.
 
 **What You Get**:
 - Dropdown list of all 34 Eligius events with descriptions

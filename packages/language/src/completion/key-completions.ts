@@ -4,6 +4,7 @@
  */
 import type { LangiumDocument } from 'langium';
 import { type CompletionItem, CompletionItemKind } from 'vscode-languageserver-protocol';
+import { stringTokenRange } from '../lsp/timeline-symbols.js';
 import { KEY_COMPLETIONS } from '../utils/key-names.js';
 
 export function keyNameCompletions(
@@ -14,15 +15,7 @@ export function keyNameCompletions(
   const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
   const match = /\bon\s+key\s+(?:"([^"]*))?$/.exec(text.slice(lineStart, offset));
   if (!match) return undefined;
-  const quoted = match[1] !== undefined;
-  // Replace from the opening quote (when typed) to the closing one (auto-inserted or typed)
-  const startOffset = quoted ? offset - match[1].length - 1 : offset;
-  const after = /^[^"\s]*"/.exec(text.slice(offset));
-  const endOffset = quoted && after ? offset + after[0].length : offset;
-  const range = {
-    start: document.textDocument.positionAt(startOffset),
-    end: document.textDocument.positionAt(endOffset),
-  };
+  const range = stringTokenRange(document, offset, match[1]);
   return [...KEY_COMPLETIONS].map(([key, description], index) => ({
     label: key,
     kind: CompletionItemKind.Constant,

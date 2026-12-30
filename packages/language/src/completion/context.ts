@@ -10,14 +10,12 @@ import {
   AstUtils,
   type CstNode,
   CstUtils,
-  GrammarUtils,
   isLeafCstNode,
   type LangiumDocument,
 } from 'langium';
 import type { Position } from 'vscode-languageserver-protocol';
 import {
   type ActionDefinition,
-  type EventActionDefinition,
   type ForStatement,
   isActionDefinition,
   isEndableActionDefinition,
@@ -78,15 +76,6 @@ export interface CursorContext {
 
   /** The operation call containing the cursor (if any) */
   operationCall?: OperationCall;
-
-  /** The event action definition containing the cursor (if any) */
-  eventAction?: EventActionDefinition;
-
-  /** True if cursor is in event name string of EventActionDefinition */
-  isInEventNameString: boolean;
-
-  /** True if cursor is after 'on event' keyword (before the string) */
-  isAfterEventKeyword: boolean;
 
   /** True if cursor is in addController() first parameter (controller name) */
   isInControllerName: boolean;
@@ -156,8 +145,6 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
     isInsideTimeline: false,
     isInsideEvent: false,
     isAfterVariablePrefix: false,
-    isInEventNameString: false,
-    isAfterEventKeyword: false,
     isInControllerName: false,
     cstNode,
   };
@@ -234,16 +221,6 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
   // Detect if cursor is preceded by @@ or inside SystemPropertyReference
   context.isAfterVariablePrefix = detectVariablePrefix(document, offset, astNode);
 
-  // Detect event action context (already detected above, just store additional context)
-  if (eventAction) {
-    context.eventAction = eventAction;
-    // Check if cursor is in the eventName string (between quotes after "on event")
-    context.isInEventNameString = detectEventNameString(document, offset, cstNode, eventAction);
-
-    // Check if cursor is after "on event" keyword (before the string)
-    context.isAfterEventKeyword = detectAfterEventKeyword(document, offset, eventAction);
-  }
-
   // Detect controller completion context (Feature 035 US3)
   if (operationCall) {
     const controllerContext = detectControllerContext(document, offset, cstNode, operationCall);
@@ -284,88 +261,6 @@ function detectVariablePrefix(document: LangiumDocument, offset: number, astNode
 
   const prefix = text.substring(offset - 2, offset);
   return prefix === '@@';
-}
-
-/**
- * Detect if cursor is in event name string of EventActionDefinition
- *
- * This function checks if the cursor is positioned in the string literal
- * that contains the event name (e.g., on event "|<cursor>" or on event "cl|<cursor>").
- *
- * Used to trigger event name completions.
- *
- * @param document - The Langium document
- * @param offset - The cursor offset
- * @param cstNode - The CST node at the cursor position
- * @param eventAction - The EventActionDefinition containing the cursor
- * @returns True if cursor is in a position to complete event names
- */
-function detectEventNameString(
-  _document: LangiumDocument,
-  offset: number,
-  cstNode: CstNode | undefined,
-  eventAction: EventActionDefinition
-): boolean {
-  const actionCst = eventAction.$cstNode;
-  if (!actionCst) {
-    return false;
-  }
-
-  // Normal case: the eventName STRING was parsed. The cursor must be strictly
-  // inside its quotes - body strings, topic strings and anything else never
-  // qualify.
-  const nameNode = GrammarUtils.findNodeForProperty(actionCst, 'eventName');
-  if (nameNode) {
-    return offset > nameNode.offset && offset < nameNode.end;
-  }
-
-  // Recovery case (empty / just-deleted / unterminated name): accept a string
-  // leaf at the cursor that sits directly after the `event` keyword, i.e. before
-  // any `topic` / `action` keyword.
-  if (!cstNode || !/^["']/.test(cstNode.text)) {
-    return false;
-  }
-  if (offset <= cstNode.offset || offset > cstNode.end) {
-    return false;
-  }
-  const eventKeyword = GrammarUtils.findNodesForKeyword(actionCst, 'event')[0];
-  if (!eventKeyword || eventKeyword.end > cstNode.offset) {
-    return false;
-  }
-  const between = actionCst.root.fullText.substring(eventKeyword.end, cstNode.offset);
-  return between.trim() === '';
-}
-
-/**
- * Detect if cursor is after "on event" keyword (before the string)
- *
- * This handles the case: `on event |` (cursor after "event" keyword, before string)
- */
-function detectAfterEventKeyword(
-  document: LangiumDocument,
-  offset: number,
-  eventAction: EventActionDefinition
-): boolean {
-  // NOTE: We intentionally do NOT early-return when eventAction.eventName is
-  // already set. The cursor may be positioned right after "on event" to replace
-  // an existing event name, in which case completions must still be offered. The
-  // check below gates this case by inspecting the text between the `event`
-  // keyword and the cursor.
-  const text = document.textDocument.getText();
-
-  const eventKeyword = eventAction.$cstNode
-    ? GrammarUtils.findNodesForKeyword(eventAction.$cstNode, 'event')[0]
-    : undefined;
-  if (eventKeyword) {
-    // Only whitespace may sit between the `event` keyword and the cursor; this
-    // also excludes cursors in the action body.
-    return offset >= eventKeyword.end && text.substring(eventKeyword.end, offset).trim() === '';
-  }
-
-  // No keyword node (heavily broken input): fall back to the line text
-  const lineStart = text.lastIndexOf('\n', offset - 1) + 1;
-  const textBeforeCursor = text.substring(lineStart, offset).trim();
-  return /\bon\s+event\s*$/.test(textBeforeCursor);
 }
 
 /**

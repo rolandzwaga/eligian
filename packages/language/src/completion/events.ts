@@ -5,7 +5,6 @@
  * Generates complete event action skeletons with camelCase naming and typed parameters.
  */
 
-import type { CompletionContext } from 'langium/lsp';
 import type { CompletionItem } from 'vscode-languageserver';
 import { CompletionItemKind } from 'vscode-languageserver';
 import { createSkeletonCompletionItem } from './event-action-skeleton.js';
@@ -59,10 +58,9 @@ const COMMON_EVENT_TOPICS: Array<{ name: string; description: string }> = [
  * - "language-change" → on event "language-change" action handleLanguageChange(language: TLanguageCode) [ ... ]
  * - "timeline-play" → on event "timeline-play" action handleTimelinePlay() [ ... ]
  *
- * @param context - Langium completion context
  * @returns Array of completion items with skeleton generation
  */
-export function getEventNameCompletions(_context: CompletionContext): CompletionItem[] {
+export function getEventNameCompletions(): CompletionItem[] {
   return TIMELINE_EVENTS.map(event => createSkeletonCompletionItem(event));
 }
 
@@ -72,10 +70,9 @@ export function getEventNameCompletions(_context: CompletionContext): Completion
  * Returns completion items for common event topic names with documentation.
  * These completions appear when the user types `topic "`.
  *
- * @param context - Langium completion context
  * @returns Array of completion items for topic names
  */
-export function getEventTopicCompletions(_context: CompletionContext): CompletionItem[] {
+export function getEventTopicCompletions(): CompletionItem[] {
   return COMMON_EVENT_TOPICS.map(topic => ({
     label: topic.name,
     kind: CompletionItemKind.EnumMember,

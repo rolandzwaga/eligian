@@ -41,7 +41,7 @@ import {
 import { detectContext } from './completion/context.js';
 import { resolveStringLiteralCompletion } from './completion/controller-completion-handler.js';
 import { handleCssCompletion } from './completion/css-completion-handler.js';
-import { handleEventCompletion } from './completion/event-completion-handler.js';
+import { eventHeaderCompletions } from './completion/event-completion-handler.js';
 import { handleHtmlCompletion } from './completion/html-completion-handler.js';
 import { HTMLElementCompletionProvider } from './completion/html-elements.js';
 import { keyNameCompletions } from './completion/key-completions.js';
@@ -161,6 +161,12 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
     const keyNames = keyNameCompletions(document, offset);
     if (keyNames) {
       return { items: keyNames, isIncomplete: false };
+    }
+
+    // Event and topic names in the header of an event action
+    const eventNames = eventHeaderCompletions(document, offset);
+    if (eventNames) {
+      return { items: eventNames, isIncomplete: false };
     }
 
     // Controller name / label ID string-literal completions (Feature 035 US3)
@@ -351,15 +357,6 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
       const htmlResult = handleHtmlCompletion(context, acceptor, this.htmlCompletionProvider);
       if (htmlResult.status === 'done') {
         return;
-      }
-
-      // FEATURE 030: Event action completion (event name / keyword / topic)
-      const eventResult = handleEventCompletion(context, next, acceptor, cursorContext);
-      if (eventResult.status === 'done') {
-        return;
-      }
-      if (eventResult.status === 'finalize-noop') {
-        return super.completionFor(context, next, noOpAcceptor);
       }
 
       // Operation/action positions: inside action bodies (incl. inline endable blocks) both

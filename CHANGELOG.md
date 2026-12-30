@@ -90,6 +90,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **The preview plays every media file that a bundle does**, such as `.m4v`, `.oga` and `.aac`, and reports the ones that are missing.
 - **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
 - **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
+- **Completion inside the quotes of `on event "…"` and `topic "…"`** shows the events and topics. It showed nothing.
+- **An accepted completion leaves the rest of the string alone.** A timeline or route name with a space left a part of the old name behind, and an id or class in the middle of a selector (`"#he| .btn"`) removed what came after it.
 - ***Move to init* takes the element that is selected at the canvas**, also when a constant names it. It took another one, and is not offered now when the selector cannot move. *Insert selectElement* fills in the element of the start block in a `sequence` and `stagger` too.
 - **The hover on a timeline shows its duration** also with a `sequence`, a `stagger`, a relative time or a label, and without rounding errors such as `0.30000000000000004s`.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.

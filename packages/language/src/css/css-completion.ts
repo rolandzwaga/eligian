@@ -134,7 +134,7 @@ export class CSSCompletionProvider {
    * 1. Extract partial text user has typed using tokenOffset and offset
    * 2. Remove the selector prefix (. or #) to get typed prefix
    * 3. Filter completions by typed prefix
-   * 4. Create TextEdit range that replaces from after prefix to before closing quote
+   * 4. Create TextEdit range that replaces the name after the prefix
    * 5. Do NOT include . or # prefix in label/insertText (already typed by user)
    * 6. Use sortText prefix "0_" to rank CSS items first
    *
@@ -186,17 +186,15 @@ export class CSSCompletionProvider {
     }
 
     // Calculate the TextEdit range
-    // Replace from after the selector prefix to before the closing quote (or end of token)
+    // Replace the name after the selector prefix
     const replaceStart =
       lastPrefixIndex !== -1
         ? tokenOffset + lastPrefixIndex + 1 // After the . or #
         : offset; // Fallback to cursor position
 
-    // Find closing quote or use tokenEndOffset
-    let replaceEnd = tokenEndOffset;
-    if (text[tokenEndOffset - 1] === '"' || text[tokenEndOffset - 1] === "'") {
-      replaceEnd = tokenEndOffset - 1; // Before closing quote
-    }
+    // The rest of the name the cursor is in goes too, the rest of the selector stays
+    const restOfName = /^(?:[\w-]|[^\0-\x7f]|\\.)*/.exec(text.substring(offset, tokenEndOffset));
+    const replaceEnd = offset + (restOfName?.[0].length ?? 0);
 
     const range = {
       start: context.textDocument.positionAt(replaceStart),

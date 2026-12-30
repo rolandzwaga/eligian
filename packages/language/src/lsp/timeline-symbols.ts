@@ -122,8 +122,8 @@ export function invalidTimelineName(name: string): string | undefined {
 }
 
 /**
- * The range a completed name replaces at `offset`: from the opening quote
- * (`typed` is the text after it) to the closing one (auto-inserted or typed),
+ * The range a completed name replaces at `offset`: the string the cursor is in,
+ * with its quotes (`typed` is the text between the opening one and the cursor),
  * or nothing when no quote is typed (`typed` undefined).
  */
 export function stringTokenRange(
@@ -132,13 +132,29 @@ export function stringTokenRange(
   typed: string | undefined,
   quote = '"'
 ): Range {
+  const { textDocument } = document;
+  const start = typed === undefined ? offset : offset - typed.length - 1;
+  return {
+    start: textDocument.positionAt(start),
+    end: textDocument.positionAt(
+      typed === undefined ? offset : stringEnd(document, start, offset, quote)
+    ),
+  };
+}
+
+/** Where the string that opens at `start` ends: the parsed string, or a quote that follows the cursor. */
+function stringEnd(
+  document: LangiumDocument,
+  start: number,
+  offset: number,
+  quote: string
+): number {
+  const root = document.parseResult.value.$cstNode;
+  const leaf = root && CstUtils.findLeafNodeAtOffset(root, offset);
+  if (leaf?.offset === start && leaf.end > offset && !leaf.text.includes('\n')) return leaf.end;
   const rest = document.textDocument.getText().slice(offset);
   const after = new RegExp(`^[^${quote}\\s]*${quote}`).exec(rest);
-  const inString = typed !== undefined;
-  return {
-    start: document.textDocument.positionAt(inString ? offset - typed.length - 1 : offset),
-    end: document.textDocument.positionAt(inString && after ? offset + after[0].length : offset),
-  };
+  return after ? offset + after[0].length : offset;
 }
 
 /**
