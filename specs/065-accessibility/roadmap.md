@@ -182,6 +182,15 @@ Exit: success criterion 3, shown by one baseline: a single run of `bike-teaser`.
 
 ### Phase 5: Eligius (G6, G7, G8)
 
+**Status: 🚧 IN PROGRESS (2026-12-30)**. Points 1 to 3 are built on the branch `claude/kind-gates-tj52fe` of the Eligius repository, not released yet. Point 4 needs a person with NVDA and VoiceOver. What came out differently, or is good to know for phase 6:
+
+- **Reduced motion works per step, not "the end state from the start".** One tween with keyframes that comes in and goes out is the pattern the Eligius README recommends, and its end state is invisible: the rule below would have hidden the content. Now a step (a tween, a keyframe, one element of a stagger) that moves, grows or turns something jumps to its own end when it starts. A step that only fades or changes a colour plays as usual. All times stay, and a seek shows the same as playing. `keepMotion: true` on `tween` or `runChoreography` is the way out for motion that is the content.
+- A step that does both (`{autoAlpha: 0, y: 40}`) jumps as a whole, so the element appears without its fade.
+- The default is `'full'`, so an existing presentation does not change. `'system'` follows the setting also when it changes while the page is open. The services have `prefersReducedMotion()`, the `build` of a choreography gets `reducedMotion`.
+- Not reached by the option: `scrollToElement` and `scrollToPosition` with `behavior: 'smooth'`, `LottieController`, videos and the Flip recipe.
+- `setFocus` also does nothing when a seek **ends** its action. The operation scope says so as `bySeek`, so other operations can do the same. A deep link, Back and a timeline change do move the focus.
+- Captions: `tracks: [{src, srclang, label?}]` and `showCaptions` (default: hidden) in the settings of `VideoPositionSource`; `CaptionsToggleController` with `translationKey`. The language falls back from `nl-NL` to `nl`, then to the first file. The files must be on the same origin as the page.
+
 To hand over to the Eligius repository, in this order:
 
 1. **Reduced motion** (G6). An engine option `motion: 'system' | 'full' | 'reduced'`, readable through the services so that controllers, renderers and choreographies can follow it.
