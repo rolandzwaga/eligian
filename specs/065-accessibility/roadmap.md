@@ -204,9 +204,9 @@ To hand over to the Eligius repository, in this order:
 
 ### Phase 6: Eligius into Eligian
 
-**Status: built (2026-12-30), waits for an Eligius release with one fix.** What came out differently, or is good to know:
+**Status: ✅ COMPLETE (2026-12-30), except the try with a screen reader.** What came out differently, or is good to know:
 
-- **Open: `captions shown` with more than one language shows them all at once in Chrome**, with Eligius 4.10.0: it switches the other tracks on when the video loads. Captions that start hidden are not affected. The fix (`VideoPositionSource` sets the modes again on `change`) has to be released in Eligius and installed here before the CLI is published.
+- **It needs Eligius 4.10.1.** With 4.10.0, `captions shown` with more than one language showed them all at once: Chrome switches the other tracks on when the video loads. Checked in Chrome with the released 4.10.1.
 - **The syntax is a block in the timeline**, in the form of `languages`: `captions { "en-US" "./media/intro.en.vtt" }`, and `captions shown { … }` for on from the start. Not an `import`: a caption file belongs to one recording. It also works with `audio`, when the player has a size.
 - **The files go into the configuration as data URIs**, in a bundle and in the preview: a browser loads captions only from the origin of the page, which a page opened from disk and a webview do not have.
 - `eligian check` has `captions-file-missing` and `captions-not-webvtt` (an SRT file).

@@ -20,7 +20,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Changed
 
-- **Eligius 4.10** (was 4.9.1).
+- **Eligius 4.10.1** (was 4.9.1).
 - **`setFocus` no longer moves the focus when you seek**, so somebody who drags a slider keeps it.
 - **The `video` starter has caption files and a captions button** instead of texts that play the part of captions.
 - **The starters hide, move and focus accessibly.** What is not shown yet is hidden for a screen reader and the Tab key too, reduced motion takes away what moves and keeps the fades, and the keyboard focus shows. The `chapters` starter moves the focus to the heading of a view that opens. The examples and the tour are corrected in the same way.
