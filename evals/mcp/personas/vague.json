@@ -91,6 +91,7 @@
     "L1": { "value": [{ "code": "en-GB", "default": "yes" }], "mode": "states" },
     "H1": { "value": "none", "mode": "states" },
     "X1": { "value": "none", "mode": "states" },
+    "X6": { "value": "Only we see it, and there is no time for it.", "mode": "states" },
     "X2": { "value": false, "mode": "states" },
     "X3": { "value": { "focus": "no", "announce": "no" }, "mode": "states" },
     "R1": { "value": { "choice": "standalone", "detail": "the intranet" }, "mode": "states" },

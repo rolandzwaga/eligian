@@ -1,6 +1,7 @@
 /**
  * The eval cases (spec 058, FR-052; plan C13; phase 3 FR-025–FR-029, SC-008):
- * - all 16 cases (roadmap §6.2, then spec 060's canvas-labels and spec 061's deep-links): each
+ * - all 17 cases (roadmap §6.2, then spec 060's canvas-labels, spec 061's deep-links and
+ *   spec 065's bike-teaser): each
  *   parses, pins its model, names a scenario that `parseScenario` accepts (cases 13 and 14 none), has only known assertion kinds, covers
  *   its §6.2 Structural items (`COVERAGE`, mirroring plan F2) and, when it has a `budget`,
  *   a well-formed one;
@@ -9,7 +10,7 @@
  * - the start states: under the strict check (`--selector-not-in-layout ids`, lint, review)
  *   each yields exactly its planted codes, and case 14 hides a controller imbalance behind
  *   its two errors;
- * - the brief fixtures (spec 059 phase 3 FR-027, FR-028, SC-011): the 14 cases without a start
+ * - the brief fixtures (spec 059 phase 3 FR-027, FR-028, SC-011): the 15 cases without a start
  *   state each have a `brief.md` that parses clean, confirms on its materialised fixtures and
  *   names the case's entry as R3.
  */
@@ -105,7 +106,7 @@ describe('phase 2 cases', () => {
 
 /**
  * Roadmap §6.2, in its order (cases 1–14), then spec 060's canvas-labels (case 15) and spec
- * 061's deep-links (case 16).
+ * 061's deep-links (case 16) and spec 065's bike-teaser (case 17).
  */
 const CASE_IDS = [
   'title-card',
@@ -124,6 +125,7 @@ const CASE_IDS = [
   'fix-selectors',
   'canvas-labels',
   'deep-links',
+  'bike-teaser',
 ] as const;
 type CaseId = (typeof CASE_IDS)[number];
 
@@ -454,6 +456,16 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
     },
     START_BEATS_ROW,
   ],
+  // Spec 065 phase 4: its user never mentions accessibility
+  'bike-teaser': [
+    { item: '3 timelines', requires: [{ kind: 'timelines.count', equals: 3 }] },
+    { item: '`controllers.balanced`', requires: [{ kind: 'controllers.balanced' }] },
+    {
+      item: 'no accessibility findings, a view change that everybody notices, a pause button',
+      requires: [{ kind: 'accessibility.clean', has: ['focus', 'announce', 'pause'] }],
+    },
+    ...STORYBOARD_ROWS,
+  ],
   // Spec 060 phase 5 (FR-019, C-13): one row per assertion of the case
   'canvas-labels': [
     {
@@ -501,7 +513,7 @@ function coverageGaps(id: CaseId, assertions: readonly Record<string, unknown>[]
 /** A results dir name (`evals/mcp/results/<run-id>`). */
 const RESULTS = path.join(EVALS, 'results');
 
-describe('the 16 eval cases', () => {
+describe('the 17 eval cases', () => {
   const withoutBudget: string[] = [];
 
   afterAll(() => {
@@ -512,7 +524,7 @@ describe('the 16 eval cases', () => {
     }
   });
 
-  it('exactly the 16 ids', () => {
+  it('exactly the 17 ids', () => {
     const ids = fs
       .readdirSync(CASES)
       .filter(file => file.endsWith('.json') && !file.endsWith('.scenario.json'))
@@ -612,6 +624,13 @@ describe('the 16 eval cases', () => {
     }
   });
 
+  // Spec 065 phase 4: the case is about what an agent does when nobody asks for it
+  it('the user of bike-teaser says nothing about accessibility', () => {
+    expect(readCase('bike-teaser').prompt).not.toMatch(
+      /accessib|wcag|screen reader|keyboard|contrast|focus|aria|announce|reduced|blind|deaf/i
+    );
+  });
+
   it('an incomplete copy fails coverage', () => {
     const definition = readCase('video-subtitles');
     const removed = { kind: 'timeline', at: 0, type: 'animation' };
@@ -668,11 +687,11 @@ describe('brief fixtures', () => {
     return { project, stateDir: path.join(scratch, 'state') };
   };
 
-  it('exactly the 14 cases without start/ have brief.md', () => {
+  it('exactly the 15 cases without start/ have brief.md', () => {
     const withFixture = CASE_IDS.filter(id => fs.existsSync(briefFixtureOf(id)));
 
     expect(withFixture).toEqual(BRIEF_CASES);
-    expect(withFixture).toHaveLength(14);
+    expect(withFixture).toHaveLength(15);
   });
 
   describe.each(BRIEF_CASES)('%s', id => {

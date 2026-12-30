@@ -26,8 +26,8 @@ export const MODELS: Readonly<Record<'sonnet' | 'opus', string>> = {
   opus: 'claude-opus-5-5',
 };
 
-/** §6.2: the cases a summary counts passes out of */
-const CASE_COUNT = 14;
+/** The cases a summary counts passes out of */
+const CASE_COUNT = 17;
 
 // ---------------------------------------------------------------------------------------------
 // Arguments (FR-001, FR-008, FR-023)
@@ -374,6 +374,8 @@ const agentFlags = (
   setup.allowedTools,
   '--output-format',
   'json',
+  // without it, `json` is the final result only, and the metrics count no tool calls
+  '--verbose',
   '--model',
   model,
 ];
@@ -558,6 +560,10 @@ const means = (runs: readonly RunRecord[]): string =>
   `tool calls ${mean(runs.map(r => r.metrics.toolCalls))}, ` +
   `transcriptToolChars ${mean(runs.map(r => r.metrics.transcriptToolChars))}`;
 
+/** The accessibility findings of each run of a case, `0 / 2 / -` (`-`: not checked) */
+const findingsOf = (runs: readonly RunRecord[]): string =>
+  runs.map(run => run.accessibility?.findings.length ?? '-').join(' / ') || '-';
+
 function armSection(arm: Arm, records: readonly RunRecord[]): string[] {
   const runs = records.filter(run => !run.aborted);
   const passing = runs.filter(run => run.pass);
@@ -565,6 +571,7 @@ function armSection(arm: Arm, records: readonly RunRecord[]): string[] {
   const taught = (list: readonly RunRecord[]) =>
     list.filter(run => run.metrics.operationsBeforeFirstUnknown).length;
   const scores = runs.flatMap(run => (run.rubric === null ? [] : [run.rubric.score]));
+  const checked = runs.flatMap(run => (run.accessibility ? [run.accessibility.findings] : []));
   const caseIds = [...new Set(records.map(run => run.case))];
   const verdicts = caseIds.map(id => ({
     id,
@@ -584,11 +591,13 @@ function armSection(arm: Arm, records: readonly RunRecord[]): string[] {
     `- fmtCalled: ${fraction(runs.filter(r => r.metrics.fmtCalled).length, runs.length)}`,
     `- explainCalled: ${fraction(runs.filter(r => r.metrics.explainCalled).length, runs.length)}`,
     `- rubric mean: ${mean(scores)} (${scores.length} scored)`,
+    `- without accessibility findings: ${fraction(checked.filter(found => found.length === 0).length, checked.length)}`,
     '',
-    '| case | passed | verdict |',
-    '| --- | --- | --- |',
+    '| case | passed | verdict | accessibility findings |',
+    '| --- | --- | --- | --- |',
     ...verdicts.map(
-      v => `| ${v.id} | ${v.passed} of ${v.denominator} | ${v.pass ? 'pass' : 'fail'} |`
+      v =>
+        `| ${v.id} | ${v.passed} of ${v.denominator} | ${v.pass ? 'pass' : 'fail'} | ${findingsOf(runs.filter(run => run.case === v.id))} |`
     ),
     '',
   ];
@@ -648,6 +657,11 @@ export interface RunRecord {
   readonly wallMs: number;
   /** FR-005: the detail of each assertion; [] when step 4 did not compile */
   readonly assertions: readonly AssertionResult[];
+  /**
+   * Spec 065 phase 4: what `check` and `eligian a11y` found, whether or not the case asks for it;
+   * null when the page could not be checked. Optional as `brief`: earlier runs have none.
+   */
+  readonly accessibility?: { readonly findings: readonly string[] } | null;
   /** FR-009: null when the judge did not run (A-none, or a failed judge call) */
   readonly rubric: { readonly score: number; readonly model: string } | null;
   /**
@@ -675,8 +689,8 @@ const RunMetricsSchema = Schema.Struct({
 });
 
 /**
- * Decodes a RunRecord; every key above is required (SC-006(4)) but `brief` and `isolation`
- * (optional keys, spec 059 P6), and only usage and rubric may be null. The assertion kinds are read lazily: `assert.ts` re-exports this module (T031).
+ * Decodes a RunRecord; every key above is required (SC-006(4)) but `brief`, `isolation`
+ * (optional keys, spec 059 P6) and `accessibility`, and only it, usage and rubric may be null. The assertion kinds are read lazily: `assert.ts` re-exports this module (T031).
  */
 export const RunRecordSchema: Schema.Codec<RunRecord> = Schema.Struct({
   runId: Schema.String,
@@ -708,6 +722,9 @@ export const RunRecordSchema: Schema.Codec<RunRecord> = Schema.Struct({
       pass: Schema.Boolean,
       detail: Schema.String,
     })
+  ),
+  accessibility: Schema.optionalKey(
+    Schema.NullOr(Schema.Struct({ findings: Schema.Array(Schema.String) }))
   ),
   rubric: Schema.NullOr(Schema.Struct({ score: Schema.Finite, model: Schema.String })),
   brief: Schema.optionalKey(Schema.Struct({ fixture: Schema.Boolean, approved: Schema.Boolean })),

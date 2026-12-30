@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  A11Y_CODES,
   CSS_CODES,
   checkFiles,
   compileWithMap,
@@ -58,6 +59,7 @@ import type { IndexEntry, Overlays } from '../mcp/knowledge/types.js';
 import { ORIGIN_RULES, ROUTE_RULE } from '../mcp/origin-rules.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle as docsHandle } from '../mcp/tools/docs.js';
+import { PAGE_A11Y_CODES } from '../render/a11y-codes.js';
 import { SMOKE_CODES } from '../smoke/smoke-runner.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -328,6 +330,9 @@ describe('generated docs', () => {
       ...DIAGNOSTIC_CODES.map(entry => entry.code),
       ...REVIEW_CODES,
       ...CSS_CODES,
+      ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -483,7 +488,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(66);
+    expect(lines).toHaveLength(67);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -579,6 +584,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'assets-and-host-modules': 'workflow',
   'host-modules-contract': 'workflow',
   'verification-ladder': 'workflow',
+  // Spec 065 phase 4
+  accessibility: 'workflow',
   // Spec 059 Phase 3 FR-009: the brief interview
   interview: 'workflow',
   // Spec 060 phase 5 FR-011: canvas rendering
@@ -727,7 +734,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 10 });
+    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 11 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -814,13 +821,15 @@ describe('probes', () => {
     return fragments;
   };
 
-  // SC-013(2): the probes of the map-* chunks and of presentation-patterns
-  it('every map-* and presentation-patterns probe matches its snapshot', async () => {
+  // SC-013(2): the probes of the map-* chunks, of presentation-patterns and of accessibility
+  it('every map-*, presentation-patterns and accessibility probe matches its snapshot', async () => {
     const outDir = await generatedDocs();
     const mapChunks = Object.keys(FR_039_CHUNKS)
-      .filter(id => id.startsWith('map-') || id === 'presentation-patterns')
+      .filter(
+        id => id.startsWith('map-') || id === 'presentation-patterns' || id === 'accessibility'
+      )
       .sort();
-    expect(mapChunks).toHaveLength(18);
+    expect(mapChunks).toHaveLength(19);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;
@@ -995,6 +1004,9 @@ describe('overlays', () => {
         ...DIAGNOSTIC_CODES.map(entry => entry.code),
         ...REVIEW_CODES,
         ...CSS_CODES,
+        ...A11Y_CODES,
+        ...PAGE_A11Y_CODES,
+        'a11y-color-contrast',
         ...SMOKE_CODES,
         'compile-failed',
         ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1047,7 +1059,15 @@ describe('overlays', () => {
 
   // SC-013(6) / FR-076: the codes Phase 2 adds (review, smoke, FR-055) have overlays
   it('new codes have overlays', async () => {
-    const newCodes = [...REVIEW_CODES, ...CSS_CODES, ...SMOKE_CODES, 'unknown-listener-action'];
+    const newCodes = [
+      ...REVIEW_CODES,
+      ...CSS_CODES,
+      ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
+      ...SMOKE_CODES,
+      'unknown-listener-action',
+    ];
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     const overlays = codeOverlays();
     const generatedOverlays: Overlays = JSON.parse(

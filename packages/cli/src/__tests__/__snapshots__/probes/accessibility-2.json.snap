@@ -1,0 +1,52 @@
+{
+  "actions": {},
+  "timelines": {
+    "Result": {
+      "type": "animation",
+      "duration": 6,
+      "timelineActions": [
+        {
+          "name": "timeline-action-2-6",
+          "duration": {
+            "start": 2,
+            "end": 6
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "addClass",
+              "operationData": {
+                "className": "visible"
+              }
+            },
+            {
+              "systemName": "announceToScreenReader",
+              "operationData": {
+                "message": "The tortoise wins by two metres"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "visible"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

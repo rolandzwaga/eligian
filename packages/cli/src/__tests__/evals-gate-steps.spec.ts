@@ -157,6 +157,9 @@ describe('gate steps', () => {
         expect.objectContaining({ kind: 'timelines.count', pass: true }),
       ]);
       expect(result.map?.timelineNames).toEqual(['Broken']);
+      // Recorded, or why not; it is no failure of a case that does not ask for it
+      expect(Object.keys(result.accessibility)).not.toEqual([]);
+      expect(result.failures.some(f => f.includes('accessibility'))).toBe(false);
     }, 120_000);
   });
 });

@@ -9,22 +9,25 @@ see:
   - "storyboard"
   - "diagnostics"
   - "presentation-patterns"
+  - "accessibility"
 card: "check, review warnings, fmt, smoke with scenarios, determinism, then dev: each rung clean before the next."
 ---
 
 # Verification ladder
 
-`eligian_verify({ paths, scenario })` climbs rungs 1 to 5 in one call; run it when check is clean, then look (rung 6). Do not declare a presentation done before. Each rung catches what the one below cannot.
+`eligian_verify({ paths, scenario })` climbs rungs 1 to 5 in one call; run it when check is clean, then look (rung 6). Do not declare a presentation done before.
+
+It also opens the page in the installed Chrome or Edge, at every beat (`npx eligian a11y main.eligian`): WCAG 2.2 AA, the Tab key, what reduced motion shows, and what BRIEF.md asks for. Judge its `lookAt` yourself, and give the user the list "By hand" of `accessibility`: no tool can do that.
 
 ## 1. check: 0 errors
 
-`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass and a check of the CSS. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: the review pass and the CSS check only run on a program that compiles.
+`eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass, a check of the CSS and one of the accessibility. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: these last three only run on a program that compiles.
 
 The tool's defaults are the strict ones: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Do not turn them off to get to green.
 
 ## 2. Review warnings: 0 warnings
 
-Warnings are not optional here: the review pass reports, in the compiled program, the mistakes that compile but misbehave at runtime:
+The review pass reports, in the compiled program, the mistakes that compile but misbehave at runtime:
 
 - `controller-imbalance`: an `on enter` adds controllers its `on leave` does not remove (each `on click` / `on key` adds one);
 - `class-never-removed`, `state-not-restored`: a class, text, style or attribute that its own range does not change back;
@@ -33,11 +36,13 @@ Warnings are not optional here: the review pass reports, in the compiled program
 
 The stylesheets count too: `css-unknown-property`, `css-invalid-value`, `css-unknown-at-rule` and `css-unknown-media-feature` are lines a browser skips; `css-unused-class` is dead CSS.
 
+The `a11y-*` codes (listed in `diagnostics`) are people who are left out: no text for an image, no name for a button, a click the keyboard cannot do.
+
 Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well. Reach 0 / 0.
 
 ## 3. fmt
 
-Once check is clean: `eligian_fmt({ paths: ["main.eligian"], write: true })` (CLI: `npx eligian fmt --write main.eligian`; `--check` lists unformatted files). It changes whitespace only, so check stays clean.
+Once check is clean: `eligian_fmt({ paths: ["main.eligian"], write: true })` (CLI: `npx eligian fmt --write main.eligian`). It changes whitespace only, so check stays clean.
 
 ## 4. smoke with scenarios
 
@@ -72,13 +77,13 @@ Limits: a scenario applies to one program file; `timelines: ["Hub"]` (CLI `--tim
 
 When something fails or an element looks wrong, let the run show why: `trace` records the operations of the scenario, or of the walk without one. `trace: { "failed": true }` gives each failed operation with its data and, in `selectionLostBy`, the operation that took its selected element away. `trace: { "element": "#title" }` is the history of an element: which operation changed what, and at which line. `timeline`, `from` and `to` (seconds), `action` and `operation` narrow both. In `data`, a text is a value that stayed the same, `{ before, after }` one that the operation changed.
 
-Video and audio timelines are walked too, on a media clock: smoke gives jsdom's media elements a fake clock whose duration is the compiled timeline's, so the walk visits their boundaries, a scenario `seek` moves them and a `wait` while one plays advances it in real time. The clock has three limits. It models positions only: `currentTime`, `duration` and the play, pause and seek events, no frames and no sound. There is no decoding: the media file is never read, so a missing or broken file still smokes (`check` reports a missing one as `media-file-missing`). There is no autoplay policy: `play()` always succeeds, where a browser may refuse it without a user gesture (`media-timeline-first-without-start-gesture`). Those three are verified in `dev`.
+Video and audio timelines are walked too, on a media clock: the walk visits their boundaries, a scenario `seek` moves them and a `wait` while one plays advances it in real time. The clock models positions only. There is no decoding: the media file is never read, so a missing or broken file still smokes (`check` reports a missing one as `media-file-missing`). There is no autoplay policy: `play()` always succeeds, where a browser may refuse it without a user gesture (`media-timeline-first-without-start-gesture`).
 
 ## 5. determinism
 
 `determinism:true` on the tool, `--determinism` on the CLI: `eligian_smoke({ paths: ["main.eligian"], determinism: true })` (CLI: `npx eligian smoke main.eligian --determinism`). Smoke then plays every timeline, media included, on three fresh engines, plus one per route position, and compares, at every event boundary and route position, the classes, text, style and visibility of every layout id reached by linear play through the boundaries, a seek straight to the position, and a seek to the end and back. A route position is also reached a fourth way: a jump to the route on a fresh page, as a shared link does. A viewer who scrubs, seeks to a label, comes back from a later chapter or opens a shared link must see what linear play shows. Each difference is a `position-nondeterministic` error with the timeline, the position, the element, the property (for classes, the class name) and the value of each path, located at the range that selects the element.
 
-The usual cause is a start block that changes the DOM and an end block that does not undo it: an `addClass` with no `removeClass`, a `setElementContent` that nothing restores. Give the range an inverse end block, open (`at 5s..`) when the state must stay or a later route needs it, and smoke again. It combines with a scenario, `strict` and `timelines`; it is about three times slower than a plain smoke, plus one engine per route position, so pass `timelines` on a long presentation.
+The usual cause is a start block that changes the DOM and an end block that does not undo it: an `addClass` with no `removeClass`, a `setElementContent` that nothing restores. Give the range an inverse end block, open (`at 5s..`) when the state must stay or a later route needs it, and smoke again. It is about three times slower: pass `timelines` on a long presentation.
 
 ## 6. Look at it
 
@@ -88,7 +93,7 @@ The usual cause is a start block that changes the DOM and an end block that does
 
 `eligian_inspect({ path: "main.eligian" })` looks into that page while it is open in a browser: the timeline and position, the recorded operations and element histories (`trace`, as in smoke) and the events. `do` plays, pauses, seeks, steps or goes to a route first; `do: { "reload": true }` records from the first operation. `do: { "seekCheck": true }` is rung 5 in this page, with its real styles, media and layout: it names the operation behind each difference. Use it for what only a real browser has, or for the state the user is looking at. Real media playback (decoding, the browser's autoplay policy, the start gesture) is verified here, not in smoke.
 
-**Eligius DevTools** is the same recorder as a browser extension, for people. You cannot read its panel, so ask here: *Operations* is `trace`, *Element history* `trace: { "element": "#title" }`, *Events* `events`, *Seek check* `do: { "seekCheck": true }`. Only the extension works on a published presentation.
+**Eligius DevTools** is the same recorder as a browser extension, for people. You cannot read its panel, so ask here: *Operations* is `trace`, *Element history* `trace: { "element": "#title" }`, *Events* `events`, *Seek check* `do: { "seekCheck": true }`.
 
 In VS Code, *Eligian: Preview Timeline* plays the presentation beside the editor; an engine error becomes an `eligius-runtime` diagnostic on the operation that failed.
 
@@ -98,4 +103,4 @@ In VS Code, *Eligian: Preview Timeline* plays the presentation beside the editor
 
 Compare `STORYBOARD.md` with `eligian_project`'s `storyboard` section (beat rows per timeline against the compiled ranges), and with `eligian_compile` (`select: { timeline: "<name>" }`) when a beat does not behave as planned.
 
-see: storyboard, diagnostics, presentation-patterns
+see: storyboard, diagnostics, presentation-patterns, accessibility

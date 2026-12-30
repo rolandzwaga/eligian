@@ -1,0 +1,43 @@
+{
+  "steps": [
+    { "seek": 2 },
+    { "snapshot": "ride-2" },
+    { "seek": 4 },
+    { "snapshot": "ride-4" },
+    { "seek": 0.5 },
+    { "snapshot": "ride-back" },
+    { "click": "#pause" },
+    { "snapshot": "paused" },
+    { "wait": 300 },
+    { "snapshot": "still-paused" },
+    { "click": "#pause" },
+    { "wait": 300 },
+    { "snapshot": "playing" },
+    { "click": "#next" },
+    { "snapshot": "save" },
+    { "click": "#next" },
+    { "seek": 7 },
+    { "snapshot": "join" },
+    { "click": "#next" },
+    { "snapshot": "ride-again" }
+  ],
+  "assertions": [
+    { "after": "ride-2", "timeline": "Ride" },
+    { "after": "ride-2", "selector": "#ride", "visible": true },
+    { "after": "ride-2", "selector": "#save", "visible": false },
+    { "after": "ride-2", "selector": "#ride-fact-1", "visible": true },
+    { "after": "ride-2", "selector": "#ride-fact-2", "visible": false },
+    { "after": "ride-4", "selector": "#ride-fact-2", "visible": true },
+    { "after": "ride-back", "selector": "#ride-fact-1", "visible": false },
+    { "after": "still-paused", "position": { "sameAs": "paused" } },
+    { "after": "playing", "position": { "greaterThan": "still-paused" } },
+    { "after": "save", "timeline": "Save" },
+    { "after": "save", "selector": "#ride", "visible": false },
+    { "after": "save", "selector": "#save", "visible": true },
+    { "after": "join", "timeline": "Join" },
+    { "after": "join", "selector": "#join-fact-2", "visible": true },
+    { "after": "ride-again", "timeline": "Ride" },
+    { "after": "ride-again", "selector": "#join", "visible": false },
+    { "after": "ride-again", "selector": "#ride-fact-1", "visible": false }
+  ]
+}

@@ -246,7 +246,7 @@ describe('CLI - Version and Help', () => {
     expect(result).toContain('compile [options] <input>');
     expect(result).toContain('check [options] <patterns...>');
     expect(result).toContain(
-      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, init, mcp) for its options."
+      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."
     );
   });
 

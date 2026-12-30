@@ -24,10 +24,20 @@ import {
 } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import { JSDOM } from 'jsdom';
+import type { AccessibilityFeatures } from '../../render/a11y-features.js';
 import { POSITION_TOLERANCE_S } from '../../smoke/scenario.js';
 import { touchedSelectors } from '../../smoke/touched-selectors.js';
 import { configFragment, type Json } from '../config-fragment.js';
 import type { Storyboard, StoryboardBeat, StoryboardInteraction } from '../storyboard.js';
+
+/** What the page of a run has for accessibility (spec 065 phase 4), or why nobody knows. */
+export type AccessibilityOutcome =
+  | {
+      /** `<code>: <selectors>` of each finding, of the source and of the page */
+      readonly findings: readonly string[];
+      readonly features: AccessibilityFeatures;
+    }
+  | { readonly error: string };
 
 export interface AssertionInput {
   readonly projectDir: string;
@@ -43,6 +53,8 @@ export interface AssertionInput {
   readonly startDir?: string;
   /** evals/mcp: the base of config.equivalent fixtures */
   readonly casesDir: string;
+  /** accessibility.clean: what `eligian a11y` reported (gate step 4) */
+  readonly accessibility?: AccessibilityOutcome;
   /** library.checksClean: runs the CLI */
   readonly eligian?: (args: readonly string[]) => {
     status: number | null;
@@ -73,6 +85,7 @@ export const ASSERTION_KINDS = [
   'stagger.spaced',
   'origins.present',
   'check.codesAbsent',
+  'accessibility.clean',
   'files.exist',
   'layout.hasId',
   'layout.gainedCssOnlyIds',
@@ -150,6 +163,9 @@ const PARAMETERS: { readonly [K in AssertionKind]: Schema.Struct.Fields } = {
   'stagger.spaced': { count: Count, gap: Schema.Finite },
   'origins.present': { all: Strings },
   'check.codesAbsent': { codes: Strings },
+  'accessibility.clean': {
+    has: opt(Schema.Array(Schema.Literals(['focus', 'announce', 'captions', 'pause']))),
+  },
   'files.exist': { paths: Strings },
   'layout.hasId': { ids: Strings },
   'layout.gainedCssOnlyIds': {},
@@ -297,6 +313,7 @@ const DOM_LISTENER = 'DOMEventListenerController';
 const KEYBOARD = 'KeyboardController';
 const NAVIGATION = 'NavigationController';
 const CANVAS = 'CanvasController';
+const PLAY_TOGGLE = 'PlayToggleController';
 const MAX_DEPTH = 20;
 
 const verdict = (problems: readonly string[], ok: string): Outcome =>
@@ -379,10 +396,17 @@ function listenersOf(
 const timelineListeners = (ctx: Context, timeline: TimelineLike): Listener[] =>
   timeline.timelineActions.flatMap(action => listenersOf(action.startOperations, ctx.actions));
 
+/** The listeners the `init` block adds: they work on every timeline. */
+const initListeners = (ctx: Context): Listener[] =>
+  (ctx.config.initActions ?? []).flatMap(action =>
+    listenersOf(action.startOperations, ctx.actions)
+  );
+
 /** Every listener the config adds: timeline, init and event actions. */
 const allListeners = (ctx: Context): Listener[] => [
   ...ctx.timelines.flatMap(timeline => timelineListeners(ctx, timeline)),
-  ...[...(ctx.config.initActions ?? []), ...(ctx.config.eventActions ?? [])].flatMap(action =>
+  ...initListeners(ctx),
+  ...(ctx.config.eventActions ?? []).flatMap(action =>
     listenersOf(action.startOperations, ctx.actions)
   ),
 ];
@@ -796,6 +820,22 @@ function menuProblem(
   return `#${id} goes to route '${name}' on timeline '${timeline}'`;
 }
 
+/** Whether a `PlayToggleController` of the timeline or of `init` is the row's `click #id` toggle. */
+function hasPlayToggle(
+  ctx: Context,
+  added: readonly Listener[],
+  row: StoryboardInteraction
+): boolean {
+  const clicked = /^click\s+(#\S+)$/i.exec(row.trigger.trim())?.[1];
+  return (
+    clicked !== undefined &&
+    row.verb.trim().toLowerCase() === 'toggle' &&
+    [...added, ...initListeners(ctx)].some(
+      listener => listener.controller === PLAY_TOGGLE && listener.selector === clicked
+    )
+  );
+}
+
 /** Why an interaction row has no listener of its own; undefined when it has one. */
 function interactionProblem(ctx: Context, row: StoryboardInteraction): string | undefined {
   const index = timelineNamed(ctx, row.timeline);
@@ -807,6 +847,7 @@ function interactionProblem(ctx: Context, row: StoryboardInteraction): string | 
   const added = timelineListeners(ctx, ctx.timelines[index]);
   const listeners = added.filter(trigger);
   if (listeners.some(listener => actionsOf(listener).some(action))) return undefined;
+  if (hasPlayToggle(ctx, added, row)) return undefined;
   const problem =
     listeners.length === 0
       ? `no listener for ${row.trigger} in timeline '${row.timeline}'`
@@ -1230,6 +1271,25 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       .filter(code => codes.includes(code))
       .map(code => `check reports ${code}`);
     return verdict(problems, 'none of the codes is reported');
+  },
+
+  'accessibility.clean': (ctx, a) => {
+    const outcome = ctx.input.accessibility;
+    if (outcome === undefined) return fail('eligian a11y did not run');
+    if ('error' in outcome) return fail(`eligian a11y: ${outcome.error}`);
+    const { views, captions, pause } = outcome.features;
+    const without = (feature: 'focus' | 'announce') =>
+      views.filter(view => !view[feature]).map(view => `${view.timeline} has no ${feature}`);
+    const missing: Readonly<Record<string, readonly string[]>> = {
+      focus: without('focus'),
+      announce: without('announce'),
+      captions: captions ? [] : ['no captions'],
+      pause: pause ? [] : ['no pause control'],
+    };
+    return verdict(
+      [...outcome.findings, ...(strs(a, 'has') ?? []).flatMap(feature => missing[feature] ?? [])],
+      'no accessibility findings'
+    );
   },
 
   'files.exist': (ctx, a) => {

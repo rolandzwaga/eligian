@@ -6,7 +6,7 @@
     },
     {
       "name": "selectElement",
-      "count": 120
+      "count": 121
     },
     {
       "name": "removeClass",
@@ -93,6 +93,10 @@
       "count": 1
     },
     {
+      "name": "setFocus",
+      "count": 1
+    },
+    {
       "name": "toggleClass",
       "count": 1
     }
@@ -121,6 +125,7 @@
     "log",
     "runChoreography",
     "saveToStorage",
+    "setFocus",
     "toggleClass"
   ]
 }

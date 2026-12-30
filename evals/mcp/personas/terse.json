@@ -42,7 +42,7 @@
     "D7": { "value": "remove", "mode": "accepts" },
     "L1": { "value": [{ "code": "en-US", "default": "yes" }], "mode": "accepts" },
     "H1": { "value": "none", "mode": "accepts" },
-    "X1": { "value": "best-effort", "mode": "accepts" },
+    "X1": { "value": "wcag-2.2-aa", "mode": "accepts" },
     "X2": { "value": true, "mode": "accepts" },
     "R1": {
       "value": { "choice": "standalone", "detail": "a page on the support site" },

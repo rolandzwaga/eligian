@@ -171,6 +171,7 @@ describe('ASSERTION_KINDS', () => {
         'stagger.spaced',
         'origins.present',
         'check.codesAbsent',
+        'accessibility.clean',
         'files.exist',
         'layout.hasId',
         'layout.gainedCssOnlyIds',
@@ -799,6 +800,51 @@ describe('check.codesAbsent', () => {
   });
 });
 
+describe('accessibility.clean', () => {
+  const view = (timeline: string, focus: boolean, announce: boolean) => ({
+    timeline,
+    focus,
+    announce,
+  });
+  const page = (
+    findings: readonly string[],
+    features = { views: [view('One', true, true)], captions: false, pause: true }
+  ) => ({ ...interactions, accessibility: { findings, features } });
+
+  it('passes', () => {
+    expect(evaluate(page([]), { kind: 'accessibility.clean' }).pass).toBe(true);
+    expect(
+      evaluate(page([]), { kind: 'accessibility.clean', has: ['focus', 'announce', 'pause'] }).pass
+    ).toBe(true);
+  });
+  it('fails', () => {
+    const found = evaluate(page(['a11y-color-contrast: #a']), { kind: 'accessibility.clean' });
+    expect(found).toMatchObject({ kind: 'accessibility.clean', pass: false });
+    expect(found.detail).toContain('a11y-color-contrast: #a');
+
+    const features = {
+      views: [view('One', true, false), view('Two', false, true)],
+      captions: false,
+      pause: false,
+    };
+    expect(
+      evaluate(page([], features), {
+        kind: 'accessibility.clean',
+        has: ['focus', 'announce', 'captions', 'pause'],
+      }).detail
+    ).toBe('Two has no focus; One has no announce; no captions; no pause control');
+  });
+  it('fails when nobody could look at the page', () => {
+    expect(evaluate(interactions, { kind: 'accessibility.clean' }).pass).toBe(false);
+    const result = evaluate(
+      { ...interactions, accessibility: { error: 'no browser' } },
+      { kind: 'accessibility.clean' }
+    );
+    expect(result.pass).toBe(false);
+    expect(result.detail).toContain('no browser');
+  });
+});
+
 describe('files.exist', () => {
   it('passes', () => {
     expect(
@@ -1412,6 +1458,28 @@ describe('storyboard.beatsCovered', () => {
     const last = openRange(2, [op('selectElement', { selector: '#text' })]);
     expect(row([text(0, 1), text(1, 2), last], '0', 'open').pass).toBe(true);
     expect(row([text(0, 1), last], '0', 'open').pass).toBe(false);
+  });
+  it('a PlayToggleController is the click that toggles, in `init` or in its own timeline', () => {
+    const toggle = listener('#pause', 'PlayToggleController', {});
+    const row = (where: 'init' | 'Ride' | 'Save', trigger: string, verb: string) =>
+      covered(
+        [],
+        [`| ${trigger} | - | ${verb} | Ride |`],
+        inputOf(
+          configOf({
+            initActions: where === 'init' ? [action('init', toggle)] : [],
+            timelines: ['Ride', 'Save'].map(name =>
+              timeline(name, [lifecycle(where === name ? toggle : [])])
+            ),
+          })
+        )
+      );
+    expect(row('init', 'click #pause', 'toggle').pass).toBe(true);
+    expect(row('Ride', 'click #pause', 'toggle').pass).toBe(true);
+    // on another timeline only, on another element, and another verb
+    expect(row('Save', 'click #pause', 'toggle').detail).toContain('no listener for click #pause');
+    expect(row('init', 'click #next', 'toggle').pass).toBe(false);
+    expect(row('init', 'click #pause', 'stop').pass).toBe(false);
   });
   it('a frame parameter touches the element of its canvas', () => {
     const input = (target: string) =>

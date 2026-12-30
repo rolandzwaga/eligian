@@ -149,6 +149,11 @@ jobs:
         if: needs.scope.outputs.determinism == 'true'
         run: pnpm run smoke:examples:determinism --format github
 
+      # The accessibility of every example on the page, in the Chrome of the runner (~1 min, the tour)
+      - name: Examples are accessible (eligian a11y)
+        if: needs.scope.outputs.examples == 'true'
+        run: pnpm run a11y:examples --format github
+
       # package-bin.spec.ts times the bundle's startup (spec 058 SC-001, SC-020): it runs on its
       # own, never next to the other test workers (no coverage; it spawns the bundle)
       - name: CLI bin tests (startup timings)

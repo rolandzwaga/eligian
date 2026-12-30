@@ -138,6 +138,7 @@ const SHAPES: [string, ExpectedShape][] = [
   ['X3', { kind: 'record', columns: ['focus', 'announce'] }],
   ['X4', { kind: 'choice', options: ['captions', 'transcript', 'none'] }],
   ['X5', { kind: 'yes-no' }],
+  ['X6', { kind: 'text' }],
   ['R1', { kind: 'record', columns: ['choice', 'detail'] }],
   ['R2', { kind: 'text' }],
   ['R3', { kind: 'path' }],
@@ -148,8 +149,8 @@ const SHAPES: [string, ExpectedShape][] = [
 ];
 
 describe('the tree', () => {
-  it('has 66 questions in P C S V I D L A H X R W of sizes 5 5 8 6 6 8 5 6 5 5 4 3', () => {
-    expect(TREE.length).toBe(66);
+  it('has 67 questions in P C S V I D L A H X R W of sizes 5 5 8 6 6 8 5 6 5 6 4 3', () => {
+    expect(TREE.length).toBe(67);
     const sequence: string[] = [];
     const sizes: number[] = [];
     for (const q of TREE) {
@@ -160,7 +161,7 @@ describe('the tree', () => {
       sizes[sizes.length - 1] += 1;
     }
     expect(sequence.join(' ')).toBe('P C S V I D L A H X R W');
-    expect(sizes).toEqual([5, 5, 8, 6, 6, 8, 5, 6, 5, 5, 4, 3]);
+    expect(sizes).toEqual([5, 5, 8, 6, 6, 8, 5, 6, 5, 6, 4, 3]);
     expect(BRANCHES.map(b => b.id).join(' ')).toBe('P C S V I D L A H X R W');
     expect(BRANCHES.map(b => b.name)).toEqual([
       'Purpose',
@@ -176,7 +177,7 @@ describe('the tree', () => {
       'Delivery',
       'Working agreement',
     ]);
-    expect(TREE_VERSION).toBe(5);
+    expect(TREE_VERSION).toBe(6);
   });
 
   it('ids are unique', () => {
@@ -236,8 +237,8 @@ describe('the tree', () => {
     expect(backEdges).toEqual([]);
   });
 
-  it('H4 is since 2, I6 since 3, H5 since 4, every other since 1', () => {
-    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3, H5: 4 };
+  it('H4 is since 2, I6 since 3, H5 since 4, X6 since 6, every other since 1', () => {
+    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3, H5: 4, X6: 6 };
     for (const q of TREE) {
       expect(q.since, q.id).toBeLessThanOrEqual(TREE_VERSION);
       expect(q.since, q.id).toBe(since[q.id] ?? 1);
@@ -320,6 +321,7 @@ describe('the tree', () => {
       H5: ['H1'],
       X4: ['S6'],
       X5: ['S5'],
+      X6: ['X1'],
     };
     for (const q of TREE) {
       expect([...q.reads].sort(), q.id).toEqual([...(expected[q.id] ?? [])].sort());
@@ -338,7 +340,7 @@ describe('the tree', () => {
     }).toEqual(expected);
   });
 
-  it('the shape table covers all 66 questions', () => {
+  it('the shape table covers all 67 questions', () => {
     expect(SHAPES.map(([id]) => id)).toEqual(TREE.map(q => q.id));
   });
 
@@ -458,6 +460,9 @@ const RULE_CASES: RuleCase[] = [
   ['X4', 'raf views only', { S6: s6Raf }, [], false],
   ['X5', 'an S5 row advance', { S5: [{ view: 'intro', end: 'advance' }] }, [], true],
   ['X5', 'an S5 row loop', { S5: [{ view: 'intro', end: 'loop' }] }, [], true],
+  ['X6', 'X1 is best-effort', { X1: 'best-effort' }, [], true],
+  ['X6', 'X1 is none', { X1: 'none' }, [], true],
+  ['X6', 'X1 is wcag-2.2-aa', { X1: 'wcag-2.2-aa' }, [], false],
   ['X5', 'S5 rows stay', { S5: [{ view: 'intro', end: 'stay' }] }, [], false],
 ];
 
@@ -478,8 +483,8 @@ describe('applies-when (FR-008)', () => {
       if (!ruled.has(q.id)) expect(q.appliesWhen, q.id).toBe(ALWAYS);
     }
     // FR-008: S3 S4 I4 X3, S7, V6, I1, I2, I5, D8, L2–L5, A1–A6, H2, H3, X4, X5; spec 060: H4;
-    // spec 061: I6; Eligius 4.7: H5.
-    expect(ruled.size).toBe(27);
+    // spec 061: I6; Eligius 4.7: H5; spec 065: X6.
+    expect(ruled.size).toBe(28);
   });
 
   it('H4 applies only when H1 lists canvas', () => {
@@ -590,28 +595,46 @@ describe('the first frontier', () => {
   const facts: Facts = { briefDir: '.', exists: () => false, inside: () => true };
   const ev = evaluate(TREE, EMPTY_BRIEF, facts);
 
-  it('the first frontier is P1–P5, C1–C5, R2, R3, R4, W3', () => {
+  it('the first frontier is P1–P5, C1–C5, X1, R2, R3, R4, W3', () => {
     const ids = ev.frontier.map(i => i.id);
     expect(new Set(ids)).toEqual(
-      new Set(['P1', 'P2', 'P3', 'P4', 'P5', 'C1', 'C2', 'C3', 'C4', 'C5', 'R2', 'R3', 'R4', 'W3'])
+      new Set([
+        'P1',
+        'P2',
+        'P3',
+        'P4',
+        'P5',
+        'C1',
+        'C2',
+        'C3',
+        'C4',
+        'C5',
+        'X1',
+        'R2',
+        'R3',
+        'R4',
+        'W3',
+      ])
     );
-    expect(ids).toHaveLength(14);
+    expect(ids).toHaveLength(15);
   });
 
-  it('the first round is C1, P5, C4, P4, C3, C5, P3', () => {
+  it('the first round is X1, C1, P5, C4, P4, C3, C5', () => {
+    // X1 (spec 065): colours, motion and structure depend on it, so it is asked first.
     expect(pickRound(TREE, ev, 7).map(i => i.id)).toEqual([
+      'X1',
       'C1',
       'P5',
       'C4',
       'P4',
       'C3',
       'C5',
-      'P3',
     ]);
     // I6 (spec 061) is a dependent of S2's ancestors C1 and P5.
     // H4 (spec 060) and H5 are dependents of H1's ancestors C1, P5, C4 and C3.
-    expect(rankFrontier(TREE, ev).slice(0, 7)).toEqual([
-      { id: 'C1', dependents: 42 },
+    expect(rankFrontier(TREE, ev).slice(0, 8)).toEqual([
+      { id: 'X1', dependents: 2 },
+      { id: 'C1', dependents: 41 },
       { id: 'P5', dependents: 40 },
       { id: 'C4', dependents: 26 },
       { id: 'P4', dependents: 13 },

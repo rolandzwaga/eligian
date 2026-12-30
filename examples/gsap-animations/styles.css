@@ -24,7 +24,8 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#4338ca, #3730a3
 .face b { font-weight: 700; font-size: clamp(14px, 3vw, 21px); line-height: 1.1; }
 .page img { height: 54%; }
 .page b { font-size: clamp(24px, 5vw, 34px); }
-.open .card:not(.page) b { display: none; }
+/* No room for the name: only a screen reader still has it */
+.open .card:not(.page) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .text { display: none; max-width: 21em; font-size: clamp(16px, 2.6vw, 20px); }
 .page .text { display: block; }
 

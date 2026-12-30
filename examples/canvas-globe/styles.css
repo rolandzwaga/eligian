@@ -15,7 +15,7 @@ body { margin: 0; overflow: hidden; background: linear-gradient(#3730a3, #1e1b4b
 .asleep .sleeping { display: block !important; }
 
 #story { position: absolute; inset: 0 0 auto; padding: 18px 22px; font-size: clamp(20px, 3.7vw, 30px); line-height: 1.2; }
-#story p { position: absolute; margin: 0; max-width: 11em; text-wrap: balance; opacity: 0; transition: opacity .3s; }
-#story .on { opacity: 1; }
+#story p { position: absolute; margin: 0; max-width: 11em; text-wrap: balance; opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
+#story .on { opacity: 1; visibility: inherit; }
 
 #controls { position: absolute; inset: auto 0 0; }

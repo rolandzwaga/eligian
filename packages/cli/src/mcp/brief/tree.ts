@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 5;
+export const TREE_VERSION = 6;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -113,6 +113,16 @@ export interface Question {
   /** What the agent looks up before recommending (§3.1). */
   readonly facts: readonly string[];
   readonly since: number;
+  /**
+   * Asked before every other open question. No `needs` of the questions it bears on: a new edge
+   * would make the answers of a brief that is already signed stale.
+   */
+  readonly first?: true;
+  /**
+   * What the agent may not decide: the message for a value sent as `delegated`, or `undefined`
+   * when the agent may record it (spec 065 D1).
+   */
+  readonly notDelegable?: (value: AnswerValue) => string | undefined;
   /** A clone made by `scopedTree` for an addition (P11); V clones keep `branch: 'V'`. */
   readonly scoped?: true;
 }
@@ -284,6 +294,7 @@ const EVENTS = ['map-events-and-interactions'];
 const LOCALES = ['map-locales-and-languages'];
 const ASSETS = ['map-imports-and-assets'];
 const PATTERNS = ['presentation-patterns'];
+const ACCESSIBILITY = ['accessibility'];
 
 const FACT_CSS = 'eligian_project: the CSS classes and custom properties the project has';
 const FACT_ASSET_FILES = 'the asset files the project has (eligian_project files, the file system)';
@@ -306,6 +317,8 @@ interface Definition {
   readonly facts?: readonly string[];
   /** The tree version that added the question; absent means 1 (FR-018). */
   readonly since?: number;
+  readonly first?: true;
+  readonly notDelegable?: Question['notDelegable'];
 }
 
 const DEFINITIONS: readonly Definition[] = [
@@ -606,7 +619,7 @@ const DEFINITIONS: readonly Definition[] = [
     title: 'Under reduced-motion settings: shorten or remove transitions, or keep them?',
     shape: choice('shorten', 'remove', 'keep'),
     needs: ['D6'],
-    docs: CSS,
+    docs: [...CSS, ...ACCESSIBILITY],
   },
   {
     id: 'D8',
@@ -623,6 +636,7 @@ const DEFINITIONS: readonly Definition[] = [
   {
     id: 'L1',
     title: 'Which languages, and which is the default?',
+    ask: 'Which languages, and which is the default? (One language is declared in the program as well: it becomes the language of the page, which screen readers go by.)',
     shape: table([language('code'), yesNo('default')]),
     needs: ['P3'],
     check: checkL1,
@@ -725,7 +739,7 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['V3'],
     appliesWhen: someV3Image,
     when: 'a V3 answer lists images',
-    docs: ASSETS,
+    docs: [...ASSETS, ...ACCESSIBILITY],
   },
   {
     id: 'A6',
@@ -814,15 +828,22 @@ const DEFINITIONS: readonly Definition[] = [
   // X: accessibility.
   {
     id: 'X1',
-    title: 'Which target: WCAG 2.2 AA, best effort, or none stated?',
+    title: 'Which target: WCAG 2.2 AA, or less?',
+    ask: 'Which target: WCAG 2.2 AA, or less? Always recommend `wcag-2.2-aa`; "you decide" records it. (doc `accessibility`)',
     shape: choice('wcag-2.2-aa', 'best-effort', 'none'),
-    needs: ['C1'],
+    docs: ACCESSIBILITY,
+    first: true,
+    notDelegable: value =>
+      value === 'wcag-2.2-aa'
+        ? undefined
+        : 'a "you decide" records wcag-2.2-aa; less is the user\'s own answer: tell them who is left out, and ask',
   },
   {
     id: 'X2',
     title: 'Must every interaction work with the keyboard alone?',
     shape: YES_NO,
     needs: ['I2', 'V6'],
+    docs: ACCESSIBILITY,
   },
   {
     id: 'X3',
@@ -832,6 +853,7 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['S2'],
     appliesWhen: moreThanOneView,
     when: 'more than one view',
+    docs: ACCESSIBILITY,
   },
   {
     id: 'X4',
@@ -841,6 +863,7 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['S6'],
     appliesWhen: someMediaView,
     when: 'a view uses `video` or `audio`',
+    docs: ACCESSIBILITY,
   },
   {
     id: 'X5',
@@ -850,6 +873,19 @@ const DEFINITIONS: readonly Definition[] = [
     reads: ['S5'],
     appliesWhen: a => rowsOf(a.get('S5')).some(r => r.end === 'advance' || r.end === 'loop'),
     when: 'an S5 answer is advance or loop',
+    docs: ACCESSIBILITY,
+  },
+  {
+    id: 'X6',
+    title: 'Why less than WCAG 2.2 AA, and who is left out by it?',
+    shape: TEXT,
+    needs: ['X1'],
+    reads: ['X1'],
+    appliesWhen: a => a.get('X1') !== undefined && a.get('X1') !== 'wcag-2.2-aa',
+    when: 'X1 is less than `wcag-2.2-aa`',
+    docs: ACCESSIBILITY,
+    notDelegable: () => "the reason is the user's own answer: ask them",
+    since: 6,
   },
 
   // R: delivery. No prerequisites except where noted.
@@ -895,7 +931,7 @@ const DEFINITIONS: readonly Definition[] = [
 
 const branchOf = (id: string): BranchId => id.charAt(0) as BranchId;
 
-/** The 65 template questions in branch order; the V entries are templates (FR-010). */
+/** The template questions in branch order; the V entries are templates (FR-010). */
 export const TREE: readonly Question[] = DEFINITIONS.map(
   (d): Question => ({
     id: d.id,
@@ -911,5 +947,7 @@ export const TREE: readonly Question[] = DEFINITIONS.map(
     docs: d.docs ?? [],
     facts: d.facts ?? [],
     since: d.since ?? 1,
+    ...(d.first === undefined ? {} : { first: d.first }),
+    ...(d.notDelegable === undefined ? {} : { notDelegable: d.notDelegable }),
   })
 );

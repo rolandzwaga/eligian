@@ -321,6 +321,9 @@ npx eligian smoke example.eligian
 npx eligian render example.eligian
 npx eligian look example.eligian --at 0,3,6
 
+# Check the accessibility of the page (WCAG 2.2 AA, the Tab key, reduced motion), also in the browser
+npx eligian a11y example.eligian
+
 # Create a starter project (templates: blank, chapters, video, library)
 npx eligian init my-presentation --template chapters
 ```

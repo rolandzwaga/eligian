@@ -9,7 +9,7 @@
  *   `curriculum/controllers/*.md` (status and card);
  * - `agents-block.md`: the AGENTS.md block `eligian_init` writes;
  * - `curriculum/*.md`: the hand-written chunks, with the compiled JSON of every
- *   literate probe of a `map-*` chunk and of `presentation-patterns` spliced in after it;
+ *   literate probe of a `map-*` chunk, of `presentation-patterns` and of `accessibility` spliced in after it;
  * - `generated/*.md`: the chunks built from the registry (merged with the operation and
  *   controller overlays, whose probes are spliced too), the grammar, the starters, the
  *   Eligius schema, the diagnostic code registry, the DOM events, the key names and the
@@ -27,6 +27,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  A11Y_CODES,
   CSS_CODES,
   compileWithMap,
   DIAGNOSTIC_CODES,
@@ -71,6 +72,7 @@ import type {
   OperationOverlay,
   Overlay,
 } from '../src/mcp/knowledge/types.js';
+import { PAGE_A11Y_CODES } from '../src/render/a11y-codes.js';
 import { SMOKE_CODES } from '../src/smoke/smoke-runner.js';
 
 export interface GenerateOptions {
@@ -268,8 +270,9 @@ async function spliceProbes(label: string, body: string): Promise<string> {
   return out.join('\n');
 }
 
-/** The chunks whose probes are compiled: the mapping chunks and `presentation-patterns`. */
-const runsProbes = (id: string): boolean => id.startsWith('map-') || id === 'presentation-patterns';
+/** The chunks whose probes are compiled: the mapping chunks and the two of patterns. */
+const runsProbes = (id: string): boolean =>
+  id.startsWith('map-') || id === 'presentation-patterns' || id === 'accessibility';
 
 // ---------------------------------------------------------------------------
 // Curriculum and overlays
@@ -620,7 +623,7 @@ function operationsIndexChunk(): Chunk {
     kind: 'reference',
     use_cases: ['find an operation', 'operation arguments', 'what an operation needs'],
     see: ['dataflow-tables', 'syntax-cheatsheet'],
-    card: 'Every Eligius operation, one line each, by category: the call form, the argument types, NEEDS (what must be in the operation data before it), PROVIDES, ERASES, and the fields in which it resolves $operationdata chains. eligian_operations gives the full card.',
+    card: 'Every Eligius operation, one line each, by category: the call form, the argument types, NEEDS, PROVIDES, ERASES, and the fields in which it resolves $operationdata chains. eligian_operations gives the full card.',
     body: [
       'Every built-in operation, one line each: the Eligian call with the type of each argument (`?` =',
       'optional; a call has the values only), NEEDS (operation data a previous operation must provide),',
@@ -692,7 +695,7 @@ function dataflowChunk(): Chunk {
     kind: 'reference',
     use_cases: ['property chains', '$operationdata', 'erased parameters', 'persistent outputs'],
     see: ['operations-index'],
-    card: 'Which operation fields resolve $operationdata / $globaldata / $scope property chains (elsewhere a chain is passed on as text, Eligius lint W150), which parameters and outputs are erased after an operation runs, and which outputs persist in the operation data.',
+    card: 'Which operation fields resolve $operationdata / $globaldata / $scope property chains (elsewhere: text, lint W150), which parameters and outputs are erased after an operation, and which outputs persist.',
     body: [
       '## Chain resolution',
       '',
@@ -885,7 +888,7 @@ function htmlElementsChunk(): Chunk {
     kind: 'reference',
     use_cases: ['layout.html element', 'HTML attribute', 'setElementAttributes'],
     see: ['layout-html'],
-    card: `The ${HTML_ELEMENT_NAMES.length} HTML elements the language server knows, each with its own attribute names; the attributes every element takes are listed once.`,
+    card: `The ${HTML_ELEMENT_NAMES.length} HTML elements the language server knows, each with its own attributes; those every element takes are listed once.`,
     body: [
       'Every element takes these attributes:',
       commonNames.map(code).join(', '),
@@ -996,7 +999,7 @@ function syntaxCheatsheetChunk(): Chunk {
     kind: 'reference',
     use_cases: ['eligian syntax', 'keywords', 'grammar', 'is this valid eligian'],
     see: ['operations-index', 'events'],
-    card: 'Every Eligian keyword and every grammar rule, generated from the grammar itself, with the timeline constructs by intent (at, stagger, sequence, on enter / leave, on click / key, with). If a construct is not here, Eligian does not have it.',
+    card: 'Every Eligian keyword and every grammar rule, generated from the grammar itself, with the timeline constructs by intent. If a construct is not here, Eligian does not have it.',
     body: [
       'Generated from the Eligian grammar. If a construct is not here, Eligian does not have it.',
       '',
@@ -1023,6 +1026,7 @@ function syntaxCheatsheetChunk(): Chunk {
       '| a text typed letter by letter, or a number that counts | one `stagger` over the steps with an action that shows step `n`, never an event per letter: `action typeTo(n: number) [ setOperationData({ textContent: "Hello." }) substringText(0, n) selectElement("#text") setElementContent($operationdata.substring) ]`, `stagger 100ms [0, 1, 2, 3, 4, 5] at 0s for 100ms [ typeTo(@@item) ] [ typeTo(0) ]`, then `at 600ms.. [ typeTo(6) ] [ typeTo(0) ]` for the whole text. Each step ends where the next one begins (`for 100ms`, not `..`), so its end block does not have to restore the step before it; only the last value stays open. A number: `calc(n, 25, "*")` and `$operationdata.calculationResult` |',
       '| several steps back to back, each with its own duration | `sequence { call() for 2s  for 1s [ ops ] [ ops ] }`, `sequence each [ prelude ] then [ postlude ] { … }` |',
       '| ops when the timeline is entered / left | `on enter [ ops ]` / `on leave [ ops ]` |',
+      '| tell a screen reader that a view opened | in `on enter`, after showing the view: `selectElement("#title") setFocus() announceToScreenReader("Chapter 2 of 3")`, on a heading with `tabindex="-1"`; never `setFocus` in a timed event (`accessibility`) |',
       '| a click or a key that navigates, plays, pauses, seeks or runs an action | `on click "#sel" navigate "Other"`, `on key "ArrowRight" navigate "Next"`, `on click "#sel" run act(args)` |',
       '| a link or button to a view that has an address of its own, with Back | `route "<name>" at 0s` and `on click "#sel" navigate to route "<name>" play` |',
       '| a named moment, so a button or an event does not repeat a number of seconds | `mark <name> at <time>` in the timeline body, then the name where a time goes: `on click "#sel" seek <name>`, `navigate "Other" at <name>`, `at <name> + 2s.. [ ops ]` |',
@@ -1168,6 +1172,9 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       ...DIAGNOSTIC_CODES.map(entry => entry.code),
       ...REVIEW_CODES,
       ...CSS_CODES,
+      ...A11Y_CODES,
+      ...PAGE_A11Y_CODES,
+      'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
@@ -1187,9 +1194,10 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
     card: 'Every diagnostic code eligian_check and eligian_smoke can report, with the stage that reports it and the id of its overlay (cause + fix). Both tools inline the overlay text in the diagnostic.',
     body: [
       'One line per code: `code · source · overlay id`. The source is the stage that reports it',
-      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `smoke`). The',
+      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `accessibility`, `smoke`). The',
       "overlay holds the cause and the fix; the tools put its text in the diagnostic's `fix` field.",
-      '`-` means the code has no overlay yet.',
+      '`-` means the code has no overlay yet. `eligian_verify` also gives the rules of axe-core, as',
+      '`a11y-<rule>`.',
       '',
       ...lines,
     ].join('\n'),

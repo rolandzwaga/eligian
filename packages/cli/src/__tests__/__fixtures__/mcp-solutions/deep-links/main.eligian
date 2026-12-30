@@ -1,10 +1,13 @@
 layout "./layout.html"
 styles "./styles.css"
 
-/** Show a view: selects it and adds .is-active */
-action showView(selector: string) [
+/** Show a view, and move the focus to its heading, which a screen reader then reads; then say where that is */
+action showView(selector: string, heading: string, place: string) [
   selectElement(selector)
   addClass("is-active")
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
 ]
 
 /** Hide a view again */
@@ -19,7 +22,7 @@ action hideView(selector: string) [
 timeline "Hub" in "#stage" using raf {
   route "hub" at 0s unlisted
   on enter [
-    showView("#hub")
+    showView("#hub", "#hub-title", "Three chapters")
     with "#chapters" { addController("NavigationController", true) }
   ]
   on leave [
@@ -31,7 +34,7 @@ timeline "Hub" in "#stage" using raf {
 timeline "Grind" in "#stage" using raf {
   route "grind" at 0s label "Grind"
   on enter [
-    showView("#grind")
+    showView("#grind", "#grind-title", "Chapter 1 of 3")
     on click "#back-grind" navigate to route "hub"
     // The browser's Back button can open a chapter without playing it: Space starts it
     on key "space" toggle
@@ -51,7 +54,7 @@ timeline "Grind" in "#stage" using raf {
 timeline "Brew" in "#stage" using raf {
   route "brew" at 0s label "Brew"
   on enter [
-    showView("#brew")
+    showView("#brew", "#brew-title", "Chapter 2 of 3")
     on click "#back-brew" navigate to route "hub"
     on key "space" toggle
   ]
@@ -69,7 +72,7 @@ timeline "Brew" in "#stage" using raf {
 timeline "Taste" in "#stage" using raf {
   route "taste" at 0s label "Taste"
   on enter [
-    showView("#taste")
+    showView("#taste", "#taste-title", "Chapter 3 of 3")
     on click "#back-taste" navigate to route "hub"
     on key "space" toggle
   ]

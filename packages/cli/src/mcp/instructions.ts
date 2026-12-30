@@ -66,8 +66,8 @@ ${COMPILE_LINE_3}`;
  * its own. Spec 062 phase 5: what a wrong picture or a runtime error leads to.
  */
 const VERIFY_LINES = `- \`eligian_check\`: after EVERY edit until 0 errors and 0 warnings. Each diagnostic carries its fix.
-- \`eligian_verify\`: once check is clean, and before you say it is done: format, smoke-play and
-  determinism in one call. Pass a scenario for every interaction you wrote (click, key, seek).
+- \`eligian_verify\`: once check is clean, and before you say it is done: format, smoke-play,
+  determinism and accessibility in one call. Pass a scenario for every interaction you wrote (click, key, seek).
 - \`eligian_look\`: after verify, pictures of each view; compare them with STORYBOARD.md.
 - \`eligian_smoke\`: why something fails: trace:{failed:true}; an element that looks wrong:
   trace:{element:"#id"}. \`eligian_fmt\`: only the format.`;
@@ -88,7 +88,7 @@ const BRIEF_LINE = `- \`eligian_brief\`: FIRST for a new presentation or an addi
  * block within 8,192 bytes.
  */
 const DOCS_LINE_4 = `- \`eligian_docs\`: \`interview\` before the first round; once the brief is confirmed,
-  \`storyboard\`, \`decisions\`, \`project-layout\`, draft STORYBOARD.md, call \`action: approve-storyboard\`.
+  \`storyboard\`, \`decisions\`, \`project-layout\`, \`accessibility\`, draft STORYBOARD.md, call \`action: approve-storyboard\`.
   Before each construct new this session: its map-* card or body (detail:true). Read
   \`operations-index\` once.
 - \`eligian_operations\`: BEFORE any operation new this session; batch with names:[...]. Cards

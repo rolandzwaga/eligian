@@ -10,12 +10,12 @@ Every view is a route, so it has a link of its own: `hub`, `grind`, `brew`, `tas
 
 ## view Hub (container #stage)
 
-enter: show #hub, make #chapters the route menu (its buttons go to their chapter and play it)
+enter: show #hub, focus #hub-title, announce "Three chapters", make #chapters the route menu (its buttons go to their chapter and play it)
 leave: hide #hub, remove the route menu
 
 ## view Grind (container #stage)
 
-enter: show #grind, wire #back-grind and Space
+enter: show #grind, focus #grind-title, announce "Chapter 1 of 3", wire #back-grind and Space
 leave: hide #grind, remove the #back-grind listener and the key
 
 | timeline | start | end | selector | change | end-block |
@@ -26,7 +26,7 @@ leave: hide #grind, remove the #back-grind listener and the key
 
 ## view Brew (container #stage)
 
-enter: show #brew, wire #back-brew and Space
+enter: show #brew, focus #brew-title, announce "Chapter 2 of 3", wire #back-brew and Space
 leave: hide #brew, remove the #back-brew listener and the key
 
 | timeline | start | end | selector | change | end-block |
@@ -37,7 +37,7 @@ leave: hide #brew, remove the #back-brew listener and the key
 
 ## view Taste (container #stage)
 
-enter: show #taste, wire #back-taste and Space
+enter: show #taste, focus #taste-title, announce "Chapter 3 of 3", wire #back-taste and Space
 leave: hide #taste, remove the #back-taste listener and the key
 
 | timeline | start | end | selector | change | end-block |

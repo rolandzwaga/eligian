@@ -86,7 +86,7 @@ export function generateContainerElement(selector: string, layoutTemplate: strin
  * Generate the complete index.html file content
  *
  * Creates a valid HTML5 document with:
- * - Proper DOCTYPE and meta tags
+ * - Proper DOCTYPE and meta tags, and the language of the page
  * - Embedded CSS in a <style> tag
  * - Container element with layout template
  * - ES module script tag for the JavaScript bundle (type="module")
@@ -95,7 +95,14 @@ export function generateContainerElement(selector: string, layoutTemplate: strin
  * @returns Complete HTML document as a string
  */
 export function generateHTML(config: HTMLGeneratorConfig): string {
-  const { title, css, layoutTemplate, containerSelector, bundlePath = 'bundle.js' } = config;
+  const {
+    title,
+    language,
+    css,
+    layoutTemplate,
+    containerSelector,
+    bundlePath = 'bundle.js',
+  } = config;
 
   // Escape title to prevent XSS
   const safeTitle = escapeHtml(title);
@@ -106,7 +113,7 @@ export function generateHTML(config: HTMLGeneratorConfig): string {
   // Build the HTML document
   // Using type="module" for ES module support (94.58% global browser support)
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(language)}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

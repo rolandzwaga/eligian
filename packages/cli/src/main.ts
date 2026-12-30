@@ -372,7 +372,7 @@ export default function main(): void {
     .version(version)
     .addHelpText(
       'after',
-      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, init, mcp) for its options."
+      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."
     );
 
   // Check command: every diagnostic of every matched file
@@ -386,6 +386,7 @@ export default function main(): void {
     .option('--no-lint', "skip Eligius' configuration lint of the compiled programs (eligius/lint)")
     .option('--no-review', 'skip the review pass')
     .option('--no-css', 'skip the check of the stylesheets')
+    .option('--no-a11y', 'skip the accessibility check')
     .option(
       '--selector-not-in-layout <mode>',
       'in a program that imports a layout, warn about selector ids (ids) or ids and classes (all) that are in the CSS but not in the layout HTML: off, ids, all',
@@ -426,6 +427,7 @@ export default function main(): void {
         lint: cmdOptions.lint !== false,
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
+        a11y: cmdOptions.a11y !== false,
         cwd: process.cwd(),
         version,
       });
@@ -513,6 +515,27 @@ export default function main(): void {
       const { runLook } = await import('./render/look-command.js');
       await printBriefWarnings({ input });
       process.exit(await runLook(input, cmdOptions));
+    });
+
+  // A11y command: the accessibility of the page itself, at a position of every beat
+  program
+    .command('a11y')
+    .description(
+      'check the accessibility of presentations on the page, with Chrome or Edge: WCAG 2.2 AA (axe-core), the Tab key and reduced motion'
+    )
+    .argument('<patterns...>', 'files, directories or globs (e.g. "examples/**/*.eligian")')
+    .option('--timeline <name>', 'check only this timeline (repeatable)', collect)
+    .option('--size <width>x<height>', 'size of the page, in pixels', '1280x720')
+    .option('--language <code>', 'one of the languages of the program, such as fr-FR or fr')
+    .option('--format <format>', 'pretty, github, or json for a script', 'pretty')
+    .option(
+      '--browser <path>',
+      'the Chromium browser to use (default: the installed Chrome or Edge)'
+    )
+    .action(async (patterns: string[], cmdOptions: Record<string, unknown>) => {
+      const { runA11y } = await import('./render/a11y-command.js');
+      await printBriefWarnings({ patterns });
+      process.exit(await runA11y(patterns, cmdOptions));
     });
 
   // Smoke command (idea #21): play every timeline headlessly

@@ -38,7 +38,7 @@ const gate = () => {
 const tempFiles = (dir: string): string[] =>
   fs.existsSync(dir) ? fs.readdirSync(dir).filter(name => name.endsWith('.tmp')) : [];
 
-const FIRST_ROUND = ['C1', 'P5', 'C4', 'P4', 'C3', 'C5', 'P3'];
+const FIRST_ROUND = ['X1', 'C1', 'P5', 'C4', 'P4', 'C3', 'C5'];
 
 const NEXT_IDEA =
   'Ask the user for their idea in their own words, then call `eligian_brief` with `action: status` and the idea verbatim as `idea`.';
@@ -291,7 +291,7 @@ describe('eligian_brief', () => {
   });
 
   describe('status', () => {
-    it('creates BRIEF.md with the idea, state open, round C1, P5, C4, P4, C3, C5, P3', async () => {
+    it('creates BRIEF.md with the idea, state open, round X1, C1, P5, C4, P4, C3, C5', async () => {
       const reply = await ok({ action: 'status', idea: 'A tour of the product' });
       expect(reply.file).toBe(file);
       expect(reply.state).toBe('open');

@@ -344,6 +344,12 @@ describe('a bundle with routes (spec 061 phase 3)', () => {
     });
   });
 
+  it('the page has the language of the program', async () => {
+    const dutch = await build(`languages { "nl-NL" "Nederlands" }\n${TWO_TIMELINES}`);
+    expect(dutch.html).toContain('<html lang="nl-NL">');
+    expect(twoTimelines.html).toContain('<html lang="en-US">');
+  });
+
   describe('a translated route menu', () => {
     it('shows the translation of the label key', async () => {
       await open(translatedMenu, '', async ({ window, errors }) => {

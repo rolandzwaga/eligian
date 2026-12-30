@@ -142,8 +142,8 @@ interface Outcome {
   readonly stderr: string;
 }
 
-/** The child; interrupting the call stops it and waits until it is gone. */
-const spawnLook = (
+/** `eligian <command>` as a child; interrupting the call stops it and waits until it is gone. */
+export const spawnWithBrowser = (
   cliPath: string,
   args: readonly string[],
   cwd: string,
@@ -166,7 +166,7 @@ const spawnLook = (
     });
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
       stderr += chunk;
-      process.stderr.write(chunk.replace(/^(?=.)/gm, 'look: '));
+      process.stderr.write(chunk.replace(/^(?=.)/gm, `${args[0]}: `));
     });
     const timer = setTimeout(() => {
       timedOut = true;
@@ -187,13 +187,14 @@ const spawnLook = (
     });
   });
 
-const makeTemp: Effect.Effect<string, ToolError> = Effect.tryPromise({
-  try: () => fs.promises.mkdtemp(path.join(os.tmpdir(), 'eligian-look-mcp-')),
-  catch: toToolError('write', os.tmpdir()),
-});
+export const makeTemp = (command: string): Effect.Effect<string, ToolError> =>
+  Effect.tryPromise({
+    try: () => fs.promises.mkdtemp(path.join(os.tmpdir(), `eligian-${command}-mcp-`)),
+    catch: toToolError('write', os.tmpdir()),
+  });
 
 /** A browser that was stopped holds its files a moment longer. */
-const removeTemp = (directory: string): Effect.Effect<void> =>
+export const removeTemp = (directory: string): Effect.Effect<void> =>
   Effect.tryPromise({
     try: () =>
       fs.promises.rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }),
@@ -224,7 +225,7 @@ export const handle = (
 
     const look = (temp: string) =>
       Effect.gen(function* () {
-        const outcome = yield* spawnLook(
+        const outcome = yield* spawnWithBrowser(
           context.smoke?.cliPath ?? defaultCliPath(),
           [
             'look',
@@ -269,5 +270,5 @@ export const handle = (
           warnings: report.warnings,
         };
       });
-    return yield* Effect.acquireUseRelease(makeTemp, look, removeTemp);
+    return yield* Effect.acquireUseRelease(makeTemp('look'), look, removeTemp);
   });

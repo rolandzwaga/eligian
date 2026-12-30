@@ -20,6 +20,11 @@
   display: block;
 }
 
+/* A heading gets the focus when its slide opens, but it is no control: no ring */
+.slide h1:focus {
+  outline: none;
+}
+
 /* The first second of a slide: a short entrance */
 .is-entering {
   animation: enter 1s ease-out;
@@ -31,6 +36,12 @@
   }
   to {
     transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-entering {
+    animation: none;
   }
 }
 

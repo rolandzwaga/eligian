@@ -26,6 +26,15 @@ describe('project starters', () => {
     expect(files['main.eligian']).toMatch(/^languages \{/);
   });
 
+  // Spec 065: `opacity: 0` alone leaves a beat to screen readers and the Tab key
+  test.each(STARTERS.map(starter => starter.name))('%s has accessible styles', name => {
+    const css = starterFiles(name)['styles.css'];
+    expect(css).toMatch(/\.beat \{[^}]*visibility: hidden;/);
+    expect(css).toMatch(/\.is-visible \{[^}]*visibility: inherit;/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.beat \{\s*transform: none;/);
+    expect(css).toContain(':focus-visible {');
+  });
+
   test('the title is used, with a default', () => {
     expect(starterFiles('blank', { title: 'Hello' })['main.eligian']).toContain('timeline "Hello"');
     expect(starterFiles('blank')['main.eligian']).toContain('timeline "My Presentation"');
@@ -45,6 +54,7 @@ describe('project starters', () => {
   });
 
   // Recorded at 095e9d5, before the starters knew routes; not updated in spec 061 phase 4.
+  // Spec 065 phase 1 updated the stylesheets only.
   describe('baseline (spec 061 phase 4)', () => {
     test.each(STARTERS.map(starter => starter.name))('%s without routes', name => {
       expect(starterFiles(name, { title: 'Demo Talk' })).toMatchSnapshot();

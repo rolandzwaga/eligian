@@ -18,10 +18,13 @@ export {
   isReadError,
   isSecurityError,
 } from '@eligian/shared-utils';
+export { type CompiledProgram, checkProgramAccessibility } from './a11y/a11y-check.js';
+export * from './a11y/a11y-codes.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
+export { isBuiltInOperation } from './compiler/operations/index.js';
 export * from './css/css-check-codes.js';
 export { getCssImportPaths, isCssImport } from './css/css-import-paths.js';
 export * from './css/css-parser.js';
@@ -56,11 +59,12 @@ export {
   mergeLocaleEntryWithSkipped,
 } from './labels/label-entry-generator.js';
 export { extractTranslationKeys } from './locales/translation-key-extractor.js';
+// Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
+export * from './lsp/a11y-check-notifications.js';
 // Shared asset notification base types (D7)
 export * from './lsp/asset-notifications.js';
 // Block-label detection (parse-free core + LSP request contract)
 export * from './lsp/block-labels.js';
-// Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
 export * from './lsp/css-check-notifications.js';
 // Idea #22: navigation between .eligian, CSS and the layout HTML
 export {

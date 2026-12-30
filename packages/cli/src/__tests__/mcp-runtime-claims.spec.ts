@@ -51,6 +51,8 @@ const CLAIMS = [
   'a raf timeline advances in 100 ms ticks, so starts less than a tick apart run in the same tick',
   'a custom timeline plays on the same 100 ms ticks as a raf timeline',
   'a selectElement that matches no element raises no engine error, and the operations after it change nothing',
+  // Spec 065 phase 4: where the guide says to move the keyboard focus
+  'on enter runs when its timeline is entered, and not on a seek within it',
 ] as const;
 
 const FIXTURES = fileURLToPath(new URL('./__fixtures__/runtime-claims/', import.meta.url));
@@ -876,9 +878,48 @@ timeline "T" in "#stage" using raf {
     expect(labels()).toContain('after-miss');
   });
 
+  test(CLAIMS[27], async () => {
+    await probe(
+      `timeline "A" in "#stage" using raf {
+  on enter [ selectElement("#a") setFocus() recordBag("A-enter", 0) ]
+  at 0s..2s [ recordBag("A-start", 0) ] [ recordBag("A-end", 0) ]
+  at 3s..5s [ recordBag("A-later", 0) ] [ recordBag("A-later-end", 0) ]
+}
+timeline "B" in "#stage" using raf {
+  on enter [ selectElement("#b") setFocus() ]
+  at 0s..1s [ recordBag("B-start", 0) ] [ recordBag("B-end", 0) ]
+}
+`,
+      async (engine, window) => {
+        const focused = () => window.document.activeElement?.id;
+        await engine.init();
+        await engine.seek(0);
+        await settle();
+        expect(focused()).toBe('a');
+
+        // The viewer is on a control and seeks: forward, back, and back to the start
+        window.document.getElementById('btn')?.focus();
+        for (const position of [4, 1, 0, 5, 0]) {
+          await engine.seek(position);
+          await settle();
+          expect(focused(), `after a seek to ${position}`).toBe('btn');
+        }
+        expect(labels()).toContain('A-later');
+        expect(labels().filter(label => label === 'A-enter')).toHaveLength(1);
+
+        await engine.switchTimeline('B', 0);
+        await settle();
+        expect(focused()).toBe('b');
+        await engine.switchTimeline('A', 4);
+        await settle();
+        expect(focused()).toBe('a');
+      }
+    );
+  });
+
   test('ELIGIUS_EXECUTION_MODEL.md states every probed claim', () => {
     const document = fs.readFileSync(EXECUTION_MODEL, 'utf-8');
-    expect(CLAIMS).toHaveLength(27);
+    expect(CLAIMS).toHaveLength(28);
     expect(CLAIMS.filter(title => !document.includes(title))).toEqual([]);
   });
 });

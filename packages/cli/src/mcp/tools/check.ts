@@ -3,8 +3,8 @@
  * MCP tool.
  *
  * Paths and globs resolve under the project root (`resolveInputPatterns`); `checkPaths` (the
- * check `eligian check` runs: every diagnostic, then Eligius' lint, the review pass and the CSS
- * check over each program without errors) runs under the compiler lock, since it uses the shared Langium
+ * check `eligian check` runs: every diagnostic, then Eligius' lint, the review pass, the CSS
+ * check and the accessibility check over each program without errors) runs under the compiler lock, since it uses the shared Langium
  * services. Each finding becomes an `McpDiagnostic` carrying its suggestions or quick fix, the
  * source lines of its range and its overlay (`toMcpDiagnostics`). The defaults are stricter than
  * the CLI's: lint and review on, layout ids checked, no warnings allowed.
@@ -47,8 +47,8 @@ export const NAME = 'eligian_check' as const;
 
 export const DESCRIPTION =
   'Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review ' +
-  'pass (controllers never removed, classes never removed) and the CSS of the program (unknown ' +
-  'properties, invalid values). Run it after EVERY edit until it ' +
+  'pass (controllers never removed, classes never removed), the CSS of the program (unknown ' +
+  'properties, invalid values) and its accessibility (`a11y-*`). Run it after EVERY edit until it ' +
   'reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, ' +
   'a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + ' +
   'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +

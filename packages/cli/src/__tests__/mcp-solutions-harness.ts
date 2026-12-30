@@ -22,6 +22,7 @@ import {
   type StepsResult,
 } from '../mcp/evals/assert.js';
 import { requireFreshBundle } from './fresh-bundle.js';
+import { canRender } from './render-helpers.js';
 
 export const REPO = path.resolve(__dirname, '..', '..', '..', '..');
 export const CLI = path.join(REPO, 'packages', 'cli', 'bin', 'cli.js');
@@ -54,7 +55,14 @@ export const SOLUTION_PARTS: readonly (readonly string[])[] = [
     'replay-safe',
     'scrollytelling',
   ],
-  ['staggered-list', 'three-chapters', 'title-card', 'typewriter-counter', 'video-subtitles'],
+  [
+    'bike-teaser',
+    'staggered-list',
+    'three-chapters',
+    'title-card',
+    'typewriter-counter',
+    'video-subtitles',
+  ],
 ];
 
 export const readCase = (id: string): GateCase =>
@@ -106,9 +114,17 @@ export function describeSolutions(ids: readonly string[], harness: SolutionsHarn
       id => {
         const result = harness.gate(id, harness.copySolution(id));
 
-        expect(result.failures).toEqual([]);
+        // Spec 065 phase 4: a browser looks at every solution, also of a case that asks nothing
+        if (canRender) expect(result.accessibility).toMatchObject({ findings: [] });
+        const byBrowser = ({ kind }: { readonly kind: string }) =>
+          !canRender && kind === 'accessibility.clean';
+        expect(
+          result.failures.filter(
+            failure => canRender || !failure.startsWith('step 4 (assertion accessibility.clean)')
+          )
+        ).toEqual([]);
         expect(result.assertions).toHaveLength(readCase(id).assertions.length);
-        for (const assertion of result.assertions) {
+        for (const assertion of result.assertions.filter(result => !byBrowser(result))) {
           expect(assertion.pass, `${assertion.kind}: ${assertion.detail}`).toBe(true);
         }
 

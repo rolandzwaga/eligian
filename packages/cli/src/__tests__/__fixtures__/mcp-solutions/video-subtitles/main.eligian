@@ -1,10 +1,13 @@
 layout "./layout.html"
 styles "./styles.css"
 
-/** Show a view: selects it and adds .is-active */
-action showView(selector: string) [
+/** Show a view, and move the focus to its heading, which a screen reader then reads; then say where that is */
+action showView(selector: string, heading: string, place: string) [
   selectElement(selector)
   addClass("is-active")
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
 ]
 
 /** Hide a view again */
@@ -16,7 +19,7 @@ action hideView(selector: string) [
 // The entry view: a raf timeline, so the click on #start is the play gesture the video needs
 timeline "Start" in "#stage" using raf {
   on enter [
-    showView("#start-view")
+    showView("#start-view", "#start-title", "The video starts with the Start button")
     on click "#start" navigate "Video"
   ]
   on leave [
@@ -29,7 +32,7 @@ timeline "Start" in "#stage" using raf {
 // The video's playback position drives the captions
 timeline "Video" in "#player" using video from "./media/intro.mp4" duration 30s {
   on enter [
-    showView("#video-view")
+    showView("#video-view", "#video-title", "The video plays, with captions")
     // The controller sets the width of the fill inside the #progress bar; a click on the bar seeks
     selectElement("#progress .progress-fill")
     addController("ProgressbarController")

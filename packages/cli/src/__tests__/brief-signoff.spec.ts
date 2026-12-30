@@ -145,7 +145,7 @@ const COMPLETE: BriefState = withBasis({
     ]),
     a('L3', 'A switch in the top right corner.'),
     a('H1', 'none'),
-    a('X1', 'best-effort'),
+    a('X1', 'wcag-2.2-aa'),
     a('X2', true),
     a('X3', { focus: 'yes', announce: 'yes' }),
     a('R1', { choice: 'standalone', detail: 'a page' }),

@@ -2,8 +2,8 @@
  * `eligian_verify`: everything that has to hold before a presentation is done, in one call.
  *
  * It runs `eligian_check`, `eligian_fmt` (which writes, unless `write: false`) and `eligian_smoke`
- * (strict, with determinism and the scenario) one after the other, by their own handlers, so its
- * findings are theirs. An error in the check ends it there: such a program cannot be played. The
+ * (strict, with determinism and the scenario) by their own handlers, so its findings are theirs, and
+ * at the same time as the last one `eligian a11y` (verify-accessibility.ts). An error in the check ends it there: such a program cannot be played. The
  * steps' snapshots are left out of the answer; `eligian_smoke` has them.
  *
  * It exists because agents take a clean check for the end: in the eval of 2026-11-21, 6 of 42 runs
@@ -26,6 +26,7 @@ import { readStoryboard } from '../storyboard.js';
 import * as check from './check.js';
 import * as fmt from './fmt.js';
 import * as smoke from './smoke.js';
+import { accessibilityStep } from './verify-accessibility.js';
 
 /** What every tool handler receives from the server, plus the smoke seams. */
 export type ToolContext = check.ToolContext & Pick<smoke.ToolContext, 'smoke'>;
@@ -40,7 +41,9 @@ export const DESCRIPTION =
   'when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), ' +
   '`format` (writes the files; `write: false` only looks), `play` (every timeline on the real ' +
   'engine, a selector that matches nothing is an error, and each position reached by playing, by ' +
-  'a seek and by a seek back must look the same) and `storyboard` (the beat rows of ' +
+  'a seek and by a seek back must look the same), `accessibility` (the page in the installed ' +
+  'Chrome or Edge at every beat: WCAG 2.2 AA, the Tab key, reduced motion, and what BRIEF.md ' +
+  'asks for; `lookAt` is for you to judge) and `storyboard` (the beat rows of ' +
   'STORYBOARD.md name timelines that exist). With errors in the check the other steps are ' +
   'skipped. `problems` has every finding with its fix; correct them all in one edit, then call ' +
   'this again. `next` says what is still to do. Pass a `scenario` for every interaction ' +
@@ -58,7 +61,7 @@ export const Parameters = Schema.Struct({
 });
 type Params = typeof Parameters.Type;
 
-const STEPS = ['check', 'format', 'play', 'storyboard'] as const;
+const STEPS = ['check', 'format', 'play', 'accessibility', 'storyboard'] as const;
 
 const Step = Schema.Struct({
   step: Schema.Literals(STEPS),
@@ -75,11 +78,14 @@ export const Success = Schema.Struct({
   problems: Schema.Array(McpDiagnosticSchema),
   /** How many problems are not in `problems` */
   notShown: Schema.optionalKey(Schema.Int),
+  /** What the accessibility rules cannot decide, such as a text over a picture */
+  lookAt: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 export type VerifySuccess = typeof Success.Type;
 
 /** One wrong beat can differ at many positions and in every element around it. */
 const MAX_PROBLEMS = 20;
+const MAX_LOOK_AT = 10;
 
 export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>> => ({
   paths: params.paths.length,
@@ -165,21 +171,34 @@ function storyboardStep(programs: readonly ProgramText[]): Step {
     : { step: 'storyboard', result: 'failed', summary: mismatches.join('; ') };
 }
 
+/** As the default of `eligian_smoke`, which runs at the same time */
+const ACCESSIBILITY_TIMEOUT_MS = 45_000;
+
 const skipped = (step: Step['step'], summary: string): Step => ({
   step,
   result: 'skipped',
   summary,
 });
 
-function nextOf(steps: readonly Step[], untested: boolean): string {
+function nextOf(steps: readonly Step[], untested: boolean, toLookAt: boolean): string {
   const failed = steps.filter(step => step.result === 'failed').map(step => step.step);
   if (failed.length > 0) {
     const skippedToo = steps.some(step => step.result === 'skipped' && step.step === 'play');
     return `Not done: ${failed.join(', ')} failed. Correct everything in one edit, then call eligian_verify again${skippedToo ? '; the program has not been played yet' : ''}.`;
   }
+  const page = steps.find(step => step.step === 'accessibility')?.result;
+  const look = toLookAt
+    ? ' Judge what `lookAt` names in those pictures: the accessibility rules cannot.'
+    : page === 'skipped'
+      ? ' The accessibility of the page was not checked: tell the user, with the reason in its step.'
+      : '';
+  const byHand =
+    page === 'ok'
+      ? ' Then ask the user to try it with the keyboard alone and with a screen reader: no check can say how that is.'
+      : '';
   return untested
     ? 'The program has interactions and no scenario was given, so no click or key has been tried. Call eligian_verify again with a scenario that uses each of them, and assertions for what it should show.'
-    : 'Every step passed. Compare STORYBOARD.md with what you built, and look at each view once with eligian_look.';
+    : `Every step passed. Compare STORYBOARD.md with what you built, and look at each view once with eligian_look.${look}${byHand}`;
 }
 
 export const handle = (
@@ -194,13 +213,14 @@ export const handle = (
       { step: 'check', result: checked.ok ? 'ok' : 'failed', summary: checked.summary },
     ];
     const problems = [...checked.diagnostics];
+    let lookAt: readonly string[] = [];
     const programs = checked.files
       .map(({ file }) => ({ file, text: (readIfThere(file) ?? '').replace(COMMENTS, '') }))
       .filter(({ text }) => !isLibrary(text));
 
     if (errors > 0) {
       const why = 'the check has errors';
-      steps.push(skipped('format', why), skipped('play', why));
+      steps.push(skipped('format', why), skipped('play', why), skipped('accessibility', why));
     } else {
       const write = params.write ?? true;
       const formatted = yield* fmt.handle({ paths, write }, context);
@@ -216,9 +236,10 @@ export const handle = (
               : 'nothing to change',
       });
       if (programs.length === 0) {
-        steps.push(skipped('play', 'only libraries: verify a program that imports them'));
+        const why = 'only libraries: verify a program that imports them';
+        steps.push(skipped('play', why), skipped('accessibility', why));
       } else {
-        const played = yield* smoke.handle(
+        const play = smoke.handle(
           {
             paths,
             strict: true,
@@ -230,7 +251,18 @@ export const handle = (
           },
           context
         );
-        problems.push(...played.problems);
+        const look = accessibilityStep(
+          programs.map(({ file }) => file),
+          {
+            ...(params.timelines === undefined ? {} : { timelines: params.timelines }),
+            timeoutMs: params.timeoutMs ?? ACCESSIBILITY_TIMEOUT_MS,
+            checked: new Set(checked.diagnostics.map(({ code }) => code)),
+          },
+          context
+        );
+        const [played, accessible] = yield* Effect.all([play, look], { concurrency: 2 });
+        problems.push(...played.problems, ...accessible.problems);
+        lookAt = accessible.lookAt;
         const timelines = played.files.reduce((sum, file) => sum + file.timelines.length, 0);
         const wrong = played.problems.filter(problem => problem.severity === 'error').length;
         steps.push({
@@ -247,6 +279,11 @@ export const handle = (
               : []),
           ].join(', '),
         });
+        steps.push({
+          step: 'accessibility',
+          result: accessible.result,
+          summary: accessible.summary,
+        });
       }
     }
     steps.push(storyboardStep(programs));
@@ -260,9 +297,10 @@ export const handle = (
         checked.files.length === 1 && checked.files[0] ? checked.files[0].file : checked.root
       ),
       ok,
-      next: nextOf(steps, untested),
+      next: nextOf(steps, untested, lookAt.length > 0),
       steps,
       problems: problems.slice(0, MAX_PROBLEMS),
+      ...(lookAt.length > 0 ? { lookAt: lookAt.slice(0, MAX_LOOK_AT) } : {}),
       ...(problems.length > MAX_PROBLEMS ? { notShown: problems.length - MAX_PROBLEMS } : {}),
     };
   });

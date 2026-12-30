@@ -207,12 +207,12 @@ block, or the end part of the endable `revealBlock` / `demo`), so a seek lands o
   ```
 - **Spot / callout:** `#c3-tok-if` (on `else if`); `#c3-cl-if` "else if = else { if … }: a when nested in the otherwise".
 - **Effect pane** `#c3-fx-if` > `#c3-badge`.
-- **Real code:** `at b4.start for 4s [ ch3Badge(2) ] [ ch3Badge(-1) ]` (24–28 s: active, full opacity) and
-  `at b4.start + 4s for 2s [ ch3Badge(0) ] [ ch3Badge(-1) ]` (28–30 s: muted, dimmer and grey); from 30 s the second
-  range's end has run the `else` branch (plain). Each range's end runs `ch3Badge(-1)`, so a seek lands on the same
+- **Real code:** `at b4.start for 4s [ ch3Badge(2) ] [ ch3Badge(-1) ]` (24–28 s: active, light blue) and
+  `at b4.start + 4s for 2s [ ch3Badge(0) ] [ ch3Badge(-1) ]` (28–30 s: muted, grey); from 30 s the second
+  range's end has run the `else` branch (plain, dark blue). Each range's end runs `ch3Badge(-1)`, so a seek lands on the same
   badge however the playhead got there. `ch3Badge` compiles to
   `selectElement`, `when`, …, `otherwise`, `when`, …, `otherwise`, …, `endWhen`, `endWhen`. The id rule
-  `#c3-badge { opacity: 0.35 }` beats the one-class `.active` / `.muted`, so tour.css declares `#c3-badge.active`
+  `#c3-badge { background: … }` beats the one-class `.active` / `.muted`, so tour.css declares `#c3-badge.active`
   and `#c3-badge.muted` itself.
 
 ### Beat 5 — `for` (33–42 s, `as b5`) ⭐ self-demo
@@ -302,8 +302,8 @@ block, or the end part of the endable `revealBlock` / `demo`), so a seek lands o
    positions where they are valid (as const values and operation arguments).
 3. Beats 4–7 are driven by genuine `when` / `forEach` / `continueForEach` / `breakForEach` / `concatenateStrings`
    operations in the compiled JSON, not faked.
-4. In the browser from 42 s chips 3 and 7 light and 0 and 12 do not; the badge is active (full) at 24–28 s, muted (dim,
-   grey) at 28–30 s and plain from 30 s.
+4. In the browser from 42 s chips 3 and 7 light and 0 and 12 do not; the badge is active (light blue) at 24–28 s, muted
+   (grey) at 28–30 s and plain (dark blue) from 30 s.
 5. Leaving and re-entering, or pressing `r`, starts the chapter like the first visit.
 
 ## 3. Verification notes and resolved decisions

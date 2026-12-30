@@ -38,6 +38,12 @@
   transform: none;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none;
+  }
+}
+
 .card.highlight {
   box-shadow: 0 0 0 4px #f5a623;
 }

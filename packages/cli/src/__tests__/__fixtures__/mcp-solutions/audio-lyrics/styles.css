@@ -11,6 +11,11 @@
   font-size: 2.5rem;
 }
 
+/* A heading gets the focus when its view opens, but it is no control: no ring */
+.title:focus {
+  outline: none;
+}
+
 /* One view at a time: a timeline shows its own view on enter */
 .view {
   display: none;
@@ -22,8 +27,12 @@
 
 .line {
   margin: 0.5rem 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 1.5rem;
-  color: #8a91a3;
+  color: #646b7d;
   cursor: pointer;
 }
 

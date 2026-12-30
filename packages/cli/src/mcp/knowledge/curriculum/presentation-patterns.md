@@ -208,7 +208,7 @@ timeline "List" in "#stage" using raf {
 
 ## Typewriter
 
-A CSS animation on a state class, added for the range: in `styles.css`, `.typing { overflow: hidden; white-space: nowrap; animation: type 1.5s steps(24) both; }` with `@keyframes type { from { width: 0; } to { width: 24ch; } }`. In the probe, `active` stands for `typing`.
+A CSS animation on a state class, added for the range: in `styles.css`, `.typing { overflow: hidden; white-space: nowrap; animation: type 1.5s steps(24) both; }` with `@keyframes type { from { width: 0; } to { width: 24ch; } }` (`animation: none` under reduced motion). In the probe, `active` stands for `typing`.
 
 ```eligian probe
 styles "./probe.css"

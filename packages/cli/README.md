@@ -175,6 +175,21 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     directory. Any mention counts, a comment too, and `"card-" + i` uses
     `.card-1`. A stylesheet outside the program's directory is shared, so its
     classes are left alone.
+- **Accessibility:** what the source of a program without errors can tell about
+  people who use a keyboard or a screen reader, or who want less motion. Warnings
+  at their place in the program, the layout, an HTML import or a stylesheet;
+  `--no-a11y` skips it. What a host module or an operation may put right at runtime
+  is left alone, so a clean check does not prove that a presentation is accessible.
+  - `a11y-image-without-alt`: an `<img>` without `alt` (`alt=""` is for decoration).
+  - `a11y-control-without-name`: a button, link or field without a text, label or
+    `aria-label`, and no operation or controller that gives it one.
+  - `a11y-click-target-not-operable`: `on click` on an element that is no button,
+    link or field, unless a control does the same.
+  - `a11y-motion-without-reduced`: CSS that moves something, in a program without
+    any `prefers-reduced-motion` rule. Fades do not count. Once per program.
+  - `a11y-focus-outline-removed`: `outline: none` for a control that has the focus,
+    with nothing in its place.
+  - `a11y-focus-in-timed-range`: `setFocus` in a timed event, which a seek runs too.
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor
@@ -188,6 +203,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-lint` | Skip the Eligius lint of the compiled programs. |
 | `--no-review` | Skip the review pass. |
 | `--no-css` | Skip the check of the stylesheets. |
+| `--no-a11y` | Skip the accessibility check. |
 | `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
@@ -270,6 +286,37 @@ position is reached by a seek with the presentation paused, after its CSS transi
 | `--browser <file>` | Chrome, then Edge | The browser |
 
 Exit codes: **0** made, **1** not made, **2** an invalid option.
+
+### Check the Accessibility of the Page (`eligian a11y`)
+
+```bash
+eligian a11y talk.eligian
+  talk.eligian: 12 positions of 2 timelines, 1 findings
+    layout.html:14:5  a11y-color-contrast  … insufficient color contrast of 2.32 … Expected contrast ratio of 4.5:1
+        on #note; at 3.9 s of "main" and 2 other positions (WCAG 1.4.3)
+```
+
+`eligian check` reads the source; this opens the presentation in the installed Chrome or Edge. For
+every timeline it seeks to the end of each beat, when its transitions are done, and there
+
+- runs the WCAG 2.2 A and AA rules of [axe-core](https://github.com/dequelabs/axe-core) (`a11y-<rule>`): contrast, names, roles and `aria-*` attributes, also those that a controller sets;
+- presses Tab until the focus has been everywhere: `a11y-control-not-reached`, `a11y-focus-not-visible`, `a11y-focus-trapped`;
+- compares the page with that of a visitor who asked for less motion: `a11y-reduced-motion-hides`.
+
+The same finding at several positions is reported once. What the rules cannot decide, such as a text
+over a picture, is listed apart, for you to look at. It does not see what only a click brings on the
+page, and cannot say whether a text says the right thing: try the keyboard and a screen reader too.
+
+| Option | Default | |
+|---|---|---|
+| `--timeline <name>` | all | Only this timeline (repeatable) |
+| `--size <w>x<h>` | `1280x720` | The size of the page |
+| `--language <code>` | the default | One of the languages of the program |
+| `--format pretty\|github\|json` | `pretty` | `github`: annotations; `json`: one object |
+| `--browser <file>` | Chrome, then Edge | The browser |
+
+Exit codes: **0** no findings, **1** findings, or not checked (without a browser, for example),
+**2** an invalid option.
 
 ### Work in the Browser (`eligian dev`)
 
@@ -611,11 +658,11 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | `eligian_brief` | The brief interview, the first call for a new presentation or an addition (see [The brief](#the-brief-eligian_brief) below). Actions `status`, `answer`, `confirm`, `approve-storyboard` and `accept-existing`; `scope` picks the presentation, an addition (`{ addition: 'view' \| 'language' \| 'host-module', name }`) or `adopt`. Returns the state, the next round of questions with the docs to read for a recommendation, the counts, the rejected answers and one `next` instruction. The only writer of `BRIEF.md`. |
 | `eligian_docs` | The curated knowledge: the index without arguments, cards by `ids`, full bodies with `detail: true` (one section with `<id>#<heading>`), a `query` search. The JSON that the examples compile to is left out unless `compiled: true`. Read-only. |
 | `eligian_operations` | Operation lookup: NEEDS / PROVIDES / ERASES (the operation data each operation reads, writes and removes), parameters, the call form. Filters by name, category, `needs`, `provides`; `kind` lists controllers, timeline events, DOM events and keys; `path` adds a program's host operations. Read-only. |
-| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass, CSS), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
+| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass, CSS, accessibility), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. `versions` compares the `eligian` of the project and of the server with the newest on npm and, when one is older, lists what changed since and the update command (see *Updates* below). Read-only. |
 | `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). `trace` records the operations: what each one got and changed and where it is written, for a failed one what took its selected element away, or with `element` the history of an element. Read-only. |
-| `eligian_verify` | Everything that must hold before a presentation is done, in one call: `eligian_check`, `eligian_fmt` (writes; `write: false` only looks), `eligian_smoke` with `determinism` and your `scenario`, and whether the beats of STORYBOARD.md name timelines that exist. Returns each step as ok, failed or skipped, the problems with their fixes, and `next`. |
+| `eligian_verify` | Everything that must hold before a presentation is done, in one call: `eligian_check`, `eligian_fmt` (writes; `write: false` only looks), `eligian_smoke` with `determinism` and your `scenario`, `eligian a11y` (skipped without a browser) next to what BRIEF.md asks for, and whether the beats of STORYBOARD.md name timelines that exist. `lookAt` lists what the accessibility rules cannot decide. Returns each step as ok, failed or skipped, the problems with their fixes, and `next`. |
 | `eligian_look` | Pictures of one timeline in the installed Chrome or Edge (`eligian look`), as images the agent sees, with the layout findings. `at` up to 6 positions, `timeline` or `route`, `language`, `width` and `height`. Read-only. |
 | `eligian_inspect` | The presentation that is open in the browser, on a page of a running `eligian dev`: its state, the same `trace` as `eligian_smoke`, the `events`, and `do` to play, pause, stop, seek, step, go to a route, reload or run the seek check. See [Inspecting the open page](#inspecting-the-open-page-eligian_inspect). |
 | `eligian_fmt` | Formats like `eligian fmt`: checks by default (a line diff per unformatted file), rewrites with `write: true`. |
@@ -826,7 +873,7 @@ gate on the generation tools and `eligian brief gate` exist from 1.2.0.
   permissions wherever the presentation runs (`eligian dev`, `eligian smoke`, a `--bundle`).
   Review what an agent writes into it as you would any code it runs.
 - The server never executes it. `eligian_smoke`, `eligian_verify` and `eligian_look` run a program,
-  in a child process they start (`eligian smoke`, or `eligian look` with a browser), which also
+  in a child process they start (`eligian smoke`, or `eligian look` and `eligian a11y` with a browser), which also
   loads the host module;
   `eligian_compile`, `eligian_project` and `eligian_check` only read its declarations.
 - `eligian_inspect` runs nothing itself: it asks the page that you have open, and can move its
@@ -952,6 +999,8 @@ Usage: eligian [compile] [options] <input>
        eligian look [--at <seconds>] [-o <directory>] [--size <w>x<h>] [--timeline <name>]
                     [--route <name>] [--language <code>] [--type png|jpeg]
                     [--format pretty|json] [--browser <file>] <input>
+       eligian a11y [--timeline <name>]... [--size <w>x<h>] [--language <code>]
+                    [--format pretty|github|json] [--browser <file>] <patterns...>
        eligian render [-o <file>] [--size <w>x<h>] [--fps <n>] [--from <seconds>] [--to <seconds>]
                       [--timeline <name>] [--route <name>] [--language <code>] [--no-sound]
                       [--hide <selector>] [--keep-controls] [--browser <file>] [--force]

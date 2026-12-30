@@ -70,6 +70,8 @@ export interface GateResult {
   readonly steps: readonly { readonly step: GateStep; readonly failures: readonly string[] }[];
   readonly assertions: readonly AssertionResult[];
   readonly checkCodes?: readonly string[];
+  /** Spec 065 phase 4: the accessibility findings, or null when the page could not be checked */
+  readonly accessibility: { readonly findings: readonly string[] } | null;
   readonly metrics: RunMetrics;
 }
 
@@ -80,7 +82,12 @@ interface EvalBundle {
     cli: string;
     casesDir: string;
     evalCase: EvalCase;
-  }): { failures: readonly string[]; checkCodes?: readonly string[]; assertions: readonly AssertionResult[] };
+  }): {
+    failures: readonly string[];
+    checkCodes?: readonly string[];
+    assertions: readonly AssertionResult[];
+    accessibility: { readonly findings: readonly string[] } | { readonly error: string };
+  };
   computeMetrics(arm: Arm, events: readonly unknown[], log: readonly unknown[], wallMs?: number): RunMetrics;
   budgetFailures(metrics: RunMetrics, budget: EvalCase['budget'], mode: CallBudget): readonly string[];
   parseTranscript(text: string): unknown[];
@@ -144,12 +151,14 @@ export async function runGate(options: GateOptions): Promise<GateResult> {
       step === 6 ? budget : stepsResult.failures.filter(failure => stepOf(failure) === step),
   }));
   const failures = [...stepsResult.failures, ...budget];
+  const { accessibility } = stepsResult;
   return {
     pass: failures.length === 0,
     failures,
     steps,
     assertions: stepsResult.assertions,
     checkCodes: stepsResult.checkCodes,
+    accessibility: 'error' in accessibility ? null : { findings: accessibility.findings },
     metrics,
   };
 }

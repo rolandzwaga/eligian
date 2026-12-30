@@ -9,6 +9,7 @@ see:
   - "project-layout"
   - "interview"
   - "brief-questions"
+  - "accessibility"
 card: "Draft STORYBOARD.md from the confirmed brief, then approve it with eligian_brief (action: approve-storyboard) before writing code."
 ---
 
@@ -39,7 +40,7 @@ Draft the storyboard after the brief is confirmed (`interview`), as `STORYBOARD.
 
 ## view <Timeline name> (container #<id>)
 
-enter: <what on enter sets up: show the view, wire the interactions>
+enter: <what on enter sets up: show the view, focus its heading, announce it, wire the interactions>
 leave: <the inverse: hide the view, remove every controller enter added>
 
 | timeline | start | end | selector | change | end-block |
@@ -55,13 +56,13 @@ leave: <the inverse: hide the view, remove every controller enter added>
 
 ## Column rules
 
-- A row is something that changes at a time. What shows for the whole view (its section, a title there from the start) is no row: it goes in `enter:` and `leave:`. Never write one state in both places. A view where nothing changes at a time, such as a hub or a plain slide, has no table.
+- A row is something that changes at a time. What shows for the whole view (its section, a title there from the start) is no row: it goes in `enter:` and `leave:`, never in both places. A view where nothing changes at a time, such as a hub, has no table.
 - A progress bar is no row either: `enter:` adds a `ProgressbarController` to its fill (`presentation-patterns`), which follows the position.
 - A `stagger` or `sequence` on one element is one row, from its first start to its last end.
 - `start` / `end`: seconds on that view's timeline. What appears during the view and stays until it is left has `end` = `open`.
 - `selector`: an id that will exist in `layout.html`. Prefer ids for anything a beat changes.
 - `change`: the operation and its argument as you will write them, for example `addClass is-visible`. A change the operations do not cover is a host module, named in the header.
-- `end-block`: the exact inverse of `change` (`removeClass is-visible`). Without it, a seek leaves the change behind (see `runtime-scheduling`).
+- `end-block`: the exact inverse of `change` (`removeClass is-visible`). Without it, a seek leaves the change behind (`runtime-scheduling`).
 - `target` in the interactions table: the timeline name for `navigate`, the time for `seek`, the action call for `run`, `-` for `play`, `pause`, `toggle` and `stop`.
 - `timeline` in the interactions table: the view whose `on enter` wires the listener.
 
@@ -85,7 +86,7 @@ leave: <the inverse: hide the view, remove every controller enter added>
 
 ## view Intro (container #stage)
 
-enter: show #intro, wire #next
+enter: show #intro, focus #intro-title, announce "Part 1 of 2", wire #next
 leave: hide #intro, remove the #next listener
 
 | timeline | start | end | selector | change | end-block |
@@ -95,7 +96,7 @@ leave: hide #intro, remove the #next listener
 
 ## view Details (container #stage)
 
-enter: show #details, wire #back and Escape
+enter: show #details, focus #details-title, announce "Part 2 of 2", wire #back and Escape
 leave: hide #details, remove the #back listener and the keyboard listener
 
 | timeline | start | end | selector | change | end-block |
@@ -112,16 +113,24 @@ leave: hide #details, remove the #back listener and the keyboard listener
 | key Escape | Intro | navigate | Details |
 ```
 
-The code the rows become:
+As code:
 
 ```eligian
 layout "./layout.html"
 styles "./styles.css"
 
+// The heading has tabindex="-1" (doc accessibility)
+action showView(view: string, heading: string, place: string) [
+  selectElement(view)
+  addClass("is-active")
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
+]
+
 timeline "Intro" in "#stage" using raf {
   on enter [
-    selectElement("#intro")
-    addClass("is-active")
+    showView("#intro", "#intro-title", "Part 1 of 2")
     on click "#next" navigate "Details"
   ]
   on leave [
@@ -137,8 +146,7 @@ timeline "Intro" in "#stage" using raf {
 
 timeline "Details" in "#stage" using raf {
   on enter [
-    selectElement("#details")
-    addClass("is-active")
+    showView("#details", "#details-title", "Part 2 of 2")
     on click "#back" navigate "Intro"
     on key "Escape" navigate "Intro"
   ]
@@ -162,15 +170,15 @@ timeline "Details" in "#stage" using raf {
 # Storyboard: Plant tour
 
 - audience: trade-fair kiosk, one screen, mouse and keyboard
-- provider: video (a recorded walk-through; its playback position drives the captions)
+- provider: video (a recorded walk-through)
 - languages: none
 - assets: media/tour.mp4
 - host module: none
 
 ## view Tour (container #player)
 
-enter: wire #play, #restart and Space
-leave: remove both click listeners and the keyboard listener
+enter: wire #play and Space
+leave: remove both listeners
 
 | timeline | start | end | selector | change | end-block |
 | --- | --- | --- | --- | --- | --- |
@@ -182,7 +190,6 @@ leave: remove both click listeners and the keyboard listener
 | trigger | target | verb | timeline |
 | --- | --- | --- | --- |
 | click #play | - | toggle | Tour |
-| click #restart | 0 | seek | Tour |
 | key space | - | toggle | Tour |
 ```
 
@@ -193,13 +200,10 @@ styles "./styles.css"
 timeline "Tour" in "#player" using video from "./media/tour.mp4" {
   on enter [
     on click "#play" toggle
-    on click "#restart" seek 0s
     on key "space" toggle
   ]
   on leave [
     selectElement("#play")
-    removeControllerFromElement("DOMEventListenerController")
-    selectElement("#restart")
     removeControllerFromElement("DOMEventListenerController")
     selectElement("#player")
     removeControllerFromElement("KeyboardController")
@@ -210,17 +214,17 @@ timeline "Tour" in "#player" using video from "./media/tour.mp4" {
 }
 ```
 
-The media file is the author's: name it in `assets` and tell the user when it is missing.
+The media file is the author's: name it in `assets`, say when it is missing.
 
 ## Approval
 
-Call `eligian_brief` with `action: approve-storyboard`; fix any mismatch and call again. The user approves in a dialog or, without one, by their reply verbatim as `confirmation` (and the `ticket`), as in `interview`. Then the brief is `approved` and the generation tools run. Later edits stay free, unless they add a view: that is an addition with its own short interview.
+Call `eligian_brief` with `action: approve-storyboard`; fix any mismatch and call again. The user approves in a dialog or, without one, by their reply verbatim as `confirmation` (and the `ticket`), as in `interview`. Then the brief is `approved` and the generation tools run. Later edits stay free; an added view gets its own short interview.
 
 ## Before declaring done
 
 1. Every beat row has its `at` range in the right timeline, with that selector, that change and that end block.
 2. Every interaction row has its `on …` line in the right `on enter` and its removal in the matching `on leave`.
 3. Every selector in the tables is an id in `layout.html`, and every class in a change is in `styles.css`.
-4. `eligian_verify` passes, and the pictures of `eligian_look` show what the storyboard says.
+4. `eligian_verify` passes, and the pictures of `eligian_look` match the storyboard.
 5. When the code and the storyboard disagree, change the storyboard first, then the code.
 6. `npx eligian dev main.eligian` shows it in a browser.

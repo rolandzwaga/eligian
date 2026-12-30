@@ -40,16 +40,16 @@
            in tour.eligian); what stands here is what shows before the engine runs -->
       <h1 id="hub-title">The Eligian Tour</h1>
       <p id="hub-tagline">A presentation that teaches the language it is written in.</p>
-      <ul id="hub-cards">
-        <li id="card-ch1" class="card" data-route="timeline-and-time"><span class="card-num">01</span><span class="card-name">Timeline &amp; Time</span></li>
-        <li id="card-ch2" class="card" data-route="actions"><span class="card-num">02</span><span class="card-name">Actions &amp; Composition</span></li>
-        <li id="card-ch3" class="card" data-route="logic"><span class="card-num">03</span><span class="card-name">Logic &amp; Data</span></li>
-        <li id="card-ch4" class="card" data-route="power-tools"><span class="card-num">04</span><span class="card-name">Timeline Power Tools</span></li>
-        <li id="card-chf" class="card" data-route="files-and-imports"><span class="card-num">05</span><span class="card-name">Files &amp; Imports</span></li>
-        <li id="card-ch5" class="card" data-route="engine-reach"><span class="card-num">06</span><span class="card-name">Engine Reach</span></li>
-        <li id="card-ch6" class="card" data-route="the-editor"><span class="card-num">07</span><span class="card-name">The Editor</span></li>
-        <li id="card-chc" class="card" data-route="the-command-line"><span class="card-num">08</span><span class="card-name">The Command Line</span></li>
-      </ul>
+      <nav id="hub-cards" aria-label="Chapters">
+        <div id="card-ch1" class="card" data-route="timeline-and-time"><span class="card-num">01</span><span class="card-name">Timeline &amp; Time</span></div>
+        <div id="card-ch2" class="card" data-route="actions"><span class="card-num">02</span><span class="card-name">Actions &amp; Composition</span></div>
+        <div id="card-ch3" class="card" data-route="logic"><span class="card-num">03</span><span class="card-name">Logic &amp; Data</span></div>
+        <div id="card-ch4" class="card" data-route="power-tools"><span class="card-num">04</span><span class="card-name">Timeline Power Tools</span></div>
+        <div id="card-chf" class="card" data-route="files-and-imports"><span class="card-num">05</span><span class="card-name">Files &amp; Imports</span></div>
+        <div id="card-ch5" class="card" data-route="engine-reach"><span class="card-num">06</span><span class="card-name">Engine Reach</span></div>
+        <div id="card-ch6" class="card" data-route="the-editor"><span class="card-num">07</span><span class="card-name">The Editor</span></div>
+        <div id="card-chc" class="card" data-route="the-command-line"><span class="card-num">08</span><span class="card-name">The Command Line</span></div>
+      </nav>
       <p id="hub-hint">Click a card or press 1–8 · Esc returns here · space pauses · r replays</p>
       <!-- The languages: a LanguageController switches to the value of a button, and marks
            the current one -->
@@ -75,7 +75,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="code-ch1" class="code"><code><span class="tok kw" id="tok-timeline">timeline</span> <span class="tok str" id="tok-name">"Tour"</span> <span class="tok kw">in</span> <span class="tok str">"#stage"</span> <span class="tok kw">using</span> <span class="tok kw" id="tok-raf">raf</span> {
   <span class="tok com">… events …</span>
 }</code></pre>
@@ -120,7 +120,7 @@
 }</code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="fx-stage" class="fx"><span class="fx-frame">#stage</span></div>
       <div id="fx-providers" class="fx">
         <span class="fx-chip">raf</span><span class="fx-chip">video</span><span class="fx-chip">audio</span><span class="fx-chip">scroll</span><span class="fx-chip">custom</span>
@@ -161,7 +161,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="c2-code-def" class="code"><code><span class="tok kw" id="c2-tok-action">action</span> <span class="tok fn">revealBlock</span>(<span class="tok">selector</span>) [
   <span class="tok fn">selectElement</span>(<span class="tok">selector</span>)
   <span class="tok fn">addClass</span>(<span class="tok str">"in"</span>)
@@ -205,7 +205,7 @@
 <span class="tok kw">import</span> { <span class="tok fn">revealBlock</span>, <span class="tok fn">narrate</span> <span class="tok kw">as</span> <span class="tok fn">say</span> } <span class="tok kw">from</span> <span class="tok str">"./presentation.eligian"</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="c2-fx-chain" class="fx">
         <span class="fx-chip">selectElement</span><span class="fx-chip">addClass</span><span class="fx-chip">addClass</span>
       </div>
@@ -252,7 +252,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="c3-code-const" class="code"><code><span class="tok kw" id="c3-tok-const">const</span> <span class="tok">theme</span> <span class="tok op">=</span> <span class="tok str">"dark"</span>            <span class="tok com">// inlined: @theme → "dark"</span>
 <span class="tok kw">const</span> <span class="tok">beat</span> <span class="tok op">=</span> <span class="tok num">7s</span>                 <span class="tok com">// a time constant (program level only)</span>
 <span class="tok kw">action</span> <span class="tok fn">greet</span>(<span class="tok">label</span>) [
@@ -304,7 +304,7 @@
 <span class="tok">@@p</span>  <span class="tok">@@loopIndex</span>   <span class="tok com">// loop scope → $scope.…</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="c3-fx-scopes" class="fx">
         <span class="fx-chip">"dark" (inlined)</span><span class="fx-chip">$scope.variables.copy</span>
       </div>
@@ -362,7 +362,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="c4-code-manual" class="code"><code><span class="tok kw">at</span> <span class="tok num">0s</span>..<span class="tok num">5s</span>   <span class="tok fn">intro</span>()
 <span class="tok kw">at</span> <span class="tok num">5s</span>..<span class="tok num">15s</span>  <span class="tok fn">main</span>()     <span class="tok com">// 5 + 10, by hand</span>
 <span class="tok kw">at</span> <span class="tok num">15s</span>..<span class="tok num">18s</span> <span class="tok fn">outro</span>()    <span class="tok com">// …and 15 + 3</span></code></pre>
@@ -394,7 +394,7 @@
 <span class="tok kw">stagger</span> <span class="tok num">200ms</span> <span class="tok">@cards</span> <span class="tok kw">with</span> <span class="tok fn">fadeIn</span>() <span class="tok kw">for</span> <span class="tok num">1.5s</span>  <span class="tok com">// one effect, many items</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="c4-fx-ruler" class="fx">
         <span class="fx-chip">intro</span><span class="fx-chip">main</span><span class="fx-chip">outro</span>
       </div>
@@ -443,7 +443,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="cf-code-files" class="code"><code><span class="tok com">// tour.eligian — a program</span>
 <span class="tok kw">languages</span> { <span class="tok op">*</span> <span class="tok str">"en-US"</span> <span class="tok str">"English"</span> }
 <span class="tok kw">layout</span> <span class="tok str">"./layout.html"</span>
@@ -499,7 +499,7 @@
 <span class="tok kw">const</span> <span class="tok kw squiggle" id="cf-tok-reserved">for</span> <span class="tok op">=</span> <span class="tok num">1</span>                      <span class="tok com">// ✗ 'for' is a keyword, so it cannot be used as a name here. Choose another name.</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="cf-fx-files" class="fx">
         <span class="fx-frame">tour.eligian · program</span>
         <span class="fx-chip">import { … } from</span>
@@ -553,7 +553,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="c5-code-overview" class="code"><code><span class="tok fn">broadcastEvent</span>([<span class="tok">args</span>], <span class="tok str">"name"</span>)            <span class="tok com">// 1. the eventbus</span>
 <span class="tok kw">on</span> <span class="tok kw">event</span> <span class="tok str">"name"</span> <span class="tok kw">action</span> <span class="tok fn">H</span>(<span class="tok">p</span>) [ … ]         <span class="tok com">// 2. react to it</span>
 <span class="tok kw">on</span> <span class="tok kw">click</span> <span class="tok str">"#btn"</span> <span class="tok kw">run</span> <span class="tok fn">ping</span>()                <span class="tok com">// 3. interactions</span>
@@ -623,7 +623,7 @@
 <span class="tok kw">on</span> <span class="tok kw">key</span> <span class="tok str">"Escape"</span> <span class="tok kw">navigate</span> <span class="tok kw">to</span> <span class="tok kw">route</span> <span class="tok str">"hub"</span>                            <span class="tok com">// ← the way back</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <div id="c5-fx-doors" class="fx">
         <span class="fx-chip">eventbus</span><span class="fx-chip">on event</span><span class="fx-chip">interactions</span><span class="fx-chip">controllers</span><span class="fx-chip">host code</span>
       </div>
@@ -660,7 +660,7 @@
            wired in on enter), which calls the host operation stampTime (host.js). On a click,
            not at a time: a stamped wall-clock time differs on every run. -->
       <div id="c5-fx-host" class="fx">
-        <span id="c5-fx-clock" class="fx-chip">--:--:--</span>
+        <button id="c5-fx-clock" class="fx-chip" type="button">--:--:--</button>
       </div>
       <!-- Beats 9–10: init attaches a CanvasController (renderer Orbit from
            host.js, target "orbit") to #c5-fx-orbit and a PinnedLabelController
@@ -710,7 +710,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="c6-code-why" class="code"><code><span class="tok fn">code</span> --install-extension <span class="tok str" id="c6-tok-why">rolandzwaga.eligian</span>
 <span class="tok com">// Marketplace: eligian · publisher rolandzwaga · activates on .eligian files</span></code></pre>
 
@@ -793,7 +793,7 @@
 <span class="tok fn">eligian.inlayHints.sequenceTimes · staggerTimes · computedTimes · timelineDuration</span></code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <!-- Beat 1: the editor with the tour's own header (tour.eligian lines 25–31) -->
       <div id="c6-fx-editor" class="fx ide">
         <div class="ide-titlebar"><span class="ide-tab is-active">tour.eligian</span><span class="ide-tab">presentation.eligian</span><span class="ide-tab">tour.css</span></div>
@@ -1189,7 +1189,7 @@
       <button class="play-toggle" type="button" aria-label="Pause"></button>
     </header>
 
-    <section class="code-pane">
+    <section class="code-pane" tabindex="0" aria-label="Code">
       <pre id="cc-code-install" class="code"><code><span class="tok fn">npm</span> install <span class="tok op">-g</span> <span class="tok str" id="cc-tok-install">eligian</span>
 <span class="tok fn">npx</span> eligian init my-talk
 <span class="tok fn">eligian</span> <span class="tok op">--version</span>
@@ -1240,7 +1240,7 @@
 <span class="tok fn">pnpm</span> run check:examples <span class="tok op">&amp;&amp;</span> <span class="tok fn">pnpm</span> run smoke:examples <span class="tok op">&amp;&amp;</span> <span class="tok fn">pnpm</span> run fmt:examples</code></pre>
     </section>
 
-    <section class="effect-pane">
+    <section class="effect-pane" tabindex="0" aria-label="Result">
       <!-- Beat 1: install: npm, the two bins, version and help -->
       <div id="cc-fx-install" class="fx term">
         <div class="term-titlebar">eligian — bash</div>

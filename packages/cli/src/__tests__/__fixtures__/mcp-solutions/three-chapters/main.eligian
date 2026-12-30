@@ -7,10 +7,12 @@ layout "./layout.html"
 styles "./styles.css"
 locales "./locales.json"
 
-/** Show a view: selects it and adds .is-active */
-action showView(selector: string) [
+/** Show a view, and move the focus to its heading, which a screen reader then reads */
+action showView(selector: string, heading: string) [
   selectElement(selector)
   addClass("is-active")
+  selectElement(heading)
+  setFocus()
 ]
 
 /** Hide a view again */
@@ -38,8 +40,8 @@ action setLanguage(code: string) [
 
 timeline "Hub" in "#stage" using raf {
   on enter [
-    showView("#hub")
     label("#hub-title", "hub.title")
+    showView("#hub", "#hub-title")
     on click "#to-problem" navigate "Problem"
     on click "#to-solution" navigate "Solution"
     on click "#to-results" navigate "Results"
@@ -64,9 +66,9 @@ timeline "Hub" in "#stage" using raf {
 
 timeline "Problem" in "#stage" using raf {
   on enter [
-    showView("#problem")
     label("#problem-title", "problem.title")
     label("#problem-text", "problem.text")
+    showView("#problem", "#problem-title")
     on click "#back-problem" navigate "Hub"
   ]
   on leave [
@@ -83,9 +85,9 @@ timeline "Problem" in "#stage" using raf {
 
 timeline "Solution" in "#stage" using raf {
   on enter [
-    showView("#solution")
     label("#solution-title", "solution.title")
     label("#solution-text", "solution.text")
+    showView("#solution", "#solution-title")
     on click "#back-solution" navigate "Hub"
   ]
   on leave [
@@ -102,9 +104,9 @@ timeline "Solution" in "#stage" using raf {
 
 timeline "Results" in "#stage" using raf {
   on enter [
-    showView("#results")
     label("#results-title", "results.title")
     label("#results-text", "results.text")
+    showView("#results", "#results-title")
     on click "#back-results" navigate "Hub"
   ]
   on leave [

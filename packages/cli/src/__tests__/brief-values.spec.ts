@@ -170,6 +170,7 @@ const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['X3', { focus: 'yes', announce: 'no' }],
   ['X4', 'captions'],
   ['X5', true],
+  ['X6', 'Two colleagues watch it once.'],
   ['R1', { choice: 'standalone', detail: 'a page on the product site' }],
   ['R2', 'evergreen'],
   ['R3', 'presentations/onboarding.eligian'],

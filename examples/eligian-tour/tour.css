@@ -296,9 +296,6 @@ body {
   outline-offset: 2px;
 }
 #hub-cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr); /* two rows */
   gap: 1rem;
@@ -382,6 +379,13 @@ body {
   color: var(--muted);
   font-style: italic;
 }
+/* muted would be too dim on the background of these */
+.tok.com.spot,
+.is-sel > .ide-complete-detail,
+.is-sel > .ide-dim,
+.ide-selection {
+  color: var(--ink);
+}
 
 /* ---- Callout chips ---------------------------------------------------- */
 /* The layer generates no box, so each chip is positioned against the chapter
@@ -401,9 +405,10 @@ body {
   font-size: 0.8rem;
   font-weight: 600;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(4px) scale(0.98);
   pointer-events: none;
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: opacity 0.2s var(--ease), visibility 0.2s, transform 0.2s var(--ease);
 }
 
 /* Longer words than the English: a wider chip instead of a third line, which
@@ -813,14 +818,17 @@ body {
 }
 
 /* Chapter 1 — the box its `target` beat lights (start block) and unlights (end
-   block). Dim until then: the id rule beats the one-class .lit, so the lit
-   state is declared here (see the state-class section). */
+   block). Dim until then, by its colours, so that its text can be read: the id
+   rule beats the one-class .lit, so the lit state is declared here (see the
+   state-class section). */
 #c1-target-box {
-  opacity: 0.35;
-  transition: opacity 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  background: #1f3a5c;
+  color: #a5c8f0;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
 #c1-target-box.lit {
-  opacity: 1;
+  background: var(--accent);
+  color: #0b1320;
   box-shadow: 0 0 0 3px var(--ink), 0 0 18px var(--accent);
 }
 
@@ -841,22 +849,26 @@ body {
   font-size: 0.9rem;
   /* hidden until the loop adds .in */
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
-  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+  transition: opacity 0.22s var(--ease), visibility 0.22s, transform 0.22s var(--ease);
 }
-/* Chapter 3 — the badge a real if / else if / else sets: active (full) → muted
-   (dimmer, grey) → plain. The id rule beats the one-class .active and .muted,
+/* Chapter 3 — the badge a real if / else if / else sets: active (light blue) →
+   muted (grey) → plain (dark blue). The id rule beats the one-class .active and .muted,
    so both states are declared here (see the state-class section). */
 #c3-badge {
-  opacity: 0.35;
-  transition: opacity 0.22s var(--ease), filter 0.22s var(--ease);
+  background: #1f3a5c;
+  color: #a5c8f0;
+  transition: background 0.22s var(--ease), color 0.22s var(--ease);
 }
 #c3-badge.active {
-  opacity: 1;
+  background: var(--accent);
+  color: #0b1320;
 }
 #c3-badge.muted {
-  opacity: 0.2;
-  filter: grayscale(1);
+  opacity: 1;
+  background: #21262d;
+  color: var(--muted);
 }
 /* Chapter 4 — the each / then panel mirrors #c4-pulse (the chrome dot: the
    sequence's each unlights it and its then lights it, so it stays dark through
@@ -873,12 +885,17 @@ body {
 /* Chapter 4 — the wave chips a real inline stagger lights 150ms apart and
    unlights 2 s later. Dim at rest; the two-class rule beats the one-class .lit,
    so the lit state is declared here (see the state-class section). */
+/* The clock of chapter 5, which a click stamps: a button that looks like a chip */
+button.fx-chip {
+  border: 0;
+  line-height: inherit;
+  cursor: pointer;
+}
 #c4-fx-cascade .fx-chip {
-  opacity: 0.45;
-  transition: opacity 0.2s var(--ease), background 0.2s var(--ease), color 0.2s var(--ease);
+  color: var(--muted);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
 #c4-fx-cascade .fx-chip.lit {
-  opacity: 1;
   background: var(--accent);
   color: #0b1320;
 }
@@ -933,8 +950,9 @@ body {
   color: var(--ink);
   font-size: 0.85rem;
   opacity: 0;
+  visibility: hidden;
   transform: translateY(8px);
-  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+  transition: opacity 0.22s var(--ease), visibility 0.22s, transform 0.22s var(--ease);
 }
 #c5-fx-panel {
   min-width: 0;
@@ -1050,7 +1068,7 @@ body {
   display: inline-block;
   width: 2.2rem;
   padding-right: 0.6rem;
-  color: #6e7681;
+  color: #7d8590;
   text-align: right;
 }
 .ide-caret {
@@ -1072,11 +1090,13 @@ body {
 }
 .ide-pop {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(4px);
-  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+  transition: opacity 0.2s var(--ease), visibility 0.2s, transform 0.2s var(--ease);
 }
 .ide-pop.in {
   opacity: 1;
+  visibility: inherit;
   transform: none;
 }
 /* hover card: a diagnostic and / or the provider's markdown */
@@ -1440,13 +1460,16 @@ body {
 .term-line.out,
 .term-line.cmd.later {
   opacity: 0;
+  visibility: hidden;
 }
 .term-line.out.in {
   opacity: 1;
+  visibility: inherit;
   transition: opacity 0.15s var(--ease);
 }
 .term-line.cmd.later.in {
   opacity: 1;
+  visibility: inherit;
   animation: clip-sweep 0.9s var(--ease) both;
 }
 /* the colours the CLI prints (chalk) */
@@ -1669,6 +1692,7 @@ body {
    single-class and is declared before this section. */
 .in {
   opacity: 1;
+  visibility: inherit;
   transform: translateY(0);
 }
 .typing {
@@ -1680,6 +1704,7 @@ body {
 }
 .show {
   opacity: 1;
+  visibility: inherit;
   transform: translateY(0) scale(1);
 }
 .active {
@@ -1702,6 +1727,18 @@ body {
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Less motion for who asks for it: every state is there at once, without the way to it */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+  .typing {
+    animation: none;
   }
 }
 

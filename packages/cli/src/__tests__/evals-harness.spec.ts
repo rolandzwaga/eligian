@@ -248,6 +248,7 @@ describe('argv builders', () => {
       setup.allowedTools,
       '--output-format',
       'json',
+      '--verbose',
       '--model',
       'm',
     ]);
@@ -1283,7 +1284,7 @@ it('the rubric score does not change the verdict', () => {
     expect(budgetFailures(run.metrics, undefined, 'off')).toEqual([]);
   }
   const casesPassed = (summary: string) => summary.match(/cases passed: .*/)?.[0];
-  expect(casesPassed(renderSummary(runs(1)))).toBe('cases passed: 1 of 14');
+  expect(casesPassed(renderSummary(runs(1)))).toBe('cases passed: 1 of 17');
   expect(casesPassed(renderSummary(runs(1)))).toBe(casesPassed(renderSummary(runs(5))));
 });
 
@@ -1379,10 +1380,10 @@ describe('renderSummary', () => {
     expect(summary).not.toContain('## A-none');
   });
 
-  it('A1: cases passed out of 14, the all-runs and passing-runs means, aborted excluded', () => {
+  it('A1: cases passed out of 17, the all-runs and passing-runs means, aborted excluded', () => {
     const a1 = section(renderSummary(RECORDS_SET), 'A1');
     expect(a1).toContain('- runs: 4, aborted 1');
-    expect(a1).toContain('- cases passed: 1 of 14');
+    expect(a1).toContain('- cases passed: 1 of 17');
     expect(a1).toContain(
       '- means over all runs (aborted excluded, n = 3): rounds 2.0, tool calls 20.0, transcriptToolChars 3000.0'
     );
@@ -1404,7 +1405,7 @@ describe('renderSummary', () => {
 
   it('A0: its own numbers, n/a where nothing counts', () => {
     const a0 = section(renderSummary(RECORDS_SET), 'A0');
-    expect(a0).toContain('- cases passed: 1 of 14');
+    expect(a0).toContain('- cases passed: 1 of 17');
     expect(a0).toContain(
       '- means over all runs (aborted excluded, n = 1): rounds 1.0, tool calls 40.0, transcriptToolChars 9000.0'
     );
@@ -1417,8 +1418,23 @@ describe('renderSummary', () => {
 
   it('a per-case table with the majority verdict', () => {
     const a1 = section(renderSummary(RECORDS_SET), 'A1');
-    expect(a1).toContain('| title-card | 2 of 2 | pass |');
-    expect(a1).toContain('| fix-dataflow | 0 of 1 | fail |');
+    expect(a1).toContain('| title-card | 2 of 2 | pass | - / - |');
+    expect(a1).toContain('| fix-dataflow | 0 of 1 | fail | - |');
+  });
+
+  // Spec 065 phase 4
+  it('counts the accessibility findings of each run, and a run nobody could check', () => {
+    const found = (n: number, findings: readonly string[] | undefined) =>
+      record({ n, accessibility: findings === undefined ? null : { findings } });
+    const summary = renderSummary([
+      found(1, []),
+      found(2, ['a11y-color-contrast: #a', 'a11y-focus-trapped: #b']),
+      found(3, undefined),
+    ]);
+    expect(summary).toContain('- without accessibility findings: 1 of 2 (50%)');
+    expect(summary).toMatch(/^\| \S+ \| 3 of 3 \| pass \| 0 \/ 2 \/ - \|$/m);
+    expect(decode(found(1, ['x']))).toMatchObject({ _tag: 'Success' });
+    expect(decode(found(1, undefined))).toMatchObject({ _tag: 'Success' });
   });
 
   // Spec 059 phase 3 (FR-048, SC-023)
@@ -1433,7 +1449,7 @@ describe('renderSummary', () => {
 
   it('no non-aborted runs → n/a means', () => {
     const a1 = section(renderSummary([record({ aborted: true, pass: false })]), 'A1');
-    expect(a1).toContain('- cases passed: 0 of 14');
+    expect(a1).toContain('- cases passed: 0 of 17');
     expect(a1).toContain(
       '- means over all runs (aborted excluded, n = 0): rounds n/a, tool calls n/a, transcriptToolChars n/a'
     );

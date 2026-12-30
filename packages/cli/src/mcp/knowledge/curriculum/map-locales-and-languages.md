@@ -28,6 +28,10 @@ without a `*`; with several, exactly one carries the `*` (`languages-missing-def
 the form `xx-XX` (`invalid_language_code_format`). Without a `languages` block the program gets
 `en-US` / `English`.
 
+The default language is also the `lang` of the page in a bundle, and a screen reader picks its
+pronunciation by it. So a presentation in one language other than American English declares it too:
+`languages { "nl-NL" "Nederlands" }`, with or without a `locales` file.
+
 ## The locales file
 
 ```

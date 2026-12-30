@@ -3,10 +3,18 @@
 layout "./layout.html"
 styles "./styles.css"
 
+/** Show a view, and move the focus to its heading, which a screen reader then reads; then say where that is */
+action showView(selector: string, heading: string, place: string) [
+  selectElement(selector)
+  addClass("is-active")
+  selectElement(heading)
+  setFocus()
+  announceToScreenReader(place)
+]
+
 timeline "Start" in "#stage" using raf {
   on enter [
-    selectElement("#intro")
-    addClass("is-active")
+    showView("#intro", "#intro-title", "The song starts with the Start button")
     on click "#start" navigate "Song"
   ]
   on leave [
@@ -19,8 +27,7 @@ timeline "Start" in "#stage" using raf {
 
 timeline "Song" in "#player" using audio from "./media/song.mp3" {
   on enter [
-    selectElement("#lyrics")
-    addClass("is-active")
+    showView("#song", "#song-title", "The song plays; every line is a button that goes to it")
     on click "#line-1" seek 1s
     on click "#line-2" seek 4s
     on click "#line-3" seek 8s
@@ -28,7 +35,7 @@ timeline "Song" in "#player" using audio from "./media/song.mp3" {
     on click "#line-5" seek 16s
   ]
   on leave [
-    selectElement("#lyrics")
+    selectElement("#song")
     removeClass("is-active")
     selectElement("#line-1")
     removeControllerFromElement("DOMEventListenerController")

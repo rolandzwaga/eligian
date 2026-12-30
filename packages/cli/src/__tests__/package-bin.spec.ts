@@ -151,7 +151,7 @@ describe('the eligian npm package', () => {
     expect(help).toContain('(default: "ids")');
     const topHelp = execFileSync(process.execPath, [bin, '--help'], { encoding: 'utf-8' });
     expect(topHelp).toContain(
-      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, init, mcp) for its options."
+      "Run 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."
     );
   });
 

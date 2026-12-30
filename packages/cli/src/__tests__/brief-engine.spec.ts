@@ -144,7 +144,7 @@ const COMPLETE_ANSWERS: readonly Answer[] = [
   a('D7', 'shorten'),
   a('L1', [{ code: 'en-US', default: 'yes' }]),
   a('H1', 'none'),
-  a('X1', 'best-effort'),
+  a('X1', 'wcag-2.2-aa'),
   a('X2', true),
   a('R1', { choice: 'standalone', detail: 'a page' }),
   a('R2', 'evergreen'),
@@ -221,6 +221,7 @@ const FIRST_FRONTIER = [
   'C3',
   'C4',
   'C5',
+  'X1',
   'R2',
   'R3',
   'R4',
@@ -234,23 +235,23 @@ afterEach(() => {
 // ---------------------------------------------------------------------------------------------
 
 describe('frontier and counts', () => {
-  it('the empty brief has the 14 first-frontier ids', () => {
+  it('the empty brief has the 15 first-frontier ids', () => {
     const ev = evaluate(TREE, EMPTY_BRIEF, fakeFacts());
     expect(new Set(frontierIds(ev))).toEqual(new Set(FIRST_FRONTIER));
-    expect(frontierIds(ev)).toHaveLength(14);
+    expect(frontierIds(ev)).toHaveLength(15);
   });
 
   it('counts of the empty brief', () => {
     const ev = evaluate(TREE, EMPTY_BRIEF, fakeFacts());
-    // 66 template questions; branch V is one template copy of 6 instances (FR-010).
+    // 67 template questions; branch V is one template copy of 6 instances (FR-010).
     expect(ev.counts).toEqual({
       answered: 0,
       delegated: 0,
-      open: 14,
+      open: 15,
       waiting: 52,
       notApplicable: 0,
     });
-    expect(ev.instances.filter(i => i.counted)).toHaveLength(66);
+    expect(ev.instances.filter(i => i.counted)).toHaveLength(67);
   });
 });
 
@@ -605,8 +606,8 @@ describe('states (FR-023)', () => {
       delegated: 1,
       open: 0,
       waiting: 0,
-      // H4 (spec 060) and H5: H1 is none; I6 (spec 061): one view.
-      notApplicable: 24,
+      // H4 (spec 060) and H5: H1 is none; I6 (spec 061): one view; X6: WCAG 2.2 AA.
+      notApplicable: 25,
     });
     expect(ev.delegated).toEqual([
       {
@@ -765,11 +766,11 @@ describe('a defect in a rule', () => {
 });
 
 describe('round selection', () => {
-  const FIRST_ROUND = ['C1', 'P5', 'C4', 'P4', 'C3', 'C5', 'P3'];
+  const FIRST_ROUND = ['X1', 'C1', 'P5', 'C4', 'P4', 'C3', 'C5'];
   const empty = () => evaluate(TREE, EMPTY_BRIEF, fakeFacts());
 
-  it('max 1 returns C1', () => {
-    expect(pickRound(TREE, empty(), 1).map(i => i.id)).toEqual(['C1']);
+  it('max 1 returns X1', () => {
+    expect(pickRound(TREE, empty(), 1).map(i => i.id)).toEqual(['X1']);
   });
 
   it('max 7 returns the seven ids above', () => {
@@ -777,9 +778,9 @@ describe('round selection', () => {
     expect(pickRound(TREE, empty()).map(i => i.id)).toEqual(FIRST_ROUND);
   });
 
-  it('max 20 returns all 14 frontier ids', () => {
+  it('max 20 returns all 15 frontier ids', () => {
     const ids = pickRound(TREE, empty(), 20).map(i => i.id);
-    expect(ids).toHaveLength(14);
+    expect(ids).toHaveLength(15);
     expect(new Set(ids)).toEqual(new Set(FIRST_FRONTIER));
     expect(ids.slice(0, 7)).toEqual(FIRST_ROUND);
   });
@@ -791,6 +792,7 @@ describe('round selection', () => {
       a('P5', 90),
       a('C1', 'self-paced'),
       a('C4', 'off'),
+      a('X1', 'wcag-2.2-aa'),
       a('S1', 'slide-deck'),
       a(
         'S2',
@@ -839,20 +841,20 @@ describe('round selection', () => {
       expect('previous' in item).toBe(false);
       expect('reason' in item).toBe(false);
     }
-    // A stale C1 carries its previous value and reason; an open one with the same fields does not.
+    // A stale X1 carries its previous value and reason; an open one with the same fields does not.
     const mark = (status: InstanceStatus) => (i: Instance) =>
-      i.id === 'C1' ? { ...i, status, previous: 'timed', reason: 'C1 changed' } : i;
-    const withC1 = (status: InstanceStatus): Evaluation => ({
+      i.id === 'X1' ? { ...i, status, previous: 'none', reason: 'X1 changed' } : i;
+    const withX1 = (status: InstanceStatus): Evaluation => ({
       ...ev,
       instances: ev.instances.map(mark(status)),
       frontier: ev.frontier.map(mark(status)),
     });
-    const stale = pickRound(TREE, withC1('stale'), 1);
+    const stale = pickRound(TREE, withX1('stale'), 1);
     expect(stale).toEqual([
-      expect.objectContaining({ id: 'C1', previous: 'timed', reason: 'C1 changed' }),
+      expect.objectContaining({ id: 'X1', previous: 'none', reason: 'X1 changed' }),
     ]);
-    const open = pickRound(TREE, withC1('open'), 1);
-    expect(open[0].id).toBe('C1');
+    const open = pickRound(TREE, withX1('open'), 1);
+    expect(open[0].id).toBe('X1');
     expect('previous' in open[0]).toBe(false);
     expect('reason' in open[0]).toBe(false);
   });
@@ -886,6 +888,51 @@ function rejectionOf(result: ReturnType<typeof apply>, id: string) {
 }
 
 const TWO = variant(TWO_VIEWS);
+
+// Spec 065 D1: WCAG 2.2 AA is the starting point; less is the user's own answer.
+describe('the accessibility target', () => {
+  it('"you decide" records WCAG 2.2 AA, and nothing less', () => {
+    for (const value of ['best-effort', 'none']) {
+      const result = apply(EMPTY_BRIEF, [{ id: 'X1', value, delegated: true }]);
+      const { reason, message } = rejectionOf(result, 'X1');
+      expect(reason).toBe('invalid-value');
+      expect(message).toContain('wcag-2.2-aa');
+      expect(recorded(result.brief, 'X1')).toBeUndefined();
+    }
+    const result = apply(EMPTY_BRIEF, [{ id: 'X1', value: 'wcag-2.2-aa', delegated: true }]);
+    expect(result.rejected).toEqual([]);
+    expect(recorded(result.brief, 'X1')?.by).toBe('delegated');
+  });
+
+  it("does not turn the user's own answer into a delegated one", () => {
+    const own = brief(a('X1', 'none'));
+    const result = apply(own, [{ id: 'X1', value: 'none', delegated: true }]);
+    rejectionOf(result, 'X1');
+    expect(result.brief).toEqual(own);
+  });
+
+  it('less than WCAG 2.2 AA asks why, and the user answers that', () => {
+    const { brief: less, rejected } = apply(EMPTY_BRIEF, [{ id: 'X1', value: 'best-effort' }]);
+    expect(rejected).toEqual([]);
+    expect(frontierIds(evaluate(TREE, less, fakeFacts()))).toContain('X6');
+    rejectionOf(apply(less, [{ id: 'X6', value: 'No time.', delegated: true }]), 'X6');
+    const { brief: why } = apply(less, [{ id: 'X6', value: 'Only the two of us watch it.' }]);
+    expect(recorded(why, 'X6')?.by).toBe('user');
+  });
+
+  it('a brief that was confirmed with less before X6 existed stays confirmed', () => {
+    // X1 came after the colours and the motion then: that does not make those stale
+    const answers = variant([
+      a('X1', 'best-effort', 4, { by: 'delegated' }),
+      a('W1', 'Colours and timing.', 5),
+    ]).answers;
+    const old = { treeVersion: 5, answers };
+    const signed = { ...old, confirmation: signedConfirmation(answers, 5) };
+    const facts = fakeFacts({ signer: SIGNER });
+    expect(evaluate(TREE, signed, facts).state).toBe('confirmed');
+    expect(frontierIds(evaluate(TREE, old, facts))).toEqual(['X6']);
+  });
+});
 
 describe('rejections (FR-007)', () => {
   it('an unknown template id (Z9) is unknown-question', () => {

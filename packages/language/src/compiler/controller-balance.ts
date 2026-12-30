@@ -42,7 +42,8 @@ export type WalkEvent =
       /** What is set: `{ text }`, or the style properties or attributes; empty when not literal */
       readonly values: OperationData;
       readonly at: number;
-    };
+    }
+  | { readonly kind: 'focus-set'; readonly selector: unknown; readonly at: number };
 
 /** An action the walker can descend into: `startAction` runs its start, `endAction` its end. */
 export interface ActionBody {
@@ -184,6 +185,9 @@ function walk(
         });
         break;
       }
+      case 'setFocus':
+        state.events.push({ kind: 'focus-set', selector, at: position });
+        break;
       case 'requestAction':
         requested = String(resolveOperationData(own.systemName, data));
         break;
@@ -216,7 +220,7 @@ function walk(
 /**
  * Walk an operation list as the engine does for the selection, controllers, classes and other
  * element state (selectElement, setOperationData, getControllerInstance, addControllerToElement,
- * removeControllerFromElement, addClass, removeClass, toggleClass, and the operations of
+ * removeControllerFromElement, addClass, removeClass, toggleClass, setFocus, and the operations of
  * STATE_EVENTS), descending into
  * requestAction + startAction (the action's start operations) and requestAction + endAction
  * (its end operations: a ranged call of an endable action ends it) with a copy of the

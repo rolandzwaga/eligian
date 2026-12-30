@@ -1,0 +1,72 @@
+{
+  "actions": {},
+  "timelines": {
+    "./media/intro.mp4": {
+      "type": "mediaplayer",
+      "duration": 0,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "SubtitlesController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "language": "en-US",
+                "subtitleData": [
+                  {
+                    "languageCode": "en-US",
+                    "titles": [
+                      {
+                        "duration": {
+                          "start": 1,
+                          "end": 4
+                        },
+                        "text": "Welcome to the workshop."
+                      },
+                      {
+                        "duration": {
+                          "start": 5,
+                          "end": 8
+                        },
+                        "text": "[bell rings]"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "SubtitlesController"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

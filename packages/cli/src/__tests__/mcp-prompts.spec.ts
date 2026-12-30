@@ -59,6 +59,7 @@ describe('NEW_PRESENTATION', () => {
     expect([...NEW_PRESENTATION.docIds]).toEqual([
       'interview',
       'storyboard',
+      'accessibility',
       'decisions',
       'project-layout',
       'runtime-state-pitfalls',

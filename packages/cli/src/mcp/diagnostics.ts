@@ -33,6 +33,7 @@ export type McpDiagnosticSource =
   | 'eligius-lint'
   | 'review'
   | 'css'
+  | 'accessibility'
   | 'fmt'
   | 'smoke';
 
@@ -76,6 +77,7 @@ const MCP_DIAGNOSTIC_SOURCES = [
   'eligius-lint',
   'review',
   'css',
+  'accessibility',
   'fmt',
   'smoke',
 ] as const;
@@ -124,7 +126,7 @@ const SMOKE: ReadonlySet<string> = new Set(SMOKE_CODES);
 /**
  * The stage that emitted a code: the registry's source for registry codes, then
  * the CLI-layer codes (`eligius-<rule>`, `compile-failed`, the review codes,
- * the CSS codes, the smoke codes); anything else (such as `uncoded`) is `validator`.
+ * the CSS codes, the accessibility codes, the smoke codes); anything else (such as `uncoded`) is `validator`.
  */
 export function sourceOf(code: string): McpDiagnosticSource {
   const registered = REGISTRY_SOURCES.get(code);
@@ -133,6 +135,8 @@ export function sourceOf(code: string): McpDiagnosticSource {
   if (code === 'compile-failed') return 'compiler';
   if (REVIEW.has(code)) return 'review';
   if (CSS.has(code)) return 'css';
+  // Those of `eligian a11y` too: a rule of axe-core is `a11y-<rule>`
+  if (code.startsWith('a11y-')) return 'accessibility';
   if (SMOKE.has(code)) return 'smoke';
   return 'validator';
 }
@@ -191,7 +195,10 @@ export function toMcpDiagnostics(
 }
 
 /** A smoke problem of a program file (the file it was played from). */
-export type FileSmokeProblem = SmokeProblem & { readonly file: string };
+export type FileSmokeProblem = Omit<SmokeProblem, 'code'> & {
+  readonly code: string;
+  readonly file: string;
+};
 
 /**
  * The `McpDiagnostic`s of smoke problems, in problem order: located at their
@@ -242,7 +249,7 @@ export function smokeToMcpDiagnostics(
   }));
 }
 
-function stepFields(problem: SmokeProblem): Partial<McpDiagnostic> {
+function stepFields(problem: FileSmokeProblem): Partial<McpDiagnostic> {
   return {
     ...(problem.timeline !== undefined ? { timeline: problem.timeline } : {}),
     ...(problem.time !== undefined ? { time: problem.time } : {}),
