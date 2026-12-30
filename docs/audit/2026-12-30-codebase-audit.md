@@ -1410,7 +1410,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview has its own module resolver for host modules, which refuses modules that bundle, dev and smoke accept
 
-- **Status:** Open
+- **Status:** Fixed (afa0917)
 - **Id:** F147
 - **Location:** [packages/extension/src/extension/preview/host-bundler-worker.ts:26](../../packages/extension/src/extension/preview/host-bundler-worker.ts#L26), [packages/extension/src/extension/preview/host-bundler-worker.ts:57](../../packages/extension/src/extension/preview/host-bundler-worker.ts#L57), [packages/extension/src/extension/preview/host-bundler-worker.ts:122](../../packages/extension/src/extension/preview/host-bundler-worker.ts#L122), [packages/cli/src/dev/host-module.ts:70](../../packages/cli/src/dev/host-module.ts#L70), [packages/cli/src/bundler/runtime-bundler.ts:408](../../packages/cli/src/bundler/runtime-bundler.ts#L408), [packages/cli/src/dev/outside-files.ts:19](../../packages/cli/src/dev/outside-files.ts#L19), [packages/language/src/css/unused-classes.ts:31](../../packages/language/src/css/unused-classes.ts#L31)
 - **Category:** duplication, medium
@@ -1421,7 +1421,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Several pieces of code follow the files a program names, each with another regular expression: dev misses changes and check gives a false css-unused-class
 
-- **Status:** Open
+- **Status:** Fixed (afa0917)
 - **Id:** F148
 - **Location:** [packages/cli/src/dev/outside-files.ts:17](../../packages/cli/src/dev/outside-files.ts#L17), [packages/cli/src/dev/outside-files.ts:48](../../packages/cli/src/dev/outside-files.ts#L48), [packages/language/src/css/unused-classes.ts:36](../../packages/language/src/css/unused-classes.ts#L36), [packages/language/src/css/unused-classes.ts:42](../../packages/language/src/css/unused-classes.ts#L42), [packages/cli/src/mcp/tools/verify-accessibility.ts:92](../../packages/cli/src/mcp/tools/verify-accessibility.ts#L92), [packages/cli/src/render/a11y.ts:236](../../packages/cli/src/render/a11y.ts#L236), [packages/cli/src/mcp/tools/project.ts:443](../../packages/cli/src/mcp/tools/project.ts#L443)
 - **Category:** duplication, medium
