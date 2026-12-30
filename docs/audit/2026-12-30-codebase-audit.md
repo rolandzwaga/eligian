@@ -1201,7 +1201,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Saving the layout, a library or the locales file does not update the preview, although the documentation says it does
 
-- **Status:** Open
+- **Status:** Fixed (e3f57a0)
 - **Id:** F094
 - **Location:** [packages/extension/src/extension/preview/PreviewPanel.ts:217](../../packages/extension/src/extension/preview/PreviewPanel.ts#L217), [packages/extension/src/extension/preview/PreviewPanel.ts:463](../../packages/extension/src/extension/preview/PreviewPanel.ts#L463), [packages/extension/src/extension/preview/PreviewPanel.ts:773](../../packages/extension/src/extension/preview/PreviewPanel.ts#L773), [packages/extension/src/extension/preview/FileWatcher.ts:40](../../packages/extension/src/extension/preview/FileWatcher.ts#L40), [packages/extension/src/extension/main.ts:209](../../packages/extension/src/extension/main.ts#L209), [packages/extension/src/extension/main.ts:230](../../packages/extension/src/extension/main.ts#L230), [packages/extension/AGENTS.md:18](../../packages/extension/AGENTS.md#L18)
 - **Category:** bug, medium
@@ -1564,7 +1564,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### CSS hot reload in the preview stops after the stylesheet is deleted and created again
 
-- **Status:** Open
+- **Status:** Fixed (e3f57a0)
 - **Id:** F095
 - **Location:** [packages/extension/src/extension/base-watcher-manager.ts:250](../../packages/extension/src/extension/base-watcher-manager.ts#L250), [packages/extension/src/extension/base-watcher-manager.ts:254](../../packages/extension/src/extension/base-watcher-manager.ts#L254), [packages/extension/src/extension/base-watcher-manager.ts:271](../../packages/extension/src/extension/base-watcher-manager.ts#L271), [packages/extension/src/extension/base-watcher-manager.ts:296](../../packages/extension/src/extension/base-watcher-manager.ts#L296), [packages/extension/src/extension/preview/PreviewPanel.ts:213](../../packages/extension/src/extension/preview/PreviewPanel.ts#L213), [packages/extension/src/extension/preview/PreviewPanel.ts:1018](../../packages/extension/src/extension/preview/PreviewPanel.ts#L1018)
 - **Category:** bug, low
