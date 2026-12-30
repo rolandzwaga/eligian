@@ -18,6 +18,7 @@ import {
   type LocatedEngineError,
   locateEngineError,
   locateInitFailure,
+  programFiles,
   type SourceLocation,
 } from '@eligian/language';
 import * as vscode from 'vscode';
@@ -119,11 +120,8 @@ export class PreviewPanel {
   private eligianMap: EligianMap | undefined;
   /** Files this panel reported runtime errors for (cleared on recompile and close) */
   private runtimeErrorUris = new Map<string, vscode.Uri>();
-  /** Idea #24: bundles the host module (created on first use) and the one being watched */
+  /** Idea #24: bundles the host module (created on first use) */
   private hostBundler: HostBundler | undefined;
-  private watchedHost: vscode.Uri | undefined;
-  /** Spec 060 FR-014: the shader files of the latest successful compile, by absolute path */
-  private watchedShaders = new Map<string, vscode.Uri>();
   private static untrustedHostNoticeShown = false;
 
   /** Idea #14: marks the running events in the editor; created on the first playhead */
@@ -209,8 +207,8 @@ export class PreviewPanel {
     this.cssWatcher = new CSSWatcherManager(filePath => this.handleCSSFileChange(filePath));
 
     // Set up file watching for auto-recompilation
-    this.fileWatcher = new FileWatcher();
-    this.fileWatcher.watch(this.documentUri, () => this.compileAndUpdate());
+    this.fileWatcher = new FileWatcher(() => void this.compileAndUpdate());
+    this.fileWatcher.watch([this.documentUri.fsPath]);
 
     // Trigger initial compilation
     this.compileAndUpdate();
@@ -350,9 +348,7 @@ export class PreviewPanel {
     // Destroy Eligius engine
     this.engineService.destroy();
 
-    // Stop watching file (and the shader files, spec 060 FR-014)
     this.fileWatcher.dispose();
-    this.watchedShaders.clear();
 
     // Stop watching CSS files (Feature 011 - US2)
     this.cssWatcher.dispose();
@@ -409,6 +405,7 @@ export class PreviewPanel {
         success: result.success,
         errorCount: result.errors.length,
       });
+      this.watchProgramFiles(result.success);
 
       if (result.success && result.config) {
         // Resolve media paths to webview URIs, recording every local file the
@@ -456,7 +453,6 @@ export class PreviewPanel {
         if (host?.file) {
           referencedFiles.add(host.file);
         }
-        this.watchShaders(result.templates);
 
         // Must happen before anything below is posted (it may reload the webview)
         this.ensureResourceRoots(referencedFiles);
@@ -707,26 +703,13 @@ export class PreviewPanel {
     }
   }
 
-  /** Spec 060 FR-014: watch the shader files of the latest successful compile; saving one recompiles. */
-  private watchShaders(templates: Readonly<Record<string, string>> | undefined): void {
-    const documentDir = path.dirname(this.documentUri.fsPath);
-    const wanted = new Set(
-      Object.keys(templates ?? {}).map(name =>
-        path.resolve(documentDir, name.slice('shader/'.length))
-      )
-    );
-    for (const [watched, uri] of this.watchedShaders) {
-      if (!wanted.has(watched)) {
-        this.fileWatcher.unwatch(uri);
-        this.watchedShaders.delete(watched);
-      }
-    }
-    for (const absolute of wanted) {
-      if (this.watchedShaders.has(absolute)) continue;
-      const uri = vscode.Uri.file(absolute);
-      this.watchedShaders.set(absolute, uri);
-      this.fileWatcher.watch(uri, () => this.compileAndUpdate());
-    }
+  /**
+   * Watch every file the program uses, and what those use: a change recompiles. When it compiles,
+   * the stylesheets are not among them: they are replaced in place (`updateCSSWatching`).
+   */
+  private watchProgramFiles(compiled: boolean): void {
+    const files = [...programFiles(this.documentUri.fsPath).keys()];
+    this.fileWatcher.watch(compiled ? files.filter(file => !/\.css$/i.test(file)) : files);
   }
 
   /**
@@ -735,24 +718,15 @@ export class PreviewPanel {
    * with the project's own GSAP when the program animates with it (`gsap`; without
    * a host module the bundle is only GSAP);
    * a bundling error is shown like a compile error ('failed'). In an untrusted
-   * workspace the names get stand-ins (once said in a notification). The
-   * module is watched: saving it recompiles.
+   * workspace the names get stand-ins (once said in a notification).
    */
   private async prepareHost(
     host: HostModule | undefined,
     gsap: boolean
   ): Promise<{ payload: HostPayload; file?: string } | 'failed' | undefined> {
-    if (this.watchedHost) {
-      this.fileWatcher.unwatch(this.watchedHost);
-      this.watchedHost = undefined;
-    }
     if (!host && !gsap) return undefined;
     const programDir = path.dirname(this.documentUri.fsPath);
     const absolute = host && path.resolve(programDir, host.path);
-    if (absolute) {
-      this.watchedHost = vscode.Uri.file(absolute);
-      this.fileWatcher.watch(this.watchedHost, () => this.compileAndUpdate());
-    }
     const payload: HostPayload = {
       path: host?.path ?? 'gsap',
       operations: host?.operations ?? [],

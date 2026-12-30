@@ -3,7 +3,7 @@
  *
  * Shared helper for the per-key "clear pending timer, schedule a new one, run
  * after the delay" pattern that was independently re-implemented by the asset
- * file watchers (`FileImportWatcherManager`) and the preview `FileWatcher`.
+ * file watchers (`FileImportWatcherManager`).
  */
 
 /**

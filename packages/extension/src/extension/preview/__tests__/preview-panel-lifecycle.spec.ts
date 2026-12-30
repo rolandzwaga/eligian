@@ -61,8 +61,8 @@ const h = vi.hoisted(() => ({
   watcherChangeHandlers: [] as Array<(uri: { fsPath: string }) => void>,
   trusted: true as boolean,
   warnings: [] as string[],
-  watches: new Map<string, () => void>(),
-  unwatched: [] as string[],
+  watches: new Set<string>(),
+  onFileChange: (): void => {},
 }));
 
 vi.mock('vscode', async () => {
@@ -187,12 +187,11 @@ vi.mock('../CompilationService.js', () => ({
 
 vi.mock('../FileWatcher.js', () => ({
   FileWatcher: class {
-    watch(uri: { fsPath: string }, callback: () => void): void {
-      h.watches.set(uri.fsPath, callback);
+    constructor(onChange: () => void) {
+      h.onFileChange = onChange;
     }
-    unwatch(uri: { fsPath: string }): void {
-      h.watches.delete(uri.fsPath);
-      h.unwatched.push(uri.fsPath);
+    watch(files: Iterable<string>): void {
+      h.watches = new Set(files);
     }
     dispose(): void {
       h.watches.clear();
@@ -282,7 +281,6 @@ beforeEach(() => {
   h.pendingCompiles.length = 0;
   h.watcherChangeHandlers.length = 0;
   h.watches.clear();
-  h.unwatched.length = 0;
 });
 
 afterEach(() => {
@@ -603,55 +601,70 @@ describe('shader templates (spec 060 phase 4)', () => {
     return webview;
   }
 
-  function shaderPath(relative: string): string {
-    return path.resolve(path.dirname(documentPath), relative);
-  }
-
   test('initialize carries templates', async () => {
     const webview = await openWithTemplates({ 'shader/a.frag': 'x' });
 
     const initialize = webview.messages().find(m => m.type === 'initialize');
     expect(initialize?.payload.templates).toEqual({ 'shader/a.frag': 'x' });
   });
+});
 
-  test('the shader file is watched', async () => {
-    await openWithTemplates({ 'shader/a.frag': 'x' });
+describe('the preview follows the files of the program', () => {
+  const inProject = (file: string) => path.join(projectDir, file);
+  const write = (file: string, text: string) => fs.writeFileSync(inProject(file), text);
+  const names = () => [...h.watches].map(file => path.basename(file)).sort();
 
-    expect(h.watches.has(shaderPath('a.frag'))).toBe(true);
+  beforeEach(() => {
+    write(
+      'story.eligian',
+      `layout "./layout.html"
+styles "./page.css"
+import { show } from "./lib.eligian"
+extensions "./host.ts" { setup }`
+    );
+    write('layout.html', '<img src="logo.png">');
+    write('logo.png', '');
+    write('page.css', '');
+    write('lib.eligian', 'library lib');
+    write('host.ts', "import './panel.js';");
+    write('panel.ts', '');
   });
 
-  test('saving it recompiles', async () => {
-    await openWithTemplates({ 'shader/a.frag': 'x' });
-    const before = h.pendingCompiles.length;
+  test('all but the stylesheets, and a change of one compiles again', async () => {
+    const webview = openPanel();
+    expect(names()).toEqual(['story.eligian']);
+    await finishCompile(webview, 0, okResult({ id: 'a' }), w => initializeCount(w) === 1);
+    expect(names()).toEqual([
+      'host.ts',
+      'layout.html',
+      'lib.eligian',
+      'logo.png',
+      'panel.ts',
+      'story.eligian',
+    ]);
 
-    h.watches.get(shaderPath('a.frag'))!();
-    await vi.waitFor(() => expect(h.pendingCompiles.length).toBe(before + 1), IO_WAIT);
-    await new Promise(resolve => setTimeout(resolve, 20));
-
-    expect(h.pendingCompiles.length).toBe(before + 1);
-  });
-
-  test('a compile without templates unwatches', async () => {
-    const webview = await openWithTemplates({ 'shader/a.frag': 'x' });
-
-    (panel as any).compileAndUpdate();
-    await finishCompile(webview, 1, okResult({ id: 'cfg2' }), w => initializeCount(w) === 2);
-
-    expect(h.unwatched).toContain(shaderPath('a.frag'));
-    expect(h.watches.has(shaderPath('a.frag'))).toBe(false);
-  });
-
-  test('dispose clears the watch', async () => {
-    await openWithTemplates({ 'shader/a.frag': 'x' });
+    write('story.eligian', 'layout "./layout.html"');
+    h.onFileChange();
+    await finishCompile(webview, 1, okResult({ id: 'b' }), w => initializeCount(w) === 2);
+    expect(names()).toEqual(['layout.html', 'logo.png', 'story.eligian']);
 
     panel?.dispose();
-
-    expect([...h.watches.keys()].some(key => key.endsWith('a.frag'))).toBe(false);
+    expect(names()).toEqual([]);
   });
 
-  test('a ../ name resolves against the document dir', async () => {
-    await openWithTemplates({ 'shader/../shared/noise.glsl': 'n' });
-
-    expect(h.watches.has(shaderPath('../shared/noise.glsl'))).toBe(true);
+  test('the stylesheets too while it does not compile: they may be what is wrong', async () => {
+    const webview = openPanel();
+    await finishCompile(
+      webview,
+      0,
+      {
+        success: false,
+        config: null,
+        errors: [{ message: 'no', severity: 'error' }],
+        timestamp: 0,
+      },
+      w => w.messages().some(m => m.type === 'showError')
+    );
+    expect(names()).toContain('page.css');
   });
 });

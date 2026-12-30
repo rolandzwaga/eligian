@@ -96,6 +96,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **The preview follows every file of the program**: a change of the layout, the locales, a library, a host module and what it imports, or an image shows at once, also when it is made outside VS Code. Only saving the program, its host module or a shader did.
+- **A stylesheet that was away for a moment** (another git branch, a delete and restore) reloads in the preview again.
 - **The preview loads the host modules that the CLI bundles**: `./panel.js` written as `panel.ts`, and npm packages that are only there for `import`.
 - **Translation keys from a `$ref` in the locales file are known**, and a change of the referenced file is noticed.
 - **The preview keeps its playback bar** when the layout has an element with an id like `controls` or `scrubber`. The bar did not appear, and the preview moved the presentation's own slider.
