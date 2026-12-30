@@ -607,7 +607,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Bundle and preview each have their own rules for which files a config refers to: layout images and loadJson files are not resolved in the preview, images in operation data are missing in the bundle
 
-- **Status:** Open
+- **Status:** Fixed (76cebec)
 - **Id:** F146
 - **Location:** [packages/cli/src/bundler/asset-collector.ts:197](../../packages/cli/src/bundler/asset-collector.ts#L197), [packages/cli/src/bundler/asset-collector.ts:240](../../packages/cli/src/bundler/asset-collector.ts#L240), [packages/cli/src/bundler/asset-collector.ts:305](../../packages/cli/src/bundler/asset-collector.ts#L305), [packages/cli/src/bundler/asset-collector.ts:340](../../packages/cli/src/bundler/asset-collector.ts#L340), [packages/extension/src/extension/preview/MediaResolver.ts:24](../../packages/extension/src/extension/preview/MediaResolver.ts#L24), [packages/extension/src/extension/preview/MediaResolver.ts:35](../../packages/extension/src/extension/preview/MediaResolver.ts#L35), [packages/extension/src/extension/preview/MediaResolver.ts:127](../../packages/extension/src/extension/preview/MediaResolver.ts#L127), [packages/extension/src/extension/preview/PreviewPanel.ts:426](../../packages/extension/src/extension/preview/PreviewPanel.ts#L426), [packages/extension/src/extension/preview/templates/preview.html:6](../../packages/extension/src/extension/preview/templates/preview.html#L6)
 - **Category:** duplication, high
@@ -695,7 +695,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview renames the uri of a video or audio timeline but not the navigation to it, so the click does nothing
 
-- **Status:** Open
+- **Status:** Fixed (76cebec)
 - **Id:** F163
 - **Location:** [packages/extension/src/extension/preview/MediaResolver.ts:35](../../packages/extension/src/extension/preview/MediaResolver.ts#L35), [packages/extension/src/extension/preview/MediaResolver.ts:127](../../packages/extension/src/extension/preview/MediaResolver.ts#L127), [packages/extension/src/extension/preview/PreviewPanel.ts:512](../../packages/extension/src/extension/preview/PreviewPanel.ts#L512), [packages/cli/src/bundler/asset-collector.ts:340](../../packages/cli/src/bundler/asset-collector.ts#L340), [packages/language/src/compiler/transformers/navigate-operations.ts:131](../../packages/language/src/compiler/transformers/navigate-operations.ts#L131)
 - **Category:** architecture, medium
@@ -959,7 +959,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The bundler finds references in layout HTML and CSS with regular expressions that fail on valid input, and collecting and rewriting use different ones
 
-- **Status:** Open
+- **Status:** Fixed (76cebec)
 - **Id:** F056
 - **Location:** [packages/cli/src/bundler/asset-collector.ts:64](../../packages/cli/src/bundler/asset-collector.ts#L64), [packages/cli/src/bundler/asset-collector.ts:70](../../packages/cli/src/bundler/asset-collector.ts#L70), [packages/cli/src/bundler/asset-collector.ts:693](../../packages/cli/src/bundler/asset-collector.ts#L693), [packages/cli/src/bundler/html-generator.ts:171](../../packages/cli/src/bundler/html-generator.ts#L171), [packages/cli/src/bundler/css-processor.ts:45](../../packages/cli/src/bundler/css-processor.ts#L45), [packages/language/src/css/css-service.ts:148](../../packages/language/src/css/css-service.ts#L148)
 - **Category:** bug, medium
