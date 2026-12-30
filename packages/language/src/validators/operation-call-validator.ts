@@ -1,6 +1,6 @@
 import type { ValidationAcceptor } from 'langium';
 import type { EligianServices } from '../eligian-module.js';
-import type { OperationCall } from '../generated/ast.js';
+import type { OperationCall, TimedEvent } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
 import { CanvasPlacementValidator } from './operation-call/canvas-placement-validator.js';
 import { ChoreographyValidator } from './operation-call/choreography-validator.js';
@@ -63,6 +63,10 @@ export class OperationCallValidator extends BaseValidator {
 
   checkTimelineOperationCall(call: OperationCall, accept: ValidationAcceptor): void {
     this.existence.checkTimelineOperationCall(call, accept);
+  }
+
+  checkEndableCallsEnd(event: TimedEvent, accept: ValidationAcceptor): void {
+    this.existence.checkEndableCallsEnd(event, accept);
   }
 
   checkParameterCount(operation: OperationCall, accept: ValidationAcceptor): void {

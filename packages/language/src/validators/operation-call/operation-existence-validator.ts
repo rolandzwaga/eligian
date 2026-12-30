@@ -6,6 +6,9 @@ import {
 } from '../../compiler/index.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
+  isEndableActionDefinition,
+  isForStatement,
+  isIfStatement,
   isInteractionStatement,
   isLibrary,
   isSequenceItem,
@@ -14,6 +17,7 @@ import {
   type TimedEvent,
 } from '../../generated/ast.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
+import { eventLoopEnds } from '../../utils/event-loop-ends.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
@@ -135,6 +139,28 @@ export class OperationExistenceValidator extends BaseValidator {
       code: diagnosticCode('unknown-action-in-timeline-event'),
       data: { suggestions },
     });
+  }
+
+  /**
+   * `at 0s..2s if (…) { hi("#a") }` starts the endable action `hi` and does not end it, for the
+   * condition can have changed by then; in a loop that `break` or `continue` cuts short, some items
+   * may not have started.
+   */
+  checkEndableCallsEnd(event: TimedEvent, accept: ValidationAcceptor): void {
+    const action = event.action;
+    if (!isForStatement(action) && !isIfStatement(action)) return;
+    const isEndable = (call: OperationCall) =>
+      isEndableActionDefinition(
+        findCallableActionByName(this.services, getOperationCallName(call), call)
+      );
+    for (const call of eventLoopEnds(action, isEndable).notEnded) {
+      const name = getOperationCallName(call);
+      accept(
+        'warning',
+        `'${name}' starts here but does not end with the event: at that time it is not known whether it ran. Write the event with two blocks, at … [ … ] [ … ], and call '${name}' in both: the call in the second block ends it.`,
+        { node: call, property: 'operationName', code: diagnosticCode('endable-action-not-ended') }
+      );
+    }
   }
 
   /**

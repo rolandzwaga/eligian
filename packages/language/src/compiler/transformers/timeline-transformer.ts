@@ -19,6 +19,7 @@ import type {
   TimedEvent,
   Timeline,
 } from '../../generated/ast.js';
+import { eventLoopEnds, statementsWithoutEnd } from '../../utils/event-loop-ends.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { eventsAndMarks, isOpenTimeRange } from '../../utils/time-constants.js';
 import {
@@ -829,9 +830,32 @@ const transformTimedEvent = (
         allActions
       );
       startOperations.push(...forOps);
+
+      // The endable actions that the loop started end with the range, like a direct call
+      const { ended } = eventLoopEnds(
+        action,
+        call =>
+          findActionByName(getOperationCallName(call), allActions)?.$type ===
+          'EndableActionDefinition'
+      );
+      if (ended.length > 0) {
+        endOperations.push(
+          ...(yield* transformForStatement(
+            action,
+            {
+              ...createEmptyScope(programConstants),
+              leaveOut: statementsWithoutEnd(action, ended),
+            },
+            program,
+            allActions,
+            true
+          ))
+        );
+      }
     } else if (action.$type === 'IfStatement') {
       // T057: US3 - IfStatement in timeline context
-      // Transform the if/else branches and add to startOperations
+      // Transform the if/else branches and add to startOperations. Nothing ends: the condition can
+      // have changed by then (the warning endable-action-not-ended)
       const ifOps = yield* transformIfStatement(
         action,
         createEmptyScope(programConstants),

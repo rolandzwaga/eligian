@@ -174,6 +174,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
       v.operationCall.checkChoreographyName, // Eligius 4.7
     ],
+    TimedEvent: v.operationCall.checkEndableCallsEnd, // `at … if (…) { endable() }` never ends it
   };
   registry.register(operationCallChecks, v.operationCall);
 

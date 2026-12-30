@@ -64,6 +64,7 @@ import {
   type Program,
 } from '../generated/ast.js';
 import { OperationDataTracker } from '../operation-data-tracker.js';
+import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { diagnosticCode } from '../validators/codes.js';
 
@@ -261,8 +262,21 @@ export class OperationDataflow {
         this.walk(action.endOperations, fresh(), entryContext('', true, report));
       } else if (isOperationCall(action)) {
         this.analyzeTimelineCall(action, report, fresh);
-      } else {
-        this.walk([action], fresh(), entryContext('', false, report));
+      } else if (action !== undefined) {
+        // `for` or `if`; undefined in a half-typed event
+        const seen = new Set<string>();
+        const once = (d: DataflowDiagnostic) => {
+          if (seen.has(d.message)) return;
+          seen.add(d.message);
+          report(d);
+        };
+        this.walk([action], fresh(), entryContext('', false, once));
+        // The endable actions that a loop started end with the range
+        const isEndable = (call: OperationCall) => isEndableActionDefinition(this.calleeOf(call));
+        for (const call of eventLoopEnds(action, isEndable).ended) {
+          const callee = this.calleeOf(call)!;
+          this.checkCall(call, callee, 'end', fresh(), entryContext('', true, once));
+        }
       }
     } else if (isSequenceBlock(event)) {
       // Idea #11: every item runs `each [..]` first and `then [..]` after its end;

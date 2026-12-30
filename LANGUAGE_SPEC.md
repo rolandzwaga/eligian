@@ -2713,6 +2713,17 @@ at 10s..15s for (item in ["#a", "#b"]) {
 
 **Note**: The timeline starts what an event calls by its name, so that must be an action, also in the `for` or `if` of an event. Built-in operations go in a `[ … ]` block.
 
+**The end of a `for` or `if` event**: an endable action that the loop calls ends with the range, as
+in `at 0s..2s hi("#a")`: at the end the loop runs again, for its endable actions only, and calls
+their end part. This does not happen where a call may not have run, for then it is not known what to
+end: in an `if` (also the `if` of the event itself), and in a loop with `break` or `continue`. Such a
+call gives the warning `endable-action-not-ended`. Write the event with blocks, and say in the end
+block what ends:
+
+```eligian
+at 0s..2s [ if (@@on) { hi("#a") } ] [ hi("#a") ]
+```
+
 #### Open Ranges
 
 `at <start>..` with nothing after the `..` is an **open range**: the event stays active from its

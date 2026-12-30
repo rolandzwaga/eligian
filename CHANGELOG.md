@@ -12,6 +12,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 - **An event that would never play is an error**, also when its time comes from a label, a mark or a relative time: `at intro.end..6s` after an intro that ends at 8s, or `at intro.start - 3s..`. It was left out of the presentation without a message.
 - **A relative duration or delay in a `sequence` or `stagger` is an error**, as it was in `at … for`: `sequence { show("#a") for +2s }`, `stagger +200ms …`. It gave a length of the start time plus 2 seconds.
+- **An endable action that a loop event calls ends with its range**: `at 0s..2s for (id in ids) { hi(@@id) }` now does what `at 0s..2s hi("#a")` did. What such an event showed stayed after its range. To keep it until the timeline is left, give the event no end (`at 0s..`). In `at … if (…) { hi("#a") }` nothing ends it, which is a warning now (`endable-action-not-ended`).
 - **Diagnostic codes that are gone.** They reported a mistake a second time, so programs are accepted or refused as before; change scripts that look for them. `locales-parse-failed` is `locales-import-error`, and a missing locales file is only `missing_labels_file`; the translation keys of the program are not reported as long as the file cannot be used. `languages-duplicate-code`, `languages-missing-default` and `languages-multiple-defaults` are `duplicate_language_code`, `missing_default_marker` and `multiple_default_markers`, which stands at each `*` too many.
 
 ### Added

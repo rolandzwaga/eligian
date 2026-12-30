@@ -20,6 +20,7 @@ import {
   type TimelineEvent,
 } from '../generated/ast.js';
 import { constantString } from '../validators/route-references.js';
+import { eventLoopEnds } from './event-loop-ends.js';
 import { getOperationCallName } from './operation-call-utils.js';
 import { getEventActions, getInitBlocks, getTimelines } from './program-helpers.js';
 
@@ -174,7 +175,10 @@ function eventLists(
   if (isInlineEndableAction(action)) {
     return [{ start: action.startOperations, end: action.endOperations }];
   }
-  return [isOperationCall(action) ? callLists(action) : { start: [action], end: [] }];
+  if (isOperationCall(action)) return [callLists(action)];
+  const isEndable = (call: OperationCall) =>
+    isEndableActionDefinition(lookup(getOperationCallName(call), call));
+  return [{ start: [action], end: eventLoopEnds(action, isEndable).ended }];
 }
 
 /** The list of `action` that a call runs: an end list ends an endable action, anything else starts it. */

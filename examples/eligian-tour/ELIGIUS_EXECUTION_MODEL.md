@@ -166,6 +166,8 @@ So a called action **inherits** its caller's state (a `selectedElement` the call
 selected is there), its arguments arrive as `$operationdata.<param>`, and **its
 outputs do not flow back** (`LANGUAGE_SPEC.md` 4.7, "Outputs don't flow back"). (probed: "a called action gets a copy of the caller's operationData plus its arguments, and nothing flows back")
 `startAction` calls **`.start()` only**: a plain call runs the start operations. (probed: "a plain action call runs the start operations only")
+An endable action called by an event itself ends with its range, also in a loop: `at 0s..2s for (id in
+ids) { hi(@@id) }`. (probed: "a loop event ends the endable actions that it started")
 End operations run when the engine drives an endable action as a timeline action (§7)
 or through `endAction`. (not probed, Phase 0)
 

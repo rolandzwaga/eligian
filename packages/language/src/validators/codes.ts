@@ -135,6 +135,7 @@ const SOURCES = {
   'break-outside-loop': 'validator',
   'continue-outside-loop': 'validator',
   'operation-in-timeline-event': 'validator',
+  'endable-action-not-ended': 'validator',
   'unknown-action-in-timeline-event': 'validator',
   'html-import-error': 'validator',
   'css-import-error': 'validator',

@@ -77,6 +77,7 @@ const NEW_CODES: readonly string[] = [
   'break-outside-loop',
   'continue-outside-loop',
   'operation-in-timeline-event',
+  'endable-action-not-ended',
   'unknown-action-in-timeline-event',
   'html-import-error',
   'css-import-error',
