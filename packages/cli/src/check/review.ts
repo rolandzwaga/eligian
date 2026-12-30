@@ -47,6 +47,8 @@ import {
   hostOperations,
   isDefaultImport,
   locateConfigPath,
+  type OperationList,
+  operationLists,
   type QuickFix,
 } from '@eligian/language';
 import {
@@ -565,37 +567,6 @@ const timelineWarning = (file: string, finding: TimelineFinding): CheckDiagnosti
 type Operations = Timeline['timelineActions'][number]['startOperations'];
 type Operation = Operations[number];
 
-interface OperationList {
-  readonly id: string;
-  readonly phase: 'start' | 'end';
-  readonly operations: Operations;
-  /** A named action's body: it runs on a copy of its caller's operation data */
-  readonly named: boolean;
-}
-
-interface ListedAction {
-  readonly id: string;
-  readonly startOperations: Operations;
-  readonly endOperations?: Operations;
-}
-
-/** Every operation list of the compiled config, start and end. */
-function operationLists(config: Compiled['config']): OperationList[] {
-  const lists = (actions: readonly ListedAction[] | undefined, named: boolean) =>
-    (actions ?? []).flatMap((action): OperationList[] => [
-      { id: action.id, phase: 'start', operations: action.startOperations, named },
-      ...(action.endOperations
-        ? [{ id: action.id, phase: 'end' as const, operations: action.endOperations, named }]
-        : []),
-    ]);
-  return [
-    ...lists(config.initActions, false),
-    ...lists(config.eventActions, false),
-    ...config.timelines.flatMap(timeline => lists(timeline.timelineActions, false)),
-    ...lists(config.actions, true),
-  ];
-}
-
 /** The source location of operation `index` of `list`, or of its action. */
 function locationOf(compiled: Compiled, list: OperationList, index: number) {
   const mapped = compiled.map.actions[list.id];
@@ -617,23 +588,26 @@ function hostOperationsWithoutSelect(compiled: Compiled, file: string): CheckDia
       .map(operation => operation.name)
   );
   if (unselected.size === 0) return [];
-  return operationLists(compiled.config)
-    .filter(list => !list.named)
-    .flatMap(list => {
-      const firstSelect = list.operations.findIndex(op => op.systemName === 'selectElement');
-      return list.operations.flatMap((op, index) =>
-        unselected.has(op.systemName) && (firstSelect === -1 || firstSelect > index)
-          ? [
-              diagnostic(
-                file,
-                'host-operation-in-block-without-select',
-                `Host operation "${op.systemName}" runs with no selectElement before it in this block: select an element first (selectElement, target or with), or declare a "selector" parameter`,
-                locationOf(compiled, list, index)
-              ),
-            ]
-          : []
-      );
-    });
+  return (
+    operationLists(compiled.config)
+      // A named action runs on a copy of its caller's operation data
+      .filter(list => list.kind !== 'action')
+      .flatMap(list => {
+        const firstSelect = list.operations.findIndex(op => op.systemName === 'selectElement');
+        return list.operations.flatMap((op, index) =>
+          unselected.has(op.systemName) && (firstSelect === -1 || firstSelect > index)
+            ? [
+                diagnostic(
+                  file,
+                  'host-operation-in-block-without-select',
+                  `Host operation "${op.systemName}" runs with no selectElement before it in this block: select an element first (selectElement, target or with), or declare a "selector" parameter`,
+                  locationOf(compiled, list, index)
+                ),
+              ]
+            : []
+        );
+      })
+  );
 }
 
 // --- lottie-web-not-installed -------------------------------------------------

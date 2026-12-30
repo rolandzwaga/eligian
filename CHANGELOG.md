@@ -30,6 +30,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **`eligian_compile` shows the `id` values that you wrote** in the selected part of a program, for example those of `createElement`; its update advice names the package manager of `package.json`.
 - **Names in single quotes and comments no longer mislead the tools**: a library whose first comment has a `/*` in it is a library again for `eligian check` and `eligian smoke`, and `eligian_verify` finds `timeline 'main'`.
 - **`eligian_verify` reads every program that shares a STORYBOARD.md**, also the ones it does not verify in that call, so it no longer asks to remove their beats.
+- **A selector in an event action that matches nothing is reported at its place** by `eligian smoke` and `eligian dev`.
 - **All files of a program are found**, also with a space or an accent in the name, behind `@import "theme.css"`, or named by a library: `eligian dev` rebuilds when they change, `eligian check` no longer reports a class that such a layout uses, and `eligian a11y` names the place in it.
 - **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
 - **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.

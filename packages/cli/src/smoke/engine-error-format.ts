@@ -11,6 +11,7 @@ import {
   type EngineErrorCandidate,
   type LocatedEngineError,
   locateOperationPath,
+  operationLists,
   type SourceLocation,
 } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
@@ -197,20 +198,13 @@ export function selectorLocation(
   map: EligianMap,
   selector: string
 ): SourceLocation | undefined {
-  type Ops = readonly { systemName: string; operationData?: Record<string, unknown> }[];
-  const actions: { id: string; startOperations: Ops; endOperations?: Ops }[] = [
-    ...(config.actions as never[]),
-    ...(config.initActions as never[]),
-    ...config.timelines.flatMap(t => t.timelineActions as never[]),
-  ];
-  for (const action of actions) {
-    for (const phase of ['start', 'end'] as const) {
-      const ops = phase === 'start' ? action.startOperations : (action.endOperations ?? []);
-      const index = ops.findIndex(
-        op => op.systemName === 'selectElement' && op.operationData?.selector === selector
-      );
-      if (index >= 0) return map.actions[action.id]?.[phase][index]?.location;
-    }
+  for (const list of operationLists(config)) {
+    const index = list.operations.findIndex(
+      op =>
+        op.systemName === 'selectElement' &&
+        (op.operationData as { selector?: unknown } | undefined)?.selector === selector
+    );
+    if (index >= 0) return map.actions[list.id]?.[list.phase][index]?.location;
   }
   return undefined;
 }

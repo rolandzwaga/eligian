@@ -12,7 +12,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { EligianMap, IEngineConfiguration } from '@eligian/language';
+import { type EligianMap, type IEngineConfiguration, operationLists } from '@eligian/language';
 import {
   type ActionBody,
   controllerBalance,
@@ -343,17 +343,12 @@ const isOpen = (action: TimelineActionLike): boolean =>
   action.duration.end === undefined;
 
 /** Every operation list of the config. */
-function operationLists(config: ConfigLike): (readonly Operation[])[] {
-  const actions = [
-    ...(config.actions ?? []),
-    ...(config.eventActions ?? []),
-    ...(config.initActions ?? []),
-    ...(config.timelines ?? []).flatMap(timeline => timeline.timelineActions),
-  ];
-  return actions.flatMap(action => [action.startOperations ?? [], action.endOperations ?? []]);
-}
+const everyList = (config: ConfigLike): (readonly Operation[])[] =>
+  operationLists(config as IEngineConfiguration).map(
+    ({ operations }) => operations as unknown as readonly Operation[]
+  );
 
-const everyOperation = (config: ConfigLike): Operation[] => operationLists(config).flat();
+const everyOperation = (config: ConfigLike): Operation[] => everyList(config).flat();
 
 const ranged = (timeline: TimelineLike): TimelineActionLike[] =>
   timeline.timelineActions.filter(isRanged);
@@ -668,7 +663,7 @@ function cover(
 /** The elements of the canvases, by the name the frame parameters use for them. */
 function canvasElements(ctx: Context): ReadonlyMap<string, string> {
   const elements = new Map<string, string>();
-  for (const operations of operationLists(ctx.config)) {
+  for (const operations of everyList(ctx.config)) {
     for (const { controller, selector, data } of listenersOf(operations, ctx.actions)) {
       if (controller === CANVAS && typeof data.target === 'string' && typeof selector === 'string')
         elements.set(data.target, selector);
@@ -1489,7 +1484,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
 
   'dataflow.selectedBeforeAddClass': ctx =>
     withStartActions(ctx, (name, _calls, action) => {
-      const lists = operationLists(ctx.config);
+      const lists = everyList(ctx.config);
       const calledSelected = lists.every(operations =>
         operations.every(
           (operation, i) =>

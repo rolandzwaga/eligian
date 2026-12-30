@@ -32,6 +32,7 @@ export {
 } from './compiler/config-files.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
+export { type OperationList, operationLists } from './compiler/operation-lists.js';
 export { isBuiltInOperation } from './compiler/operations/index.js';
 export * from './css/css-addresses.js';
 export * from './css/css-check-codes.js';
