@@ -585,7 +585,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview finds its own controls by id in the whole page, so a presentation with #controls or #scrubber takes them over and the preview's playback bar never appears
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F096
 - **Location:** [packages/extension/media/preview.ts:843](../../packages/extension/media/preview.ts#L843), [packages/extension/media/preview.ts:852](../../packages/extension/media/preview.ts#L852), [packages/extension/media/preview.ts:253](../../packages/extension/media/preview.ts#L253), [packages/extension/media/preview.ts:343](../../packages/extension/media/preview.ts#L343), [packages/extension/media/preview.ts:132](../../packages/extension/media/preview.ts#L132), [packages/extension/media/preview.ts:972](../../packages/extension/media/preview.ts#L972), [packages/extension/media/preview.ts:981](../../packages/extension/media/preview.ts#L981), [packages/extension/src/extension/preview/templates/preview.html:85](../../packages/extension/src/extension/preview/templates/preview.html#L85), [packages/extension/src/extension/preview/templates/preview.html:134](../../packages/extension/src/extension/preview/templates/preview.html#L134), [examples/languages/layout.html:14](../../examples/languages/layout.html#L14), [examples/eligian-tour/layout.html:1585](../../examples/eligian-tour/layout.html#L1585)
 - **Category:** bug, high
@@ -596,7 +596,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Locale editor: a key or locale added with '+ Key' or '+ Locale' does not appear in the editor
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F097
 - **Location:** [packages/extension/src/extension/locale-editor/locale-message-handler.ts:159](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L159), [packages/extension/src/extension/locale-editor/locale-message-handler.ts:200](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L200), [packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:216](../../packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts#L216), [packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:261](../../packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts#L261), [packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:276](../../packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts#L276), [packages/extension/media/locale-editor.ts:1573](../../packages/extension/media/locale-editor.ts#L1573), [packages/extension/media/locale-editor.ts:1636](../../packages/extension/media/locale-editor.ts#L1636)
 - **Category:** bug, high
@@ -1212,7 +1212,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview loses its position after a compile error, although 'Keep position on reload' is on
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F099
 - **Location:** [packages/extension/media/preview.ts:652](../../packages/extension/media/preview.ts#L652), [packages/extension/media/preview.ts:160](../../packages/extension/media/preview.ts#L160), [packages/extension/media/preview.ts:385](../../packages/extension/media/preview.ts#L385), [packages/extension/media/playhead.ts:31](../../packages/extension/media/playhead.ts#L31)
 - **Category:** bug, medium
@@ -1223,7 +1223,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Locale editor: the validation errors of the current locale format are never shown
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F100
 - **Location:** [packages/extension/media/locale-editor.ts:294](../../packages/extension/media/locale-editor.ts#L294), [packages/extension/media/locale-editor.ts:366](../../packages/extension/media/locale-editor.ts#L366), [packages/extension/media/locale-editor.ts:428](../../packages/extension/media/locale-editor.ts#L428), [packages/extension/media/locale-editor.ts:1433](../../packages/extension/media/locale-editor.ts#L1433), [packages/extension/src/extension/locale-editor/locale-message-handler.ts:228](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L228)
 - **Category:** bug, medium
@@ -1476,7 +1476,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The language-code pattern is written out seven times, and the locale editor's 'add locale' check is stricter
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F018
 - **Location:** [packages/language/src/labels/types.ts:121](../../packages/language/src/labels/types.ts#L121), [packages/language/src/compiler/constants.ts:34](../../packages/language/src/compiler/constants.ts#L34), [packages/language/src/schemas/locales-schema.json:9](../../packages/language/src/schemas/locales-schema.json#L9), [packages/cli/src/mcp/brief/references.ts:17](../../packages/cli/src/mcp/brief/references.ts#L17), [packages/extension/src/extension/locale-editor/LocaleValidation.ts:16](../../packages/extension/src/extension/locale-editor/LocaleValidation.ts#L16), [packages/extension/media/locale-editor-core.ts:146](../../packages/extension/media/locale-editor-core.ts#L146), [packages/extension/media/locale-editor-core.ts:177](../../packages/extension/media/locale-editor-core.ts#L177), [packages/extension/media/locale-editor-core.ts:544](../../packages/extension/media/locale-editor-core.ts#L544)
 - **Category:** duplication, low
@@ -1575,7 +1575,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Locale editor: a file in the legacy label format opens as an empty editor, because nothing shows the legacy panels
 
-- **Status:** Open
+- **Status:** Fixed (ef94404)
 - **Id:** F098
 - **Location:** [packages/extension/media/locale-editor.ts:332](../../packages/extension/media/locale-editor.ts#L332), [packages/extension/media/locale-editor.ts:1107](../../packages/extension/media/locale-editor.ts#L1107), [packages/extension/src/extension/locale-editor/templates/locale-editor.html:488](../../packages/extension/src/extension/locale-editor/templates/locale-editor.html#L488), [packages/extension/src/extension/locale-editor/templates/locale-editor.html:495](../../packages/extension/src/extension/locale-editor/templates/locale-editor.html#L495), [packages/extension/src/extension/locale-editor/templates/locale-editor.html:514](../../packages/extension/src/extension/locale-editor/templates/locale-editor.html#L514), [packages/extension/src/extension/locale-editor/templates/locale-editor.html:517](../../packages/extension/src/extension/locale-editor/templates/locale-editor.html#L517), [packages/extension/src/extension/locale-editor/locale-message-handler.ts:59](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L59), [packages/extension/README.md:251](../../packages/extension/README.md#L251)
 - **Category:** bug, low
