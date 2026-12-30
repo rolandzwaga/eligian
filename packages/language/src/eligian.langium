@@ -525,7 +525,7 @@ ActionName returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark';
+    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
@@ -641,7 +641,7 @@ OperationCall:
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
     (scrollSelector=STRING)? ('step' step=TimeExpression)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
-    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration | marks += MarkDeclaration)* '}';
+    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration | marks += MarkDeclaration | captions += CaptionsBlock)* '}';
 
 /**
  * Route (spec 061): a named, addressable place on this timeline (an Eligius
@@ -668,6 +668,22 @@ RouteDeclaration:
  */
 MarkDeclaration:
     'mark' name=Identifier 'at' time=TimeExpression;
+
+/**
+ * Captions (spec 065): the WebVTT files of a video or audio timeline, one per
+ * language. They are hidden until the visitor asks for them (a
+ * CaptionsToggleController), or shown from the start with `shown`:
+ *
+ *   captions {
+ *     "en-US" "./media/intro.en.vtt"
+ *     "nl-NL" "./media/intro.nl.vtt"
+ *   }
+ */
+CaptionsBlock:
+    'captions' shown?='shown'? '{' entries += CaptionsEntry+ '}';
+
+CaptionsEntry:
+    code=STRING path=STRING;
 
 /**
  * Timeline lifecycle block (audit idea #6): operations that run when the
@@ -1079,7 +1095,8 @@ ArrayLiteral:
  * statement only before `[`, `renderer`, `choreography` and `setup`, which are
  * host declarations only inside an `extensions` block, `shader`, which names an asset type only after
  * `as` in a named import, `route`, `label` and `unlisted`, which mean
- * something only in a timeline body (`route "x" at 5s label "…"`), `keyboard` and
+ * something only in a timeline body (`route "x" at 5s label "…"`), `captions` and `shown`,
+ * which do too, `keyboard` and
  * `step`, which mean something only in a timeline header, `to`, which
  * means something only after `navigate` (`navigate to route "x"`), ...), so
  * `action f(event)`, `const s = 5`,
@@ -1110,7 +1127,7 @@ Identifier returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark';
+    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

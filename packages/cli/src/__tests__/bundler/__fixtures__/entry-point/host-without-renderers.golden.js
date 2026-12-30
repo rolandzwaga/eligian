@@ -118,7 +118,7 @@ function createBundleImporter() {
 // Initialization
 function init(containerOrSelector) {
   return Promise.resolve().then(() => {
-    const factory = new EngineFactory(createBundleImporter(), window);
+    const factory = new EngineFactory(createBundleImporter(), window, { motion: 'system' });
     const { engine } = factory.createEngine(CONFIG);
     const eligianDevHooks = window.__eligianDevHooks;
     if (Array.isArray(eligianDevHooks)) {

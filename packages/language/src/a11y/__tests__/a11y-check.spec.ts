@@ -147,6 +147,11 @@ describe('a11y-control-without-name', () => {
       'selectElement("#play")',
       'addController("PlayToggleController", "play", "pause")',
     ],
+    [
+      'the label of a captions button',
+      'selectElement("#play")',
+      'addController("CaptionsToggleController", "captions")',
+    ],
   ])('says nothing when the program gives it %s', async (_, ...statements) => {
     expect(await found(enter(...statements), { layout })).toEqual([]);
   });
@@ -341,28 +346,5 @@ describe('a11y-focus-outline-removed', () => {
     expect(css.slice(0, column - 1) + newText + css.slice(endColumn - 1)).toBe(
       '.b:focus { color: inherit;  }'
     );
-  });
-});
-
-describe('a11y-focus-in-timed-range', () => {
-  const layout = stage('<h2 id="h" tabindex="-1">x</h2><button id="go">Go</button>');
-  const timed = (operations: string) =>
-    `action open() [ selectElement("#h") setFocus() ]\ntimeline "t" in "#stage" using raf {\n  at 0s..1s ${operations}\n}`;
-
-  it('reports setFocus in a timed event, also through an action', async () => {
-    expect(await found(timed('[ selectElement("#h") setFocus() ]'), { layout })).toEqual([
-      'main.eligian:5:35 focus-in-timed-range',
-    ]);
-    expect(await found(timed('open()'), { layout })).toHaveLength(1);
-  });
-
-  it('says nothing about on enter, and what a click runs', async () => {
-    expect(await found(enter('selectElement("#h")', 'setFocus()'), { layout })).toEqual([]);
-    expect(
-      await found(
-        `action open() [ selectElement("#h") setFocus() ]\n${enter('on click "#go" run open()')}`,
-        { layout }
-      )
-    ).toEqual([]);
   });
 });

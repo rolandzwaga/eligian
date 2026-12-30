@@ -64,7 +64,7 @@ describe('reviewConfig', () => {
     };
   }
 
-  it('REVIEW_CODES has eleven codes in order', () => {
+  it('REVIEW_CODES has thirteen codes in order', () => {
     expect(REVIEW_CODES).toEqual([
       'controller-imbalance',
       'class-never-removed',
@@ -74,7 +74,7 @@ describe('reviewConfig', () => {
       'lottie-web-not-installed',
       'gsap-not-installed',
     ]);
-    expect(REVIEW_CODES).toHaveLength(11);
+    expect(REVIEW_CODES).toHaveLength(13);
   });
 
   it('timeline findings become located warnings', async () => {

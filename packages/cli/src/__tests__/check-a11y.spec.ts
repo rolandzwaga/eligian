@@ -28,7 +28,7 @@ describe('the accessibility of a program', () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-check-a11y-'));
     write(
       'layout.html',
-      '<div id="stage">\n  <img src="a.svg">\n  <button id="a"></button>\n</div>\n'
+      '<div id="stage">\n  <img src="a.svg">\n  <button id="a"></button>\n  <p id="p">x</p>\n</div>\n'
     );
     write('s.css', '#stage {}\n#a { transition: top 1s }\n#a:focus { outline: none }\n');
   });
@@ -42,8 +42,8 @@ describe('the accessibility of a program', () => {
   ];
 
   it('is checked in its source, its layout and its stylesheet, at their own lines', async () => {
-    expect(await found([program('p.eligian', 'setFocus()')])).toEqual([
-      ['p.eligian', 'a11y-focus-in-timed-range', 4],
+    expect(await found([program('p.eligian', 'on click "#p" toggle')])).toEqual([
+      ['p.eligian', 'a11y-click-target-not-operable', 4],
       ...inFiles,
     ]);
   });

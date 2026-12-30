@@ -32,7 +32,7 @@ Writes a presentation that checks without errors (`main.eligian`), its `layout.h
 |---|---|
 | `blank` (default) | one timeline, timed events, play / pause buttons |
 | `chapters` | a hub and two chapters: `on enter` / `on leave`, `navigate`, `on key`, labels |
-| `video` | a timeline driven by a video, with captions. No video is written: until you add `media/intro.mp4`, `eligian check` reports one warning, `media-file-missing` |
+| `video` | a timeline driven by a video, with a caption file per language and a button for them. No video is written: until you add `media/intro.mp4`, `eligian check` reports one warning, `media-file-missing` |
 | `library` | reusable actions in `lib/effects.eligian`, imported by the presentation |
 
 Existing files are never overwritten unless you pass `--force`; the title defaults to the
@@ -147,6 +147,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     playing does. It is what `eligian smoke --determinism` finds by playing.
   - `media-file-missing`: the `from` file of a `video` or `audio` timeline does
     not exist. `media-from-duplicate`: two media timelines name the same file.
+  - `captions-file-missing`: a file of a `captions` block does not exist.
+    `captions-not-webvtt`: it does, but it is no WebVTT file (an `.srt`, for example),
+    so no browser shows it.
   - `timeline-container-not-in-layout`: a timeline's `in` selector names an id or
     class that the imported layout HTML does not have.
   - `media-timeline-first-without-start-gesture`: the first timeline is a media
@@ -189,7 +192,6 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     any `prefers-reduced-motion` rule. Fades do not count. Once per program.
   - `a11y-focus-outline-removed`: `outline: none` for a control that has the focus,
     with nothing in its place.
-  - `a11y-focus-in-timed-range`: `setFocus` in a timed event, which a seek runs too.
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor
@@ -561,10 +563,12 @@ main.eligian
 
 Here `at 1s..3s [ selectElement("#box") addClass("in") ] []` adds a class that its end block
 does not remove: an empty end block is the usual cause, and the fix is the inverse operation
-there (`removeClass("in")`). A change made outside the timeline (a click handler, an event
+there (`removeClass("in")`). When the program uses `animate`, `tween` or a choreography, or
+its host module asks for reduced motion, the paths run a second time as for a visitor who asked for reduced motion; what only
+shows then is reported with "with reduced motion". A change made outside the timeline (a click handler, an event
 action) is not a timeline's range and is not flagged. `--determinism` combines with
 `--timeline`, `--scenario`, `--strict` and every format (`json` and `ndjson` carry the code);
-it makes the run about three times slower, plus one engine per route position, so pass
+it makes the run about three times slower (six times with that second run), plus one engine per route position, so pass
 `--timeline` for a subset of a long program.
 
 #### Limits

@@ -25,6 +25,10 @@ const SOURCES = {
   // Typir core type mismatches (EligianDocumentValidator fallback)
   'type-mismatch': 'type',
 
+  // Captions of a video or audio timeline (spec 065)
+  'captions-duplicate': 'validator',
+  'captions-not-media': 'validator',
+
   // Codes emittable before Phase 0 (baseline/emittable-codes-before.json), verbatim
   ABSOLUTE_PATH: 'validator',
   AMBIGUOUS_EXTENSION: 'validator',

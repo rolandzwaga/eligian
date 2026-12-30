@@ -1,6 +1,6 @@
 /**
  * What a compiled program does to the elements of its page, as far as its accessibility goes: the
- * controllers it attaches, the texts and attributes it sets, and where it moves the focus. What a
+ * controllers it attaches, and the texts and attributes it sets. What a
  * click or a key starts (`run action()`) counts too.
  */
 import type { IEngineConfiguration } from 'eligius';
@@ -15,14 +15,8 @@ import type { EligianMap, EligianMapAction } from '../compiler/eligian-map.js';
 
 export type EffectLocation = EligianMapAction['location'];
 
-export type Effect = WalkEvent & {
-  readonly location: EffectLocation;
-  /** In a timed event of a timeline, which a seek starts as well as playing does */
-  readonly timed: boolean;
-};
+export type Effect = WalkEvent & { readonly location: EffectLocation };
 
-/** The name of the timeline action `on enter` / `on leave` compile to */
-const LIFECYCLE_ACTION = 'timeline-lifecycle';
 /** A value the engine resolves at runtime */
 const RUNTIME_CHAIN = /\$(?:operationdata|globaldata|scope)\./;
 
@@ -51,12 +45,11 @@ export function programEffects(config: IEngineConfiguration, map: EligianMap): E
   /** `locate`: where the operation at this index is in the source */
   const visit = (
     operations: readonly WalkedOperation[],
-    timed: boolean,
     locate: (at: number) => EffectLocation
   ) => {
     for (const event of walkOperations(operations, actions).events) {
       const location = locate(event.at);
-      effects.push({ ...event, location, timed });
+      effects.push({ ...event, location });
       if (event.kind !== 'controller-added') continue;
       const { names, key } = listenerActions(event.data);
       const run = JSON.stringify([event.selector, key]);
@@ -71,25 +64,25 @@ export function programEffects(config: IEngineConfiguration, map: EligianMap): E
             { systemName: 'startAction', operationData: { actionOperationData } },
           ]),
         ],
-        false,
         () => location
       );
     }
   };
 
-  const visitAction = (
-    { id, startOperations, endOperations }: ActionBody & { readonly id: string },
-    timed: boolean
-  ) => {
+  const visitAction = ({
+    id,
+    startOperations,
+    endOperations,
+  }: ActionBody & { readonly id: string }) => {
     const mapped = map.actions[id];
-    visit(startOperations, timed, at => mapped?.start[at]?.location ?? mapped?.location);
-    visit(endOperations ?? [], timed, at => mapped?.end[at]?.location ?? mapped?.location);
+    visit(startOperations, at => mapped?.start[at]?.location ?? mapped?.location);
+    visit(endOperations ?? [], at => mapped?.end[at]?.location ?? mapped?.location);
   };
 
-  for (const action of config.initActions ?? []) visitAction(action, false);
-  for (const action of config.eventActions ?? []) visitAction(action, false);
+  for (const action of config.initActions ?? []) visitAction(action);
+  for (const action of config.eventActions ?? []) visitAction(action);
   for (const { timelineActions } of config.timelines) {
-    for (const action of timelineActions) visitAction(action, action.name !== LIFECYCLE_ACTION);
+    for (const action of timelineActions) visitAction(action);
   }
   return effects;
 }

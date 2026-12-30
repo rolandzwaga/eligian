@@ -81,6 +81,21 @@ describe('MediaResolver.resolveMediaPaths', () => {
     expect(media.getMissingFiles()).toEqual([]);
   });
 
+  test('puts captions in the configuration, and reports a missing file', () => {
+    fs.writeFileSync(touch('media/en.vtt'), 'WEBVTT');
+
+    const media = resolver();
+    const result = media.resolveMediaPaths(
+      asConfig({ tracks: [{ src: './media/en.vtt' }, { src: './media/nl.vtt' }] })
+    ) as any;
+
+    expect(result.tracks).toEqual([
+      { src: `data:text/vtt;base64,${Buffer.from('WEBVTT').toString('base64')}` },
+      { src: './media/nl.vtt' },
+    ]);
+    expect(media.getMissingFiles()).toEqual(['./media/nl.vtt']);
+  });
+
   test('does not rewrite text that merely ends in a media extension', () => {
     touch('photo.png');
     const config = asConfig({

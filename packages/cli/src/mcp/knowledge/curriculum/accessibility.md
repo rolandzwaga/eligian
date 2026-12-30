@@ -42,7 +42,7 @@ timeline "Chapter 2" in "#stage" using raf {
 
 - The heading has `tabindex="-1"`: an operation can focus it, the Tab key skips it.
 - Show the view first, then focus. An element that is still hidden cannot take the focus, so the heading is part of the view and not a beat. When the heading has to be a beat, focus the section: `<section id="panel" tabindex="-1" aria-labelledby="title">`.
-- `on enter` runs when the view opens and not on a seek within it, so the focus stays with who is moving a slider. In a timed event it would not: `a11y-focus-in-timed-range`.
+- `on enter` runs when the view opens and not on a seek within it, so the focus stays with who is moving a slider. In a timed event, playing moves the focus and a seek does not; that is for a beat that waits for an answer, not for every beat.
 - One announcement per view: a second one in the same block replaces the first. Its text is not translated, so in a presentation in several languages leave it out: the heading, with its `LabelController`, says where you are.
 - When views follow each other by themselves, only announce, with the name of the view: `announceToScreenReader("Save, screen 2 of 3")`. Moving the focus would take somebody off the pause button they were about to press.
 
@@ -104,25 +104,34 @@ Speech in a video or a recording has captions, and so has a sound that means som
 styles "./probe.css"
 layout "./probe-layout.html"
 
+init [
+  with "#next" { addController("CaptionsToggleController") }
+]
+
 timeline "Film" in "#stage" using video from "./media/intro.mp4" {
-  on enter [
-    selectElement("#box")
-    addController("SubtitlesController", "en-US", [
-      {
-        languageCode: "en-US",
-        titles: [
-          { id: "c1", duration: { start: 1, end: 4 }, text: "Welcome to the workshop." },
-          { id: "c2", duration: { start: 5, end: 8 }, text: "[bell rings]" }
-        ]
-      }
-    ])
-  ]
-  on leave [
-    selectElement("#box")
-    removeControllerFromElement("SubtitlesController")
-  ]
+  captions {
+    "en-US" "./media/intro.en.vtt"
+    "nl-NL" "./media/intro.nl.vtt"
+  }
+  at 0s..5s target "#box" [ addClass("visible") ] [ removeClass("visible") ]
 }
 ```
+
+- A WebVTT file per language, next to the video. It starts with the line `WEBVTT`, then per caption its times and its text:
+
+  ```
+  WEBVTT
+
+  00:01.000 --> 00:04.000
+  Welcome to the workshop.
+
+  00:05.000 --> 00:08.000
+  [bell rings]
+  ```
+
+- The browser draws them over the video, in the current language, and keeps them out of the way of a screen reader. An SRT file does not work (`captions-not-webvtt`).
+- They are hidden until the visitor asks for them, so there is a button with a `CaptionsToggleController`. When most people watch with the sound off, start with them on: `captions shown { ... }`.
+- For a look of your own, or a text that follows a `raf` timeline: a `SubtitlesController`.
 
 What the video only shows (a name on a sign, a step without words) belongs in a caption or in the text beside it. Audio alone needs a transcript on the page. The words come from the user: ask for them, never make them up.
 
@@ -130,7 +139,7 @@ What the video only shows (a name on a sign, a step without words) belongs in a 
 
 For who asked for less motion, take away what moves, grows or turns, and keep the fade: `@media (prefers-reduced-motion: reduce) { .beat { transform: none; } }`, after the rules it changes (`css-conventions`). Every view must still show all it has to say.
 
-CSS cannot reach a `tween` or `animate`: their motion stays. Use them for motion that shows something, and a class with a transition for what is decoration. Nothing flashes more than three times a second.
+`tween`, `animate` and the choreographies follow the same setting by themselves: a step that moves something jumps to its end when it starts, fades and colours still play, and every time stays the same. For motion that is the content, such as a route drawn on a map, `keepMotion: true` keeps it. A host module asks `services.prefersReducedMotion()`; a choreography gets `reducedMotion` in its context. `animateParameter`, a Lottie animation and a video keep moving. Nothing flashes more than three times a second.
 
 ## A canvas or a chart
 

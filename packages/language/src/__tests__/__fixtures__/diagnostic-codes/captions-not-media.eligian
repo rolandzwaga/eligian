@@ -1,0 +1,7 @@
+// timeline-validator.ts: captions on a raf timeline
+styles "./styles.css"
+action show [ selectElement("#app") ]
+timeline "t" in "#app" using raf {
+  captions { "en-US" "./en.vtt" }
+  at 0s..1s show()
+}

@@ -33,7 +33,7 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
-import type { IEligiusResourceRegistrations, IEngineConfiguration } from 'eligius';
+import type { IEligiusResourceRegistrations, IEngineConfiguration, TMotion } from 'eligius';
 import { inlineCssImports } from '../bundler/css-imports.js';
 import {
   type HostRegistrations,
@@ -283,9 +283,11 @@ export async function smokeConfig(
     // Idea #24: the declared host operations, controllers and functions
     let registrations: Partial<HostRegistrations> = {};
     let hostSetup: LoadedHostModule['setup'];
+    let hostAsksForMotion = false;
     if (options.host) {
       const loaded = await loadHostModule(options.host);
       hostSetup = loaded.setup;
+      hostAsksForMotion = loaded.asksForMotion === true;
       // FR-033: an operation that returns no object hands the next one an empty bag
       registrations = wrapHostOperations(loaded.registrations, name =>
         report({
@@ -308,13 +310,14 @@ export async function smokeConfig(
       options.registrations
     );
     let setupFailed = false;
-    const createEngine = (configuration: IEngineConfiguration) => {
+    const createEngine = (configuration: IEngineConfiguration, motion: TMotion = 'full') => {
       clearBrowserStorage();
       const { engine, eventbus } = new EngineFactory(
         new EligiusResourceImporter(resources),
         window,
         {
           input: { playToggle: false, resize: false },
+          motion,
         }
       ).createEngine(configuration);
       engine.on('error', error => {
@@ -373,12 +376,13 @@ export async function smokeConfig(
 
     // The reference engines of determinism and domEquals: fresh ones over `configuration`
     const referenceEnvironment = async (
-      configuration: IEngineConfiguration
+      configuration: IEngineConfiguration,
+      motion?: TMotion
     ): Promise<DeterminismEnvironment> => ({
       window,
       createEngine: () => {
         options.onReferenceEngine?.();
-        return createEngine(configuration);
+        return createEngine(configuration, motion);
       },
       step,
       layoutIds: [...scanLayoutElements(config.layoutTemplate).ids],
@@ -479,13 +483,22 @@ export async function smokeConfig(
     // FR-030: three fresh engines per played timeline and one per route position, after the walk and the scenario
     if (options.determinism === true && walked.length > 0) {
       context = {};
-      const env = await referenceEnvironment(runnable);
-      await checkDeterminism(env, config, map, {
+      const check = {
         names,
         timelines: walked,
         timelineLocations: options.timelineLocations,
         report,
-      });
+        found: new Set<string>(),
+      };
+      await checkDeterminism(await referenceEnvironment(runnable), config, map, check);
+      // Spec 065: again for who asked for less motion, when something follows that (Eligius'
+      // `motion` option; the bundle has it on `'system'`)
+      if (hostAsksForMotion || FOLLOWS_MOTION.test(JSON.stringify(config))) {
+        await checkDeterminism(await referenceEnvironment(runnable, 'reduced'), config, map, {
+          ...check,
+          circumstance: ' with reduced motion',
+        });
+      }
     }
   } catch (error) {
     if (error instanceof InitPhaseFailure) {
@@ -507,6 +520,9 @@ export async function smokeConfig(
   }
   return { timelines, problems, ...(steps ? { steps } : {}), ...(trace ? { trace } : {}) };
 }
+
+/** The built-in operations that the engine's `motion` option changes */
+const FOLLOWS_MOTION = /"systemName":"(?:animate|tween|runChoreography)"/;
 
 /** The resource map kinds `mergeRegistrations` combines. */
 const RESOURCE_KINDS = [

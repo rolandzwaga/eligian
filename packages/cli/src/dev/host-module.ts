@@ -38,6 +38,8 @@ export interface LoadedHostModule {
   readonly missing: string[];
   /** The module's `setup`, when it is declared and exported */
   readonly setup?: (context: HostSetupContext) => void;
+  /** Whether its code asks for reduced motion (`services.prefersReducedMotion()`, `reducedMotion`) */
+  readonly asksForMotion?: boolean;
 }
 
 /**
@@ -79,7 +81,8 @@ export async function loadHostModule(host: HostModule): Promise<LoadedHostModule
   });
   try {
     const module = (await import(pathToFileURL(outfile).href)) as HostModuleExports;
-    return registrationsOf(module, host);
+    const asksForMotion = (await fs.readFile(outfile, 'utf8')).includes('educedMotion');
+    return { ...registrationsOf(module, host), asksForMotion };
   } finally {
     await fs.rm(outfile, { force: true });
   }

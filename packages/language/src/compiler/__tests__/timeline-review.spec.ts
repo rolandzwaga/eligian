@@ -35,11 +35,13 @@ const findingsOf = (
 const codesAndLines = (findings: readonly TimelineFinding[]) => findings.map(f => [f.code, f.line]);
 
 describe('timelineFindings', () => {
-  it('declares the five codes in order, the first three as asset codes', () => {
+  it('declares the codes in order, the first five as asset codes', () => {
     expect(TIMELINE_REVIEW_CODES).toEqual([
       'media-file-missing',
       'media-from-duplicate',
       'timeline-container-not-in-layout',
+      'captions-file-missing',
+      'captions-not-webvtt',
       'media-timeline-first-without-start-gesture',
       'entry-timeline-without-enter',
     ]);
@@ -47,7 +49,19 @@ describe('timelineFindings', () => {
       'media-file-missing',
       'media-from-duplicate',
       'timeline-container-not-in-layout',
+      'captions-file-missing',
+      'captions-not-webvtt',
     ]);
+  });
+
+  it('reports a caption file that is missing, and one that is not WebVTT, at its path', async () => {
+    const findings = await findingsOf('captions');
+
+    expect(codesAndLines(findings)).toEqual([
+      ['captions-file-missing', 6],
+      ['captions-not-webvtt', 7],
+    ]);
+    expect(findings[1].message).toContain('starts with a line WEBVTT');
   });
 
   describe('media-file-missing', () => {

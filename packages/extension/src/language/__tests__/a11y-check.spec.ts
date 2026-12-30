@@ -36,7 +36,10 @@ async function show(text: string, settings: Record<string, unknown> = {}) {
 describe('registerAccessibilityCheck (the language server)', () => {
   beforeEach(() => {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-a11y-check-'));
-    fs.writeFileSync(path.join(tmp, 'layout.html'), '<div id="stage">\n  <img src="a.svg"></div>');
+    fs.writeFileSync(
+      path.join(tmp, 'layout.html'),
+      '<div id="stage">\n  <img src="a.svg"><p id="p">x</p></div>'
+    );
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -45,7 +48,7 @@ describe('registerAccessibilityCheck (the language server)', () => {
   });
 
   test('sends the findings with the URI of the file they are in', async () => {
-    const [params] = await show(program('setFocus()'));
+    const [params] = await show(program('on click "#p" toggle'));
     expect(params.programUri).toBe(uriOf('p.eligian'));
     expect(
       params.files.map(({ uri, diagnostics }) => [
@@ -59,7 +62,14 @@ describe('registerAccessibilityCheck (the language server)', () => {
       ],
       [
         uriOf('p.eligian'),
-        [['a11y-focus-in-timed-range', { line: 2, character: 38 }, 2, 'Eligian accessibility']],
+        [
+          [
+            'a11y-click-target-not-operable',
+            { line: 2, character: 38 },
+            2,
+            'Eligian accessibility',
+          ],
+        ],
       ],
     ]);
   });

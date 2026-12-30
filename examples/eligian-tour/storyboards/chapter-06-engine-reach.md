@@ -271,7 +271,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 ### Beat 6 — controllers (40–48 s, `as b6`)
 
 - **Narration:** "Under both forms sits a controller: lasting behaviour attached to a selected element. This is what
-  on click desugars to — one of fifteen."
+  on click desugars to — one of sixteen."
 - **Code** `#c5-code-controller`:
   ```eligian
   selectElement("#c5-fx-ping")
@@ -281,7 +281,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
   ```
 - **Spot / callout:** `#c5-tok-ctrl`; `#c5-cl-ctrl` "DOMEventListener · Keyboard · Label · Lottie · MutationObserver ·
   Navigation · Progressbar · Subtitles · new in 4.4: CanvasController · PinnedLabelController".
-- **Effect pane** `#c5-fx-ctrl`: fifteen chips, one per controller of the installed eligius, each with its full name in
+- **Effect pane** `#c5-fx-ctrl`: sixteen chips, one per controller of the installed eligius, each with its full name in
   `data-controller` (`DOMEventListenerController` … `CanvasController`, `PinnedLabelController`); the tour-canvas test
   compares them with the controller metadata.
 - **Positional parameters:** `addController(name, …params)` takes the controller's parameters in order after the name.
@@ -438,7 +438,7 @@ revealed, still in. The labels `b1` … `b12` are scoped to this timeline.
 4. The canvas (`tour-canvas.spec.ts`, its scenario `__fixtures__/tour-canvas.scenario.json`): seeking to 75 s, the
    `CanvasController` is attached to `#c5-fx-orbit`, the `PinnedLabelController` to `#c5-fx-pin`, `#c5-code-canvas`
    and `#c5-code-param` are revealed, `#c5-fx-canvas` is shown and `#c5-code-recap` is not; the chips of `#c5-fx-ctrl`
-   show fifteen controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
+   show sixteen controllers, the installed eligius's (`data-controller`); the tour has no shader; no text of the
    chapter keeps the old, smaller count. In a browser (`eligian dev examples/eligian-tour/tour.eligian --open`, or the
    preview in a trusted workspace): the canvas is drawn (the circle and the moon dot) at 65 s, and during beat 10 the
    moon goes once round the circle and the `moon` label follows the angle.
@@ -504,7 +504,7 @@ examples/eligian-tour/
 │                   #   ch5BroadcastPing, ch5OnPing, ch5Stamp, speak, the "Engine Reach" timeline
 │                   #   (its route, on enter / on leave per §1, beats 1–12); key 6 (and its removal in hubUnwire)
 ├── layout.html     # #ch5: chrome, twelve code blocks, nine effect panels (+ the done card), eleven callout chips;
-│                   #   fifteen controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
+│                   #   sixteen controller chips with data-controller; #c5-fx-canvas > #c5-fx-orbit > #c5-fx-pin;
 │                   #   #c5-fx-deeplink (the link); #card-ch5 (data-route="engine-reach")
 ├── tour.css        # anchors (#c5-tok-*), fallback rows 1–11, .keycap, the #c5-fx-label layout, .ping-btn,
 │                   #   the #c5-fx-orbit size, the #c5-fx-pin label and the #c5-fx-deeplink link

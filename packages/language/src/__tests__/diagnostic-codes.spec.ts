@@ -106,6 +106,8 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   ], // :120
   ['timeline-duration-relative.eligian', 'timeline-duration-relative', 'validator'], // :129
   ['timeline-duration-not-positive.eligian', 'timeline-duration-not-positive', 'validator'], // :135
+  ['captions-not-media.eligian', 'captions-not-media', 'validator'],
+  ['captions-duplicate.eligian', 'captions-duplicate', 'validator'],
   ['timeline-step-not-keyboard.eligian', 'timeline-step-not-keyboard', 'validator'],
   ['timeline-step-invalid.eligian', 'timeline-step-invalid', 'validator'],
   ['event-ends-after-timeline.eligian', 'event-ends-after-timeline', 'validator'], // :146

@@ -295,6 +295,9 @@ const MIME_TYPES: Record<string, string> = {
   '.otf': 'font/otf',
   '.eot': 'application/vnd.ms-fontobject',
 
+  // Captions
+  '.vtt': 'text/vtt',
+
   // Media (never inlined)
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',

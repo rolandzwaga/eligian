@@ -146,6 +146,29 @@ describe('what the program has for the brief', () => {
     expect(film('timeline-lifecycle', 'caption')).toBe(true);
   });
 
+  it('counts caption files that a visitor can see', () => {
+    const film = (settings: object, initActions: readonly object[] = []) =>
+      accessibilityFeatures({
+        actions: [],
+        initActions,
+        timelines: [
+          {
+            uri: 'film.mp4',
+            type: 'mediaplayer',
+            positionSource: { tracks: [{ src: 'en.vtt', srclang: 'en-US' }], ...settings },
+            timelineActions: [],
+          },
+        ],
+      } as unknown as IEngineConfiguration).captions;
+    const button = {
+      startOperations: [{ operationData: { systemName: 'CaptionsToggleController' } }],
+    };
+
+    expect(film({})).toBe(false);
+    expect(film({ showCaptions: true })).toBe(true);
+    expect(film({}, [button])).toBe(true);
+  });
+
   // The values in the form in which a brief has them: a cell of a record is a text
   const answers: Readonly<Record<string, unknown>> = {
     X2: true,

@@ -4,7 +4,7 @@ import { resolvePath } from '@eligian/shared-utils';
 import type { IEngineConfiguration } from 'eligius';
 import * as vscode from 'vscode';
 
-type MediaType = 'video' | 'audio' | 'image';
+type MediaType = 'video' | 'audio' | 'image' | 'captions';
 
 /**
  * Media reference found in compiled Eligius configuration
@@ -24,6 +24,7 @@ interface MediaReference {
 const MEDIA_EXTENSIONS: Readonly<Record<MediaType, readonly string[]>> = {
   video: ['.mp4', '.webm', '.ogg', '.mov', '.avi'],
   audio: ['.mp3', '.wav', '.ogg', '.m4a', '.flac'],
+  captions: ['.vtt'],
   image: ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp'],
 };
 
@@ -94,9 +95,12 @@ export class MediaResolver {
     const resolvedConfig = JSON.parse(JSON.stringify(config)) as IEngineConfiguration;
 
     for (const ref of this.findMediaReferences(resolvedConfig)) {
-      const resolvedUri = this.resolveMediaPath(ref.originalValue);
-      if (resolvedUri) {
-        this.setValueAtPath(resolvedConfig, ref.path, resolvedUri.toString());
+      const resolved =
+        ref.type === 'captions'
+          ? this.captionsDataUri(ref.originalValue)
+          : this.resolveMediaPath(ref.originalValue)?.toString();
+      if (resolved) {
+        this.setValueAtPath(resolvedConfig, ref.path, resolved);
       }
     }
 
@@ -206,6 +210,20 @@ export class MediaResolver {
     }
 
     return null;
+  }
+
+  /**
+   * A caption file as a data URI: a browser loads captions only from the origin of the page, which
+   * the files of a webview do not have. The bundle does the same.
+   */
+  private captionsDataUri(captionsPath: string): string | undefined {
+    const file = resolvePath(captionsPath, path.dirname(this.documentUri.fsPath));
+    try {
+      return `data:text/vtt;base64,${fs.readFileSync(file).toString('base64')}`;
+    } catch {
+      if (!this.missingFiles.includes(captionsPath)) this.missingFiles.push(captionsPath);
+      return undefined;
+    }
   }
 
   /**

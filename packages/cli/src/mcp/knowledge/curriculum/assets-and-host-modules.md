@@ -19,6 +19,7 @@ card: "Where media, images and HTML fragments go, placeholders, and when to writ
 | Asset | Lives in | Referenced by | Bundled as |
 | --- | --- | --- | --- |
 | video / audio | `media/` | `using video from "./media/intro.mp4"` | copied, never inlined |
+| captions | `media/`, WebVTT (`.vtt`) | `captions { "en-US" "./media/intro.en.vtt" }` in a `video` or `audio` timeline | always inlined: a browser refuses them to a page opened from disk |
 | images in the layout | `assets/` | `<img src="./assets/poster.svg">` in `layout.html` | copied, or inlined when small |
 | images in CSS | `assets/` | `url("./assets/bg.png")` in `styles.css` | copied, or inlined when small |
 | HTML fragments | next to the program | `import hint from "./hint.html"`, used as `setElementContent(@hint)` | inlined into the configuration at compile time |
@@ -32,6 +33,7 @@ Every path is relative to the file that names it: `from` and imports to the `.el
 
 - `media-file-missing`: a `from` file of a video or audio timeline does not exist;
 - `media-from-duplicate`: two media timelines play the same file;
+- `captions-file-missing`, `captions-not-webvtt`: a caption file that is not there, or that no browser reads;
 - `timeline-container-not-in-layout`: a timeline's container is not in `layout.html`;
 - `import_file_not_found`: a named import's file does not exist.
 

@@ -204,6 +204,16 @@ To hand over to the Eligius repository, in this order:
 
 ### Phase 6: Eligius into Eligian
 
+**Status: built (2026-12-30), waits for an Eligius release with one fix.** What came out differently, or is good to know:
+
+- **Open: `captions shown` with more than one language shows them all at once in Chrome**, with Eligius 4.10.0: it switches the other tracks on when the video loads. Captions that start hidden are not affected. The fix (`VideoPositionSource` sets the modes again on `change`) has to be released in Eligius and installed here before the CLI is published.
+- **The syntax is a block in the timeline**, in the form of `languages`: `captions { "en-US" "./media/intro.en.vtt" }`, and `captions shown { … }` for on from the start. Not an `import`: a caption file belongs to one recording. It also works with `audio`, when the player has a size.
+- **The files go into the configuration as data URIs**, in a bundle and in the preview: a browser loads captions only from the origin of the page, which a page opened from disk and a webview do not have.
+- `eligian check` has `captions-file-missing` and `captions-not-webvtt` (an SRT file).
+- **`eligian render` has no option of its own**: `'system'` in a browser that is set to no preference is the full motion.
+- **`smoke --determinism` runs its second time only when something follows the setting** (`animate`, `tween`, `runChoreography`, or a host module that mentions reduced motion). For every program with a host module the tour took twice as long and nothing could differ.
+- **Success criterion 4**: `eligian a11y` walks the tour with the Tab key without findings. The part with a screen reader is **not done**: nobody had one at hand (as in phase 5).
+
 1. The bundle, `eligian dev` and the preview use `motion: 'system'`; `eligian render` uses `'full'` (it already asks its browser for `no-preference`). `eligian smoke --determinism` also runs with `'reduced'`.
 2. Syntax for caption files, and their import, bundling and "file is missing" check. The form is the spec's to propose.
 3. The checks and the guide follow: `a11y-focus-in-timed-range` goes, `a11y-motion-without-reduced` covers only CSS, captions can be tracks.

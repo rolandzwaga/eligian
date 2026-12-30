@@ -893,7 +893,8 @@ timeline "B" in "#stage" using raf {
       async (engine, window) => {
         const focused = () => window.document.activeElement?.id;
         await engine.init();
-        await engine.seek(0);
+        await engine.start();
+        await engine.pause();
         await settle();
         expect(focused()).toBe('a');
 

@@ -42,8 +42,7 @@ export type WalkEvent =
       /** What is set: `{ text }`, or the style properties or attributes; empty when not literal */
       readonly values: OperationData;
       readonly at: number;
-    }
-  | { readonly kind: 'focus-set'; readonly selector: unknown; readonly at: number };
+    };
 
 /** An action the walker can descend into: `startAction` runs its start, `endAction` its end. */
 export interface ActionBody {
@@ -185,9 +184,6 @@ function walk(
         });
         break;
       }
-      case 'setFocus':
-        state.events.push({ kind: 'focus-set', selector, at: position });
-        break;
       case 'requestAction':
         requested = String(resolveOperationData(own.systemName, data));
         break;

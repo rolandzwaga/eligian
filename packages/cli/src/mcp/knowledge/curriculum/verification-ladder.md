@@ -31,7 +31,7 @@ The review pass reports, in the compiled program, the mistakes that compile but 
 
 - `controller-imbalance`: an `on enter` adds controllers its `on leave` does not remove (each `on click` / `on key` adds one);
 - `class-never-removed`, `state-not-restored`: a class, text, style or attribute that its own range does not change back;
-- `media-file-missing`, `media-from-duplicate`, `timeline-container-not-in-layout`, `media-timeline-first-without-start-gesture`, `entry-timeline-without-enter`: the timelines against the files and the layout;
+- `media-file-missing`, `media-from-duplicate`, `captions-file-missing`, `captions-not-webvtt`, `timeline-container-not-in-layout`, `media-timeline-first-without-start-gesture`, `entry-timeline-without-enter`: the timelines against the files and the layout;
 - `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
 
 The stylesheets count too: `css-unknown-property`, `css-invalid-value`, `css-unknown-at-rule` and `css-unknown-media-feature` are lines a browser skips; `css-unused-class` is dead CSS.

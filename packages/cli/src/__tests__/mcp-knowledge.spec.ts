@@ -196,17 +196,17 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 15 controllers', () => {
-    expect(CONTROLLERS).toHaveLength(15);
+  it('names the 16 controllers', () => {
+    expect(CONTROLLERS).toHaveLength(16);
     const controllers = read('generated/controllers.md');
     for (const { name } of CONTROLLERS) {
       expect(controllers).toMatch(new RegExp(`^## ${name}$`, 'm'));
     }
   });
 
-  it('names the 34 timeline events', () => {
+  it('names the 37 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(34);
+    expect(new Set(names).size).toBe(37);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });
@@ -1033,6 +1033,8 @@ describe('overlays', () => {
 
   it('the review overlays exist and are not allowlisted', async () => {
     expect([...REVIEW_CODES].sort()).toEqual([
+      'captions-file-missing',
+      'captions-not-webvtt',
       'class-never-removed',
       'controller-imbalance',
       'entry-timeline-without-enter',
@@ -1347,7 +1349,7 @@ describe('phase 2 generator', () => {
     );
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     for (const code of SMOKE_CODES) expect(sources.get(code), code).toBe('smoke');
-    expect(REVIEW_CODES).toHaveLength(11);
+    expect(REVIEW_CODES).toHaveLength(13);
     for (const code of REVIEW_CODES) expect(sources.get(code), code).toBe('review');
     expect(sources.get('unknown-listener-action')).toBe('validator');
   }, 120_000);
@@ -1399,8 +1401,8 @@ describe('phase 2 knowledge', () => {
   });
 
   // SC-013(4) / FR-074
-  it('15 controller overlays: status, card ≤ 120 words, compiling probe', () => {
-    expect(CONTROLLERS).toHaveLength(15);
+  it('16 controller overlays: status, card ≤ 120 words, compiling probe', () => {
+    expect(CONTROLLERS).toHaveLength(16);
     const dir = path.join(CURRICULUM, 'controllers');
     const names = CONTROLLERS.map(({ name }) => name).sort();
     expect(
@@ -1432,6 +1434,7 @@ describe('phase 2 knowledge', () => {
     }
     expect(statuses).toEqual({
       CanvasController: 'constrained',
+      CaptionsToggleController: 'recommended',
       CssParameterController: 'recommended',
       DOMEventListenerController: 'recommended',
       KeyboardController: 'recommended',

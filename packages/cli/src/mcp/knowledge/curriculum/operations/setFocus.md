@@ -1,6 +1,6 @@
 ---
 operation: setFocus
-card: "Moves keyboard focus to the first selected element: setFocus(), no arguments, needs selectedElement. Fits the heading of a view that opens, or the control a click opened. The element must be focusable (a button, link, form control, or an element with a tabindex attribute)."
+card: "Moves keyboard focus to the first selected element: setFocus(), needs selectedElement; setFocus(true) does not scroll to it. A seek does not move the focus. Fits the heading of a view that opens, or the control a click opened. The element must be focusable (a button, link, form control, or an element with a tabindex attribute)."
 ---
 
 ## Example
@@ -34,8 +34,9 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- Not in a timed event (`a11y-focus-in-timed-range`): a seek to its range runs it too, and takes
-  the focus away from the slider the viewer is dragging.
+- A seek that starts or ends its event leaves the focus where it is, so a viewer who drags a
+  slider keeps it. Playing to the event does move the focus, away from what the viewer was using:
+  for most beats `announceToScreenReader` is the better choice.
 - It needs `selectedElement`; an empty selection (a selector that matched nothing) throws at
   runtime.
 - Only the first matched element is focused.

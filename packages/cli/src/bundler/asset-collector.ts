@@ -245,7 +245,8 @@ function isLocalRef(ref: unknown): ref is string {
  *
  * A holder is an object that may carry:
  * - `src` / `path` (lottie style providers; only when `direct` is set)
- * - `positionSource.sources[].src` (Eligius 3 VideoPositionSource media list)
+ * - `positionSource.sources[].src` (Eligius 3 VideoPositionSource media list) and `tracks[].src`
+ *   (its caption files)
  *
  * Returns a copy; the input is never mutated.
  */
@@ -264,19 +265,20 @@ function mapHolderRefs(holder: unknown, map: (ref: string) => string, direct: bo
     }
   }
 
-  const positionSource = out.positionSource as { sources?: unknown } | undefined;
-  if (
-    positionSource &&
-    typeof positionSource === 'object' &&
-    Array.isArray(positionSource.sources)
-  ) {
+  const positionSource = out.positionSource as { sources?: unknown; tracks?: unknown } | undefined;
+  if (positionSource && typeof positionSource === 'object') {
+    const mapSrc = (list: unknown) =>
+      Array.isArray(list)
+        ? list.map(item =>
+            item && typeof item === 'object' && isLocalRef((item as { src?: unknown }).src)
+              ? { ...(item as object), src: map((item as { src: string }).src) }
+              : item
+          )
+        : list;
     out.positionSource = {
       ...positionSource,
-      sources: positionSource.sources.map(source =>
-        source && typeof source === 'object' && isLocalRef((source as { src?: unknown }).src)
-          ? { ...(source as object), src: map((source as { src: string }).src) }
-          : source
-      ),
+      ...('sources' in positionSource ? { sources: mapSrc(positionSource.sources) } : {}),
+      ...('tracks' in positionSource ? { tracks: mapSrc(positionSource.tracks) } : {}),
     };
   }
 
@@ -403,17 +405,18 @@ function extractConfigAssets(
 /**
  * Rewrite local media references in the configuration to the bundle-relative
  * output paths recorded in the asset manifest, so the embedded CONFIG points at
- * the copied files (`assets/intro.mp4`) instead of the original source paths.
+ * the copied files (`assets/intro.mp4`), or holds the inlined ones (captions), instead of the
+ * original source paths.
  */
 export function rewriteConfigAssetRefs(
   config: IEngineConfiguration,
   manifest: AssetManifest,
   basePath: string
 ): IEngineConfiguration {
-  return mapConfigAssetRefs(
-    config,
-    ref => manifest.assets.get(path.resolve(basePath, ref))?.outputPath ?? ref
-  );
+  return mapConfigAssetRefs(config, ref => {
+    const asset = manifest.assets.get(path.resolve(basePath, ref));
+    return asset?.dataUri ?? asset?.outputPath ?? ref;
+  });
 }
 
 /**
@@ -649,8 +652,9 @@ export function collectAssets(
 
       const extension = path.extname(absolutePath);
       const mimeType = getMimeType(extension);
-      // Config assets (video, audio) are never inlined
-      const shouldInline = false;
+      // Video and audio are never inlined, captions always are: a browser loads them only from the
+      // origin of the page, which a page opened from disk does not have
+      const shouldInline = extension.toLowerCase() === '.vtt';
 
       const source: AssetSource = {
         file: 'configuration',
@@ -666,6 +670,14 @@ export function collectAssets(
         outputPath: generateUniqueOutputPath(absolutePath, pathTracker),
         size: stat.size,
         inline: shouldInline,
+        ...(shouldInline
+          ? {
+              dataUri: yield* Effect.tryPromise({
+                try: () => createDataUri(absolutePath, mimeType),
+                catch: () => new AssetNotFoundError(absolutePath, 'configuration'),
+              }),
+            }
+          : {}),
         mimeType,
         sources: [source],
       };

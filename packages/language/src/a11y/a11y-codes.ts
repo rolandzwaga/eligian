@@ -5,6 +5,5 @@ export const A11Y_CODES = [
   'a11y-click-target-not-operable',
   'a11y-motion-without-reduced',
   'a11y-focus-outline-removed',
-  'a11y-focus-in-timed-range',
 ] as const;
 export type A11yCode = (typeof A11Y_CODES)[number];

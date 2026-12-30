@@ -47,7 +47,7 @@ A state class must win over the base rule. Keep both at the same specificity and
 - **Durations are CSS durations**, short (0.2–0.8 s). The time an element stays in a state is the length of its range on the timeline, not a CSS delay.
 - **`tween`** (GSAP, `map-gsap-animations`) when the motion must follow the timeline through pause, scrub and seek; a CSS transition runs on its own clock. Not both on one property.
 - **Not `animate()` or `setStyle()` for state**: they write inline styles, which a seek does not undo unless the end block writes the inverse (`decisions`).
-- **Every stylesheet that moves something has a rule for visitors who asked for less motion**: `@media (prefers-reduced-motion: reduce) { .beat { transform: none; } }`. Take away what moves, grows or turns and keep the fade; an animation gets `animation: none` and must look finished without it. It goes after the rules it changes. Without one: `a11y-motion-without-reduced`.
+- **Every stylesheet that moves something has a rule for visitors who asked for less motion**: `@media (prefers-reduced-motion: reduce) { .beat { transform: none; } }`. Take away what moves, grows or turns and keep the fade; an animation gets `animation: none` and must look finished without it. It goes after the rules it changes. Without one: `a11y-motion-without-reduced`. It is for CSS only: `tween` and `animate` follow the setting by themselves (`accessibility`).
 - **Keyboard focus stays visible**: `:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }`, in a colour that stands out from the background. Never `outline: none` without something in its place (`a11y-focus-outline-removed`).
 
 ## Media, images and layout
