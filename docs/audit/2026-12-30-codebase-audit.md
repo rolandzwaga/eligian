@@ -662,7 +662,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Smooth scrolls run in real time, so `eligian render` and `eligian look` show them at the wrong speed and differently on every run
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F066
 - **Location:** [packages/cli/src/render/page/render-page.ts:19](../../packages/cli/src/render/page/render-page.ts#L19), [packages/cli/src/render/page/render-page.ts:129](../../packages/cli/src/render/page/render-page.ts#L129), [packages/cli/src/render/page/clock.ts:222](../../packages/cli/src/render/page/clock.ts#L222), [packages/cli/src/render/look.ts:97](../../packages/cli/src/render/look.ts#L97), [packages/cli/src/render/render.ts:142](../../packages/cli/src/render/render.ts#L142), [packages/cli/src/render/a11y.ts:311](../../packages/cli/src/render/a11y.ts#L311)
 - **Category:** bug, medium
@@ -915,7 +915,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The CLI and the Compile command drop an error's own hint and guess one from words in the message
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F045
 - **Location:** [packages/language/src/compiler/error-reporter.ts:115](../../packages/language/src/compiler/error-reporter.ts#L115), [packages/language/src/compiler/error-reporter.ts:139](../../packages/language/src/compiler/error-reporter.ts#L139), [packages/language/src/compiler/error-reporter.ts:314](../../packages/language/src/compiler/error-reporter.ts#L314), [packages/language/src/compiler/error-reporter.ts:334](../../packages/language/src/compiler/error-reporter.ts#L334), [packages/language/src/errors/formatters.ts:126](../../packages/language/src/errors/formatters.ts#L126), [packages/language/src/errors/formatters.ts:162](../../packages/language/src/errors/formatters.ts#L162), [packages/extension/src/extension/commands/compile.ts:74](../../packages/extension/src/extension/commands/compile.ts#L74), [packages/extension/src/extension/preview/CompilationService.ts:184](../../packages/extension/src/extension/preview/CompilationService.ts#L184)
 - **Category:** bug, medium
@@ -992,7 +992,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `eligian smoke` crashes on a promise rejected without a reason, and reports a false error when a host module logs a circular object
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F060
 - **Location:** [packages/cli/src/smoke/smoke-runner.ts:594](../../packages/cli/src/smoke/smoke-runner.ts#L594), [packages/cli/src/smoke/smoke-runner.ts:609](../../packages/cli/src/smoke/smoke-runner.ts#L609), [packages/cli/src/smoke/smoke-runner.ts:626](../../packages/cli/src/smoke/smoke-runner.ts#L626), [packages/cli/src/smoke/smoke-runner.ts:640](../../packages/cli/src/smoke/smoke-runner.ts#L640), [packages/cli/src/smoke/teardown.ts:12](../../packages/cli/src/smoke/teardown.ts#L12), [packages/cli/src/dev/client-runtime.ts:55](../../packages/cli/src/dev/client-runtime.ts#L55)
 - **Category:** bug, medium
@@ -1003,7 +1003,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `eligian dev --open` crashes the dev server when the program that opens the browser is not installed
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F061
 - **Location:** [packages/cli/src/dev/dev-server.ts:695](../../packages/cli/src/dev/dev-server.ts#L695), [packages/cli/src/dev/dev-server.ts:702](../../packages/cli/src/dev/dev-server.ts#L702)
 - **Category:** bug, medium
@@ -1014,7 +1014,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A page of `eligian dev` whose engine has not finished starting does not reload after a rebuild
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F062
 - **Location:** [packages/cli/src/dev/client-runtime.ts:188](../../packages/cli/src/dev/client-runtime.ts#L188), [packages/cli/src/dev/client-runtime.ts:237](../../packages/cli/src/dev/client-runtime.ts#L237), [packages/cli/src/dev/client-runtime.ts:238](../../packages/cli/src/dev/client-runtime.ts#L238), [packages/cli/src/bundler/runtime-bundler.ts:309](../../packages/cli/src/bundler/runtime-bundler.ts#L309)
 - **Category:** bug, medium
@@ -1025,7 +1025,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Smoke's walk names a video or audio timeline by its file, so a failing one is shown as ok and its name cannot be given to --timeline
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F063
 - **Location:** [packages/cli/src/smoke/smoke-runner.ts:334](../../packages/cli/src/smoke/smoke-runner.ts#L334), [packages/cli/src/smoke/smoke-runner.ts:403](../../packages/cli/src/smoke/smoke-runner.ts#L403), [packages/cli/src/smoke/smoke-runner.ts:412](../../packages/cli/src/smoke/smoke-runner.ts#L412), [packages/cli/src/smoke/smoke-command.ts:231](../../packages/cli/src/smoke/smoke-command.ts#L231), [packages/cli/src/smoke/determinism.ts:287](../../packages/cli/src/smoke/determinism.ts#L287), [packages/language/src/compiler/transformers/navigate-operations.ts:131](../../packages/language/src/compiler/transformers/navigate-operations.ts#L131)
 - **Category:** bug, medium
@@ -1036,7 +1036,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A browser tab that stays open while `eligian dev` is restarted keeps the old build, and its errors are dropped
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F064
 - **Location:** [packages/cli/src/dev/dev-server.ts:361](../../packages/cli/src/dev/dev-server.ts#L361), [packages/cli/src/dev/dev-server.ts:367](../../packages/cli/src/dev/dev-server.ts#L367), [packages/cli/src/dev/dev-server.ts:440](../../packages/cli/src/dev/dev-server.ts#L440), [packages/cli/src/dev/client-runtime.ts:236](../../packages/cli/src/dev/client-runtime.ts#L236)
 - **Category:** bug, medium
@@ -1047,7 +1047,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Smoke's "fresh" engines start with what the walk left on <body>, so scenario and domEquals results are wrong
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F065
 - **Location:** [packages/cli/src/smoke/smoke-runner.ts:199](../../packages/cli/src/smoke/smoke-runner.ts#L199), [packages/cli/src/smoke/smoke-runner.ts:391](../../packages/cli/src/smoke/smoke-runner.ts#L391), [packages/cli/src/smoke/smoke-runner.ts:426](../../packages/cli/src/smoke/smoke-runner.ts#L426)
 - **Category:** bug, medium
@@ -1058,7 +1058,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `outside-the-page` is not reported when the page cannot scroll but something overflows it (`body { overflow: hidden }`)
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F067
 - **Location:** [packages/cli/src/render/page/layout-findings.ts:34](../../packages/cli/src/render/page/layout-findings.ts#L34), [packages/cli/src/render/page/layout-findings.ts:41](../../packages/cli/src/render/page/layout-findings.ts#L41), [packages/cli/src/render/page/accessibility.ts:84](../../packages/cli/src/render/page/accessibility.ts#L84)
 - **Category:** bug, medium
@@ -1069,7 +1069,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A page that waits with `await setTimeout(0)` in a loop hangs render, look and a11y
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F068
 - **Location:** [packages/cli/src/render/page/clock.ts:104](../../packages/cli/src/render/page/clock.ts#L104), [packages/cli/src/render/page/clock.ts:269](../../packages/cli/src/render/page/clock.ts#L269), [packages/cli/src/render/page/clock.ts:282](../../packages/cli/src/render/page/clock.ts#L282), [packages/cli/src/render/page/clock.ts:284](../../packages/cli/src/render/page/clock.ts#L284)
 - **Category:** bug, medium
@@ -1080,7 +1080,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Console errors from the start of the page are lost in render, look and a11y
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F069
 - **Location:** [packages/cli/src/render/render.ts:149](../../packages/cli/src/render/render.ts#L149), [packages/cli/src/render/render.ts:349](../../packages/cli/src/render/render.ts#L349), [packages/cli/src/render/look.ts:102](../../packages/cli/src/render/look.ts#L102), [packages/cli/src/render/a11y.ts:314](../../packages/cli/src/render/a11y.ts#L314)
 - **Category:** bug, medium
@@ -1685,7 +1685,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### --language of render, look and a11y picks another regional variant than the page does for the same short code
 
-- **Status:** Open
+- **Status:** Fixed (4875263)
 - **Id:** F157
 - **Location:** [packages/cli/src/render/render-options.ts:70](../../packages/cli/src/render/render-options.ts#L70), eligius src/adapters/language-preference.ts:116, eligius src/timelineproviders/position-sources/video-position-source.ts:159
 - **Category:** duplication, low
