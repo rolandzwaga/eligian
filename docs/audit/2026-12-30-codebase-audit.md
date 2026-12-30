@@ -970,7 +970,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Images in a layout that is in another directory are resolved against the .eligian file, while the docs say they are relative to layout.html
 
-- **Status:** Open
+- **Status:** Fixed (a68737e)
 - **Id:** F057
 - **Location:** [packages/cli/src/bundler/index.ts:213](../../packages/cli/src/bundler/index.ts#L213), [packages/cli/src/bundler/index.ts:215](../../packages/cli/src/bundler/index.ts#L215), [packages/cli/src/bundler/asset-collector.ts:693](../../packages/cli/src/bundler/asset-collector.ts#L693), [packages/cli/src/mcp/knowledge/curriculum/layout-html.md:53](../../packages/cli/src/mcp/knowledge/curriculum/layout-html.md#L53), [packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md:28](../../packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md#L28)
 - **Category:** bug, medium
