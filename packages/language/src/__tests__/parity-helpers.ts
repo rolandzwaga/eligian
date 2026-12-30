@@ -105,7 +105,7 @@ export async function findingsOf(
           column,
         }))
       ),
-      compile: failure && 'message' in failure ? String(failure.message) : failure?._tag,
+      compile: failure?.message,
     };
   } finally {
     rmSync(directory, { recursive: true, force: true });

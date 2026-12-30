@@ -89,7 +89,7 @@ describe('CSSRegistryService', () => {
     it('replaces the previous imports, also by none', () => {
       const document = 'file:///document.eligian';
       for (const name of ['styles', 'theme']) {
-        registry.updateCSSFile(`file:///${name}.css`, parseCSS(`.${name} {}`));
+        registry.updateCSSFile(`file:///${name}.css`, parseCSS(`.${name} {}`, `${name}.css`));
       }
 
       registry.registerImports(document, ['file:///styles.css']);
