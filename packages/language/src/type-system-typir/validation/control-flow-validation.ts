@@ -70,6 +70,8 @@ export function registerControlFlowValidation(typir: TypirLangiumServices<Eligia
      * ```
      */
     IfStatement: (node: IfStatement, accept: ValidationProblemAcceptor<EligianSpecifics>) => {
+      if (!node.condition) return; // a syntax error
+
       // Check condition type
       const conditionTypeResult = typir.Inference.inferType(node.condition);
       // Not inferable, runtime-only and unknown values have no static type to check
@@ -131,6 +133,8 @@ export function registerControlFlowValidation(typir: TypirLangiumServices<Eligia
      * ```
      */
     ForStatement: (node: ForStatement, accept: ValidationProblemAcceptor<EligianSpecifics>) => {
+      if (!node.collection) return; // a syntax error
+
       // Check collection type
       const collectionTypeResult = typir.Inference.inferType(node.collection);
       // Not inferable, runtime-only and unknown values have no static type to check

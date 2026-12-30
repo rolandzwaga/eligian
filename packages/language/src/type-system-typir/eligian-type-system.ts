@@ -466,7 +466,7 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
           // (aliased) imports to the defining ActionDefinition, and linking completes
           // before validation, so the resolved reference identifies the callee exactly.
           // An unresolved call (`ref` undefined) matches no action type.
-          if (call.operationName.ref !== action) {
+          if (call.operationName?.ref !== action) {
             return false;
           }
 

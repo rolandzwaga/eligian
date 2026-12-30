@@ -42,7 +42,7 @@ export function createTimeRangeActions(document: LangiumDocument, range: Range):
   const offset = document.textDocument.offsetAt(range.start);
   const leaf = CstUtils.findLeafNodeAtOffset(root, offset);
   const timeRange = leaf && AstUtils.getContainerOfType(leaf.astNode, isTimeRange);
-  if (!timeRange?.end?.$cstNode || !timeRange.start.$cstNode) return [];
+  if (!timeRange?.end?.$cstNode || !timeRange.start?.$cstNode) return [];
 
   const length = durationText(timeRange);
   if (!length) return [];

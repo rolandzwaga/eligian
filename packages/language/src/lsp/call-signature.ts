@@ -79,7 +79,7 @@ export function getCallSignature(
   call: OperationCall,
   comments?: CommentProvider
 ): CallSignature | undefined {
-  const callee = call.operationName.ref;
+  const callee = call.operationName?.ref;
   if (isActionDefinition(callee)) return actionSignature(callee, comments);
 
   const name = getOperationCallName(call);

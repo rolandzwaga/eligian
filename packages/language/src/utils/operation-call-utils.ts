@@ -15,8 +15,9 @@ import type { OperationCall } from '../generated/ast.js';
  * - Built-in operations: ref is undefined
  *
  * @param call - The OperationCall node
- * @returns The operation or action name string (always defined)
+ * @returns The operation or action name; '' when the call has none, which the generated type does
+ *   not say: after a syntax error (`run ("#t")` while typing) the parser returns such a call
  */
 export function getOperationCallName(call: OperationCall): string {
-  return call.operationName.$refText;
+  return call.operationName?.$refText ?? '';
 }

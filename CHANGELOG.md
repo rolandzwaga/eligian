@@ -80,6 +80,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A click that navigates to a video or audio timeline works in the preview.** It did nothing.
 - **The preview plays every media file that a bundle does**, such as `.m4v`, `.oga` and `.aac`, and reports the ones that are missing.
 - **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
+- **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)

@@ -88,7 +88,9 @@ function resolveActionImport(
   fromUri: URI | undefined,
   resolveLibrary: LibraryResolver
 ): ActionDefinition | undefined {
-  const actionName = actionImport.action.$refText;
+  // `action` is undefined in a partial AST (`import { as x } from "./lib.eligian"` while typing)
+  const actionName = actionImport.action?.$refText;
+  if (!actionName) return undefined;
   // `path` is undefined in a partial AST (`import { a } from` while typing)
   const library =
     fromUri && libraryImport.path ? resolveLibrary(fromUri, libraryImport.path) : undefined;

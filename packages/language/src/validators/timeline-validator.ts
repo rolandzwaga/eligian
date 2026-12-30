@@ -89,9 +89,11 @@ export class TimelineValidator extends BaseValidator {
     const validProviders: string[] = ['video', 'audio', 'raf', 'scroll', 'keyboard', 'custom'];
 
     if (!validProviders.includes(timeline.provider)) {
+      // An unknown word is a syntax error as well, which leaves no provider
+      const provider = timeline.provider ? ` '${timeline.provider}'` : '';
       accept(
         'error',
-        `Invalid timeline provider '${timeline.provider}'. Must be one of: ${validProviders.join(', ')}`,
+        `Invalid timeline provider${provider}. Must be one of: ${validProviders.join(', ')}`,
         {
           node: timeline,
           property: 'provider',

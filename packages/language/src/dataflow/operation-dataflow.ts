@@ -562,7 +562,7 @@ export class OperationDataflow {
   }
 
   private calleeOf(call: OperationCall): ActionDefinition | undefined {
-    const ref = call.operationName.ref;
+    const ref = call.operationName?.ref;
     if (isActionDefinition(ref)) return ref;
     const name = getOperationCallName(call);
     // Unified call syntax: actions first; an unlinked call may still name an action

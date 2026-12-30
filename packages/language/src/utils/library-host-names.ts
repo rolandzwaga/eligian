@@ -85,7 +85,7 @@ export function libraryCalls(
 
     for (const entry of libraryImport.actions) {
       // The lookup rule of an import entry: the public action of that name
-      const name = entry.action.$refText;
+      const name = entry.action?.$refText;
       const start = (library.actions ?? []).find(
         action => action.name === name && action.visibility !== 'private'
       );

@@ -109,7 +109,7 @@ export class ActionValidator extends BaseValidator {
     // CST. Every action on a cycle gets its own report when it is validated as
     // the root; an action that merely calls into a cycle is not reported.
     for (const firstHop of this.getAllOperationCalls(action)) {
-      const callee = firstHop.operationName.ref;
+      const callee = firstHop.operationName?.ref;
       if (!callee) {
         // Not resolved or is a built-in operation - skip
         continue;
@@ -159,7 +159,7 @@ export class ActionValidator extends BaseValidator {
       visited.add(current);
 
       for (const opCall of this.getAllOperationCalls(current)) {
-        const next = opCall.operationName.ref;
+        const next = opCall.operationName?.ref;
         if (!next) continue;
         const rest = visit(next);
         if (rest) {

@@ -42,6 +42,7 @@ export class OperationExistenceValidator extends BaseValidator {
     }
 
     const opName = getOperationCallName(operation);
+    if (!opName) return; // a syntax error
 
     // T020: Skip operation validation if this is an action call: a local
     // action, a library action (private helpers included, Feature 023 FR-010)
