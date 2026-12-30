@@ -39,6 +39,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/language/eligius-lint': '../language/src/compiler/eligius-lint.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
+  '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
 };
 
 /** @type {esbuild.Plugin} */
@@ -126,12 +127,7 @@ const localeEditorCtx = await esbuild.context({
   sourcemap: !minify,
   minify,
   keepNames: minify,
-  // Provide empty stubs for Node.js modules (not used in browser context)
-  alias: {
-    'node:fs': './media/empty-stub.ts',
-    'node:path': './media/empty-stub.ts',
-  },
-  plugins,
+  plugins: [workspaceSources, ...plugins],
 });
 
 // Build the timeline view webview script (Browser, idea #20)

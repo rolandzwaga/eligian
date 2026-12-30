@@ -10,7 +10,6 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   hostModuleOf,
-  isValidLanguageCode,
   type Program,
   STARTERS,
   starterFiles,
@@ -36,7 +35,6 @@ import {
   writeFirstRecord,
   writeRecordText,
 } from '../mcp/brief/known-programs.js';
-import { LANGUAGE_CODE } from '../mcp/brief/references.js';
 import type { TelemetryLine } from '../mcp/telemetry.js';
 import * as brief from '../mcp/tools/brief.js';
 import { approvedBrief } from './brief-helpers.js';
@@ -1458,22 +1456,6 @@ describe('purity', () => {
     expect(modules.size).toBeGreaterThanOrEqual(PURE_MODULES.length);
     expect([...specifiers].filter(s => s.startsWith('@eligian/language'))).toEqual([]);
     expect([...modules].filter(m => path.basename(m) === 'check-command.ts')).toEqual([]);
-  });
-
-  it('LANGUAGE_CODE agrees with isValidLanguageCode', () => {
-    for (const code of [
-      'en-US',
-      'nl-NL',
-      'eng-USA',
-      'en',
-      'EN-us',
-      'en_US',
-      'en-US-x',
-      '',
-      'zh-Hant',
-    ]) {
-      expect(LANGUAGE_CODE.test(code), code).toBe(isValidLanguageCode(code));
-    }
   });
 
   it.each(['known-programs.ts', 'gate.ts', 'signature.ts', 'adopt.ts'])(

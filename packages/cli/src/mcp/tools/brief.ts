@@ -17,6 +17,7 @@
  * `effect/ai`'s `Tool` is `@stability unstable` (roadmap §2, decision 1: `effect` is pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
+
 import type { Dirent } from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -25,6 +26,7 @@ import {
   type PackageManager,
   readPackageManifest,
 } from '@eligian/shared-utils';
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import { Cause, Effect, Exit, Option, Schema, Semaphore } from 'effect';
 import { writeFileAtomic } from '../../atomic-write.js';
 import { toGlobPath } from '../../check/files.js';
@@ -79,7 +81,6 @@ import {
   type RecordEntry,
   scanProgram,
 } from '../brief/known-programs.js';
-import { LANGUAGE_CODE } from '../brief/references.js';
 import {
   type AdditionScope,
   additionHeading,
@@ -1638,7 +1639,7 @@ function additionRefusal(
       next: `"${scope.name}" cannot be a view name: 1 to 64 characters, no ":", "|", line break, or leading or trailing space; rename the timeline`,
     };
   }
-  if (scope.addition === 'language' && !LANGUAGE_CODE.test(scope.name)) {
+  if (scope.addition === 'language' && !isLanguageCode(scope.name)) {
     return {
       code: 'not-an-addition',
       next: `"${scope.name}" is not a language code like en-US`,

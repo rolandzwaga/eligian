@@ -1,9 +1,7 @@
 /**
  * Webview message handling for {@link LocaleEditorProvider}.
  *
- * The provider's `handleWebviewMessage` switch (both the ILocalesConfiguration
- * and legacy LabelGroup[] protocols) was extracted here verbatim (W3
- * decomposition). Instance-coupled operations (config cache, save/edit, save &
+ * Instance-coupled operations (config cache, save/edit, save &
  * warning helpers, usage lookup) are passed via {@link LocaleMessageDeps}; the
  * pure parse/validate helpers are imported directly.
  */
@@ -11,30 +9,30 @@
 import type { ILocalesConfiguration } from 'eligius';
 import * as vscode from 'vscode';
 import { consumePendingSelection } from '../label-entry-creator.js';
-import { buildKeyTree, extractLocales } from './key-tree-builder.js';
-import { parseLabels, validateLabels, validateLocaleConfig } from './locale-config-validation.js';
+import { extractLocales } from './key-tree-builder.js';
+import { EMPTY_TRANSLATION } from './LocaleValidation.js';
+import { validateLocaleConfig } from './locale-config-validation.js';
 import {
   addKeyToConfig,
   deleteKeyFromConfig,
+  editorContent,
   findKeyConflict,
   findUnsafeKeySegment,
-  keyTreeToSerializable,
   parseLocalesConfiguration,
   renameKeyInConfig,
   updateTranslationInConfig,
 } from './locale-editor-utils.js';
-import type {
-  LocaleToExtensionMessage,
-  LocaleToWebviewMessage,
-  ToExtensionMessage,
-  ToWebviewMessage,
-} from './types.js';
+import type { LocaleToExtensionMessage, LocaleToWebviewMessage } from './types.js';
 
 /**
  * Warn the user (and report true) when `key` cannot be created because an existing
  * translation sits on its path. The edit is then skipped so nothing is lost.
  */
 function warnOnKeyConflict(config: ILocalesConfiguration, key: string, locale?: string): boolean {
+  if (key.split('.').includes('')) {
+    vscode.window.showWarningMessage(`Cannot use key '${key}': a part of it is empty.`);
+    return true;
+  }
   const unsafe = findUnsafeKeySegment(key);
   if (unsafe !== undefined) {
     vscode.window.showWarningMessage(`Cannot use key '${key}': '${unsafe}' is a reserved name.`);
@@ -75,8 +73,6 @@ export interface LocaleMessageDeps {
   readonly documentConfigs: Map<string, ILocalesConfiguration>;
   /** Persist an ILocalesConfiguration back to the document. */
   saveConfig(document: vscode.TextDocument, config: ILocalesConfiguration): void;
-  /** Apply a webview-originated edit while suppressing external-change handling. */
-  applyWebviewEdit(document: vscode.TextDocument, edit: vscode.WorkspaceEdit): void;
   /** Save the document, reporting failure as `false`. */
   trySaveDocument(document: vscode.TextDocument): Promise<boolean>;
   /** Show a modal delete-confirmation warning, swallowing rejections. */
@@ -87,7 +83,6 @@ export interface LocaleMessageDeps {
 
 /**
  * Handle messages from the webview.
- * Supports both new LocaleToExtensionMessage and legacy ToExtensionMessage formats.
  *
  * @param message - Message from webview
  * @param document - The document being edited
@@ -95,49 +90,44 @@ export interface LocaleMessageDeps {
  * @param deps - Instance-coupled provider operations
  */
 export async function handleWebviewMessage(
-  message: LocaleToExtensionMessage | ToExtensionMessage,
+  message: LocaleToExtensionMessage,
   document: vscode.TextDocument,
   webviewPanel: vscode.WebviewPanel,
   deps: LocaleMessageDeps
 ): Promise<void> {
+  const post = (reply: LocaleToWebviewMessage) => webviewPanel.webview.postMessage(reply);
+  /** Saves a configuration that this editor changed. */
+  const save = (config: ILocalesConfiguration): void => {
+    deps.documentConfigs.set(document.uri.toString(), config);
+    deps.saveConfig(document, config);
+  };
+  /** Shows it too: the webview does not add keys and locales by itself. */
+  const saveAndShow = (config: ILocalesConfiguration, selectedKey?: string): void => {
+    save(config);
+    post({ type: 'reload', ...editorContent(config), selectedKey });
+  };
+
   switch (message.type) {
     case 'ready':
-      // Parse document and send initialize message
-      // Try new ILocalesConfiguration format first
       {
-        const parseResult = parseLocalesConfiguration(document.getText());
-        if (parseResult.success && parseResult.config) {
-          const config = parseResult.config;
-          deps.documentConfigs.set(document.uri.toString(), config);
-          const keyTree = buildKeyTree(config);
-          // Check for pending key selection (Feature 041 - auto-select newly created keys)
-          const selectedKey = consumePendingSelection(document.uri.toString());
-          const initMessage: LocaleToWebviewMessage = {
-            type: 'initialize',
-            locales: extractLocales(config),
-            keyTree: keyTreeToSerializable(keyTree),
-            filePath: document.uri.fsPath,
-            selectedKey,
-          };
-          webviewPanel.webview.postMessage(initMessage);
-        } else {
-          // Never keep a config from an earlier, valid state of the document
+        const { config } = parseLocalesConfiguration(document.getText());
+        if (!config) {
+          // Never keep a config from an earlier, valid state of the document. The webview gets
+          // its content with the 'reload' of the change that makes it valid again.
           deps.documentConfigs.delete(document.uri.toString());
-          // Fallback to legacy format
-          const labels = parseLabels(document.getText());
-          const selectedLabelId = consumePendingSelection(document.uri.toString());
-          const initMessage: ToWebviewMessage = {
-            type: 'initialize',
-            labels,
-            filePath: document.uri.fsPath,
-            selectedLabelId,
-          };
-          webviewPanel.webview.postMessage(initMessage);
+          break;
         }
+        deps.documentConfigs.set(document.uri.toString(), config);
+        post({
+          type: 'initialize',
+          ...editorContent(config),
+          filePath: document.uri.fsPath,
+          // Feature 041: a key that a quick fix just created
+          selectedKey: consumePendingSelection(document.uri.toString()),
+        });
       }
       break;
 
-    // New ILocalesConfiguration message handlers (T040-T043)
     case 'update-translation':
       // Update a single translation value
       {
@@ -150,8 +140,7 @@ export async function handleWebviewMessage(
             message.locale,
             message.value
           );
-          deps.documentConfigs.set(document.uri.toString(), updated);
-          deps.saveConfig(document, updated);
+          save(updated);
         }
       }
       break;
@@ -165,9 +154,13 @@ export async function handleWebviewMessage(
             ? `${message.parentKey}.${message.newSegment}`
             : message.newSegment;
           if (warnOnKeyConflict(config, fullKey)) break;
-          const updated = addKeyToConfig(config, fullKey);
-          deps.documentConfigs.set(document.uri.toString(), updated);
-          deps.saveConfig(document, updated);
+          if (extractLocales(config).length === 0) {
+            vscode.window.showWarningMessage(
+              `Cannot add key '${fullKey}': the file has no locale with texts of its own yet. Add one with '+ Locale' first.`
+            );
+            break;
+          }
+          saveAndShow(addKeyToConfig(config, fullKey), fullKey);
         }
       }
       break;
@@ -178,8 +171,7 @@ export async function handleWebviewMessage(
         const config = requireConfig(document, deps);
         if (config) {
           const updated = deleteKeyFromConfig(config, message.key);
-          deps.documentConfigs.set(document.uri.toString(), updated);
-          deps.saveConfig(document, updated);
+          save(updated);
         }
       }
       break;
@@ -190,9 +182,7 @@ export async function handleWebviewMessage(
         const config = requireConfig(document, deps);
         if (config) {
           if (warnOnKeyConflict(config, message.newKey)) break;
-          const updated = renameKeyInConfig(config, message.oldKey, message.newKey);
-          deps.documentConfigs.set(document.uri.toString(), updated);
-          deps.saveConfig(document, updated);
+          saveAndShow(renameKeyInConfig(config, message.oldKey, message.newKey), message.newKey);
         }
       }
       break;
@@ -202,144 +192,49 @@ export async function handleWebviewMessage(
       {
         const config = requireConfig(document, deps);
         if (config) {
-          // Add empty locale entry
-          const updated: ILocalesConfiguration = {
-            ...config,
-            [message.locale]: {},
-          };
-          deps.documentConfigs.set(document.uri.toString(), updated);
-          deps.saveConfig(document, updated);
+          if (Object.keys(config).includes(message.locale)) {
+            // The webview does not list a locale whose texts are in another file ($ref)
+            vscode.window.showWarningMessage(
+              `Locale '${message.locale}' is already in the file, with its texts in another file.`
+            );
+            break;
+          }
+          saveAndShow({ ...config, [message.locale]: {} });
         }
-      }
-      break;
-
-    // Legacy message handlers (for backward compatibility)
-    case 'update':
-      // Update document (DON'T trigger webview reload - Microsoft pattern)
-      {
-        const legacyMessage = message as ToExtensionMessage & { type: 'update' };
-        const json = JSON.stringify(legacyMessage.labels, null, 2);
-        const edit = new vscode.WorkspaceEdit();
-        edit.replace(document.uri, new vscode.Range(0, 0, document.lineCount, 0), json);
-        deps.applyWebviewEdit(document, edit);
       }
       break;
 
     case 'request-save':
-      // Validate and save
       {
-        // For new format, document is already up-to-date
-        const config = deps.documentConfigs.get(document.uri.toString());
-        if (config) {
-          // New format: validate config and save
-          const errors = validateLocaleConfig(config);
-          if (errors.length > 0) {
-            const errorMessage: LocaleToWebviewMessage = {
-              type: 'validation-error',
-              errors,
-            };
-            webviewPanel.webview.postMessage(errorMessage);
-          } else {
-            const success = await deps.trySaveDocument(document);
-            const saveMessage: LocaleToWebviewMessage = {
-              type: 'save-complete',
-              success,
-            };
-            webviewPanel.webview.postMessage(saveMessage);
-          }
-        } else {
-          // Legacy format
-          const legacyMessage = message as ToExtensionMessage & { type: 'request-save' };
-          const errors = validateLabels(legacyMessage.labels);
-          if (errors.length > 0) {
-            const errorMessage: ToWebviewMessage = {
-              type: 'validation-error',
-              errors,
-            };
-            webviewPanel.webview.postMessage(errorMessage);
-          } else {
-            const success = await deps.trySaveDocument(document);
-            const saveMessage: ToWebviewMessage = {
-              type: 'save-complete',
-              success,
-            };
-            webviewPanel.webview.postMessage(saveMessage);
-          }
+        const config = requireConfig(document, deps);
+        if (!config) break;
+        const errors = validateLocaleConfig(config);
+        // Also when there are none: that clears those of an earlier save
+        post({ type: 'validation-error', errors });
+        // A new key is empty in every locale, so empty translations do not stop a save
+        if (errors.every(error => error.code === EMPTY_TRANSLATION)) {
+          post({ type: 'save-complete', success: await deps.trySaveDocument(document) });
         }
-      }
-      break;
-
-    case 'validate':
-      // Run validation and send errors (legacy only)
-      {
-        const legacyMessage = message as ToExtensionMessage & { type: 'validate' };
-        const errors = validateLabels(legacyMessage.labels);
-        const errorMessage: ToWebviewMessage = {
-          type: 'validation-error',
-          errors,
-        };
-        webviewPanel.webview.postMessage(errorMessage);
       }
       break;
 
     case 'check-usage':
-      // Query label/key usage in .eligian files.
-      // The two protocols share this `type`; `'key' in message` is the
-      // discriminator — the new protocol carries `key`, the legacy one `groupId`.
-      if ('key' in message) {
-        // New format
-        const usageFiles = await deps.checkLabelUsage(message.key);
-        const usageMessage: LocaleToWebviewMessage = {
-          type: 'usage-check-response',
-          key: message.key,
-          usageFiles,
-        };
-        webviewPanel.webview.postMessage(usageMessage);
-      } else {
-        // Legacy format
-        const usageFiles = await deps.checkLabelUsage(message.groupId);
-        const usageMessage: ToWebviewMessage = {
-          type: 'usage-check-response',
-          groupId: message.groupId,
-          usageFiles,
-        };
-        webviewPanel.webview.postMessage(usageMessage);
-      }
+      post({
+        type: 'usage-check-response',
+        key: message.key,
+        usageFiles: await deps.checkLabelUsage(message.key),
+      });
       break;
 
     case 'request-delete':
-      // Show VS Code native confirmation dialog.
-      // `'key' in message` discriminates the new protocol (key) from the
-      // legacy one (groupId/index).
-      if ('key' in message) {
-        // New format
-        let confirmMsg = `Delete translation key '${message.key}'?`;
-        if (message.usageFiles.length > 0) {
-          confirmMsg = `Key '${message.key}' is used in ${message.usageFiles.length} file(s):\n${message.usageFiles.join('\n')}\n\nDelete anyway?`;
-        }
-
-        const choice = await deps.tryShowWarning(confirmMsg);
-        if (choice === 'Delete') {
-          const confirmMessage: LocaleToWebviewMessage = {
-            type: 'delete-confirmed',
-            key: message.key,
-          };
-          webviewPanel.webview.postMessage(confirmMessage);
-        }
-      } else {
-        // Legacy format
-        let confirmMsg = `Delete label group '${message.groupId}'?`;
-        if (message.usageFiles.length > 0) {
-          confirmMsg = `Label '${message.groupId}' is used in ${message.usageFiles.length} file(s):\n${message.usageFiles.join('\n')}\n\nDelete anyway?`;
-        }
-
-        const choice = await deps.tryShowWarning(confirmMsg);
-        if (choice === 'Delete') {
-          const confirmMessage: ToWebviewMessage = {
-            type: 'delete-confirmed',
-            index: message.index,
-          };
-          webviewPanel.webview.postMessage(confirmMessage);
+      // Show VS Code native confirmation dialog
+      {
+        const confirmMsg =
+          message.usageFiles.length > 0
+            ? `Key '${message.key}' is used in ${message.usageFiles.length} file(s):\n${message.usageFiles.join('\n')}\n\nDelete anyway?`
+            : `Delete translation key '${message.key}'?`;
+        if ((await deps.tryShowWarning(confirmMsg)) === 'Delete') {
+          post({ type: 'delete-confirmed', key: message.key });
         }
       }
       break;

@@ -1,377 +1,233 @@
 /**
- * Locale Editor Webview Tests
- * Tests for centralized translation management
- *
- * This file tests the modal UI flow for adding translations.
- * Core validation and state manipulation is tested via the actual
- * production functions imported from locale-editor-core.ts.
+ * The locale editor with both halves: the webview script on its template, and the provider of the
+ * extension on a document. Messages go from the one to the other as in VS Code.
  */
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { beforeEach, describe, expect, test, vi } from 'vitest';
-import {
-  addTranslationToAllGroups,
-  type EditorState,
-  type LabelGroup,
-  validateNewLanguageCode,
-} from '../locale-editor-core.js';
-
-// Mock acquireVsCodeApi before importing the module
-const mockPostMessage = vi.fn();
-
-(globalThis as Record<string, unknown>).acquireVsCodeApi = vi.fn(() => ({
-  postMessage: mockPostMessage,
-  getState: vi.fn(),
-  setState: vi.fn(),
+const h = vi.hoisted(() => ({
+  text: '',
+  onChange: (_event: unknown): void => {},
+  toExtension: (_message: unknown): void => {},
+  /** Changes the document as an undo or a text editor does */
+  changedOutside: (_text: string): void => {},
+  warnings: [] as string[],
+  errors: [] as string[],
 }));
 
-// UI helper functions for modal interactions
-function simulateModalOpen(): void {
-  const modal = document.getElementById('translation-modal');
-  if (modal) {
-    modal.style.display = 'block';
-  }
-}
+vi.mock('vscode', () => ({
+  Uri: { joinPath: (base: { fsPath: string }) => base },
+  Range: class {},
+  WorkspaceEdit: class {
+    replace = (_uri: unknown, _range: unknown, text: string) => {
+      h.text = text;
+    };
+  },
+  workspace: {
+    applyEdit: async () => true,
+    onDidChangeTextDocument: (listener: (event: unknown) => void) => {
+      h.onChange = listener;
+      return { dispose: () => {} };
+    },
+  },
+  window: {
+    showInformationMessage: vi.fn(),
+    showWarningMessage: (message: string) => h.warnings.push(message),
+    showErrorMessage: async (message: string) => {
+      h.errors.push(message);
+    },
+  },
+  commands: { executeCommand: vi.fn() },
+}));
+vi.mock('../../src/extension/locale-editor/LocaleFileWatcher.js', () => ({
+  LocaleFileWatcher: class {
+    dispose() {}
+  },
+}));
 
-function simulateModalClose(): void {
-  const modal = document.getElementById('translation-modal');
-  const input = document.getElementById('modal-language-code') as HTMLInputElement;
-  const errorEl = document.getElementById('modal-error');
+import { LocaleEditorProvider } from '../../src/extension/locale-editor/LocaleEditorProvider.js';
 
-  if (modal) {
-    modal.style.display = 'none';
-  }
-  if (input) {
-    input.value = '';
-  }
-  if (errorEl) {
-    errorEl.style.display = 'none';
-    errorEl.textContent = '';
-  }
-}
+const packageRoot = path.resolve(__dirname, '..', '..');
+const template = fs.readFileSync(
+  path.join(packageRoot, 'src/extension/locale-editor/templates/locale-editor.html'),
+  'utf-8'
+);
 
-/**
- * Create a minimal EditorState for testing
- */
-function createTestState(labels: LabelGroup[]): EditorState {
-  return {
-    labels,
-    selectedGroupIndex: null,
-    validationErrors: new Map(),
-    isDirty: false,
-    filePath: '/test/labels.json',
-    focusedElement: null,
+const save = vi.fn(async () => true);
+const dispose = vi.fn();
+
+/** Opens the editor on a locales file; the document is `h.text`. */
+async function open(content: unknown): Promise<void> {
+  h.text = JSON.stringify(content);
+  document.body.innerHTML = (/<body>([\s\S]*)<\/body>/.exec(template)?.[1] ?? '').replace(
+    /<script[\s\S]*?<\/script>/g,
+    ''
+  );
+  const uri = { toString: () => 'file:///p/locales.json', fsPath: '/p/locales.json' };
+  const textDocument = { uri, getText: () => h.text, lineCount: 1, save };
+  const panel = {
+    webview: {
+      postMessage: (data: unknown) => window.dispatchEvent(new MessageEvent('message', { data })),
+      onDidReceiveMessage: (receive: (message: unknown) => void) => {
+        h.toExtension = receive;
+      },
+      asWebviewUri: () => 'script.js',
+    },
+    onDidDispose: () => {},
+    dispose,
   };
+  const provider = new LocaleEditorProvider({ fsPath: packageRoot } as never);
+  await provider.resolveCustomTextEditor(textDocument as never, panel as never, {} as never);
+  h.changedOutside = text => {
+    h.text = text;
+    h.onChange({ document: textDocument, contentChanges: [{}] });
+  };
+  document.dispatchEvent(new Event('DOMContentLoaded'));
 }
 
-/**
- * Simulates the modal confirm flow using actual core functions.
- * This tests the integration between UI and core logic.
- */
-function handleModalConfirm(
-  state: EditorState,
-  uuidGenerator: () => string
-): { newState: EditorState; error: string | null } {
-  const input = document.getElementById('modal-language-code') as HTMLInputElement;
-  const errorEl = document.getElementById('modal-error');
+const click = (id: string) => document.getElementById(id)?.click();
+const type = (id: string, value: string) => {
+  (document.getElementById(id) as HTMLInputElement).value = value;
+};
+const leaves = () =>
+  Array.from(document.querySelectorAll<HTMLElement>('.tree-leaf')).map(leaf => leaf.dataset.key);
+const selected = () => document.querySelector<HTMLElement>('.tree-leaf.selected')?.dataset.key;
+const columns = () =>
+  Array.from(document.querySelectorAll('.locale-table th')).map(cell => cell.textContent);
+const inputOf = (locale: string) =>
+  document.querySelector<HTMLInputElement>(`.translation-input[data-locale="${locale}"]`)!;
+const summary = () => document.getElementById('validation-summary')!;
 
-  if (!input || !errorEl) return { newState: state, error: null };
-
-  const languageCode = input.value.trim();
-
-  // Use actual core validation function
-  const error = validateNewLanguageCode(languageCode, state.labels);
-  if (error) {
-    errorEl.textContent = error;
-    errorEl.style.display = 'block';
-    return { newState: state, error };
-  }
-
-  // Use actual core state manipulation function
-  const newState = addTranslationToAllGroups(state, languageCode, uuidGenerator);
-  mockPostMessage({ type: 'update', labels: newState.labels });
-  simulateModalClose();
-
-  return { newState, error: null };
+function addKey(parent: string, segment: string): void {
+  click('add-key-btn');
+  type('add-key-parent', parent);
+  type('add-key-segment', segment);
+  click('add-key-confirm');
 }
 
-describe('Label Editor - Centralized Translation Management', () => {
-  // UUID generator for tests
-  let uuidCounter: number;
-  const testUuidGenerator = () => `test-uuid-${uuidCounter++}`;
+function addLocale(code: string): void {
+  click('add-locale-btn');
+  type('add-locale-code', code);
+  click('add-locale-confirm');
+}
 
-  beforeEach(() => {
-    uuidCounter = 0;
+const pressSave = async () => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+};
 
-    // Reset DOM
-    document.body.innerHTML = `
-      <div class="container">
-        <div class="left-panel">
-          <div class="panel-header">
-            <span>Label Groups</span>
-            <button id="add-group-btn">+ Add Group</button>
-            <button id="add-translation-btn">+ Add Translation</button>
-          </div>
-          <div class="groups-list" id="groups-list"></div>
-        </div>
-        <div class="right-panel">
-          <div class="panel-header">
-            <span>Translations</span>
-          </div>
-          <div class="translations-container" id="translations-container">
-            <div class="empty-state" id="empty-state">
-              Select a label group to view translations
-            </div>
-          </div>
-        </div>
-      </div>
-      <div id="translation-modal" class="modal" style="display:none;">
-        <div class="modal-content">
-          <h2>Add Translation to All Groups</h2>
-          <div class="form-group">
-            <label for="modal-language-code">Language Code</label>
-            <input type="text" id="modal-language-code" placeholder="en-US" />
-            <div class="error-message" id="modal-error" style="display:none;"></div>
-          </div>
-          <div class="modal-actions">
-            <button id="modal-cancel">Cancel</button>
-            <button id="modal-confirm">Add</button>
-          </div>
-        </div>
-      </div>
-    `;
+beforeAll(async () => {
+  Element.prototype.scrollIntoView = () => {};
+  vi.stubGlobal('acquireVsCodeApi', () => ({
+    postMessage: (message: unknown) => h.toExtension(message),
+  }));
+  await import('../locale-editor.js');
+});
 
-    // Reset mocks
-    vi.clearAllMocks();
+beforeEach(() => {
+  h.warnings.length = 0;
+  h.errors.length = 0;
+  save.mockClear();
+  dispose.mockClear();
+});
+
+describe('added keys and locales (F097)', () => {
+  test('a new key appears, selected, and can be translated', async () => {
+    await open({ 'en-US': { nav: { home: 'Home' } } });
+    addKey('nav', 'about');
+
+    expect(leaves()).toEqual(['nav.about', 'nav.home']);
+    expect(selected()).toBe('nav.about');
+    const input = inputOf('en-US');
+    input.value = 'About';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('blur'));
+    expect(JSON.parse(h.text)).toEqual({ 'en-US': { nav: { home: 'Home', about: 'About' } } });
   });
 
-  describe('Modal Opening (User Story 1)', () => {
-    test('should show modal when global Add Translation button is clicked', () => {
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
+  test('a new locale appears as a column of the selected key', async () => {
+    await open({ 'en-US': { a: 'x' } });
+    document.querySelector<HTMLElement>('.tree-leaf')?.click();
+    addLocale('fil-PH');
 
-      expect(modal.style.display).toBe('none');
-
-      simulateModalOpen();
-
-      expect(modal.style.display).toBe('block');
-    });
-
-    test('should hide modal when Cancel button is clicked', () => {
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      modal.style.display = 'block';
-
-      simulateModalClose();
-
-      expect(modal.style.display).toBe('none');
-    });
-
-    test('should clear modal input when closed', () => {
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-      modal.style.display = 'block';
-      input.value = 'en-US';
-
-      simulateModalClose();
-
-      expect(input.value).toBe('');
-    });
+    expect(selected()).toBe('a');
+    expect(columns()).toEqual(['Key', 'en-US', 'fil-PH']);
+    expect(JSON.parse(h.text)).toEqual({ 'en-US': { a: 'x' }, 'fil-PH': {} });
   });
 
-  describe('Language Code Validation (User Story 2)', () => {
-    test('should reject empty language code', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-        { id: 'group2', labels: [{ id: 'trans2', languageCode: 'en-US', label: 'World' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-      const errorEl = document.getElementById('modal-error') as HTMLDivElement;
-
-      modal.style.display = 'block';
-      input.value = '';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(errorEl.style.display).toBe('block');
-      expect(errorEl.textContent).toContain('cannot be empty');
-      expect(modal.style.display).toBe('block');
-    });
-
-    test('should reject duplicate language code', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-        { id: 'group2', labels: [{ id: 'trans2', languageCode: 'en-US', label: 'World' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-      const errorEl = document.getElementById('modal-error') as HTMLDivElement;
-
-      modal.style.display = 'block';
-      input.value = 'en-US';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(errorEl.style.display).toBe('block');
-      expect(errorEl.textContent).toContain('already exists');
-      expect(modal.style.display).toBe('block');
-    });
-
-    test('should accept new valid language code', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-        { id: 'group2', labels: [{ id: 'trans2', languageCode: 'en-US', label: 'World' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-      const errorEl = document.getElementById('modal-error') as HTMLDivElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(errorEl.style.display).toBe('none');
-    });
+  test('a renamed key stays selected', async () => {
+    await open({ 'en-US': { a: 'x' } });
+    h.toExtension({ type: 'rename-key', oldKey: 'a', newKey: 'b.c' });
+    expect(leaves()).toEqual(['b.c']);
+    expect(selected()).toBe('b.c');
   });
 
-  describe('Add Translation to All Groups (User Story 3)', () => {
-    test('should add translation with same language code to all groups', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-        { id: 'group2', labels: [{ id: 'trans2', languageCode: 'en-US', label: 'World' }] },
-        { id: 'group3', labels: [{ id: 'trans3', languageCode: 'en-US', label: 'Test' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      const { newState } = handleModalConfirm(state, testUuidGenerator);
-
-      expect(newState.labels[0].labels).toHaveLength(2);
-      expect(newState.labels[1].labels).toHaveLength(2);
-      expect(newState.labels[2].labels).toHaveLength(2);
-
-      expect(newState.labels[0].labels[1].languageCode).toBe('nl-NL');
-      expect(newState.labels[1].labels[1].languageCode).toBe('nl-NL');
-      expect(newState.labels[2].labels[1].languageCode).toBe('nl-NL');
-
-      expect(newState.labels[0].labels[1].label).toBe('');
-      expect(newState.labels[1].labels[1].label).toBe('');
-      expect(newState.labels[2].labels[1].label).toBe('');
-    });
-
-    test('should generate unique IDs for each translation', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-        { id: 'group2', labels: [{ id: 'trans2', languageCode: 'en-US', label: 'World' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      const { newState } = handleModalConfirm(state, testUuidGenerator);
-
-      const id1 = newState.labels[0].labels[1].id;
-      const id2 = newState.labels[1].labels[1].id;
-
-      expect(id1).toBeDefined();
-      expect(id2).toBeDefined();
-      expect(id1).not.toBe(id2);
-    });
-
-    test('should close modal after successful addition', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(modal.style.display).toBe('none');
-    });
-
-    test('should send update message to extension after adding translations', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(mockPostMessage).toHaveBeenCalledWith({
-        type: 'update',
-        labels: expect.arrayContaining([
-          expect.objectContaining({
-            id: 'group1',
-            labels: expect.arrayContaining([expect.objectContaining({ languageCode: 'nl-NL' })]),
-          }),
-        ]),
-      });
-    });
-
-    test('should mark editor as dirty after adding translations', () => {
-      const state = createTestState([
-        { id: 'group1', labels: [{ id: 'trans1', languageCode: 'en-US', label: 'Hello' }] },
-      ]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'nl-NL';
-
-      const { newState } = handleModalConfirm(state, testUuidGenerator);
-
-      expect(newState.isDirty).toBe(true);
-    });
+  test('undo takes the key away again', async () => {
+    await open({ 'en-US': { a: 'x' } });
+    const before = h.text;
+    addKey('', 'b');
+    await new Promise(resolve => setTimeout(resolve, 0)); // the edit is applied
+    h.changedOutside(before);
+    expect(leaves()).toEqual(['a']);
+    expect(document.querySelector('.locale-table')).toBeNull();
   });
 
-  describe('Edge Cases', () => {
-    test('should handle groups with no existing translations', () => {
-      const state = createTestState([{ id: 'group1', labels: [] }]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'en-US';
-
-      const { newState } = handleModalConfirm(state, testUuidGenerator);
-
-      expect(newState.labels[0].labels).toHaveLength(1);
-      expect(newState.labels[0].labels[0].languageCode).toBe('en-US');
-    });
-
-    test('should handle no groups case gracefully', () => {
-      const state = createTestState([]);
-
-      const modal = document.getElementById('translation-modal') as HTMLDivElement;
-      const input = document.getElementById('modal-language-code') as HTMLInputElement;
-
-      modal.style.display = 'block';
-      input.value = 'en-US';
-
-      handleModalConfirm(state, testUuidGenerator);
-
-      expect(modal.style.display).toBe('none');
-    });
+  test.each([
+    ['a file without a locale', {}, () => addKey('', 'b'), /no locale/],
+    [
+      'an empty part of the parent',
+      { 'en-US': {} },
+      () => addKey('nav.', 'b'),
+      /part of it is empty/,
+    ],
+    [
+      'a locale that is in another file',
+      { 'en-US': { $ref: './en.json' } },
+      () => addLocale('en-US'),
+      /already in the file/,
+    ],
+  ])('%s: a warning, and no change', async (_what, content, act, warning) => {
+    await open(content);
+    act();
+    expect(h.warnings).toEqual([expect.stringMatching(warning)]);
+    expect(JSON.parse(h.text)).toEqual(content);
   });
+});
+
+describe('validation errors (F100)', () => {
+  test('empty translations are shown at their inputs and keys, and the file is saved', async () => {
+    await open({ 'en-US': { a: 'x', b: '' }, 'nl-NL': { a: 'y', b: '' } });
+    await pressSave();
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(summary().textContent).toBe(
+      'b (en-US): This translation is emptyb (nl-NL): This translation is empty'
+    );
+    expect(document.querySelector<HTMLElement>('.tree-leaf.error')?.dataset.key).toBe('b');
+
+    document.querySelector<HTMLElement>('.tree-leaf.error')?.click();
+    expect(inputOf('en-US').parentElement?.textContent).toBe('This translation is empty');
+    expect(summary().style.display).toBe('none');
+
+    const input = inputOf('en-US');
+    input.value = 'B';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('blur'));
+    expect(input.classList.contains('error')).toBe(false);
+    expect(inputOf('nl-NL').classList.contains('error')).toBe(true);
+  });
+
+  test('a wrong locale code is shown, and the file is not saved', async () => {
+    await open({ english: { a: 'x' } });
+    await pressSave();
+    expect(save).not.toHaveBeenCalled();
+    expect(summary().textContent).toMatch(/^english: Language code must match/);
+  });
+});
+
+test('a file in the old label format: a message instead of an empty editor (F098)', async () => {
+  await open([{ id: 'title', labels: [] }]);
+  expect(h.errors).toEqual([expect.stringMatching(/old format that is no longer supported/)]);
+  expect(dispose).toHaveBeenCalledTimes(1);
 });

@@ -109,7 +109,15 @@ function send(message: { type: string; payload?: unknown }): void {
   window.dispatchEvent(new MessageEvent('message', { data: message }));
 }
 
-const byId = (id: string): HTMLElement => document.getElementById(id)!;
+/** Initializes an engine, and waits until the preview reports how that went. */
+async function initializeWith(config: unknown): Promise<void> {
+  const reports = () => h.posted.filter(m => m.type === 'initialized').length;
+  const before = reports();
+  send({ type: 'initialize', payload: { config } });
+  await vi.waitFor(() => expect(reports()).toBe(before + 1));
+}
+
+const byId = (id: string): HTMLElement => document.getElementById(`eligian-preview-${id}`)!;
 
 beforeAll(async () => {
   (globalThis as any).acquireVsCodeApi = () => ({
@@ -153,7 +161,7 @@ describe('preview.ts showError (#64, #60)', () => {
     expect(h.posted.some(m => m.type === 'destroyed')).toBe(true);
     expect(byId('controls').style.display).toBe('none');
     expect(byId('error-container').style.display).toBe('block');
-    expect(byId('eligius-container').style.display).toBe('none');
+    expect(document.getElementById('eligius-container')!.style.display).toBe('none');
   });
 
   test('shows compiler text as text, not markup', async () => {
@@ -171,7 +179,7 @@ describe('preview.ts showError (#64, #60)', () => {
     expect(list.querySelector('.error-message')?.textContent).toBe(
       'bad "./<b>x.html"<img src=https://x/y.png>'
     );
-    expect(document.querySelector('#error-container h2')?.textContent).toBe(
+    expect(document.querySelector('#eligian-preview-error-container h2')?.textContent).toBe(
       'Compilation Errors in <i>story</i>.eligian'
     );
   });
@@ -620,4 +628,67 @@ describe('preview.ts shader templates (spec 060 phase 4)', () => {
       expect(last.templates).toEqual({ 'shader/a.frag': 'x' });
     }
   );
+});
+
+describe('a presentation with ids like those of the preview (F096)', () => {
+  test('the preview keeps its own controls and leaves those of the presentation alone', async () => {
+    document.getElementById('eligius-container')!.innerHTML =
+      '<div id="controls" style="display: none"></div>' +
+      '<input id="scrubber" type="range" max="20" value="4"><select id="timeline-select"></select>';
+    await initializeWith({ id: 'c', timelines: [{ uri: 'intro' }, { uri: 'outro' }] });
+    h.engineCalls.length = 0;
+    h.engineListeners.get('time')?.(12);
+
+    expect(byId('controls').style.display).toBe('block');
+    expect((byId('scrubber') as HTMLInputElement).value).toBe('12');
+    const theirs = document.getElementById('scrubber') as HTMLInputElement;
+    expect([theirs.max, theirs.value]).toEqual(['20', '4']);
+    expect(document.getElementById('controls')?.style.display).toBe('none');
+    expect(document.getElementById('timeline-select')?.childElementCount).toBe(0);
+
+    theirs.dispatchEvent(new Event('input', { bubbles: true }));
+    theirs.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(h.engineCalls).toEqual([]);
+    expect(byId('time-readout').textContent).toBe('12.0s / 1:00.0');
+  });
+
+  test('every id of the template but the container has the prefix', () => {
+    const ids = Array.from(document.querySelectorAll('[id]')).map(element => element.id);
+    expect(ids.filter(id => !id.startsWith('eligian-preview-'))).toEqual(['eligius-container']);
+  });
+});
+
+describe('the position after a compile error (F099)', () => {
+  const config = { id: 'c', timelines: [{ uri: 'intro', duration: 60 }] };
+  const showError = async () => {
+    const destroys = h.destroyCalls;
+    send({ type: 'showError', payload: { errors: [{ message: 'x' }] } });
+    await vi.waitFor(() => expect(h.destroyCalls).toBe(destroys + 1));
+  };
+  afterEach(() => {
+    h.engineState.position = 0;
+    h.initError = undefined;
+  });
+
+  test('comes back with the next compile that succeeds', async () => {
+    h.engineState.position = 40;
+    await initializeWith(config);
+    h.engineState.position = 0;
+    await showError();
+    // A second error, and an engine that does not start: neither replaces the position
+    send({ type: 'showError', payload: { errors: [{ message: 'y' }] } });
+    h.initError = new Error('no');
+    await initializeWith(config);
+    h.initError = undefined;
+    h.engineCalls.length = 0;
+
+    await initializeWith(config);
+    expect(h.engineCalls).toEqual([['seek', 40]]);
+
+    // Used once: that engine stands at the start again
+    await showError();
+    h.engineCalls.length = 0;
+    await initializeWith(config);
+    expect(h.engineCalls).toEqual([]);
+  });
 });

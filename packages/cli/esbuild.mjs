@@ -38,6 +38,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/language/mcp': '../language/src/mcp.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
+  '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
 };
 
 /** @type {esbuild.Plugin} */

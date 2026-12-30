@@ -50,7 +50,7 @@
             color: var(--vscode-titleBar-activeForeground);
         }
 
-        /* Tree view styles (Feature 045) */
+        /* Tree view styles */
         .key-tree {
             flex: 1;
             overflow-y: auto;
@@ -61,7 +61,7 @@
             user-select: none;
         }
 
-        .tree-node-content {
+        .tree-leaf {
             padding: 4px 8px;
             margin: 1px 0;
             border-radius: 4px;
@@ -72,21 +72,13 @@
             transition: background-color 0.1s;
         }
 
-        .tree-node-content:hover {
+        .tree-leaf:hover {
             background-color: var(--vscode-list-hoverBackground);
         }
 
-        .tree-node-content.selected {
+        .tree-leaf.selected {
             background-color: var(--vscode-list-activeSelectionBackground);
             color: var(--vscode-list-activeSelectionForeground);
-        }
-
-        .tree-node-content.branch {
-            font-weight: 500;
-        }
-
-        .tree-node-content.leaf {
-            font-weight: normal;
         }
 
         .tree-toggle {
@@ -100,18 +92,6 @@
             opacity: 0.7;
         }
 
-        .tree-toggle.collapsed::before {
-            content: '▶';
-        }
-
-        .tree-toggle.expanded::before {
-            content: '▼';
-        }
-
-        .tree-toggle.leaf {
-            visibility: hidden;
-        }
-
         .tree-node-name {
             flex: 1;
             overflow: hidden;
@@ -119,66 +99,8 @@
             white-space: nowrap;
         }
 
-        .tree-node-actions {
-            display: none;
-            gap: 4px;
-        }
-
-        .tree-node-content:hover .tree-node-actions {
-            display: flex;
-        }
-
         .tree-children {
             margin-left: 16px;
-        }
-
-        .tree-children.collapsed {
-            display: none;
-        }
-
-        /* Legacy group list (backward compatibility) */
-        .groups-list {
-            flex: 1;
-            overflow-y: auto;
-            padding: 8px;
-        }
-
-        .group-item {
-            padding: 12px;
-            margin-bottom: 4px;
-            background-color: var(--vscode-list-inactiveSelectionBackground);
-            border-radius: 4px;
-            cursor: pointer;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            transition: background-color 0.1s;
-        }
-
-        .group-item:hover {
-            background-color: var(--vscode-list-hoverBackground);
-        }
-
-        .group-item.selected {
-            background-color: var(--vscode-list-activeSelectionBackground);
-            color: var(--vscode-list-activeSelectionForeground);
-        }
-
-        .group-item input {
-            flex: 1;
-            background: transparent;
-            border: none;
-            color: inherit;
-            font-family: var(--vscode-font-family);
-            font-size: inherit;
-            outline: none;
-        }
-
-        .group-item input:focus {
-            background-color: var(--vscode-input-background);
-            border: 1px solid var(--vscode-focusBorder);
-            padding: 2px 4px;
-            border-radius: 2px;
         }
 
         /* Buttons */
@@ -222,7 +144,7 @@
             font-size: 11px;
         }
 
-        /* Locale table (Feature 045) */
+        /* Locale table */
         .locale-table-container {
             flex: 1;
             overflow: auto;
@@ -298,25 +220,10 @@
             background-color: var(--vscode-list-hoverBackground);
         }
 
-        /* Legacy translation cards (backward compatibility) */
-        .translations-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 16px;
-        }
-
         .empty-state {
             text-align: center;
             padding: 40px 20px;
             color: var(--vscode-descriptionForeground);
-        }
-
-        .translation-card {
-            background-color: var(--vscode-editor-background);
-            border: 1px solid var(--vscode-panel-border);
-            border-radius: 4px;
-            padding: 16px;
-            margin-bottom: 12px;
         }
 
         .form-group {
@@ -350,12 +257,6 @@
             border-color: var(--vscode-focusBorder);
         }
 
-        .translation-actions {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 12px;
-        }
-
         /* Error messages */
         .error-message {
             color: var(--vscode-errorForeground);
@@ -363,24 +264,14 @@
             margin-top: 4px;
         }
 
-        /* Drag-and-drop feedback */
-        .group-item.dragging {
-            opacity: 0.5;
-        }
-
-        .group-item.drop-target {
-            border: 2px dashed var(--vscode-focusBorder);
-        }
-
-        /* Highlight effect for newly selected items (Feature 041) */
+        /* Highlight effect for newly selected items */
         @keyframes highlight-pulse {
             0% { box-shadow: 0 0 0 0 var(--vscode-focusBorder); }
             50% { box-shadow: 0 0 8px 2px var(--vscode-focusBorder); }
             100% { box-shadow: 0 0 0 0 var(--vscode-focusBorder); }
         }
 
-        .group-item.highlight,
-        .tree-node-content.highlight {
+        .tree-node.highlight {
             animation: highlight-pulse 0.75s ease-in-out 2;
         }
 
@@ -413,8 +304,16 @@
             border-radius: 2px;
         }
 
-        .input-wrapper {
-            flex: 1;
+        .tree-leaf.error .tree-node-name {
+            color: var(--vscode-errorForeground);
+        }
+
+        .validation-summary {
+            padding: 8px 16px;
+            font-size: 12px;
+            color: var(--vscode-errorForeground);
+            background-color: var(--vscode-inputValidation-errorBackground);
+            border-left: 3px solid var(--vscode-inputValidation-errorBorder);
         }
 
         /* Modal styles */
@@ -470,9 +369,8 @@
 </head>
 <body>
     <div class="container">
-        <!-- Left Panel: Translation Keys (Tree View for new format, Groups List for legacy) -->
+        <!-- Left Panel: Translation Keys -->
         <div class="left-panel">
-            <!-- New Format: Translation Keys Tree View (Feature 045) -->
             <div class="panel-header" id="keys-header">
                 <span>Translation Keys</span>
                 <div style="display: flex; gap: 8px;">
@@ -483,42 +381,19 @@
             <div class="key-tree" id="key-tree" role="tree" aria-label="Translation Keys">
                 <!-- Tree nodes will be inserted here dynamically -->
             </div>
-
-            <!-- Legacy Format: Label Groups (hidden when using new format) -->
-            <div class="panel-header" id="groups-header" style="display:none;">
-                <span>Label Groups</span>
-                <div style="display: flex; gap: 8px;">
-                    <button id="add-translation-btn" title="Add Translation to All Groups" aria-label="Add Translation to All Groups" role="button">+ Add Translation</button>
-                    <button id="add-group-btn" title="Add Label Id" aria-label="Add Label Id" role="button">+ Add Label</button>
-                </div>
-            </div>
-            <div class="groups-list" id="groups-list" role="list" aria-label="Label Groups" style="display:none;">
-                <!-- Group items will be inserted here dynamically -->
-            </div>
         </div>
 
-        <!-- Right Panel: Locale Table (new format) or Translations (legacy) -->
+        <!-- Right Panel: Locale Table -->
         <div class="right-panel">
-            <!-- New Format: Locale Table (Feature 045) -->
             <div class="panel-header" id="locale-table-header">
                 <span id="selected-key-display">Select a key to edit translations</span>
             </div>
+            <div class="validation-summary" id="validation-summary" role="status" aria-live="polite" style="display:none;"></div>
             <div class="locale-table-container" id="locale-table-container">
                 <div class="empty-state" id="locale-empty-state" role="status" aria-live="polite">
                     Select a translation key from the tree to view and edit translations
                 </div>
                 <!-- Locale table will be inserted here dynamically -->
-            </div>
-
-            <!-- Legacy Format: Translations (hidden when using new format) -->
-            <div class="panel-header" id="translations-header-container" style="display:none;">
-                <span id="translations-header">Translations</span>
-            </div>
-            <div class="translations-container" id="translations-container" role="list" aria-label="Translations" style="display:none;">
-                <div class="empty-state" id="empty-state" role="status" aria-live="polite">
-                    Select a label group to view translations
-                </div>
-                <!-- Translation cards will be inserted here dynamically -->
             </div>
         </div>
     </div>
@@ -559,24 +434,6 @@
             <div class="modal-actions">
                 <button id="add-locale-cancel" class="secondary">Cancel</button>
                 <button id="add-locale-confirm">Add</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Legacy Modal for adding translation to all groups -->
-    <div id="translation-modal" class="modal" style="display:none;">
-        <div class="modal-backdrop"></div>
-        <div class="modal-content">
-            <h2>Add Translation to All Groups</h2>
-            <p>This will add a new translation with the same language code to all label groups.</p>
-            <div class="form-group">
-                <label for="modal-language-code">Language Code</label>
-                <input type="text" id="modal-language-code" placeholder="en-US" />
-                <div class="error-message" id="modal-error" style="display:none;"></div>
-            </div>
-            <div class="modal-actions">
-                <button id="modal-cancel" class="secondary">Cancel</button>
-                <button id="modal-confirm">Add</button>
             </div>
         </div>
     </div>

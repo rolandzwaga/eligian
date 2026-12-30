@@ -106,7 +106,7 @@ packages/
 │       └── __tests__/                       # incl. test-helpers.ts
 ├── cli/        CLI compiler — main.ts, compile-file.ts, bundler/ (asset/CSS bundling, tagged errors)
 │   └── src/mcp/  `eligian mcp` (effect/ai, lazily imported): server.ts, stdio.ts, paths.ts (project root + path policy), resources.ts, prompts.ts, tools/ (brief, docs, operations, check, fmt, init, compile, project, smoke), brief/ (the brief interview: tree, values, engine, BRIEF.md file), knowledge/ (curriculum + loader for dist/docs)
-├── shared-utils/  errors.ts, file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts
+├── shared-utils/  errors.ts, file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts, language-code.ts (imported as `@eligian/shared-utils/language-code`, also by the webviews)
 ├── extension/  VS Code extension (LSP client + webview preview)
 └── devtools/   Eligius DevTools, the browser extension (WXT + Preact; spec 062); imports no other package
 

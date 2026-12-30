@@ -16,21 +16,18 @@ import * as path from 'node:path';
 import type { ILocalesConfiguration } from 'eligius';
 import * as vscode from 'vscode';
 import { registerLocalePanel } from '../label-entry-creator.js';
-import { buildKeyTree, extractLocales } from './key-tree-builder.js';
 import { LocaleFileWatcher } from './LocaleFileWatcher.js';
 import { searchWorkspace } from './LocaleUsageTracker.js';
-import { validateLabelFileSchema } from './LocaleValidation.js';
-import { parseLabels } from './locale-config-validation.js';
-import { keyTreeToSerializable, parseLocalesConfiguration } from './locale-editor-utils.js';
+import { editorContent, parseLocalesConfiguration } from './locale-editor-utils.js';
 import { handleWebviewMessage } from './locale-message-handler.js';
-import type { LocaleToWebviewMessage, ToExtensionMessage, ToWebviewMessage } from './types.js';
+import type { LocaleToExtensionMessage, LocaleToWebviewMessage } from './types.js';
 
 /**
  * Custom text editor provider for locale JSON files.
  *
  * Responsibilities:
  * - Create and manage webview for locale editing
- * - Parse JSON from TextDocument into LabelGroup[]
+ * - Parse JSON from TextDocument into ILocalesConfiguration
  * - Handle bidirectional messaging with webview
  * - Update TextDocument when webview sends changes
  * - Watch for external file changes and reload webview
@@ -130,37 +127,11 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
     webviewPanel: vscode.WebviewPanel,
     _token: vscode.CancellationToken
   ): Promise<void> {
-    // T056: Validate schema before opening custom editor
-    // Support both new ILocalesConfiguration format and legacy LabelGroup[] format
-    try {
-      const parseResult = parseLocalesConfiguration(document.getText());
-
-      if (!parseResult.success) {
-        // Try legacy format validation as fallback
-        const parsed = JSON.parse(document.getText());
-        const schemaError = validateLabelFileSchema(parsed);
-
-        if (schemaError) {
-          // T057: Show error and offer to open in text editor
-          const action = await vscode.window.showErrorMessage(
-            `Invalid label file format: ${schemaError}`,
-            'Open in Text Editor'
-          );
-
-          if (action === 'Open in Text Editor') {
-            // Open with default JSON editor
-            await vscode.commands.executeCommand('vscode.openWith', document.uri, 'default');
-          }
-
-          // Close the custom editor panel
-          webviewPanel.dispose();
-          return;
-        }
-      }
-    } catch (error) {
-      // T057: Handle JSON parse errors
+    // T056/T057: A file this editor cannot show: say why, and offer the text editor
+    const parseResult = parseLocalesConfiguration(document.getText());
+    if (!parseResult.success) {
       const action = await vscode.window.showErrorMessage(
-        `Invalid JSON file: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Cannot open the locale editor. ${parseResult.error}`,
         'Open in Text Editor'
       );
 
@@ -193,13 +164,12 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
     webviewPanel.webview.html = this.getHtmlForWebview(webviewPanel.webview);
 
     // 3. Set up message handler
-    webviewPanel.webview.onDidReceiveMessage((message: ToExtensionMessage) => {
+    webviewPanel.webview.onDidReceiveMessage((message: LocaleToExtensionMessage) => {
       // Fire-and-forget: the handler awaits its own I/O internally and reports
       // failures back to the webview, so a rejection here cannot go unhandled.
       void handleWebviewMessage(message, document, webviewPanel, {
         documentConfigs: this.documentConfigs,
         saveConfig: (doc, config) => this.saveConfig(doc, config),
-        applyWebviewEdit: (doc, edit) => this.applyWebviewEdit(doc, edit),
         trySaveDocument: doc => this.trySaveDocument(doc),
         tryShowWarning: msg => this.tryShowWarning(msg),
         checkLabelUsage: id => this.checkLabelUsage(id),
@@ -286,42 +256,21 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
    * @param webviewPanel - The webview panel
    */
   private updateWebview(document: vscode.TextDocument, webviewPanel: vscode.WebviewPanel): void {
-    console.log('[LocaleEditorProvider] updateWebview called');
     this.syncedTexts.set(document.uri.toString(), document.getText());
 
-    // Try new ILocalesConfiguration format first
-    const parseResult = parseLocalesConfiguration(document.getText());
-    if (parseResult.success && parseResult.config) {
-      const config = parseResult.config;
-      this.documentConfigs.set(document.uri.toString(), config);
-      const keyTree = buildKeyTree(config);
-      console.log('[LocaleEditorProvider] Parsed config, keys:', keyTree.length);
-      const reloadMessage: LocaleToWebviewMessage = {
-        type: 'reload',
-        locales: extractLocales(config),
-        keyTree: keyTreeToSerializable(keyTree),
-      };
-      console.log('[LocaleEditorProvider] Posting reload message to webview');
-      webviewPanel.webview.postMessage(reloadMessage);
-    } else {
+    const { config } = parseLocalesConfiguration(document.getText());
+    if (!config) {
       // The document no longer holds a valid locale configuration (typically a
       // half-typed edit in a side-by-side text editor). Drop the cached config so a
       // webview edit cannot serialize stale state over the user's text; the message
       // handler refuses edits until the JSON parses again.
       this.documentConfigs.delete(document.uri.toString());
-
-      // Only a genuine legacy array file gets a legacy reload; invalid JSON must not
-      // push a bogus empty label list into the webview.
-      if (isJsonArray(document.getText())) {
-        const labels = parseLabels(document.getText());
-        const reloadMessage: ToWebviewMessage = {
-          type: 'reload',
-          labels,
-        };
-        webviewPanel.webview.postMessage(reloadMessage);
-      }
+      return;
     }
-    console.log('[LocaleEditorProvider] reload message posted');
+
+    this.documentConfigs.set(document.uri.toString(), config);
+    const reloadMessage: LocaleToWebviewMessage = { type: 'reload', ...editorContent(config) };
+    webviewPanel.webview.postMessage(reloadMessage);
   }
 
   /**
@@ -360,25 +309,16 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
   }
 
   /**
-   * Check if label group is used in .eligian files (T065)
-   * Returns array of file paths where the label is used
+   * Check if a translation key is used in .eligian files (T065)
+   * Returns array of file paths where the key is used
    *
-   * @param groupId - The label group ID to search for
+   * @param key - The translation key to search for
    * @returns Promise resolving to array of file paths
    */
-  private async checkLabelUsage(groupId: string): Promise<string[]> {
-    const usageUris = await searchWorkspace(groupId);
+  private async checkLabelUsage(key: string): Promise<string[]> {
+    const usageUris = await searchWorkspace(key);
     // Convert URIs to file paths for display in webview
     return usageUris.map(uri => uri.fsPath);
-  }
-}
-
-/** Whether the text is a JSON document whose top-level value is an array. */
-function isJsonArray(text: string): boolean {
-  try {
-    return Array.isArray(JSON.parse(text));
-  } catch {
-    return false;
   }
 }
 

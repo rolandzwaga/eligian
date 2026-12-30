@@ -1,5 +1,4 @@
 import type { ValidationChecks } from 'langium';
-import { LANGUAGE_CODE_REGEX } from './compiler/constants.js';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianAstType } from './generated/ast.js';
 import { ActionValidator } from './validators/action-validator.js';
@@ -23,35 +22,6 @@ import { TimelineValidator } from './validators/timeline-validator.js';
  * Feature 039: Label File Creation Quick Fix
  */
 export const MISSING_LABELS_FILE_CODE = diagnosticCode('missing_labels_file');
-
-/**
- * Validate language code format (IETF BCP 47: xx-XX)
- *
- * Checks if a language code string matches the expected format:
- * - Primary language: 2-3 lowercase letters (e.g., 'en', 'nl', 'pt')
- * - Hyphen: '-'
- * - Region: 2-3 uppercase letters (e.g., 'US', 'NL', 'BR')
- *
- * @param code - Language code string to validate
- * @returns true if valid, false otherwise
- *
- * @example Valid codes
- * isValidLanguageCode('en-US') // true
- * isValidLanguageCode('nl-NL') // true
- * isValidLanguageCode('pt-BR') // true
- *
- * @example Invalid codes
- * isValidLanguageCode('EN-US') // false (uppercase primary)
- * isValidLanguageCode('en-us') // false (lowercase region)
- * isValidLanguageCode('english') // false (no region)
- *
- * Feature 037: Languages Declaration Syntax
- * Research Decision: RT-002
- * Task: T007
- */
-export function isValidLanguageCode(code: string): boolean {
-  return LANGUAGE_CODE_REGEX.test(code);
-}
 
 /**
  * Implementation of custom validations for Eligian DSL.

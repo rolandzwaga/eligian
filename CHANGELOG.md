@@ -58,10 +58,16 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Changed
 
 - **Typing is lighter in a workspace with many programs.** A change checks the changed file and what depends on it; it checked nearly every program. A change of a shared stylesheet, layout or locales file checks the programs that use it once.
+- **The locale editor no longer opens the old format, a list of label groups.** It showed an empty editor; now it says so and offers the text editor. Eligian itself has not accepted that format for some time.
 
 ### Fixed
 
 - **Translation keys from a `$ref` in the locales file are known**, and a change of the referenced file is noticed.
+- **The preview keeps its playback bar** when the layout has an element with an id like `controls` or `scrubber`. The bar did not appear, and the preview moved the presentation's own slider.
+- **The preview returns to its position after a compile error.** It started again at 0 s, also with *Keep position on reload* on.
+- **The locale editor shows a key or locale that you add**, and selects the new key. You had to close and open the editor to translate it.
+- **The locale editor shows what is wrong when you save**: at the field, at the key in the tree, and in a list. Empty translations no longer stop the editor's own save.
+- **The locale editor accepts every language code that Eligian does**, such as `fil-PH`, and no longer replaces a locale that is in another file (`$ref`) when you add it again.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)

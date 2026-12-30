@@ -1,5 +1,5 @@
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import type { ParsedLabelsFile } from './types.js';
-import { isValidLanguageCode } from './types.js';
 
 /**
  * Parses Eligian locales JSON files and extracts language codes.
@@ -52,7 +52,7 @@ export class LabelsParser {
 
       // Extract language codes from object keys (the new format)
       const languageCodes = Object.keys(parsed)
-        .filter(key => isValidLanguageCode(key))
+        .filter(key => isLanguageCode(key))
         .sort();
 
       return {

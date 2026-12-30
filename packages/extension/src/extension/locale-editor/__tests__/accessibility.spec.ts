@@ -57,7 +57,6 @@ describe('Label Editor Accessibility (Feature 036, User Story 5)', () => {
     it('should use VS Code CSS variables for list items', () => {
       expect(styleContent).toContain('--vscode-list-activeSelectionBackground');
       expect(styleContent).toContain('--vscode-list-hoverBackground');
-      expect(styleContent).toContain('--vscode-list-inactiveSelectionBackground');
     });
 
     it('should use VS Code CSS variables for focus states', () => {
@@ -72,18 +71,6 @@ describe('Label Editor Accessibility (Feature 036, User Story 5)', () => {
   });
 
   describe('T049: Tabindex on Interactive Elements and Keyboard Shortcuts', () => {
-    it('should have tabindex on groups list container', () => {
-      const groupsList = document.getElementById('groups-list');
-      expect(groupsList).not.toBeNull();
-      expect(groupsList?.getAttribute('role')).toBe('list');
-    });
-
-    it('should have tabindex on translations container', () => {
-      const translationsContainer = document.getElementById('translations-container');
-      expect(translationsContainer).not.toBeNull();
-      expect(translationsContainer?.getAttribute('role')).toBe('list');
-    });
-
     it('should have tabindex on buttons', () => {
       const buttons = document.querySelectorAll('button');
       expect(buttons.length).toBeGreaterThan(0);
@@ -97,37 +84,21 @@ describe('Label Editor Accessibility (Feature 036, User Story 5)', () => {
     });
 
     it('should have role="button" on interactive buttons', () => {
-      const addGroupBtn = document.getElementById('add-group-btn');
-      const addTranslationBtn = document.getElementById('add-translation-btn');
-
-      expect(addGroupBtn?.getAttribute('role')).toBe('button');
-      expect(addTranslationBtn?.getAttribute('role')).toBe('button');
+      expect(document.getElementById('add-key-btn')?.getAttribute('role')).toBe('button');
+      expect(document.getElementById('add-locale-btn')?.getAttribute('role')).toBe('button');
     });
   });
 
   describe('T050: ARIA Labels on Elements', () => {
-    it('should have aria-label on Add Label Id button', () => {
-      const addGroupBtn = document.getElementById('add-group-btn');
-      expect(addGroupBtn?.getAttribute('aria-label')).toBe('Add Label Id');
-    });
-
-    it('should have aria-label on Add Translation button', () => {
-      const addTranslationBtn = document.getElementById('add-translation-btn');
-      expect(addTranslationBtn?.getAttribute('aria-label')).toBe('Add Translation to All Groups');
-    });
-
-    it('should have aria-label on groups list container', () => {
-      const groupsList = document.getElementById('groups-list');
-      expect(groupsList?.getAttribute('aria-label')).toBe('Label Groups');
-    });
-
-    it('should have aria-label on translations container', () => {
-      const translationsContainer = document.getElementById('translations-container');
-      expect(translationsContainer?.getAttribute('aria-label')).toBe('Translations');
+    it('should have aria-label on the buttons and the key tree', () => {
+      const labelOf = (id: string) => document.getElementById(id)?.getAttribute('aria-label');
+      expect(labelOf('add-key-btn')).toBe('Add Translation Key');
+      expect(labelOf('add-locale-btn')).toBe('Add Locale');
+      expect(labelOf('key-tree')).toBe('Translation Keys');
     });
 
     it('should have aria-live on empty state for screen reader announcements', () => {
-      const emptyState = document.getElementById('empty-state');
+      const emptyState = document.getElementById('locale-empty-state');
       expect(emptyState?.getAttribute('aria-live')).toBe('polite');
       expect(emptyState?.getAttribute('role')).toBe('status');
     });
@@ -182,21 +153,6 @@ describe('Label Editor Accessibility (Feature 036, User Story 5)', () => {
       expect(scriptContent).toContain("e.key === 's'");
       expect(scriptContent).toContain('e.ctrlKey');
       expect(scriptContent).toContain('e.metaKey');
-    });
-
-    it('should support Enter key to select groups (verified in webview script)', () => {
-      const scriptPath = path.join(__dirname, '..', '..', '..', '..', 'media', 'locale-editor.ts');
-      const scriptContent = fs.readFileSync(scriptPath, 'utf8');
-
-      expect(scriptContent).toContain("e.key === 'Enter'");
-    });
-
-    it('should support arrow keys for group navigation (verified in webview script)', () => {
-      const scriptPath = path.join(__dirname, '..', '..', '..', '..', 'media', 'locale-editor.ts');
-      const scriptContent = fs.readFileSync(scriptPath, 'utf8');
-
-      expect(scriptContent).toContain("e.key === 'ArrowDown'");
-      expect(scriptContent).toContain("e.key === 'ArrowUp'");
     });
   });
 });

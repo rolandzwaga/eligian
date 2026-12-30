@@ -6,6 +6,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${cspSource}; style-src ${cspSource} 'unsafe-inline'; img-src ${cspSource} https: data:; media-src ${cspSource} https: data:; font-src ${cspSource}; connect-src ${cspSource};">
     <title>Eligian Preview</title>
     <style>
+        /*
+         * The presentation is in this document too, so the preview's own elements have ids with
+         * a prefix (previewElement in media/preview.ts), and its classes only count inside them.
+         */
         body {
             margin: 0;
             padding: 20px;
@@ -13,7 +17,7 @@
             color: var(--vscode-foreground);
             background-color: var(--vscode-editor-background);
         }
-        #loading {
+        #eligian-preview-loading {
             display: block;
             text-align: center;
             padding: 40px;
@@ -23,7 +27,7 @@
             width: 100%;
             height: 100%;
         }
-        #error-container {
+        #eligian-preview-error-container {
             display: none;
             padding: 20px;
             background-color: var(--vscode-inputValidation-errorBackground);
@@ -32,43 +36,43 @@
             max-width: 800px;
             margin: 20px auto;
         }
-        #error-container h2 {
+        #eligian-preview-error-container h2 {
             margin-top: 0;
             color: var(--vscode-errorForeground);
         }
-        .error-item {
+        #eligian-preview-error-list .error-item {
             margin: 10px 0;
             padding: 12px;
             background-color: var(--vscode-editor-background);
             border-left: 3px solid var(--vscode-errorForeground);
             border-radius: 3px;
         }
-        .error-item.warning {
+        #eligian-preview-error-list .error-item.warning {
             border-left-color: var(--vscode-editorWarning-foreground);
         }
-        .error-severity {
+        #eligian-preview-error-list .error-severity {
             font-weight: bold;
             margin-bottom: 4px;
             font-size: 13px;
         }
-        .error-message {
+        #eligian-preview-error-list .error-message {
             font-family: var(--vscode-editor-font-family);
             margin: 6px 0;
             color: var(--vscode-foreground);
         }
-        .error-location {
+        #eligian-preview-error-list .error-location {
             font-family: var(--vscode-editor-font-family);
             font-size: 12px;
             color: var(--vscode-descriptionForeground);
             margin-top: 4px;
         }
-        .error-code {
+        #eligian-preview-error-list .error-code {
             font-family: monospace;
             font-size: 11px;
             color: var(--vscode-descriptionForeground);
             margin-top: 4px;
         }
-        #retry-button {
+        #eligian-preview-retry-button {
             margin-top: 16px;
             background-color: var(--vscode-button-background);
             color: var(--vscode-button-foreground);
@@ -79,10 +83,10 @@
             font-family: var(--vscode-font-family);
             font-size: 13px;
         }
-        #retry-button:hover {
+        #eligian-preview-retry-button:hover {
             background-color: var(--vscode-button-hoverBackground);
         }
-        #controls {
+        #eligian-preview-controls {
             display: none;
             position: fixed;
             bottom: 20px;
@@ -96,7 +100,7 @@
             z-index: 1000;
             white-space: nowrap;
         }
-        #controls button {
+        #eligian-preview-controls button {
             background-color: var(--vscode-button-background);
             color: var(--vscode-button-foreground);
             border: none;
@@ -107,40 +111,40 @@
             font-family: var(--vscode-font-family);
             font-size: 13px;
         }
-        #controls button:hover {
+        #eligian-preview-controls button:hover {
             background-color: var(--vscode-button-hoverBackground);
         }
-        #controls button:active {
+        #eligian-preview-controls button:active {
             background-color: var(--vscode-button-activeBackground);
         }
-        #keep-position-label {
+        #eligian-preview-keep-position-label {
             margin-left: 8px;
             font-size: 12px;
             cursor: pointer;
         }
 
-        #playhead-status {
+        #eligian-preview-playhead-status {
             margin-left: 8px;
             font-size: 12px;
             opacity: 0.8;
         }
 
-        #scrub-row {
+        #eligian-preview-scrub-row {
             display: flex;
             align-items: center;
             gap: 8px;
             margin-top: 8px;
         }
-        #scrubber {
+        #eligian-preview-scrubber {
             flex: 1;
             min-width: 160px;
         }
-        #time-readout {
+        #eligian-preview-time-readout {
             font-size: 12px;
             font-variant-numeric: tabular-nums;
             min-width: 90px;
         }
-        #scrub-row select {
+        #eligian-preview-scrub-row select {
             background-color: var(--vscode-dropdown-background);
             color: var(--vscode-dropdown-foreground);
             border: 1px solid var(--vscode-dropdown-border);
@@ -149,12 +153,12 @@
             max-width: 200px;
         }
 
-        #controls button:disabled {
+        #eligian-preview-controls button:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
         /* EventBus Debug Viewer */
-        #debug-viewer {
+        #eligian-preview-debug-viewer {
             position: fixed;
             top: 100px;
             right: 20px;
@@ -168,7 +172,7 @@
             display: flex;
             flex-direction: column;
         }
-        #debug-header {
+        #eligian-preview-debug-header {
             background-color: var(--vscode-titleBar-activeBackground);
             color: var(--vscode-titleBar-activeForeground);
             padding: 8px 12px;
@@ -179,11 +183,11 @@
             align-items: center;
             user-select: none;
         }
-        #debug-header span {
+        #eligian-preview-debug-header span {
             font-weight: bold;
             font-size: 13px;
         }
-        #debug-clear-btn {
+        #eligian-preview-debug-clear-btn {
             background-color: var(--vscode-button-secondaryBackground);
             color: var(--vscode-button-secondaryForeground);
             border: none;
@@ -192,14 +196,14 @@
             cursor: pointer;
             font-size: 11px;
         }
-        #debug-clear-btn:hover {
+        #eligian-preview-debug-clear-btn:hover {
             background-color: var(--vscode-button-secondaryHoverBackground);
         }
-        #debug-filter-container {
+        #eligian-preview-debug-filter-container {
             padding: 8px 12px;
             border-bottom: 1px solid var(--vscode-widget-border);
         }
-        #debug-filter {
+        #eligian-preview-debug-filter {
             width: 100%;
             padding: 6px 8px;
             background-color: var(--vscode-input-background);
@@ -209,16 +213,16 @@
             font-family: var(--vscode-font-family);
             font-size: 12px;
         }
-        #debug-filter:focus {
+        #eligian-preview-debug-filter:focus {
             outline: 1px solid var(--vscode-focusBorder);
         }
-        #debug-events {
+        #eligian-preview-debug-events {
             flex: 1;
             overflow-y: auto;
             padding: 8px;
             max-height: 400px;
         }
-        .debug-event {
+        #eligian-preview-debug-events .debug-event {
             padding: 8px;
             margin-bottom: 6px;
             background-color: var(--vscode-list-hoverBackground);
@@ -227,25 +231,25 @@
             font-size: 11px;
             font-family: var(--vscode-editor-font-family);
         }
-        .debug-event-header {
+        #eligian-preview-debug-events .debug-event-header {
             display: flex;
             justify-content: space-between;
             margin-bottom: 4px;
         }
-        .debug-event-name {
+        #eligian-preview-debug-events .debug-event-name {
             font-weight: bold;
             color: var(--vscode-symbolIcon-functionForeground);
         }
-        .debug-event-time {
+        #eligian-preview-debug-events .debug-event-time {
             color: var(--vscode-descriptionForeground);
             font-size: 10px;
         }
-        .debug-event-topic {
+        #eligian-preview-debug-events .debug-event-topic {
             color: var(--vscode-symbolIcon-keywordForeground);
             font-style: italic;
             margin-top: 2px;
         }
-        .debug-event-args {
+        #eligian-preview-debug-events .debug-event-args {
             margin-top: 4px;
             padding: 4px 6px;
             background-color: var(--vscode-editor-background);
@@ -260,43 +264,43 @@
     </style>
 </head>
 <body>
-    <div id="loading">Compiling timeline...</div>
+    <div id="eligian-preview-loading">Compiling timeline...</div>
     <div id="eligius-container"></div>
-    <div id="error-container">
+    <div id="eligian-preview-error-container">
         <h2>Compilation Errors</h2>
-        <div id="error-list"></div>
-        <button id="retry-button">Retry Compilation</button>
+        <div id="eligian-preview-error-list"></div>
+        <button id="eligian-preview-retry-button">Retry Compilation</button>
     </div>
 
     <!-- Playback controls -->
-    <div id="controls">
-        <button id="play-btn">Play</button>
-        <button id="pause-btn" disabled>Pause</button>
-        <button id="stop-btn" disabled>Stop</button>
-        <button id="restart-btn" disabled>Restart</button>
-        <button id="debug-toggle-btn">Debug Events</button>
-        <label id="keep-position-label" title="After a recompile, continue on the same timeline at the same position">
-            <input type="checkbox" id="keep-position" checked /> Keep position on reload
+    <div id="eligian-preview-controls">
+        <button id="eligian-preview-play-btn">Play</button>
+        <button id="eligian-preview-pause-btn" disabled>Pause</button>
+        <button id="eligian-preview-stop-btn" disabled>Stop</button>
+        <button id="eligian-preview-restart-btn" disabled>Restart</button>
+        <button id="eligian-preview-debug-toggle-btn">Debug Events</button>
+        <label id="eligian-preview-keep-position-label" title="After a recompile, continue on the same timeline at the same position">
+            <input type="checkbox" id="eligian-preview-keep-position" checked /> Keep position on reload
         </label>
-        <span id="playhead-status"></span>
-        <div id="scrub-row">
-            <select id="timeline-select" title="Timeline" aria-label="Timeline"></select>
-            <input type="range" id="scrubber" min="0" max="0" step="0.1" value="0" aria-label="Position" />
-            <span id="time-readout">0.0s</span>
-            <select id="language-select" title="Language" aria-label="Language"></select>
+        <span id="eligian-preview-playhead-status"></span>
+        <div id="eligian-preview-scrub-row">
+            <select id="eligian-preview-timeline-select" title="Timeline" aria-label="Timeline"></select>
+            <input type="range" id="eligian-preview-scrubber" min="0" max="0" step="0.1" value="0" aria-label="Position" />
+            <span id="eligian-preview-time-readout">0.0s</span>
+            <select id="eligian-preview-language-select" title="Language" aria-label="Language"></select>
         </div>
     </div>
 
     <!-- EventBus Debug Viewer (floating, draggable panel) -->
-    <div id="debug-viewer" style="display: none;">
-        <div id="debug-header">
+    <div id="eligian-preview-debug-viewer" style="display: none;">
+        <div id="eligian-preview-debug-header">
             <span>EventBus Debug Viewer</span>
-            <button id="debug-clear-btn">Clear</button>
+            <button id="eligian-preview-debug-clear-btn">Clear</button>
         </div>
-        <div id="debug-filter-container">
-            <input type="text" id="debug-filter" placeholder="Filter by name or topic..." />
+        <div id="eligian-preview-debug-filter-container">
+            <input type="text" id="eligian-preview-debug-filter" placeholder="Filter by name or topic..." />
         </div>
-        <div id="debug-events"></div>
+        <div id="eligian-preview-debug-events"></div>
     </div>
 
     <script src="${scriptUri}"></script>

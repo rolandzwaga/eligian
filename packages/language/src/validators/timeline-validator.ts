@@ -1,3 +1,4 @@
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { interactionLabelTimes } from '../compiler/transformers/navigate-operations.js';
 import {
@@ -15,7 +16,6 @@ import { propertyChainTimeMessage } from '../compiler/transformers/time-transfor
 import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
-import { isValidLanguageCode } from '../eligian-validator.js';
 import {
   type EventTimeReference,
   isBinaryExpression,
@@ -166,7 +166,7 @@ export class TimelineValidator extends BaseValidator {
 
     const seen = new Set<string>();
     for (const entry of block.entries) {
-      if (!isValidLanguageCode(entry.code)) {
+      if (!isLanguageCode(entry.code)) {
         accept(
           'error',
           "Invalid language code format. Expected format: 'xx-XX' (e.g., 'en-US', 'nl-NL', 'fr-FR')",
