@@ -323,7 +323,7 @@ describe('PreviewPanel localResourceRoots (#44)', () => {
       okResult({
         id: 'cfg',
         cssFiles: ['../shared/theme.css'],
-        timelines: [{ source: '../../media/clip.mp4' }],
+        timelines: [{ positionSource: { sources: [{ src: '../../media/clip.mp4' }] } }],
       }),
       w => cssLoadIds(w).length === 1
     );
@@ -347,7 +347,7 @@ describe('PreviewPanel localResourceRoots (#44)', () => {
 
     // Whatever local file the resolved config points at must be loadable too
     const update = webview.messages().find(m => m.type === 'updateConfig');
-    const mediaUri: string = update?.payload.config.timelines[0].source;
+    const mediaUri: string = update?.payload.config.timelines[0].positionSource.sources[0].src;
     const mediaPath = decodeURIComponent(mediaUri.replace('vscode-webview://test/', ''));
     expect(covered(roots, mediaPath)).toBe(true);
   });

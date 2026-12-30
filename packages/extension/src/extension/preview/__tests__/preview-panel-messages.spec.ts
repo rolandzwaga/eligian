@@ -401,7 +401,7 @@ describe("PreviewPanel 'scrollContainer' (Feature 049)", () => {
 });
 
 describe('PreviewPanel.previewAt (audit idea #5)', () => {
-  test('waits for the first compile, then sends the jump with the resolved timeline uri', async () => {
+  test('waits for the first compile, then sends the jump', async () => {
     fs.writeFileSync(path.join(tmp, 'clip.mp4'), '');
     h.compileResults.push({
       success: true,
@@ -422,10 +422,8 @@ describe('PreviewPanel.previewAt (audit idea #5)', () => {
     const types = h.messages.map(m => m.type);
     expect(types.indexOf('previewAt')).toBeGreaterThan(types.indexOf('initialize'));
     const jump = h.messages.find(m => m.type === 'previewAt')!;
-    // MediaResolver turned the video source into a webview URI
-    expect(jump.payload.timelineUri).toContain('vscode-webview://');
-    expect(jump.payload.timelineUri).toContain('clip.mp4');
-    expect(jump.payload.position).toBe(4);
+    // The uri of a media timeline is a name, not the address of its file
+    expect(jump.payload).toEqual({ timelineUri: './clip.mp4', position: 4 });
 
     // Once compiled, a jump is sent right away; a raf timeline keeps its name
     opened.previewAt('main', 2);

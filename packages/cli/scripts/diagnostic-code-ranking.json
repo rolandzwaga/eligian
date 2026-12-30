@@ -42,7 +42,7 @@
     },
     {
       "code": "media-file-missing",
-      "count": 12
+      "count": 11
     },
     {
       "code": "missing-dependency",
@@ -158,6 +158,10 @@
     },
     {
       "code": "a11y-motion-without-reduced",
+      "count": 1
+    },
+    {
+      "code": "asset-file-missing",
       "count": 1
     },
     {

@@ -22,6 +22,14 @@ export { type CompiledProgram, checkProgramAccessibility } from './a11y/a11y-che
 export * from './a11y/a11y-codes.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
+export {
+  type ComputedAddress,
+  type ConfigFile,
+  type ConfigFileOrigin,
+  configFiles,
+  type MapConfigFile,
+  mapConfigFiles,
+} from './compiler/config-files.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
 export { isBuiltInOperation } from './compiler/operations/index.js';
@@ -50,6 +58,7 @@ export {
   isProgram,
   type Program,
 } from './generated/ast.js';
+export { type RewriteHtmlAddress, rewriteHtmlAddresses } from './html/html-addresses.js';
 // JSDoc exports (for template generation)
 export { generateJSDocContent } from './jsdoc/jsdoc-template-generator.js';
 // Labels exports (for label entry quick fix - Feature 041)

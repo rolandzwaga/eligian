@@ -16,7 +16,7 @@ import { deriveDefaultOutputPath, isSamePath } from '../output-path.js';
 import { type CollectOptions, collectAssets, rewriteConfigAssetRefs } from './asset-collector.js';
 import { inlineCssImports } from './css-imports.js';
 import { processCSS } from './css-processor.js';
-import { generateHTML, rewriteHTMLUrls } from './html-generator.js';
+import { generateHTML } from './html-generator.js';
 import { calculateInlineOverhead } from './inline-overhead.js';
 import { bundleRuntime, extractUsedOperations } from './runtime-bundler.js';
 import {
@@ -207,19 +207,8 @@ export function createBundle(
     });
     const cssSourcePaths = [...new Set(cssSources.flatMap(({ files }) => files))];
 
-    // Get layout template for asset collection
-    const layoutTemplate = config.layoutTemplate ?? '';
-
-    // Create a virtual path for the layout template (used for resolving relative URLs)
-    // We use a path relative to the basePath since that's where the .eligian file is
-    const layoutTemplatePath = path.join(basePath, 'layout.html');
-
-    // Collect all assets from CSS files, configuration, and layout template
-    const collectOptions: CollectOptions = {
-      inlineThreshold: resolvedOptions.inlineThreshold,
-      layoutTemplate: layoutTemplate || undefined,
-      layoutTemplatePath: layoutTemplate ? layoutTemplatePath : undefined,
-    };
+    // Collect all assets from the CSS files and the configuration, the layout in it included
+    const collectOptions: CollectOptions = { inlineThreshold: resolvedOptions.inlineThreshold };
 
     const manifest = yield* collectAssets(config, cssSourcePaths, basePath, collectOptions).pipe(
       Effect.mapError(e => new BundleError(`Asset collection failed: ${e.message}`))
@@ -230,17 +219,9 @@ export function createBundle(
       minify: resolvedOptions.minify,
     }).pipe(Effect.mapError(e => new BundleError(`CSS processing failed: ${e.message}`)));
 
-    // Rewrite asset URLs in the layout template to use bundled paths or data URIs
-    const rewrittenLayoutTemplate = layoutTemplate
-      ? rewriteHTMLUrls(layoutTemplate, layoutTemplatePath, manifest)
-      : '';
-
-    // Point media references in the embedded config at the copied bundle files. The layout
-    // too: the engine renders `layoutTemplate` into the container again when it starts.
-    const bundleConfig = {
-      ...rewriteConfigAssetRefs(config, manifest, basePath),
-      ...(layoutTemplate ? { layoutTemplate: rewrittenLayoutTemplate } : {}),
-    };
+    // Point the references in the embedded config at the copied bundle files. Its layout is also
+    // the page's: the engine renders `layoutTemplate` into the container again when it starts.
+    const bundleConfig = rewriteConfigAssetRefs(config, manifest, basePath);
 
     // Bundle Eligius runtime with configuration. The temp directory is released
     // on every outcome (success, esbuild failure, interruption) so a failed run
@@ -291,7 +272,7 @@ export function createBundle(
       title: deriveTitle(config, inputPath),
       language: config.language,
       css: combinedCSS,
-      layoutTemplate: rewrittenLayoutTemplate,
+      layoutTemplate: bundleConfig.layoutTemplate ?? '',
       containerSelector,
       bundlePath: 'bundle.js',
     });

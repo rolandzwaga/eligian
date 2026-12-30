@@ -111,12 +111,8 @@ export class PreviewPanel {
   private compileSeq = 0;
   /** Set by the webview's first 'ready'; any later 'ready' is a reload. */
   private webviewLoadedOnce = false;
-  /**
-   * Compiled timeline uri → the uri in the config the webview runs, from the
-   * latest successful compile (MediaResolver rewrites video/audio sources to
-   * webview URIs). Undefined until the first successful compile.
-   */
-  private timelineUris: Map<string, string> | undefined;
+  /** Set by the first successful compile */
+  private compiledOnce = false;
   /** A "Preview from here" request waiting for the first successful compile */
   private pendingPreviewAt: { timelineUri: string; seconds: number } | undefined;
   /** Idea #14: compiled JSON → source locations, from the latest successful compile */
@@ -316,11 +312,11 @@ export class PreviewPanel {
    * the request waits for it.
    */
   public previewAt(timelineUri: string, seconds: number): void {
-    if (!this.timelineUris) {
+    if (!this.compiledOnce) {
       this.pendingPreviewAt = { timelineUri, seconds };
       return;
     }
-    void this.engineService.previewAt(this.timelineUris.get(timelineUri) ?? timelineUri, seconds);
+    void this.engineService.previewAt(timelineUri, seconds);
   }
 
   /**
@@ -428,9 +424,9 @@ export class PreviewPanel {
         // Check for missing media files
         const missingFiles = mediaResolver.getMissingFiles();
         if (missingFiles.length > 0) {
-          console.warn('[Preview] Missing media files:', missingFiles);
+          console.warn('[Preview] Missing files:', missingFiles);
           vscode.window.showWarningMessage(
-            `Preview: ${missingFiles.length} media file(s) not found: ${missingFiles.join(', ')}`
+            `Preview: ${missingFiles.length} file(s) not found: ${missingFiles.join(', ')}`
           );
         }
 
@@ -506,15 +502,8 @@ export class PreviewPanel {
           return;
         }
 
-        // Map compiled timeline uris to the resolved ones, then send a waiting
-        // "Preview from here" (the webview applies it once the engine is up)
-        const resolvedTimelines = resolvedConfig.timelines ?? [];
-        this.timelineUris = new Map(
-          (result.config.timelines ?? []).map((timeline, index) => [
-            timeline.uri,
-            resolvedTimelines[index]?.uri ?? timeline.uri,
-          ])
-        );
+        // Send a waiting "Preview from here" (the webview applies it once the engine is up)
+        this.compiledOnce = true;
         const pending = this.pendingPreviewAt;
         this.pendingPreviewAt = undefined;
         if (pending) {
@@ -693,7 +682,7 @@ export class PreviewPanel {
         {
           const playhead = message.payload
             ? {
-                timelineUri: this.compiledTimelineUri(message.payload.timelineUri),
+                timelineUri: message.payload.timelineUri,
                 position: message.payload.position,
               }
             : null;
@@ -716,14 +705,6 @@ export class PreviewPanel {
       default:
         console.log('[Preview] Unknown message type:', message.type);
     }
-  }
-
-  /** The compiled uri of a timeline the webview names by its resolved (webview) uri. */
-  private compiledTimelineUri(resolved: string): string {
-    for (const [compiled, webviewUri] of this.timelineUris ?? []) {
-      if (webviewUri === resolved) return compiled;
-    }
-    return resolved;
   }
 
   /** Spec 060 FR-014: watch the shader files of the latest successful compile; saving one recompiles. */
@@ -881,7 +862,7 @@ export class PreviewPanel {
     const range = await this.rangeOf(uri, location);
     const at =
       payload.position !== undefined
-        ? ` at ${Math.round(payload.position * 10) / 10}s of '${this.compiledTimelineUri(payload.timelineUri ?? '')}'`
+        ? ` at ${Math.round(payload.position * 10) / 10}s of '${payload.timelineUri ?? ''}'`
         : '';
     const through = PreviewPanel.through(via);
     const diagnostic = new vscode.Diagnostic(

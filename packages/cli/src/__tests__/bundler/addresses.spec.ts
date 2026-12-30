@@ -6,11 +6,11 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
+import type { IEngineConfiguration } from 'eligius';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { collectAssets, rewriteConfigAssetRefs } from '../../bundler/asset-collector.js';
 import { inlineCssImports } from '../../bundler/css-imports.js';
 import { rewriteCSSUrls } from '../../bundler/css-processor.js';
-import { rewriteHTMLUrls } from '../../bundler/html-generator.js';
 import { canInline, getFileType, getMimeType } from '../../bundler/types.js';
 import { contentType } from '../../serve-file.js';
 
@@ -20,7 +20,7 @@ beforeEach(async () => {
 });
 afterEach(() => fs.rm(dir, { recursive: true, force: true }));
 
-const configOf = (...sources: string[]) =>
+const configOf = (...sources: string[]): IEngineConfiguration =>
   ({
     timelines: [{ positionSource: { sources: sources.map(src => ({ src })) } }],
   }) as never;
@@ -32,19 +32,17 @@ async function bundled(
 ) {
   for (const file of files) await fs.writeFile(path.join(dir, file), 'x');
   const cssFile = path.join(dir, 'main.css');
-  const layoutTemplatePath = path.join(dir, 'layout.html');
   await fs.writeFile(cssFile, css);
   const manifest = await Effect.runPromise(
-    collectAssets(configOf(...sources), [cssFile], dir, {
+    collectAssets({ ...configOf(...sources), layoutTemplate: html }, [cssFile], dir, {
       inlineThreshold,
-      layoutTemplate: html,
-      layoutTemplatePath,
     })
   );
   return {
     files: [...manifest.assets.keys()].map(file => path.basename(file)),
     css: rewriteCSSUrls(css, cssFile, manifest),
-    html: rewriteHTMLUrls(html, layoutTemplatePath, manifest),
+    html: rewriteConfigAssetRefs({ ...configOf(), layoutTemplate: html }, manifest, dir)
+      .layoutTemplate,
     config: rewriteConfigAssetRefs(configOf(...sources), manifest, dir),
   };
 }

@@ -77,6 +77,8 @@ export const CHECK_NEEDS: Readonly<Record<ReviewCode, CheckNeeds>> = {
   'captions-not-webvtt': 'ast-and-files',
   'media-timeline-first-without-start-gesture': 'ast-and-files',
   'entry-timeline-without-enter': 'ast-and-files',
+  'asset-file-missing': 'compiled-config',
+  'asset-address-computed': 'compiled-config',
   'host-operation-in-block-without-select': 'compiled-config',
   'lottie-web-not-installed': 'install',
   'gsap-not-installed': 'install',

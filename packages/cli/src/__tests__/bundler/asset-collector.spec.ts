@@ -10,6 +10,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { mapConfigFiles } from '@eligian/language';
 import { Effect } from 'effect';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, test } from 'vitest';
 import {
@@ -17,9 +18,7 @@ import {
   collectAssets,
   createOutputPathTracker,
   extractCSSUrls,
-  extractHTMLUrls,
   generateUniqueOutputPath,
-  mapConfigAssetRefs,
 } from '../../bundler/asset-collector.js';
 import { createBundle } from '../../bundler/index.js';
 import { resolveAddress } from '../../bundler/url-utils.js';
@@ -176,205 +175,6 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
   });
 
   // IMP2: HTML Layout Template Image Parsing tests (TDD - tests first)
-  describe('extractHTMLUrls (IMP2)', () => {
-    test('should extract src from img elements', () => {
-      const html = '<img src="./images/hero.png" alt="Hero">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/hero.png');
-    });
-
-    test('should extract src from multiple img elements', () => {
-      const html = `
-        <img src="./images/hero.png" alt="Hero">
-        <img src="./images/logo.svg" alt="Logo">
-      `;
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/hero.png');
-      expect(urls).toContain('./images/logo.svg');
-      expect(urls).toHaveLength(2);
-    });
-
-    test('should extract src from source elements', () => {
-      const html = `
-        <video>
-          <source src="./media/video.mp4" type="video/mp4">
-          <source src="./media/video.webm" type="video/webm">
-        </video>
-      `;
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./media/video.mp4');
-      expect(urls).toContain('./media/video.webm');
-    });
-
-    test('should extract src from video elements', () => {
-      const html = '<video src="./media/intro.mp4"></video>';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./media/intro.mp4');
-    });
-
-    test('should extract src from audio elements', () => {
-      const html = '<audio src="./media/sound.mp3"></audio>';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./media/sound.mp3');
-    });
-
-    test('should extract poster from video elements', () => {
-      const html = '<video src="./media/video.mp4" poster="./images/poster.jpg"></video>';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./media/video.mp4');
-      expect(urls).toContain('./images/poster.jpg');
-    });
-
-    test('should extract srcset from img elements', () => {
-      const html =
-        '<img src="./images/hero.png" srcset="./images/hero-2x.png 2x, ./images/hero-3x.png 3x">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/hero.png');
-      expect(urls).toContain('./images/hero-2x.png');
-      expect(urls).toContain('./images/hero-3x.png');
-    });
-
-    test('should extract srcset with width descriptors', () => {
-      const html =
-        '<img srcset="./images/small.jpg 480w, ./images/medium.jpg 800w, ./images/large.jpg 1200w">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/small.jpg');
-      expect(urls).toContain('./images/medium.jpg');
-      expect(urls).toContain('./images/large.jpg');
-    });
-
-    test('should skip external http:// URLs', () => {
-      const html = '<img src="http://example.com/image.png">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toHaveLength(0);
-    });
-
-    test('should skip external https:// URLs', () => {
-      const html = '<img src="https://cdn.example.com/image.png">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toHaveLength(0);
-    });
-
-    test('should skip data: URIs', () => {
-      const html = '<img src="data:image/png;base64,iVBORw0KGgo=">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toHaveLength(0);
-    });
-
-    test('should skip protocol-relative URLs', () => {
-      const html = '<img src="//cdn.example.com/image.png">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toHaveLength(0);
-    });
-
-    test('should deduplicate URLs', () => {
-      const html = `
-        <img src="./images/logo.png">
-        <img src="./images/logo.png">
-      `;
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toHaveLength(1);
-      expect(urls).toContain('./images/logo.png');
-    });
-
-    test('should handle double-quoted attributes', () => {
-      const html = '<img src="./images/hero.png">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/hero.png');
-    });
-
-    test('should handle single-quoted attributes', () => {
-      const html = "<img src='./images/hero.png'>";
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/hero.png');
-    });
-
-    test('should return empty array for HTML without asset references', () => {
-      const html = '<div class="container"><p>Hello World</p></div>';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toEqual([]);
-    });
-
-    test('should return empty array for empty HTML', () => {
-      const urls = extractHTMLUrls('');
-
-      expect(urls).toEqual([]);
-    });
-
-    test('should handle complex HTML with mixed content', () => {
-      const html = `
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <title>Test</title>
-        </head>
-        <body>
-          <header>
-            <img src="./images/logo.png" alt="Logo">
-          </header>
-          <main>
-            <img src="./images/hero.jpg" srcset="./images/hero-2x.jpg 2x">
-            <video poster="./images/poster.png">
-              <source src="./media/video.mp4" type="video/mp4">
-            </video>
-          </main>
-        </body>
-        </html>
-      `;
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./images/logo.png');
-      expect(urls).toContain('./images/hero.jpg');
-      expect(urls).toContain('./images/hero-2x.jpg');
-      expect(urls).toContain('./images/poster.png');
-      expect(urls).toContain('./media/video.mp4');
-      expect(urls).toHaveLength(5);
-    });
-
-    test('should handle img with both src and srcset', () => {
-      const html = '<img src="./fallback.png" srcset="./image-1x.png 1x, ./image-2x.png 2x">';
-
-      const urls = extractHTMLUrls(html);
-
-      expect(urls).toContain('./fallback.png');
-      expect(urls).toContain('./image-1x.png');
-      expect(urls).toContain('./image-2x.png');
-      expect(urls).toHaveLength(3);
-    });
-  });
 
   describe('resolveAddress', () => {
     test('should resolve relative path from CSS file', () => {
@@ -985,9 +785,9 @@ describe('loadJson urls are assets (FR-065, D-L2)', () => {
 
   function mappedRefs(config: ReturnType<typeof configWith>): string[] {
     const refs: string[] = [];
-    mapConfigAssetRefs(config, ref => {
-      refs.push(ref);
-      return ref;
+    mapConfigFiles(config, address => {
+      refs.push(address);
+      return undefined;
     });
     return refs;
   }
@@ -1010,7 +810,7 @@ describe('loadJson urls are assets (FR-065, D-L2)', () => {
     const refs = mappedRefs(configWith('loadJson', ['./anim.json']));
     // init start + end, action start + end, timeline start + end, event start
     expect(refs).toEqual(Array(7).fill('./anim.json'));
-    const rewritten = mapConfigAssetRefs(
+    const rewritten = mapConfigFiles(
       configWith('loadJson', ['./anim.json']),
       () => 'assets/x.json'
     );

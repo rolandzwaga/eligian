@@ -154,10 +154,11 @@ export async function withCompiledChecks(
         file => path.relative(file, diagnostic.file) === ''
       ) ?? diagnostic.file;
     const own = extra.get(owner) ?? [];
-    // Two programs with the same layout or stylesheet both find what is wrong in it
+    // Two programs with the same layout, library or stylesheet both find what is wrong in it
     const known = own.some(
-      ({ code, line, column }) =>
-        code.startsWith('a11y-') &&
+      ({ code, line, column, message }) =>
+        (code.startsWith('a11y-') ||
+          (code.startsWith('asset-') && message === diagnostic.message)) &&
         code === diagnostic.code &&
         line === diagnostic.line &&
         column === diagnostic.column

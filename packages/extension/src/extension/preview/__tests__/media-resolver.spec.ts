@@ -1,12 +1,6 @@
 /**
- * MediaResolver regression tests (2026-10-22 audit, low findings #63 / #68):
- *
- * - Any string ending in a media extension was rewritten (label text such as
- *   'Save the image as photo.png' became a webview URI), because the
- *   property-name check never mattered.
- * - Relative paths were resolved against the .eligian file path instead of its
- *   directory ('./video.mp4' -> '<dir>/story.eligian/video.mp4').
- * - The missing-file warning could never fire: existence was never checked.
+ * What the preview does with the references that `mapConfigFiles` finds: webview addresses, captions
+ * as data URIs, and the list of files that do not exist.
  */
 
 import * as fs from 'node:fs';
@@ -57,188 +51,122 @@ afterEach(() => {
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
+/** A config with a media timeline per source */
+const videos = (...sources: string[]) =>
+  asConfig({
+    timelines: sources.map(src => ({ uri: src, positionSource: { sources: [{ src }] } })),
+  });
+const sourcesOf = (config: IEngineConfiguration): string[] =>
+  (config as any).timelines.map((timeline: any) => timeline.positionSource.sources[0].src);
+
 describe('MediaResolver.resolveMediaPaths', () => {
-  test('resolves a timeline uri relative to the document directory', () => {
-    const video = touch('media/clip.mp4');
-    const shared = path.join(tmp, 'shared', 'music.mp3');
-    fs.mkdirSync(path.dirname(shared));
-    fs.writeFileSync(shared, '');
-
+  test('resolves relative to the directory of the document, also outside it', () => {
+    const files = [touch('media/clip.mp4'), touch('../shared/music.mp3')];
     const media = resolver();
-    const result = media.resolveMediaPaths(
-      asConfig({
-        timelines: [
-          { type: 'video', uri: './media/clip.mp4' },
-          { type: 'audio', uri: '../shared/music.mp3' },
-          { type: 'video', uri: 'media/clip.mp4' },
-        ],
-      })
-    ) as any;
 
-    expect(webviewPathOf(result.timelines[0].uri)).toBe(path.resolve(video));
-    expect(webviewPathOf(result.timelines[1].uri)).toBe(path.resolve(shared));
-    expect(webviewPathOf(result.timelines[2].uri)).toBe(path.resolve(video));
+    const sources = sourcesOf(
+      media.resolveMediaPaths(videos('./media/clip.mp4', '../shared/music.mp3', 'media/clip.mp4'))
+    );
+
+    expect(sources.map(webviewPathOf)).toEqual([...files, files[0]]);
     expect(media.getMissingFiles()).toEqual([]);
   });
 
-  test('puts captions in the configuration, and reports a missing file', () => {
-    fs.writeFileSync(touch('media/en.vtt'), 'WEBVTT');
-
-    const media = resolver();
-    const result = media.resolveMediaPaths(
-      asConfig({ tracks: [{ src: './media/en.vtt' }, { src: './media/nl.vtt' }] })
-    ) as any;
-
-    expect(result.tracks).toEqual([
-      { src: `data:text/vtt;base64,${Buffer.from('WEBVTT').toString('base64')}` },
-      { src: './media/nl.vtt' },
-    ]);
-    expect(media.getMissingFiles()).toEqual(['./media/nl.vtt']);
+  test('takes an absolute path as a file', () => {
+    const file = touch('abs.ogg');
+    expect(webviewPathOf(sourcesOf(resolver().resolveMediaPaths(videos(file)))[0])).toBe(file);
   });
 
-  test('does not rewrite text that merely ends in a media extension', () => {
-    touch('photo.png');
+  test('a click that navigates to a video timeline still finds it (F163)', () => {
+    touch('clip.mp4');
     const config = asConfig({
-      initActions: [
+      ...videos('./clip.mp4'),
+      routes: [{ name: 'clip', timelineUri: './clip.mp4', position: 2 }],
+      actions: [
         {
+          name: 'go',
           startOperations: [
             {
-              systemName: 'setElementContent',
-              operationData: { template: 'Save the image as photo.png' },
+              systemName: 'broadcastEvent',
+              operationData: { eventArgs: ['./clip.mp4', 0], eventName: 'request-timeline-uri' },
             },
-            { systemName: 'selectElement', operationData: { selector: '.photo.png' } },
           ],
         },
       ],
-      labels: [{ id: 'l', labels: [{ languageCode: 'en', label: './photo.png' }] }],
     });
 
     const result = resolver().resolveMediaPaths(config);
 
-    expect(result).toEqual(config);
+    expect(result.timelines[0].uri).toBe('./clip.mp4');
+    expect(result.routes).toEqual(config.routes);
+    expect(result.actions).toEqual(config.actions);
   });
 
-  test('rewrites media properties: exact names, camelCase suffixes and string arrays', () => {
-    const image = touch('img/a.png');
-    const poster = touch('img/poster.jpg');
-    const clip = touch('clip.webm');
+  test('the pictures of the layout and of operations, and loadJson (F146)', () => {
+    const [layout, shown, json] = ['a.svg', 'b.png', 'd.json'].map(touch);
 
     const result = resolver().resolveMediaPaths(
       asConfig({
-        operationData: {
-          attributes: { src: './img/a.png', posterSrc: './img/poster.jpg' },
-          sources: ['./clip.webm', 'not media'],
-          resourcepath: './img/a.png',
-        },
+        layoutTemplate: '<img src="./a.svg">',
+        actions: [
+          {
+            startOperations: [
+              { systemName: 'loadJson', operationData: { url: './d.json' } },
+              { systemName: 'startAction', operationData: { image: './b.png' } },
+            ],
+          },
+        ],
       })
     ) as any;
 
-    expect(webviewPathOf(result.operationData.attributes.src)).toBe(path.resolve(image));
-    expect(webviewPathOf(result.operationData.attributes.posterSrc)).toBe(path.resolve(poster));
-    expect(webviewPathOf(result.operationData.sources[0])).toBe(path.resolve(clip));
-    expect(result.operationData.sources[1]).toBe('not media');
-    // 'resourcepath' only ends in 'path' without a camelCase boundary
-    expect(result.operationData.resourcepath).toBe('./img/a.png');
+    expect(webviewPathOf(/src="([^"]*)"/.exec(result.layoutTemplate)?.[1])).toBe(layout);
+    const [load, start] = result.actions[0].startOperations;
+    expect(webviewPathOf(load.operationData.url)).toBe(json);
+    expect(webviewPathOf(start.operationData.image)).toBe(shown);
   });
 
-  test('leaves http(s) and other URLs unchanged', () => {
-    const config = asConfig({
-      timelines: [
-        { uri: 'https://cdn.example.com/video.mp4' },
-        { uri: 'http://example.com/a.mp3' },
-        { uri: 'data:image/png;base64,AAAA.png' },
-        { uri: 'blob:vscode-webview://x/y.png' },
-      ],
-    });
-
-    const media = resolver();
-    expect(media.resolveMediaPaths(config)).toEqual(config);
-    expect(media.getMissingFiles()).toEqual([]);
-  });
-
-  test('reports media files that do not exist (and still rewrites them)', () => {
-    touch('present.mp4');
+  test('puts captions in the configuration', () => {
+    fs.writeFileSync(touch('en.vtt'), 'WEBVTT');
     const media = resolver();
 
     const result = media.resolveMediaPaths(
       asConfig({
-        timelines: [{ uri: './present.mp4' }, { uri: './missing.mp4' }],
+        timelines: [{ positionSource: { tracks: [{ src: './en.vtt' }, { src: './nl.vtt' }] } }],
       })
     ) as any;
 
-    expect(media.getMissingFiles()).toEqual(['./missing.mp4']);
-    expect(webviewPathOf(result.timelines[1].uri)).toBe(
-      path.resolve(path.join(documentDir, 'missing.mp4'))
-    );
+    expect(result.timelines[0].positionSource.tracks).toEqual([
+      { src: `data:text/vtt;base64,${Buffer.from('WEBVTT').toString('base64')}` },
+      { src: './nl.vtt' },
+    ]);
+    expect(media.getMissingFiles()).toEqual(['./nl.vtt']);
   });
 
-  test('a route on a media timeline gets the timeline uri (spec 061 phase 3)', () => {
-    const video = touch('media/clip.mp4');
-
-    const result = resolver().resolveMediaPaths(
-      asConfig({
-        timelines: [{ type: 'mediaplayer', uri: './media/clip.mp4' }],
-        routes: [{ name: 'clip', timelineUri: './media/clip.mp4', position: 2 }],
-      })
-    ) as any;
-
-    expect(webviewPathOf(result.timelines[0].uri)).toBe(path.resolve(video));
-    expect(result.routes[0].timelineUri).toBe(result.timelines[0].uri);
-  });
-
-  test('a missing file is listed once', () => {
+  test('reports a file that does not exist once, and still gives it an address', () => {
+    touch('present.mp4');
     const media = resolver();
 
-    media.resolveMediaPaths(
-      asConfig({
-        timelines: [{ uri: './missing.mp4' }],
-        routes: [
-          { name: 'start', timelineUri: './missing.mp4', position: 0 },
-          { name: 'later', timelineUri: './missing.mp4', position: 5 },
-        ],
-      })
+    const sources = sourcesOf(
+      media.resolveMediaPaths(videos('./present.mp4', './missing.mp4', './missing.mp4'))
     );
 
     expect(media.getMissingFiles()).toEqual(['./missing.mp4']);
-  });
+    expect(webviewPathOf(sources[1])).toBe(path.join(documentDir, 'missing.mp4'));
 
-  test('resets the missing-file list on every call and does not mutate the input', () => {
-    const media = resolver();
-    const config = asConfig({ timelines: [{ uri: './missing.mp4' }] });
-
-    media.resolveMediaPaths(config);
-    expect(media.getMissingFiles()).toEqual(['./missing.mp4']);
-
-    media.resolveMediaPaths(asConfig({ timelines: [] }));
-    expect(media.getMissingFiles()).toEqual([]);
-    expect(config).toEqual({ timelines: [{ uri: './missing.mp4' }] });
-  });
-
-  test('treats an absolute local path as a media path', () => {
-    const file = touch('abs.ogg');
-    const media = resolver();
-
-    const result = media.resolveMediaPaths(asConfig({ timelines: [{ uri: file }] })) as any;
-
-    expect(webviewPathOf(result.timelines[0].uri)).toBe(path.resolve(file));
+    media.resolveMediaPaths(videos('./present.mp4'));
     expect(media.getMissingFiles()).toEqual([]);
   });
 
-  test('resolves every kind of media file, by its address (F150)', () => {
-    const files = ['a.m4v', 'b.oga', 'c.avif', 'my clip.mp4'].map(touch);
+  test('reads an address with escapes and a fragment (F150)', () => {
+    const file = touch('my clip.mp4');
     const media = resolver();
 
-    const { sources } = media.resolveMediaPaths(
-      asConfig({
-        sources: ['./a.m4v', './b.oga', './c.avif', './my%20clip.mp4', 'https://x.y/a.m4v'],
-      })
-    ) as any;
+    const [plain, cut] = sourcesOf(
+      media.resolveMediaPaths(videos('./my%20clip.mp4', './my%20clip.mp4#t=5'))
+    );
 
-    expect(sources.slice(0, 4).map(webviewPathOf)).toEqual(files);
-    expect(sources[4]).toBe('https://x.y/a.m4v');
+    expect(webviewPathOf(plain)).toBe(file);
+    expect(cut).toBe(`${plain}#t=5`);
     expect(media.getMissingFiles()).toEqual([]);
-
-    const cut = media.resolveMediaPaths(asConfig({ src: './my%20clip.mp4#t=5' })) as any;
-    expect(cut.src).toBe(`${sources[3]}#t=5`);
   });
 });

@@ -533,6 +533,15 @@ Import paths must be **relative paths** only:
 
 **Reserved Names**: Import names cannot be reserved keywords (`action`, `timeline`, `const`, `for`, `if`, etc.)
 
+**Files that no import names**: the pictures, sound and video of the layout, those that an
+operation puts in the page (`setElementAttributes({ src: "./photo.png" })`, an argument of an
+action, the list of a loop, a `url(…)` in `setStyle`, HTML in a text) and the file of a `loadJson`
+have an address relative to the directory of the program. An address is a URL: a space in a file
+name can be written as `%20`, and `%`, `?` and `#` are `%25`, `%3F` and `%23`. A bundle and the
+preview hold these files. `eligian check` warns when one does not exist (`asset-file-missing`), and
+when an address is put together while the presentation plays, such as `"./img/" + name + ".png"`
+(`asset-address-computed`), since nothing can tell beforehand which file that is.
+
 #### 3.2.4 Locales Import (Feature 045)
 
 Locales imports provide internationalization support by loading translations from a JSON file. This replaces the earlier `labels` import (Feature 033): the `labels` keyword no longer exists and the old array-of-label-groups file format is rejected.

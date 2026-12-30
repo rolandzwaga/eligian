@@ -8,9 +8,7 @@
  * ESM has 94.58% global browser support (caniuse.com/es6-module).
  */
 
-import { isLocalAddress } from '@eligian/shared-utils';
-import type { AssetManifest, HTMLGeneratorConfig } from './types.js';
-import { bundledAddress, resolveAddress } from './url-utils.js';
+import type { HTMLGeneratorConfig } from './types.js';
 
 /**
  * Escape HTML special characters to prevent XSS
@@ -129,106 +127,4 @@ ${css}
 </body>
 </html>
 `;
-}
-
-/**
- * Rewrite asset URLs in HTML content
- *
- * Rewrites src attributes on img, video, audio, source elements,
- * poster attributes on video elements, and srcset attributes
- * to point to bundled asset paths or inline data URIs.
- *
- * @param htmlContent - HTML content string
- * @param htmlFilePath - Absolute path to the HTML file (for resolving relative paths)
- * @param manifest - Asset manifest with rewritten paths
- * @returns HTML content with rewritten URLs
- */
-export function rewriteHTMLUrls(
-  htmlContent: string,
-  htmlFilePath: string,
-  manifest: AssetManifest
-): string {
-  if (!htmlContent) {
-    return htmlContent;
-  }
-
-  let result = htmlContent;
-
-  // Rewrite src attributes on img, video, audio, source elements
-  // Matches: src="..." or src='...' (with optional space before src)
-  const srcRegex = /(<(?:img|video|audio|source)[^>]*?)(\s?)src\s*=\s*(['"])([^'"]+)\3/gi;
-  result = result.replace(srcRegex, (match, prefix, space, quote, url) => {
-    if (!isLocalAddress(url)) {
-      return match; // Preserve external URLs and data URIs
-    }
-
-    const { absolutePath, suffix } = resolveAddress(url, htmlFilePath);
-    const asset = manifest.assets.get(absolutePath);
-
-    if (!asset) {
-      return match; // Asset not in manifest, leave unchanged
-    }
-
-    const newUrl = bundledAddress(asset, suffix);
-    return `${prefix}${space}src=${quote}${newUrl}${quote}`;
-  });
-
-  // Rewrite poster attributes on video elements
-  const posterRegex = /(<video[^>]*?)(\s)poster\s*=\s*(['"])([^'"]+)\3/gi;
-  result = result.replace(posterRegex, (match, prefix, space, quote, url) => {
-    if (!isLocalAddress(url)) {
-      return match;
-    }
-
-    const { absolutePath, suffix } = resolveAddress(url, htmlFilePath);
-    const asset = manifest.assets.get(absolutePath);
-
-    if (!asset) {
-      return match;
-    }
-
-    const newUrl = bundledAddress(asset, suffix);
-    return `${prefix}${space}poster=${quote}${newUrl}${quote}`;
-  });
-
-  // Rewrite srcset attributes
-  const srcsetRegex = /srcset\s*=\s*(['"])([^'"]+)\1/gi;
-  result = result.replace(srcsetRegex, (_match, quote, srcsetValue) => {
-    // Parse srcset: "url1 1x, url2 2x" or "url1 480w, url2 800w"
-    const entries = srcsetValue.split(',').map((entry: string) => {
-      const trimmed = entry.trim();
-      const spaceIndex = trimmed.indexOf(' ');
-
-      if (spaceIndex <= 0) {
-        // No descriptor, just URL
-        const url = trimmed;
-        if (!isLocalAddress(url)) {
-          return trimmed;
-        }
-        const { absolutePath, suffix } = resolveAddress(url, htmlFilePath);
-        const asset = manifest.assets.get(absolutePath);
-        return asset ? bundledAddress(asset, suffix) : trimmed;
-      }
-
-      const url = trimmed.substring(0, spaceIndex);
-      const descriptor = trimmed.substring(spaceIndex); // Include the space
-
-      if (!isLocalAddress(url)) {
-        return trimmed;
-      }
-
-      const { absolutePath, suffix } = resolveAddress(url, htmlFilePath);
-      const asset = manifest.assets.get(absolutePath);
-
-      if (!asset) {
-        return trimmed;
-      }
-
-      return bundledAddress(asset, suffix) + descriptor;
-    });
-
-    return `srcset=${quote}${entries.join(', ')}${quote}`;
-  });
-
-  return result;
 }
