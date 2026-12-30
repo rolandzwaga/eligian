@@ -739,7 +739,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Completing a timeline or route name inside an existing string with spaces leaves the rest of the old name behind
 
-- **Status:** Open
+- **Status:** Fixed (31994ff)
 - **Id:** F008
 - **Location:** [packages/language/src/lsp/timeline-symbols.ts:129](../../packages/language/src/lsp/timeline-symbols.ts#L129), [packages/language/src/lsp/timeline-symbols.ts:136](../../packages/language/src/lsp/timeline-symbols.ts#L136), [packages/language/src/lsp/timeline-symbols.ts:161](../../packages/language/src/lsp/timeline-symbols.ts#L161), [packages/language/src/completion/route-name-completion.ts:37](../../packages/language/src/completion/route-name-completion.ts#L37), [packages/language/src/completion/route-name-completion.ts:53](../../packages/language/src/completion/route-name-completion.ts#L53)
 - **Category:** bug, medium
@@ -761,7 +761,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Completion inside the quotes of `on event "..."` and `topic "..."` never offers an event or a topic
 
-- **Status:** Open
+- **Status:** Fixed (31994ff)
 - **Id:** F014
 - **Location:** [packages/language/src/eligian-completion-provider.ts:251](../../packages/language/src/eligian-completion-provider.ts#L251), [packages/language/src/completion/context.ts:319](../../packages/language/src/completion/context.ts#L319), [packages/language/src/completion/event-completion-handler.ts:41](../../packages/language/src/completion/event-completion-handler.ts#L41), [packages/language/src/completion/event-completion-handler.ts:153](../../packages/language/src/completion/event-completion-handler.ts#L153), [packages/language/src/__tests__/event-action-integration/event-name-completion.spec.ts:20](../../packages/language/src/__tests__/event-action-integration/event-name-completion.spec.ts#L20), [LANGUAGE_SPEC.md:2131](../../LANGUAGE_SPEC.md#L2131)
 - **Category:** bug, medium
@@ -783,7 +783,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Accepting a class or id completion in the middle of a selector deletes the rest of the selector
 
-- **Status:** Open
+- **Status:** Fixed (31994ff)
 - **Id:** F020
 - **Location:** [packages/language/src/css/css-completion.ts:190](../../packages/language/src/css/css-completion.ts#L190), [packages/language/src/css/css-completion.ts:196](../../packages/language/src/css/css-completion.ts#L196)
 - **Category:** bug, medium
