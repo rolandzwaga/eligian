@@ -1009,7 +1009,7 @@ import { fadeIn as animate } from "./animations.eligian"
 ### 3.4 Execution Model
 
 1. **Imports** are resolved and assets are loaded
-2. **Global variables** are evaluated and added to `$globaldata` scope. **Init actions** run once at `engine.init()`: the program-level globals (`init-globaldata`), then the `init` block's start list (see [3.5](#35-the-init-block))
+2. **Global variables** with a value that depends on runtime data are evaluated and added to `$globaldata` scope; the compiler puts any other value where `@<name>` is written. **Init actions** run once at `engine.init()`: the program-level globals (`init-globaldata`), then the `init` block's start list (see [3.5](#35-the-init-block))
 3. **Actions** are registered (not executed until called)
 4. **Timelines** define event schedules (executed by Eligius runtime)
 
@@ -1629,7 +1629,10 @@ action fadeIn(selector: string) [
 // Call it in a timeline - same syntax as operations
 timeline "demo" in "#app" using raf {
   at 0s..5s fadeIn("#box")
-  at 5s..10s selectElement("#other")  // Built-in operation - identical syntax
+  at 5s..10s [
+    fadeIn("#other")            // Inside a block, actions and operations mix
+    setStyle({ color: "red" })  // Built-in operation - identical syntax
+  ]
 }
 ```
 
@@ -1637,7 +1640,7 @@ timeline "demo" in "#app" using raf {
 - Actions and operations use **identical calling syntax**
 - The compiler automatically distinguishes between them by name resolution
 - Action names **cannot** conflict with built-in operation names (compile error)
-- This unified syntax works in all contexts: timeline events, control flow, sequence/stagger blocks
+- The call of a timeline event itself must be an action, because the timeline starts it by name: `at 0s..5s fadeIn("#box")`, a `sequence` item, `stagger … with fadeIn()`, and the calls in the `for` or `if` of an event. A built-in operation there is an error (`operation-in-timeline-event`); put it in a `[ … ]` block
 - **Imported actions** work identically to locally-defined actions (Feature 023)
 
 **Name Collision Prevention**:
@@ -1672,7 +1675,7 @@ timeline "demo" in "#app" using raf {
   at 0s..2s fadeIn("#title")           // Imported action
   at 2s..4s slideIn("#content")        // Imported action
   at 4s..6s customAnimation("#footer") // Local action
-  at 6s..8s selectElement("#box")      // Built-in operation
+  at 6s..8s [ selectElement("#box") addClass("on") ]  // Built-in operations, in a block
 }
 ```
 
@@ -2673,7 +2676,6 @@ class is `absent after the route path`.
 
 ```eligian
 at <range> <actionCall>
-at <range> <operationCall>
 at <range> <controlFlow>
 at <range> [ <start-ops>* ] ([ <end-ops>* ])?
 
@@ -2689,9 +2691,6 @@ has no end operations.
 // Action call (unified syntax)
 at 0s..5s fadeIn("#title")
 
-// Built-in operation call (same syntax as actions)
-at 0s..5s selectElement("#box")
-
 // Inline endable action
 at 5s..10s [
   selectElement("#content")
@@ -2706,14 +2705,13 @@ at 10s for 5s [
   addClass("highlight")
 ]
 
-// Control flow with mixed action/operation calls
-at 10s..15s for (item in items) {
-  fadeIn(@@item)        // Custom action
-  addClass("active")    // Built-in operation
+// Control flow with action calls
+at 10s..15s for (item in ["#a", "#b"]) {
+  fadeIn(@@item)
 }
 ```
 
-**Note**: Custom actions and built-in operations use identical syntax. The compiler distinguishes them automatically based on name resolution.
+**Note**: The timeline starts what an event calls by its name, so that must be an action, also in the `for` or `if` of an event. Built-in operations go in a `[ … ]` block.
 
 #### Open Ranges
 
@@ -2723,7 +2721,7 @@ start until the timeline is left. Every form of a timed event can be open:
 ```eligian
 at 5s.. [ addClass("in") ] [ removeClass("in") ]   // start and end blocks
 at 5s.. [ addClass("in") ]                         // no end block
-at 5s.. fadeIn("#box")                             // an action or operation call
+at 5s.. fadeIn("#box")                             // an action call
 at intro.start.. as keep [ … ]                     // a label start, a label of its own
 at 5s.. target "#caption" [ addClass("in") ] [ removeClass("in") ]
 at +2s.. [ … ]                                     // relative start
@@ -3629,8 +3627,13 @@ const <name> = <expression>
 ```
 
 **Scope**:
-- **Global scope** (top-level): Added to `$globaldata.<name>`
-- **Action scope**: Added to `$scope.variables.<name>`, accessed via `@<name>`
+- **Global scope** (top-level): in the whole program
+- **Action scope**: in the action
+
+Both are read as `@<name>`. A value that the compiler can compute (a literal, or arithmetic and `+`
+over other constants) replaces every `@<name>`, and the configuration does not have it: neither
+`$globaldata.<name>` nor `$scope.variables.<name>` finds it. Only a value that depends on runtime
+data is stored, a global one in `$globaldata.<name>` and an action's in `$scope.variables.<name>`.
 
 **Examples**:
 
@@ -3862,7 +3865,7 @@ Eligian has three runtime scopes (mapped to Eligius scopes):
 
 | Syntax | Eligius Scope | Purpose |
 |--------|---------------|---------|
-| `$globaldata.<name>` | `globaldata` | Global variables (`const` at top-level) |
+| `$globaldata.<name>` | `globaldata` | Global data that operations set, and a top-level `const` whose value depends on runtime data |
 | `$operationdata.<name>` | `operationdata` | Action parameters |
 | `$scope.<property>` | `scope` | Runtime state (loop iterators, etc.) |
 
@@ -3893,17 +3896,17 @@ Access system scope properties with `@@` prefix:
 
 ### 10.4 Variable References
 
-Access action-scoped variables with `@` prefix:
+Access constants, global and action-scoped, with `@` prefix:
 
 ```eligian
 action demo() [
   const speed = 500
-  wait(@speed)           // ✅ Correct
-  wait($scope.variables.speed)  // ✅ Also correct (explicit)
+  wait(@speed)                  // ✅ Correct
+  wait($scope.variables.speed)  // ❌ Nothing there: the value is known, so it is not stored
 ]
 ```
 
-**Compilation**: `@name` → `$scope.variables.name`
+**Compilation**: `@name` → the value, or `$scope.variables.name` / `$globaldata.name` when it depends on runtime data
 
 ### 10.5 Parameter References
 

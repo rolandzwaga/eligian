@@ -8,6 +8,8 @@ import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
   isInteractionStatement,
   isLibrary,
+  isSequenceItem,
+  isStaggerBlock,
   type OperationCall,
   type TimedEvent,
 } from '../../generated/ast.js';
@@ -95,6 +97,7 @@ export class OperationExistenceValidator extends BaseValidator {
 
     // Direct timeline call - must be an action call, NOT an operation
     const callName = getOperationCallName(call);
+    if (!callName) return; // a syntax error
 
     // Timeline events only exist in programs
     if (!this.getProgram(call)) {
@@ -141,6 +144,8 @@ export class OperationExistenceValidator extends BaseValidator {
    * Returns true only for direct timeline calls like:
    *   at 0s..5s actionCall()
    *   at 0s..5s for (...) { actionCall() }
+   *   sequence { actionCall() for 2s }
+   *   stagger 200ms [...] with actionCall() for 2s
    *
    * Returns false for:
    *   - Calls inside action definition bodies
@@ -165,6 +170,9 @@ export class OperationExistenceValidator extends BaseValidator {
       if (current.$type === 'InlineEndableAction' || current.$type === 'TimelineLifecycle') {
         return false;
       }
+
+      // `sequence { show("#a") for 2s }` and `stagger … with show()` start an action by its name
+      if (isSequenceItem(current) || isStaggerBlock(current)) return current.actionCall === call;
 
       if (current.$type === 'TimedEvent') {
         const timedEvent = current as TimedEvent;

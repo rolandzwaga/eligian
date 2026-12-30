@@ -123,7 +123,7 @@ Typir-based, in `type-system-typir/` (the old standalone `type-system/` dir was 
 
 ## DSL features (one-liners; details in `specs/<NNN>/`)
 
-- **Unified call syntax**: actions and built-in operations are called identically (`at 0s..5s fadeIn("#box")`); compiler resolves action-first then operation. Action names can't collide with operations. Action calls expand to `requestAction`+`startAction`. (`name-resolver.ts`, `ast-transformer.ts`)
+- **Unified call syntax**: actions and built-in operations are called identically (`fadeIn("#box")`, `addClass("on")`); compiler resolves action-first then operation. The call of an event itself (`at`, a `sequence` item, `stagger … with`, their `for` / `if`) must be an action (`operation-in-timeline-event`). Action names can't collide with operations. Action calls expand to `requestAction`+`startAction`. (`name-resolver.ts`, `ast-transformer.ts`)
 - **break / continue**: loop-control sugar → `breakForEach`/`continueForEach`; only valid inside `for` loops (else compile error).
 - **CSS loading + live reload**: `styles "./x.css"` → `config.cssFiles[]`; extension hot-reloads CSS into the preview without restarting the timeline. (`packages/extension/src/extension/css-loader.ts`, `css-watcher.ts`, `webview-css-injector.ts`)
 - **Files of a config**: `compiler/config-files.ts` (`mapConfigFiles`, `configFiles`) is the one list of the local files a compiled config refers to (media, captions, `loadJson`, the layout, and what operations put in the page); the bundler, the preview's `MediaResolver` and the review codes `asset-file-missing` / `asset-address-computed` use it. The layout is read by `html/html-addresses.ts`, CSS by `css/css-addresses.ts`. `timeline.uri` is a name, never rewritten.

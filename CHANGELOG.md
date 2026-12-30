@@ -12,6 +12,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **`eligian check` warns about a picture, sound, video or `loadJson` file that does not exist** (`asset-file-missing`), in the layout and in operations. It also warns when an address is put together while the presentation plays, such as `"./img/" + name + ".png"` (`asset-address-computed`): a bundle cannot have that file, so write the whole address.
 - **A bundle has the pictures, sound and video that operations put in the page**: `setElementAttributes({ src: "./photo.png" })`, an argument of an action, the list of a loop, a `url(…)` in `setStyle`, a texture of a canvas, and HTML that you import. They were missing, without a message. The bundler names what it cannot find.
 
+### Changed
+
+- **An operation called directly in a `sequence` or `stagger … with` is an error**, as it was in `at`: `sequence { addClass("on") for 2s }`. It compiled, and failed when it played. Put it in a `[ … ]` block, or in an action.
+
 ### Fixed
 
 - **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.

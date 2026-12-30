@@ -589,8 +589,9 @@ InteractionStatement:
  *   const theme = "dark"
  *   const settings = { speed: 1, loop: true }
  *
- * Program-level: Sets global data (accessed via $globaldata.varName)
- * Action-level: Sets scope variable (accessed via @varName)
+ * Read as @varName. A value that the compiler can compute replaces every @varName and is not in the
+ * config; only a value that depends on runtime data is stored: at program level in global data, in
+ * an action as a scope variable.
  */
 VariableDeclaration:
     'const' name=Identifier '=' value=Expression;
@@ -1011,7 +1012,8 @@ SystemPropertyReference:
  *   @index
  *
  * Cross-references to VariableDeclaration (const declarations).
- * Compiles to $scope.variables.varName string for Eligius runtime.
+ * Compiles to the value of the constant, or, when that depends on runtime data, to the property
+ * chain that reads it.
  */
 VariableReference:
     '@' variable=[VariableDeclaration:Identifier];
