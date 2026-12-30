@@ -16,7 +16,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Effect, Schema } from 'effect';
-import { isLibrary } from '../../check/files.js';
+import { isEligianFile, isLibrary } from '../../check/files.js';
 import { Assertion, Scenario, ScenarioStep } from '../../smoke/scenario.js';
 import type { CompilerLock } from '../compiler-lock.js';
 import { McpDiagnosticSchema } from '../diagnostics.js';
@@ -214,7 +214,9 @@ export const handle = (
     ];
     const problems = [...checked.diagnostics];
     let lookAt: readonly string[] = [];
+    // The check also has the stylesheets in which it found something
     const programs = checked.files
+      .filter(({ file }) => isEligianFile(file))
       .map(({ file }) => ({ file, text: (readIfThere(file) ?? '').replace(COMMENTS, '') }))
       .filter(({ text }) => !isLibrary(text));
 

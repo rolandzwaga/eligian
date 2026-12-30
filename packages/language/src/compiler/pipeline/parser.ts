@@ -297,7 +297,6 @@ const parseSourceInner = (
         _tag: 'ParseError' as const,
         message: error instanceof Error ? error.message : String(error),
         location: { line: 1, column: 1, length: 0 },
-        hint: 'Unexpected error during parsing',
       }),
     });
 
@@ -309,9 +308,6 @@ const parseSourceInner = (
     // Check for lexer / parser / semantic-validation errors
     yield* extractDocumentErrors(document, {
       lexerMessagePrefix: 'Lexer error: ',
-      lexerHint: 'Check for invalid characters or tokens',
-      parserHint: 'Check syntax against Eligian grammar',
-      diagnosticHint: 'Semantic validation failed',
     });
 
     // Return parsed AST

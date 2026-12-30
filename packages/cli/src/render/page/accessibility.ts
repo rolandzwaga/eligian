@@ -5,7 +5,7 @@
  * axe-core is not in this script: `a11y.ts` puts it in the page, as `window.axe`.
  */
 import type { AxeResults, Result, RunOptions } from 'axe-core';
-import type { RenderClock } from './clock.js';
+import { NESTED_MS, type RenderClock } from './clock.js';
 import { canBeReached } from './layout-findings.js';
 
 type Page = Window &
@@ -155,7 +155,10 @@ export function installAccessibility(page: Page, clock: RenderClock) {
         );
       // It waits with the timers of the page, which only run in a step
       while (!results && failure === undefined) {
-        await clock.step(clock.now());
+        const now = clock.now();
+        const next = clock.nextTimer() ?? now;
+        // A big page needs more timers than the clock runs at one moment: then a few ms pass
+        await clock.step(next <= now + NESTED_MS ? next : now);
         if (!results && failure === undefined) await clock.delay(1);
       }
       if (!results) throw failure;

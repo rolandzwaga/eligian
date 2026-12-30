@@ -94,12 +94,9 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
     undo.push(site.close);
     const browser = await launchBrowser(executable);
     undo.push(browser.close);
-    const page = await openPresentation(browser, site.url, options, {
-      timeline: timeline.uri,
-      language,
-    });
     const check = createReporter(bundle, entry, options.onWarning);
-    page.on('Runtime.consoleAPICalled', params => check.console(params));
+    const pageOptions = { timeline: timeline.uri, language, instantScroll: true };
+    const page = await openPresentation(browser, site.url, options, pageOptions, check);
     check.answer(await page.evaluate<StartAnswer>('__eligianRender.start()'));
 
     const capture = async (format: 'png' | 'jpeg') => {

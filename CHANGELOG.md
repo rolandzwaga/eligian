@@ -18,6 +18,16 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **A compile error prints its own hint, or none.** The hint was chosen by words in the message and was often wrong: a timeline that was there twice gave "Each action must have a unique name", and a library file had no hint at all.
+- **`eligian smoke` names a video or audio timeline as the program does**, in the report and in `--format json`; it used the file name, which `--timeline` refuses, and its line could say `ok` above an error of that timeline.
+- **`eligian smoke` starts each engine and each file with a clean page**: a class that a host module put on `<body>` or `<html>` stayed, so a scenario or `--determinism` could fail or pass wrongly.
+- **`eligian smoke` survives any value**: a promise rejected without a reason ended the command, and logging a circular object was reported as an error.
+- **`eligian dev`**: `--open` without a program to open a browser no longer ends the server; a page whose engine does not finish starting reloads after a fix; a tab left open from an earlier run gets the new build.
+- **`eligian render`, `look` and `a11y` show what a browser shows**: a smooth scroll goes with the time of the video, and `look` shows where it ends; what lies outside a page that cannot scroll is reported; a page that waits with `setTimeout(0)` in a loop no longer hangs them; console errors from the start of the page are reported; `--language en` takes the region that visitors get.
+- **The brief of an addition asks about its choreographies** (H5), as the brief of a presentation does; an addition that is approved stays approved.
+- **Adopting a program sees its player controls**: `PlayToggleController` and `ScrubberController` are transport controls, a `DOMEventListenerController` is a reaction, and the `init` block counts too. What the code does not tell is asked, not recorded as "none".
+- **`eligian_project` answers for an unfinished program**, for example one with only `styles` on a line; such a file made the call fail for its whole directory.
+- **`eligian_compile` shows the `id` values that you wrote** in the selected part of a program, for example those of `createElement`; its update advice names the package manager of `package.json`.
 - **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
 - **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.
 - **A directory such as `demo (1)` is found**, a glob such as `demo/*` takes only the `.eligian` files, and another file that is named is refused with exit code 2 (`check`, `fmt`, `smoke`, `a11y`).

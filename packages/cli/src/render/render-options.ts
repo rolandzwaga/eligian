@@ -74,9 +74,12 @@ export function chooseLanguage(
   const codes = availableLanguages.map(({ languageCode }) => languageCode);
   if (codes.length === 0) codes.push(language);
   const lower = wanted.toLowerCase();
+  // As Eligius does: of two regions, the language the program starts in
   const code =
     codes.find(code => code.toLowerCase() === lower) ??
-    codes.find(code => code.toLowerCase().startsWith(`${lower}-`));
+    [language, ...codes].find(
+      code => codes.includes(code) && code.toLowerCase().startsWith(`${lower}-`)
+    );
   if (code) return { code };
   return `--language: the program has no language "${wanted}". The languages: ${listed(codes)}`;
 }

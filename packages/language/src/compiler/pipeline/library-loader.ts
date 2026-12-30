@@ -187,7 +187,6 @@ export function parseLibraryDocument(
         _tag: 'ParseError' as const,
         message: `Failed to parse library document: ${error instanceof Error ? error.message : String(error)}`,
         location: { line: 1, column: 1, length: 0 },
-        hint: 'Check library file syntax',
       }),
     });
 

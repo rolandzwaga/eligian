@@ -88,6 +88,11 @@ describe('chooseLanguage', () => {
     for (const wanted of ['fr-FR', 'fr', 'FR-fr']) {
       expect(chooseLanguage(program, wanted)).toEqual({ code: 'fr-FR' });
     }
+    const british = {
+      language: 'en-GB',
+      availableLanguages: [{ languageCode: 'en-US' }, { languageCode: 'en-GB' }],
+    } as unknown as IEngineConfiguration;
+    expect(chooseLanguage(british, 'en')).toEqual({ code: 'en-GB' });
     expect(chooseLanguage(program, 'f')).toMatch(/The languages: "en-US", "fr-FR"/);
   });
 });

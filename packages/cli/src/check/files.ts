@@ -45,7 +45,7 @@ export async function expandPatterns(patterns: readonly string[], cwd: string): 
   return [...files].filter(isEligianFile).sort();
 }
 
-const isEligianFile = (file: string): boolean => path.extname(file) === '.eligian';
+export const isEligianFile = (file: string): boolean => path.extname(file) === '.eligian';
 
 /** What to say when a pattern names an existing file that is not an .eligian file. */
 export function otherFile(patterns: readonly string[], cwd: string): string | undefined {

@@ -90,6 +90,22 @@ describe('timers', () => {
     expect(count).toBeLessThan(35);
   });
 
+  it('end when a promise between them hides that they set each other', async () => {
+    const { page, clock } = open();
+    let ready = false;
+    const wait = async () => {
+      while (page.performance.now() < 200) {
+        await new Promise(resolve => page.setTimeout(resolve, 0));
+      }
+      ready = true;
+    };
+    void wait();
+    await clock.step(100);
+    expect(ready).toBe(false);
+    await clock.step(300);
+    expect(ready).toBe(true);
+  });
+
   it('go on after one that fails, and the page hears of the error', async () => {
     const { page, clock } = open();
     const after = vi.fn();

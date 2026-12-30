@@ -156,9 +156,29 @@ describe('eligian dev', () => {
     );
     const client = await get(`${server.url}__eligian/client.js`);
     expect(client.type).toContain('text/javascript');
-    expect(client.body).toContain("new EventSource('/__eligian/events')");
+    expect(client.body).toContain("new EventSource('/__eligian/events?build=' + BUILD)");
     expect((await get(`${server.url}bundle.js`)).status).toBe(200);
     expect((await get(`${server.url}missing.png`)).status).toBe(404);
+  });
+
+  it('a page of an earlier run reloads, a page of this one does not', async () => {
+    const first = (build: string) =>
+      new Promise<string>(resolve => {
+        const request = http.get(`${server.url}__eligian/events?build=${build}`, response => {
+          let text = '';
+          response.on('data', chunk => {
+            text += chunk;
+          });
+          setTimeout(() => {
+            request.destroy();
+            resolve(text);
+          }, 100);
+        });
+        request.on('error', () => {});
+      });
+    const live = /data-build-id="([^"]+)"/.exec((await get(server.url)).body)?.[1] ?? '';
+    expect(await first('5e0c5f3c-0000-4000-8000-000000000000')).toContain('event: reload');
+    expect(await first(live)).toBe('retry: 1000\n\n');
   });
 
   it('a stylesheet change swaps the styles in place', async () => {

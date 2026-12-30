@@ -54,7 +54,10 @@ export interface DeterminismEnvironment {
   readonly layoutIds: readonly string[];
   /** The program's CSS texts (readCssFiles) */
   readonly css: readonly string[];
-  readonly resetBody: () => void;
+  /** Back to a page without content, for the next engine */
+  readonly resetPage: () => void;
+  /** The name of a timeline in the source */
+  readonly nameOf: (timeline: ITimelineConfiguration) => string;
 }
 
 /** P8: before a compared snapshot, one every this many ms until two consecutive ones are equal */
@@ -89,7 +92,7 @@ async function quiescentState(env: DeterminismEnvironment): Promise<LayoutState>
 }
 
 /**
- * One fresh engine over a reset body with the program's CSS: `init`, `run`, `stop`, `destroy`.
+ * One fresh engine over a reset page with the program's CSS: `init`, `run`, `stop`, `destroy`.
  */
 async function onFreshEngine(
   env: DeterminismEnvironment,
@@ -97,7 +100,7 @@ async function onFreshEngine(
   run: (engine: IEligiusEngine) => Promise<void>
 ): Promise<void> {
   const { step } = env;
-  env.resetBody();
+  env.resetPage();
   const removeStyles = injectStyles(env.window, env.css);
   const engine = env.createEngine();
   try {
@@ -128,7 +131,7 @@ export async function pathStates(
   positions: readonly number[]
 ): Promise<ReadonlyMap<number, LayoutState>> {
   const { step } = env;
-  const name = timeline.uri;
+  const name = env.nameOf(timeline);
   const walk = boundaries(timeline);
   const end = walk[walk.length - 1] ?? 0;
   const wanted = [...new Set(positions)].sort((a, b) => a - b);
@@ -176,11 +179,14 @@ async function routeStates(
   for (const [position, name] of routes) {
     await onFreshEngine(env, 'route', async engine => {
       // Paused at once, as the switch of the other paths
-      await env.step(`determinism (route) navigate to '${name}' in '${timeline.uri}'`, () => {
-        const navigated = engine.navigate(name, { history: 'none' });
-        engine.pause();
-        return navigated;
-      });
+      await env.step(
+        `determinism (route) navigate to '${name}' in '${env.nameOf(timeline)}'`,
+        () => {
+          const navigated = engine.navigate(name, { history: 'none' });
+          engine.pause();
+          return navigated;
+        }
+      );
       states.set(position, await quiescentState(env));
     });
   }

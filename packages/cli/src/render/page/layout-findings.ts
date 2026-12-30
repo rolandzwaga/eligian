@@ -23,13 +23,33 @@ function overlaps(element: Element, other: Element, axis: 'X' | 'Y'): boolean {
     : one.bottom > two.top && one.top < two.bottom;
 }
 
+/** Between the start of the page and its end, as far as the page itself scrolls */
+function isOnThePage(page: Window & typeof globalThis, element: Element, axis: 'X' | 'Y'): boolean {
+  const { document, innerWidth, innerHeight, scrollX, scrollY } = page;
+  const root = document.documentElement;
+  const style = (one: Element) => page.getComputedStyle(one);
+  // The overflow of <body> counts for the page when <html> has none
+  const own = style(root)[`overflow${axis}`];
+  const overflow =
+    own === 'visible' && document.body ? style(document.body)[`overflow${axis}`] : own;
+  if (overflow === 'hidden' || overflow === 'clip') return false;
+  const box = element.getBoundingClientRect();
+  if (axis === 'Y') {
+    return box.bottom + scrollY > 0 && box.top + scrollY < Math.max(root.scrollHeight, innerHeight);
+  }
+  const width = Math.max(root.scrollWidth, innerWidth);
+  // From right to left the page grows to the left
+  const start = style(root).direction === 'rtl' ? innerWidth - width : 0;
+  return box.right + scrollX > start && box.left + scrollX < start + width;
+}
+
 /** What is outside can be scrolled into view: by the page, or by a parent */
 export function canBeReached(
   page: Window & typeof globalThis,
   element: Element,
   axis: 'X' | 'Y'
 ): boolean {
-  const { document, innerWidth, innerHeight } = page;
+  const { document } = page;
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
     if (parent === document.body || parent === document.documentElement) continue;
     const overflow = page.getComputedStyle(parent)[`overflow${axis}`];
@@ -38,8 +58,7 @@ export function canBeReached(
     const cuts = overflow === 'hidden' || overflow === 'clip';
     if (cuts && !overlaps(element, parent, axis)) return false;
   }
-  const root = document.documentElement;
-  return axis === 'Y' ? root.scrollHeight > innerHeight : root.scrollWidth > innerWidth;
+  return isOnThePage(page, element, axis);
 }
 
 export function layoutFindings(page: Window & typeof globalThis): LayoutFinding[] {

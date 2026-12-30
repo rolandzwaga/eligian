@@ -309,9 +309,9 @@ export async function checkAccessibility(
         site.url,
         options,
         { timeline: timeline.uri, language, instantScroll: true },
+        check,
         motion
       );
-      page.on('Runtime.consoleAPICalled', params => check.console(params));
       // Only the tab in front has the focus otherwise
       await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
       check.answer(await page.evaluate<StartAnswer>('__eligianRender.start()'));

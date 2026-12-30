@@ -170,7 +170,7 @@ timeline "Shared" in "#stage" using raf {
     const outcome = await smoke(['lib.eligian', 'media.eligian']);
     expect(outcome.exitCode).toBe(0);
     expect(outcome.output).toContain('lib.eligian (library: nothing to play)');
-    expect(outcome.output).toContain("timeline './intro.mp4': 2 positions ok");
+    expect(outcome.output).toContain("timeline 'Intro': 2 positions ok");
     expect(outcome.output).not.toContain('skipped');
   });
 

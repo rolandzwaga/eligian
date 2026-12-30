@@ -126,6 +126,20 @@ export async function finishFreeAnimations(): Promise<void> {
   }
 }
 
+/** Take away the attributes of `<html>` and `<body>`: the page of a smoke run has none. */
+export function restoreAttributes({ document }: Window): void {
+  for (const element of [document.documentElement, document.body]) {
+    for (const name of element.getAttributeNames()) element.removeAttribute(name);
+  }
+}
+
+/** The page as it was made, for the next program: one window serves the whole process. */
+export function restorePage(window: Window): void {
+  restoreAttributes(window);
+  window.document.head.replaceChildren();
+  window.document.body.replaceChildren();
+}
+
 /**
  * Add CSS texts to the document as `<style data-eligian-smoke>` elements in `head`, so that
  * `getComputedStyle` sees them (spec 058 FR-034 item 2); returns the function that removes them.

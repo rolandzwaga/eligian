@@ -317,11 +317,14 @@ describe('media timelines', () => {
   });
 
   it('walks with the media file absent', async () => {
-    for (const { kind, media } of KINDS) {
+    for (const { kind, media, timeline } of KINDS) {
       expect(fs.existsSync(path.join(MEDIA_FIXTURES, kind, media))).toBe(false);
       const result = await smokeMedia(kind);
       expect(result.problems).toEqual([]);
-      const walked = result.timelines.find(t => t.name.endsWith(path.basename(media)));
+      expect(result.timelines.map(({ name }) => name)).not.toContainEqual(
+        expect.stringContaining(path.basename(media))
+      );
+      const walked = result.timelines.find(({ name }) => name === timeline);
       expect(walked?.boundaries).toBeGreaterThan(0);
     }
   });

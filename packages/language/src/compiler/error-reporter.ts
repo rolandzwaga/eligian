@@ -2,7 +2,7 @@
  * Error Reporter
  *
  * Formats compilation errors for display in CLI and VS Code.
- * Provides user-friendly error messages with source locations and helpful hints.
+ * Provides user-friendly error messages with source locations and the hint of the error itself.
  *
  * @module error-reporter
  */
@@ -45,153 +45,29 @@ function isInMainSource(location: SourceLocation, sourcePath: string | undefined
   return sourcePath !== undefined && normalizePath(location.file) === normalizePath(sourcePath);
 }
 
-/**
- * Build a FormattedError from a prefix, a located error, and a precomputed hint.
- *
- * All four `format*Error` functions share the same shape (prefix + message,
- * optional `at <location>` line, optional code snippet, hint, fixed `error`
- * severity); they differ only in the prefix string and which hint generator
- * runs. This is the single source of truth for that assembly.
- *
- * @param prefix - Human-readable error category (e.g. `Parse Error`)
- * @param error - The error's message and source location
- * @param sourceCode - Optional source for the context snippet
- * @param hint - Optional precomputed hint
- * @param sourcePath - Optional path of `sourceCode`; a location in another file gets no snippet
- * @returns Formatted error ready for display
- */
-function buildFormattedError(
-  prefix: string,
-  error: { message: string; location: SourceLocation },
-  sourceCode: string | undefined,
-  hint: string | undefined,
-  sourcePath: string | undefined
-): FormattedError {
-  const { message, location } = error;
-
-  let formatted = `${prefix}: ${message}`;
-
-  if (location) {
-    formatted += `\n  at ${formatSourceLocation(location)}`;
+/** What kind of error it is, in front of the message */
+function prefixOf(error: LocatedError): string {
+  switch (error._tag) {
+    case 'ParseError':
+      return 'Parse Error';
+    case 'ValidationError':
+      return 'Validation Error';
+    case 'TypeError':
+      return 'Type Error';
+    case 'TransformError':
+      return `Transform Error (${error.kind})`;
   }
-
-  const codeSnippet =
-    sourceCode && isInMainSource(location, sourcePath)
-      ? extractCodeSnippet(sourceCode, location)
-      : undefined;
-
-  return {
-    severity: 'error',
-    message: formatted,
-    location,
-    hint,
-    codeSnippet,
-  };
 }
 
-/**
- * Format a parse error with helpful context.
- *
- * Parse errors occur when the DSL syntax is invalid.
- *
- * @param error - Parse error to format
- * @param sourceCode - Optional source code for context snippet
- * @returns Formatted error message
- *
- * @example
- * formatParseError(error, sourceCode)
- * // "Parse error at line 5, column 10:
- * //  Expected 'timeline' but found 'timline'"
- */
-export function formatParseError(
-  error: ParseError,
-  sourceCode?: string,
-  sourcePath?: string
-): FormattedError {
-  return buildFormattedError(
-    'Parse Error',
-    error,
-    sourceCode,
-    generateParseHint(error.message),
-    sourcePath
-  );
-}
+type LocatedError = ParseError | ValidationError | TypeError | TransformError;
 
 /**
- * Format a validation error with helpful context.
- *
- * Validation errors occur when the DSL is syntactically correct
- * but semantically invalid (e.g., duplicate IDs, invalid time ranges).
- *
- * @param error - Validation error to format
- * @param sourceCode - Optional source code for context snippet
- * @returns Formatted error message
- */
-export function formatValidationError(
-  error: ValidationError,
-  sourceCode?: string,
-  sourcePath?: string
-): FormattedError {
-  return buildFormattedError(
-    'Validation Error',
-    error,
-    sourceCode,
-    generateValidationHint(error.message),
-    sourcePath
-  );
-}
-
-/**
- * Format a type error with helpful context.
- *
- * Type errors occur when types don't match (e.g., string where number expected).
- *
- * @param error - Type error to format
- * @param sourceCode - Optional source code for context snippet
- * @returns Formatted error message
- */
-export function formatTypeError(
-  error: TypeError,
-  sourceCode?: string,
-  sourcePath?: string
-): FormattedError {
-  return buildFormattedError(
-    'Type Error',
-    error,
-    sourceCode,
-    generateTypeHint(error.message),
-    sourcePath
-  );
-}
-
-/**
- * Format a transform error with helpful context.
- *
- * Transform errors occur during AST→IR transformation.
- *
- * @param error - Transform error to format
- * @param sourceCode - Optional source code for context snippet
- * @returns Formatted error message
- */
-export function formatTransformError(
-  error: TransformError,
-  sourceCode?: string,
-  sourcePath?: string
-): FormattedError {
-  return buildFormattedError(
-    `Transform Error (${error.kind})`,
-    error,
-    sourceCode,
-    generateTransformHint(error.kind, error.message),
-    sourcePath
-  );
-}
-
-/**
- * Format any compilation error (pattern match on error type).
+ * Format a compilation error: its message and place, a snippet of the source, and the error's own
+ * hint, if it has one.
  *
  * @param error - Compilation error to format
  * @param sourceCode - Optional source code for context snippet
+ * @param sourcePath - Optional path of `sourceCode`; a location in another file gets no snippet
  * @returns Formatted error message
  *
  * @example
@@ -205,16 +81,22 @@ export function formatError(
 ): FormattedError {
   switch (error._tag) {
     case 'ParseError':
-      return formatParseError(error, sourceCode, sourcePath);
-
     case 'ValidationError':
-      return formatValidationError(error, sourceCode, sourcePath);
-
     case 'TypeError':
-      return formatTypeError(error, sourceCode, sourcePath);
-
-    case 'TransformError':
-      return formatTransformError(error, sourceCode, sourcePath);
+    case 'TransformError': {
+      const { location } = error;
+      const place = location ? `\n  at ${formatSourceLocation(location)}` : '';
+      return {
+        severity: 'error',
+        message: `${prefixOf(error)}: ${error.message}${place}`,
+        location,
+        hint: 'hint' in error ? error.hint : undefined,
+        codeSnippet:
+          sourceCode && isInMainSource(location, sourcePath)
+            ? extractCodeSnippet(sourceCode, location)
+            : undefined,
+      };
+    }
 
     case 'EmitError':
     case 'OptimizationError':
@@ -301,103 +183,4 @@ function extractCodeSnippet(sourceCode: string, location: SourceLocation): strin
   }
 
   return snippet.trimEnd();
-}
-
-/**
- * Generate a helpful hint for parse errors.
- *
- * @param message - Error message
- * @returns Helpful hint or undefined
- */
-function generateParseHint(message: string): string | undefined {
-  if (message.includes('timeline')) {
-    return 'Did you forget to define a timeline? Every program needs exactly one timeline.';
-  }
-
-  if (message.includes('at') && message.includes('..')) {
-    return 'Time ranges use the format: at <start>..<end> (e.g., at 0s..5s)';
-  }
-
-  if (message.includes('[') || message.includes(']')) {
-    return 'Actions are defined inside square brackets: [ operation1() operation2() ]';
-  }
-
-  return undefined;
-}
-
-/**
- * Generate a helpful hint for validation errors.
- *
- * @param message - Error message
- * @returns Helpful hint or undefined
- */
-function generateValidationHint(message: string): string | undefined {
-  const lowerMessage = message.toLowerCase();
-
-  if (lowerMessage.includes('duplicate')) {
-    return 'Each action must have a unique name within the program.';
-  }
-
-  if (lowerMessage.includes('time range')) {
-    return 'End time must be greater than start time (e.g., at 0s..5s).';
-  }
-
-  if (lowerMessage.includes('negative')) {
-    return 'Time values must be non-negative numbers.';
-  }
-
-  if (lowerMessage.includes('source')) {
-    return 'Video and audio timelines require a source URL.';
-  }
-
-  return undefined;
-}
-
-/**
- * Generate a helpful hint for type errors.
- *
- * @param message - Error message
- * @returns Helpful hint or undefined
- */
-function generateTypeHint(message: string): string | undefined {
-  if (message.includes('number') && message.includes('string')) {
-    return 'Time values should be numbers (e.g., 5s, 100ms) not strings.';
-  }
-
-  if (message.includes('boolean')) {
-    return 'Boolean values should be true or false (without quotes).';
-  }
-
-  return undefined;
-}
-
-/**
- * Generate a helpful hint for transform errors.
- *
- * @param kind - Transform error kind
- * @param message - Error message
- * @returns Helpful hint or undefined
- */
-function generateTransformHint(kind: string, message: string): string | undefined {
-  const lowerMessage = message.toLowerCase();
-
-  if (kind === 'ValidationError') {
-    if (lowerMessage.includes('unknown operation')) {
-      return 'Check the operation name for typos. Use autocomplete in the IDE to see available operations.';
-    }
-
-    if (lowerMessage.includes('parameter')) {
-      return 'Check the operation documentation for the correct number and types of parameters.';
-    }
-
-    if (lowerMessage.includes('dependency') || lowerMessage.includes('dependencies')) {
-      return 'Some operations require previous operations to set up dependency (e.g., addClass needs selectElement first).';
-    }
-  }
-
-  if (kind === 'UnknownNode') {
-    return 'This is likely a bug in the compiler. Please report this issue.';
-  }
-
-  return undefined;
 }

@@ -116,6 +116,66 @@ describe('the options of eligian look', () => {
 });
 
 describe.skipIf(!canRender)('pictures', () => {
+  const smallProgram = (name: string, css: string, host = '') => {
+    const at = (file: string) => path.join(directory, name, file);
+    fs.mkdirSync(at('.'), { recursive: true });
+    fs.writeFileSync(
+      at('page.html'),
+      '<div id="page"><div id="pane"><p id="end">end</p></div><p id="above">a</p><p id="below">b</p></div>'
+    );
+    fs.writeFileSync(at('page.css'), css);
+    fs.writeFileSync(at('host.ts'), `${host}\nexport const operations = { hello: d => d };`);
+    fs.writeFileSync(
+      at('main.eligian'),
+      `layout "./page.html"
+styles "./page.css"
+extensions "./host.ts" { operation hello() }
+
+timeline "main" in "#page" using raf duration 4s {
+  at 0s.. [ hello() ]
+  at 2s.. target "#end" [ scrollToElement("smooth", "start") ]
+}
+`
+    );
+    return at('main.eligian');
+  };
+  const PANE =
+    '#pane { height: 50px; overflow: auto; } #end { margin-top: 5000px; height: 90px; background: #f00; }';
+  const picture = { width: 320, height: 180, type: 'png' } as const;
+
+  it(
+    'show a smooth scroll where it ends, and all that the console says from the start',
+    async () => {
+      const warnings: string[] = [];
+      const entry = smallProgram('scroll', PANE, "console.error('top of the module');");
+      const { pictures } = await lookAt(entry, {
+        ...picture,
+        at: [2, 2, 2],
+        onWarning: text => warnings.push(text),
+      });
+      expect(pictures[1]!.image.equals(pictures[0]!.image)).toBe(true);
+      expect(pictures[2]!.image.equals(pictures[0]!.image)).toBe(true);
+      expect(warnings).toEqual([expect.stringContaining('top of the module')]);
+    },
+    RENDER_LIMIT_MS
+  );
+
+  it(
+    'say what the page cannot scroll to',
+    async () => {
+      const outside =
+        '#above { position: absolute; top: -300px; } #below { position: absolute; top: 150vh; }';
+      const problems = async (name: string, css: string) => {
+        const entry = smallProgram(name, `${PANE} ${outside} ${css}`);
+        const { pictures } = await lookAt(entry, { ...picture, at: [0] });
+        return pictures[0]!.findings.map(({ selector }) => selector);
+      };
+      expect(await problems('scrolls', '')).toEqual(['#above']);
+      expect(await problems('fixed', 'body { overflow: hidden; }')).toEqual(['#above', '#below']);
+    },
+    RENDER_LIMIT_MS
+  );
+
   let server: InMemoryServer | undefined;
   afterEach(async () => {
     await server?.close();
