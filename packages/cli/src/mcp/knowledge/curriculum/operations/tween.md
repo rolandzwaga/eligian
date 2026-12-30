@@ -20,6 +20,8 @@ timeline "main" in "#stage" using raf {
 
 - `tween({ autoAlpha: 0, y: 20 })` enters from there to the element's own style.
 - `tween(null, { x: 100 })` moves away from the own style; `null` stands for the side not given.
+- Reduced motion is taken care of: for who asked for it, what moves jumps to its end and what only
+  fades still plays. `tween(from, to, true)` (`keepMotion`) is for motion that is the content.
 - `stagger: 0.1` spreads the elements of one selection.
 
 ## Pitfalls

@@ -124,11 +124,11 @@ timeline "Start" in "#stage" using raf {
 
 timeline "Film" in "#player" using video from "./media/intro.mp4" {
   on enter [ selectElement("#film-title") setFocus() ]
-  at 1s..4s target "#caption" [ addClass("is-visible") ] [ removeClass("is-visible") ]
+  at 1s..4s target "#note" [ addClass("is-visible") ] [ removeClass("is-visible") ]
 }
 ```
 
-The ranges are the captions of what is said. Add play / pause and restart buttons in the film's `on enter`, as the `video` starter does.
+The ranges are what you show next to the film. What is said goes in a `captions { "en-US" "./media/intro.en.vtt" }` block, not in beats (`accessibility`). Add play / pause and restart buttons in the film's `on enter`, as the `video` starter does.
 
 **Scrollytelling:** one `scroll` timeline with an explicit `duration`; the reader's scroll position is the time, so every fact is a range that shows it while it is in view and hides it after.
 

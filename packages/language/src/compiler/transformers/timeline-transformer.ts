@@ -39,6 +39,7 @@ import type {
 } from '../types/eligius-ir.js';
 import { buildActionCallOperations } from './action-call-operations.js';
 import {
+  captionsSettings,
   keyboardPositionSource,
   mapProviderToTimelineType,
   mediaPositionSource,
@@ -262,7 +263,12 @@ export const buildTimelineConfig = (
               loop: timeline.loop,
               routes: routePositions(timeline),
             })
-          : mediaPositionSource(timeline.provider, timeline.source, timeline.containerSelector);
+          : mediaPositionSource(
+              timeline.provider,
+              timeline.source,
+              timeline.containerSelector,
+              captionsSettings(timeline)
+            );
 
     return {
       // Constitution VII: UUID v4 for globally unique timeline ID

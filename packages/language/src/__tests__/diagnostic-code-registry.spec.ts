@@ -65,6 +65,8 @@ const NEW_CODES: readonly string[] = [
   'languages-multiple-defaults',
   'timeline-empty',
   // validator
+  'captions-duplicate',
+  'captions-not-media',
   'timeline-provider-invalid',
   'timeline-source-required',
   'timeline-source-unused',

@@ -22,6 +22,8 @@ timeline "main" in "#stage" using raf {
 ## Idioms
 
 - Use it for a sequence of steps, per-element logic or a GSAP plugin; one step is a `tween`.
+- With reduced motion the steps that move jump to their end. `build` gets `reducedMotion` to return
+  a calmer animation; `runChoreography("Hop", {}, true)` keeps the motion when it is the content.
 - `options` reaches `build` as a frozen copy, with property chains resolved.
 
 ## Pitfalls

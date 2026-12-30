@@ -30,7 +30,7 @@
     },
     {
       "code": "controller-imbalance",
-      "count": 20
+      "count": 21
     },
     {
       "code": "entry-timeline-without-enter",
@@ -162,6 +162,22 @@
     },
     {
       "code": "break-outside-loop",
+      "count": 1
+    },
+    {
+      "code": "captions-duplicate",
+      "count": 1
+    },
+    {
+      "code": "captions-file-missing",
+      "count": 1
+    },
+    {
+      "code": "captions-not-media",
+      "count": 1
+    },
+    {
+      "code": "captions-not-webvtt",
       "count": 1
     },
     {

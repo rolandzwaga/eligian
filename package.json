@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "effect": "4.2.2",
-    "eligius": "4.9.1"
+    "eligius": "4.10.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

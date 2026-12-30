@@ -469,6 +469,9 @@ function inspect(
     if ((timeline.provider === 'video' || timeline.provider === 'audio') && timeline.source) {
       files.push({ path: resolve(timeline.source), kind: 'media' });
     }
+    for (const { path } of timeline.captions.flatMap(({ entries }) => entries)) {
+      files.push({ path: resolve(path), kind: 'media' });
+    }
   }
   const host = hostModuleOf(program);
   if (host) files.push({ path: resolve(host.path), kind: 'host' });

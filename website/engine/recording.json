@@ -1,5 +1,5 @@
 {
-  "eligius": "4.9.1",
+  "eligius": "4.10.1",
   "uri": "The race",
   "duration": 7.5,
   "names": {
@@ -92,6 +92,7 @@
     ],
     "controllers": [
       "CanvasController",
+      "CaptionsToggleController",
       "CssParameterController",
       "DOMEventListenerController",
       "KeyboardController",

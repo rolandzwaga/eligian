@@ -1,10 +1,16 @@
 # Eligian Language Specification
 
-**Version**: 1.15.0
-**Last Updated**: 2026-12-28
+**Version**: 1.16.0
+**Last Updated**: 2026-12-30
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.15.0):
+**Recent Changes** (v1.16.0):
+- Captions: a `captions` block in a `video` or `audio` timeline names a WebVTT file per language
+  (section 6.1, "Captions"); the built-in controller `CaptionsToggleController` (section 8.1.1)
+- Reduced motion: `tween`, `animate` and choreographies follow the visitor's setting (section 8.1.4)
+- Keywords `captions` and `shown` (contextual), grammar summary updated
+
+**Previous Changes** (v1.15.0):
 - Eligius 4.9: five built-in controllers, `PlayToggleController`, `ScrubberController`,
   `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1);
   `CssParameterController` declares a parameter target (section 8.1.3); a bundle remembers the
@@ -262,7 +268,7 @@ in          using       with        const       null
 init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
-keyboard    step        mark
+keyboard    step        mark        captions    shown
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -278,7 +284,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 **Note**: Keywords are organized by category:
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
-- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header), `mark` (contextual, in a timeline body)
+- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header), `mark`, `captions` and `shown` (contextual, in a timeline body)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
@@ -2298,6 +2304,34 @@ timeline "Deck" in "#stage" using keyboard step 5s {
 variable names. Hovering a timeline header shows its provider, effective duration and whether it
 loops.
 
+#### Captions
+
+A `video` or `audio` timeline names its caption files in its body, one per language:
+
+```eligian
+timeline "Film" in "#player" using video from "./media/intro.mp4" {
+  captions {
+    "en-US" "./media/intro.en.vtt"
+    "nl-NL" "./media/intro.nl.vtt"
+  }
+  at 0s..5s showContent()
+}
+```
+
+- The files are [WebVTT](https://www.w3.org/TR/webvtt1/). The browser draws them over the video,
+  in the current language of the presentation; without a file for `nl-NL` it takes the one for `nl`,
+  and otherwise the first. A label of the `languages` block (§3.6) names the track.
+- They are hidden until something switches them on: a button with a `CaptionsToggleController`
+  (§8.1.1). `captions shown { … }` shows them from the start.
+- With `audio` they show when the player has a size: give `.eligius-video` one in the CSS.
+- A bundle and the preview hold the captions in the configuration itself, because a browser does not
+  load them for a page opened from disk.
+- At most one block per timeline (`captions-duplicate`), only with `video` or `audio`
+  (`captions-not-media`). The language codes and paths follow the rules of `languages` (§3.6) and
+  of imports (§3.2.3). `eligian check` also reports `captions-file-missing`, and
+  `captions-not-webvtt` for a file that does not start with `WEBVTT`.
+- `captions` and `shown` are contextual keywords.
+
 #### Lifecycle blocks: `on enter` / `on leave`
 
 Operations that run when the timeline becomes active, and when it is left:
@@ -3113,6 +3147,7 @@ addController("<controllerName>", <parameter1>?, <parameter2>?, ...)
 | Controller | Positional parameters (* = required) | Needs | Status |
 |------------|--------------------------------------|-------|--------|
 | `CanvasController` | `renderer`* (renderer name), `target` (string), `rendererOptions` (object), `maxPixelRatio` (number), `renderWhenHidden` (boolean) | `selectedElement` | **Constrained**: `renderer` names a renderer declared in an `extensions` block (§3.2.5), so it needs that host module. Attach it in `init` (§8.1.2) |
+| `CaptionsToggleController` | `translationKey` (label id) | `selectedElement` | Buttons that show and hide the captions of a media timeline (§6.1, "Captions"); `aria-pressed`, and `data-state` is `showing`, `hidden` or `unavailable` |
 | `CssParameterController` | `target`* (string: a parameter target for `setParameter` / `animateParameter`, §8.1.3) | `selectedElement` | The timeline writes CSS variables on the selected element: the parameter `hare` is `--hare` |
 | `DOMEventListenerController` | `eventName`* (event name), `actions` (array), `actionOperationData` (object) | `selectedElement` | Also generated by `on <event> "<selector>" <verb>` (§6.1, "Interactions") |
 | `KeyboardController` | `keys`* (string), `actions` (array), `actionOperationData` (object), `scope` (`"document"` or `"element"`) | `selectedElement` | Also generated by `on key "<keys>" <verb>` (§6.1, "Interactions") |
@@ -3549,6 +3584,11 @@ timeline "intro" in "#stage" using raf {
   tween with neither side is `eligius-E342`. Runtime values may be used in them, also nested.
 - **At the end of the event** the elements get back the style they had, before the end operations
   run. An exit animation is therefore an event of its own, and a lasting state is a class.
+- **Reduced motion**: for a visitor who asked their system for less motion, a step that moves, grows
+  or turns something jumps to its end when it starts. Fades and colours play, and all times stay.
+  `tween(from, to, true)` (`keepMotion`) and `runChoreography("<name>", options, true)` play the
+  motion for everyone. The operation `animate` shows its end at once. This holds for a bundle,
+  `eligian dev` and the preview; `eligian render` always has the full motion.
 - **One writer per property**: of two active events that tween the same property of an element, the
   one that started earlier is shown, and the conflict is reported.
 
@@ -4600,10 +4640,11 @@ TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
 Timeline        := 'timeline' STRING 'in' STRING 'using' Provider STRING?
                    ('step' TimeExpression)? ('from' STRING)? 'loop'? ('duration' TimeExpression)?
-                   '{' (Lifecycle | TimelineEvent | RouteDeclaration | MarkDeclaration)* '}'
+                   '{' (Lifecycle | TimelineEvent | RouteDeclaration | MarkDeclaration | CaptionsBlock)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
 RouteDeclaration := 'route' STRING 'at' TimeExpression
                    ('label' STRING | 'label' 'key' STRING | 'unlisted')?
+CaptionsBlock   := 'captions' 'shown'? '{' (STRING STRING)+ '}'   // language code, path
 MarkDeclaration := 'mark' Identifier 'at' TimeExpression
 Provider        := 'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom'
 
@@ -4684,6 +4725,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.16.0 | 2026-12-30 | **Eligius 4.10 - Captions and reduced motion** (spec 065): the block `captions` (section 6.1, "Captions") with the codes `captions-not-media`, `captions-duplicate`, `captions-file-missing` and `captions-not-webvtt`; `CaptionsToggleController` (section 8.1.1); `keepMotion` on `tween` and `runChoreography` (section 8.1.4). Keywords `captions` and `shown` (contextual). `setFocus` leaves the focus alone when a seek starts or ends its event. |
 | 1.15.0 | 2026-12-28 | **Eligius 4.9 - Player controls**: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1); a `CssParameterController` declares a parameter target (section 8.1.3) and a `PlayToggleController` counts as a start button (`media-timeline-first-without-start-gesture`); a bundle of a program with a `LanguageController` remembers the visitor's language (section 3.6). The event list of sections 5.5 and 5.10 has 34 events, with `timeline-play-state-request`. |
 | 1.14.1 | 2026-12-27 | **Spec 063 - Styles for a video** (section 12.6): the attributes `data-eligian-render` on `<html>` and `data-eligian-keep` in the layout, for `eligian render`. |
 | 1.14.0 | 2026-12-24 | **Marks** (section 6.3): `mark <name> at <time>` in a timeline body names a moment, used by its name wherever a time is written (`seek vscode`, `navigate "Hub" at cards`, `at vscode + 2s..`); an event label without an edge is the start of its event (`intro` = `intro.start`). New codes `mark-time-unknown` and `mark-time-out-of-range`. `mark` is a contextual keyword. Routes and marks of `video` and `audio` timelines are checked against the length of the file. |

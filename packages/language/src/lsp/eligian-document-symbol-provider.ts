@@ -34,6 +34,7 @@ import {
 } from '../compiler/transformers/time-schedule.js';
 import {
   type ActionDefinition,
+  type CaptionsBlock,
   type EventActionDefinition,
   type InitBlock,
   isActionDefinition,
@@ -113,6 +114,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
       ...timeline.marks,
     ].sort((a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0));
     const children = [
+      ...timeline.captions.flatMap(block => this.captions(block)),
       ...timeline.lifecycle.flatMap(block => this.lifecycle(block)),
       ...body.flatMap(node => {
         if (isRouteDeclaration(node)) return this.route(node, times);
@@ -130,6 +132,14 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return symbol(block, `on ${block.kind}`, SymbolKind.Event, {
       detail: eventSummary(block.operations),
       selection: property(block, 'kind'),
+    });
+  }
+
+  /** `captions`, with its languages as the detail. */
+  private captions(block: CaptionsBlock): DocumentSymbol[] {
+    return symbol(block, 'captions', SymbolKind.File, {
+      detail: block.entries.map(({ code }) => code).join(', '),
+      selection: GrammarUtils.findNodeForKeyword(block.$cstNode, 'captions'),
     });
   }
 

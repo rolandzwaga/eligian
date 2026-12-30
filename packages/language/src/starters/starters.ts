@@ -139,7 +139,7 @@ An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: ${st
 - \`main.eligian\` — the presentation: timelines, actions and events
 - \`layout.html\` — the HTML the presentation runs in
 - \`styles.css\` — the styles (the editor checks class names and selectors against it)
-- \`locales.json\` — the texts, per language${name === 'library' ? '\n- `lib/effects.eligian` — reusable actions, imported by main.eligian' : ''}${name === 'video' ? '\n- `media/intro.mp4` — the video (add your own)' : ''}
+- \`locales.json\` — the texts, per language${name === 'library' ? '\n- `lib/effects.eligian` — reusable actions, imported by main.eligian' : ''}${name === 'video' ? '\n- `media/intro.mp4` — the video (add your own)\n- `media/intro.en.vtt`, `media/intro.nl.vtt` — its captions: write what your video says' : ''}
 
 ## Commands
 
@@ -491,23 +491,43 @@ ${variant.spaceLeave}  ]
 // video
 // ---------------------------------------------------------------------------
 
+function webVtt(first: string, second: string): string {
+  return `WEBVTT
+
+00:01.000 --> 00:04.000
+${first}
+
+00:05.000 --> 00:08.000
+${second}
+`;
+}
+
 function video(title: string): Record<string, string> {
   return {
     'main.eligian': `${HEADER}
 
-action caption(key: string) [
-  selectElement("#caption")
+action note(key: string) [
+  selectElement("#note")
   addController("LabelController", key)
   addClass("is-visible")
 ]
 
-action clearCaption() [
-  selectElement("#caption")
+action clearNote() [
+  selectElement("#note")
   removeClass("is-visible")
+]
+
+init [
+  with "#captions" { addController("CaptionsToggleController") }
 ]
 
 // The video plays in #player; its playback position drives the events
 timeline "${title}" in "#player" using video from "./media/intro.mp4" {
+  // What is said in the video, per language; the captions button shows and hides it
+  captions {
+    "en-US" "./media/intro.en.vtt"
+    "nl-NL" "./media/intro.nl.vtt"
+  }
   on enter [
     on click "#play" toggle
     on click "#restart" seek 0s
@@ -523,16 +543,17 @@ timeline "${title}" in "#player" using video from "./media/intro.mp4" {
     removeControllerFromElement("KeyboardController")
   ]
 
-  at 1s..4s [ caption("captions.first") ] [ clearCaption() ]
-  at 5s..8s [ caption("captions.second") ] [ clearCaption() ]
+  at 1s..4s [ note("notes.first") ] [ clearNote() ]
+  at 5s..8s [ note("notes.second") ] [ clearNote() ]
 }
 `,
     'layout.html': `<div id="stage">
   <div id="player"></div>
-  <p id="caption" class="beat caption"></p>
+  <p id="note" class="beat note"></p>
   <div class="controls">
     <button id="play">Play / pause</button>
     <button id="restart">Restart</button>
+    <button id="captions">Captions</button>
   </div>
 </div>
 `,
@@ -545,19 +566,27 @@ ${BEAT_CSS}
   height: auto;
 }
 
-.caption {
+/* The captions button: the captions are on */
+#captions[aria-pressed="true"] {
+  color: #fff;
+  background: #222;
+}
+
+.note {
   position: absolute;
   left: 2rem;
-  bottom: 5rem;
+  top: 2rem;
   padding: 0.5rem 1rem;
   color: #fff;
   background: rgb(0 0 0 / 60%);
 }
 `,
     'locales.json': locales(
-      { captions: { first: 'The video drives the timeline.', second: 'Captions follow it.' } },
-      { captions: { first: 'De video stuurt de tijdlijn.', second: 'Ondertitels volgen hem.' } }
+      { notes: { first: 'The video drives the timeline.', second: 'Pause it, and this waits.' } },
+      { notes: { first: 'De video stuurt de tijdlijn.', second: 'Pauzeer hem, en dit wacht.' } }
     ),
+    'media/intro.en.vtt': webVtt('Write here what is said', 'from second to second.'),
+    'media/intro.nl.vtt': webVtt('Schrijf hier wat er gezegd wordt', 'van seconde tot seconde.'),
   };
 }
 

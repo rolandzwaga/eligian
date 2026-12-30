@@ -6,8 +6,10 @@
  * generate layout/provider settings, build the source map, and strip/convert IR
  * types into their Eligius equivalents.
  */
+import type { VideoPositionSourceConfig } from 'eligius';
+import { AstUtils } from 'langium';
 import selectorParser from 'postcss-selector-parser';
-import type { LanguagesBlock } from '../../generated/ast.js';
+import { isProgram, type LanguagesBlock, type Timeline } from '../../generated/ast.js';
 import type { SourceLocation } from '../types/common.js';
 import type {
   EndableActionIR,
@@ -633,12 +635,39 @@ export function mediaMimeType(src: string, provider: string): string {
 export function mediaPositionSource(
   provider: string,
   source: string | undefined,
-  selector: string
+  selector: string,
+  captions?: CaptionsSettings
 ): TimelineConfigIR['positionSource'] {
   if (mapProviderToTimelineType(provider) !== 'mediaplayer' || !source) {
     return undefined;
   }
-  return { selector, sources: [{ src: source, type: mediaMimeType(source, provider) }] };
+  return {
+    selector,
+    sources: [{ src: source, type: mediaMimeType(source, provider) }],
+    ...captions,
+  };
+}
+
+type CaptionsSettings = Pick<VideoPositionSourceConfig, 'tracks' | 'showCaptions'>;
+
+/**
+ * The caption settings of a media timeline: a track per file, named as the `languages` block
+ * names its language. `undefined` without a `captions` block.
+ */
+export function captionsSettings(timeline: Timeline): CaptionsSettings | undefined {
+  const [block] = timeline.captions;
+  if (!block) return undefined;
+  const program = AstUtils.getContainerOfType(timeline, isProgram);
+  const labels = new Map(
+    program?.languages?.entries.map(({ code, label }) => [code, label] as const)
+  );
+  return {
+    tracks: block.entries.map(({ code, path }) => {
+      const label = labels.get(code);
+      return { src: path, srclang: code, ...(label ? { label } : {}) };
+    }),
+    ...(block.shown ? { showCaptions: true } : {}),
+  };
 }
 
 /** Shift + an arrow key moves this many steps: Eligius' own ratio (1 s and 10 s). */

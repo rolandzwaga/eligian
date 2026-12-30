@@ -105,6 +105,7 @@ export function operationCard(
  */
 const FIRST_PARAGRAPH_ONLY: ReadonlySet<string> = new Set([
   'CanvasController',
+  'CaptionsToggleController',
   'CssParameterController',
   'LanguageController',
   'PinnedLabelController',

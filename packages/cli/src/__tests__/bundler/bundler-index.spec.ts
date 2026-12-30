@@ -173,6 +173,28 @@ describe.skip('Bundler Index - createBundle (Feature 040, Phase 3 - integration)
     });
   });
 
+  test('puts the captions of a video in the configuration', async () => {
+    const vtt = 'WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n';
+    await fs.writeFile(path.join(tmpdir, 'film.mp4'), 'x');
+    await fs.writeFile(path.join(tmpdir, 'film.vtt'), vtt);
+    const inputPath = path.join(tmpdir, 'film.eligian');
+    await fs.writeFile(
+      inputPath,
+      `timeline "Film" in "body" using video from "./film.mp4" {
+  captions { "en-US" "./film.vtt" }
+  at 0s..1s [ log("x") ]
+}
+`
+    );
+    const outputDir = path.join(tmpdir, 'film-out');
+
+    await Effect.runPromise(createBundle(inputPath, { outputDir }));
+
+    const bundle = await fs.readFile(path.join(outputDir, 'bundle.js'), 'utf-8');
+    expect(bundle).toContain(`data:text/vtt;base64,${Buffer.from(vtt).toString('base64')}`);
+    expect(await fs.readdir(path.join(outputDir, 'assets'))).toEqual(['film.mp4']);
+  });
+
   describe('Output Directory Handling', () => {
     test('should use default output directory when not specified', async () => {
       const inputPath = await createMinimalEligianFile(tmpdir, 'myapp.eligian');

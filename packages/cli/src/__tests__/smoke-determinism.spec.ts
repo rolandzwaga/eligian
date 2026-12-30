@@ -64,6 +64,63 @@ const lineOf = (name: string, text: string): number =>
     .findIndex(line => line.includes(text)) + 1;
 
 describe('smoke --determinism', () => {
+  it('runs again with reduced motion for a program that follows it, and reports only what is new', async () => {
+    const program = async (operation: string) => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-reduced-'));
+      try {
+        const file = path.join(dir, 'main.eligian');
+        fs.writeFileSync(
+          path.join(dir, 'layout.html'),
+          '<div id="stage"><div id="box"></div></div>'
+        );
+        fs.writeFileSync(path.join(dir, 'styles.css'), '#stage {}\n#box {}\n.calm {}\n');
+        fs.writeFileSync(
+          file,
+          `layout "./layout.html"
+styles "./styles.css"
+extensions "./host.ts" { operation calm() }
+timeline "main" in "#stage" using raf {
+  at 1s..3s [ selectElement("#box") ${operation} ]
+  at 0s..5s [ log("playing") ]
+}
+`
+        );
+        // Adds a class for reduced motion only, and nothing takes it away
+        fs.writeFileSync(
+          path.join(dir, 'host.ts'),
+          `export const operations = {
+  calm(this: any, data: any) {
+    if (this.services.prefersReducedMotion()) data.selectedElement.addClass('calm');
+    return data;
+  },
+};
+`
+        );
+        const { config, map, program, host } = await compileFile(file);
+        let engines = 0;
+        const { problems } = await smokeConfig(config, map, {
+          determinism: true,
+          names: timelineNames(program),
+          sourceDir: dir,
+          ...(operation === 'calm()' ? { host } : {}),
+          onReferenceEngine: () => {
+            engines++;
+          },
+        });
+        return { engines, messages: problems.map(problem => problem.message) };
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    const reduced = await program('calm()');
+    expect(reduced.engines).toBe(6);
+    expect(reduced.messages).toHaveLength(1);
+    expect(reduced.messages[0]).toMatch(/^element #box: class 'calm' .* with reduced motion$/);
+
+    expect(await program('log("x")')).toEqual({ engines: 3, messages: [] });
+  });
+
   it('a class nothing removes → one problem at the range', async () => {
     const result = await smoke('never-removed');
     expect(result.problems).toHaveLength(1);

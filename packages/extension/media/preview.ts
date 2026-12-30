@@ -186,6 +186,7 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     };
     factory = new EngineFactory(new EligiusResourceImporter(registrations), window, {
       eventbus, // Pass our eventbus so we can control playback
+      motion: 'system', // As the bundle does
     });
 
     // Create engine from config (Eligius 2.0.0: destructure IEngineFactoryResult)

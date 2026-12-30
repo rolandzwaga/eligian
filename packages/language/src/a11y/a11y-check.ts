@@ -8,7 +8,6 @@
  * - `a11y-control-without-name`: a button, link or field that a screen reader has no name for.
  * - `a11y-click-target-not-operable`: `on click` on an element that the keyboard cannot reach.
  * - `a11y-motion-without-reduced`, `a11y-focus-outline-removed`: css-a11y.ts.
- * - `a11y-focus-in-timed-range`: `setFocus` in a timed event, so a seek moves the focus as well.
  */
 import * as path from 'node:path';
 import type { IEngineConfiguration } from 'eligius';
@@ -140,8 +139,9 @@ function givesText(effect: Effect): boolean {
   if (effect.kind !== 'controller-added') return false;
   const { controller, data } = effect;
   if (controller === 'LabelController' || controller === 'PositionTextController') return true;
-  // It only names the button with the translation keys; the icon is CSS
-  if (controller === 'PlayToggleController') return Object.values(data).some(isFilledValue);
+  // They only name the button with their translation keys; the icon is CSS
+  if (controller === 'PlayToggleController' || controller === 'CaptionsToggleController')
+    return Object.values(data).some(isFilledValue);
   // What a controller of the host module does is not known
   return typeof controller !== 'string' || !BUILT_IN.has(controller);
 }
@@ -282,20 +282,6 @@ function clickTargets(page: Page, file: string): CheckDiagnostic[] {
   });
 }
 
-// --- a11y-focus-in-timed-range ------------------------------------------------
-
-const focusInTimedRange = (effects: readonly Effect[], file: string): CheckDiagnostic[] =>
-  effects
-    .filter(({ kind, timed }) => kind === 'focus-set' && timed)
-    .map(({ location }) =>
-      atSource(
-        file,
-        location,
-        'a11y-focus-in-timed-range',
-        'This setFocus also runs when somebody seeks to its range, and takes the focus away from the slider they are using. Move the focus in on enter, when a view opens, or in the action that a click runs.'
-      )
-    );
-
 // --- The findings at their place ----------------------------------------------
 
 /** At the name of the tag */
@@ -400,6 +386,6 @@ export function checkProgramAccessibility(
     ...(asksForLessMotion ? [] : motionWithoutReduced(own)),
     ...focusOutlineRemoved(own, markups),
   ].map(finding => toDiagnostic(finding, read));
-  const found = [...inFiles, ...clickTargets(page, file), ...focusInTimedRange(page.effects, file)];
+  const found = [...inFiles, ...clickTargets(page, file)];
   return [...new Map(found.map(finding => [key(finding), finding])).values()];
 }

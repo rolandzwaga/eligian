@@ -276,6 +276,10 @@ export async function checkDeterminism(
     /** Each timeline's declaration, by config index: FR-031's fallback location */
     readonly timelineLocations?: readonly (SourceLocation | undefined)[];
     readonly report: (problem: SmokeProblem) => void;
+    /** What a run before this one found (timeline, element, class or property); this one adds its own and leaves those out */
+    readonly found: Set<string>;
+    /** Said after each message, when the engines of `env` differ from the usual ones */
+    readonly circumstance?: string;
   }
 ): Promise<void> {
   for (const timeline of options.timelines) {
@@ -294,6 +298,9 @@ export async function checkDeterminism(
     for (const difference of findDifferences(states, env.layoutIds)) {
       const { id, values, positions: differing } = difference;
       const at = differing[0];
+      const key = JSON.stringify([index, id, difference.className ?? difference.key]);
+      if (options.found.has(key)) continue;
+      options.found.add(key);
       // FR-031: the range, otherwise the timeline's declaration
       const location =
         rangeLocation(timeline, config, map, id, at) ??
@@ -301,7 +308,7 @@ export async function checkDeterminism(
       options.report({
         code: 'position-nondeterministic',
         severity: 'error',
-        message: message(difference),
+        message: `${message(difference)}${options.circumstance ?? ''}`,
         timeline: name,
         time: at,
         ...(location ? { location } : {}),

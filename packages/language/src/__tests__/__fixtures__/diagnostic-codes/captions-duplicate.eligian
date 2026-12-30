@@ -1,0 +1,8 @@
+// timeline-validator.ts: two captions blocks
+styles "./styles.css"
+action show [ selectElement("#app") ]
+timeline "t" in "#app" using video from "./film.mp4" {
+  captions { "en-US" "./en.vtt" }
+  captions { "nl-NL" "./nl.vtt" }
+  at 0s..1s show()
+}

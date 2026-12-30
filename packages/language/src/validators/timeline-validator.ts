@@ -15,6 +15,7 @@ import { propertyChainTimeMessage } from '../compiler/transformers/time-transfor
 import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
+import { isValidLanguageCode } from '../eligian-validator.js';
 import {
   type EventTimeReference,
   isBinaryExpression,
@@ -43,6 +44,7 @@ import {
   containsRelativeTime,
   extractTimeValue,
 } from '../type-system-typir/utils/time-expression.js';
+import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   eventEdgeMessage,
   isLabelBefore,
@@ -64,6 +66,7 @@ import {
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../utils/timeline-lifecycle.js';
 import { BaseValidator } from './base-validator.js';
 import { type DiagnosticCode, diagnosticCode } from './codes.js';
+import { validateImportPath } from './import-path-validator.js';
 import { ShaderValidator } from './shader-validator.js';
 
 /**
@@ -137,6 +140,54 @@ export class TimelineValidator extends BaseValidator {
         property: 'kind',
         code: diagnosticCode('duplicate_lifecycle_block'),
       });
+    }
+  }
+
+  /**
+   * Captions (spec 065): one block, only on a video or audio timeline, one relative path per
+   * language. Whether the files exist is for the review (`captions-file-missing`).
+   */
+  checkCaptions(timeline: Timeline, accept: ValidationAcceptor): void {
+    const [block, ...extra] = timeline.captions;
+    if (!block) return;
+    if (timeline.provider !== 'video' && timeline.provider !== 'audio') {
+      accept(
+        'error',
+        `Only video and audio timelines have captions; remove the block from this '${timeline.provider}' timeline`,
+        { node: block, code: diagnosticCode('captions-not-media') }
+      );
+    }
+    for (const node of extra) {
+      accept('error', 'A timeline has one captions block: put all its languages in the first one', {
+        node,
+        code: diagnosticCode('captions-duplicate'),
+      });
+    }
+
+    const seen = new Set<string>();
+    for (const entry of block.entries) {
+      if (!isValidLanguageCode(entry.code)) {
+        accept(
+          'error',
+          "Invalid language code format. Expected format: 'xx-XX' (e.g., 'en-US', 'nl-NL', 'fr-FR')",
+          { node: entry, property: 'code', code: diagnosticCode('invalid_language_code_format') }
+        );
+      } else if (seen.has(entry.code)) {
+        accept('error', `Duplicate language code: '${entry.code}'`, {
+          node: entry,
+          property: 'code',
+          code: diagnosticCode('duplicate_language_code'),
+        });
+      }
+      seen.add(entry.code);
+      const error = validateImportPath(entry.path);
+      if (error) {
+        accept('error', formatValidationMessage(error.message, error.hint), {
+          node: entry,
+          property: 'path',
+          code: error.code,
+        });
+      }
     }
   }
 

@@ -1,14 +1,15 @@
 /**
- * The timeline review checks (spec 058 phase 2, FR-050, FR-024; plan A2): five
+ * The timeline review checks (spec 058 phase 2, FR-050, FR-024; plan A2; the captions: spec 065):
  * findings about a program's timelines that only need its AST, its layout and
  * the file system. Shared by `eligian check`'s review pass and the MCP server's
  * `assets.problems`, so both report the same. Pure: no services, no workspace.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { type AstNode, AstUtils, type CstNode, GrammarUtils } from 'langium';
 import { parseSelector } from '../css/selector-parser.js';
 import {
+  type CaptionsEntry,
   isInteractionStatement,
   isOperationCall,
   isStringLiteral,
@@ -24,12 +25,14 @@ export const TIMELINE_REVIEW_CODES = [
   'media-file-missing',
   'media-from-duplicate',
   'timeline-container-not-in-layout',
+  'captions-file-missing',
+  'captions-not-webvtt',
   'media-timeline-first-without-start-gesture',
   'entry-timeline-without-enter',
 ] as const;
 export type TimelineReviewCode = (typeof TIMELINE_REVIEW_CODES)[number];
-/** The three FR-024 asset problems among them */
-export const ASSET_REVIEW_CODES: readonly TimelineReviewCode[] = TIMELINE_REVIEW_CODES.slice(0, 3);
+/** The asset problems among them (FR-024, and the caption files) */
+export const ASSET_REVIEW_CODES: readonly TimelineReviewCode[] = TIMELINE_REVIEW_CODES.slice(0, 5);
 
 export interface TimelineFinding {
   readonly code: TimelineReviewCode;
@@ -45,7 +48,7 @@ export interface TimelineFinding {
   readonly path?: string;
 }
 
-type ReportedProperty = 'source' | 'containerSelector' | 'name';
+type ReportedProperty = 'source' | 'containerSelector' | 'name' | 'path';
 
 const isMedia = (timeline: Timeline): boolean =>
   timeline.provider === 'video' || timeline.provider === 'audio';
@@ -86,12 +89,11 @@ const hasStartGesture = (program: Program, entry: Timeline): boolean => {
   return false;
 };
 
-/** The 1-based range of `property` of `timeline` (the whole timeline when it has no CST for it). */
+/** The 1-based range of `property` of `node` (the whole node when it has no CST for it). */
 function rangeOf(
-  timeline: Timeline,
+  { $cstNode: cst }: AstNode,
   property: ReportedProperty
 ): Pick<TimelineFinding, 'line' | 'column' | 'endLine' | 'endColumn'> {
-  const cst = timeline.$cstNode;
   const node: CstNode | undefined = (cst && GrammarUtils.findNodeForProperty(cst, property)) ?? cst;
   if (!node) return { line: 1, column: 1, endLine: 1, endColumn: 1 };
   const { start, end } = node.range;
@@ -103,7 +105,16 @@ function rangeOf(
   };
 }
 
-/** The five timeline checks of `program`, compiled from or loaded at `file` (absolute). */
+/** Whether a browser reads the file as captions: it starts with `WEBVTT` (an `.srt` file does not) */
+const isWebVtt = (file: string): boolean => {
+  try {
+    return /^\uFEFF?WEBVTT(?:\s|$)/.test(readFileSync(file, 'utf-8'));
+  } catch {
+    return true;
+  }
+};
+
+/** The timeline checks of `program`, compiled from or loaded at `file` (absolute). */
 export function timelineFindings(
   program: Program,
   file: string,
@@ -117,13 +128,14 @@ export function timelineFindings(
     code: TimelineReviewCode,
     property: ReportedProperty,
     message: string,
-    mediaPath?: string
+    mediaPath?: string,
+    caption?: CaptionsEntry
   ): void => {
     findings.push({
       code,
       message,
       timeline: timeline.name,
-      ...rangeOf(timeline, property),
+      ...rangeOf(caption ?? timeline, property),
       ...(mediaPath !== undefined ? { path: mediaPath } : {}),
     });
   };
@@ -154,6 +166,34 @@ export function timelineFindings(
       );
     } else {
       firstBySource.set(key, timeline);
+    }
+  }
+
+  // captions-file-missing, captions-not-webvtt
+  for (const timeline of timelines) {
+    if (!isMedia(timeline)) continue;
+    for (const entry of timeline.captions.flatMap(({ entries }) => entries)) {
+      if (!entry.path) continue;
+      const captionPath = resolveImportRelativePath(entry.path, path.dirname(file));
+      if (!exists(captionPath)) {
+        report(
+          timeline,
+          'captions-file-missing',
+          'path',
+          `The "${entry.code}" captions of timeline "${timeline.name}" do not exist: ${captionPath}`,
+          captionPath,
+          entry
+        );
+      } else if (!isWebVtt(captionPath)) {
+        report(
+          timeline,
+          'captions-not-webvtt',
+          'path',
+          `No browser shows these captions: a caption file starts with a line WEBVTT, and ${captionPath} does not`,
+          captionPath,
+          entry
+        );
+      }
     }
   }
 

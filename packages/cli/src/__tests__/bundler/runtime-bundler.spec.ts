@@ -619,9 +619,9 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       ]);
 
       expect(entry).toContain(
-        'new EngineFactory(createBundleImporter(), window, { routeHistory: true });'
+        "new EngineFactory(createBundleImporter(), window, { routeHistory: true, motion: 'system' });"
       );
-      expect(entry.split('{ routeHistory: true }')).toHaveLength(2);
+      expect(entry.split('routeHistory: true')).toHaveLength(2);
     });
 
     it('remembers the language of a program with a LanguageController', () => {
@@ -630,7 +630,7 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       const entry = generateEntryPoint(config, ['selectElement']);
 
       expect(entry).toContain(
-        'new EngineFactory(createBundleImporter(), window, { languagePreference: true });'
+        "new EngineFactory(createBundleImporter(), window, { motion: 'system', languagePreference: true });"
       );
       expect(entry).toContain('const { engine, eventbus, localeManager } =');
       expect(entry).toContain('document.documentElement.lang = localeManager.locale;');
@@ -640,7 +640,7 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
     it('combines the language with routes', () => {
       const entry = generateEntryPoint(controllerConfig('LanguageController', {}), []);
 
-      expect(entry).toContain('{ routeHistory: true, languagePreference: true }');
+      expect(entry).toContain("{ routeHistory: true, motion: 'system', languagePreference: true }");
     });
 
     it('stores no language without a LanguageController', () => {
@@ -655,7 +655,7 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
 
       expect(entry).not.toContain('routeHistory');
       expect(entry.split('\n').map(l => l.trim())).toContain(
-        'const factory = new EngineFactory(createBundleImporter(), window);'
+        "const factory = new EngineFactory(createBundleImporter(), window, { motion: 'system' });"
       );
     });
 

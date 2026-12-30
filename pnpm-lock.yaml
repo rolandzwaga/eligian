@@ -192,8 +192,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.9.1
-        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.10.1
+        version: 4.10.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.12
@@ -259,8 +259,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.9.1
-        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.10.1
+        version: 4.10.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -318,8 +318,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       eligius:
-        specifier: 4.9.1
-        version: 4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.10.1
+        version: 4.10.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       jquery:
         specifier: 4.1.0
         version: 4.1.0
@@ -2338,8 +2338,8 @@ packages:
   effect@4.2.2:
     resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
-  eligius@4.9.1:
-    resolution: {integrity: sha512-aM+V+vi9DOWKqqobC96/1Y7wSeUqsLj3tgdSqX85d8dlxrC/1EU35ME+2zK7k00jTDzU/cDMnO3Se0SUGofwmA==}
+  eligius@4.10.1:
+    resolution: {integrity: sha512-7TV6IVJ2m0dKeyx4D4bvnVE5Us2CkLrEyK3IBs0FI5eS3ntHf+ZJyUHjNXO5LoGhVLN2hd2w4qlKYeBKxBKWGg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@types/jquery': ^4.0.1
@@ -5496,7 +5496,7 @@ snapshots:
 
   effect@4.2.2: {}
 
-  eligius@4.9.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
+  eligius@4.10.1(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
     dependencies:
       hotkeys-js: 4.1.5
       jquery: 4.1.0

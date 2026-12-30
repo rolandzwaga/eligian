@@ -1,0 +1,11 @@
+layout "./layout.html"
+
+timeline "Film" in "#player" using video from "./media/film.mp4" {
+  captions {
+    "en-US" "./media/film.en.vtt"
+    "nl-NL" "./media/film.nl.vtt"
+    "fr-FR" "./media/film.fr.srt"
+  }
+  on enter [ on click "#play" toggle ]
+  at 1s..2s [ selectElement("#player") ]
+}

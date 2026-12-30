@@ -3,12 +3,13 @@
   "timelines": {
     "./media/intro.mp4": {
       "type": "mediaplayer",
-      "duration": 0,
+      "duration": 5,
       "timelineActions": [
         {
-          "name": "timeline-lifecycle",
+          "name": "timeline-action-0-5",
           "duration": {
-            "start": 0
+            "start": 0,
+            "end": 5
           },
           "startOperations": [
             {
@@ -18,36 +19,9 @@
               }
             },
             {
-              "systemName": "getControllerInstance",
+              "systemName": "addClass",
               "operationData": {
-                "systemName": "SubtitlesController"
-              }
-            },
-            {
-              "systemName": "addControllerToElement",
-              "operationData": {
-                "language": "en-US",
-                "subtitleData": [
-                  {
-                    "languageCode": "en-US",
-                    "titles": [
-                      {
-                        "duration": {
-                          "start": 1,
-                          "end": 4
-                        },
-                        "text": "Welcome to the workshop."
-                      },
-                      {
-                        "duration": {
-                          "start": 5,
-                          "end": 8
-                        },
-                        "text": "[bell rings]"
-                      }
-                    ]
-                  }
-                ]
+                "className": "visible"
               }
             }
           ],
@@ -59,14 +33,38 @@
               }
             },
             {
-              "systemName": "removeControllerFromElement",
+              "systemName": "removeClass",
               "operationData": {
-                "controllerName": "SubtitlesController"
+                "className": "visible"
               }
             }
           ]
         }
       ]
     }
-  }
+  },
+  "initActions": [
+    {
+      "name": "init",
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#next"
+          }
+        },
+        {
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "CaptionsToggleController"
+          }
+        },
+        {
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ]
 }

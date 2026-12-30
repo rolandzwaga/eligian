@@ -19,12 +19,13 @@ describe('Controller Metadata Generation', () => {
     expect(typeof ctrlmetadata).toBe('object');
   });
 
-  test('All 15 controllers generated', () => {
-    expect(CONTROLLERS).toHaveLength(15);
+  test('All 16 controllers generated', () => {
+    expect(CONTROLLERS).toHaveLength(16);
 
     // Verify all expected controllers are present
     const expectedControllers = [
       'CanvasController',
+      'CaptionsToggleController',
       'CssParameterController',
       'DOMEventListenerController',
       'KeyboardController',

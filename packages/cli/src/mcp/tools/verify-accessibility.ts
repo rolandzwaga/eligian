@@ -73,7 +73,9 @@ export function briefMismatches(
       ? [`X3 (announce the view): no announceToScreenReader in the on enter of ${listed(silent)}`]
       : []),
     ...(value('X4') === 'captions' && features?.captions === false
-      ? ['X4 (captions): no SubtitlesController, and nothing timed on a video or audio timeline']
+      ? [
+          'X4 (captions): no `captions` that a visitor can see or switch on, no SubtitlesController, and nothing timed on a video or audio timeline',
+        ]
       : []),
     ...(value('X5') === true && features?.pause === false
       ? ['X5 (a pause control): nothing pauses the presentation']

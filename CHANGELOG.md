@@ -4,21 +4,25 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
-## CLI (unreleased)
+## CLI 1.14.0 (2026-12-30)
 
 ### Added
 
+- **Captions for your videos.** Name a WebVTT file per language in the timeline: `captions { "en-US" "./media/intro.en.vtt" }`. The browser shows them in the language of the page, and `captions shown { … }` has them on from the start. A button with a `CaptionsToggleController` switches them. They also work in a bundle that you open from disk. `eligian check` warns about a file that is missing (`captions-file-missing`) or that no browser reads, such as an `.srt` (`captions-not-webvtt`).
+- **Animations follow the visitor's setting for less motion.** With `tween`, `animate` and choreographies, what moves, grows or turns jumps to its end; fades still play. `keepMotion` on a `tween` or `runChoreography` keeps the motion when it is the content. `eligian smoke --determinism` checks such a program for these visitors too, so it takes up to twice as long.
 - **`eligian check` warns about accessibility**: what the source can tell about people who use a keyboard or a screen reader, or who want less motion. **A project without warnings can get some after this update, and its CI may fail on them**; `--no-a11y` skips the check. The codes:
   - `a11y-image-without-alt`: an `<img>` without `alt` (`alt=""` is for decoration).
   - `a11y-control-without-name`: a button, link or field without a text, label or `aria-label`.
   - `a11y-click-target-not-operable`: `on click` on an element that the keyboard cannot reach.
   - `a11y-motion-without-reduced`: CSS that moves something, in a program without a `prefers-reduced-motion` rule. Fades do not count.
   - `a11y-focus-outline-removed`: `outline: none` for a control that has the focus, with nothing in its place.
-  - `a11y-focus-in-timed-range`: `setFocus` in a timed event, which a seek runs too.
 - **`eligian a11y` checks the page itself.** It opens a presentation in the installed Chrome or Edge and looks at the end of every beat: the WCAG 2.2 A and AA rules of axe-core, such as contrast, a walk with the Tab key, and the page with reduced motion. What the rules cannot decide, such as a text over a picture, is listed for you to look at. No findings does not prove that a presentation is accessible: try the keyboard and a screen reader too.
 
 ### Changed
 
+- **Eligius 4.10.1** (was 4.9.1).
+- **`setFocus` no longer moves the focus when you seek**, so somebody who drags a slider keeps it.
+- **The `video` starter has caption files and a captions button** instead of texts that play the part of captions.
 - **The starters hide, move and focus accessibly.** What is not shown yet is hidden for a screen reader and the Tab key too, reduced motion takes away what moves and keeps the fades, and the keyboard focus shows. The `chapters` starter moves the focus to the heading of a view that opens. The examples and the tour are corrected in the same way.
 
 ### Fixed
@@ -31,10 +35,12 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **`eligian_check` gives the accessibility warnings**, and the docs have a page for each.
 - **`eligian_verify` has a step `accessibility`**: `eligian a11y`, and whether the program does what the brief asks. Without a browser the page check is skipped, and the result says so.
 
-## Extension (unreleased)
+## Extension 1.9.0 (2026-12-30)
 
 ### Added
 
+- **The `captions` block** of a video or audio timeline: colours, completion, checks of the languages and paths, and the preview shows the captions.
+- **The preview follows your system's setting for less motion** in `tween`, `animate` and choreographies.
 - **Accessibility warnings**, the same as `eligian check` gives, in the program, the layout and the stylesheets, with the source *Eligian accessibility*. A quick fix removes an `outline: none` that hides the focus. The setting `eligian.validation.accessibility` turns the warnings off.
 
 ## CLI 1.13.0 (2026-12-28)

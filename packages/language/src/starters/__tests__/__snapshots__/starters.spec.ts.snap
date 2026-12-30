@@ -600,6 +600,7 @@ An [Eligian](https://github.com/rolandzwaga/eligian) presentation (starter: Vide
 - \`styles.css\` — the styles (the editor checks class names and selectors against it)
 - \`locales.json\` — the texts, per language
 - \`media/intro.mp4\` — the video (add your own)
+- \`media/intro.en.vtt\`, \`media/intro.nl.vtt\` — its captions: write what your video says
 
 ## Commands
 
@@ -614,24 +615,25 @@ presentation next to the source.
 ",
   "layout.html": "<div id="stage">
   <div id="player"></div>
-  <p id="caption" class="beat caption"></p>
+  <p id="note" class="beat note"></p>
   <div class="controls">
     <button id="play">Play / pause</button>
     <button id="restart">Restart</button>
+    <button id="captions">Captions</button>
   </div>
 </div>
 ",
   "locales.json": "{
   "en-US": {
-    "captions": {
+    "notes": {
       "first": "The video drives the timeline.",
-      "second": "Captions follow it."
+      "second": "Pause it, and this waits."
     }
   },
   "nl-NL": {
-    "captions": {
+    "notes": {
       "first": "De video stuurt de tijdlijn.",
-      "second": "Ondertitels volgen hem."
+      "second": "Pauzeer hem, en dit wacht."
     }
   }
 }
@@ -645,19 +647,28 @@ layout "./layout.html"
 styles "./styles.css"
 locales "./locales.json"
 
-action caption(key: string) [
-  selectElement("#caption")
+action note(key: string) [
+  selectElement("#note")
   addController("LabelController", key)
   addClass("is-visible")
 ]
 
-action clearCaption() [
-  selectElement("#caption")
+action clearNote() [
+  selectElement("#note")
   removeClass("is-visible")
+]
+
+init [
+  with "#captions" { addController("CaptionsToggleController") }
 ]
 
 // The video plays in #player; its playback position drives the events
 timeline "Demo Talk" in "#player" using video from "./media/intro.mp4" {
+  // What is said in the video, per language; the captions button shows and hides it
+  captions {
+    "en-US" "./media/intro.en.vtt"
+    "nl-NL" "./media/intro.nl.vtt"
+  }
   on enter [
     on click "#play" toggle
     on click "#restart" seek 0s
@@ -673,9 +684,25 @@ timeline "Demo Talk" in "#player" using video from "./media/intro.mp4" {
     removeControllerFromElement("KeyboardController")
   ]
 
-  at 1s..4s [ caption("captions.first") ] [ clearCaption() ]
-  at 5s..8s [ caption("captions.second") ] [ clearCaption() ]
+  at 1s..4s [ note("notes.first") ] [ clearNote() ]
+  at 5s..8s [ note("notes.second") ] [ clearNote() ]
 }
+",
+  "media/intro.en.vtt": "WEBVTT
+
+00:01.000 --> 00:04.000
+Write here what is said
+
+00:05.000 --> 00:08.000
+from second to second.
+",
+  "media/intro.nl.vtt": "WEBVTT
+
+00:01.000 --> 00:04.000
+Schrijf hier wat er gezegd wordt
+
+00:05.000 --> 00:08.000
+van seconde tot seconde.
 ",
   "package.json": "{
   "name": "demo-talk",
@@ -752,10 +779,16 @@ timeline "Demo Talk" in "#player" using video from "./media/intro.mp4" {
   height: auto;
 }
 
-.caption {
+/* The captions button: the captions are on */
+#captions[aria-pressed="true"] {
+  color: #fff;
+  background: #222;
+}
+
+.note {
   position: absolute;
   left: 2rem;
-  bottom: 5rem;
+  top: 2rem;
   padding: 0.5rem 1rem;
   color: #fff;
   background: rgb(0 0 0 / 60%);

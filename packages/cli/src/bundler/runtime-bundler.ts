@@ -274,13 +274,15 @@ export function generateEntryPoint(
   // spec 061: with routes, the URL hash is the presentation's address (deep links, Back and
   // Forward); no option without routes, so every other entry is byte-identical
   const options = (config.routes?.length ?? 0) > 0 ? ['routeHistory: true'] : [];
+  // Who asked their system for less motion gets it from `tween` and `animate` too, not only from
+  // the stylesheet. `eligian render` sets its browser to no preference, so a video keeps its motion
+  options.push("motion: 'system'");
   // A visitor who can choose the language keeps it: in the address (`?lang=nl`) and for the next
   // visit. The `lang` of the page is up to the host of the engine, and that is this page
   const languageChoice = controllers.includes('LanguageController');
   if (languageChoice) options.push('languagePreference: true');
-  const factoryOptions = options.length > 0 ? `, { ${options.join(', ')} }` : '';
   lines.push(
-    `    const factory = new EngineFactory(createBundleImporter(), window${factoryOptions});`
+    `    const factory = new EngineFactory(createBundleImporter(), window, { ${options.join(', ')} });`
   );
   // `setup` in the extensions import: host code that needs the engine (Flip jumps), before
   // init() so that it also sees the navigation of a deep link

@@ -19,6 +19,7 @@ import { controllerCard, eventLine, eventName, operationCard } from '../mcp/know
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIRST_PARAGRAPH_ONLY = [
   'CanvasController',
+  'CaptionsToggleController',
   'CssParameterController',
   'LanguageController',
   'PinnedLabelController',
@@ -105,7 +106,7 @@ describe('controllers', () => {
     // FR-074: the overlay statuses are the single source; the render table is gone
     expect(render).not.toHaveProperty('CONTROLLER_STATUS');
     expect(render).not.toHaveProperty('STATUS_REASON');
-    expect(CONTROLLERS).toHaveLength(15);
+    expect(CONTROLLERS).toHaveLength(16);
     for (const controller of CONTROLLERS) {
       // no overlay: no status line
       expect(controllerCard(controller)).not.toContain('STATUS:');
@@ -175,7 +176,7 @@ describe('controllers', () => {
 describe('events', () => {
   test('eventName is the first line', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(names).toHaveLength(34);
+    expect(names).toHaveLength(37);
     for (const name of names) expect(name).not.toContain('\n');
     expect(names).toContain('request-timeline-uri');
   });

@@ -163,6 +163,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkSourceRequired,
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
       v.timeline.checkTimelineLifecycle, // Audit idea #6: one `on enter` / `on leave` each
+      v.timeline.checkCaptions, // spec 065: caption files of a video or audio timeline
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
       v.timeline.checkMarks, // `mark <name> at <time>`: a known time within the timeline
       v.timeline.checkScrollContainer, // Feature 049: scroll container exists and can scroll

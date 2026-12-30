@@ -73,6 +73,8 @@ export const CHECK_NEEDS: Readonly<Record<ReviewCode, CheckNeeds>> = {
   'media-file-missing': 'ast-and-files',
   'media-from-duplicate': 'ast-and-files',
   'timeline-container-not-in-layout': 'ast-and-files',
+  'captions-file-missing': 'ast-and-files',
+  'captions-not-webvtt': 'ast-and-files',
   'media-timeline-first-without-start-gesture': 'ast-and-files',
   'entry-timeline-without-enter': 'ast-and-files',
   'host-operation-in-block-without-select': 'compiled-config',

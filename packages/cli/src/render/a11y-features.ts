@@ -14,7 +14,8 @@ export interface AccessibilityFeatures {
     readonly announce: boolean;
   }[];
   /**
-   * A `SubtitlesController`, or something timed on a video or audio timeline: a caption can be an
+   * The `captions` of a timeline, when they show or something switches them on, a
+   * `SubtitlesController`, or something timed on a video or audio timeline: a caption can be an
    * element that is shown for a while
    */
   readonly captions: boolean;
@@ -30,6 +31,7 @@ type Operation = {
 /** The name of the timeline action `on enter` / `on leave` compile to */
 const LIFECYCLE_ACTION = 'timeline-lifecycle';
 const PAUSES = /"(?:PlayToggleController|timeline-pause-request|timeline-play-toggle-request)"/;
+const SHOWS_CAPTIONS = /"showCaptions":true|"CaptionsToggleController"|"captions-toggle-request"/;
 
 export function accessibilityFeatures(config: IEngineConfiguration): AccessibilityFeatures {
   const actions = new Map((config.actions ?? []).map(action => [action.name, action]));
@@ -60,6 +62,7 @@ export function accessibilityFeatures(config: IEngineConfiguration): Accessibili
       };
     }),
     captions:
+      (text.includes('"tracks":') && SHOWS_CAPTIONS.test(text)) ||
       text.includes('"SubtitlesController"') ||
       config.timelines.some(
         ({ type, timelineActions }) =>
