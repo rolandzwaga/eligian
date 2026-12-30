@@ -64,17 +64,19 @@ The first three are from memory of the browser APIs, not tried.
 | D1 | Who renders? | The dev server, with `renderVideo` | User, 2026-12-30 |
 | D2 | Which pages? | Those of `eligian dev`; elsewhere there is no button | User, 2026-12-30 |
 | D3 | In the server's process, or a child? | **In the process**: progress and stopping need no parsing of text, and on Windows a killed child does not clean up its browser and files | Proposed |
-| D4 | Where does the video go? | **`.eligian/videos/<program>.mp4`**, with the time in the name. That directory is not watched and ignores itself in git. The panel shows the path and opens the video | Proposed, see Q1 |
+| D4 | Where does the video go? | **Where the user says** (user, 2026-12-30), as in VS Code. A page of the browser gets no path of a folder, so the server renders to `.eligian/videos/`, which is not watched and ignores itself in git, and *Save video…* in the panel downloads it from there. Whether the browser then asks for a place is one of its own settings, so try `showSaveFilePicker` in the panel first; Firefox does not have it | Proposed: the way it works |
 | D5 | What may the page choose? | Timeline, start, end, size, fps, language, sound, controls. **Never** a file name, a browser or a selector: a page that could name the browser could start any program | Proposed |
 | D6 | One at a time? | Yes. A second request gets the state of the first | Proposed |
 | D7 | Who keeps the state? | The server. The page can reload during a render, so the panel asks again and finds it | Proposed |
 | D8 | Which source? | As it is at the start. The panel says when the render began; changes after that are not in it | Proposed |
-| D9 | In VS Code: how does it run? | In a terminal, with the options filled in. Progress, Ctrl+C and the messages are there already, and you see the command you could type yourself | Proposed |
-| D10 | In VS Code: where does the video go? | Where you say, in a save dialog that starts beside the program. It asks before it replaces a file, and then `--force` goes with the command | Proposed |
+| D9 | In VS Code: how does it run? | As a task: its terminal has the progress, Ctrl+C and the messages, and shows the command | Built |
+| D10 | In VS Code: where does the video go? | Where you say, in a save dialog that starts beside the program. It asks before it replaces a file, and then `--force` goes with the command | User, 2026-12-30 |
 
 ## 5. Phases
 
 ### Phase 1: a video beside `eligian dev` (G1)
+
+**Status: built 2026-12-30.** The renderer and the watcher share the name of the partial file (`render/partial-file.ts`). A video that was not made by `eligian render` still causes a rebuild, as before. Tried with a real render beside a running server: no rebuild.
 
 A fix of its own, worth releasing without the rest.
 
@@ -84,6 +86,8 @@ A fix of its own, worth releasing without the rest.
 Exit: a spec writes such files beside a running dev server and sees no rebuild, and sees one when a video of the program changes. A real `eligian render` beside `eligian dev` reloads nothing.
 
 ### Phase 2: the command in VS Code
+
+**Status: built 2026-12-30**, not yet tried in VS Code itself. It became a task and not a line typed in a terminal (D9): a task starts the program without a shell, so there is nothing to quote, and its terminal stays open with the messages. It uses the setting `eligian.mcp.command` for where `node` is. LANGUAGE_SPEC did not need a change.
 
 It needs nothing of the later phases, and no store has to review it.
 
@@ -111,7 +115,7 @@ Exit: specs of the endpoint with a stand-in for `renderVideo` (each state, a sec
 1. Two requests of the agent, `render-status` and `render-command`, with parsers in `protocol.ts` like the others: the page is not trusted. An older `eligian dev` answers 404, and then there is no button.
 2. **Render video** in the toolbar opens a view with: the timeline (the one you are on), from and to with a button *Playhead* for each, the size (1920x1080, 1280x720, 1080x1920, 1080x1080), 30 or 60 fps, the language, sound, and player controls.
 3. While it runs: a progress bar, the time left, *Stop*. You can go on working in the other tabs; the button shows that a render runs.
-4. When it is done: the length, the size, the path to copy, and *Open video* in a new tab. A failure shows the renderer's message, such as that there is no Chrome or Edge.
+4. When it is done: the length, the size, *Save video…* and *Open video* in a new tab. A failure shows the renderer's message, such as that there is no Chrome or Edge.
 5. A timeline that cannot be rendered says why, in the renderer's words.
 6. Usable with the keyboard and a screen reader: labels, and the end of a render in a live region.
 
@@ -129,14 +133,8 @@ Exit: specs of the panel on `TestPage`, and the success criterion tried by hand 
 
 ## 6. Open questions
 
-- **Q1 (before phase 3): where should the video of DevTools go?**
-
-  | | For | Against |
-  |---|---|---|
-  | **a. `.eligian/videos/`.** Recommended | Never in the way of git or the watcher, nothing is replaced | A hidden directory; you copy the video to where you want it |
-  | **b. Beside the program**, as the command does | Easy to find | Lands in git, and the name can be that of a video the program uses |
-
-- **Q2 (phase 3):** how many videos to keep in `.eligian/videos/`? Proposed: all; the panel says where they are, and deleting is up to the user.
+- **Q1, answered (user, 2026-12-30):** the user chooses where the video goes (D4, D10).
+- **Q2 (phase 3):** how many videos to keep in `.eligian/videos/`? Proposed: the last one of a program, as you save the ones you want.
 
 ## 7. Risks
 

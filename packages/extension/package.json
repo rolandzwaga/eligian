@@ -38,7 +38,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered (it runs the workspace's own node_modules/eligian).",
+      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered and *Render Video* is off (both run the workspace's own node_modules/eligian).",
       "restrictedConfigurations": [
         "eligian.mcp.command"
       ]
@@ -164,7 +164,7 @@
           "type": "string",
           "default": "node",
           "scope": "machine-overridable",
-          "markdownDescription": "The program that runs `<folder>/node_modules/eligian/bin/cli.js mcp`, for example an absolute path to node.exe when `node` is not on the editor's PATH. Empty means `node`."
+          "markdownDescription": "The program that runs `<folder>/node_modules/eligian/bin/cli.js`, for the MCP server and for *Eligian: Render Video…*, for example an absolute path to node.exe when `node` is not on the editor's PATH. Empty means `node`."
         }
       }
     },
@@ -189,6 +189,12 @@
         "command": "eligian.previewAt",
         "title": "Eligian: Preview From Time",
         "category": "Eligian"
+      },
+      {
+        "command": "eligian.renderVideo",
+        "title": "Eligian: Render Video…",
+        "category": "Eligian",
+        "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "eligian.openLabelEditor",
@@ -221,6 +227,11 @@
         },
         {
           "when": "resourceLangId == eligian",
+          "command": "eligian.renderVideo",
+          "group": "eligian"
+        },
+        {
+          "when": "resourceLangId == eligian",
           "command": "eligian.openLabelEditor",
           "group": "eligian"
         },
@@ -241,6 +252,10 @@
         },
         {
           "command": "eligian.preview",
+          "when": "editorLangId == eligian"
+        },
+        {
+          "command": "eligian.renderVideo",
           "when": "editorLangId == eligian"
         },
         {

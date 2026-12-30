@@ -15,6 +15,7 @@ import { registerGenerateJSDocCommand, registerJSDocAutoCompletion } from './com
 import { registerOpenLocaleEditorCommand } from './commands/locale.js';
 import { registerNewPresentationCommand } from './commands/new-presentation.js';
 import { registerPreviewAtCommand, registerPreviewCommand } from './commands/preview.js';
+import { registerRenderVideoCommand } from './commands/render-video.js';
 import { registerCssReferenceFeatures } from './css-references/css-reference-features.js';
 import { CSSWatcherManager } from './css-watcher.js';
 import { BlockLabelDecorationProvider } from './decorations/block-label-decoration-provider.js';
@@ -129,6 +130,9 @@ function registerClientIndependentFeatures(context: vscode.ExtensionContext): vo
 
   // Idea #12: "Eligian: New Presentation…" (starters shared with `eligian init`)
   context.subscriptions.push(registerNewPresentationCommand());
+
+  // Spec 066: "Eligian: Render Video…" (the `eligian render` of the project)
+  context.subscriptions.push(registerRenderVideoCommand());
 
   // Spec 058 phase 4: register the Eligian MCP server for Copilot agent mode (and Cursor)
   context.subscriptions.push(registerEligianMcpServer(context));

@@ -255,6 +255,7 @@ the computer.
 - An error of the engine stops the render, with its place in the source. What may look wrong is a
   warning: an `<iframe>`, a web worker and an animated GIF keep time of their own.
 - With `loop`, the video has one round.
+- In VS Code, *Eligian: Render Video…* asks for the timeline, the size and the file, and runs this command.
 
 What else has no use in a video is for the presentation to say. `<html>` has the attribute
 `data-eligian-render` during the render (not with `--keep-controls`), and an element with

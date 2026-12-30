@@ -28,11 +28,13 @@ import {
   type EngineErrorCandidate,
   locateEngineError,
   locateInitFailure,
+  programFiles,
 } from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
 import { AssetError, CompilationError, ParseError } from '../compile-file.js';
+import { videoOfPartial } from '../render/partial-file.js';
 import { MIME, serveFile } from '../serve-file.js';
 import {
   describeRouteError,
@@ -281,12 +283,24 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     send('reload');
   };
 
+  /** The videos that `eligian render` made while this server runs */
+  const rendered = new Set<string>();
+  /** A video that was rendered beside the program changes nothing, unless the program plays it. */
+  const isOnlyRendered = (file: string) => rendered.has(file) && !programFiles(input).has(file);
+
   const schedule = (file: string) => {
+    const video = videoOfPartial(file);
+    if (video !== undefined) {
+      rendered.add(video);
+      return;
+    }
     pending.add(file);
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       // Editors and sed write short-lived temp files (`sedgFM5aS`, no extension): not changes
-      const changed = [...pending].filter(file => existsSync(file) || path.extname(file) !== '');
+      const changed = [...pending].filter(
+        file => (existsSync(file) || path.extname(file) !== '') && !isOnlyRendered(file)
+      );
       pending = new Set();
       if (changed.length === 0) return;
       // A crash in one rebuild must not stop the later ones
