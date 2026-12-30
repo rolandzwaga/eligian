@@ -1388,7 +1388,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Two type checkers for call arguments: the same wrong argument is an error or accepted depending on where the call stands and on whether it is a constant
 
-- **Status:** Open
+- **Status:** Fixed (3cb4915)
 - **Id:** F140
 - **Location:** [packages/language/src/compiler/operations/validation/parameter-types.ts:23](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L23), [packages/language/src/compiler/operations/validation/parameter-types.ts:110](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L110), [packages/language/src/type-system-typir/eligian-type-system.ts:250](../../packages/language/src/type-system-typir/eligian-type-system.ts#L250), [packages/language/src/type-system-typir/eligian-type-system.ts:314](../../packages/language/src/type-system-typir/eligian-type-system.ts#L314), [packages/language/src/type-system-typir/eligian-type-system.ts:482](../../packages/language/src/type-system-typir/eligian-type-system.ts#L482)
 - **Category:** duplication, medium
@@ -1432,7 +1432,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Typir and the Langium validators share the rules without a border: mistakes in the languages block are reported twice, and argument types of an action call are checked in some places only
 
-- **Status:** Open
+- **Status:** Fixed (3cb4915)
 - **Id:** F165
 - **Location:** [packages/language/src/type-system-typir/validation/languages-validation.ts:42](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L42), [packages/language/src/validators/languages-validator.ts:20](../../packages/language/src/validators/languages-validator.ts#L20), [packages/language/src/validators/languages-validator.ts:80](../../packages/language/src/validators/languages-validator.ts#L80), [packages/language/src/type-system-typir/eligian-type-system.ts:434](../../packages/language/src/type-system-typir/eligian-type-system.ts#L434), [packages/language/src/type-system-typir/eligian-type-system.ts:481](../../packages/language/src/type-system-typir/eligian-type-system.ts#L481), [packages/language/src/compiler/operations/validation/parameter-types.ts:23](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L23), [packages/language/src/validators/default-import-validator.ts:41](../../packages/language/src/validators/default-import-validator.ts#L41), [packages/language/src/type-system-typir/utils/asset-type-inferrer.ts:33](../../packages/language/src/type-system-typir/utils/asset-type-inferrer.ts#L33), [packages/language/src/utils/asset-type-inference.ts:24](../../packages/language/src/utils/asset-type-inference.ts#L24)
 - **Category:** architecture, medium
