@@ -480,7 +480,7 @@ describe('language', () => {
 describe('host-module', () => {
   it('H1 rejects none; H2, H3, H4 present', () => {
     const tree = scopedTree(HOST, context());
-    expect(ids(tree)).toEqual(['H1', 'H2', 'H3', 'H4']);
+    expect(ids(tree)).toEqual(TREE.filter(({ branch }) => branch === 'H').map(({ id }) => id));
     const h1 = questionOf(tree, 'H1');
     expect(validateValue(h1, 'none').ok).toBe(false);
     expect(validateValue(h1, []).ok).toBe(false);

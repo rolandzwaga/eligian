@@ -395,7 +395,7 @@ function readLocales(
   const languages = program.languages?.entries.map(entry => entry.code) ?? [];
   const localesImport = statementsOf(program, 'DefaultImport').find(i => i.type === 'locales');
   const empty = { languages, keys: [], ...(detailed ? { keyLanguages: [] } : {}) };
-  if (!localesImport) return { locales: empty, problems: [] };
+  if (localesImport?.path === undefined) return { locales: empty, problems: [] };
   const localesPath = resolveImportRelativePath(localesImport.path, path.dirname(file));
   if (!fs.existsSync(localesPath)) return { locales: empty, problems: [] };
   try {
@@ -440,6 +440,9 @@ const routesOf = (program: Program): ProjectRoute[] =>
       ...(route.unlisted ? { unlisted: true } : {}),
     }));
 
+/** After a syntax error an import can be without the file that its type promises */
+const hasPath = ({ path }: { readonly path?: string }): boolean => path !== undefined;
+
 /** Everything read from the loaded documents (inside `withLoadedDocuments`). */
 function inspect(
   loaded: LoadedDocuments,
@@ -461,10 +464,10 @@ function inspect(
   }
   for (const missing of unreadable) files.push({ path: driveAs(missing, file), kind: 'library' });
   for (const statement of program.statements) {
-    if (isDefaultImport(statement))
+    if (isDefaultImport(statement) && hasPath(statement))
       files.push({ path: resolve(statement.path), kind: statement.type });
   }
-  const namedImports = statementsOf(program, 'NamedImport');
+  const namedImports = statementsOf(program, 'NamedImport').filter(hasPath);
   for (const named of namedImports) files.push({ path: resolve(named.path), kind: 'asset' });
   for (const timeline of statementsOf(program, 'Timeline')) {
     if (
@@ -473,12 +476,12 @@ function inspect(
     ) {
       files.push({ path: resolve(splitAddress(timeline.source).file), kind: 'media' });
     }
-    for (const { path } of timeline.captions.flatMap(({ entries }) => entries)) {
+    for (const { path } of timeline.captions.flatMap(({ entries }) => entries).filter(hasPath)) {
       files.push({ path: resolve(path), kind: 'media' });
     }
   }
   const host = hostModuleOf(program);
-  if (host) files.push({ path: resolve(host.path), kind: 'host' });
+  if (host?.path !== undefined) files.push({ path: resolve(host.path), kind: 'host' });
 
   const seen = new Set<string>();
   const projectFiles: ProjectFile[] = [];

@@ -51,6 +51,9 @@ export function editorLink(
       ? path
       : undefined;
   if (local === undefined) return undefined;
+  // A browser takes `.` and `..` out of a link, and `/.//server/share` is then `//server/share`
+  const parts = local.split('/').slice(1);
+  if (parts.some(part => part === '' || part === '.' || part === '..')) return undefined;
   const encoded = local
     .split('/')
     .map((part, index) =>

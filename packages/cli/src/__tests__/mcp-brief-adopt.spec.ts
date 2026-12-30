@@ -249,6 +249,44 @@ describe('readCodeFacts', () => {
   );
 
   it(
+    'the player controls are transport, a listener is a reaction, and what is unclear is asked',
+    async () => {
+      const answersOf = async (name: string, enter: string, before = '') => {
+        const dir = path.join(tmp, name);
+        fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, 'main.eligian');
+        fs.writeFileSync(
+          file,
+          `${before}\naction go() [ log("go") ]\ntimeline "Main" in "#stage" using raf duration 5s {\n  on enter [ ${enter} ]\n}\n`
+        );
+        const { facts } = await read(file, dir);
+        const answers = new Map(factAnswers(facts, 1).map(({ id, value }) => [id, value]));
+        return [answers.get('I1'), answers.get('V6:Main')];
+      };
+      const listener = 'addController("DOMEventListenerController", "click", "go")';
+      const player = 'addController("PlayToggleController")';
+      const init = (operations: string) => `init [ ${operations} ] []`;
+      expect(await answersOf('nothing', 'log("x")')).toEqual(['none', 'none']);
+      expect(await answersOf('player', `selectElement("#a") ${player}`)).toEqual([
+        `Main: ${player}`,
+        'none',
+      ]);
+      expect(await answersOf('listener', `selectElement("#a") ${listener}`)).toEqual([
+        undefined,
+        listener,
+      ]);
+      expect(await answersOf('init', 'log("x")', init('on click "#play" toggle'))).toEqual([
+        'init: on click "#play" toggle',
+        undefined,
+      ]);
+      expect(
+        await answersOf('init-listener', 'log("x")', init(`selectElement("#a") ${listener}`))
+      ).toEqual([undefined, undefined]);
+    },
+    SLOW
+  );
+
+  it(
     'one lock run per call',
     async () => {
       expect(tour.queued).toBe(1);

@@ -560,11 +560,37 @@ describe('sectionTreeVersion (spec 061 FR-018)', () => {
     expect(stateUnder(sectionTreeVersion('view', tree, section, facts), section)).toBe('approved');
   });
 
-  it("a language or host-module section keeps the file's version", () => {
-    for (const kind of ['language', 'host-module'] as const) {
-      expect(sectionTreeVersion(kind, tree, open, facts)).toBe(2);
-      expect(sectionTreeVersion(kind, tree, { ...open, treeVersion: 3 }, facts)).toBe(3);
-    }
+  it("a language section keeps the file's version", () => {
+    expect(sectionTreeVersion('language', tree, open, facts)).toBe(2);
+    expect(sectionTreeVersion('language', tree, { ...open, treeVersion: 3 }, facts)).toBe(3);
+  });
+
+  it('a host module approved without H5 stays approved, and an open one is asked it', () => {
+    const heading = 'Addition: host-module';
+    const host: Facts = { ...makeFacts('.', '.'), section: heading, signer };
+    const questions = scopedTree(
+      { addition: 'host-module', name: '' },
+      { get: () => undefined, timelines: [] }
+    ).filter(q => q.id === 'H1' || q.id === 'H5');
+    const answers: BriefState['answers'] = [
+      {
+        id: 'H1',
+        value: [{ need: 'choreography', detail: 'Flip' }],
+        by: 'user',
+        round: 1,
+      },
+    ];
+    const before = { treeVersion: 3, answers, additions: [] };
+    const first = evaluate(questions, before, host);
+    const signed = confirm(before, 'elicitation', undefined, now, first, signer, heading);
+    const second = evaluate(questions, signed, host);
+    const done = approve(signed, 'elicitation', undefined, now, second, signer, heading);
+    const stateOf = (section: BriefState) => {
+      const treeVersion = sectionTreeVersion('host-module', questions, section, host);
+      return evaluate(questions, { ...section, treeVersion }, host).state;
+    };
+    expect(stateOf({ ...done, treeVersion: TREE_VERSION })).toBe('approved');
+    expect(stateOf({ ...before, treeVersion: 3 })).toBe('open');
   });
 });
 

@@ -123,6 +123,12 @@ describe('config fragment', () => {
     expect(configFragment(compiled.config)).toEqual(EXPECTED);
   });
 
+  it('keeps an id that the author wrote', () => {
+    const operationData = { attributes: { id: 'made' }, rows: [{ id: 1 }] };
+    const operation = { id: 'random', systemName: 'createElement', operationData };
+    expect(withoutIds([operation])).toEqual([{ systemName: 'createElement', operationData }]);
+  });
+
   it('routes appear only when the config has some (spec 061 phase 2)', () => {
     expect('routes' in (configFragment(compiled.config) as object)).toBe(false);
     const routes = [{ name: 'intro', timelineUri: 'Main', position: 0 }];

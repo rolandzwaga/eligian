@@ -40,10 +40,14 @@ export interface CodeFacts {
   readonly providers: readonly { view: string; provider: string; source: string }[];
   /** L1: absent when the program has no `languages` block. */
   readonly languages?: readonly { code: string; default: 'yes' | 'no' }[];
-  /** I1: the play, pause, toggle, stop and seek interactions, as `<view>: <text>`. */
+  /** I1: the play, pause, toggle, stop and seek interactions and controllers, as `<view>: <text>`. */
   readonly transport: readonly string[];
   /** I2: one row per distinct `key` interaction. */
   readonly keys: readonly { key: string; action: string }[];
+  /** The program has a controller or a listener of which the code does not say what it does (I1). */
+  readonly unclearTransport: boolean;
+  /** The views of which the code does not say what they react to (V6). */
+  readonly unclearReactions: ReadonlySet<string>;
   /** H1: the declared host names; absent when there is no `extensions` block. */
   readonly host?: readonly string[];
   /** H1: the declared renderers; absent when there are none. */
@@ -97,13 +101,22 @@ function childrenOf(node: AstObject): AstObject[] {
   return children;
 }
 
-/** The interactions in `root` and in every action it calls, transitively (R-9), each once. */
-function reachedInteractions(root: AstObject): Interaction[] {
-  const found: Interaction[] = [];
+/** The interactions and `addController` calls in `root` and in every action it calls (R-9), each once. */
+function reached(root: AstObject): {
+  readonly interactions: readonly Interaction[];
+  readonly controllers: readonly { readonly name: string; readonly text: string }[];
+} {
+  const interactions: Interaction[] = [];
+  const controllers: { name: string; text: string }[] = [];
   const visitedActions = new Set<unknown>();
   const visit = (node: AstObject): void => {
-    if (node.$type === 'InteractionStatement') found.push(node as unknown as Interaction);
+    if (node.$type === 'InteractionStatement') interactions.push(node as unknown as Interaction);
     if (node.$type === 'OperationCall') {
+      const call = node as unknown as OperationCall;
+      if (call.operationName?.$refText === 'addController') {
+        const name = call.args[0] as { readonly value?: unknown } | undefined;
+        controllers.push({ name: String(name?.value ?? ''), text: sourceText(call) });
+      }
       const action = calledAction(node as unknown as OperationCall);
       if (action !== undefined && !visitedActions.has(action)) {
         visitedActions.add(action);
@@ -113,7 +126,7 @@ function reachedInteractions(root: AstObject): Interaction[] {
     for (const child of childrenOf(node)) visit(child);
   };
   visit(root);
-  return found;
+  return { interactions, controllers };
 }
 
 /** A node's source text on one line. */
@@ -155,6 +168,9 @@ function interactionText(s: Interaction): string {
   return `on ${on} ${verb}`;
 }
 
+const TRANSPORT_CONTROLLERS: readonly string[] = ['PlayToggleController', 'ScrubberController'];
+/** What it does is in the action it names */
+const LISTENER = 'DOMEventListenerController';
 const TRANSPORT_VERBS: readonly string[] = ['play', 'pause', 'toggle', 'stop', 'seek'];
 const IMAGE_EXTENSIONS: readonly string[] = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'];
 
@@ -175,6 +191,17 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
   const providers: { view: string; provider: string; source: string }[] = [];
   const transport: string[] = [];
   const keys: { key: string; action: string }[] = [];
+  const hostControllers = hostModuleOf(program)?.controllers ?? [];
+  let unclearTransport = false;
+  const unclearReactions = new Set<string>();
+  const addTransport = (line: string) => {
+    if (!transport.includes(line)) transport.push(line);
+  };
+  const addKey = (s: Interaction) => {
+    if (s.keys === undefined) return;
+    const row = { key: s.keys, action: actionOf(s) };
+    if (!keys.some(k => k.key === row.key && k.action === row.action)) keys.push(row);
+  };
   const perView = new Map<string, { media?: string; reactions: readonly string[] }>();
 
   for (const timeline of timelines) {
@@ -182,26 +209,43 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     const source = timeline.source === undefined ? undefined : posixPath(timeline.source);
     providers.push({ view, provider: timeline.provider, source: source ?? '-' });
     const reactions: string[] = [];
-    for (const s of reachedInteractions(timeline as unknown as AstObject)) {
+    const { interactions, controllers } = reached(timeline as unknown as AstObject);
+    for (const s of interactions) {
       if (s.verb === 'navigate' && s.target !== undefined) {
         navigation.push({ view, target: s.target, trigger: triggerOf(s) });
       }
-      if (TRANSPORT_VERBS.includes(s.verb)) {
-        const line = `${view}: ${interactionText(s)}`;
-        if (!transport.includes(line)) transport.push(line);
-      }
-      if (s.keys !== undefined) {
-        const row = { key: s.keys, action: actionOf(s) };
-        if (!keys.some(k => k.key === row.key && k.action === row.action)) keys.push(row);
-      } else {
-        reactions.push(interactionText(s));
-      }
+      if (TRANSPORT_VERBS.includes(s.verb)) addTransport(`${view}: ${interactionText(s)}`);
+      if (s.keys === undefined) reactions.push(interactionText(s));
+      addKey(s);
+    }
+    for (const { name, text } of controllers) {
+      if (TRANSPORT_CONTROLLERS.includes(name)) addTransport(`${view}: ${text}`);
+      if (name === LISTENER) reactions.push(text);
+      const isOfHost = hostControllers.includes(name);
+      unclearTransport ||= isOfHost || name === LISTENER;
+      if (isOfHost) unclearReactions.add(view);
     }
     const media =
       (timeline.provider === 'video' || timeline.provider === 'audio') && source !== undefined
         ? source
         : undefined;
     perView.set(view, { ...(media === undefined ? {} : { media }), reactions });
+  }
+
+  // The init block belongs to no view: its reactions are asked about
+  for (const block of program.statements.filter(({ $type }) => $type === 'InitBlock')) {
+    const { interactions, controllers } = reached(block as unknown as AstObject);
+    for (const s of interactions) {
+      if (TRANSPORT_VERBS.includes(s.verb)) addTransport(`init: ${interactionText(s)}`);
+      if (s.keys === undefined) for (const view of views) unclearReactions.add(view);
+      addKey(s);
+    }
+    for (const { name, text } of controllers) {
+      if (TRANSPORT_CONTROLLERS.includes(name)) addTransport(`init: ${text}`);
+      else if (name === LISTENER || hostControllers.includes(name)) unclearTransport = true;
+      // Not for a controller of the host: that would ask about every view
+      if (name === LISTENER) for (const view of views) unclearReactions.add(view);
+    }
   }
 
   const entries = program.languages?.entries ?? [];
@@ -229,6 +273,8 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
           })),
         }),
     transport,
+    unclearTransport,
+    unclearReactions,
     keys,
     ...(host === undefined
       ? {}
@@ -362,7 +408,9 @@ export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] 
       'L1',
       facts.languages.map(row => ({ ...row }))
     );
-  add('I1', facts.transport.length > 0 ? facts.transport.join('\n') : 'none');
+  // Without a fact the question is asked
+  if (facts.transport.length > 0) add('I1', facts.transport.join('\n'));
+  else if (!facts.unclearTransport) add('I1', 'none');
   if (facts.keys.length > 0)
     add(
       'I2',
@@ -399,7 +447,8 @@ export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] 
         ? { duration: 'none', pacing: 'none', 'cues-from': '-' }
         : { duration, pacing: 'fixed', 'cues-from': '-' }
     );
-    add(`V6:${view}`, reactions.length > 0 ? reactions.join('\n') : 'none');
+    if (reactions.length > 0) add(`V6:${view}`, reactions.join('\n'));
+    else if (!facts.unclearReactions.has(view)) add(`V6:${view}`, 'none');
   });
   return answers;
 }

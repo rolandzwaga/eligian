@@ -347,11 +347,17 @@ export function scopeContextOf(main: Evaluation, timelines: readonly string[]): 
 
 /** The last tree version whose view additions were not asked I6 (spec 061 FR-018). */
 const VERSION_BEFORE_I6 = 2;
+/** The last tree version whose host-module additions were not asked H5. */
+const VERSION_BEFORE_H5 = 3;
+const VERSION_BEFORE: Readonly<Partial<Record<AdditionKind, number>>> = {
+  view: VERSION_BEFORE_I6,
+  'host-module': VERSION_BEFORE_H5,
+};
 
 /**
- * The tree version an addition section is evaluated under. A view section without an approval
- * counts under the current tree, so it is asked I6; one approved without I6 stays approved,
- * whatever the file's header says. `facts` are the section's own: its heading, its `views` and
+ * The tree version an addition section is evaluated under. A view or host-module section
+ * without an approval counts under the current tree, so it is asked I6 or H5; one approved without
+ * that question stays approved, whatever the file's header says. `facts` are the section's own: its heading, its `views` and
  * the signer. Without a signer no approval verifies.
  */
 export function sectionTreeVersion(
@@ -360,8 +366,9 @@ export function sectionTreeVersion(
   section: BriefState,
   facts: Facts
 ): number {
-  if (kind !== 'view') return section.treeVersion;
-  const treeVersion = Math.min(section.treeVersion, VERSION_BEFORE_I6);
+  const before = VERSION_BEFORE[kind];
+  if (before === undefined) return section.treeVersion;
+  const treeVersion = Math.min(section.treeVersion, before);
   return section.approval !== undefined &&
     evaluate(tree, { ...section, treeVersion }, facts).state === 'approved'
     ? treeVersion
