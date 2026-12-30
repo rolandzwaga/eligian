@@ -10,6 +10,10 @@ name: Publish extension
 # packages/extension/package.json; bump it there first (a version can be
 # published once, and a pre-release needs a different version than the next
 # regular release).
+#
+# The first job builds, tests and packs. Only the second can ask for the OIDC
+# token: it installs vsce from the lockfile, without install scripts, and
+# publishes the package of the first.
 on:
   workflow_dispatch:
     inputs:
@@ -27,17 +31,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish to the Marketplace
+  build:
+    name: Build and pack
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Only what is on main gets published
     if: github.ref == 'refs/heads/main'
-
-    permissions:
-      contents: read
-      # Trusted Publishing: the OIDC token vsce exchanges for a Marketplace credential
-      id-token: write
 
     steps:
       - name: Checkout code
@@ -66,8 +65,57 @@ jobs:
 
       # vsce runs vscode:prepublish (the minified production build) and packs
       # the allow-listed files (.vscodeignore)
+      - name: Pack
+        working-directory: packages/extension
+        env:
+          PRE_RELEASE: ${{ inputs.prerelease && '--pre-release' || '' }}
+        run: pnpm run package $PRE_RELEASE
+
+      - name: Keep the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vsix
+          path: packages/extension/eligian-*.vsix
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to the Marketplace
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      # Trusted Publishing: the OIDC token vsce exchanges for a Marketplace credential
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install vsce
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter ./packages/extension
+
+      - name: Get the package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: vsix
+          path: packages/extension
+
       - name: Publish
         working-directory: packages/extension
         env:
           PRE_RELEASE: ${{ inputs.prerelease && '--pre-release' || '' }}
-        run: pnpm exec vsce publish --oidc --no-dependencies $PRE_RELEASE
+        run: pnpm exec vsce publish --oidc --packagePath eligian-*.vsix $PRE_RELEASE
