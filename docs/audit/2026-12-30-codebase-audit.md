@@ -706,7 +706,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Every tree walk lists the nested operation blocks by hand, and the walks for recursion and block pairing miss with
 
-- **Status:** Open
+- **Status:** Fixed (b0397e5)
 - **Id:** F166
 - **Location:** [packages/language/src/validators/action-validator.ts:209](../../packages/language/src/validators/action-validator.ts#L209), [packages/language/src/validators/control-flow-pairing.ts:46](../../packages/language/src/validators/control-flow-pairing.ts#L46), [packages/language/src/eligian.langium:435](../../packages/language/src/eligian.langium#L435), [packages/language/src/dataflow/operation-dataflow.ts:329](../../packages/language/src/dataflow/operation-dataflow.ts#L329), [packages/language/src/utils/automatic-lists.ts:148](../../packages/language/src/utils/automatic-lists.ts#L148), [packages/language/src/utils/operation-list-owner.ts:14](../../packages/language/src/utils/operation-list-owner.ts#L14), [packages/language/src/validators/operation-call/canvas-placement-validator.ts:22](../../packages/language/src/validators/operation-call/canvas-placement-validator.ts#L22), [packages/language/src/validators/operation-call/frame-parameter-validator.ts:57](../../packages/language/src/validators/operation-call/frame-parameter-validator.ts#L57), [packages/language/src/lsp/move-to-init-fix.ts:84](../../packages/language/src/lsp/move-to-init-fix.ts#L84), [packages/language/src/eligian-scope-provider.ts:578](../../packages/language/src/eligian-scope-provider.ts#L578)
 - **Category:** architecture, medium
@@ -882,7 +882,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### validateControlFlowPairing is a weaker copy of Eligius' findFlowControlProblems: crossed blocks and a second otherwise compile without an error
 
-- **Status:** Open
+- **Status:** Fixed (b0397e5)
 - **Id:** F039
 - **Location:** [packages/language/src/compiler/operations/validation/control-flow.ts:37](../../packages/language/src/compiler/operations/validation/control-flow.ts#L37), [packages/language/src/validators/control-flow-pairing.ts:44](../../packages/language/src/validators/control-flow-pairing.ts#L44), eligius:src/operation/helper/flow-control-structure.ts:48, eligius:src/lint.ts:26
 - **Category:** duplication, medium
