@@ -10,12 +10,14 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   hostModuleOf,
+  isDefaultImport,
   type Program,
   STARTERS,
   starterFiles,
   withLoadedDocuments,
 } from '@eligian/language';
 import { timelineNames } from '@eligian/language/mcp';
+import { scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect, Exit, Scope } from 'effect';
 import { glob } from 'tinyglobby';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,7 +32,6 @@ import {
   parseRecord,
   RECORD_FILE,
   type RecordEntry,
-  scanProgram,
   skipStartScan,
   writeFirstRecord,
   writeRecordText,
@@ -53,6 +54,13 @@ const write = (root: string, relative: string, text: string): string => {
   fs.writeFileSync(file, text);
   return file;
 };
+
+const hasInteraction = (node: unknown): boolean =>
+  typeof node === 'object' &&
+  node !== null &&
+  !('$refText' in node) &&
+  ((node as { $type?: string }).$type === 'InteractionStatement' ||
+    Object.entries(node).some(([key, value]) => !key.startsWith('$') && hasInteraction(value)));
 
 describe('scanProgram equals the parser', () => {
   let starters: string;
@@ -101,6 +109,9 @@ describe('scanProgram equals the parser', () => {
             timelines: timelineNames(program),
             languages: (program.languages?.entries ?? []).map(entry => entry.code),
             extensions: hostModuleOf(program) !== undefined,
+            layout: program.statements.filter(isDefaultImport).find(one => one.type === 'layout')
+              ?.path,
+            interactions: hasInteraction(program),
           },
         };
       })
@@ -136,10 +147,9 @@ describe('scanProgram equals the parser', () => {
     expect(scan.timelines).toEqual(['Named']);
   });
 
-  it('the contrived file: the scan follows the parser where isLibrary does not', () => {
+  it('a block comment that only seems to open in a line comment', () => {
     const source = '// a /*\nlibrary x\naction f() [\n  log("*/")\n]\n';
-    expect(scanProgram(source).library).toBe(true);
-    expect(isLibrary(source)).toBe(false);
+    expect(isLibrary(source)).toBe(true);
   });
 
   it('an unterminated string ends the scan with what was read, without throwing', () => {

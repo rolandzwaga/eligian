@@ -40,6 +40,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
   '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
+  '@eligian/shared-utils/program-scan': '../shared-utils/src/program-scan.ts',
 };
 
 /** @type {esbuild.Plugin} */

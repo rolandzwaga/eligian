@@ -2,9 +2,9 @@
  * Spec 059 Phase 2 (FR-001 to FR-008, FR-060, FR-062, FR-064; plan §2): the record of known
  * programs, `<project root>/.eligian/programs.json`.
  *
- * Part 1: the text scan (FR-002), the record format and its lookups. The scan reads a program
- * without the compiler, so this module (and everything it imports) never loads
- * `@eligian/language` (SC-003): the gate and the CLI warning use it on every call.
+ * Part 1: the record format and its lookups. A program is read with the text scan
+ * (`@eligian/shared-utils/program-scan`, FR-002), so this module (and everything it imports) never
+ * loads `@eligian/language` (SC-003): the gate and the CLI warning use it on every call.
  *
  * Part 2: the server's record store (first-run scan, read, update; FR-003 to FR-008, P10, P17)
  * and the CLI's first record (`writeFirstRecord`, FR-060).
@@ -13,140 +13,13 @@ import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect, type Scope, Semaphore } from 'effect';
 import { writeFileAtomic } from '../../atomic-write.js';
 import { expandPatterns, toGlobPath } from '../../check/files.js';
 import { ensureEligianDir } from '../../dev/runtime-reports.js';
 import { type ToolError, ToolIoError, toToolError } from '../errors.js';
 import { isInside } from '../paths.js';
-
-/** What the text scan reads from a program (FR-002). */
-export interface ProgramScan {
-  readonly library: boolean;
-  readonly timelines: readonly string[];
-  readonly languages: readonly string[];
-  readonly extensions: boolean;
-}
-
-interface Token {
-  readonly kind: 'word' | 'string' | 'punct';
-  readonly text: string;
-}
-
-/** Langium's `ValueConverter.convertString` escapes (the grammar's STRING has no converter of its own). */
-const ESCAPES: Readonly<Record<string, string>> = {
-  b: '\b',
-  f: '\f',
-  n: '\n',
-  r: '\r',
-  t: '\t',
-  v: '\v',
-  '0': '\0',
-};
-
-const isDigit = (c: string): boolean => c >= '0' && c <= '9';
-const isIdStart = (c: string): boolean => /[A-Za-z_]/.test(c);
-const isIdPart = (c: string): boolean => /\w/.test(c);
-
-/**
- * The grammar's tokens (`eligian.langium` terminals): `//` to the end of the line and `/* … *\/`
- * are hidden, strings are `"…"` or `'…'` with `\` escapes (they may span lines), words are IDs,
- * keywords and numbers; anything else is one punctuation character. An unterminated string or
- * block comment ends the token list with what was read.
- */
-function tokenize(source: string): Token[] {
-  const tokens: Token[] = [];
-  const n = source.length;
-  let i = 0;
-  while (i < n) {
-    const c = source.charAt(i);
-    const next = source.charAt(i + 1);
-    if (c === '/' && next === '/') {
-      while (i < n && source.charAt(i) !== '\n' && source.charAt(i) !== '\r') i++;
-    } else if (c === '/' && next === '*') {
-      const end = source.indexOf('*/', i + 2);
-      if (end < 0) return tokens;
-      i = end + 2;
-    } else if (c === '"' || c === "'") {
-      let text = '';
-      let j = i + 1;
-      while (j < n && source.charAt(j) !== c) {
-        const ch = source.charAt(j);
-        if (ch === '\\') {
-          j++;
-          if (j >= n) return tokens;
-          const escaped = source.charAt(j);
-          text += ESCAPES[escaped] ?? escaped;
-        } else {
-          text += ch;
-        }
-        j++;
-      }
-      if (j >= n) return tokens;
-      tokens.push({ kind: 'string', text });
-      i = j + 1;
-    } else if (isDigit(c)) {
-      while (i < n && isDigit(source.charAt(i))) i++;
-      if (source.charAt(i) === '.' && isDigit(source.charAt(i + 1))) {
-        i++;
-        while (i < n && isDigit(source.charAt(i))) i++;
-      }
-      tokens.push({ kind: 'word', text: '' });
-    } else if (isIdStart(c)) {
-      const start = i;
-      while (i < n && isIdPart(source.charAt(i))) i++;
-      tokens.push({ kind: 'word', text: source.slice(start, i) });
-    } else if (/\s/.test(c)) {
-      i++;
-    } else {
-      tokens.push({ kind: 'punct', text: c });
-      i++;
-    }
-  }
-  return tokens;
-}
-
-const isWord = (token: Token | undefined, text: string): boolean =>
-  token?.kind === 'word' && token.text === text;
-const isPunct = (token: Token | undefined, text: string): boolean =>
-  token?.kind === 'punct' && token.text === text;
-
-/**
- * FR-002: a string-aware, comment-aware text scan; pure, synchronous, never throws.
- *
- * The first token decides `library` (the parser's choice between `Library` and `Program`); a
- * `languages { … }` block as the first token gives each entry's code (an entry is `*`? code
- * label); `timeline` followed by a string records the name and `extensions` followed by a string
- * records the block. Neither is checked for nesting: the parser's error recovery resynchronises on
- * the `timeline` keyword after an unclosed block, and so does the scan (a property named
- * `timeline` is followed by `:`, never by a string).
- */
-export function scanProgram(source: string): ProgramScan {
-  const tokens = tokenize(source);
-  const library = isWord(tokens[0], 'library');
-  const timelines: string[] = [];
-  const languages: string[] = [];
-  let extensions = false;
-  let i = 0;
-  if (!library && isWord(tokens[0], 'languages') && isPunct(tokens[1], '{')) {
-    let strings = 0;
-    for (i = 2; i < tokens.length && !isPunct(tokens[i], '}'); i++) {
-      if (tokens[i].kind !== 'string') continue;
-      if (strings % 2 === 0) languages.push(tokens[i].text);
-      strings++;
-    }
-    i++;
-  }
-  for (; i < tokens.length; i++) {
-    const token = tokens[i];
-    if (token.kind !== 'word') continue;
-    const name = tokens[i + 1];
-    if (name?.kind !== 'string') continue;
-    if (token.text === 'timeline') timelines.push(name.text);
-    else if (token.text === 'extensions') extensions = true;
-  }
-  return { library, timelines, languages, extensions };
-}
 
 /** How a program came into the record (FR-001). There is no `starter` value. */
 export type Via = 'first-run' | 'brief' | 'addition' | 'accepted' | 'adopted';

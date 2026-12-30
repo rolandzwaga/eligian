@@ -22,6 +22,7 @@ import {
   type WalkedOperation,
   walkOperations,
 } from '@eligian/language/mcp';
+import { blankComments, scanProgram } from '@eligian/shared-utils/program-scan';
 import { Result, Schema } from 'effect';
 import { JSDOM } from 'jsdom';
 import type { AccessibilityFeatures } from '../../render/a11y-features.js';
@@ -470,13 +471,6 @@ const readText = (file: string): string | undefined => {
   }
 };
 
-/** Source without comments; string contents kept (gate.ts `stripComments`). */
-function stripComments(source: string): string {
-  return source.replace(/("(?:[^"\\\n]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, text) =>
-    text !== undefined ? text : m.startsWith('/*') ? m.replace(/[^\n]/g, ' ') : ''
-  );
-}
-
 /** String contents replaced by spaces, so keywords inside strings do not count. */
 const blankStrings = (text: string): string =>
   text.replace(/"(?:[^"\\\n]|\\.)*"/g, m => `"${' '.repeat(m.length - 2)}"`);
@@ -505,7 +499,7 @@ const COMPILED_AS: Readonly<Record<string, string>> = {
 
 /** Declared actions of a (start-state) source → the operation names their bodies call. */
 function startActions(source: string): Map<string, string[]> {
-  const text = stripComments(source);
+  const text = blankComments(source);
   const bodies = new Map<string, string>();
   const declaration = /\baction\s+([A-Za-z_]\w*)\s*\(/g;
   for (let m = declaration.exec(text); m !== null; m = declaration.exec(text)) {
@@ -532,17 +526,13 @@ function startActions(source: string): Map<string, string[]> {
 
 /** The start state's `at` events (P17: lifecycle blocks are not beats). */
 const startAtEvents = (source: string): number =>
-  (stripComments(source).match(/^\s*at\s/gm) ?? []).length;
-
-function importPath(source: string, keyword: 'layout'): string | undefined {
-  return new RegExp(`^\\s*${keyword}\\s+"([^"]+)"`, 'm').exec(stripComments(source))?.[1];
-}
+  (blankComments(source).match(/^\s*at\s/gm) ?? []).length;
 
 /** The HTML of the layout the entry of `dir` imports; a string names why there is none. */
 function layoutHtml(dir: string, entry: string): { readonly html: string } | string {
   const source = readText(path.join(dir, entry));
   if (source === undefined) return `cannot read ${entry}`;
-  const layout = importPath(source, 'layout');
+  const layout = scanProgram(source).layout;
   if (layout === undefined) return `${entry} imports no layout`;
   const html = readText(path.resolve(path.dirname(path.join(dir, entry)), layout));
   return html === undefined ? `cannot read the layout ${layout}` : { html };
@@ -587,7 +577,7 @@ function libraryFiles(ctx: Context, dir: string): string[] {
   return (fs.readdirSync(root, { recursive: true }) as string[])
     .filter(file => file.endsWith('.eligian'))
     .map(file => path.join(root, file))
-    .filter(file => /^\s*library\s+[A-Za-z_]/.test(stripComments(readText(file) ?? '')));
+    .filter(file => scanProgram(readText(file) ?? '').library);
 }
 
 const normalizedPath = (file: string): string => file.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -1321,7 +1311,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       .map(file => readText(path.join(startDir, file)) ?? '')
       .join('\n');
     const used = new Set(
-      [...stripComments(startSource).matchAll(/"[^"]*"/g)].flatMap(m =>
+      [...blankComments(startSource).matchAll(/"[^"]*"/g)].flatMap(m =>
         [...m[0].matchAll(/#([A-Za-z_][\w-]*)/g)].map(id => id[1])
       )
     );
@@ -1613,7 +1603,7 @@ function withSource(ctx: Context, check: (text: string) => Outcome): Outcome {
   const source = readText(path.join(ctx.input.projectDir, ctx.input.entry));
   return source === undefined
     ? fail(`cannot read ${ctx.input.entry}`)
-    : check(stripComments(source));
+    : check(blankComments(source));
 }
 
 const sourceMatch = (ctx: Context, pattern: RegExp, what: string): Outcome =>

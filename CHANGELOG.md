@@ -28,6 +28,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Adopting a program sees its player controls**: `PlayToggleController` and `ScrubberController` are transport controls, a `DOMEventListenerController` is a reaction, and the `init` block counts too. What the code does not tell is asked, not recorded as "none".
 - **`eligian_project` answers for an unfinished program**, for example one with only `styles` on a line; such a file made the call fail for its whole directory.
 - **`eligian_compile` shows the `id` values that you wrote** in the selected part of a program, for example those of `createElement`; its update advice names the package manager of `package.json`.
+- **Names in single quotes and comments no longer mislead the tools**: a library whose first comment has a `/*` in it is a library again for `eligian check` and `eligian smoke`, and `eligian_verify` finds `timeline 'main'`.
+- **`eligian_verify` reads every program that shares a STORYBOARD.md**, also the ones it does not verify in that call, so it no longer asks to remove their beats.
 - **All files of a program are found**, also with a space or an accent in the name, behind `@import "theme.css"`, or named by a library: `eligian dev` rebuilds when they change, `eligian check` no longer reports a class that such a layout uses, and `eligian a11y` names the place in it.
 - **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
 - **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.
@@ -96,6 +98,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **The locale editor finds every use of a key** before it deletes it: also in a route's `label key`, in single quotes and as an argument of an action, and no longer in comments.
 - **The preview follows every file of the program**: a change of the layout, the locales, a library, a host module and what it imports, or an image shows at once, also when it is made outside VS Code. Only saving the program, its host module or a shader did.
 - **A stylesheet that was away for a moment** (another git branch, a delete and restore) reloads in the preview again.
 - **The preview loads the host modules that the CLI bundles**: `./panel.js` written as `panel.ts`, and npm packages that are only there for `import`.

@@ -142,6 +142,23 @@ describe('LocaleUsageTracker (Feature 036, User Story 7)', () => {
     expect(result[0].path).toBe('/readable.eligian');
   });
 
+  it('finds a key in single quotes and in a route label, and not in a comment', async () => {
+    vi.mocked(vscode.workspace.findFiles).mockResolvedValue([
+      { fsPath: '/w/a.eligian', path: '/w/a.eligian' } as vscode.Uri,
+    ]);
+    const uses = async (text: string) => {
+      vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
+        getText: () => text,
+      } as vscode.TextDocument);
+      return (await searchWorkspace('nav.a')).length;
+    };
+    expect(await uses(`addController('LabelController', 'nav.a')`)).toBe(1);
+    expect(await uses(`route "a" at 0s label key "nav.a"`)).toBe(1);
+    expect(await uses(`showLabel("#a", "nav.a")`)).toBe(1);
+    expect(await uses(`// addController("LabelController", "nav.a")\n/* @{nav.a} */`)).toBe(0);
+    expect(await uses(`addController("LabelController", "nav.ab")`)).toBe(0);
+  });
+
   it('should return empty array for empty group ID (T066)', async () => {
     // ACT
     const result1 = await searchWorkspace('');

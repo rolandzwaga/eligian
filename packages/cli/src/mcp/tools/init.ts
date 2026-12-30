@@ -10,14 +10,16 @@
  * `effect/ai`'s `Tool` is `@stability unstable` (roadmap §2, decision 1: `effect` is pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
+
 import path from 'node:path';
 import { STARTER_ENTRY, type StarterName, starterFiles } from '@eligian/language';
+import { scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect, Schema } from 'effect';
 import type { AgentClient } from '../../agents.js';
 import { toGlobPath } from '../../check/files.js';
 import { runInit, titleFromDirectory } from '../../init.js';
 import { type ApprovedSet, checkPrograms, type GateContext } from '../brief/gate.js';
-import { type RecordEntry, scanProgram } from '../brief/known-programs.js';
+import type { RecordEntry } from '../brief/known-programs.js';
 import { type ToolError, ToolFailure, ToolIoError, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
 

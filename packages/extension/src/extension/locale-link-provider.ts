@@ -7,6 +7,7 @@
  * Constitution Principle I: Simplicity & Documentation
  */
 
+import { stringsAfter } from '@eligian/shared-utils/program-scan';
 import * as vscode from 'vscode';
 
 /**
@@ -44,17 +45,9 @@ export class LocaleLinkProvider implements vscode.DocumentLinkProvider {
     for (let lineNum = 0; lineNum < document.lineCount; lineNum++) {
       const line = document.lineAt(lineNum);
       const text = line.text;
-      const pattern = /locales\s+"([^"]+)"/g;
-
-      let match: RegExpExecArray | null;
-      while ((match = pattern.exec(text)) !== null) {
-        const relativePath = match[1];
-
-        // Calculate the range of the quoted path (without quotes)
-        const startChar = match.index + match[0].indexOf('"') + 1; // +1 to skip opening quote
-        const endChar = startChar + relativePath.length;
-
-        const range = new vscode.Range(lineNum, startChar, lineNum, endChar);
+      for (const { text: relativePath, start, end } of stringsAfter(text, 'locales')) {
+        // The path without its quotes
+        const range = new vscode.Range(lineNum, start + 1, lineNum, end - 1);
 
         // Resolve the path to absolute URI
         const fileUri = this.resolveRelativePath(document.uri, relativePath);

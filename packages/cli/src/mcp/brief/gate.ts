@@ -15,6 +15,7 @@
  */
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
+import { type ProgramScan, scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect } from 'effect';
 import { expandPatterns, toGlobPath } from '../../check/files.js';
 import { type ToolError, ToolGateRefused, toToolError } from '../errors.js';
@@ -39,11 +40,9 @@ import {
   entryFor,
   findRecordFile,
   type ProgramRecord,
-  type ProgramScan,
   parseRecord,
   type RecordEntry,
   type RecordStore,
-  scanProgram,
   type Via,
 } from './known-programs.js';
 import { type AdditionScope, additionHeading, type ScopeContext, scopedTree } from './scoped.js';

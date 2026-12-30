@@ -4,13 +4,11 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { scanProgram } from '@eligian/shared-utils/program-scan';
 import { escapePath, glob } from 'tinyglobby';
 
 /** Whether a source is a library file (`library name` after any comments). */
-export function isLibrary(source: string): boolean {
-  const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-  return /^\s*library\b/.test(code);
-}
+export const isLibrary = (source: string): boolean => scanProgram(source).library;
 
 /**
  * Expand patterns to .eligian files; other files are left out (`otherFile` names one that was

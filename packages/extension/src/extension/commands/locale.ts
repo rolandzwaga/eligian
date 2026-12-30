@@ -9,6 +9,7 @@
  * Constitution Principle I: Simplicity & Documentation
  */
 
+import { stringsAfter } from '@eligian/shared-utils/program-scan';
 import * as vscode from 'vscode';
 
 /**
@@ -67,16 +68,12 @@ export async function openLocaleEditor(fileUri?: vscode.Uri): Promise<void> {
   const line = document.lineAt(position).text;
 
   // Check if line matches locales import pattern
-  const pattern = /locales\s+"([^"]+)"/;
-  const match = pattern.exec(line);
+  const relativePath = stringsAfter(line, 'locales')[0]?.text;
 
-  if (!match) {
+  if (!relativePath) {
     vscode.window.showErrorMessage('Cursor is not on a locales import statement');
     return;
   }
-
-  // Extract file path
-  const relativePath = match[1];
 
   // Resolve relative path to absolute URI
   try {

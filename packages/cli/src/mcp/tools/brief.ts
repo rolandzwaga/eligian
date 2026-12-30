@@ -27,6 +27,7 @@ import {
   readPackageManifest,
 } from '@eligian/shared-utils';
 import { isLanguageCode } from '@eligian/shared-utils/language-code';
+import { type ProgramScan, scanProgram } from '@eligian/shared-utils/program-scan';
 import { Cause, Effect, Exit, Option, Schema, Semaphore } from 'effect';
 import { writeFileAtomic } from '../../atomic-write.js';
 import { toGlobPath } from '../../check/files.js';
@@ -74,13 +75,7 @@ import {
   scopeContextOf,
   sectionTreeVersion,
 } from '../brief/gate.js';
-import {
-  entryFor,
-  type ProgramRecord,
-  type ProgramScan,
-  type RecordEntry,
-  scanProgram,
-} from '../brief/known-programs.js';
+import { entryFor, type ProgramRecord, type RecordEntry } from '../brief/known-programs.js';
 import {
   type AdditionScope,
   additionHeading,

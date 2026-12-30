@@ -10,6 +10,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import type { ProgramScan } from '@eligian/shared-utils/program-scan';
 import { Effect } from 'effect';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BRIEF_FILE, EMPTY_PARSED, parseBrief, writeBrief } from '../mcp/brief/brief-file.js';
@@ -46,7 +47,6 @@ import {
 import {
   makeRecordStore,
   type ProgramRecord,
-  type ProgramScan,
   parseRecord,
   RECORD_FILE,
   type RecordEntry,
@@ -65,7 +65,14 @@ const scan = (
   timelines: readonly string[],
   languages: readonly string[] = ['en-US'],
   extensions = false
-): ProgramScan => ({ library: false, timelines, languages, extensions });
+): ProgramScan => ({
+  library: false,
+  timelines,
+  languages,
+  extensions,
+  layout: undefined,
+  interactions: false,
+});
 
 const entry = (
   via: Via,

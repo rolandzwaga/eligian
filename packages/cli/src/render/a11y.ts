@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { programFiles } from '@eligian/language';
+import { timelineHeader } from '@eligian/shared-utils/program-scan';
 import type { IEngineConfiguration } from 'eligius';
 import { type AccessibilityFeatures, accessibilityFeatures } from './a11y-features.js';
 import { BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
@@ -252,11 +253,7 @@ function createPlaces(entry: string): (selector: string, timeline: string) => Pl
       const index = text.search(new RegExp(`(?<=\\s)id\\s*=\\s*["']?${id}(?=["'\\s>])`));
       if (index >= 0) return at(file, text, text.lastIndexOf('<', index));
     }
-    const name = JSON.stringify(timeline)
-      .slice(1, -1)
-      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const index = program.search(new RegExp(`\\btimeline\\s+(["'])${name}\\1`));
-    return at(entry, program, Math.max(index, 0));
+    return at(entry, program, timelineHeader(program, timeline)?.start ?? 0);
   };
 }
 
