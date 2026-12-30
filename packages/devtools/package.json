@@ -1,6 +1,6 @@
 {
   "name": "@eligian/devtools",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Browser developer tools for presentations that run on Eligius",
   "license": "MIT",
   "private": true,
