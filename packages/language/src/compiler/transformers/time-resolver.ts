@@ -26,15 +26,17 @@ import {
   type TimeExpression,
   type Timeline,
   type TimelineEvent,
+  type TimeRange,
   type VariableDeclaration,
 } from '../../generated/ast.js';
-import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
 import {
+  type EventLabelTimes,
   evaluateTime,
   eventsAndMarks,
   isOpenEvent,
   isOpenTimeRange,
   labeledEvents,
+  lengthOf,
 } from '../../utils/time-constants.js';
 import {
   type EventSpan,
@@ -140,9 +142,7 @@ export function resolveTimelineTimes(
 
   let duration: number | undefined;
   if (timeline.duration) {
-    duration = containsRelativeTime(timeline.duration)
-      ? undefined
-      : evaluateTimeAt(timeline.duration, 0, labels);
+    duration = lengthOf(timeline.duration, labels);
     if (duration !== undefined) duration = roundTime(duration);
   } else if (allResolved) {
     duration = inferredDuration([...events.values()].flat());
@@ -181,6 +181,32 @@ function nudged(
   return time === undefined || !expr ? time : time + (nudge?.get(expr) ?? 0);
 }
 
+/** {@link lengthOf} a duration, with what it is nudged by. */
+function nudgedLength(
+  expr: TimeExpression | undefined,
+  labels: ReadonlyMap<LabeledEvent, EventSpan>,
+  nudge: ResolveOptions['nudge']
+): number | undefined {
+  const length = lengthOf(expr, labels);
+  return length === undefined || !expr ? length : length + (nudge?.get(expr) ?? 0);
+}
+
+/**
+ * `end - start` of a range, also when it follows an event whose end is not known: in `+1s..+5s`
+ * both count from the same time.
+ */
+export function rangeLength(range: TimeRange, labels?: EventLabelTimes): number | undefined {
+  if (range.duration) return lengthOf(range.duration, labels);
+  if (!range.start || !range.end) return undefined;
+  const { start, end } = range;
+  const from = (base: number) => {
+    const first = evaluateTime(start, base, labels).seconds;
+    const last = evaluateTime(end, base, labels).seconds;
+    return first === undefined || last === undefined ? undefined : roundTime(last - first);
+  };
+  return from(0) === from(1) ? from(0) : undefined;
+}
+
 function resolveEvent(
   event: TimelineEvent,
   base: number | undefined,
@@ -194,8 +220,7 @@ function resolveEvent(
     const spans: TimeSpan[] = [];
     let current = base;
     for (const item of event.items) {
-      // A relative literal in an item's duration counts from that item's start
-      const duration = nudged(item.duration, current, labels, nudge);
+      const duration = nudgedLength(item.duration, labels, nudge);
       if (duration === undefined) return undefined;
       const [span] = sequenceSpans(current, [duration]);
       spans.push(span);
@@ -214,12 +239,12 @@ function resolveEvent(
       : base === undefined
         ? undefined
         : base + (nudge?.get(event) ?? 0);
-    const delay = evaluateTimeAt(event.delay, base, labels);
+    const delay = lengthOf(event.delay, labels);
     const count = itemCount(event);
     if (start === undefined || delay === undefined || count === undefined) return undefined;
     // Open items (`at <anchor>.. [ … ]`): no duration, no end
     if (event.open) return openStaggerSpans(start, delay, count);
-    const duration = nudged(event.duration, base, labels, nudge);
+    const duration = nudgedLength(event.duration, labels, nudge);
     if (duration === undefined) return undefined;
     return staggerSpans(start, delay, duration, count);
   }
@@ -229,8 +254,7 @@ function resolveEvent(
   const start = nudged(range?.start, base, labels, nudge);
   if (start === undefined || !range) return undefined;
   if (range.duration) {
-    if (containsRelativeTime(range.duration)) return undefined;
-    const duration = nudged(range.duration, 0, labels, nudge);
+    const duration = nudgedLength(range.duration, labels, nudge);
     return duration === undefined ? undefined : [timedEventSpanFor(start, duration)];
   }
   if (isOpenTimeRange(range)) return [openEventSpan(start)];

@@ -132,6 +132,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkValidProvider,
       v.timeline.checkSourceRequired,
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
+      v.timeline.checkEventTimes, // no event that never plays: times and lengths above 0
       v.timeline.checkTimelineLifecycle, // Audit idea #6: one `on enter` / `on leave` each
       v.timeline.checkCaptions, // spec 065: caption files of a video or audio timeline
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
@@ -149,8 +150,6 @@ export function registerValidationChecks(services: EligianServices) {
     ],
     EventTimeReference: v.timeline.checkEventTimeReference,
     BinaryTimeExpression: v.timeline.checkTimeDivision,
-    // TimelineEvent time ranges are validated by the Typir rules
-    // (type-system-typir/validation/event-validation.ts), not here.
   };
   registry.register(timelineChecks, v.timeline);
 

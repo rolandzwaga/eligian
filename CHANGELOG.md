@@ -6,6 +6,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## CLI (unreleased)
 
+### Breaking
+
+A project can get new errors after this update. Nearly every program they reject did not do what it says.
+
+- **An event that would never play is an error**, also when its time comes from a label, a mark or a relative time: `at intro.end..6s` after an intro that ends at 8s, or `at intro.start - 3s..`. It was left out of the presentation without a message.
+- **A relative duration or delay in a `sequence` or `stagger` is an error**, as it was in `at … for`: `sequence { show("#a") for +2s }`, `stagger +200ms …`. It gave a length of the start time plus 2 seconds.
+
 ### Added
 
 - **`eligian check` warns about a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`. It had no value at runtime, without a message. **A project without warnings can get some after this update.**

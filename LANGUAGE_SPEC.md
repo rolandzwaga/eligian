@@ -2891,7 +2891,10 @@ at 5s..          // From 5s until the timeline is left (open range, see 6.2)
 ```
 
 - **Duration:** `for <duration>` takes any time expression in any unit (`at 500ms for 2s` ends
-  at 2.5s). It must be greater than 0 and cannot be relative (`for +2s` is an error).
+  at 2.5s). It must be greater than 0 and cannot be relative (`for +2s` is an error). The same goes
+  for the duration of a sequence item, and for the duration and the delay of a stagger.
+- **Checks:** an event that starts before 0s, or whose end is not after its start, is an error, also
+  when that follows from a label, a mark, a constant or a relative time.
 - **Converting:** the editor offers *Convert to '<start> for <length>'* on a `start..end` range
   whose length is statically known.
 - **Inline stagger blocks** may also leave out their end block:

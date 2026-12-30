@@ -7,8 +7,7 @@
  * - "extractTimeValue ignores m/h units, relative times and property-chain
  *   times, giving spurious and missed time-range errors"
  *
- * Time ranges are validated by exactly one rule (the Typir TimedEvent rule in
- * type-system-typir/validation/event-validation.ts), so an invalid range must
+ * Time ranges are validated by exactly one rule (`TimelineValidator.checkEventTimes`), so an invalid range must
  * yield exactly one diagnostic.
  */
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -85,14 +84,40 @@ describe('Timeline time validation is unit-aware', () => {
     ).toEqual([]);
   });
 
-  test('does not flag property-chain or relative stagger durations', async () => {
+  test('does not flag property-chain stagger durations', async () => {
     // The unit-aware duration rule has nothing to say about a property chain. (The chain itself
     // is rejected by TimelineValidator.checkPropertyChainInTime, since it cannot compile.)
     const durationErrors = (
       await timeErrors(`stagger 200ms items with selectElement(".item") for $globaldata.duration`)
     ).filter(message => !message.startsWith('Property references are not supported'));
     expect(durationErrors).toEqual([]);
-    expect(await timeErrors(`stagger 200ms items with selectElement(".item") for +1s`)).toEqual([]);
+  });
+
+  test.each([
+    ['a stagger duration', 'stagger 200ms items with selectElement(".item") for +1s'],
+    ['a stagger delay', 'stagger +200ms items with selectElement(".item") for 1s'],
+    ['a sequence item', 'sequence { selectElement(".item") for +2s }'],
+  ])('rejects a relative time as %s', async (_what, event) => {
+    const errors = await timeErrors(event);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('cannot be a relative time');
+  });
+
+  test.each([
+    ['a label', 'at 5s..8s as intro [] []  at intro.end..6s [] []', 'end time (6s)'],
+    ['a mark', 'mark later at 9s  at later..6s [] []', 'end time (6s)'],
+    ['a relative start', 'at 0s..8s [] []  at +1s..5s [] []', 'start time (9s)'],
+    ['a label minus a time', 'at 1s..2s as a [] []  at a.start - 3s..6s [] []', '(got -2s)'],
+    [
+      'the anchor of a stagger',
+      'at 1s..2s as a [] []  stagger 1s [1] at a.start - 3s for 1s [] []',
+      '(got -2s)',
+    ],
+    ['labels in a duration', 'at 1s..2s as a [] []  at 5s for a.start - a.end [] []', '(got -1s)'],
+  ])('rejects an event that would never play, by %s', async (_what, events, message) => {
+    const errors = await timeErrors(events);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(message);
   });
 
   test('still rejects a zero stagger delay expressed in another unit', async () => {

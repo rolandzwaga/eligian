@@ -70,11 +70,20 @@ describe('timeline event snippets', () => {
 
   test('after an event whose end is not statically known it starts at +0s', async () => {
     const items = await snippetsAt(`timeline "t" in ".c" using raf {
-  sequence { intro() for 2s }
+  at 0s..$globaldata.end [ selectElement("#a") ]
   <|>
 }`);
 
     expect(insertOf(items, 'at … for … [ ]')).toBe(atSnippet('+0s'));
+  });
+
+  test('after a sequence it starts where the last item ends', async () => {
+    const items = await snippetsAt(`timeline "t" in ".c" using raf {
+  sequence { intro() for 2s  intro() for 3s }
+  <|>
+}`);
+
+    expect(insertOf(items, 'at … for … [ ]')).toBe(atSnippet('5s'));
   });
 
   test('are not offered inside an event block', async () => {

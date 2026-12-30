@@ -1,15 +1,21 @@
 import { isLanguageCode } from '@eligian/shared-utils/language-code';
-import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
+import { type AstNode, AstUtils, type DiagnosticInfo, type ValidationAcceptor } from 'langium';
 import { interactionLabelTimes } from '../compiler/transformers/navigate-operations.js';
 import {
   markTimeUnknownMessage,
   outsideTimeline,
   reportedElsewhere,
 } from '../compiler/transformers/route-times.js';
-import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
+import {
+  evaluateTimeAt,
+  labelSpans,
+  rangeLength,
+  resolveTimelineTimes,
+} from '../compiler/transformers/time-resolver.js';
 import {
   type EventSpan,
   formatSeconds,
+  roundTime,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
 import { parseSelector } from '../css/selector-parser.js';
@@ -35,17 +41,16 @@ import {
   isVariableDeclaration,
   type MarkDeclaration,
   type PropertyChainReference,
+  type TimeExpression,
   type Timeline,
+  type TimelineEvent,
   type TimeValue,
   type VariableReference,
 } from '../generated/ast.js';
 import { readLayoutHtml, scanLayoutElements } from '../html/layout-elements.js';
-import {
-  containsRelativeTime,
-  extractTimeValue,
-} from '../type-system-typir/utils/time-expression.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
+  containsRelativeTime,
   dividesByZero,
   eventEdgeMessage,
   isLabelBefore,
@@ -53,6 +58,7 @@ import {
   isTimeConstant,
   labeledEvents,
   laterEventMessage,
+  lengthOf,
   openRangeEndMessage,
   propertyChainTimeMessage,
   referencedEdge,
@@ -62,6 +68,7 @@ import {
   timeConstantValue,
 } from '../utils/time-constants.js';
 import {
+  RELATIVE_DELAY_MESSAGE,
   RELATIVE_DURATION_MESSAGE,
   RELATIVE_STEP_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
@@ -241,8 +248,8 @@ export class TimelineValidator extends BaseValidator {
       });
       return;
     }
-    const duration = extractTimeValue(timeline.duration);
-    if (duration === undefined) return; // property chains are reported by checkPropertyChainInTime
+    const { duration } = resolveTimelineTimes(timeline);
+    if (duration === undefined) return; // The time has an error of its own
     if (duration <= 0) {
       accept('error', `Timeline duration must be greater than 0 (got ${duration}s)`, {
         node: timeline,
@@ -254,6 +261,105 @@ export class TimelineValidator extends BaseValidator {
 
     this.checkStartsWithinTimeline(timeline, accept);
     this.checkEndsWithinDuration(timeline, duration, accept);
+  }
+
+  /**
+   * The times of the events: none starts before 0, each range ends after its start, and each
+   * duration and delay is a length above 0. An event that breaks a rule would never play.
+   */
+  checkEventTimes(timeline: Timeline, accept: ValidationAcceptor): void {
+    const resolved = resolveTimelineTimes(timeline);
+    const labels = labelSpans(timeline, resolved);
+    // Without the event before it, only an absolute start is known
+    const startOf = (event: TimelineEvent, start: TimeExpression | undefined) =>
+      resolved.events.get(event)?.[0]?.start ?? evaluateTimeAt(start, undefined, labels);
+    const checkStart = (start: number | undefined, info: DiagnosticInfo<AstNode>) => {
+      if (start === undefined || start >= 0) return;
+      accept(
+        'error',
+        `Timeline event start time cannot be negative (got ${formatSeconds(start)})`,
+        { ...info, code: diagnosticCode('event-start-negative') } as DiagnosticInfo<AstNode>
+      );
+    };
+    const checkLength = (
+      expr: TimeExpression | undefined,
+      what: string,
+      code: DiagnosticCode,
+      info: DiagnosticInfo<AstNode>,
+      relativeMessage = RELATIVE_DURATION_MESSAGE
+    ) => {
+      if (containsRelativeTime(expr)) {
+        accept('error', relativeMessage, {
+          ...info,
+          code: diagnosticCode('event-duration-relative'),
+        } as DiagnosticInfo<AstNode>);
+        return;
+      }
+      const length = lengthOf(expr, labels);
+      if (length !== undefined && roundTime(length) <= 0) {
+        accept('error', `${what} must be greater than 0 (got ${formatSeconds(length)})`, {
+          ...info,
+          code,
+        } as DiagnosticInfo<AstNode>);
+      }
+    };
+
+    for (const event of timeline.events) {
+      if (isSequenceBlock(event)) {
+        for (const item of event.items) {
+          checkLength(
+            item.duration,
+            'Sequence item duration',
+            diagnosticCode('sequence-item-duration-not-positive'),
+            { node: item, property: 'duration' }
+          );
+        }
+      } else if (isStaggerBlock(event)) {
+        checkLength(
+          event.delay,
+          'Stagger delay',
+          diagnosticCode('stagger-delay-not-positive'),
+          { node: event, property: 'delay' },
+          RELATIVE_DELAY_MESSAGE
+        );
+        checkLength(
+          event.duration,
+          'Stagger duration',
+          diagnosticCode('stagger-duration-not-positive'),
+          { node: event, property: 'duration' }
+        );
+        if (event.anchor) {
+          checkStart(startOf(event, event.anchor), { node: event, property: 'anchor' });
+        }
+      } else {
+        const range = event.timeRange;
+        if (!range) continue;
+        const info = { node: event, property: 'timeRange' };
+        checkStart(startOf(event, range.start), info);
+        if (range.duration) {
+          checkLength(
+            range.duration,
+            'Timeline event duration',
+            diagnosticCode('event-duration-not-positive'),
+            info
+          );
+          continue;
+        }
+        const span = resolved.events.get(event)?.[0];
+        const length = span?.end === undefined ? rangeLength(range, labels) : span.end - span.start;
+        if (length === undefined || length > 0) continue;
+        const text = (seconds: number | undefined, expr: TimeExpression | undefined) =>
+          seconds === undefined ? expr?.$cstNode?.text : formatSeconds(seconds);
+        accept(
+          'error',
+          `Timeline event end time (${text(span?.end, range.end)}) must be greater than start time (${text(span?.start, range.start)})`,
+          {
+            ...info,
+            code: diagnosticCode('event-end-not-after-start'),
+          } as DiagnosticInfo<AstNode>
+        );
+      }
+    }
   }
 
   /**
@@ -332,7 +438,7 @@ export class TimelineValidator extends BaseValidator {
   /** `step <time>`: how far an arrow key moves a keyboard timeline; for that provider only. */
   private checkTimelineStep(timeline: Timeline, accept: ValidationAcceptor): void {
     if (!timeline.step) return;
-    const step = extractTimeValue(timeline.step);
+    const step = lengthOf(timeline.step);
     if (timeline.provider !== 'keyboard') {
       accept(
         'error',
@@ -681,13 +787,6 @@ export class TimelineValidator extends BaseValidator {
       }
     }
   }
-
-  // Time-range validation (start < end, non-negative start, positive durations and
-  // delays) lives in exactly one place: the Typir rules in
-  // type-system-typir/validation/event-validation.ts, which are unit-aware and
-  // understand relative and property-chain times. The former checkValidTimeRange /
-  // checkNonNegativeTimes rules here compared raw literal values (ignoring units)
-  // and duplicated those diagnostics, so they were removed.
 }
 
 /** Whether the time of `mark` uses a label that comes after it (reported at that label). */

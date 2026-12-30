@@ -44,7 +44,7 @@ describe('resolveTimelineTimes matches the compiler', () => {
         at +0.5s..+2s [ selectElement("#a") ]
         at 1s + 2s..4s * 2 [ selectElement("#a") ]
         at +0s for 300ms [ selectElement("#a") ]
-        sequence { show(1) for 2s  show(2) for +1s  show(3) for 0.1s }
+        sequence { show(1) for 2s  show(2) for 1s  show(3) for 0.1s }
         stagger 0.1s @ITEMS with show() for 1s
         stagger 200ms [1, 2] for 0.5s [ selectElement("#a") ]
         at +1s for 1m [ selectElement("#a") ]

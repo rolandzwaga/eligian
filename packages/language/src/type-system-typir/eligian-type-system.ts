@@ -53,7 +53,6 @@ import { createTimelineTypeFactory, type TimelineType } from './types/timeline-t
 import { findConstCycle } from './utils/const-cycles.js';
 import { registerConstantValidation } from './validation/constant-validation.js';
 import { registerControlFlowValidation } from './validation/control-flow-validation.js';
-import { registerEventValidation } from './validation/event-validation.js';
 import { registerImportValidation } from './validation/import-validation.js';
 import { registerLanguagesValidation } from './validation/languages-validation.js';
 import { registerTimelineValidation } from './validation/timeline-validation.js';
@@ -219,9 +218,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
     // Register timeline event inference rules (TimedEvent, SequenceBlock, StaggerBlock)
     registerEventInference(typir, this._eventFactory);
-
-    // Register timeline event validation rules (time range checks, duration validation)
-    registerEventValidation(typir);
 
     // Register control flow validation rules (if/for statement type checking) - US4
     registerControlFlowValidation(typir);
