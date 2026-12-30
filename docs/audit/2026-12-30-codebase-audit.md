@@ -816,7 +816,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An operation called directly as a sequence item or in `stagger … with` is accepted and compiles to a config that fails
 
-- **Status:** Open
+- **Status:** Fixed (b4afb63)
 - **Id:** F026
 - **Location:** [packages/language/src/validators/operation-call/operation-existence-validator.ts:148](../../packages/language/src/validators/operation-call/operation-existence-validator.ts#L148), [packages/language/src/validators/operation-call/operation-existence-validator.ts:39](../../packages/language/src/validators/operation-call/operation-existence-validator.ts#L39), [packages/language/src/validators/operation-call/operation-existence-validator.ts:85](../../packages/language/src/validators/operation-call/operation-existence-validator.ts#L85), [packages/language/src/eligian.langium:783](../../packages/language/src/eligian.langium#L783), [packages/language/src/compiler/transformers/timeline-transformer.ts:444](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L444)
 - **Category:** bug, medium
@@ -1366,7 +1366,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The docs teach built-in operations directly under `at`, in `sequence` and in `stagger … with`; the compiler refuses or breaks them
 
-- **Status:** Open
+- **Status:** Fixed (b4afb63)
 - **Id:** F132
 - **Location:** [packages/cli/src/mcp/knowledge/curriculum/map-actions-and-calls.md:30](../../packages/cli/src/mcp/knowledge/curriculum/map-actions-and-calls.md#L30), [LANGUAGE_SPEC.md:1622](../../LANGUAGE_SPEC.md#L1622), [LANGUAGE_SPEC.md:1630](../../LANGUAGE_SPEC.md#L1630), [LANGUAGE_SPEC.md:1665](../../LANGUAGE_SPEC.md#L1665), [LANGUAGE_SPEC.md:2666](../../LANGUAGE_SPEC.md#L2666), [LANGUAGE_SPEC.md:2683](../../LANGUAGE_SPEC.md#L2683), [LANGUAGE_SPEC.md:2702](../../LANGUAGE_SPEC.md#L2702), [LANGUAGE_SPEC.md:2716](../../LANGUAGE_SPEC.md#L2716), [AGENTS.md:126](../../AGENTS.md#L126), [packages/language/src/validators/operation-call/operation-existence-validator.ts:110](../../packages/language/src/validators/operation-call/operation-existence-validator.ts#L110)
 - **Category:** docs, medium
@@ -1377,7 +1377,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The docs say a constant can be read as `$globaldata.<name>` or `$scope.variables.<name>`; a constant the compiler can compute is not there
 
-- **Status:** Open
+- **Status:** Fixed (b4afb63)
 - **Id:** F134
 - **Location:** [packages/cli/src/mcp/knowledge/curriculum/not-eligian.md:25](../../packages/cli/src/mcp/knowledge/curriculum/not-eligian.md#L25), [packages/cli/src/mcp/knowledge/curriculum/not-eligian.md:32](../../packages/cli/src/mcp/knowledge/curriculum/not-eligian.md#L32), [LANGUAGE_SPEC.md:1002](../../LANGUAGE_SPEC.md#L1002), [LANGUAGE_SPEC.md:3622](../../LANGUAGE_SPEC.md#L3622), [LANGUAGE_SPEC.md:3623](../../LANGUAGE_SPEC.md#L3623), [LANGUAGE_SPEC.md:3840](../../LANGUAGE_SPEC.md#L3840), [LANGUAGE_SPEC.md:3877](../../LANGUAGE_SPEC.md#L3877), [LANGUAGE_SPEC.md:3881](../../LANGUAGE_SPEC.md#L3881), [packages/language/src/eligian.langium:592](../../packages/language/src/eligian.langium#L592), [packages/language/src/eligian.langium:1014](../../packages/language/src/eligian.langium#L1014)
 - **Category:** docs, medium
