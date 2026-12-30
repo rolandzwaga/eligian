@@ -1454,7 +1454,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The language package has two generated tables of the Eligius operations with different rules, so completion shows parameters in an order the call does not have
 
-- **Status:** Open
+- **Status:** Fixed (2929b7c)
 - **Id:** F168
 - **Location:** [packages/language/src/completion/generate-metadata.ts:42](../../packages/language/src/completion/generate-metadata.ts#L42), [packages/language/src/completion/generate-metadata.ts:80](../../packages/language/src/completion/generate-metadata.ts#L80), [packages/language/src/completion/registry.ts:21](../../packages/language/src/completion/registry.ts#L21), [packages/language/src/completion/operations.ts:84](../../packages/language/src/completion/operations.ts#L84), [packages/language/src/compiler/operations/generate-registry.ts:31](../../packages/language/src/compiler/operations/generate-registry.ts#L31), [packages/language/src/compiler/operations/metadata-converter.ts:233](../../packages/language/src/compiler/operations/metadata-converter.ts#L233), [packages/language/src/compiler/operations/index.ts:25](../../packages/language/src/compiler/operations/index.ts#L25), [packages/language/src/compiler/operations/host-operations.ts:169](../../packages/language/src/compiler/operations/host-operations.ts#L169), [packages/language/src/compiler/operations/host-operations.ts:195](../../packages/language/src/compiler/operations/host-operations.ts#L195), [packages/language/src/hover/hover-builders.ts:38](../../packages/language/src/hover/hover-builders.ts#L38)
 - **Category:** architecture, medium
@@ -1663,7 +1663,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Eligian's own table of which literals fit a ParameterType misses dimensionsModifier, so getElementDimensions("+10h") does not compile
 
-- **Status:** Open
+- **Status:** Fixed (2929b7c)
 - **Id:** F154
 - **Location:** [packages/language/src/compiler/operations/validation/parameter-types.ts:110](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L110), [packages/language/src/compiler/operations/validation/parameter-types.ts:123](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L123), [packages/language/src/hover/hover-builders.ts:147](../../packages/language/src/hover/hover-builders.ts#L147), eligius: src/tools/schema-tools/parameter-type-schema.ts:34, eligius: src/operation/get-element-dimensions.ts:14
 - **Category:** bug, low
