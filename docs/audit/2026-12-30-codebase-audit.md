@@ -629,7 +629,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The old labels array is still a second model of a locales file: the quick fix Create labels file writes a file that the compiler rejects
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F164
 - **Location:** [packages/language/src/eligian-code-action-provider.ts:256](../../packages/language/src/eligian-code-action-provider.ts#L256), [packages/language/src/eligian-code-action-provider.ts:271](../../packages/language/src/eligian-code-action-provider.ts#L271), [packages/language/src/schemas/locales-schema.json:6](../../packages/language/src/schemas/locales-schema.json#L6), [packages/language/src/labels/label-entry-generator.ts:68](../../packages/language/src/labels/label-entry-generator.ts#L68), [packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:134](../../packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts#L134), [packages/extension/src/extension/locale-editor/locale-message-handler.ts:272](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L272), [packages/extension/src/extension/locale-editor/locale-config-validation.ts:27](../../packages/extension/src/extension/locale-editor/locale-config-validation.ts#L27), [packages/extension/src/extension/locale-editor/LocaleValidation.ts:190](../../packages/extension/src/extension/locale-editor/LocaleValidation.ts#L190), [packages/extension/src/extension/locale-editor/locale-editor-utils.ts:133](../../packages/extension/src/extension/locale-editor/locale-editor-utils.ts#L133), [packages/extension/src/extension/label-entry-creator.ts:147](../../packages/extension/src/extension/label-entry-creator.ts#L147), [packages/extension/media/locale-editor-core.ts:16](../../packages/extension/media/locale-editor-core.ts#L16), [packages/extension/media/locale-editor-core.ts:538](../../packages/extension/media/locale-editor-core.ts#L538), [packages/extension/media/locale-editor.ts:77](../../packages/extension/media/locale-editor.ts#L77)
 - **Category:** architecture, high
@@ -838,7 +838,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The locales file is loaded by three pieces of code that report the same fault twice and disagree
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F028
 - **Location:** [packages/language/src/validators/program/asset-import-validator.ts:252](../../packages/language/src/validators/program/asset-import-validator.ts#L252), [packages/language/src/validators/program/asset-import-validator.ts:110](../../packages/language/src/validators/program/asset-import-validator.ts#L110), [packages/language/src/validators/operation-call/label-parameter-validator.ts:265](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L265), [packages/language/src/asset-loading/compiler-integration.ts:228](../../packages/language/src/asset-loading/compiler-integration.ts#L228)
 - **Category:** duplication, medium
@@ -1498,7 +1498,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The languages block is validated twice, by Typir and by Langium, so every mistake gives two errors with different codes
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F035
 - **Location:** [packages/language/src/type-system-typir/validation/languages-validation.ts:72](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L72), [packages/language/src/type-system-typir/validation/languages-validation.ts:88](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L88), [packages/language/src/validators/languages-validator.ts:20](../../packages/language/src/validators/languages-validator.ts#L20), [packages/language/src/validators/languages-validator.ts:80](../../packages/language/src/validators/languages-validator.ts#L80), [packages/language/src/eligian-validator.ts:241](../../packages/language/src/eligian-validator.ts#L241), [packages/language/src/eligian-validator.ts:243](../../packages/language/src/eligian-validator.ts#L243), [packages/language/src/validators/codes.ts:215](../../packages/language/src/validators/codes.ts#L215), [packages/language/src/type-system-typir/eligian-type-system.ts:212](../../packages/language/src/type-system-typir/eligian-type-system.ts#L212)
 - **Category:** duplication, low
