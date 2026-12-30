@@ -651,7 +651,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Output over 64 KB is cut off when stdout is a pipe, because the commands call process.exit right after console.log
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F054
 - **Location:** [packages/cli/src/main.ts:434](../../packages/cli/src/main.ts#L434), [packages/cli/src/main.ts:436](../../packages/cli/src/main.ts#L436), [packages/cli/src/main.ts:517](../../packages/cli/src/main.ts#L517), [packages/cli/src/main.ts:538](../../packages/cli/src/main.ts#L538), [packages/cli/src/main.ts:620](../../packages/cli/src/main.ts#L620), [packages/cli/src/main.ts:623](../../packages/cli/src/main.ts#L623), [packages/cli/src/main.ts:724](../../packages/cli/src/main.ts#L724), [packages/cli/src/render/a11y-command.ts:136](../../packages/cli/src/render/a11y-command.ts#L136)
 - **Category:** bug, medium
@@ -750,7 +750,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligian fmt writes mixed line endings into a file with CRLF
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F010
 - **Location:** [packages/language/src/lsp/format-source.ts:44](../../packages/language/src/lsp/format-source.ts#L44), [packages/language/src/lsp/format-source.ts:49](../../packages/language/src/lsp/format-source.ts#L49), [packages/cli/src/fmt.ts:116](../../packages/cli/src/fmt.ts#L116), [packages/cli/src/fmt.ts:122](../../packages/cli/src/fmt.ts#L122)
 - **Category:** bug, medium
@@ -772,7 +772,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A presentation title with a double quote or a backslash makes `eligian init` write a wrong program
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F015
 - **Location:** [packages/language/src/starters/starters.ts:257](../../packages/language/src/starters/starters.ts#L257), [packages/language/src/starters/starters.ts:525](../../packages/language/src/starters/starters.ts#L525), [packages/language/src/starters/starters.ts:604](../../packages/language/src/starters/starters.ts#L604)
 - **Category:** bug, medium
@@ -794,7 +794,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### css-invalid-value says that browsers ignore relative colors such as rgb(from red r g b / 50%), which they support
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F022
 - **Location:** [packages/language/src/css/css-check.ts:151](../../packages/language/src/css/css-check.ts#L151), [packages/language/src/css/css-check.ts:154](../../packages/language/src/css/css-check.ts#L154)
 - **Category:** bug, medium
@@ -904,7 +904,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Overlapping compiles that import the same library fail with false errors in the extension
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F044
 - **Location:** [packages/language/src/compiler/pipeline/library-loader.ts:159](../../packages/language/src/compiler/pipeline/library-loader.ts#L159), [packages/language/src/compiler/pipeline/library-loader.ts:182](../../packages/language/src/compiler/pipeline/library-loader.ts#L182), [packages/language/src/compiler/pipeline/parser.ts:143](../../packages/language/src/compiler/pipeline/parser.ts#L143), [packages/language/src/compiler/pipeline/services.ts:37](../../packages/language/src/compiler/pipeline/services.ts#L37), [packages/extension/src/extension/preview/CompilationService.ts:147](../../packages/extension/src/extension/preview/CompilationService.ts#L147), [packages/extension/src/extension/preview/PreviewPanel.ts:388](../../packages/extension/src/extension/preview/PreviewPanel.ts#L388), [packages/extension/src/extension/commands/compile.ts:162](../../packages/extension/src/extension/commands/compile.ts#L162)
 - **Category:** bug, medium
@@ -981,7 +981,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### expandPatterns: a directory with parentheses in its name matches nothing, and a glob returns files that are not .eligian, which crash check
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F058
 - **Location:** [packages/cli/src/check/files.ts:21](../../packages/cli/src/check/files.ts#L21), [packages/cli/src/check/files.ts:33](../../packages/cli/src/check/files.ts#L33), [packages/cli/src/check/files.ts:36](../../packages/cli/src/check/files.ts#L36), [packages/cli/src/check/files.ts:37](../../packages/cli/src/check/files.ts#L37)
 - **Category:** bug, medium
@@ -1091,7 +1091,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `eligian a11y` crashes and loses the results of all programs when the browser stops or a page expression throws
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F070
 - **Location:** [packages/cli/src/render/a11y-command.ts:126](../../packages/cli/src/render/a11y-command.ts#L126), [packages/cli/src/render/a11y.ts:264](../../packages/cli/src/render/a11y.ts#L264), [packages/cli/src/render/look-command.ts:101](../../packages/cli/src/render/look-command.ts#L101), [packages/cli/src/render/render-command.ts:91](../../packages/cli/src/render/render-command.ts#L91)
 - **Category:** bug, medium
@@ -1487,7 +1487,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### In a stylesheet with a byte order mark, the accessibility findings are one character off and the quick fix leaves broken CSS
 
-- **Status:** Open
+- **Status:** Fixed (0a715fd)
 - **Id:** F024
 - **Location:** [packages/language/src/a11y/a11y-check.ts:325](../../packages/language/src/a11y/a11y-check.ts#L325), [packages/language/src/a11y/a11y-check.ts:326](../../packages/language/src/a11y/a11y-check.ts#L326), [packages/language/src/a11y/css-a11y.ts:19](../../packages/language/src/a11y/css-a11y.ts#L19), [packages/language/src/a11y/css-a11y.ts:251](../../packages/language/src/a11y/css-a11y.ts#L251)
 - **Category:** bug, low
