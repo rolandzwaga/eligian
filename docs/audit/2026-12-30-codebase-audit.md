@@ -728,7 +728,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Quick fix 'Move to init' attaches the canvas to the wrong element when the selection comes from a constant
 
-- **Status:** Open
+- **Status:** Fixed (09812a6)
 - **Id:** F007
 - **Location:** [packages/language/src/lsp/move-to-init-fix.ts:115](../../packages/language/src/lsp/move-to-init-fix.ts#L115), [packages/language/src/lsp/move-to-init-fix.ts:186](../../packages/language/src/lsp/move-to-init-fix.ts#L186), [packages/language/src/lsp/move-to-init-fix.ts:198](../../packages/language/src/lsp/move-to-init-fix.ts#L198), [packages/language/src/lsp/move-to-init-fix.ts:205](../../packages/language/src/lsp/move-to-init-fix.ts#L205)
 - **Category:** bug, medium
@@ -871,7 +871,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The dataflow analysis drops what a for body erases, so a certain runtime crash passes the check
 
-- **Status:** Open
+- **Status:** Fixed (09812a6)
 - **Id:** F034
 - **Location:** [packages/language/src/dataflow/operation-dataflow.ts:345](../../packages/language/src/dataflow/operation-dataflow.ts#L345), [packages/language/src/dataflow/operation-dataflow.ts:347](../../packages/language/src/dataflow/operation-dataflow.ts#L347), [packages/language/src/dataflow/operation-dataflow.ts:343](../../packages/language/src/dataflow/operation-dataflow.ts#L343), [specs/047-operation-dataflow/spec.md:79](../../specs/047-operation-dataflow/spec.md#L79)
 - **Category:** bug, medium
@@ -1630,7 +1630,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Two quick fixes guess the selection in force with different rules; Insert selectElement inserts an empty selector in stagger and sequence blocks
 
-- **Status:** Open
+- **Status:** Fixed (09812a6)
 - **Id:** F144
 - **Location:** [packages/language/src/lsp/select-element-fix.ts:49](../../packages/language/src/lsp/select-element-fix.ts#L49), [packages/language/src/lsp/move-to-init-fix.ts:84](../../packages/language/src/lsp/move-to-init-fix.ts#L84), [packages/language/src/lsp/move-to-init-fix.ts:186](../../packages/language/src/lsp/move-to-init-fix.ts#L186)
 - **Category:** duplication, low
