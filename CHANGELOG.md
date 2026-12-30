@@ -26,7 +26,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Changed
 
-- **Eligius 4.11.0** (was 4.10.1). A few things play differently: `alt=""` and `tabindex="0"` in `createElement` are written, and a date without a time is that day everywhere, also west of UTC. A video can seek, pause or restart from its end. See its [changelog](https://github.com/rolandzwaga/eligius/blob/main/CHANGELOG.md).
+- **Eligius 4.12.0** (was 4.10.1). A few things play differently: `alt=""` and `tabindex="0"` in `createElement` are written, and a date without a time is that day everywhere, also west of UTC. A video can seek, pause or restart from its end. See its [changelog](https://github.com/rolandzwaga/eligius/blob/main/CHANGELOG.md).
 - **An operation called directly in a `sequence` or `stagger … with` is an error**, as it was in `at`: `sequence { addClass("on") for 2s }`. It compiled, and failed when it played. Put it in a `[ … ]` block, or in an action.
 
 ### Fixed
@@ -114,6 +114,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Changed
 
+- **The preview reloads at once**, also during a long `animate` or `wait` (Eligius 4.12.0).
 - **Typing is lighter in a workspace with many programs.** A change checks the changed file and what depends on it; it checked nearly every program. A change of a shared stylesheet, layout or locales file checks the programs that use it once.
 - **The locale editor no longer opens the old format, a list of label groups.** It showed an empty editor; now it says so and offers the text editor. Eligian itself has not accepted that format for some time.
 
