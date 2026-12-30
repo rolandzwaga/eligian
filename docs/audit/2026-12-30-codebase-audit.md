@@ -640,7 +640,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The url() pattern, copied three times, goes wrong on quotes and parentheses inside a quoted URL: valid SVG data URIs stop --bundle and break the preview
 
-- **Status:** Open
+- **Status:** Fixed (8701f74)
 - **Id:** F019
 - **Location:** [packages/cli/src/bundler/asset-collector.ts:64](../../packages/cli/src/bundler/asset-collector.ts#L64), [packages/cli/src/bundler/asset-collector.ts:112](../../packages/cli/src/bundler/asset-collector.ts#L112), [packages/cli/src/bundler/asset-collector.ts:147](../../packages/cli/src/bundler/asset-collector.ts#L147), [packages/cli/src/bundler/css-processor.ts:45](../../packages/cli/src/bundler/css-processor.ts#L45), [packages/cli/src/bundler/css-processor.ts:64](../../packages/cli/src/bundler/css-processor.ts#L64), [packages/language/src/css/css-service.ts:148](../../packages/language/src/css/css-service.ts#L148), [packages/language/src/css/css-service.ts:155](../../packages/language/src/css/css-service.ts#L155)
 - **Category:** bug, medium
@@ -1520,7 +1520,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A video or audio timeline that plays a web address is reported as a missing file
 
-- **Status:** Open
+- **Status:** Fixed (8701f74)
 - **Id:** F046
 - **Location:** [packages/language/src/compiler/timeline-review.ts:147](../../packages/language/src/compiler/timeline-review.ts#L147), [packages/language/src/utils/media-length.ts:39](../../packages/language/src/utils/media-length.ts#L39), [packages/cli/src/bundler/asset-collector.ts:239](../../packages/cli/src/bundler/asset-collector.ts#L239), [packages/cli/src/bundler/url-utils.ts:15](../../packages/cli/src/bundler/url-utils.ts#L15)
 - **Category:** bug, low
@@ -1641,7 +1641,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Reading url() and @import from CSS is written three times, and the class check does not decode addresses that the bundler does
 
-- **Status:** Open
+- **Status:** Fixed (8701f74)
 - **Id:** F149
 - **Location:** [packages/language/src/css/css-parser.ts:463](../../packages/language/src/css/css-parser.ts#L463), [packages/language/src/css/css-service.ts:141](../../packages/language/src/css/css-service.ts#L141), [packages/language/src/css/css-service.ts:172](../../packages/language/src/css/css-service.ts#L172), [packages/cli/src/bundler/url-utils.ts:15](../../packages/cli/src/bundler/url-utils.ts#L15), [packages/cli/src/bundler/url-utils.ts:51](../../packages/cli/src/bundler/url-utils.ts#L51), [packages/cli/src/bundler/url-utils.ts:63](../../packages/cli/src/bundler/url-utils.ts#L63), [packages/cli/src/bundler/url-utils.ts:77](../../packages/cli/src/bundler/url-utils.ts#L77), [packages/cli/src/bundler/css-imports.ts:28](../../packages/cli/src/bundler/css-imports.ts#L28), [packages/cli/src/bundler/asset-collector.ts:64](../../packages/cli/src/bundler/asset-collector.ts#L64), [packages/cli/src/bundler/css-processor.ts:45](../../packages/cli/src/bundler/css-processor.ts#L45)
 - **Category:** duplication, low
@@ -1652,7 +1652,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Six tables of media extensions and MIME types disagree: .m4v is not resolved in the preview, a small .ogv is inlined as octet-stream
 
-- **Status:** Open
+- **Status:** Fixed (8701f74)
 - **Id:** F150
 - **Location:** [packages/language/src/compiler/transformers/config-builder.ts:601](../../packages/language/src/compiler/transformers/config-builder.ts#L601), [packages/language/src/type-system-typir/utils/asset-type-inferrer.ts:34](../../packages/language/src/type-system-typir/utils/asset-type-inferrer.ts#L34), [packages/cli/src/serve-file.ts:9](../../packages/cli/src/serve-file.ts#L9), [packages/cli/src/bundler/types.ts:281](../../packages/cli/src/bundler/types.ts#L281), [packages/cli/src/bundler/types.ts:319](../../packages/cli/src/bundler/types.ts#L319), [packages/cli/src/bundler/types.ts:362](../../packages/cli/src/bundler/types.ts#L362), [packages/cli/src/render/render.ts:227](../../packages/cli/src/render/render.ts#L227), [packages/extension/src/extension/preview/MediaResolver.ts:24](../../packages/extension/src/extension/preview/MediaResolver.ts#L24)
 - **Category:** duplication, low
