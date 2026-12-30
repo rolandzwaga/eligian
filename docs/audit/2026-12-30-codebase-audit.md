@@ -1722,7 +1722,7 @@ These findings were not triggered by a real run.
 
 ### Every switch to the .eligian editor gives the keyboard focus to its open preview
 
-- **Status:** Open
+- **Status:** Fixed (060eb41)
 - **Id:** F091
 - **Location:** [packages/extension/src/extension/preview/PreviewManager.ts:40](../../packages/extension/src/extension/preview/PreviewManager.ts#L40), [packages/extension/src/extension/preview/PreviewManager.ts:98](../../packages/extension/src/extension/preview/PreviewManager.ts#L98), [packages/extension/src/extension/preview/PreviewManager.ts:114](../../packages/extension/src/extension/preview/PreviewManager.ts#L114), [packages/extension/src/extension/preview/PreviewPanel.ts:309](../../packages/extension/src/extension/preview/PreviewPanel.ts#L309)
 - **Category:** bug, high
@@ -1733,7 +1733,7 @@ These findings were not triggered by a real run.
 
 ### Accepting a translation key after a dot repeats the part before the dot
 
-- **Status:** Open
+- **Status:** Fixed (060eb41)
 - **Id:** F016
 - **Location:** [packages/language/src/completion/controllers.ts:95](../../packages/language/src/completion/controllers.ts#L95), [packages/language/src/completion/controller-completion-handler.ts:71](../../packages/language/src/completion/controller-completion-handler.ts#L71), [packages/language/src/completion/controller-completion-handler.ts:78](../../packages/language/src/completion/controller-completion-handler.ts#L78)
 - **Category:** bug, medium
