@@ -563,7 +563,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Conditions in an inline stagger block never see the item: @@item and @@loopIndex inside `if` are not baked in
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F049
 - **Location:** [packages/language/src/compiler/transformers/timeline-transformer.ts:622](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L622), [packages/language/src/compiler/transformers/timeline-transformer.ts:718](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L718), [packages/language/src/compiler/transformers/timeline-transformer.ts:744](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L744), [packages/language/src/compiler/transformers/timeline-transformer.ts:751](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L751)
 - **Category:** bug, high
@@ -574,7 +574,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### In nested loops the variable of the outer loop is undefined, without a diagnostic
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F050
 - **Location:** [packages/language/src/compiler/transformers/operation-transformer.ts:668](../../packages/language/src/compiler/transformers/operation-transformer.ts#L668), [packages/language/src/compiler/transformers/scope.ts:27](../../packages/language/src/compiler/transformers/scope.ts#L27), [packages/language/src/compiler/transformers/expression-transformer.ts:142](../../packages/language/src/compiler/transformers/expression-transformer.ts#L142), [packages/language/src/compiler/transformers/timeline-transformer.ts:789](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L789)
 - **Category:** bug, high
@@ -585,7 +585,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview finds its own controls by id in the whole page, so a presentation with #controls or #scrubber takes them over and the preview's playback bar never appears
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F096
 - **Location:** [packages/extension/media/preview.ts:843](../../packages/extension/media/preview.ts#L843), [packages/extension/media/preview.ts:852](../../packages/extension/media/preview.ts#L852), [packages/extension/media/preview.ts:253](../../packages/extension/media/preview.ts#L253), [packages/extension/media/preview.ts:343](../../packages/extension/media/preview.ts#L343), [packages/extension/media/preview.ts:132](../../packages/extension/media/preview.ts#L132), [packages/extension/media/preview.ts:972](../../packages/extension/media/preview.ts#L972), [packages/extension/media/preview.ts:981](../../packages/extension/media/preview.ts#L981), [packages/extension/src/extension/preview/templates/preview.html:85](../../packages/extension/src/extension/preview/templates/preview.html#L85), [packages/extension/src/extension/preview/templates/preview.html:134](../../packages/extension/src/extension/preview/templates/preview.html#L134), [examples/languages/layout.html:14](../../examples/languages/layout.html#L14), [examples/eligian-tour/layout.html:1585](../../examples/eligian-tour/layout.html#L1585)
 - **Category:** bug, high
@@ -937,7 +937,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An endable action called in an `at ... for {}` or `at ... if {}` event is started but never ended
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F052
 - **Location:** [packages/language/src/compiler/transformers/timeline-transformer.ts:978](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L978), [packages/language/src/compiler/transformers/timeline-transformer.ts:988](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L988)
 - **Category:** bug, medium
