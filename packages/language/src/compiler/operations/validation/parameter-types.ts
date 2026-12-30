@@ -6,6 +6,7 @@
  * during the move (behavior-equivalent — `$type` is a plain property).
  */
 
+import { PARAMETER_JSON_TYPES } from 'eligius/metadata';
 import { findSimilar } from '../../utils/string-similarity.js';
 import type { OperationSignature } from '../index.js';
 import { isConstantValueArray } from '../types.js';
@@ -57,13 +58,9 @@ export function inferArgumentType(arg: any): string {
  *
  * Compatibility rules:
  * - 'property-chain' and 'expression' are compatible with any type (runtime values)
- * - 'string' matches ParameterType:string or ParameterType:* string types
- * - 'number' matches ParameterType:number or ParameterType:* numeric types
- * - 'boolean' matches ParameterType:boolean
- * - 'object' matches ParameterType:object
- * - 'array' matches ParameterType:array
+ * - every other type matches the parameter types that Eligius writes as that JSON type
  * - Constant values must match exactly
- * - **NEW**: For multi-type parameters (e.g., ['array', 'string']), checks if argument matches ANY of the types
+ * - For multi-type parameters (e.g., ['array', 'string']), checks if argument matches ANY of the types
  *
  * @param argType - The inferred argument type
  * @param paramType - The expected parameter type from signature (ParameterType[] or ConstantValue[])
@@ -103,67 +100,27 @@ function isTypeCompatible(argType: string, paramType: string[] | any[]): boolean
   return isTypeSingleCompatible(argType, paramType as string);
 }
 
-/**
- * Check if an argument type is compatible with a single ParameterType string.
- * Helper function for isTypeCompatible to reduce duplication.
- */
-function isTypeSingleCompatible(argType: string, paramTypeStr: string): boolean {
-  // String types
-  if (argType === 'string') {
-    return (
-      paramTypeStr.includes('string') ||
-      paramTypeStr.includes('String') ||
-      paramTypeStr.includes('className') ||
-      paramTypeStr.includes('selector') ||
-      paramTypeStr.includes('htmlElementName') ||
-      paramTypeStr.includes('actionName') ||
-      paramTypeStr.includes('eventName') ||
-      // Names and text Eligius takes as strings (customFunction("formatPrice"),
-      // getControllerInstance("…"), a topic, a URL, a label id, …)
-      /ParameterType:(systemName|controllerName|eventTopic|url|htmlContent|labelId|ImagePath|expression|languagecode|mathfunction|dimensionsModifier)$/.test(
-        paramTypeStr
-      )
-    );
-  }
+/** They only exist at runtime: a literal of their JSON type is something else */
+const RUNTIME_ONLY: ReadonlySet<string> = new Set([
+  'jQuery',
+  'RegExp',
+  'Element',
+  'Text',
+  'Comment',
+  'Document',
+  'DocumentFragment',
+]);
 
-  // Number types
-  if (argType === 'number') {
-    return (
-      paramTypeStr.includes('number') ||
-      paramTypeStr.includes('Number') ||
-      paramTypeStr.includes('numeric') ||
-      // The content of an element (`setElementContent`): jQuery writes a number as its text
-      paramTypeStr === 'ParameterType:Text' ||
-      paramTypeStr.includes('duration')
-    );
-  }
-
-  // Boolean types
-  if (argType === 'boolean') {
-    return paramTypeStr.includes('boolean') || paramTypeStr.includes('Boolean');
-  }
-
-  // Object types
-  if (argType === 'object') {
-    return (
-      paramTypeStr.includes('object') ||
-      paramTypeStr.includes('Object') ||
-      paramTypeStr.includes('cssProperties') || // CSS property objects
-      paramTypeStr.includes('animationProperties') // Animation property objects
-    );
-  }
-
-  // Array types
-  if (argType === 'array') {
-    return paramTypeStr.includes('array') || paramTypeStr.includes('Array');
-  }
-
-  // Null can match optional parameters
-  if (argType === 'null') {
-    return true; // Null can be passed to optional parameters
-  }
-
-  return false;
+/** Whether a literal of type `argType` is how a configuration writes one `ParameterType:<name>`. */
+function isTypeSingleCompatible(argType: string, paramType: string): boolean {
+  if (argType === 'null') return true; // Left out, or refused by the check of required parameters
+  const name = paramType.replace(/^ParameterType:/, '');
+  // The content of an element (`setElementContent`): jQuery writes a number as its text
+  if (name === 'Text' && argType === 'number') return true;
+  return (
+    !RUNTIME_ONLY.has(name) &&
+    PARAMETER_JSON_TYPES[name as keyof typeof PARAMETER_JSON_TYPES] === argType
+  );
 }
 
 /**

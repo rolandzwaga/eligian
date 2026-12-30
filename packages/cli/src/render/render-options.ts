@@ -1,5 +1,6 @@
 /** The options of `eligian render` (spec 063): what they mean, and what is wrong with them. */
 import type { IEngineConfiguration } from 'eligius';
+import { findLanguage } from 'eligius/metadata';
 import type { ControlsOptions } from './page/controls.js';
 
 export interface FrameRange {
@@ -66,20 +67,14 @@ export function chooseTimeline(
     : `--timeline: there is no timeline "${name}". The timelines: ${listed(timelines.map(({ uri }) => uri))}`;
 }
 
-/** The language of the program with this code, `fr` for `fr-FR`; or what is wrong with it. */
+/** The language of the program that Eligius takes for this code, `fr` for `fr-FR`; or what is wrong with it. */
 export function chooseLanguage(
   { availableLanguages, language }: IEngineConfiguration,
   wanted: string
 ): { readonly code: string } | string {
   const codes = availableLanguages.map(({ languageCode }) => languageCode);
   if (codes.length === 0) codes.push(language);
-  const lower = wanted.toLowerCase();
-  // As Eligius does: of two regions, the language the program starts in
-  const code =
-    codes.find(code => code.toLowerCase() === lower) ??
-    [language, ...codes].find(
-      code => codes.includes(code) && code.toLowerCase().startsWith(`${lower}-`)
-    );
+  const code = findLanguage(wanted, { configured: language, available: codes });
   if (code) return { code };
   return `--language: the program has no language "${wanted}". The languages: ${listed(codes)}`;
 }

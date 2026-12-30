@@ -1,4 +1,4 @@
-import { type AstNode, AstUtils, type Properties, type ValidationAcceptor } from 'langium';
+import { AstUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../compiler/index.js';
 import type {
   ActionDefinition,
@@ -8,7 +8,6 @@ import type {
   InitBlock,
   InlineEndableAction,
   OperationCall,
-  OperationStatement,
   RegularActionDefinition,
   SequenceBlock,
   SequenceItem,
@@ -189,26 +188,11 @@ export class ActionValidator extends BaseValidator {
   }
 
   /**
-   * Shared implementation for control flow pairing validation.
-   * Checks that when/endWhen and forEach/endForEach are properly paired within
-   * a single operation list, reporting any errors against the given node/property.
-   */
-  private validateControlFlowPairingForOps<N extends AstNode>(
-    operations: AstNode[],
-    node: N,
-    property: Properties<N>,
-    accept: ValidationAcceptor
-  ): void {
-    // Pairs the top-level list and every nested if/else branch and for body
-    reportControlFlowPairing(operations as OperationStatement[], node, property, accept);
-  }
-
-  /**
    * Validate control flow pairing in regular action operations.
    * Checks that when/endWhen and forEach/endForEach are properly paired.
    */
   checkControlFlowPairing(action: RegularActionDefinition, accept: ValidationAcceptor): void {
-    this.validateControlFlowPairingForOps(action.operations, action, 'operations', accept);
+    reportControlFlowPairing(action.operations, accept);
   }
 
   /**
@@ -218,12 +202,7 @@ export class ActionValidator extends BaseValidator {
     action: EndableActionDefinition,
     accept: ValidationAcceptor
   ): void {
-    this.validateControlFlowPairingForOps(
-      action.startOperations,
-      action,
-      'startOperations',
-      accept
-    );
+    reportControlFlowPairing(action.startOperations, accept);
   }
 
   /**
@@ -233,7 +212,7 @@ export class ActionValidator extends BaseValidator {
     action: EndableActionDefinition,
     accept: ValidationAcceptor
   ): void {
-    this.validateControlFlowPairingForOps(action.endOperations, action, 'endOperations', accept);
+    reportControlFlowPairing(action.endOperations, accept);
   }
 
   /**
@@ -243,12 +222,7 @@ export class ActionValidator extends BaseValidator {
     action: InlineEndableAction,
     accept: ValidationAcceptor
   ): void {
-    this.validateControlFlowPairingForOps(
-      action.startOperations,
-      action,
-      'startOperations',
-      accept
-    );
+    reportControlFlowPairing(action.startOperations, accept);
   }
 
   /**
@@ -258,30 +232,30 @@ export class ActionValidator extends BaseValidator {
     action: InlineEndableAction,
     accept: ValidationAcceptor
   ): void {
-    this.validateControlFlowPairingForOps(action.endOperations, action, 'endOperations', accept);
+    reportControlFlowPairing(action.endOperations, accept);
   }
 
   /** Idea #11: control flow pairing in a sequence's `each [..]` / `then [..]` blocks. */
   checkControlFlowPairingInSequence(block: SequenceBlock, accept: ValidationAcceptor): void {
-    this.validateControlFlowPairingForOps(block.prelude, block, 'prelude', accept);
-    this.validateControlFlowPairingForOps(block.postlude, block, 'postlude', accept);
+    reportControlFlowPairing(block.prelude, accept);
+    reportControlFlowPairing(block.postlude, accept);
   }
 
   /** Idea #11: control flow pairing in an inline sequence item's blocks. */
   checkControlFlowPairingInSequenceItem(item: SequenceItem, accept: ValidationAcceptor): void {
-    this.validateControlFlowPairingForOps(item.startOps, item, 'startOps', accept);
-    this.validateControlFlowPairingForOps(item.endOps, item, 'endOps', accept);
+    reportControlFlowPairing(item.startOps, accept);
+    reportControlFlowPairing(item.endOps, accept);
   }
 
   /** Validate control flow pairing in an `on enter` / `on leave` block (audit idea #6). */
   checkControlFlowPairingInLifecycle(block: TimelineLifecycle, accept: ValidationAcceptor): void {
-    this.validateControlFlowPairingForOps(block.operations, block, 'operations', accept);
+    reportControlFlowPairing(block.operations, accept);
   }
 
   /** Spec 060 FR-005: control flow pairing in both lists of the program-level `init` block. */
   checkControlFlowPairingInInit(block: InitBlock, accept: ValidationAcceptor): void {
-    this.validateControlFlowPairingForOps(block.startOperations, block, 'startOperations', accept);
-    this.validateControlFlowPairingForOps(block.endOperations, block, 'endOperations', accept);
+    reportControlFlowPairing(block.startOperations, accept);
+    reportControlFlowPairing(block.endOperations, accept);
   }
 
   /**

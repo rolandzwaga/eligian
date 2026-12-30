@@ -80,13 +80,11 @@ export {
 } from './operations/mapper.js';
 // Operation validation exports (renamed to avoid conflict with ValidationError from types)
 export {
-  type ControlFlowError,
   type MissingDependencyError,
   type ParameterCountError,
   type UnknownOperationError,
   type ValidationError as OperationValidationErrorBase,
   type ValidationResult,
-  validateControlFlowPairing,
   validateOperation,
   validateOperationExists,
   validateParameterCount,

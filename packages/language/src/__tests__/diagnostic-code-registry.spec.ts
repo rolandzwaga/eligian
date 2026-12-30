@@ -361,7 +361,7 @@ describe('diagnostic code registry', () => {
     const derivable = new Set([...operationCodes, ...importCodes]);
 
     expect(derivable.size).toBeGreaterThan(0);
-    for (const code of ['unknown_operation', 'parameter_count', 'parameter_type', 'control_flow']) {
+    for (const code of ['unknown_operation', 'parameter_count', 'parameter_type']) {
       expect(derivable.has(code), code).toBe(true);
     }
 

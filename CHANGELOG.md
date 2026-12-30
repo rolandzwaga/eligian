@@ -4,7 +4,7 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
-## CLI (unreleased)
+## CLI 1.15.0 (2026-12-30)
 
 ### Breaking
 
@@ -15,6 +15,7 @@ A project can get new errors after this update. Nearly every program they reject
 - **An endable action that a loop event calls ends with its range**: `at 0s..2s for (id in ids) { hi(@@id) }` now does what `at 0s..2s hi("#a")` did. What such an event showed stayed after its range. To keep it until the timeline is left, give the event no end (`at 0s..`). In `at … if (…) { hi("#a") }` nothing ends it, which is a warning now (`endable-action-not-ended`).
 - **The addresses in a layout are relative to the layout file**, as the documentation said and as those in a stylesheet are. They were relative to the `.eligian` file, which only differs when the layout is in another directory: `src="./logo.png"` in `parts/layout.html` is `parts/logo.png` now. `eligian check` reports a file that is not there (`asset-file-missing`).
 - **New warnings about the types of arguments** (`parameter_type`): they were only checked for a literal, and for an action call that is an event itself. Now the type is followed through constants, annotated parameters and operators, and action calls are checked in blocks, in actions, in `stagger … with` and in `run`. `eligian check --max-warnings 0` can fail on them; a later release makes them errors. `setElementContent(5)`, which works, is no error any more.
+- **Raw `when` and `forEach` calls have to nest** (`control_flow`): a second `otherwise()` in a `when`, and a `when(…)` in a `with` block that is not closed there, are errors now; they played. So are blocks that cross and an `otherwise()` in a `forEach`, which failed when they played. `if` and `for` close themselves. Eligius refuses these programs in its next major version.
 - **Diagnostic codes that are gone.** They reported a mistake a second time, so programs are accepted or refused as before; change scripts that look for them. `locales-parse-failed` is `locales-import-error`, and a missing locales file is only `missing_labels_file`; the translation keys of the program are not reported as long as the file cannot be used. `languages-duplicate-code`, `languages-missing-default` and `languages-multiple-defaults` are `duplicate_language_code`, `missing_default_marker` and `multiple_default_markers`, which stands at each `*` too many.
 
 ### Added
@@ -25,6 +26,7 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Changed
 
+- **Eligius 4.11.0** (was 4.10.1). A few things play differently: `alt=""` and `tabindex="0"` in `createElement` are written, and a date without a time is that day everywhere, also west of UTC. A video can seek, pause or restart from its end. See its [changelog](https://github.com/rolandzwaga/eligius/blob/main/CHANGELOG.md).
 - **An operation called directly in a `sequence` or `stagger … with` is an error**, as it was in `at`: `sequence { addClass("on") for 2s }`. It compiled, and failed when it played. Put it in a `[ … ]` block, or in an action.
 
 ### Fixed
@@ -100,7 +102,7 @@ A project can get new errors after this update. Nearly every program they reject
 - **`eligian_check` gives the accessibility warnings**, and the docs have a page for each.
 - **`eligian_verify` has a step `accessibility`**: `eligian a11y`, and whether the program does what the brief asks. Without a browser the page check is skipped, and the result says so.
 
-## Extension (unreleased)
+## Extension 1.10.0 (2026-12-30)
 
 ### Breaking
 
