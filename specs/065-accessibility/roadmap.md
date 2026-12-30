@@ -182,7 +182,7 @@ Exit: success criterion 3, shown by one baseline: a single run of `bike-teaser`.
 
 ### Phase 5: Eligius (G6, G7, G8)
 
-**Status: 🚧 IN PROGRESS (2026-12-30)**. Points 1 to 3 are built on the branch `claude/kind-gates-tj52fe` of the Eligius repository, not released yet. Point 4 is **assumed, not tested**: nobody had a screen reader at hand, so `announceToScreenReader` is unchanged, on the assumption that its first message is read. To test when someone has NVDA or VoiceOver; if the first message is missed, create the region at `init()`. What came out differently, or is good to know for phase 6:
+**Status: 🚧 IN PROGRESS (2026-12-30)**. Points 1 to 3 are released in Eligius 4.10.0. Point 4 is **assumed, not tested**: nobody had a screen reader at hand, so `announceToScreenReader` is unchanged, on the assumption that its first message is read. To test when someone has NVDA or VoiceOver; if the first message is missed, create the region at `init()`. What came out differently, or is good to know for phase 6:
 
 - **Reduced motion works per step, not "the end state from the start".** One tween with keyframes that comes in and goes out is the pattern the Eligius README recommends, and its end state is invisible: the rule below would have hidden the content. Now a step (a tween, a keyframe, one element of a stagger) that moves, grows or turns something jumps to its own end when it starts. A step that only fades or changes a colour plays as usual. All times stay, and a seek shows the same as playing. `keepMotion: true` on `tween` or `runChoreography` is the way out for motion that is the content.
 - A step that does both (`{autoAlpha: 0, y: 40}`) jumps as a whole, so the element appears without its fade.
