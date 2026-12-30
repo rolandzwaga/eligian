@@ -78,6 +78,9 @@ const FLAGS = [
   '--hide-scrollbars',
   '--mute-audio',
   '--force-color-profile=srgb',
+  // Without a GPU (a CI machine), Chrome gives a canvas no WebGL unless this allows it in software.
+  // Unsafe is for pages of others: this browser opens the user's own presentation only
+  '--enable-unsafe-swiftshader',
   // Two tabs work at the same time, and only one of them can be in front
   '--disable-background-timer-throttling',
   '--disable-backgrounding-occluded-windows',
