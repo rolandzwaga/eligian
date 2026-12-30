@@ -1597,7 +1597,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A change of only CHANGELOG.md runs no CI tests, although a CLI test and the packed-tarball step read that file
 
-- **Status:** Open
+- **Status:** Fixed (fbdab98)
 - **Id:** F108
 - **Location:** [scripts/ci-scope.mjs:80](../../scripts/ci-scope.mjs#L80), [packages/cli/src/__tests__/mcp-versions.spec.ts:287](../../packages/cli/src/__tests__/mcp-versions.spec.ts#L287), [.github/workflows/ci.yml:177](../../.github/workflows/ci.yml#L177)
 - **Category:** bug, low
@@ -1696,7 +1696,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The IDE-compiler parity spec compares the IDE path with a copy of itself, and its three regression tests are inside one comment line
 
-- **Status:** Open
+- **Status:** Fixed (fbdab98)
 - **Id:** F170
 - **Location:** [packages/language/src/__tests__/parity-helpers.ts:59](../../packages/language/src/__tests__/parity-helpers.ts#L59), [packages/language/src/__tests__/parity-helpers.ts:136](../../packages/language/src/__tests__/parity-helpers.ts#L136), [packages/language/src/__tests__/ide-compiler-parity.spec.ts:19](../../packages/language/src/__tests__/ide-compiler-parity.spec.ts#L19), [packages/language/src/__tests__/ide-compiler-parity.spec.ts:381](../../packages/language/src/__tests__/ide-compiler-parity.spec.ts#L381), [packages/language/src/compiler/pipeline/parser.ts:283](../../packages/language/src/compiler/pipeline/parser.ts#L283)
 - **Category:** bug, low
@@ -1707,7 +1707,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Specs for CSS state isolation and CSS reload errors cannot fail for what they claim to test
 
-- **Status:** Open
+- **Status:** Fixed (fbdab98)
 - **Id:** F171
 - **Location:** [packages/language/src/__tests__/css-state-isolation.spec.ts:17](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L17), [packages/language/src/__tests__/css-state-isolation.spec.ts:43](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L43), [packages/language/src/__tests__/css-state-isolation.spec.ts:68](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L68), [packages/language/src/__tests__/css-state-isolation.spec.ts:97](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L97), [packages/language/src/__tests__/css-state-isolation.spec.ts:126](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L126), [packages/language/src/__tests__/css-state-isolation.spec.ts:154](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L154), [packages/language/src/__tests__/css-state-isolation.spec.ts:172](../../packages/language/src/__tests__/css-state-isolation.spec.ts#L172), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:28](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L28), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:63](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L63), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:143](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L143), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:176](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L176), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:225](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L225), [packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts:258](../../packages/language/src/__tests__/css-hot-reload/css-notification-error-handling.spec.ts#L258), [packages/language/src/css/__tests__/css-registry.spec.ts:95](../../packages/language/src/css/__tests__/css-registry.spec.ts#L95), [packages/language/src/css/__tests__/css-registry.spec.ts:106](../../packages/language/src/css/__tests__/css-registry.spec.ts#L106), [packages/language/src/css/__tests__/css-registry.spec.ts:112](../../packages/language/src/css/__tests__/css-registry.spec.ts#L112)
 - **Category:** bug, low
