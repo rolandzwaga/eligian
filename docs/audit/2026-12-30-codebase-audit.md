@@ -673,7 +673,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Creating a missing asset file invalidates a signed brief, so the hook blocks the approved program
 
-- **Status:** Open
+- **Status:** Fixed (8553fad)
 - **Id:** F072
 - **Location:** [packages/cli/src/mcp/brief/engine.ts:882](../../packages/cli/src/mcp/brief/engine.ts#L882), [packages/cli/src/mcp/brief/engine.ts:471](../../packages/cli/src/mcp/brief/engine.ts#L471), [packages/cli/src/mcp/brief/references.ts:180](../../packages/cli/src/mcp/brief/references.ts#L180), [packages/cli/src/mcp/brief/tree.ts:698](../../packages/cli/src/mcp/brief/tree.ts#L698), [packages/cli/src/mcp/brief/tree.ts:709](../../packages/cli/src/mcp/brief/tree.ts#L709), [packages/cli/src/mcp/brief/gate.ts:789](../../packages/cli/src/mcp/brief/gate.ts#L789), [packages/cli/src/mcp/brief/hook-gate.ts:210](../../packages/cli/src/mcp/brief/hook-gate.ts#L210)
 - **Category:** bug, medium
@@ -1124,7 +1124,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An approved brief reads as "open" when its directory has its own record from eligian init
 
-- **Status:** Open
+- **Status:** Fixed (8553fad)
 - **Id:** F075
 - **Location:** [packages/cli/src/mcp/brief/gate.ts:758](../../packages/cli/src/mcp/brief/gate.ts#L758), [packages/cli/src/mcp/brief/gate.ts:735](../../packages/cli/src/mcp/brief/gate.ts#L735), [packages/cli/src/mcp/brief/gate.ts:786](../../packages/cli/src/mcp/brief/gate.ts#L786), [packages/cli/src/mcp/brief/gate.ts:815](../../packages/cli/src/mcp/brief/gate.ts#L815), [packages/cli/src/mcp/brief/references.ts:124](../../packages/cli/src/mcp/brief/references.ts#L124), [packages/cli/src/init.ts:96](../../packages/cli/src/init.ts#L96)
 - **Category:** bug, medium
