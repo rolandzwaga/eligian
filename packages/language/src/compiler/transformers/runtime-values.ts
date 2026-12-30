@@ -34,6 +34,7 @@ import { type AstNode, AstUtils } from 'langium';
 import {
   isActionDefinition,
   isOperationCall,
+  isParameterReference,
   isPropertyChainReference,
   isTimeline,
 } from '../../generated/ast.js';
@@ -177,6 +178,8 @@ export function usesOperationDataResult(node: AstNode): boolean {
       (isPropertyChainReference(n) &&
         n.scope.toLowerCase() === 'operationdata' &&
         n.properties[0] === 'result') ||
+      // A parameter with that name lives in the operation data too
+      (isParameterReference(n) && n.parameter?.$refText === 'result') ||
       (isOperationCall(n) && RESULT_WRITERS.has(getOperationCallName(n)))
   );
 }

@@ -7,6 +7,7 @@
 import type { SourceLocation } from '../types/common.js';
 import type { JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import type { OperationOrigin } from '../types/operation-origin.js';
+import { withPrivateCopies } from './erased-parameters.js';
 
 /**
  * Build the `requestAction` + (`startAction` | `endAction`) operation pair that
@@ -48,7 +49,7 @@ export function buildActionCallOperations(
       // "Cannot convert undefined or null to object". (See eligius start-action.ts
       // / end-action.ts.)
       systemName: verb,
-      operationData: { actionOperationData: actionOperationData ?? {} },
+      operationData: { actionOperationData: withPrivateCopies(actionOperationData ?? {}) },
       sourceLocation,
       origin,
     },

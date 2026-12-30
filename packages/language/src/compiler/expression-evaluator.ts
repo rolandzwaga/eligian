@@ -176,10 +176,37 @@ function evaluateExpressionInternal(
       return constant.value;
     }
 
+    // @@item, @@loopIndex, … of a stagger (also written as $scope.currentItem)
+    case 'SystemPropertyReference':
+      return systemConstant(expr.name, expr.properties, constants);
+
+    case 'PropertyChainReference':
+      if (expr.scope === 'scope' && expr.properties[0] !== 'item') {
+        return systemConstant(expr.properties[0], expr.properties.slice(1), constants);
+      }
+      throw new Error('Cannot evaluate a runtime reference');
+
     // Unsupported expression types
     default:
       throw new Error(`Cannot evaluate expression type: ${expr.$type}`);
   }
+}
+
+/** The key of a system property (`@@name`) in a constant map; no `const` can have this name. */
+export const systemConstantKey = (name: string): string => `@@${name}`;
+
+/** The value of `@@name.path` when the scope has it as a constant (see `staggerConstants`). */
+function systemConstant(name: string, path: readonly string[], constants: ConstantMap): JsonValue {
+  const constant = constants.get(systemConstantKey(name));
+  if (!constant) throw new Error(`Cannot evaluate @@${name}`);
+  return path.reduce<JsonValue>((value, key) => {
+    const item =
+      value === null || typeof value !== 'object'
+        ? undefined
+        : new Map<string, JsonValue>(Object.entries(value)).get(key);
+    if (item === undefined) throw new Error(`Cannot evaluate @@${[name, ...path].join('.')}`);
+    return item;
+  }, constant.value);
 }
 
 /**

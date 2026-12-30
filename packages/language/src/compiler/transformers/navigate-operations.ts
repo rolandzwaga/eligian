@@ -43,6 +43,7 @@ import { getTimelines } from '../../utils/program-helpers.js';
 import { ROUTE_ACTION_PREFIX } from '../constants.js';
 import type { SourceLocation } from '../types/common.js';
 import type { EndableActionIR, JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
+import { withPrivateCopies } from './erased-parameters.js';
 import { getSourceLocation } from './source-location.js';
 import { labelSpans, resolveTimelineTimes } from './time-resolver.js';
 import {
@@ -312,7 +313,7 @@ export function buildInteractionOperations(
         ...listener.data,
         actions: [actionName],
         ...(actionOperationData && Object.keys(actionOperationData).length > 0
-          ? { actionOperationData }
+          ? { actionOperationData: withPrivateCopies(actionOperationData) }
           : {}),
       },
       sourceLocation,

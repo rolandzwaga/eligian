@@ -46,8 +46,14 @@ The engine reads runtime values through property chains. The compiler writes the
 | `$scope.a`, `@@a` (any other name) | `$scope.a` | the engine's scope object |
 
 Inside `for (id in ids)`, the item is `@@id`. `@@item` there is not the item: it compiles to
-`$scope.item`, which nothing sets, and `check` does not catch the mix-up. Use the loop
+`$scope.item`, which nothing sets, and `check` warns (`unknown-scope-name`). Use the loop
 variable's own name.
+
+In a loop inside a loop, `@@<variable>` of either loop works: when the inner loop uses the outer
+item, the outer loop keeps it in a variable (`setVariable`, read as
+`$scope.variables.__eligian_loop0_id`). `@@currentItem`, `@@loopIndex` and `@@loopLength` are
+always those of the innermost loop. A `stagger` has no loop at runtime: its `@@item` and
+`@@loopIndex` are compiled in as values, also in conditions and strings.
 
 ## Conditions and expressions
 

@@ -4,6 +4,18 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI (unreleased)
+
+### Added
+
+- **`eligian check` warns about a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`. It had no value at runtime, without a message. **A project without warnings can get some after this update.**
+
+### Fixed
+
+- **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.
+- **A loop inside a loop can use the item of the outer loop** by its name. It read nothing.
+- **`@@item` and `@@loopIndex` of a `stagger` work everywhere in it**: in an `if`, in a string built with `+`, in a `for` inside the stagger, and in the arguments of `with action(…)`.
+
 ## CLI 1.14.0 (2026-12-30)
 
 ### Added
@@ -34,6 +46,16 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Agents make accessible presentations without being asked.** The interview recommends WCAG 2.2 AA in its first round, and asks why when you choose less. The docs have a new page, `accessibility`, with a pattern for each situation, and their other examples use the accessible form.
 - **`eligian_check` gives the accessibility warnings**, and the docs have a page for each.
 - **`eligian_verify` has a step `accessibility`**: `eligian a11y`, and whether the program does what the brief asks. Without a browser the page check is skipped, and the result says so.
+
+## Extension (unreleased)
+
+### Added
+
+- **A warning for a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`.
+
+### Fixed
+
+- **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)
 

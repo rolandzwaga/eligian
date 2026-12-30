@@ -318,6 +318,8 @@ export function registerValidationChecks(services: EligianServices) {
     BinaryExpression: v.expression.checkOperatorExpression,
     // An end block referencing a runtime const of its start block
     VariableReference: v.expression.checkEndBlockConstReference,
+    // `@@name` that is no loop item and nothing the engine has
+    SystemPropertyReference: v.expression.checkScopeName,
   };
   registry.register(expressionChecks, v.expression);
 }

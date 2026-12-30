@@ -3721,7 +3721,22 @@ action processItems(items: array) [
 
 **Compilation**: Compiles to `forEach()` / `endForEach()` operations.
 
-**Iterator Access**: Inside loop, use `@@currentItem`, `@@loopIndex`, `@@loopLength` system properties.
+**Iterator Access**: Inside loop, use `@@<itemName>` (`@@item` above) or `@@currentItem` for the item, and `@@loopIndex` and `@@loopLength`.
+
+**Nested loops**: a loop inside another loop can use the item of both, by the names of their variables. `@@currentItem`, `@@loopIndex` and `@@loopLength` are those of the innermost loop.
+
+```eligian
+for (id in ids) {
+  for (name in names) {
+    selectElement(@@id)
+    addClass(@@name)
+  }
+}
+```
+
+When an inner loop uses the outer item, the outer loop saves it first: `setVariable("__eligian_loop0_id", $scope.currentItem)`, read as `$scope.variables.__eligian_loop0_id`.
+
+A `@@name` that is neither the variable of a loop around it (or `@@item` in a `stagger`) nor a property of the Eligius scope is a warning (`unknown-scope-name`).
 
 ### 8.5 Break/Continue Statements
 

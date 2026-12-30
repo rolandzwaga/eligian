@@ -8,20 +8,22 @@
  * and operation-sequence dependency validation.
  */
 import { Effect } from 'effect';
-import type { AstNode } from 'langium';
+import { type AstNode, AstUtils } from 'langium';
 import type { TransformError } from '../../errors/index.js';
-import type {
-  ActionDefinition,
-  BreakStatement,
-  ContinueStatement,
-  ForStatement,
-  IfStatement,
-  InteractionStatement,
-  OperationCall,
-  OperationStatement,
-  Program,
-  VariableDeclaration,
+import {
+  type ActionDefinition,
+  type BreakStatement,
+  type ContinueStatement,
+  type ForStatement,
+  type IfStatement,
+  type InteractionStatement,
+  isSystemPropertyReference,
+  type OperationCall,
+  type OperationStatement,
+  type Program,
+  type VariableDeclaration,
 } from '../../generated/ast.js';
+import { loopsAround } from '../../utils/loops.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { constantValueType, evaluateExpression } from '../expression-evaluator.js';
 import { findActionByName } from '../name-resolver.js';
@@ -32,7 +34,13 @@ import { validateOperation } from '../operations/validator.js';
 import type { JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { buildActionCallOperations } from './action-call-operations.js';
 import { transformCondition } from './condition-transformer.js';
-import { preserveErasedParameters } from './erased-parameters.js';
+import {
+  endOf,
+  isForwardedByCall,
+  keepParameters,
+  preserveErasedParameters,
+  withoutForwardedParameters,
+} from './erased-parameters.js';
 import { transformExpression } from './expression-transformer.js';
 import {
   buildInteractionOperations,
@@ -47,7 +55,7 @@ import {
   lowerNodeOperations,
   withRuntimeValueLowering,
 } from './runtime-values.js';
-import { createEmptyScope, type ScopeContext } from './scope.js';
+import { createEmptyScope, enterLoop, type ScopeContext } from './scope.js';
 import { getProgram, getSourceLocation } from './source-location.js';
 
 /**
@@ -131,22 +139,10 @@ export const transformOperationCall = (
       });
     }
 
-    let operationData = mappingResult.operationData as Record<string, JsonValue>;
-
-    // Inside action bodies, a parameter that forwards the action argument of the
-    // same name ($operationdata.<key> for key <key>) is omitted from operationData:
-    // Eligius already provides it via startAction's actionOperationData. An argument
-    // forwarded under a different name (selectElement(target) → selector) must stay,
-    // since the operation reads its own key.
-    if (scope.inActionBody) {
-      const filteredData: Record<string, JsonValue> = {};
-      for (const [key, value] of Object.entries(operationData)) {
-        if (value !== `$operationdata.${key}`) {
-          filteredData[key] = value;
-        }
-      }
-      operationData = filteredData;
-    }
+    const operationData = withoutForwardedParameters(
+      mappingResult.operationData as Record<string, JsonValue>,
+      scope
+    );
 
     return {
       // Constitution VII: UUID v4 for operation ID
@@ -190,7 +186,9 @@ export const transformOperationStatement = (
   // A parameter that these operations erase (`selectElement(selector)` removes
   // `selector`) is kept when the block still uses it; see erased-parameters.ts.
   // Blocks (if, for, with) do this for the statements inside them.
-  return stmt.$type === 'OperationCall' || stmt.$type === 'InteractionStatement'
+  return stmt.$type === 'OperationCall' ||
+    stmt.$type === 'InteractionStatement' ||
+    stmt.$type === 'VariableDeclaration'
     ? Effect.map(operations, ops => preserveErasedParameters(stmt, ops, scope))
     : operations;
 };
@@ -330,14 +328,7 @@ const transformStatement = (
             for (let i = 0; i < parameters.length; i++) {
               const paramName = parameters[i].name;
               const argValue = yield* transformExpression(stmt.args[i], scope);
-              // Inside an action body, an argument that forwards the caller's
-              // parameter of the same name is omitted: startAction merges the
-              // caller's operation data into the called action's, so it already
-              // has that value. (Passing the chain would overwrite it with the
-              // literal '$operationdata.<name>' string.)
-              if (scope.inActionBody && argValue === `$operationdata.${paramName}`) {
-                continue;
-              }
+              if (isForwardedByCall(paramName, argValue, scope)) continue;
               actionOperationData[paramName] = argValue;
             }
           }
@@ -394,11 +385,13 @@ const transformStatement = (
           {
             id: crypto.randomUUID(),
             systemName: 'selectElement',
-            operationData: { selector },
+            operationData: withoutForwardedParameters({ selector }, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'with',
           },
         ]);
+        const bodyStart = endOf(stmt.selector);
+        const kept = keepParameters(stmt, select, scope, bodyStart);
         const body: OperationConfigIR[] = [];
         for (const statement of stmt.body) {
           body.push(
@@ -411,7 +404,7 @@ const transformStatement = (
             ))
           );
         }
-        return [...preserveErasedParameters(stmt, select, scope), ...body];
+        return [...kept.operations, ...kept.restore(bodyStart), ...body];
       }
 
       case 'InteractionStatement': {
@@ -552,16 +545,26 @@ export const transformIfStatement = (
     // Transform condition → Eligius when expression string
     const expression = yield* transformCondition(stmt.condition, scope);
 
-    // 1. when({ expression })
-    operations.push({
-      id: crypto.randomUUID(),
-      systemName: 'when',
-      operationData: {
-        expression,
-      },
-      sourceLocation: getSourceLocation(stmt),
-      origin: 'source',
-    });
+    // 1. when({ expression }). It takes a parameter named `expression`; both
+    // branches get it back, and so does the code after an `if` without `else`.
+    const bodyStart = endOf(stmt.condition);
+    const kept = keepParameters(
+      stmt,
+      [
+        {
+          id: crypto.randomUUID(),
+          systemName: 'when',
+          operationData: {
+            expression,
+          },
+          sourceLocation: getSourceLocation(stmt),
+          origin: 'source',
+        },
+      ],
+      scope,
+      bodyStart
+    );
+    operations.push(...kept.operations, ...kept.restore(bodyStart));
 
     // 2. Transform then operations (recursively handle nested control flow)
     // Create a new scope for the then block (constants don't leak to else)
@@ -589,6 +592,7 @@ export const transformIfStatement = (
         sourceLocation: getSourceLocation(stmt),
         origin: 'source',
       });
+      operations.push(...kept.restore(bodyStart));
 
       // Create a new scope for the else block (separate from then block)
       const elseScope: ScopeContext = {
@@ -615,6 +619,7 @@ export const transformIfStatement = (
       sourceLocation: getSourceLocation(stmt),
       origin: 'source',
     });
+    if (stmt.elseOps.length === 0) operations.push(...kept.restore(endOf(stmt)));
 
     return operations;
   });
@@ -649,27 +654,48 @@ export const transformForStatement = (
     // Transform collection expression
     const collection = yield* transformExpression(stmt.collection, scope);
 
-    // 1. forEach(collection, itemName)
-    operations.push({
-      id: crypto.randomUUID(),
-      systemName: 'forEach',
-      operationData: {
-        collection,
-        itemName: stmt.itemName,
-      },
-      sourceLocation: getSourceLocation(stmt),
-      origin: 'source',
-    });
+    // 1. forEach(collection, itemName). It takes parameters with these names; the
+    // body gets them back, and so does the code after the loop (which may not run).
+    const bodyStart = endOf(stmt.collection);
+    const kept = keepParameters(
+      stmt,
+      [
+        {
+          id: crypto.randomUUID(),
+          systemName: 'forEach',
+          operationData: withoutForwardedParameters({ collection, itemName: stmt.itemName }, scope),
+          sourceLocation: getSourceLocation(stmt),
+          origin: 'source',
+        },
+      ],
+      scope,
+      bodyStart
+    );
+    operations.push(...kept.operations, ...kept.restore(bodyStart));
 
     // 2. Transform loop body (recursively handle nested control flow)
-    // T232: Create loop scope with variable aliasing
-    // Inside the loop, @@itemName resolves to @@currentItem
-    // Also clone scopedConstants so loop-scoped constants don't leak out
-    const loopScope: ScopeContext = {
-      ...scope,
-      loopVariableName: stmt.itemName, // e.g., "item" in for (item in items)
-      scopedConstants: new Map(scope.scopedConstants), // Clone the map
-    };
+    // T232: inside the loop, @@itemName resolves to @@currentItem
+    const loopScope = enterLoop(scope, stmt.itemName);
+    if (isReadByInnerLoop(stmt)) {
+      const save = keepParameters(
+        stmt,
+        lowerNodeOperations(stmt, createRuntimeConcatCollector(), [
+          {
+            id: crypto.randomUUID(),
+            systemName: 'setVariable',
+            operationData: {
+              name: loopScope.loops[loopScope.loops.length - 1].savedAs,
+              value: '$scope.currentItem',
+            },
+            sourceLocation: getSourceLocation(stmt),
+            origin: 'loop-control',
+          },
+        ]),
+        scope,
+        bodyStart
+      );
+      operations.push(...save.operations, ...save.restore(bodyStart));
+    }
 
     for (const bodyOp of stmt.body) {
       const ops = yield* transformOperationStatement(
@@ -690,9 +716,21 @@ export const transformForStatement = (
       sourceLocation: getSourceLocation(stmt),
       origin: 'source',
     });
+    operations.push(...kept.restore(endOf(stmt)));
 
     return operations;
   });
+
+/** Whether a loop inside `loop` reads the item of `loop` (`@@name`), which it cannot see itself. */
+const isReadByInnerLoop = (loop: ForStatement): boolean =>
+  loop.body
+    .flatMap(statement => [...AstUtils.streamAst(statement)])
+    .filter(isSystemPropertyReference)
+    .some(reference => {
+      if (reference.name !== loop.itemName) return false;
+      const around = loopsAround(reference);
+      return around[0] !== loop && around.find(l => l.itemName === reference.name) === loop;
+    });
 
 /**
  * Transform BreakStatement → breakForEach operation

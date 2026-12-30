@@ -127,6 +127,11 @@ property chain. The grammar now allows `'@@' name=ID ('.' properties+=ID)*`, so
 access, in loops and stagger alike). The C6 baker resolves these for inline
 stagger too.
 
+**Since then:** the item, index and length are compile-time constants of the scope
+(`staggerConstants` in `transformers/scope.ts`), so they fold in conditions,
+concatenations and the arguments of the call form too, and a nested `for` sees
+`@@item`. The baker functions are gone.
+
 ---
 
 ## ✅ C7 — FIXED — `stagger … with action()` rejected the implicit item arg

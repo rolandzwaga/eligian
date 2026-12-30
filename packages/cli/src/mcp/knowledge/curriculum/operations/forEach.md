@@ -48,7 +48,7 @@ timeline "main" in "#stage" using raf {
 ## Pitfalls
 
 - The item is `@@<loop variable>`: inside `for (sel in …)`, `@@item` compiles to
-  `$scope.item`, which nothing sets, and `check` does not catch it.
+  `$scope.item`, which nothing sets, and `check` warns (`unknown-scope-name`).
 - A collection whose type is known and not an array is the error
   `for-collection-not-array`; a runtime value that is not an array throws.
 - All passes run at once, not over time: for one item every 200 ms use `stagger` or

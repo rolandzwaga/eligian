@@ -67,6 +67,7 @@ const NEW_CODES: readonly string[] = [
   // validator
   'captions-duplicate',
   'captions-not-media',
+  'unknown-scope-name',
   'timeline-provider-invalid',
   'timeline-source-required',
   'timeline-source-unused',

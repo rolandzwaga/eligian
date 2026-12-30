@@ -5,7 +5,9 @@
  * (CODE_ANALYSIS). Tracks how references are resolved during transformation and
  * carries the per-compilation constant maps.
  */
+import { constantValueType, systemConstantKey } from '../expression-evaluator.js';
 import type { ConstantMap } from '../types/constant-folding.js';
+import type { JsonValue } from '../types/eligius-ir.js';
 import type { RuntimeConcatCollector } from './runtime-values.js';
 
 /**
@@ -23,8 +25,12 @@ export interface ScopeContext {
   inActionBody: boolean;
   /** Available action parameters (for bare identifier resolution) */
   actionParameters: string[];
-  /** Current loop variable name (for aliasing @@varName → @@currentItem) */
-  loopVariableName?: string;
+  /**
+   * The `for` loops around the code, the innermost last. The item of the innermost
+   * one is `$scope.currentItem`; that of an outer one is read from the variable it
+   * is saved in, because every loop has its own `currentItem`.
+   */
+  loops: readonly LoopScope[];
   /** Action-scoped constants (for inlining within the current scope) */
   scopedConstants: ConstantMap;
   /**
@@ -55,6 +61,41 @@ export interface ScopeContext {
   runtimeConcats?: RuntimeConcatCollector;
 }
 
+/** One runtime loop: `for (<itemName> in …)`. */
+export interface LoopScope {
+  readonly itemName: string;
+  /** The action variable that holds the item for the loops inside this one. */
+  readonly savedAs: string;
+}
+
+/** The names under which `@@…` gives the state of the innermost loop. */
+const LOOP_STATE = ['currentItem', 'loopIndex', 'loopLength'] as const;
+
+/**
+ * The item, index and length of a `stagger` as compile-time constants: it has no
+ * loop at runtime, so `@@item`, `@@currentItem`, `@@loopIndex` and `@@loopLength`
+ * fold to their values, in arguments and in conditions.
+ */
+export const staggerConstants = (item: JsonValue, index: number, length: number): ConstantMap =>
+  new Map(
+    Object.entries({ item, currentItem: item, loopIndex: index, loopLength: length }).map(
+      ([name, value]) => [systemConstantKey(name), { name, value, type: constantValueType(value) }]
+    )
+  );
+
+/** The scope of the body of a `for` loop inside `scope`. */
+export const enterLoop = (scope: ScopeContext, itemName: string): ScopeContext => ({
+  ...scope,
+  loops: [...scope.loops, { itemName, savedAs: `__eligian_loop${scope.loops.length}_${itemName}` }],
+  // A copy, so constants of the loop do not leak out. The loop has its own item,
+  // index and length, which hide those of a stagger around it.
+  scopedConstants: new Map(
+    [...scope.scopedConstants].filter(
+      ([key]) => ![...LOOP_STATE, itemName].some(name => key === systemConstantKey(name))
+    )
+  ),
+});
+
 /**
  * Create an empty scope context.
  *
@@ -66,7 +107,7 @@ export function createEmptyScope(programConstants: ConstantMap = new Map()): Sco
   return {
     inActionBody: false,
     actionParameters: [],
-    loopVariableName: undefined,
+    loops: [],
     scopedConstants: new Map(),
     programConstants,
   };
