@@ -75,6 +75,8 @@ const RULES = [
   [/^(website\/|\.github\/workflows\/pages\.yml$)/, ['website']],
   // Tests compare with these measurements
   [/^specs\/058-mcp-server\/.+\/baseline\//, ['language', 'cli']],
+  // A CLI test compares it with the version, and the packed tarball gets its releases
+  [/^CHANGELOG\.md$/, ['cli']],
   [/^(specs|docs|research|\.claude|\.specify|\.vscode)\//, []],
   [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish|publish-devtools)\.yml)$/, []],
   [/^([^/]+\.md|LICENSE)$/, []],

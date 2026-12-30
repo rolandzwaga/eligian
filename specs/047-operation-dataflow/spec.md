@@ -76,8 +76,10 @@ missing-dependency error. The requirements of an action are shown in its hover.
 - Dependencies are checked first; non-erased parameters stay on operationData; erased parameters
   and erased outputs are removed (and recorded, for the "erased by" message); outputs are added.
 - `if/else`: each branch starts from the pre-branch state; after the join only properties
-  available in both branches remain. `for`: the body may run zero times, so its state is
-  discarded.
+  available in both branches remain. `for`: the state after the body is joined with the one
+  before it, because the body may run zero times, and the body is checked again from its own
+  result, because all iterations share one operationData. `break` goes on after the loop,
+  `continue` in the next iteration.
 - Action calls: `requestAction` adds `actionInstance`; the callee's requirements are checked;
   the callee's outputs are not added.
 - `addController(...)` is checked as `getControllerInstance` + `addControllerToElement`;

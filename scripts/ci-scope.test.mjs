@@ -10,7 +10,7 @@ const all = PARTS.join(' ');
 const withoutSoak = PARTS.filter(part => part !== 'soak').join(' ');
 
 test('an extension change runs the lint and the extension tests', () => {
-  assert.equal(pr('packages/extension/media/preview.ts', 'CHANGELOG.md'), 'lint extension');
+  assert.equal(pr('packages/extension/media/preview.ts', 'README.md'), 'lint extension');
   // Language tests read the manifest
   assert.equal(pr('packages/extension/package.json'), 'lint language extension');
   assert.equal(pr('packages/devtools/src/panel/app.tsx'), 'lint extension');
@@ -63,6 +63,10 @@ test('the website and the examples run their own checks', () => {
   assert.equal(pr('website/host.mjs'), 'website');
   assert.equal(pr('examples/demo.eligian'), 'examples determinism language cli website');
   assert.equal(pr('examples/eligian-tour/a.css'), 'examples determinism language cli website');
+});
+
+test('the changelog runs the CLI tests that read it', () => {
+  assert.equal(pr('CHANGELOG.md'), 'cli');
 });
 
 test('documents run nothing', () => {

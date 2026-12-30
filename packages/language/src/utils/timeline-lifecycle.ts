@@ -22,6 +22,7 @@ export function lifecycleBlocks(timeline: Timeline): {
   let leave: TimelineLifecycle | undefined;
   const duplicates: TimelineLifecycle[] = [];
   for (const block of timeline.lifecycle) {
+    if (!block.kind) continue; // a syntax error
     if (block.kind === 'enter') {
       if (enter) duplicates.push(block);
       else enter = block;

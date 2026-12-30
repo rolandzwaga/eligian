@@ -21,11 +21,12 @@ card: "Where media, images and HTML fragments go, placeholders, and when to writ
 | video / audio | `media/` | `using video from "./media/intro.mp4"` | copied, never inlined |
 | captions | `media/`, WebVTT (`.vtt`) | `captions { "en-US" "./media/intro.en.vtt" }` in a `video` or `audio` timeline | always inlined: a browser refuses them to a page opened from disk |
 | images in the layout | `assets/` | `<img src="./assets/poster.svg">` in `layout.html` | copied, or inlined when small |
+| images that change | `assets/` | `setElementAttributes({ src: "./assets/mill.png" })`, also as an argument or in the list of a loop | copied |
 | images in CSS | `assets/` | `url("./assets/bg.png")` in `styles.css` | copied, or inlined when small |
 | HTML fragments | next to the program | `import hint from "./hint.html"`, used as `setElementContent(@hint)` | inlined into the configuration at compile time |
 | texts | `locales.json` | `locales "./locales.json"`, `LabelController` keys | in the configuration |
 
-Every path is relative to the file that names it: `from` and imports to the `.eligian` file, `src` to `layout.html`, `url()` to the CSS file. No absolute paths or URLs.
+Every path is relative to the file that names it: `from` and imports to the `.eligian` file, `src` to `layout.html`, `url()` to the CSS file, and an address in an operation to the `.eligian` file. Write the whole address: one that is put together (`"./assets/" + name + ".png"`) is unknown to the bundler, so the file is missing (`asset-address-computed`). No absolute paths or URLs.
 
 ## How missing files are reported
 
@@ -37,7 +38,7 @@ Every path is relative to the file that names it: `from` and imports to the `.el
 - `timeline-container-not-in-layout`: a timeline's container is not in `layout.html`;
 - `import_file_not_found`: a named import's file does not exist.
 
-`eligian_check` reports the first three as review warnings, so a project with a missing media file does not reach 0 warnings. A missing media file, or a missing image in the layout or the CSS, fails `--bundle` ("Asset not found"), and with it `eligian dev`, which serves the same bundle.
+`eligian_check` reports the first four as review warnings, and `asset-file-missing` for a picture of the layout or of an operation and for a `loadJson` file, so a project with a missing media file does not reach 0 warnings. A missing media file, or a missing image in the layout or the CSS, fails `--bundle` ("Asset not found"), and with it `eligian dev`, which serves the same bundle. An image that an operation sets is left out of the bundle, with a warning.
 
 ## Placeholders for media you cannot create
 

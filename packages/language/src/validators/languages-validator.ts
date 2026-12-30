@@ -1,5 +1,5 @@
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import type { ValidationAcceptor } from 'langium';
-import { isValidLanguageCode } from '../eligian-validator.js';
 import type { LanguagesBlock } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -58,7 +58,7 @@ export class LanguagesValidator extends BaseValidator {
    */
   checkLanguageCodeFormat(block: LanguagesBlock, accept: ValidationAcceptor): void {
     for (const entry of block.entries) {
-      if (!isValidLanguageCode(entry.code)) {
+      if (!isLanguageCode(entry.code)) {
         accept(
           'error',
           "Invalid language code format. Expected format: 'xx-XX' (e.g., 'en-US', 'nl-NL', 'fr-FR')",

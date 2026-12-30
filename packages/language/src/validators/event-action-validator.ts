@@ -1,11 +1,17 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
 import { TIMELINE_EVENTS } from '../completion/metadata/timeline-events.generated.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
-import { type EventActionDefinition, isOperationCall, isStringLiteral } from '../generated/ast.js';
+import type { EligianScopeProvider } from '../eligian-scope-provider.js';
+import {
+  type EventActionDefinition,
+  isExtensionsImport,
+  isOperationCall,
+} from '../generated/ast.js';
 import { eligiusTypeToDslAnnotation } from '../utils/event-arg-types.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { constantString } from './route-references.js';
 import { RESERVED_KEYWORDS } from './validation-constants.js';
 
 /**
@@ -106,7 +112,8 @@ export class EventActionValidator extends BaseValidator {
    * - Rejects empty event names
    *
    * Error codes:
-   * - unknown_event_name: Event name not found in TIMELINE_EVENTS
+   * - unknown_event_name: neither in TIMELINE_EVENTS nor broadcast by the program (a warning when
+   *   something may broadcast it that cannot be read here)
    * - event_name_must_be_literal: Event name is missing (not a string literal)
    * - empty_event_name: Event name is empty string
    */
@@ -145,10 +152,11 @@ export class EventActionValidator extends BaseValidator {
     // Custom application events are first-class: the engine's eventbus dispatches
     // an action to whatever event name it was registered with. So a name that
     // isn't a known engine event is still valid if the program broadcasts it
-    // itself — this keeps "did you mean?" typo help for genuine engine-event typos
-    // while allowing deliberate custom events (e.g. a button broadcasting an event
-    // an `on event` handler answers). See actionregistry-eventbus-listener.ts.
-    if (this.isEventBroadcastInProgram(eventAction, eventName)) {
+    // itself, also with a constant or in a library action that it uses — this keeps
+    // "did you mean?" typo help for genuine engine-event typos while allowing
+    // deliberate custom events. See actionregistry-eventbus-listener.ts.
+    const broadcasts = this.broadcastsOf(eventAction);
+    if (broadcasts.names.has(eventName)) {
       return;
     }
 
@@ -165,7 +173,8 @@ export class EventActionValidator extends BaseValidator {
       message = `Unknown event name: '${eventName}'`;
     }
 
-    accept('error', message, {
+    // Something that cannot be read here may broadcast it
+    accept(broadcasts.maybeOthers ? 'warning' : 'error', message, {
       node: eventAction,
       property: 'eventName',
       code: diagnosticCode('unknown_event_name'),
@@ -173,30 +182,29 @@ export class EventActionValidator extends BaseValidator {
   }
 
   /**
-   * Whether any `broadcastEvent(...)` in the same program broadcasts `eventName`.
-   *
-   * The event name is `broadcastEvent`'s SECOND positional argument (the operation
-   * signature orders parameters `eventArgs` then `eventName`). Only string-literal
-   * event names can be matched statically; non-literal names fall through to the
-   * normal unknown-event error.
+   * The events that the program of `node` broadcasts: every `broadcastEvent(...)` in it and in the
+   * library actions it reaches. `maybeOthers` when a name is only known while playing, or a host
+   * module (`extensions`) is there, which can use the eventbus too.
    */
-  private isEventBroadcastInProgram(node: EventActionDefinition, eventName: string): boolean {
+  private broadcastsOf(node: EventActionDefinition): {
+    readonly names: ReadonlySet<string>;
+    readonly maybeOthers: boolean;
+  } {
     const program = this.getProgram(node);
-    if (!program) {
-      return false;
-    }
+    if (!program) return { names: new Set(), maybeOthers: false };
 
-    for (const candidate of AstUtils.streamAllContents(program)) {
-      if (!isOperationCall(candidate) || getOperationCallName(candidate) !== 'broadcastEvent') {
-        continue;
-      }
-      const nameArg = candidate.args[1];
-      if (nameArg && isStringLiteral(nameArg) && nameArg.value === eventName) {
-        return true;
-      }
-    }
-
-    return false;
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    const names = [
+      ...AstUtils.streamAllContents(program).filter(isOperationCall),
+      ...scope.getLibraryCalls(program).map(({ call }) => call),
+    ]
+      .filter(call => getOperationCallName(call) === 'broadcastEvent' && call.args.length > 1)
+      // The operation orders its parameters `eventArgs`, `eventName`
+      .map(call => constantString(call.args[1]));
+    return {
+      names: new Set(names.filter(name => name !== undefined)),
+      maybeOthers: names.includes(undefined) || program.statements.some(isExtensionsImport),
+    };
   }
 
   /**

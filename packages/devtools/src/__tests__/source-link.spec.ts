@@ -12,6 +12,10 @@ describe('editor links', () => {
     ['//server/share/x.eligian', undefined],
     ['C:\\\\server\\x', undefined],
     ['x.eligian', undefined],
+    ['/.//server/share/x.eligian', undefined],
+    ['C:/../..//server/share/x.eligian', undefined],
+    ['/a/..//server/share/x.eligian', undefined],
+    ['/a//x.eligian', undefined],
     ['javascript:alert(1)', undefined],
   ])('%s', (file, expected) => {
     expect(editorLink('vscode', file, 3, 5)).toBe(expected);

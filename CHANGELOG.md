@@ -4,6 +4,58 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI (unreleased)
+
+### Added
+
+- **`eligian check` warns about a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`. It had no value at runtime, without a message. **A project without warnings can get some after this update.**
+- **`eligian check` warns about a picture, sound, video or `loadJson` file that does not exist** (`asset-file-missing`), in the layout and in operations. It also warns when an address is put together while the presentation plays, such as `"./img/" + name + ".png"` (`asset-address-computed`): a bundle cannot have that file, so write the whole address.
+- **A bundle has the pictures, sound and video that operations put in the page**: `setElementAttributes({ src: "./photo.png" })`, an argument of an action, the list of a loop, a `url(…)` in `setStyle`, a texture of a canvas, and HTML that you import. They were missing, without a message. The bundler names what it cannot find.
+
+### Changed
+
+- **An operation called directly in a `sequence` or `stagger … with` is an error**, as it was in `at`: `sequence { addClass("on") for 2s }`. It compiled, and failed when it played. Put it in a `[ … ]` block, or in an action.
+
+### Fixed
+
+- **`getElementDimensions("+10h")` compiles**: its modifier is a string.
+- **A compile error prints its own hint, or none.** The hint was chosen by words in the message and was often wrong: a timeline that was there twice gave "Each action must have a unique name", and a library file had no hint at all.
+- **`eligian smoke` names a video or audio timeline as the program does**, in the report and in `--format json`; it used the file name, which `--timeline` refuses, and its line could say `ok` above an error of that timeline.
+- **`eligian smoke` starts each engine and each file with a clean page**: a class that a host module put on `<body>` or `<html>` stayed, so a scenario or `--determinism` could fail or pass wrongly.
+- **`eligian smoke` survives any value**: a promise rejected without a reason ended the command, and logging a circular object was reported as an error.
+- **`eligian dev`**: `--open` without a program to open a browser no longer ends the server; a page whose engine does not finish starting reloads after a fix; a tab left open from an earlier run gets the new build.
+- **`eligian render`, `look` and `a11y` show what a browser shows**: a smooth scroll goes with the time of the video, and `look` shows where it ends; what lies outside a page that cannot scroll is reported; a page that waits with `setTimeout(0)` in a loop no longer hangs them; console errors from the start of the page are reported; `--language en` takes the region that visitors get.
+- **The brief of an addition asks about its choreographies** (H5), as the brief of a presentation does; an addition that is approved stays approved.
+- **Adopting a program sees its player controls**: `PlayToggleController` and `ScrubberController` are transport controls, a `DOMEventListenerController` is a reaction, and the `init` block counts too. What the code does not tell is asked, not recorded as "none".
+- **`eligian_project` answers for an unfinished program**, for example one with only `styles` on a line; such a file made the call fail for its whole directory.
+- **`eligian_compile` shows the `id` values that you wrote** in the selected part of a program, for example those of `createElement`; its update advice names the package manager of `package.json`.
+- **Names in single quotes and comments no longer mislead the tools**: a library whose first comment has a `/*` in it is a library again for `eligian check` and `eligian smoke`, and `eligian_verify` finds `timeline 'main'`.
+- **`eligian_verify` reads every program that shares a STORYBOARD.md**, also the ones it does not verify in that call, so it no longer asks to remove their beats.
+- **A selector in an event action that matches nothing is reported at its place** by `eligian smoke` and `eligian dev`.
+- **All files of a program are found**, also with a space or an accent in the name, behind `@import "theme.css"`, or named by a library: `eligian dev` rebuilds when they change, `eligian check` no longer reports a class that such a layout uses, and `eligian a11y` names the place in it.
+- **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
+- **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.
+- **A directory such as `demo (1)` is found**, a glob such as `demo/*` takes only the `.eligian` files, and another file that is named is refused with exit code 2 (`check`, `fmt`, `smoke`, `a11y`).
+- **`eligian fmt` keeps the line endings of a file**: it wrote LF in the changed lines of a CRLF file.
+- **`eligian init --title` takes any title**: a double quote or a backslash gave a program that does not parse.
+- **No `css-invalid-value` for relative colors, `attr()` and `calc-size()`**, which browsers know (`rgb(from red r g b / 50%)`).
+- **Accessibility findings are at the right place in a file with a byte order mark**, so the quick fix takes away the right text.
+- **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.
+- **What a `for` body erases is gone after the loop and in its next iteration.** `selectElement("#a") for (x in [1]) { clearOperationData() } addClass("on")` passed the check and failed when it played; it is an `erased-property-access` error now.
+- **Actions that call each other inside `with` are a recursion error**, as they already were outside it.
+- **`on event` with an event of your own works when a library action or a constant names it** in `broadcastEvent`. It was an error, `unknown_event_name`. When a host module may broadcast the event, it is a warning.
+- **A `const` can refer to one that is written after it** in arithmetic. It gave an error about runtime values.
+- **A time that is divided by zero is an error** (`at 2s..4s / 0`). It compiled to a configuration that does not load.
+- **A loop inside a loop can use the item of the outer loop** by its name. It read nothing.
+- **`@@item` and `@@loopIndex` of a `stagger` work everywhere in it**: in an `if`, in a string built with `+`, in a `for` inside the stagger, and in the arguments of `with action(…)`.
+- **Translation keys from a `$ref` in the locales file are known.** A program that used one did not compile (`no_labels_import` or `unknown_label_id`).
+- **`eligian_check` notices that a `locales` import was removed.** It kept the keys of an earlier check in the same MCP server.
+- **`--bundle` reads `url(…)` as a browser does.** An SVG data URI with a `url(…)` inside, such as a gradient, stopped the bundle, and a picture with parentheses or a quote in its name was missing from it.
+- **`--bundle` reads the layout as a browser does.** A picture in a comment or an address with `%20` or `?v=2` stopped the bundle, a `data-src` before the `src` broke the picture, and the captions of a `<track>`, an `<image>` in an SVG and a `url(…)` in a `style` were missing.
+- **A web address as the `from` of a video or audio timeline** is no longer reported as a missing file.
+- **An address with `%20`, `?…` or `#…` finds its file everywhere**: also in an `@import`, in a layout, and in the `from` of a timeline (`from "./talk.mp4#t=10"`). **A `%`, `?` or `#` in the name of a media file now has to be written as `%25`, `%3F` or `%23`**, as browsers need it.
+- **All common media files are treated the same**: a small `.ogv` or `.m4v` in a layout is copied into the bundle as a video, `eligian dev` serves `.m4v`, `.mov`, `.aac` and `.flac` with their type, `eligian render` hears `.aac` and `.flac`, and an audio timeline plays an `.ogg` as sound.
+
 ## CLI 1.14.0 (2026-12-30)
 
 ### Added
@@ -34,6 +86,46 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Agents make accessible presentations without being asked.** The interview recommends WCAG 2.2 AA in its first round, and asks why when you choose less. The docs have a new page, `accessibility`, with a pattern for each situation, and their other examples use the accessible form.
 - **`eligian_check` gives the accessibility warnings**, and the docs have a page for each.
 - **`eligian_verify` has a step `accessibility`**: `eligian a11y`, and whether the program does what the brief asks. Without a browser the page check is skipped, and the result says so.
+
+## Extension (unreleased)
+
+### Added
+
+- **A warning for a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`.
+
+### Changed
+
+- **Typing is lighter in a workspace with many programs.** A change checks the changed file and what depends on it; it checked nearly every program. A change of a shared stylesheet, layout or locales file checks the programs that use it once.
+- **The locale editor no longer opens the old format, a list of label groups.** It showed an empty editor; now it says so and offers the text editor. Eligian itself has not accepted that format for some time.
+
+### Fixed
+
+- **Completion shows the parameters of an operation in the order of the call**, as the hover does.
+- **`getElementDimensions("+10h")` compiles**: its modifier is a string.
+- **The locale editor finds every use of a key** before it deletes it: also in a route's `label key`, in single quotes and as an argument of an action, and no longer in comments.
+- **The preview follows every file of the program**: a change of the layout, the locales, a library, a host module and what it imports, or an image shows at once, also when it is made outside VS Code. Only saving the program, its host module or a shader did.
+- **A stylesheet that was away for a moment** (another git branch, a delete and restore) reloads in the preview again.
+- **The preview loads the host modules that the CLI bundles**: `./panel.js` written as `panel.ts`, and npm packages that are only there for `import`.
+- **Translation keys from a `$ref` in the locales file are known**, and a change of the referenced file is noticed.
+- **The preview keeps its playback bar** when the layout has an element with an id like `controls` or `scrubber`. The bar did not appear, and the preview moved the presentation's own slider.
+- **The preview returns to its position after a compile error.** It started again at 0 s, also with *Keep position on reload* on.
+- **The locale editor shows a key or locale that you add**, and selects the new key. You had to close and open the editor to translate it.
+- **The locale editor shows what is wrong when you save**: at the field, at the key in the tree, and in a list. Empty translations no longer stop the editor's own save.
+- **The locale editor accepts every language code that Eligian does**, such as `fil-PH`, and no longer replaces a locale that is in another file (`$ref`) when you add it again.
+- **The preview shows an SVG data URI with a `url(…)` inside**, and pictures with parentheses or a quote in their name.
+- **The preview shows the pictures of the layout and loads the files of `loadJson`.** It uses the same rules as a bundle now.
+- **A click that navigates to a video or audio timeline works in the preview.** It did nothing.
+- **The preview plays every media file that a bundle does**, such as `.m4v`, `.oga` and `.aac`, and reports the ones that are missing.
+- **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
+- **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
+- **Completion inside the quotes of `on event "…"` and `topic "…"`** shows the events and topics. It showed nothing.
+- **Compiles that overlap no longer fail with "Library file not found".** A preview and *Compile*, or two previews, of programs that import the same library now wait for each other.
+- **Classes and ids have completion and a hover wherever they are checked**: also in `with "#…"`, `target "#…"`, `on click "#…"`, the container of a timeline and an argument of your own action. The hover names the stylesheet that has the rule, also behind an `@import`.
+- **A typo in the container of a timeline has the right fix.** For a class, *Change to* wrote a second dot; for an id there was no fix.
+- **An accepted completion leaves the rest of the string alone.** A timeline or route name with a space left a part of the old name behind, and an id or class in the middle of a selector (`"#he| .btn"`) removed what came after it.
+- ***Move to init* takes the element that is selected at the canvas**, also when a constant names it. It took another one, and is not offered now when the selector cannot move. *Insert selectElement* fills in the element of the start block in a `sequence` and `stagger` too.
+- **The hover on a timeline shows its duration** also with a `sequence`, a `stagger`, a relative time or a label, and without rounding errors such as `0.30000000000000004s`.
+- **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)
 

@@ -9,6 +9,7 @@
 import type { CompletionContext } from 'langium/lsp';
 import { type CompletionItem, CompletionItemKind } from 'vscode-languageserver';
 import { hostOperations, hostSignature } from '../compiler/operations/host-operations.js';
+import type { OperationParameter } from '../compiler/operations/index.js';
 import { getAllOperations } from './registry.js';
 
 /**
@@ -51,15 +52,15 @@ export function getOperationCompletions(context: CompletionContext): CompletionI
       const documentation = buildOperationDocumentation(
         operation.description,
         operation.parameters,
-        operation.outputs
+        operation.outputs.map(output => output.name)
       );
 
       return {
-        label: `${operation.name} (operation)`, // Suffix with "(operation)" for clarity
-        insertText: operation.name, // Insert only the name (without suffix)
-        filterText: operation.name, // Filter by name only (without suffix)
+        label: `${operation.systemName} (operation)`, // Suffix with "(operation)" for clarity
+        insertText: operation.systemName, // Insert only the name (without suffix)
+        filterText: operation.systemName, // Filter by name only (without suffix)
         kind: CompletionItemKind.Function,
-        sortText: operation.name.toLowerCase(), // Sort alphabetically by name (case-insensitive)
+        sortText: operation.systemName.toLowerCase(), // Sort alphabetically by name (case-insensitive)
         detail: 'Eligius operation',
         documentation: {
           kind: 'markdown',
@@ -78,12 +79,12 @@ export function getOperationCompletions(context: CompletionContext): CompletionI
  *
  * @param description - Operation description
  * @param parameters - Array of parameter metadata
- * @param outputs - Array of output variable names
+ * @param outputs - Names of the outputs
  * @returns Formatted markdown string
  */
 function buildOperationDocumentation(
   description: string,
-  parameters: Array<{ name: string; type: string | Array<{ value: string }>; required: boolean }>,
+  parameters: readonly OperationParameter[],
   outputs: string[]
 ): string {
   let doc = `${description}\n\n`;
@@ -92,8 +93,7 @@ function buildOperationDocumentation(
   if (parameters.length > 0) {
     doc += '**Parameters:**\n\n';
     for (const param of parameters) {
-      const typeStr =
-        typeof param.type === 'string' ? param.type : param.type.map(t => t.value).join(' | ');
+      const typeStr = param.type.map(t => (typeof t === 'string' ? t : t.value)).join(' | ');
       const requiredStr = param.required ? '(required)' : '(optional)';
       doc += `- \`${param.name}\`: ${typeStr} ${requiredStr}\n`;
     }

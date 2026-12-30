@@ -248,17 +248,11 @@ The extension includes a visual editor for managing translation locale files use
 
 **Key Management**:
 - Add new translation keys with dot-notation (e.g., `nav.contact`) with the "+ Key" button
-- In the legacy format, delete label groups with usage tracking warnings
 
-**Usage Tracking**:
-- Deleting a label group (legacy format) first looks up which `.eligian` files reference it
-- A confirmation dialog lists those files before the group is deleted
+### File Format
 
-### Supported Formats
+An object with an entry per locale (Eligius' `ILocalesConfiguration`):
 
-The editor supports two JSON formats:
-
-**New Format (ILocalesConfiguration)**:
 ```json
 {
   "en-US": {
@@ -276,26 +270,13 @@ The editor supports two JSON formats:
 }
 ```
 
-**Legacy Format (LabelGroup[])**:
-```json
-[
-  {
-    "id": "nav.home",
-    "labels": [
-      { "id": "uuid", "languageCode": "en-US", "label": "Home" },
-      { "id": "uuid", "languageCode": "nl-NL", "label": "Thuis" }
-    ]
-  }
-]
-```
+A list of label groups (`[{ "id": …, "labels": […] }]`), an older format, is no longer supported: the editor says so and offers the text editor.
 
 ### Validation
 
-Real-time validation for:
-- Language code format (`xx-XX` pattern, e.g., `en-US`)
-- Translation key format (alphanumeric, dots, underscores, hyphens)
-- Duplicate key detection
-- Empty translation warnings
+- A new key can have letters, digits, underscores and hyphens, with dots between its parts
+- A locale is a language code like `en-US` or `fil-PH`
+- Ctrl+S in the editor marks empty translations and still saves; a locale with a wrong code is not saved
 
 ### Using Locales in Eligian
 

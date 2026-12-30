@@ -157,8 +157,8 @@ describe('misspelled action and operation names', () => {
     ['for', 'at 0s..1s for (i in ["a"]) { haer(@@i) }', 'unknown-action-in-timeline-event'],
     ['if', 'at 0s..1s if (true) { haer("a") }', 'unknown-action-in-timeline-event'],
     ['inline block', 'at 0s..1s [ haer("a") ]', 'unknown_operation'],
-    ['sequence', 'sequence { haer("a") for 2s }', 'unknown_operation'],
-    ['stagger', 'stagger 200ms ["a"] with haer() for 1s', 'unknown_operation'],
+    ['sequence', 'sequence { haer("a") for 2s }', 'unknown-action-in-timeline-event'],
+    ['stagger', 'stagger 200ms ["a"] with haer() for 1s', 'unknown-action-in-timeline-event'],
     ['on enter', 'at 0s..1s hare("a") on enter [ haer("a") ]', 'unknown_operation'],
   ])('one diagnostic that suggests the action: %s', async (_name, body, code) => {
     const { document, unknown } = await load(`${HARE}\n${timeline(body)}`);
@@ -173,6 +173,17 @@ describe('misspelled action and operation names', () => {
       'Unknown operation: "adClass". Did you mean: addClass?',
       'Unknown action: adClass. Define this action before using it in timeline events.',
     ]);
+  });
+
+  it.each([
+    ['sequence', 'sequence { log("a") for 2s }', 1],
+    ['stagger', 'stagger 200ms ["a"] with log() for 1s', 1],
+    ['their blocks', 'sequence { for 2s [ log("a") ] } stagger 1s ["a"] for 1s [ log("a") ]', 0],
+  ])('an operation as the call of an event is an error: %s', async (_name, body, count) => {
+    const { document } = await load(timeline(body));
+    const codes = (document.diagnostics ?? []).map(({ code }) => code);
+    expect(codes.filter(code => code === 'operation-in-timeline-event')).toHaveLength(count);
+    expect(codes).not.toContain('syntax-error');
   });
 
   it('the action that contains the call is not suggested', async () => {

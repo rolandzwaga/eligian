@@ -15,7 +15,7 @@
  */
 
 import path from 'node:path';
-import type { NamedImport, Program, VariableDeclaration } from '../generated/ast.js';
+import { isVariableDeclaration, type NamedImport, type Program } from '../generated/ast.js';
 import { getElements, getHTMLImports } from '../utils/program-helpers.js';
 import { getShaderImports, shaderTemplateName, TEMPLATE_PREFIX } from '../utils/shader-imports.js';
 import { constantValueType, evaluateExpression } from './expression-evaluator.js';
@@ -32,8 +32,8 @@ import type { ConstantMap, ConstantValue } from './types/constant-folding.js';
  * **Capabilities** (User Stories 1 & 3):
  * - Processes literal values (string, number, boolean)
  * - Evaluates compile-time expressions (e.g., `const SUM = 10 + 20` → 30)
- * - Supports transitive constants (e.g., `const B = A + 3` where A is known)
- * - Gracefully skips unevaluable expressions (logs warning)
+ * - Supports transitive constants (`const B = @A + 3`), in any order
+ * - Skips what it cannot evaluate
  *
  * **Scope**: Only global scope (program-level declarations)
  * - Action-scoped variables (@varName) are not constants
@@ -127,31 +127,26 @@ export function buildConstantMapWithFailures(program: Program): ConstantMapResul
     });
   }
 
-  // Traverse all global declarations (getElements(program))
-  for (const element of getElements(program)) {
-    if (element.$type !== 'VariableDeclaration') {
-      continue; // Skip timelines, action definitions, etc.
-    }
-
-    const constDecl = element as VariableDeclaration;
-
-    // USER STORY 3 (T020): Use expression evaluator to handle both literals and expressions
-    const evalResult = evaluateExpression(constDecl.value, map);
-
-    if (evalResult.canEvaluate) {
-      // Successfully evaluated - add to constant map
-      const constantValue: ConstantValue = {
-        name: constDecl.name,
-        value: evalResult.value!,
-        type: constantValueType(evalResult.value!),
-        declaration: constDecl,
-        sourceLocation: extractSourceLocation(constDecl),
-      };
-
-      map.set(constDecl.name, constantValue);
-    }
-    // Cannot evaluate - skip (this constant will be treated as a regular variable)
-  }
+  // A constant may refer to one that is written after it, so what does not evaluate yet is tried
+  // again as long as that finds more. What is left depends on runtime data (or on itself) and
+  // is treated as a regular variable.
+  let waiting = getElements(program).filter(isVariableDeclaration);
+  let known: number;
+  do {
+    known = map.size;
+    waiting = waiting.filter(declaration => {
+      const { canEvaluate, value } = evaluateExpression(declaration.value, map);
+      if (!canEvaluate) return true;
+      map.set(declaration.name, {
+        name: declaration.name,
+        value: value!,
+        type: constantValueType(value!),
+        declaration,
+        sourceLocation: extractSourceLocation(declaration),
+      });
+      return false;
+    });
+  } while (waiting.length > 0 && map.size > known);
 
   return { constants: map, failures };
 }

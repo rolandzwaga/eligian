@@ -1,8 +1,5 @@
 import type { AstNode } from 'langium';
-import { isForStatement, isIfStatement, isWithStatement } from '../generated/ast.js';
-
-/** The statement lists of `for`, `if` / `else` and `with`, which do not change the owner. */
-const NESTING_PROPERTIES: ReadonlySet<string> = new Set(['body', 'thenOps', 'elseOps']);
+import { operationListInfo } from './operation-lists.js';
 
 /**
  * The nearest operation list holding `node`, looking through for / if / else / with.
@@ -16,12 +13,7 @@ export function operationListOwner(
 ): { readonly owner: AstNode; readonly property: string } | undefined {
   let property = node.$containerProperty;
   let owner = node.$container;
-  while (
-    owner &&
-    (isForStatement(owner) || isIfStatement(owner) || isWithStatement(owner)) &&
-    property !== undefined &&
-    NESTING_PROPERTIES.has(property)
-  ) {
+  while (owner && property !== undefined && operationListInfo(owner, property)?.kind === 'nested') {
     property = owner.$containerProperty;
     owner = owner.$container;
   }

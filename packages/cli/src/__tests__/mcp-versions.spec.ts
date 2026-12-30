@@ -255,6 +255,24 @@ it('eligian_project and eligian_check carry the report', { timeout: 60_000 }, as
   }
 });
 
+describe('the advice', () => {
+  it('names the package manager of package.json', async () => {
+    project('1.4.0');
+    write('pnpm-lock.yaml', '');
+    write('inner/package.json', {
+      packageManager: 'yarn@4.5.0',
+      devDependencies: { eligian: '^1.4.0' },
+    });
+    const { advice } = await versionsReport({
+      dir: path.join(root, 'inner'),
+      root,
+      server: '1.4.0',
+      latest: LATEST,
+    });
+    expect(advice?.join('\n')).toContain('yarn add --dev eligian@^1.6.0');
+  });
+});
+
 describe('the releases of the changelog', () => {
   it('CLI sections only, with the title of every entry', () => {
     const changelog = [

@@ -2,9 +2,8 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import chalk from 'chalk';
-import { BrowserError } from './browser.js';
 import { lookAt, MAX_PICTURES } from './look.js';
-import { RenderError } from './render.js';
+import { isForUser } from './render.js';
 import { parsePosition, parseSize } from './render-options.js';
 
 const EXIT_FAILED = 1;
@@ -98,7 +97,7 @@ export async function runLook(input: string, options: Record<string, unknown>): 
     }
     return 0;
   } catch (error) {
-    if (!(error instanceof RenderError || error instanceof BrowserError)) throw error;
+    if (!isForUser(error)) throw error;
     console.error(chalk.red(error.message));
     return EXIT_FAILED;
   }

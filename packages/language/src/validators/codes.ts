@@ -107,6 +107,7 @@ const SOURCES = {
   time_constant_misuse: 'validator',
   time_value_placement: 'validator',
   too_many_parameters: 'validator',
+  'unknown-scope-name': 'validator',
   unknown_controller: 'validator',
   unknown_css_class: 'validator',
   unknown_css_class_in_selector: 'validator',

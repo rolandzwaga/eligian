@@ -273,7 +273,8 @@ export class ImportValidator extends BaseValidator {
 
     // Check each imported action
     for (const actionImport of libraryImport.actions) {
-      const actionName = actionImport.action.$refText || '';
+      const actionName = actionImport.action?.$refText;
+      if (!actionName) continue; // a syntax error
 
       if (!availableActions.includes(actionName)) {
         // Action not found - suggest similar names using Levenshtein distance
@@ -314,7 +315,8 @@ export class ImportValidator extends BaseValidator {
 
     // Check each imported action for private visibility
     for (const actionImport of libraryImport.actions) {
-      const actionName = actionImport.action.$refText || '';
+      const actionName = actionImport.action?.$refText;
+      if (!actionName) continue; // a syntax error
 
       // Find the action in the library
       const action = libraryActions.find(a => a.name === actionName);

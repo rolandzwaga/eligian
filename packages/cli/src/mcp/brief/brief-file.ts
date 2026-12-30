@@ -19,7 +19,9 @@
  *
  * Pure: no I/O, no `effect`. Values are formatted and parsed by `values.ts`.
  */
+
 import type { PackageManager } from '@eligian/shared-utils';
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import {
   type AdditionKind,
   type AdditionState,
@@ -32,7 +34,6 @@ import {
   EMPTY_BRIEF,
   SAME_AS,
 } from './engine.js';
-import { LANGUAGE_CODE } from './references.js';
 import { additionHeading, type ScopeContext, scopedTree } from './scoped.js';
 import {
   type AnswerValue,
@@ -162,7 +163,7 @@ function additionOf(heading: string): AdditionHeading | undefined {
   });
   if (match[1] !== undefined) return of('view', match[1]);
   if (match[2] !== undefined)
-    return LANGUAGE_CODE.test(match[2]) ? of('language', match[2]) : undefined;
+    return isLanguageCode(match[2]) ? of('language', match[2]) : undefined;
   return of('host-module', '');
 }
 

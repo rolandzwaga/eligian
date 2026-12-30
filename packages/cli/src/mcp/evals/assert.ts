@@ -12,16 +12,19 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { EligianMap, IEngineConfiguration } from '@eligian/language';
+import { type EligianMap, type IEngineConfiguration, operationLists } from '@eligian/language';
 import {
   type ActionBody,
   controllerBalance,
   interactionActionName,
+  programStyleRules,
   ROUTE_ACTION_PREFIX,
+  type StyleRules,
   scanLayoutElements,
   type WalkedOperation,
   walkOperations,
 } from '@eligian/language/mcp';
+import { blankComments, scanProgram } from '@eligian/shared-utils/program-scan';
 import { Result, Schema } from 'effect';
 import { JSDOM } from 'jsdom';
 import type { AccessibilityFeatures } from '../../render/a11y-features.js';
@@ -342,17 +345,12 @@ const isOpen = (action: TimelineActionLike): boolean =>
   action.duration.end === undefined;
 
 /** Every operation list of the config. */
-function operationLists(config: ConfigLike): (readonly Operation[])[] {
-  const actions = [
-    ...(config.actions ?? []),
-    ...(config.eventActions ?? []),
-    ...(config.initActions ?? []),
-    ...(config.timelines ?? []).flatMap(timeline => timeline.timelineActions),
-  ];
-  return actions.flatMap(action => [action.startOperations ?? [], action.endOperations ?? []]);
-}
+const everyList = (config: ConfigLike): (readonly Operation[])[] =>
+  operationLists(config as IEngineConfiguration).map(
+    ({ operations }) => operations as unknown as readonly Operation[]
+  );
 
-const everyOperation = (config: ConfigLike): Operation[] => operationLists(config).flat();
+const everyOperation = (config: ConfigLike): Operation[] => everyList(config).flat();
 
 const ranged = (timeline: TimelineLike): TimelineActionLike[] =>
   timeline.timelineActions.filter(isRanged);
@@ -416,13 +414,16 @@ const actionsOf = (listener: Listener): string[] =>
     ? listener.data.actions.filter((name): name is string => typeof name === 'string')
     : [];
 
-/** `"ArrowRight"`, `"ctrl+s, Home"` → lower-cased key names. */
+/** `Shift+Ctrl+S` → `ctrl+shift+s`: one text for a shortcut, whatever the order of its modifiers. */
+const shortcut = (text: string): string => {
+  const parts = text.split('+').map(part => part.trim().toLowerCase());
+  return [...parts.slice(0, -1).sort(), ...parts.slice(-1)].join('+');
+};
+
+/** `"ArrowRight"`, `"ctrl+s, Home"` → the shortcuts it listens to. */
 const keysOf = (listener: Listener): string[] =>
   typeof listener.data.keys === 'string'
-    ? listener.data.keys
-        .split(/[,+]/)
-        .map(key => key.trim().toLowerCase())
-        .filter(Boolean)
+    ? listener.data.keys.split(',').map(shortcut).filter(Boolean)
     : [];
 
 const clickListeners = (ctx: Context, selector: string): Listener[] =>
@@ -470,13 +471,6 @@ const readText = (file: string): string | undefined => {
   }
 };
 
-/** Source without comments; string contents kept (gate.ts `stripComments`). */
-function stripComments(source: string): string {
-  return source.replace(/("(?:[^"\\\n]|\\.)*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m, text) =>
-    text !== undefined ? text : m.startsWith('/*') ? m.replace(/[^\n]/g, ' ') : ''
-  );
-}
-
 /** String contents replaced by spaces, so keywords inside strings do not count. */
 const blankStrings = (text: string): string =>
   text.replace(/"(?:[^"\\\n]|\\.)*"/g, m => `"${' '.repeat(m.length - 2)}"`);
@@ -505,7 +499,7 @@ const COMPILED_AS: Readonly<Record<string, string>> = {
 
 /** Declared actions of a (start-state) source → the operation names their bodies call. */
 function startActions(source: string): Map<string, string[]> {
-  const text = stripComments(source);
+  const text = blankComments(source);
   const bodies = new Map<string, string>();
   const declaration = /\baction\s+([A-Za-z_]\w*)\s*\(/g;
   for (let m = declaration.exec(text); m !== null; m = declaration.exec(text)) {
@@ -532,17 +526,13 @@ function startActions(source: string): Map<string, string[]> {
 
 /** The start state's `at` events (P17: lifecycle blocks are not beats). */
 const startAtEvents = (source: string): number =>
-  (stripComments(source).match(/^\s*at\s/gm) ?? []).length;
-
-function importPath(source: string, keyword: 'layout'): string | undefined {
-  return new RegExp(`^\\s*${keyword}\\s+"([^"]+)"`, 'm').exec(stripComments(source))?.[1];
-}
+  (blankComments(source).match(/^\s*at\s/gm) ?? []).length;
 
 /** The HTML of the layout the entry of `dir` imports; a string names why there is none. */
 function layoutHtml(dir: string, entry: string): { readonly html: string } | string {
   const source = readText(path.join(dir, entry));
   if (source === undefined) return `cannot read ${entry}`;
-  const layout = importPath(source, 'layout');
+  const layout = scanProgram(source).layout;
   if (layout === undefined) return `${entry} imports no layout`;
   const html = readText(path.resolve(path.dirname(path.join(dir, entry)), layout));
   return html === undefined ? `cannot read the layout ${layout}` : { html };
@@ -554,31 +544,9 @@ function layoutIds(dir: string, entry: string): ReadonlySet<string> | string {
   return typeof layout === 'string' ? layout : scanLayoutElements(layout.html).ids;
 }
 
-/** The CSS of the config's `cssFiles`, resolved against the entry's directory. */
-function projectCss(ctx: Context): string {
-  const entryDir = path.dirname(path.join(ctx.input.projectDir, ctx.input.entry));
-  return (ctx.config.cssFiles ?? [])
-    .map(file => readText(path.resolve(entryDir, file)) ?? '')
-    .join('\n');
-}
-
-const definesClass = (css: string, className: string): boolean =>
-  new RegExp(`\\.${escapeRegExp(className)}(?![\\w-])`).test(css);
-
-/** The rules of a stylesheet as `{ selectors, properties }` (innermost blocks; comments removed). */
-function cssRules(css: string): { selectors: string[]; properties: string[] }[] {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  return [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({
-    selectors: m[1]
-      .split(',')
-      .map(selector => selector.trim().replace(/\s+/g, ' '))
-      .filter(Boolean),
-    properties: m[2]
-      .split(';')
-      .map(declaration => declaration.split(':')[0].trim().toLowerCase())
-      .filter(Boolean),
-  }));
-}
+/** The rules of the config's stylesheets and of what they `@import`. */
+const projectStyles = (ctx: Context): StyleRules =>
+  programStyleRules(path.join(ctx.input.projectDir, ctx.input.entry), ctx.config.cssFiles ?? []);
 
 /** The `.eligian` files under `<projectDir>/<dir>` that declare a `library`, absolute. */
 function libraryFiles(ctx: Context, dir: string): string[] {
@@ -587,7 +555,7 @@ function libraryFiles(ctx: Context, dir: string): string[] {
   return (fs.readdirSync(root, { recursive: true }) as string[])
     .filter(file => file.endsWith('.eligian'))
     .map(file => path.join(root, file))
-    .filter(file => /^\s*library\s+[A-Za-z_]/.test(stripComments(readText(file) ?? '')));
+    .filter(file => scanProgram(readText(file) ?? '').library);
 }
 
 const normalizedPath = (file: string): string => file.replace(/\\/g, '/').replace(/^\.\//, '');
@@ -678,7 +646,7 @@ function cover(
 /** The elements of the canvases, by the name the frame parameters use for them. */
 function canvasElements(ctx: Context): ReadonlyMap<string, string> {
   const elements = new Map<string, string>();
-  for (const operations of operationLists(ctx.config)) {
+  for (const operations of everyList(ctx.config)) {
     for (const { controller, selector, data } of listenersOf(operations, ctx.actions)) {
       if (controller === CANVAS && typeof data.target === 'string' && typeof selector === 'string')
         elements.set(data.target, selector);
@@ -720,7 +688,7 @@ type TriggerMatch = (listener: Listener) => boolean;
 function triggerOf(trigger: string): TriggerMatch | string {
   const key = /^key\s+(.+)$/i.exec(trigger.trim());
   if (key !== null) {
-    const wanted = key[1].trim().toLowerCase();
+    const wanted = shortcut(key[1]);
     return listener => listener.controller === KEYBOARD && keysOf(listener).includes(wanted);
   }
   const dom = /^(\S+)\s+(#\S+)$/.exec(trigger.trim());
@@ -853,7 +821,9 @@ function interactionProblem(ctx: Context, row: StoryboardInteraction): string | 
       ? `no listener for ${row.trigger} in timeline '${row.timeline}'`
       : `the ${row.trigger} listener runs ${list(listeners.flatMap(actionsOf))}, not this ${row.verb}`;
 
-  const menus = added.filter(listener => listener.controller === NAVIGATION);
+  const menus = [...added, ...initListeners(ctx)].filter(
+    listener => listener.controller === NAVIGATION
+  );
   const clicked = /^click\s+#(\S+)$/.exec(row.trigger.trim())?.[1];
   if (menus.length === 0 || clicked === undefined || row.verb.trim().toLowerCase() !== 'navigate') {
     return problem;
@@ -1135,7 +1105,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         .flatMap(keysOf)
     );
     const problems = (strs(a, 'keys') ?? [])
-      .filter(key => !bound.has(key.toLowerCase()))
+      .filter(key => !bound.has(shortcut(key)))
       .map(key => `no KeyboardController binds '${key}'`);
     return verdict(problems, 'every key is bound');
   },
@@ -1321,7 +1291,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       .map(file => readText(path.join(startDir, file)) ?? '')
       .join('\n');
     const used = new Set(
-      [...stripComments(startSource).matchAll(/"[^"]*"/g)].flatMap(m =>
+      [...blankComments(startSource).matchAll(/"[^"]*"/g)].flatMap(m =>
         [...m[0].matchAll(/#([A-Za-z_][\w-]*)/g)].map(id => id[1])
       )
     );
@@ -1347,9 +1317,9 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         classes.add(className);
       }
     }
-    const css = projectCss(ctx);
+    const defined = projectStyles(ctx).classes;
     const problems = [...classes]
-      .filter(className => !definesClass(css, className))
+      .filter(className => !defined.has(className))
       .map(className => `the CSS defines no rule for the state class '${className}'`);
     return verdict(problems, `the CSS defines [${list(classes)}]`);
   },
@@ -1365,7 +1335,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       const path = ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`;
       return selectors.some(selector => path.endsWith(` ${selector}`));
     };
-    const found = cssRules(projectCss(ctx)).some(
+    const found = projectStyles(ctx).rules.some(
       rule =>
         rule.selectors.some(targets) && rule.properties.some(property => wanted.includes(property))
     );
@@ -1499,7 +1469,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
 
   'dataflow.selectedBeforeAddClass': ctx =>
     withStartActions(ctx, (name, _calls, action) => {
-      const lists = operationLists(ctx.config);
+      const lists = everyList(ctx.config);
       const calledSelected = lists.every(operations =>
         operations.every(
           (operation, i) =>
@@ -1613,7 +1583,7 @@ function withSource(ctx: Context, check: (text: string) => Outcome): Outcome {
   const source = readText(path.join(ctx.input.projectDir, ctx.input.entry));
   return source === undefined
     ? fail(`cannot read ${ctx.input.entry}`)
-    : check(stripComments(source));
+    : check(blankComments(source));
 }
 
 const sourceMatch = (ctx: Context, pattern: RegExp, what: string): Outcome =>

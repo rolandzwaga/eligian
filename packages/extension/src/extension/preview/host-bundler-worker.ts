@@ -6,8 +6,8 @@
  * process instead. That build expects a browser global (`self`) and has no
  * file system, so it runs here, in a worker of its own (the globals stay out
  * of the shared extension host), with a plugin that resolves and reads files:
- * relative paths with TypeScript / JavaScript extensions, and npm packages
- * through Node's resolution from the importing file.
+ * relative paths as TypeScript writes them, and npm packages (`resolve-package.ts`),
+ * both by the rules of esbuild, which the CLI bundles with.
  *
  * With `gsapFrom` (a directory) the bundle also exports the GSAP installed there
  * as `__eligianGsap`: one copy for the host module's plugins and for Eligius.
@@ -15,15 +15,15 @@
  * Messages: `{ id, entry?, gsapFrom? }` in, `{ id, code }` or `{ id, errors }` out.
  */
 import * as fs from 'node:fs';
-import { createRequire } from 'node:module';
 import * as path from 'node:path';
 import { parentPort, workerData } from 'node:worker_threads';
+import { moduleFileCandidates } from '@eligian/shared-utils';
+import { resolvePackage } from './resolve-package.js';
 
 (globalThis as Record<string, unknown>).self = globalThis;
 
 type Esbuild = typeof import('esbuild-wasm');
 
-const EXTENSIONS = ['', '.ts', '.tsx', '.mts', '.js', '.mjs', '.jsx', '/index.ts', '/index.js'];
 const LOADERS: Record<string, 'ts' | 'tsx' | 'js' | 'jsx' | 'json' | 'css'> = {
   ts: 'ts',
   mts: 'ts',
@@ -54,22 +54,14 @@ function esbuild(): Promise<Esbuild> {
   return ready;
 }
 
-function resolveFile(base: string): string | undefined {
-  for (const extension of EXTENSIONS) {
-    const file = base + extension;
-    if (fs.existsSync(file) && fs.statSync(file).isFile()) return file;
-  }
-  return undefined;
-}
+const isFile = (file: string): boolean =>
+  fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+
+const resolveFile = (base: string): string | undefined => moduleFileCandidates(base).find(isFile);
 
 /** The path of the `gsap` that a file in `directory` would import, or undefined. */
-function installedGsap(directory: string): string | undefined {
-  try {
-    return createRequire(path.join(directory, 'index.js')).resolve('gsap');
-  } catch {
-    return undefined;
-  }
-}
+const installedGsap = (directory: string): string | undefined =>
+  resolvePackage('gsap', directory, 'import');
 
 /** The path of the entry that joins the host module and GSAP: no file has it. */
 const JOINED_ENTRY = 'eligian-host-entry';
@@ -118,12 +110,14 @@ async function bundle({
                   ? { path: file, namespace: NAMESPACE }
                   : { errors: [{ text: `Cannot find '${args.path}' (from ${from})` }] };
               }
-              try {
-                const file = createRequire(path.join(from, 'index.js')).resolve(args.path);
-                return { path: file, namespace: NAMESPACE };
-              } catch {
-                return { errors: [{ text: `Cannot find package '${args.path}' (from ${from})` }] };
-              }
+              const file = resolvePackage(
+                args.path,
+                from,
+                args.kind === 'require-call' ? 'require' : 'import'
+              );
+              return file
+                ? { path: file, namespace: NAMESPACE }
+                : { errors: [{ text: `Cannot find package '${args.path}' (from ${from})` }] };
             });
             build.onLoad({ filter: /.*/, namespace: NAMESPACE }, args =>
               args.path === JOINED_ENTRY

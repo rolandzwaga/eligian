@@ -12,8 +12,8 @@
  * (unused-classes.ts).
  *
  * PostCSS reads the stylesheet, and css-tree knows what CSS has. It is behind the newest browsers, so what may be right is left
- * alone: everything inside `@supports`, vendor prefixes, values with `var()` or a function it does
- * not know, and descriptors (`@property`, `@font-face`). Syntax errors are the validation's
+ * alone: everything inside `@supports`, vendor prefixes, values with `var()`, a function it
+ * does not know or knows an older form of, and descriptors (`@property`, `@font-face`). Syntax errors are the validation's
  * (`invalid_css_file`).
  */
 import * as path from 'node:path';
@@ -29,10 +29,11 @@ import postcss, {
 } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
+import { type ReadText, readFromDisk } from '../utils/program-files.js';
 import type { CssCode } from './css-check-codes.js';
 import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
 import { isInPackage, programStylesheets } from './program-stylesheets.js';
-import { type ReadText, readFromDisk, unusedNames } from './unused-classes.js';
+import { unusedNames } from './unused-classes.js';
 
 /** Media features with a `min-` and a `max-` form */
 const RANGES = [
@@ -49,6 +50,10 @@ const MEDIA_FEATURES: ReadonlySet<string> = new Set([
   ...['prefers-reduced-motion', 'prefers-reduced-transparency', 'prefers-reduced-data'],
   ...['prefers-contrast', 'prefers-color-scheme', 'forced-colors', 'scripting', 'shape'],
 ]);
+
+/** Relative colors, typed `attr()` and `calc-size()`: browsers have them, css-tree does not */
+const NEWER_SYNTAX =
+  /(^|[^\w-])((rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(\s*from\s|(attr|calc-size)\()/i;
 
 /** A syntax that says something to an author: short, and without names only the specification knows */
 const readable = (syntax: string): boolean =>
@@ -143,6 +148,7 @@ export function checkCss(
   const checkValue = (property: string, text: string, start: number) => {
     // Vendor prefixes
     if (/(^|[^\w-])-[a-z]+-/i.test(text)) return;
+    if (NEWER_SYNTAX.test(text)) return;
     const value = parse(text, { context: 'value', onParseError: () => undefined });
     const called: string[] = [];
     walk(value, node => {

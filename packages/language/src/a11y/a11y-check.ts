@@ -15,10 +15,10 @@ import type { EligianMap } from '../compiler/eligian-map.js';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { CONTROLLERS } from '../completion/metadata/controllers.generated.js';
 import { isInPackage, programStylesheets } from '../css/program-stylesheets.js';
-import { collectTexts, type ReadText, readFromDisk } from '../css/unused-classes.js';
 import type { Program } from '../generated/ast.js';
 import { isDefaultImport } from '../utils/ast-helpers.js';
 import { stripImportQuotes } from '../utils/path-utils.js';
+import { programFiles, type ReadText, readFromDisk } from '../utils/program-files.js';
 import { getHTMLImports, getImports } from '../utils/program-helpers.js';
 import type { A11yCode } from './a11y-codes.js';
 import {
@@ -347,8 +347,10 @@ const key = ({ code, file, line, column }: CheckDiagnostic): string =>
 export function checkProgramAccessibility(
   file: string,
   { config, map, host, program }: CompiledProgram,
-  read: ReadText = readFromDisk
+  readText: ReadText = readFromDisk
 ): CheckDiagnostic[] {
+  // Without a byte order mark: PostCSS takes it off, and an editor does not count it
+  const read: ReadText = from => readText(from)?.replace(/^\uFEFF/, '');
   const directory = path.dirname(file);
   const markup = (raw: string, layout: boolean): Markup[] => {
     const from = path.resolve(directory, stripImportQuotes(raw));
@@ -361,12 +363,11 @@ export function checkProgramAccessibility(
     ),
     ...getHTMLImports(program).flatMap(statement => markup(statement.path, false)),
   ];
-  const hostTexts = new Map<string, string>();
-  if (host) collectTexts(path.resolve(directory, host.path), read, hostTexts);
+  const hostFiles = host ? programFiles(path.resolve(directory, host.path), read) : new Map();
   const page: Page = {
     markups,
     effects: programEffects(config, map),
-    hostCode: [...hostTexts.values()].join('\n'),
+    hostCode: [...hostFiles.values()].join('\n'),
   };
 
   const sheets = programStylesheets(file, config.cssFiles ?? [], read)

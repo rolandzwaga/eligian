@@ -1,8 +1,9 @@
 import type { AstNode, Properties, ValidationAcceptor } from 'langium';
 import { validateControlFlowPairing } from '../compiler/index.js';
-import type { OperationCall, OperationStatement } from '../generated/ast.js';
+import { isWithStatement, type OperationCall, type OperationStatement } from '../generated/ast.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { operationListsOf } from '../utils/operation-lists.js';
 
 /**
  * Check raw `when`/`endWhen`/`otherwise` and `forEach`/`endForEach` pairing in an
@@ -43,11 +44,10 @@ function checkList(
   }
 
   for (const statement of operations) {
-    if (statement.$type === 'IfStatement') {
-      checkList(statement.thenOps, statement, 'thenOps', accept);
-      checkList(statement.elseOps, statement, 'elseOps', accept);
-    } else if (statement.$type === 'ForStatement') {
-      checkList(statement.body, statement, 'body', accept);
+    // An unclosed `when` in a `with` plays today; to refuse it is a breaking change (audit, F039)
+    if (isWithStatement(statement)) continue;
+    for (const list of operationListsOf(statement)) {
+      checkList(list.statements, statement, list.property, accept);
     }
   }
 }

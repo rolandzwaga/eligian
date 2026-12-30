@@ -8,7 +8,7 @@
  * are counted. Every output is sorted and carries no timestamp, so a regeneration diffs cleanly.
  */
 import { REVIEW_CODES, type ReviewCode } from '../../check/review.js';
-import type { TelemetryLike } from './transcript.js';
+import { CHECK_TOOLS, type TelemetryLike } from './transcript.js';
 
 export { REVIEW_CODES };
 
@@ -26,7 +26,6 @@ export interface EvidenceRecord {
   readonly lines: readonly EvidenceLine[] | undefined;
 }
 
-const CHECK_TOOL = 'eligian_check';
 const A1 = 'A1';
 
 /** FR-001b's "full run": every id in `caseIds` has at least one A1 record among `records` (one run's records). */
@@ -49,12 +48,12 @@ function codesOf(line: EvidenceLine): ReadonlySet<string> {
   return new Set(isRecord(codes) ? Object.keys(codes) : []);
 }
 
-/** The `result.codes` keys of each `eligian_check` line, in call order, with the line's cut marker. */
+/** The `result.codes` keys of each line of a tool that checks, in call order, with the line's cut marker. */
 export function checkCodesInOrder(
   lines: readonly EvidenceLine[]
 ): readonly { readonly codes: ReadonlySet<string>; readonly truncated: boolean }[] {
   return lines
-    .filter(line => line.tool === CHECK_TOOL)
+    .filter(line => CHECK_TOOLS.some(tool => tool === line.tool))
     .map(line => ({ codes: codesOf(line), truncated: line.truncated === true }));
 }
 
@@ -77,6 +76,8 @@ export const CHECK_NEEDS: Readonly<Record<ReviewCode, CheckNeeds>> = {
   'captions-not-webvtt': 'ast-and-files',
   'media-timeline-first-without-start-gesture': 'ast-and-files',
   'entry-timeline-without-enter': 'ast-and-files',
+  'asset-file-missing': 'compiled-config',
+  'asset-address-computed': 'compiled-config',
   'host-operation-in-block-without-select': 'compiled-config',
   'lottie-web-not-installed': 'install',
   'gsap-not-installed': 'install',

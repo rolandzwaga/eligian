@@ -1,10 +1,8 @@
 /**
  * Navigation between .eligian, CSS and the layout HTML (audit idea #22).
  *
- * The classes and ids a program uses are the string literals in className and
- * selector positions: operation and action arguments (by their roles, #18), a
- * `with` selector, `on <event> "<sel>"`, `at … target "<sel>"` and a
- * timeline's container. A selector's `.class` / `#id` parts come from
+ * The classes and ids a program uses are in its className and selector strings
+ * (css-strings.ts). A selector's `.class` / `#id` parts come from
  * parseSelectorIdentifiers, with their offsets.
  *
  * - Go to Definition on one of them: its CSS rule (imported stylesheets) and
@@ -14,22 +12,12 @@
  *   use in the .eligian documents that import that stylesheet or layout.
  */
 import { Parser } from 'htmlparser2';
-import { AstUtils, type CstNode, GrammarUtils, type LangiumDocument, URI } from 'langium';
+import { AstUtils, type LangiumDocument, URI } from 'langium';
 import type { Location, LocationLink, Range } from 'vscode-languageserver-types';
-import { argumentRole, type ParameterRole } from '../css/parameter-roles.js';
+import { type CssString, cssStringAt, cssStringsOf } from '../css/css-strings.js';
 import { parseSelectorIdentifiers } from '../css/selector-parser.js';
 import type { EligianServices } from '../eligian-module.js';
-import {
-  isDefaultImport,
-  isInteractionStatement,
-  isOperationCall,
-  isProgram,
-  isStringLiteral,
-  isTimedEvent,
-  isTimeline,
-  isWithStatement,
-  type Program,
-} from '../generated/ast.js';
+import { isDefaultImport, isProgram, type Program } from '../generated/ast.js';
 import { readLayoutHtml } from '../html/layout-elements.js';
 import { resolveImportPathToUri } from '../utils/path-utils.js';
 
@@ -61,58 +49,36 @@ export interface CssUse {
   readonly range: Range;
 }
 
-/** Every class and id the program of `document` uses in className / selector positions. */
-export function cssUses(document: LangiumDocument): CssUse[] {
-  const root = document.parseResult.value;
-  const text = document.textDocument;
-  const uses: CssUse[] = [];
-  const add = (token: CstNode | undefined, role: ParameterRole | undefined) => {
-    if (!token || !role) return;
-    // Offsets inside the quotes of the string token
-    const inner = token.text.slice(1, -1);
-    const base = token.offset + 1;
-    if (role === 'className') {
-      const name = inner.trim();
-      if (!name || /\s/.test(name)) return;
-      const start = base + inner.indexOf(name);
-      uses.push({
-        kind: 'class',
-        name,
-        range: { start: text.positionAt(start), end: text.positionAt(start + name.length) },
-      });
-      return;
-    }
-    for (const identifier of parseSelectorIdentifiers(inner)) {
-      uses.push({
-        kind: identifier.type,
-        name: identifier.name,
-        range: {
-          start: text.positionAt(base + identifier.start),
-          end: text.positionAt(base + identifier.end),
-        },
-      });
-    }
-  };
-  for (const node of AstUtils.streamAst(root)) {
-    if (isOperationCall(node)) {
-      node.args.forEach((arg, index) => {
-        if (isStringLiteral(arg)) add(arg.$cstNode, argumentRole(node, index));
-      });
-    } else if (isWithStatement(node) && isStringLiteral(node.selector)) {
-      add(node.selector.$cstNode, 'selector');
-    } else if (isInteractionStatement(node) && node.selector !== undefined) {
-      add(property(node.$cstNode, 'selector'), 'selector');
-    } else if (isTimedEvent(node) && node.target !== undefined) {
-      add(property(node.$cstNode, 'target'), 'selector');
-    } else if (isTimeline(node)) {
-      add(property(node.$cstNode, 'containerSelector'), 'selector');
-    }
+/** The classes and ids in one string. */
+function usesIn(document: LangiumDocument, { token, role }: CssString): CssUse[] {
+  // Offsets inside the quotes of the string token
+  const inner = token.text.slice(1, -1);
+  const use = (kind: CssUse['kind'], name: string, start: number, end: number): CssUse => ({
+    kind,
+    name,
+    range: {
+      start: document.textDocument.positionAt(token.offset + 1 + start),
+      end: document.textDocument.positionAt(token.offset + 1 + end),
+    },
+  });
+  if (role === 'className') {
+    const name = inner.trim();
+    if (!name || /\s/.test(name)) return [];
+    const start = inner.indexOf(name);
+    return [use('class', name, start, start + name.length)];
   }
-  return uses;
+  return parseSelectorIdentifiers(inner).map(({ type, name, start, end }) =>
+    use(type, name, start, end)
+  );
 }
 
-const property = (cst: CstNode | undefined, name: string) =>
-  cst ? GrammarUtils.findNodeForProperty(cst, name) : undefined;
+/** Every class and id the program of `document` uses in className / selector positions. */
+export function cssUses(document: LangiumDocument): CssUse[] {
+  return AstUtils.streamAst(document.parseResult.value)
+    .flatMap(cssStringsOf)
+    .flatMap(string => usesIn(document, string))
+    .toArray();
+}
 
 const contains = (range: Range, line: number, character: number) =>
   (range.start.line < line || (range.start.line === line && range.start.character <= character)) &&
@@ -123,7 +89,11 @@ export function cssUseAt(
   document: LangiumDocument,
   position: { line: number; character: number }
 ): CssUse | undefined {
-  return cssUses(document).find(use => contains(use.range, position.line, position.character));
+  const string = cssStringAt(document, document.textDocument.offsetAt(position));
+  return (
+    string &&
+    usesIn(document, string).find(use => contains(use.range, position.line, position.character))
+  );
 }
 
 /**
@@ -296,7 +266,7 @@ function cssRange(location: {
 }
 
 /** A file path or URI as a URI string. */
-function fileUri(pathOrUri: string): string {
+export function fileUri(pathOrUri: string): string {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(pathOrUri) ? pathOrUri : URI.file(pathOrUri).toString();
 }
 

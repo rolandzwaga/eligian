@@ -133,7 +133,7 @@ export type FormattedError = {
 // ============================================================================
 
 export type { VSCodeDiagnostic } from './formatters.js';
-export { formatError, formatErrorWithSnippet, formatForVSCode } from './formatters.js';
+export { formatError, formatForVSCode } from './formatters.js';
 
 // ============================================================================
 // Type Guards (Feature 018 - US2)

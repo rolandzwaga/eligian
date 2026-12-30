@@ -220,7 +220,11 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
   client.onNotification(
     LABELS_IMPORTS_DISCOVERED_NOTIFICATION,
     (params: LabelsImportsDiscoveredParams) => {
-      validationLabelsWatcher?.registerImport(params.documentUri, params.labelsFileUri);
+      validationLabelsWatcher?.registerImport(
+        params.documentUri,
+        params.labelsFileUri,
+        params.referencedFileUris
+      );
     }
   );
 

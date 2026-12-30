@@ -22,9 +22,19 @@ export { type CompiledProgram, checkProgramAccessibility } from './a11y/a11y-che
 export * from './a11y/a11y-codes.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
+export {
+  type ComputedAddress,
+  type ConfigFile,
+  type ConfigFileOrigin,
+  configFiles,
+  type MapConfigFile,
+  mapConfigFiles,
+} from './compiler/config-files.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
+export { type OperationList, operationLists } from './compiler/operation-lists.js';
 export { isBuiltInOperation } from './compiler/operations/index.js';
+export * from './css/css-addresses.js';
 export * from './css/css-check-codes.js';
 export { getCssImportPaths, isCssImport } from './css/css-import-paths.js';
 export * from './css/css-parser.js';
@@ -49,6 +59,7 @@ export {
   isProgram,
   type Program,
 } from './generated/ast.js';
+export { type RewriteHtmlAddress, rewriteHtmlAddresses } from './html/html-addresses.js';
 // JSDoc exports (for template generation)
 export { generateJSDocContent } from './jsdoc/jsdoc-template-generator.js';
 // Labels exports (for label entry quick fix - Feature 041)
@@ -58,6 +69,7 @@ export {
   mergeLocaleEntry,
   mergeLocaleEntryWithSkipped,
 } from './labels/label-entry-generator.js';
+export { type LocaleKeys, NO_LOCALE_KEYS, readLocaleKeys } from './locales/locales-file.js';
 export { extractTranslationKeys } from './locales/translation-key-extractor.js';
 // Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
 export * from './lsp/a11y-check-notifications.js';
@@ -114,6 +126,7 @@ export {
   resolveImportRelativePath,
   stripImportQuotes,
 } from './utils/path-utils.js';
+export { programFiles } from './utils/program-files.js';
 // Spec 058 (FR-001a): the diagnostic code registry
 export {
   DIAGNOSTIC_CODES,

@@ -100,13 +100,13 @@ packages/
 │       ├── eligian-module.ts (DI wiring), eligian-formatter.ts, eligian-document-validator.ts, operation-data-tracker.ts
 │       ├── compiler/                        # Effect-based DSL→Eligius JSON compiler (see below)
 │       ├── type-system-typir/               # type system (Typir + typir-langium)
-│       ├── css/                             # CSS class/selector validation + IDE helpers (PostCSS)
+│       ├── css/                             # CSS class/selector validation + IDE helpers (PostCSS); css-addresses.ts reads url() / @import
 │       ├── jsdoc/ hover/ asset-loading/ lsp/ completion/ html/ labels/ locales/ errors/ utils/ types/ schemas/
 │       ├── generated/                       # Langium-generated (do not edit)
 │       └── __tests__/                       # incl. test-helpers.ts
 ├── cli/        CLI compiler — main.ts, compile-file.ts, bundler/ (asset/CSS bundling, tagged errors)
 │   └── src/mcp/  `eligian mcp` (effect/ai, lazily imported): server.ts, stdio.ts, paths.ts (project root + path policy), resources.ts, prompts.ts, tools/ (brief, docs, operations, check, fmt, init, compile, project, smoke), brief/ (the brief interview: tree, values, engine, BRIEF.md file), knowledge/ (curriculum + loader for dist/docs)
-├── shared-utils/  errors.ts, file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts
+├── shared-utils/  errors.ts, address.ts (what an address in CSS / HTML / a config names), file-types.ts (extension → MIME type and kind), file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts, language-code.ts (imported as `@eligian/shared-utils/language-code`, also by the webviews)
 ├── extension/  VS Code extension (LSP client + webview preview)
 └── devtools/   Eligius DevTools, the browser extension (WXT + Preact; spec 062); imports no other package
 
@@ -123,9 +123,10 @@ Typir-based, in `type-system-typir/` (the old standalone `type-system/` dir was 
 
 ## DSL features (one-liners; details in `specs/<NNN>/`)
 
-- **Unified call syntax**: actions and built-in operations are called identically (`at 0s..5s fadeIn("#box")`); compiler resolves action-first then operation. Action names can't collide with operations. Action calls expand to `requestAction`+`startAction`. (`name-resolver.ts`, `ast-transformer.ts`)
+- **Unified call syntax**: actions and built-in operations are called identically (`fadeIn("#box")`, `addClass("on")`); compiler resolves action-first then operation. The call of an event itself (`at`, a `sequence` item, `stagger … with`, their `for` / `if`) must be an action (`operation-in-timeline-event`). Action names can't collide with operations. Action calls expand to `requestAction`+`startAction`. (`name-resolver.ts`, `ast-transformer.ts`)
 - **break / continue**: loop-control sugar → `breakForEach`/`continueForEach`; only valid inside `for` loops (else compile error).
 - **CSS loading + live reload**: `styles "./x.css"` → `config.cssFiles[]`; extension hot-reloads CSS into the preview without restarting the timeline. (`packages/extension/src/extension/css-loader.ts`, `css-watcher.ts`, `webview-css-injector.ts`)
+- **Files of a config**: `compiler/config-files.ts` (`mapConfigFiles`, `configFiles`) is the one list of the local files a compiled config refers to (media, captions, `loadJson`, the layout, and what operations put in the page); the bundler, the preview's `MediaResolver` and the review codes `asset-file-missing` / `asset-address-computed` use it. The layout is read by `html/html-addresses.ts`, CSS by `css/css-addresses.ts`. `timeline.uri` is a name, never rewritten.
 - **CSS class/selector validation**: validates className/selector args against imported CSS (PostCSS), with Levenshtein "did you mean?" suggestions; hot-reloads. (`css/`, spec 013)
 - **JSDoc for actions**: `/** @param */` comments → hover docs + auto-generated templates. (`jsdoc/`, spec 020)
 - **Imports**: default imports `layout | styles | provider | locales "./path"` (one of each per document); named asset imports `import name from "./file" (as html|css|...)?` with type inferred from extension. Paths must be relative. (specs 009/010)

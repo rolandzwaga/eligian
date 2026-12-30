@@ -51,6 +51,9 @@ export class LabelRegistryService {
    */
   private labelsByFile: Map<string, LabelGroupMetadata[]> = new Map();
 
+  /** The labels files that may have more keys than their metadata (an unreadable `$ref`) */
+  private incompleteFiles: Set<string> = new Set();
+
   /**
    * Map from document URI to labels file URI
    * Tracks which labels file each document imports
@@ -64,6 +67,7 @@ export class LabelRegistryService {
    *
    * @param fileUri - Absolute URI of the labels file (e.g., 'file:///labels.json')
    * @param metadata - Array of label group metadata
+   * @param complete - False when the file may have more keys than `metadata` (default: true)
    *
    * @example
    * ```typescript
@@ -73,7 +77,9 @@ export class LabelRegistryService {
    * ]);
    * ```
    */
-  updateLabelsFile(fileUri: string, metadata: LabelGroupMetadata[]): void {
+  updateLabelsFile(fileUri: string, metadata: LabelGroupMetadata[], complete = true): void {
+    if (complete) this.incompleteFiles.delete(fileUri);
+    else this.incompleteFiles.add(fileUri);
     this.labelsByFile.set(fileUri, metadata);
   }
 
@@ -163,6 +169,12 @@ export class LabelRegistryService {
     return metadata.find(m => m.id === labelId);
   }
 
+  /** Whether the document's labels file may have more keys than the registry knows. */
+  mayHaveMoreKeys(documentUri: string): boolean {
+    const labelsFileUri = this.labelsFileByDocument.get(documentUri);
+    return labelsFileUri !== undefined && this.incompleteFiles.has(labelsFileUri);
+  }
+
   /**
    * Check if a document has a labels import registered
    *
@@ -219,6 +231,7 @@ export class LabelRegistryService {
    */
   clearAll(): void {
     this.labelsByFile.clear();
+    this.incompleteFiles.clear();
     this.labelsFileByDocument.clear();
   }
 }

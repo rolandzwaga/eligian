@@ -30,9 +30,15 @@ endable action name(p: type, ...) [ start operations ] [ end operations ]
 ## One call syntax
 
 `fadeIn("#box")` and `addClass("visible")` look the same. The compiler resolves a name as an
-action of the program (local or imported) first, then as an Eligius operation. Wherever a call
-is allowed (an `at` event, inside a block, `sequence` and `stagger` items, `if` / `for` bodies,
-`on enter` / `on leave`), both work.
+action of the program (local or imported) first, then as an Eligius operation. Both work inside
+a block: an action's body, `[ … ]`, `on enter` / `on leave`, `init`, and an `if` / `for` in them.
+
+The call of an event itself must be an action, because the timeline starts it by its name:
+`at 0s..2s fadeIn("#box")`, `sequence { fadeIn("#box") for 2s }`,
+`stagger 200ms ["#a", "#b"] with fadeIn() for 2s`, and a call in `at … for (…) { … }` or
+`at … if (…) { … }`. For an operation there, write a block: `at 0s..2s target "#box"
+[ addClass("visible") ] [ removeClass("visible") ]`. `check` reports a bare one as
+`operation-in-timeline-event`.
 
 A call to an action compiles to two operations:
 

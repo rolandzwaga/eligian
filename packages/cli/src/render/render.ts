@@ -19,7 +19,7 @@ import { type BundleResult, createBundle } from '../bundler/index.js';
 import { describeFailure, describeReport } from '../dev/dev-server.js';
 import { parseRuntimeReport } from '../dev/runtime-reports.js';
 import { contentType, serveFile } from '../serve-file.js';
-import { type Browser, findBrowser, launchBrowser, type Tab } from './browser.js';
+import { type Browser, BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
 import type { EncoderAnswer, VideoShape } from './page/encoder.js';
 import type { SoundClip } from './page/media.js';
 import type { PageAnswer, PageOptions, StartAnswer } from './page/render-page.js';
@@ -35,6 +35,10 @@ import {
 export class RenderError extends Error {
   override readonly name = 'RenderError';
 }
+
+/** Whether `error` says something to the user: about the presentation, or about the browser */
+export const isForUser = (error: unknown): error is Error =>
+  error instanceof RenderError || error instanceof BrowserError;
 
 export interface RenderOptions {
   readonly output: string;
@@ -139,14 +143,14 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
       }
     };
 
-    const page = await openPresentation(browser, site.url, options, {
+    const check = createReporter(bundle, entry, options.onWarning);
+    const pageOptions = {
       timeline: timeline.uri,
       language,
       controls: options.keepControls ? undefined : controlsOf(config),
       hidden: options.hide,
-    });
-    const check = createReporter(bundle, entry, options.onWarning);
-    page.on('Runtime.consoleAPICalled', params => check.console(params));
+    };
+    const page = await openPresentation(browser, site.url, options, pageOptions, check);
 
     const started = await page.evaluate<StartAnswer>('__eligianRender.start()');
     check.answer(started);
@@ -330,6 +334,8 @@ export async function openPresentation(
   url: string,
   { width, height }: { readonly width: number; readonly height: number },
   options: PageOptions,
+  /** Hears the console of the page from its first script on */
+  { console: onConsole }: Pick<ReturnType<typeof createReporter>, 'console'>,
   motion: 'no-preference' | 'reduce' = 'no-preference'
 ): Promise<Tab> {
   const tab = await browser.openTab();
@@ -343,6 +349,7 @@ export async function openPresentation(
   await tab.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: motion }],
   });
+  tab.on('Runtime.consoleAPICalled', params => onConsole(params));
   await tab.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__eligianRenderOptions = ${JSON.stringify(options)};${pageScript('render-page.js')}`,
   });

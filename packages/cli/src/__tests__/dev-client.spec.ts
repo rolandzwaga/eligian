@@ -107,6 +107,17 @@ describe('eligian dev client', () => {
     });
   });
 
+  it('reloads without waiting for an engine that does not start', async () => {
+    (window as unknown as Record<string, unknown>).EligiusBundled = {
+      ready: new Promise(() => {}),
+    };
+    run();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await listeners.reload({ data: '{}' });
+    consoleError.mockRestore();
+    expect(sessionStorage.getItem('eligian-dev-playhead')).toBeNull();
+  }, 1000);
+
   it('swaps the styles, and shows and hides build errors', () => {
     run();
     listeners['build-error']({ data: JSON.stringify({ message: "'loop' is a keyword" }) });

@@ -7,10 +7,12 @@
  */
 
 import * as path from 'node:path';
+import { rewriteCssAddresses } from '@eligian/language';
+import { isLocalAddress } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import { inlineCssImports } from './css-imports.js';
 import { type AssetManifest, CSSProcessError } from './types.js';
-import { isDataUri, isExternalUrl, isFragmentOnlyUrl, resolveCssUrlFile } from './url-utils.js';
+import { bundledAddress, resolveAddress } from './url-utils.js';
 
 /**
  * Options for CSS processing
@@ -39,12 +41,6 @@ export async function minifyCSS(css: string): Promise<string> {
 }
 
 /**
- * URL regex pattern for matching url() in CSS
- * Matches: url("..."), url('...'), url(...)
- */
-const URL_REGEX = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
-
-/**
  * Rewrite a single CSS file's URLs based on asset manifest
  *
  * @param cssContent - CSS content string
@@ -61,42 +57,13 @@ export function rewriteCSSUrls(
     return cssContent;
   }
 
-  return cssContent.replace(URL_REGEX, (match, _quote, url: string) => {
-    const trimmedUrl = url.trim();
+  return rewriteCssAddresses(cssContent, address => {
+    if (!isLocalAddress(address)) return undefined;
+    const { absolutePath, suffix } = resolveAddress(address, cssFilePath);
 
-    // Skip external URLs and data URIs
-    if (isExternalUrl(trimmedUrl) || isDataUri(trimmedUrl)) {
-      return match;
-    }
-
-    // Fragment-only references (e.g. SVG url(#grad)) are not files
-    if (isFragmentOnlyUrl(trimmedUrl)) {
-      return match;
-    }
-
-    // Resolve the URL to an absolute path (query/fragment stripped, percent-decoded)
-    const { absolutePath: resolvedPath, suffix } = resolveCssUrlFile(trimmedUrl, cssFilePath);
-
-    // Look up in manifest
-    const asset = manifest.assets.get(resolvedPath);
-
-    if (!asset) {
-      // Asset not in manifest - leave unchanged
-      // Error will be reported elsewhere during asset collection
-      return match;
-    }
-
-    // If asset should be inlined and has data URI, use it. Keep a #fragment (SVG
-    // sprite / filter / mask references such as icons.svg#home depend on it); a
-    // ?query means nothing for a data URI, so it is dropped.
-    if (asset.inline && asset.dataUri) {
-      const hashIndex = suffix.indexOf('#');
-      const fragment = hashIndex >= 0 ? suffix.slice(hashIndex) : '';
-      return `url('${asset.dataUri}${fragment}')`;
-    }
-
-    // Otherwise use the output path, preserving any ?query / #fragment
-    return `url('${asset.outputPath}${suffix}')`;
+    // An asset that is not in the manifest stays as written: the collector reports it
+    const asset = manifest.assets.get(absolutePath);
+    return asset && bundledAddress(asset, suffix);
   });
 }
 

@@ -66,6 +66,11 @@ describe('promotion evidence (FR-001)', () => {
     expect(row(evidence, C).roundsPerRun).toEqual([{ run: 'F', rounds: 3 }]);
   });
 
+  it('eligian_verify checks too', () => {
+    const verify: EvidenceLine = { tool: 'eligian_verify', result: { codes: { c: 1 } } };
+    expect(roundsWhileReported([verify, check({})], 'c')).toBe(1);
+  });
+
   it('ignores lines of other tools and lines without result.codes', () => {
     const other: EvidenceLine = { tool: 'eligian_project', result: { codes: { c: 1 } } };
     const bare: EvidenceLine = { tool: 'eligian_check' };
@@ -91,7 +96,7 @@ describe('promotion evidence (FR-001)', () => {
       const evidence = promotionEvidence({ records, caseIds: ['1'], pinned });
       expect(evidence.ruleApplies).toBe(false);
       expect(evidence.counted).toEqual([]);
-      expect(evidence.rows).toHaveLength(13);
+      expect(evidence.rows).toHaveLength(15);
       for (const r of evidence.rows) {
         expect(r.runsWithCode).toBe('no data');
         expect(r.rounds).toBe('no data');
@@ -228,7 +233,7 @@ describe('promotion evidence (FR-001)', () => {
     expect(CHECK_NEEDS[L]).toBe('install');
   });
 
-  it('renders all 13 REVIEW_CODES with columns (a)-(d), the scanned and pinned runs', () => {
+  it('renders all 15 REVIEW_CODES with columns (a)-(d), the scanned and pinned runs', () => {
     expect(CHECK_NEEDS).toEqual({
       'controller-imbalance': 'compiled-config',
       'class-never-removed': 'compiled-config',
@@ -240,6 +245,8 @@ describe('promotion evidence (FR-001)', () => {
       'captions-not-webvtt': 'ast-and-files',
       'media-timeline-first-without-start-gesture': 'ast-and-files',
       'entry-timeline-without-enter': 'ast-and-files',
+      'asset-file-missing': 'compiled-config',
+      'asset-address-computed': 'compiled-config',
       'host-operation-in-block-without-select': 'compiled-config',
       'lottie-web-not-installed': 'install',
       'gsap-not-installed': 'install',
@@ -260,7 +267,7 @@ describe('promotion evidence (FR-001)', () => {
     const text = renderPromotionEvidence(x);
     expect(text).toContain(HEADER);
     const rows = text.split('\n').filter(l => ROW.test(l));
-    expect(rows).toHaveLength(13);
+    expect(rows).toHaveLength(15);
     expect(rows.map(l => ROW.exec(l)?.[1])).toEqual([...REVIEW_CODES]);
     expect(text).toContain('a validator on every validation');
     expect(text).toContain(
@@ -279,6 +286,6 @@ describe('promotion evidence (FR-001)', () => {
     });
     expect(empty).toContain('rule not applied');
     expect(empty).toContain('none exist');
-    expect(empty.split('\n').filter(l => ROW.test(l))).toHaveLength(13);
+    expect(empty.split('\n').filter(l => ROW.test(l))).toHaveLength(15);
   });
 });

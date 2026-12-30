@@ -222,7 +222,7 @@ A check reports an unknown class, and the agent then edits `styles.css`: the nex
   The timeline `name` is the source name, matched to the config timeline **by index**, never by `uri`: a media timeline's `uri` is its `from` path. This is the Phase 1 ruling recorded under FR-030 of `phase-1-mvp-server/spec.md`.
 - **FR-013**: The `fragment` view:
   - **Selection**: `select.timeline` returns that timeline with its timeline actions. `select.action` returns the named action or event action of that name. `select.line` returns the innermost action (timeline, named, event or init action) whose map `location` range contains that line.
-  - **Shape**: the returned JSON has **no `id` key** at any depth, and is keyed by action name and timeline uri.
+  - **Shape**: the returned JSON has **no `id` of an action or operation** (they are random per compile; an `id` in `operationData` is the author's and stays), and is keyed by action name and timeline uri.
   - **One implementation**: the id stripping and keying MUST be one implementation, shared with the generator's literate probes. Today these are `withoutIds` and `probeFragment` (`generate-knowledge.ts:208-250`), which live outside `tsconfig`; they move into `packages/cli/src/` so that both use them.
   - **Source location**: each returned action carries its source `{ file, line, column }` from the Eligian map (`EligianMapAction.location`, `eligian-map.ts:31-41`).
   - **Nothing selected**: an unknown timeline or action name, or a line inside no action, returns `isError` with kind `not-found`. The message lists the available names, or the line ranges of the nearest actions.

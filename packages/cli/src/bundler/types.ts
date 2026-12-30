@@ -1,4 +1,5 @@
 import type { EligianMap, HostModule } from '@eligian/language';
+import { fileType } from '@eligian/shared-utils';
 /**
  * Standalone Bundle Compilation Types
  *
@@ -274,63 +275,9 @@ export class ImageInlineError extends BundleError {
 // MIME Types and Helper Functions
 // =============================================================================
 
-/**
- * MIME types for common asset extensions
- */
-const MIME_TYPES: Record<string, string> = {
-  // Images
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif',
-  '.svg': 'image/svg+xml',
-  '.webp': 'image/webp',
-  '.ico': 'image/x-icon',
-  '.bmp': 'image/bmp',
-
-  // Fonts
-  '.woff': 'font/woff',
-  '.woff2': 'font/woff2',
-  '.ttf': 'font/ttf',
-  '.otf': 'font/otf',
-  '.eot': 'application/vnd.ms-fontobject',
-
-  // Captions
-  '.vtt': 'text/vtt',
-
-  // Media (never inlined)
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.ogg': 'video/ogg',
-  '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
-  '.aac': 'audio/aac',
-  '.flac': 'audio/flac',
-  '.mov': 'video/quicktime',
-  '.avi': 'video/x-msvideo',
-  '.mkv': 'video/x-matroska',
-};
-
-/**
- * Extensions that should never be inlined (always copied)
- * These are media files that are too large or not suitable for base64 encoding
- */
-export const NEVER_INLINE_EXTENSIONS = new Set([
-  // Video
-  '.mp4',
-  '.webm',
-  '.ogg',
-  '.mov',
-  '.avi',
-  '.mkv',
-  // Audio
-  '.mp3',
-  '.wav',
-  '.m4a',
-  '.aac',
-  '.flac',
-]);
+/** Video and sound: too large for a data URI, and played from a file of their own */
+const isPlayed = (extension: string): boolean =>
+  ['video', 'audio', 'stream'].includes(fileType(extension)?.kind ?? '');
 
 /**
  * Get MIME type for a file extension
@@ -339,7 +286,7 @@ export const NEVER_INLINE_EXTENSIONS = new Set([
  * @returns MIME type string, or 'application/octet-stream' for unknown types
  */
 export function getMimeType(extension: string): string {
-  return MIME_TYPES[extension.toLowerCase()] ?? 'application/octet-stream';
+  return fileType(extension)?.mime ?? 'application/octet-stream';
 }
 
 /**
@@ -350,7 +297,7 @@ export function getMimeType(extension: string): string {
  * @returns true if the file type can potentially be inlined
  */
 export function canInline(extension: string): boolean {
-  return !NEVER_INLINE_EXTENSIONS.has(extension.toLowerCase());
+  return !isPlayed(extension);
 }
 
 /**
@@ -362,27 +309,12 @@ export function canInline(extension: string): boolean {
 export function getFileType(extension: string): BundleFile['type'] {
   const ext = extension.toLowerCase();
 
-  if (['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp'].includes(ext)) {
-    return 'image';
+  const kind = fileType(ext)?.kind;
+
+  if (kind === 'image' || kind === 'font') {
+    return kind;
   }
-  if (['.woff', '.woff2', '.ttf', '.otf', '.eot'].includes(ext)) {
-    return 'font';
-  }
-  if (
-    [
-      '.mp4',
-      '.webm',
-      '.ogg',
-      '.mp3',
-      '.wav',
-      '.m4a',
-      '.aac',
-      '.flac',
-      '.mov',
-      '.avi',
-      '.mkv',
-    ].includes(ext)
-  ) {
+  if (isPlayed(ext)) {
     return 'media';
   }
   if (ext === '.js' || ext === '.mjs') {

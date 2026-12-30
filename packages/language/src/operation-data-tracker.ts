@@ -35,6 +35,12 @@ export class OperationDataTracker {
   private unknown = false;
 
   /**
+   * True after `break` / `continue`: nothing here runs, so nothing is missing,
+   * and a join takes the other side as it is.
+   */
+  private unreachable = false;
+
+  /**
    * History of property additions/removals for debugging and error messages.
    */
   private history: Array<{
@@ -108,7 +114,7 @@ export class OperationDataTracker {
    */
   missingDependencies(operationName: string): string[] {
     const signature = getOperationSignature(operationName);
-    if (!signature || this.unknown) {
+    if (!signature || this.unknown || this.unreachable) {
       return [];
     }
     return signature.dependencies
@@ -160,6 +166,11 @@ export class OperationDataTracker {
     return this.unknown;
   }
 
+  /** Mark the state as one that is never reached (see {@link unreachable}). */
+  markUnreachable(): void {
+    this.unreachable = true;
+  }
+
   private add(operation: string, property: string): void {
     this.availableProperties.add(property);
     this.history.push({ operation, action: 'added', property });
@@ -176,7 +187,7 @@ export class OperationDataTracker {
    * Check if a property is currently available on operationData.
    */
   hasProperty(propertyName: string): boolean {
-    return this.unknown || this.availableProperties.has(propertyName);
+    return this.unknown || this.unreachable || this.availableProperties.has(propertyName);
   }
 
   /**
@@ -220,6 +231,7 @@ export class OperationDataTracker {
     cloned.availableProperties = new Set(this.availableProperties);
     cloned.history = [...this.history];
     cloned.unknown = this.unknown;
+    cloned.unreachable = this.unreachable;
     return cloned;
   }
 
@@ -228,6 +240,14 @@ export class OperationDataTracker {
    * Only includes properties available in BOTH trackers (intersection).
    */
   merge(other: OperationDataTracker): void {
+    if (other.unreachable) return;
+    if (this.unreachable) {
+      this.availableProperties = new Set(other.availableProperties);
+      this.history = [...other.history];
+      this.unknown = other.unknown;
+      this.unreachable = false;
+      return;
+    }
     // Properties available after if/else: only those available in BOTH branches
     const intersection = new Set<string>();
     for (const prop of Array.from(this.availableProperties)) {

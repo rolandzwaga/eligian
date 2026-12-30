@@ -10,7 +10,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLLERS } from '../completion/metadata/controllers.generated.js';
-import { OPERATIONS } from '../completion/metadata/operations.generated.js';
+import { getAllOperations } from '../completion/registry.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
 const SPEC = fs
@@ -196,9 +196,9 @@ describe('§8.1.1 table', () => {
 
 describe('§8.1.3 frame parameters', () => {
   it('names every easing of the metadata', () => {
-    const easing = OPERATIONS.find(o => o.name === 'animateParameter')!.parameters.find(
-      p => p.name === 'easing'
-    )!;
+    const easing = getAllOperations()
+      .find(o => o.systemName === 'animateParameter')!
+      .parameters.find(p => p.name === 'easing')!;
     expect(Array.isArray(easing.type)).toBe(true);
     const values = (easing.type as Array<{ value: string }>).map(t => t.value);
     expect(values.length).toBeGreaterThan(0);

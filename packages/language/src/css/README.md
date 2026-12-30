@@ -14,7 +14,7 @@ packages/language/src/css/
 ├── css-parser.ts           # PostCSS-based parsing (follows @import)
 ├── css-registry.ts         # Centralized CSS metadata
 ├── css-import-paths.ts     # Which imports are stylesheets (styles / named .css imports)
-├── css-operations.ts       # className / selector operation sets (from the operation registry)
+├── css-strings.ts          # Where a program has class names and selectors in strings
 ├── selector-parser.ts      # CSS selector extraction (postcss-selector-parser)
 ├── selector-validation.ts  # Shared "unknown class/ID in selector" check
 ├── selector-sources.ts     # Selector names: imported CSS ∪ layout HTML; selectorNotInLayout
@@ -25,8 +25,7 @@ packages/language/src/css/
 ├── css-code-actions.ts     # IDE quick fixes (create missing class / ID)
 ├── did-you-mean-fix.ts     # IDE quick fix (change to a suggested name)
 ├── context-detection.ts    # CSS usage context detection
-├── code-action-helpers.ts  # Code action utilities
-└── hover-detection.ts      # Hover target detection
+└── code-action-helpers.ts  # Code action utilities
 ```
 
 There is no barrel file: the package root (`src/index.ts`) re-exports `css-parser`, `css-registry`, `css-service`, `levenshtein`, `selector-parser` and `isCssImport`.
@@ -211,7 +210,7 @@ console.log(classes); // e.g. Set { 'button', 'header' }
 Real-time validation of CSS class names and selectors used in operation calls. The checks live in the validators (`validators/operation-call/css-parameter-validator.ts`, `validators/navigate-validator.ts`, `validators/timeline-validator.ts`) and use this module's helpers.
 
 **Features**:
-- Validates `className` parameters (addClass, removeClass, toggleClass, animateWithClass: every operation whose registry parameter type is `ParameterType:className`, `css-operations.ts`)
+- Validates `className` parameters (addClass, removeClass, toggleClass, animateWithClass: every operation whose registry parameter type is `ParameterType:className`, `parameter-roles.ts`)
 - Validates `selector` parameters (selectElement, reparentElement: `ParameterType:selector`)
 - Validates string literals passed to action parameters with a `selector` / `className` role (`parameter-roles.ts`: roles are inferred from how the action uses the parameter, through nested and library action calls), e.g. `spotlight("#tok-timelin")`
 - Validates the selectors of `with "<sel>" { }`, `at … target "<sel>"`, `on <event> "<sel>"` interactions and the timeline container

@@ -49,6 +49,36 @@ describe('selectElementFix', () => {
     expect(fix!.title.startsWith('Insert selectElement(')).toBe(true);
   });
 
+  it.each([
+    ['an `at` event', 'at 0s..1s [ selectElement("#a") ] [ addClass("x") ]', '"#a"'],
+    ['a sequence item', 'sequence { for 1s [ selectElement("#a") ] [ addClass("x") ] }', '"#a"'],
+    ['a stagger', 'stagger 1s [1] for 1s [ selectElement("#a") ] [ addClass("x") ]', '"#a"'],
+    [
+      '`each` / `then`',
+      'sequence each [ selectElement("#a") ] then [ addClass("x") ] { for 1s [ log("b") ] }',
+      '"#a"',
+    ],
+    ['a constant', 'at 0s..1s [ selectElement(@box) ] [ addClass("x") ]', '@box'],
+    [
+      'a local constant',
+      'at 0s..1s [ const own = "#a" selectElement(@own) ] [ addClass("x") ]',
+      '""',
+    ],
+    [
+      'the nearest in the same block',
+      'at 0s..1s [ if (@box == "") { selectElement("#a") } addClass("x") ] [ selectElement("#stage") ]',
+      '"#a"',
+    ],
+  ])('the selection of %s', async (_name, event, selector) => {
+    const { document, diagnostics } = await load(
+      `const box = "#a"\ntimeline "t" in "#stage" using raf { ${event} }`
+    );
+    const diagnostic = diagnostics.find(d => messageText(d.message).includes("'selectedElement'"));
+    expect(selectElementFix(document, diagnostic!)?.title).toBe(
+      `Insert selectElement(${selector})`
+    );
+  });
+
   it('target branch', async () => {
     const { document, diagnostics } = await load(TARGET);
     const diagnostic = diagnostics.find(d => messageText(d.message).includes("'selectedElement'"));

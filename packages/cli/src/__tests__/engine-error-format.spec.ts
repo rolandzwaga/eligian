@@ -117,6 +117,16 @@ describe('engine-error-format', () => {
     expect(selectorLocation(config, map, '#nope')).toBeUndefined();
   });
 
+  it('selectorLocation finds one in an event action', async () => {
+    const file = path.join(cwd, 'event.eligian');
+    fs.writeFileSync(
+      file,
+      `${HEADER}on event "dom-mutation" action handler() [ selectElement("#a") ]\ntimeline "T" in "#stage" using raf { at 0s..1s [ selectElement("#b") ] [] }\n`
+    );
+    const { map, config } = await compileFile(file);
+    expect(selectorLocation(config, map, '#a')?.line).toBe(3);
+  });
+
   it("SELECTOR_MISS matches Eligius' selector warning", () => {
     expect(SELECTOR_MISS.exec("selector '#x' wasn't found!")?.[1]).toBe('#x');
     expect(SELECTOR_MISS.test('selector #x')).toBe(false);

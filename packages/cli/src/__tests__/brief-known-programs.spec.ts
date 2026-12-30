@@ -10,13 +10,14 @@ import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   hostModuleOf,
-  isValidLanguageCode,
+  isDefaultImport,
   type Program,
   STARTERS,
   starterFiles,
   withLoadedDocuments,
 } from '@eligian/language';
 import { timelineNames } from '@eligian/language/mcp';
+import { scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect, Exit, Scope } from 'effect';
 import { glob } from 'tinyglobby';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,12 +32,10 @@ import {
   parseRecord,
   RECORD_FILE,
   type RecordEntry,
-  scanProgram,
   skipStartScan,
   writeFirstRecord,
   writeRecordText,
 } from '../mcp/brief/known-programs.js';
-import { LANGUAGE_CODE } from '../mcp/brief/references.js';
 import type { TelemetryLine } from '../mcp/telemetry.js';
 import * as brief from '../mcp/tools/brief.js';
 import { approvedBrief } from './brief-helpers.js';
@@ -55,6 +54,13 @@ const write = (root: string, relative: string, text: string): string => {
   fs.writeFileSync(file, text);
   return file;
 };
+
+const hasInteraction = (node: unknown): boolean =>
+  typeof node === 'object' &&
+  node !== null &&
+  !('$refText' in node) &&
+  ((node as { $type?: string }).$type === 'InteractionStatement' ||
+    Object.entries(node).some(([key, value]) => !key.startsWith('$') && hasInteraction(value)));
 
 describe('scanProgram equals the parser', () => {
   let starters: string;
@@ -103,6 +109,9 @@ describe('scanProgram equals the parser', () => {
             timelines: timelineNames(program),
             languages: (program.languages?.entries ?? []).map(entry => entry.code),
             extensions: hostModuleOf(program) !== undefined,
+            layout: program.statements.filter(isDefaultImport).find(one => one.type === 'layout')
+              ?.path,
+            interactions: hasInteraction(program),
           },
         };
       })
@@ -138,10 +147,9 @@ describe('scanProgram equals the parser', () => {
     expect(scan.timelines).toEqual(['Named']);
   });
 
-  it('the contrived file: the scan follows the parser where isLibrary does not', () => {
+  it('a block comment that only seems to open in a line comment', () => {
     const source = '// a /*\nlibrary x\naction f() [\n  log("*/")\n]\n';
-    expect(scanProgram(source).library).toBe(true);
-    expect(isLibrary(source)).toBe(false);
+    expect(isLibrary(source)).toBe(true);
   });
 
   it('an unterminated string ends the scan with what was read, without throwing', () => {
@@ -1458,22 +1466,6 @@ describe('purity', () => {
     expect(modules.size).toBeGreaterThanOrEqual(PURE_MODULES.length);
     expect([...specifiers].filter(s => s.startsWith('@eligian/language'))).toEqual([]);
     expect([...modules].filter(m => path.basename(m) === 'check-command.ts')).toEqual([]);
-  });
-
-  it('LANGUAGE_CODE agrees with isValidLanguageCode', () => {
-    for (const code of [
-      'en-US',
-      'nl-NL',
-      'eng-USA',
-      'en',
-      'EN-us',
-      'en_US',
-      'en-US-x',
-      '',
-      'zh-Hant',
-    ]) {
-      expect(LANGUAGE_CODE.test(code), code).toBe(isValidLanguageCode(code));
-    }
   });
 
   it.each(['known-programs.ts', 'gate.ts', 'signature.ts', 'adopt.ts'])(

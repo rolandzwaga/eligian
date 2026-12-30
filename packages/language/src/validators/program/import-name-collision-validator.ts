@@ -23,13 +23,14 @@ export function reportImportNameCollisions(
 ): void {
   const finalNameOf = (actionImport: ActionImport) =>
     // Use alias if provided, otherwise use original action name
-    actionImport.alias || actionImport.action.$refText || '';
+    actionImport.alias || actionImport.action?.$refText;
 
   // Check for duplicate imports
   const importedNames = new Set<string>();
   for (const stmt of libraryImports) {
     for (const actionImport of stmt.actions) {
       const finalName = finalNameOf(actionImport);
+      if (!finalName) continue; // a syntax error
       if (importedNames.has(finalName)) {
         accept('error', `Duplicate import: action '${finalName}' is already imported`, {
           node: actionImport,
@@ -46,6 +47,7 @@ export function reportImportNameCollisions(
   for (const stmt of libraryImports) {
     for (const actionImport of stmt.actions) {
       const finalName = finalNameOf(actionImport);
+      if (!finalName) continue; // a syntax error
       if (localActionNames.has(finalName)) {
         accept(
           'error',

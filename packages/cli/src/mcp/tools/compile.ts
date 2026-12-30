@@ -28,11 +28,12 @@
 // @effect-diagnostics unstableApiUsage:off
 import fs from 'node:fs';
 import path from 'node:path';
-import type {
-  EligianMap,
-  EligianMapAction,
-  IEngineConfiguration,
-  OperationOrigin,
+import {
+  type EligianMap,
+  type EligianMapAction,
+  type IEngineConfiguration,
+  type OperationOrigin,
+  operationLists,
 } from '@eligian/language';
 import { timelineNames } from '@eligian/language/mcp';
 import { Effect, Schema } from 'effect';
@@ -204,18 +205,6 @@ const header = (context: ToolContext, resolvedPath: string): string =>
 type Config = IEngineConfiguration;
 type Operation = Config['actions'][number]['startOperations'][number];
 
-/** Every operation list of the config: init, named, event and timeline actions, start and end. */
-const operationLists = (config: Config): (readonly Operation[])[] => {
-  const actions: { startOperations: readonly Operation[]; endOperations?: readonly Operation[] }[] =
-    [
-      ...(config.initActions ?? []),
-      ...config.actions,
-      ...(config.eventActions ?? []),
-      ...config.timelines.flatMap(timeline => timeline.timelineActions),
-    ];
-  return actions.flatMap(action => [action.startOperations, action.endOperations ?? []]);
-};
-
 /** FR-012: the controllers, as the `systemName` of every getControllerInstance (P11), once each. */
 const controllersOf = (operations: readonly Operation[]): string[] => [
   ...new Set(
@@ -229,7 +218,7 @@ const controllersOf = (operations: readonly Operation[]): string[] => [
 const summaryOf = (compiled: CompileResult): typeof Summary.Type => {
   const { config } = compiled;
   const names = timelineNames(compiled.program);
-  const operations = operationLists(config).flat();
+  const operations = operationLists(config).flatMap(list => list.operations);
   const counts: Record<string, number> = {};
   for (const op of operations) counts[op.systemName] = (counts[op.systemName] ?? 0) + 1;
   return {
@@ -397,55 +386,28 @@ interface Located {
   readonly operation: ExplainedOperationType;
 }
 
-/** The shape every action of the config shares (an event action has no end operations). */
-interface AnyAction {
-  readonly id: string;
-  readonly name: string;
-  readonly startOperations: readonly Operation[];
-  readonly endOperations?: readonly Operation[];
-}
-
 /**
  * Every operation of the config in `operationLists` order, with its `locateConfigPath` path and
  * its origin from the map entry at the same phase and index. The map is built from the same
  * optimized IR, so the lists line up; a map read back from JSON may lack an origin (`source`).
  */
-const explainedOperations = (compiled: CompileResult): Located[] => {
-  const { config, map } = compiled;
-  const groups: [string, readonly AnyAction[]][] = [
-    ['initActions', config.initActions ?? []],
-    ['actions', config.actions],
-    ['eventActions', config.eventActions ?? []],
-    ...config.timelines.map((timeline, t): [string, readonly AnyAction[]] => [
-      `timelines[${t}].timelineActions`,
-      timeline.timelineActions,
-    ]),
-  ];
-  return groups.flatMap(([prefix, actions]) =>
-    actions.flatMap((action, a) => {
-      const entry = map.actions[action.id];
-      const phase = (key: 'startOperations' | 'endOperations', ops: readonly Operation[]) =>
-        ops.map((op, i): Located => {
-          const mapped = (key === 'startOperations' ? entry?.start : entry?.end)?.[i];
-          const origin: OperationOrigin = mapped?.origin ?? 'source';
-          return {
-            actionId: action.id,
-            operation: {
-              path: `${prefix}[${a}].${key}[${i}]`,
-              action: action.name,
-              systemName: op.systemName,
-              origin,
-              ...(mapped?.location === undefined ? {} : { location: mapped.location }),
-            },
-          };
-        });
-      return [
-        ...phase('startOperations', action.startOperations),
-        ...phase('endOperations', action.endOperations ?? []),
-      ];
+const explainedOperations = ({ config, map }: CompileResult): Located[] =>
+  operationLists(config).flatMap(({ id, name, phase, operations, path: list }) =>
+    operations.map(({ systemName }, index): Located => {
+      const mapped = map.actions[id]?.[phase][index];
+      const origin: OperationOrigin = mapped?.origin ?? 'source';
+      return {
+        actionId: id,
+        operation: {
+          path: `${list}[${index}]`,
+          action: name,
+          systemName,
+          origin,
+          ...(mapped?.location === undefined ? {} : { location: mapped.location }),
+        },
+      };
     })
   );
-};
 
 /** The action ids `fragmentOf` returns for `selection` (the ids `mapOf` reads). */
 const selectedActionIds = (compiled: CompileResult, selection: FragmentSelection): Set<string> => {

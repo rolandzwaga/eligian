@@ -27,9 +27,9 @@ import { messageText } from '../../utils/diagnostic-message.js';
 export interface DocumentErrorHints {
   /** Prefix prepended to the lexer error message (e.g. `Lexer error: `). */
   readonly lexerMessagePrefix: string;
-  readonly lexerHint: string;
-  readonly parserHint: string;
-  readonly diagnosticHint: string;
+  readonly lexerHint?: string;
+  readonly parserHint?: string;
+  readonly diagnosticHint?: string;
   /**
    * Path of the document's file, set on every error location. Pass it for an
    * imported library so error reporters print `file:line:col` and do not render

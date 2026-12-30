@@ -7,6 +7,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { programFiles } from '@eligian/language';
 import { Effect } from 'effect';
 import type { AccessibilityFinding } from '../../render/a11y.js';
 import type { AccessibilityFileReport, AccessibilityReport } from '../../render/a11y-command.js';
@@ -88,22 +89,8 @@ export function briefMismatches(
   ];
 }
 
-/** The text of a program and of the text files it names, and those that these name. */
-function textOf(file: string, seen = new Set<string>()): string {
-  if (seen.has(file)) return '';
-  seen.add(file);
-  let text: string;
-  try {
-    text = fs.readFileSync(file, 'utf8');
-  } catch {
-    return '';
-  }
-  const named = [...text.matchAll(/["'](\.[^"'\n]+\.(?:eligian|html?|json|[cm]?[jt]s))["']/g)];
-  return [
-    text,
-    ...named.map(([, name]) => textOf(path.resolve(path.dirname(file), name!), seen)),
-  ].join('\n');
-}
+/** The text of a program and of the files it names, and those that these name. */
+const textOf = (file: string): string => [...programFiles(file).values()].join('\n');
 
 const MAX_NAMED = 5;
 /** The elements, without the place: a diagnostic has fields for that */

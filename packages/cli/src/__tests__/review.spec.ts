@@ -64,17 +64,19 @@ describe('reviewConfig', () => {
     };
   }
 
-  it('REVIEW_CODES has thirteen codes in order', () => {
+  it('REVIEW_CODES has fifteen codes in order', () => {
     expect(REVIEW_CODES).toEqual([
       'controller-imbalance',
       'class-never-removed',
       'state-not-restored',
       ...TIMELINE_REVIEW_CODES,
+      'asset-file-missing',
+      'asset-address-computed',
       'host-operation-in-block-without-select',
       'lottie-web-not-installed',
       'gsap-not-installed',
     ]);
-    expect(REVIEW_CODES).toHaveLength(13);
+    expect(REVIEW_CODES).toHaveLength(15);
   });
 
   it('timeline findings become located warnings', async () => {

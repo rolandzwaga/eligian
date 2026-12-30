@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./dist/index.js"
+    ".": "./dist/index.js",
+    "./language-code": "./dist/language-code.js",
+    "./program-scan": "./dist/program-scan.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

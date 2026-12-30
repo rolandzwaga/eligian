@@ -11,6 +11,7 @@
  */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import { findPackageManager, type PackageManager } from '@eligian/shared-utils';
 import { writeFileAtomic } from '../atomic-write.js';
 
 export interface Release {
@@ -148,12 +149,6 @@ async function readJson(file: string): Promise<Record<string, unknown> | undefin
   }
 }
 
-const exists = (file: string): Promise<boolean> =>
-  fs.access(file).then(
-    () => true,
-    () => false
-  );
-
 /** `dir` and the directories above it, up to and including `last` (default: the top). */
 function* upwards(dir: string, last?: string): Generator<string> {
   for (let current = dir; ; current = path.dirname(current)) {
@@ -162,12 +157,12 @@ function* upwards(dir: string, last?: string): Generator<string> {
   }
 }
 
-const INSTALL_COMMANDS: readonly (readonly [lockfile: string, add: string, dev: string])[] = [
-  ['pnpm-lock.yaml', 'pnpm add', '--save-dev'],
-  ['yarn.lock', 'yarn add', '--dev'],
-  ['bun.lock', 'bun add', '--dev'],
-  ['bun.lockb', 'bun add', '--dev'],
-];
+const ADD_COMMANDS: Readonly<Record<PackageManager, readonly [add: string, dev: string]>> = {
+  pnpm: ['pnpm add', '--save-dev'],
+  yarn: ['yarn add', '--dev'],
+  bun: ['bun add', '--dev'],
+  npm: ['npm install', '--save-dev'],
+};
 
 interface ProjectVersion {
   readonly installed: string | null;
@@ -205,17 +200,10 @@ async function projectVersion(dir: string, root: string): Promise<ProjectVersion
   return { installed: null, declared, declaredIn, dev };
 }
 
-/** The command that updates `eligian` in `dir`, for the package manager whose lockfile is there. */
+/** The command that updates `eligian` in `dir`, for the package manager of the project. */
 async function installCommand(dir: string, version: string, dev: boolean): Promise<string> {
-  for (const current of upwards(dir)) {
-    for (const [lockfile, add, devFlag] of INSTALL_COMMANDS) {
-      if (await exists(path.join(current, lockfile))) {
-        return `${add} ${dev ? `${devFlag} ` : ''}eligian@^${version}`;
-      }
-    }
-    if (await exists(path.join(current, 'package-lock.json'))) break;
-  }
-  return `npm install ${dev ? '--save-dev ' : ''}eligian@^${version}`;
+  const [add, devFlag] = ADD_COMMANDS[await findPackageManager(dir)];
+  return `${add} ${dev ? `${devFlag} ` : ''}eligian@^${version}`;
 }
 
 /** Whether two paths are one directory, links followed (pnpm links packages). */

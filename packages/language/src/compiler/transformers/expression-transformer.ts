@@ -82,9 +82,9 @@ export const transformExpression = (
         // Property chain reference: $scope.currentItem
         // The grammar consumes the '$' separately, so restore it: Eligius only
         // resolves chains starting with $operationdata., $globaldata. or $scope.
-        const scope = expr.scope;
-        const properties = expr.properties.join('.');
-        return `$${scope}.${properties}`;
+        const staggerValue = evaluateExpression(expr, scope.scopedConstants);
+        if (staggerValue.canEvaluate) return staggerValue.value ?? null;
+        return `$${expr.scope}.${expr.properties.join('.')}`;
       }
 
       case 'VariableReference': {
@@ -135,16 +135,16 @@ export const transformExpression = (
         // System property reference: @@varName (T232)
         // Compiles to $scope.varName, with optional property access:
         //   @@currentItem.label → $scope.currentItem.label
-        // Special case: @@loopVar → @@currentItem (aliased)
-        let propertyName = expr.name;
-
-        // If this matches the current loop variable name, alias to currentItem
-        if (scope.loopVariableName && expr.name === scope.loopVariableName) {
-          propertyName = 'currentItem';
-        }
+        const staggerValue = evaluateExpression(expr, scope.scopedConstants);
+        if (staggerValue.canEvaluate) return staggerValue.value ?? null;
 
         const suffix = expr.properties?.length ? `.${expr.properties.join('.')}` : '';
-        return `$scope.${propertyName}${suffix}`;
+        // The variable of a loop: the innermost loop with that name counts
+        const loop = [...scope.loops].reverse().find(({ itemName }) => itemName === expr.name);
+        if (!loop) return `$scope.${expr.name}${suffix}`;
+        return loop === scope.loops[scope.loops.length - 1]
+          ? `$scope.currentItem${suffix}`
+          : `$scope.variables.${loop.savedAs}${suffix}`;
       }
 
       case 'ParameterReference': {

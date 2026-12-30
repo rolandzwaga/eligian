@@ -7,6 +7,7 @@
  * @module asset-type-inference
  */
 
+import { fileType } from '@eligian/shared-utils';
 import { getFileExtension } from './path-utils.js';
 
 /**
@@ -23,11 +24,6 @@ type AssetType = 'html' | 'css' | 'media' | 'shader';
 const EXTENSION_MAP: Record<string, AssetType> = {
   html: 'html',
   css: 'css',
-  mp4: 'media',
-  webm: 'media',
-  mp3: 'media',
-  wav: 'media',
-  // .ogg intentionally excluded - ambiguous (could be audio or video)
   // GLSL sources, delivered to a renderer as Eligius templates (spec 060 phase 4)
   frag: 'shader',
   vert: 'shader',
@@ -67,5 +63,9 @@ export function inferAssetType(path: string | undefined): AssetType | undefined 
   if (!ext) return undefined;
 
   // Look up in extension map
-  return EXTENSION_MAP[ext];
+  if (EXTENSION_MAP[ext]) return EXTENSION_MAP[ext];
+
+  // `.ogg` is ambiguous here: it could be audio or video
+  const kind = ext === 'ogg' ? undefined : fileType(path)?.kind;
+  return kind === 'video' || kind === 'audio' ? 'media' : undefined;
 }

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { CSSParseResult } from '../css-parser.js';
+import { type CSSParseResult, parseCSS } from '../css-parser.js';
 import { CSSRegistryService } from '../css-registry.js';
 
 describe('CSSRegistryService', () => {
@@ -86,30 +86,18 @@ describe('CSSRegistryService', () => {
   });
 
   describe('registerImports', () => {
-    it('should register CSS imports for a document', () => {
-      const cssFiles = ['file:///styles.css', 'file:///theme.css'];
-      registry.registerImports('file:///document.eligian', cssFiles);
+    it('replaces the previous imports, also by none', () => {
+      const document = 'file:///document.eligian';
+      for (const name of ['styles', 'theme']) {
+        registry.updateCSSFile(`file:///${name}.css`, parseCSS(`.${name} {}`, `${name}.css`));
+      }
 
-      // Verify by checking if classes from these files are available
-      // (tested more thoroughly in getClassesForDocument tests)
-      expect(true).toBe(true); // registerImports doesn't have direct return
-    });
-
-    it('should replace previous imports when registering again', () => {
-      const cssFiles1 = ['file:///styles.css'];
-      const cssFiles2 = ['file:///theme.css', 'file:///colors.css'];
-
-      registry.registerImports('file:///document.eligian', cssFiles1);
-      registry.registerImports('file:///document.eligian', cssFiles2);
-
-      // Verified through getClassesForDocument in later tests
-      expect(true).toBe(true);
-    });
-
-    it('should handle empty CSS imports array', () => {
-      registry.registerImports('file:///document.eligian', []);
-      // Should not throw
-      expect(true).toBe(true);
+      registry.registerImports(document, ['file:///styles.css']);
+      expect(registry.getClassesForDocument(document)).toEqual(new Set(['styles']));
+      registry.registerImports(document, ['file:///theme.css']);
+      expect(registry.getClassesForDocument(document)).toEqual(new Set(['theme']));
+      registry.registerImports(document, []);
+      expect(registry.getClassesForDocument(document)).toEqual(new Set());
     });
   });
 

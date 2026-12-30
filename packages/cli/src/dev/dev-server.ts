@@ -305,7 +305,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
    * is watched, not the file: editors save by replacing it.
    */
   const watchOutside = async () => {
-    outside = await outsideFiles(input);
+    outside = outsideFiles(input);
     if (closed) return;
     const directories = new Set([...outside].map(file => path.dirname(file)));
     for (const [directory, watcher] of outsideWatchers) {
@@ -369,6 +369,10 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       if (isOwnHost(request)) inspection.connect(response);
       if (lastError !== undefined) {
         response.write(`event: build-error\ndata: ${JSON.stringify({ message: lastError })}\n\n`);
+      } else {
+        // A page of an earlier run of this command
+        const build = url.searchParams.get('build');
+        if (build && !live.has(build)) response.write('event: reload\ndata: {}\n\n');
       }
       request.on('close', () => {
         clients.delete(response);
@@ -464,7 +468,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const keepAlive = setInterval(() => {
     for (const client of clients) client.write(': keep-alive\n\n');
   }, 15000);
-  if (options.open) openBrowser(url);
+  if (options.open) openBrowser(url, log);
 
   return {
     url,
@@ -692,14 +696,16 @@ function listen(server: http.Server, port: number, attempts = 10): Promise<numbe
   });
 }
 
-function openBrowser(url: string): void {
+function openBrowser(url: string, log: (line: string) => void): void {
   const [command, args] =
     process.platform === 'win32'
       ? ['cmd', ['/c', 'start', '""', url]]
       : process.platform === 'darwin'
         ? ['open', [url]]
         : ['xdg-open', [url]];
-  spawn(command, args, { detached: true, stdio: 'ignore' }).unref();
+  spawn(command, args, { detached: true, stdio: 'ignore' })
+    .once('error', error => log(`could not open the browser (${error.message}): open ${url}`))
+    .unref();
 }
 
 const indent = (text: string) =>

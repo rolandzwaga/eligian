@@ -13,10 +13,11 @@ import {
   type CSSUpdatedParams,
   type createEligianServices,
   createEmptyCSSMetadata,
-  extractTranslationKeys,
   type HTMLUpdatedParams,
   type LabelsUpdatedParams,
+  NO_LOCALE_KEYS,
   parseCSS,
+  readLocaleKeys,
   validateLocalesJSON,
 } from '@eligian/language';
 import { URI } from 'vscode-uri';
@@ -26,10 +27,13 @@ type EligianServices = ReturnType<typeof createEligianServices>['Eligian'];
 
 export interface AssetUpdateDeps {
   cssRegistry: Pick<EligianServices['css']['CSSRegistry'], 'updateCSSFile' | 'getFilesImporting'>;
-  labelRegistry: Pick<EligianServices['labels']['LabelRegistry'], 'updateLabelsFile'>;
+  labelRegistry: Pick<
+    EligianServices['labels']['LabelRegistry'],
+    'updateLabelsFile' | 'getLabelsFileUri'
+  >;
   htmlRegistry: Pick<EligianServices['html']['HTMLRegistry'], 'updateHTMLFile'>;
   /** Force a re-validation pass on the given documents. */
-  triggerRevalidation: (documentUris: string[]) => void;
+  triggerRevalidation: (documentUris: string[]) => unknown;
   /** Parse caches of the Parsed build phase; entries for refreshed files are dropped. */
   caches?: {
     css?: ImportParseCache<unknown>;
@@ -90,29 +94,31 @@ export function createAssetUpdateHandlers(deps: AssetUpdateDeps) {
     cssRegistry.updateCSSFile(cssFileUri, createEmptyCSSMetadata(errors));
   }
 
-  function onLabelsUpdated({ labelsFileUri, documentUris }: LabelsUpdatedParams): void {
-    const labelsFilePath = URI.parse(labelsFileUri).fsPath;
-    caches?.labels?.invalidate(labelsFilePath);
+  /** The keys of a labels file as it is now; none when it is missing or invalid, as in a build. */
+  function readLabels(labelsFilePath: string) {
     try {
-      const labelsContent = readFile(labelsFilePath);
-
-      if (validateLocalesJSON(labelsContent, labelsFilePath)) {
-        // Syntactically or schema-invalid: register no keys (exactly what a full reparse of an
-        // importing document does) and revalidate, so the old keys stop being offered and the
-        // validator reports the broken file.
-        labelRegistry.updateLabelsFile(labelsFileUri, []);
-      } else {
-        labelRegistry.updateLabelsFile(
-          labelsFileUri,
-          extractTranslationKeys(JSON.parse(labelsContent))
-        );
-      }
-      triggerRevalidation(documentUris);
-    } catch (_error) {
-      // File might be deleted - clear labels and trigger re-validation
-      labelRegistry.updateLabelsFile(labelsFileUri, []);
-      triggerRevalidation(documentUris);
+      const content = readFile(labelsFilePath);
+      return validateLocalesJSON(content, labelsFilePath)
+        ? NO_LOCALE_KEYS
+        : readLocaleKeys(content, labelsFilePath, readFile);
+    } catch {
+      return NO_LOCALE_KEYS;
     }
+  }
+
+  /**
+   * The changed file is a labels file, or one that a labels file names with `$ref`. So the
+   * labels files of the importing documents are read again.
+   */
+  function onLabelsUpdated({ labelsFileUri, documentUris }: LabelsUpdatedParams): void {
+    const imported = documentUris.flatMap(uri => labelRegistry.getLabelsFileUri(uri) ?? []);
+    for (const uri of new Set(imported.length > 0 ? imported : [labelsFileUri])) {
+      const labelsFilePath = URI.parse(uri).fsPath;
+      caches?.labels?.invalidate(labelsFilePath);
+      const { keys, complete } = readLabels(labelsFilePath);
+      labelRegistry.updateLabelsFile(uri, keys, complete);
+    }
+    triggerRevalidation(documentUris);
   }
 
   function onHtmlUpdated({ htmlFileUri, documentUris }: HTMLUpdatedParams): void {

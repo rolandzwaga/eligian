@@ -155,7 +155,7 @@ describe('CSS Hot-Reload - Registry Update Validation', () => {
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
     const errors2 = document.diagnostics ?? [];
     const unknownClassErrors2 = errors2.filter(e =>
-      messageText(e.message).includes('Unknown CSS class in selector')
+      messageText(e.message).includes("Unknown CSS class in selector: 'primary'")
     );
 
     // Error should disappear

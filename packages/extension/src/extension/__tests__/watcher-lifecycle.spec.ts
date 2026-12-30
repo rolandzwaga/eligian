@@ -143,6 +143,22 @@ describe('file import watcher lifecycle', () => {
     });
   });
 
+  test('a file of startWatching alone (the preview) survives a delete followed by a create', () => {
+    const onChange = vi.fn();
+    const manager = track(new CSSWatcherManager(onChange));
+    const file = URI.file('F:/ws/page.css');
+    manager.startWatching([file.fsPath]);
+    for (const [event, calls] of [
+      ['delete', 0],
+      ['create', 1],
+      ['change', 2],
+    ] as const) {
+      fireAll(event, file);
+      vi.advanceTimersByTime(400);
+      expect(onChange).toHaveBeenCalledTimes(calls);
+    }
+  });
+
   describe.each([
     ['HTML', () => new HTMLWatcherManager(() => {}, client as any), 'layout.html'],
     ['labels', () => new LabelsWatcherManager(() => {}, client as any), 'en-US.json'],

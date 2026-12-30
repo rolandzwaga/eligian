@@ -1033,6 +1033,8 @@ describe('overlays', () => {
 
   it('the review overlays exist and are not allowlisted', async () => {
     expect([...REVIEW_CODES].sort()).toEqual([
+      'asset-address-computed',
+      'asset-file-missing',
       'captions-file-missing',
       'captions-not-webvtt',
       'class-never-removed',
@@ -1349,7 +1351,7 @@ describe('phase 2 generator', () => {
     );
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     for (const code of SMOKE_CODES) expect(sources.get(code), code).toBe('smoke');
-    expect(REVIEW_CODES).toHaveLength(13);
+    expect(REVIEW_CODES).toHaveLength(15);
     for (const code of REVIEW_CODES) expect(sources.get(code), code).toBe('review');
     expect(sources.get('unknown-listener-action')).toBe('validator');
   }, 120_000);

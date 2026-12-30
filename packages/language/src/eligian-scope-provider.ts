@@ -35,11 +35,13 @@ import {
   isOperationCall,
   isParameterReference,
   isProgram,
+  isSequenceBlock,
   isTimeline,
   isVariableDeclaration,
   isVariableReference,
   type NamedImport,
   type Program,
+  type Timeline,
   type VariableDeclaration,
 } from './generated/ast.js';
 import {
@@ -56,6 +58,7 @@ import {
   libraryCalls,
   libraryHostNameUses,
 } from './utils/library-host-names.js';
+import { operationListInfo, operationListOf } from './utils/operation-lists.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -350,6 +353,9 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     return this.createScope(descriptions);
   }
 
+  /** By timeline node, of which every parse makes a new one */
+  private readonly labelScopes = new WeakMap<Timeline, Scope>();
+
   /**
    * The labeled events of the timeline containing the reference. Labels of
    * later events are in scope too, so a forward reference resolves and the
@@ -362,12 +368,17 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       ? labelTimeline(interaction)
       : AstUtils.getContainerOfType(context.container, isTimeline);
     if (!timeline) return EMPTY_SCOPE;
-    const document = AstUtils.getDocument(context.container);
-    // `at … as x` events and (idea #11) labeled sequence items
-    const labeled = labeledEvents(timeline);
-    return this.createScope(
-      labeled.map(event => this.descriptions.createDescription(event, event.name!, document))
-    );
+    let scope = this.labelScopes.get(timeline);
+    if (!scope) {
+      const document = AstUtils.getDocument(context.container);
+      // `at … as x` events and (idea #11) labeled sequence items
+      const labeled = labeledEvents(timeline);
+      scope = this.createScope(
+        labeled.map(event => this.descriptions.createDescription(event, event.name!, document))
+      );
+      this.labelScopes.set(timeline, scope);
+    }
+    return scope;
   }
 
   /**
@@ -555,13 +566,12 @@ function getPrecedingDeclarations(child: AstNode, parent: AstNode): VariableDecl
     }
   }
   // An end block also sees the consts of its start block, last first.
-  const startProperty = START_LIST_OF_END_LIST[property];
-  const startList = startProperty
-    ? (parent as unknown as Record<string, unknown>)[startProperty]
-    : undefined;
-  if (Array.isArray(startList)) {
+  // (The `then` of a sequence does not see the consts of its `each`: every item has its own.)
+  const list = isSequenceBlock(parent) ? undefined : operationListInfo(parent, property);
+  const startList = list?.isEnd && list.pair ? operationListOf(parent, list.pair) : undefined;
+  if (startList) {
     for (let i = startList.length - 1; i >= 0; i--) {
-      const statement: unknown = startList[i];
+      const statement = startList[i];
       if (isVariableDeclaration(statement)) {
         declarations.push(statement);
       }
@@ -569,13 +579,3 @@ function getPrecedingDeclarations(child: AstNode, parent: AstNode): VariableDecl
   }
   return declarations;
 }
-
-/**
- * End-block property → start-block property of the same node: endable action
- * definitions and inline endable actions (`endOperations`), inline stagger
- * blocks (`endOps`).
- */
-const START_LIST_OF_END_LIST: Readonly<Record<string, string>> = {
-  endOperations: 'startOperations',
-  endOps: 'startOps',
-};

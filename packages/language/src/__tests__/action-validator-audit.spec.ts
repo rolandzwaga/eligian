@@ -247,6 +247,13 @@ describe('ActionValidator audit regressions', () => {
       expect(rec.some(d => d.range.start.line === lineOf(code, 'loopA()'))).toBe(false);
     });
 
+    test('a recursion through `with` is reported', async () => {
+      const { diagnostics } = await ctx.parseAndValidate(
+        'action a() [ with "#box" { b() } ] action b() [ with "#box" { a() } ]'
+      );
+      expect(errorsWithCode(diagnostics, 'recursive_action_call')).toHaveLength(2);
+    });
+
     test('direct self-recursion is still reported on the self call', async () => {
       const code = `
         action again() [

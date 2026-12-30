@@ -2,8 +2,9 @@
  * The browser side of `eligian dev` (audit idea #23), served at
  * `/__eligian/client.js` and added to the bundle's index.html.
  *
- * Server-sent events from `/__eligian/events`:
- * - `reload`: the program changed. The current timeline, position and play
+ * Server-sent events from `/__eligian/events?build=<buildId>`:
+ * - `reload`: the program changed, or the page has a build that this server does not know (a tab
+ *   that stayed open while `eligian dev` was started again). The current timeline, position and play
  *   state are kept in sessionStorage, the page reloads, and the new engine
  *   (`window.EligiusBundled.ready`) is switched / seeked back there.
  *   The kept playhead wins over a route hash (`#/name`; spec 061 phase 3, FR-010): the hash is
@@ -53,8 +54,11 @@ export const DEV_CLIENT_SCRIPT = `(() => {
   let posting = false;
 
   function describe(value) {
-    if (value instanceof Error) return value.message;
-    return typeof value === 'string' ? value : String(value);
+    try {
+      return value instanceof Error ? String(value.message) : String(value);
+    } catch {
+      return Object.prototype.toString.call(value);
+    }
   }
 
   // What the Errors among the values carry beyond the message (JSON leaves out the undefined fields)
@@ -150,7 +154,7 @@ export const DEV_CLIENT_SCRIPT = `(() => {
       const cause = error.cause;
       post({
         kind: 'engine-error',
-        message: (cause instanceof Error ? cause.message : String(cause ?? '')) || error.message,
+        message: describe(cause ?? '') || error.message,
         actionId: error.actionId,
         actionName: error.actionName,
         phase: error.phase,
@@ -233,9 +237,10 @@ export const DEV_CLIENT_SCRIPT = `(() => {
     }
   }
 
-  const events = new EventSource('/__eligian/events');
+  const events = new EventSource('/__eligian/events?build=' + BUILD);
   events.addEventListener('reload', async () => {
-    const current = await engine();
+    // An engine that has not started has no playhead to keep, and may never start
+    const current = await Promise.race([engine(), new Promise(resolve => setTimeout(resolve, 0))]);
     if (current) {
       sessionStorage.setItem(KEY, JSON.stringify({
         uri: current.currentTimelineUri,

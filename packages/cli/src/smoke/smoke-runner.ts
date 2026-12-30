@@ -41,11 +41,14 @@ import {
   loadHostModule,
 } from '../dev/host-module.js';
 import type { Trace, TraceFilter } from '../trace/trace.js';
+import { describe } from './describe.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import {
   clearBrowserStorage,
   injectStyles,
   loadEligius,
+  restoreAttributes,
+  restorePage,
   smokeWindow,
   useProjectFiles,
   useProjectGsap,
@@ -196,6 +199,7 @@ export async function smokeConfig(
   useProjectGsap(options.sourceDir);
   useProjectFiles(options.sourceDir);
   const window = await smokeWindow();
+  restorePage(window);
   window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
 
   const problems: SmokeProblem[] = [];
@@ -213,16 +217,19 @@ export async function smokeConfig(
     options.listener?.timeline?.(timeline);
   };
 
-  // --timeline: only the listed timelines, by source name (a raf timeline's uri is its name)
+  // A report names a timeline as the source does: the uri of a video or audio timeline is its file
   const nameOf = (index: number) => options.names?.[index] ?? config.timelines[index].uri;
+  const names = config.timelines.map((_, index) => nameOf(index));
+  const uris = config.timelines.map(({ uri }) => uri);
+  const nameOfUri = (uri: string) => names[uris.indexOf(uri)] ?? uri;
+  // --timeline: only the listed timelines
   const selected = options.timelines;
   if (selected) {
-    const declared = config.timelines.map((_, index) => nameOf(index));
-    for (const name of selected.filter(name => !declared.includes(name))) {
+    for (const name of selected.filter(name => !names.includes(name))) {
       report({
         code: 'smoke-unknown-timeline',
         severity: 'error',
-        message: `timeline '${name}' is not declared (declared: ${declared.map(n => `'${n}'`).join(', ')})`,
+        message: `timeline '${name}' is not declared (declared: ${names.map(n => `'${n}'`).join(', ')})`,
       });
     }
   }
@@ -231,7 +238,6 @@ export async function smokeConfig(
   );
   // Skips the walk only: a scenario still runs
   if (walked.length === 0 && options.scenario === undefined) return { timelines, problems };
-  const names = config.timelines.map((_, index) => nameOf(index));
 
   // The provider settings of the timeline types left out (--timeline) go too, and the routes of the
   // timelines left out: Eligius refuses provider settings without a timeline of their type and a
@@ -266,11 +272,10 @@ export async function smokeConfig(
   let trace: Trace | undefined;
   const startTrace = () => {
     if (!options.trace) return;
-    const uris = config.timelines.map(({ uri }) => uri);
     recording = startSmokeTrace(window, options.trace, {
       map,
       cwd: options.cwd ?? process.cwd(),
-      timelineName: uri => names[uris.indexOf(uri)] ?? uri,
+      timelineName: nameOfUri,
     });
   };
   const finishTrace = () => {
@@ -278,6 +283,12 @@ export async function smokeConfig(
     trace = recording.finish();
     recording = undefined;
     options.listener?.trace?.(trace);
+  };
+  // For the next engine: the body and the attributes that host code gave the page. What it added to
+  // the head stays, because its module does not run again to add it for the next engine.
+  const resetPage = () => {
+    restoreAttributes(window);
+    window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
   };
   try {
     // Idea #24: the declared host operations, controllers and functions
@@ -330,8 +341,7 @@ export async function smokeConfig(
           code: 'smoke-engine-error',
           severity: 'error',
           message: engineErrorText(info, located, map),
-          // A raf timeline's uri is its name
-          ...(timelineUri !== undefined ? { timeline: timelineUri } : {}),
+          ...(timelineUri !== undefined ? { timeline: nameOfUri(timelineUri) } : {}),
           location: inFile(located?.location, map),
         });
       });
@@ -387,9 +397,8 @@ export async function smokeConfig(
       step,
       layoutIds: [...scanLayoutElements(config.layoutTemplate).ids],
       css: await readCssFiles(config.cssFiles, options.sourceDir),
-      resetBody: () => {
-        window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
-      },
+      resetPage,
+      nameOf: ({ uri }) => nameOfUri(uri),
     });
 
     if (walked.length > 0) {
@@ -400,7 +409,7 @@ export async function smokeConfig(
         initPhase('start', () => engine.init())
       );
       for (const [index, timeline] of walked.entries()) {
-        const name = timeline.uri;
+        const name = names[config.timelines.indexOf(timeline)];
         Object.assign(context, { timeline: name, time: 0 });
         if (index > 0)
           await step(`switch to '${name}'`, () => engine.switchTimeline(timeline.uri, 0));
@@ -423,7 +432,7 @@ export async function smokeConfig(
     // FR-034: the scenario, on a fresh engine after the walk (I-10)
     if (options.scenario) {
       context = {};
-      window.document.body.innerHTML = `<div id="${ROOT_ID}"></div>`;
+      resetPage();
       const removeStyles = injectStyles(
         window,
         await readCssFiles(config.cssFiles, options.sourceDir)
@@ -635,11 +644,6 @@ function captureRuntime(
     Object.assign(console, { error, warn, log, info, debug });
     process.off('unhandledRejection', onRejection);
   };
-}
-
-function describe(value: unknown): string {
-  if (value instanceof Error) return value.message;
-  return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
 /** The source of the first call of an operation (a host operation's name is its systemName). */

@@ -10,6 +10,7 @@
  * Constitution Principle I: Simplicity & Documentation
  */
 
+import { blankComments, tokenize } from '@eligian/shared-utils/program-scan';
 import * as vscode from 'vscode';
 
 /**
@@ -32,31 +33,24 @@ interface KeyUsage {
 }
 
 /**
- * Compiled regex patterns that match a translation key reference in DSL source.
- *
- * 1. @{key}                                      - template reference
- * 2. addController("LabelController", "key", ...) - controller syntax; the controllers of a play
- *    button, a slider and a time have theirs at any place
- *
- * Both use the 'g' flag, so callers must reset `lastIndex` before each use.
+ * The offsets at which a source uses a translation key: every string that is the key, and
+ * `@{key}`; not in a comment. A key reaches its element in many ways (`label key "…"`, the
+ * controllers, an action's parameter), and a string that only looks like one costs a question.
  */
-interface KeyUsagePatterns {
-  template: RegExp;
-  controller: RegExp;
-}
-
-/**
- * Build the usage-match patterns for a translation key, escaping regex metachars.
- */
-function buildKeyUsagePatterns(key: string): KeyUsagePatterns {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return {
-    template: new RegExp(`@\\{${escaped}\\}`, 'g'),
-    controller: new RegExp(
-      `addController\\s*\\(\\s*(?:"LabelController"\\s*,\\s*|"(?:PlayToggle|Scrubber|PositionText)Controller"\\s*,[^)]*?)"${escaped}"`,
-      'g'
-    ),
-  };
+function keyUses(source: string, key: string): number[] {
+  const template = `@{${key}}`;
+  const code = blankComments(source);
+  const tokens = tokenize(source);
+  // The third argument of a LabelController is an attribute
+  const isAttribute = (at: number) =>
+    tokens[at - 1]?.text === ',' &&
+    tokens[at - 3]?.text === ',' &&
+    tokens[at - 4]?.text === 'LabelController';
+  const uses = tokens
+    .filter((token, at) => token.kind === 'string' && token.text === key && !isAttribute(at))
+    .map(token => token.start);
+  for (let at = code.indexOf(template); at >= 0; at = code.indexOf(template, at + 1)) uses.push(at);
+  return uses.sort((a, b) => a - b);
 }
 
 /**
@@ -85,8 +79,7 @@ async function forEachEligianFile(
  *
  * Design:
  * - Uses vscode.workspace.findFiles to get all .eligian files
- * - Parses each file to find translation key references using regex patterns
- *   (see {@link buildKeyUsagePatterns})
+ * - Finds the uses in each of them ({@link keyUses})
  * - Returns array of file URIs where the translation key is used
  *
  * @param groupId - The translation key to search for
@@ -107,16 +100,8 @@ export async function searchWorkspace(groupId: string): Promise<vscode.Uri[]> {
   const usageFiles: vscode.Uri[] = [];
 
   try {
-    const { template, controller } = buildKeyUsagePatterns(groupId);
-
     await forEachEligianFile((fileUri, content) => {
-      // Reset lastIndex before each test (regex with 'g' flag maintains state)
-      template.lastIndex = 0;
-      controller.lastIndex = 0;
-
-      if (template.test(content) || controller.test(content)) {
-        usageFiles.push(fileUri);
-      }
+      if (keyUses(content, groupId).length > 0) usageFiles.push(fileUri);
     });
   } catch (error) {
     console.error('Failed to search workspace for translation key usage:', error);
@@ -143,16 +128,18 @@ export async function getKeyUsageDetails(translationKey: string): Promise<KeyUsa
   const usageLocations: UsageLocation[] = [];
 
   try {
-    const { template, controller } = buildKeyUsagePatterns(translationKey);
-
     await forEachEligianFile((fileUri, content) => {
-      const lines = content.split('\n');
       const fileName = fileUri.path.split('/').pop() || fileUri.fsPath;
-
-      for (let lineIdx = 0; lineIdx < lines.length; lineIdx++) {
-        const line = lines[lineIdx];
-        collectLineMatches(template, line, fileUri, fileName, lineIdx, usageLocations);
-        collectLineMatches(controller, line, fileUri, fileName, lineIdx, usageLocations);
+      const lines = content.split('\n');
+      for (const offset of keyUses(content, translationKey)) {
+        const before = content.slice(0, offset).split('\n');
+        usageLocations.push({
+          filePath: fileUri.fsPath,
+          fileName,
+          line: before.length, // 1-indexed
+          column: before[before.length - 1]!.length + 1,
+          preview: lines[before.length - 1]!.trim().substring(0, 100), // Trim and limit preview
+        });
       }
     });
   } catch (error) {
@@ -163,31 +150,6 @@ export async function getKeyUsageDetails(translationKey: string): Promise<KeyUsa
     count: usageLocations.length,
     files: usageLocations,
   };
-}
-
-/**
- * Push a UsageLocation for every match of `pattern` (a 'g'-flagged regex) on a
- * single line. Resets `lastIndex` first so the caller need not.
- */
-function collectLineMatches(
-  pattern: RegExp,
-  line: string,
-  fileUri: vscode.Uri,
-  fileName: string,
-  lineIdx: number,
-  out: UsageLocation[]
-): void {
-  pattern.lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(line)) !== null) {
-    out.push({
-      filePath: fileUri.fsPath,
-      fileName,
-      line: lineIdx + 1, // 1-indexed
-      column: match.index + 1,
-      preview: line.trim().substring(0, 100), // Trim and limit preview
-    });
-  }
 }
 
 /**

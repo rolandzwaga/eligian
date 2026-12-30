@@ -22,7 +22,7 @@ import {
   loadLibraryRecursive,
   resolveLibraryPath,
 } from './library-loader.js';
-import { getOrCreateServices } from './services.js';
+import { exclusively, getOrCreateServices } from './services.js';
 
 /**
  * Document counter for generating unique URIs
@@ -69,11 +69,13 @@ export const parseSource = (
   source: string,
   uri?: string
 ): Effect.Effect<Program, ParseError | ValidationError> =>
-  parseSourceTracked(source, uri).pipe(
-    Effect.map(({ program, releaseMain }) => {
-      releaseMain();
-      return program;
-    })
+  exclusively(
+    parseSourceTracked(source, uri).pipe(
+      Effect.map(({ program, releaseMain }) => {
+        releaseMain();
+        return program;
+      })
+    )
   );
 
 /**
@@ -97,7 +99,8 @@ interface TouchedDocuments {
 /**
  * Like {@link parseSource}, but keeps the main and library documents in the
  * workspace until the caller invokes `release()` (the transformer needs the
- * libraries). On a failed parse everything is released automatically.
+ * libraries). On a failed parse everything is released automatically. The caller
+ * holds the workspace meanwhile (`exclusively`).
  */
 export const parseSourceTracked = (
   source: string,
@@ -249,11 +252,12 @@ const parseSourceInner = (
         // Reuse shared Langium services (singleton pattern)
         const services = getOrCreateServices();
 
-        // EXPLICIT STATE RESET: Clear CSS registry for this document before parsing
+        // EXPLICIT STATE RESET: Clear the CSS and label registries for this document before parsing
         // Why: Singleton service retains state between compilations (state pollution)
         // Effect: Ensures each compilation is independent and deterministic
         if (uri) {
           services.Eligian.css.CSSRegistry.clearDocument(uriString);
+          services.Eligian.labels.LabelRegistry.clearDocument(uriString);
         }
 
         // Reuse main document if libraries were loaded, otherwise create new one
@@ -293,7 +297,6 @@ const parseSourceInner = (
         _tag: 'ParseError' as const,
         message: error instanceof Error ? error.message : String(error),
         location: { line: 1, column: 1, length: 0 },
-        hint: 'Unexpected error during parsing',
       }),
     });
 
@@ -305,9 +308,6 @@ const parseSourceInner = (
     // Check for lexer / parser / semantic-validation errors
     yield* extractDocumentErrors(document, {
       lexerMessagePrefix: 'Lexer error: ',
-      lexerHint: 'Check for invalid characters or tokens',
-      parserHint: 'Check syntax against Eligian grammar',
-      diagnosticHint: 'Semantic validation failed',
     });
 
     // Return parsed AST

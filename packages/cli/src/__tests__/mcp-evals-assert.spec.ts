@@ -911,6 +911,26 @@ describe('css.definesStateClasses', () => {
   });
 });
 
+describe('the stylesheets of a project', () => {
+  it('has what they import, and not what is in a comment', () => {
+    const projectDir = tempProject();
+    fs.writeFileSync(
+      path.join(projectDir, 'styles.css'),
+      '@import "./more.css";\n/* .ghost */ .seen {}'
+    );
+    fs.writeFileSync(path.join(projectDir, 'more.css'), '.lit { WIDTH: 1px }');
+    const input = inputOf(configOf({ timelines: [], cssFiles: ['./styles.css'] }), { projectDir });
+    const { detail } = evaluate(input, {
+      kind: 'css.definesStateClasses',
+      classes: ['seen', 'lit', 'ghost'],
+    });
+    expect(detail).toBe("the CSS defines no rule for the state class 'ghost'");
+    expect(
+      evaluate(input, { kind: 'css.hasRule', selector: '.lit', anyProperty: ['width'] }).pass
+    ).toBe(true);
+  });
+});
+
 describe('css.hasRule', () => {
   it('passes', () => {
     expect(
@@ -1652,6 +1672,28 @@ describe('storyboard.beatsCovered', () => {
     it("another timeline's NavigationController does not match", () => {
       const input = routed([], listener('#menu', 'NavigationController', {}));
       expect(covered([], clickRow('card-details'), input).pass).toBe(false);
+    });
+    it('a menu that init adds matches on every timeline', () => {
+      const input = routed([]);
+      const menu = action('__init__', listener('#menu', 'NavigationController', {}));
+      const config = { ...input.config, initActions: [menu] } as typeof input.config;
+      const withInit = { ...input, config };
+      expect(covered([], clickRow('card-details'), withInit)).toMatchObject({ pass: true });
+    });
+    it('a shortcut with a modifier matches as a whole', () => {
+      const input = routed(
+        listener('#stage', 'KeyboardController', {
+          keys: 'shift+ArrowRight',
+          actions: ['__route__details'],
+        })
+      );
+      const pass = (key: string) =>
+        covered([], [`| key ${key} | Details | navigate | Intro |`], input).pass;
+      expect(pass('Shift+ArrowRight')).toBe(true);
+      expect(pass('ArrowRight')).toBe(false);
+      const bound = (key: string) =>
+        evaluate(input, { kind: 'interactions.keyboard', keys: [key] }).pass;
+      expect([bound('shift+arrowright'), bound('ArrowRight')]).toEqual([true, false]);
     });
     it('a menu matches click rows with the verb navigate only', () => {
       const input = menuOn('#menu');

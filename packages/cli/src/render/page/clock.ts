@@ -39,7 +39,9 @@ interface Timer {
 
 /** A browser holds timers that set each other to 4 ms, after five of them */
 const NESTED_LEVEL = 5;
-const NESTED_MS = 4;
+export const NESTED_MS = 4;
+/** After so many timers at one moment a timer cannot do without that wait: the time has to go on */
+const TIMERS_AT_ONCE = 200;
 /** How long a step waits for what is still loading */
 const LOADING_LIMIT_MS = 10_000;
 
@@ -53,6 +55,8 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
   let nextId = 1;
   /** How deep the timer that runs now is nested in other timers */
   let level = 0;
+  /** How many timers have run since the time last moved */
+  let ranNow = 0;
   const timers = new Map<number, Timer>();
   const frames = new Map<number, FrameRequestCallback>();
   const notes = new Set<string>();
@@ -102,7 +106,10 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
   const addTimer = (repeat: boolean) =>
     ((handler: TimerHandler, ms?: number, ...args: unknown[]) => {
       const nested = level + 1;
-      const wait = Math.max(Number(ms) || 0, nested > NESTED_LEVEL ? NESTED_MS : 0);
+      const wait = Math.max(
+        Number(ms) || 0,
+        nested > NESTED_LEVEL || ranNow > TIMERS_AT_ONCE ? NESTED_MS : 0
+      );
       const run =
         typeof handler === 'function'
           ? () => handler(...args)
@@ -276,7 +283,11 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
         await settle();
         continue;
       }
-      now = Math.max(now, timer.at);
+      if (timer.at > now) {
+        now = timer.at;
+        ranNow = 0;
+      }
+      ranNow++;
       if (timer.every === undefined) timers.delete(id);
       else timer.at += timer.every;
       level = timer.level;
@@ -298,7 +309,10 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
     step: async time => {
       await settle();
       await runTimers(time);
-      now = Math.max(now, time);
+      if (time > now) {
+        now = time;
+        ranNow = 0;
+      }
       for (const callback of early) await callback();
       await settle();
       // A frame asked for by one of these belongs to the next step; one cancelled by them is gone

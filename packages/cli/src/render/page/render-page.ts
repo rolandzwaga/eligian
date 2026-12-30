@@ -10,13 +10,14 @@ import { installClock } from './clock.js';
 import { type HideOptions, installControls, isSelector } from './controls.js';
 import { type LayoutFinding, layoutFindings } from './layout-findings.js';
 import { installMedia, type SoundClip } from './media.js';
+import { installScroll } from './scroll.js';
 
 /** What `render.ts` wants of the page; in `window.__eligianRenderOptions` before this script */
 export interface PageOptions extends HideOptions {
   /** The uri of the timeline that is rendered: the presentation opens with it */
   readonly timeline: string;
   readonly language?: string;
-  /** A smooth scroll runs in real time, not in that of the clock: go there at once */
+  /** A smooth scroll takes no time */
   readonly instantScroll?: boolean;
 }
 
@@ -102,31 +103,12 @@ const TEST_COLOUR = '#00ff00';
 /** The class Eligius gives the media element of a timeline */
 const TIMELINE_MEDIA = '.eligius-video';
 
-/** Every scroll that a script asks for is instant. */
-function scrollAtOnce(page: Window & typeof globalThis): void {
-  const targets = [
-    [page.Element.prototype, ['scrollIntoView', 'scroll', 'scrollTo', 'scrollBy']],
-    [page, ['scroll', 'scrollTo', 'scrollBy']],
-  ] as const;
-  for (const [target, names] of targets) {
-    const methods = target as unknown as Record<string, (...args: unknown[]) => void>;
-    for (const name of names) {
-      const real = methods[name]!;
-      methods[name] = function (this: unknown, first?: unknown, ...rest) {
-        const options =
-          typeof first === 'object' && first !== null ? { ...first, behavior: 'instant' } : first;
-        real.call(this, ...(first === undefined ? [] : [options]), ...rest);
-      };
-    }
-  }
-}
-
 const describe = (value: unknown) => (value instanceof Error ? value.message : String(value));
 
 function install(page: RenderedWindow, options: PageOptions): void {
   const clock = installClock(page);
   const media = installMedia(page, clock);
-  if (options.instantScroll) scrollAtOnce(page);
+  installScroll(page, clock, options.instantScroll === true);
   let reports: object[] = [];
   let origin = 0;
 

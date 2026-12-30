@@ -62,7 +62,8 @@ timeline "t" in "#s" using raf { at 0s..1s twice("#a") }`);
     expect(result.forward.start.slice(0, 3)).toEqual([SAVE, ['selectElement', null], RESTORE]);
     expect(result.withBlock.start.slice(0, 3)).toEqual([
       SAVE,
-      ['selectElement', { selector: '$operationdata.selector' }],
+      // Bare: a configured chain for `selector` would overwrite the parameter itself
+      ['selectElement', {}],
       RESTORE,
     ]);
     // inner uses `selector` once: unchanged

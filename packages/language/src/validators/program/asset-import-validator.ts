@@ -6,7 +6,7 @@ import { hasImports, loadProgramAssets } from '../../asset-loading/compiler-inte
 import { MISSING_LABELS_FILE_CODE } from '../../eligian-validator.js';
 import type { AssetError } from '../../errors/index.js';
 import type { Program } from '../../generated/ast.js';
-import { extractTranslationKeys } from '../../locales/translation-key-extractor.js';
+import { readLocaleKeys } from '../../locales/locales-file.js';
 import type { MissingLabelsFileData } from '../../types/code-actions.js';
 import { isDefaultImport, isNamedImport } from '../../utils/ast-helpers.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
@@ -320,15 +320,12 @@ export class ProgramAssetImportValidator extends BaseValidator {
       // Feature 045 Phase 3 - Load locale file, extract keys, populate registry
       try {
         const content = await fs.promises.readFile(absolutePath, 'utf-8');
-        const localeData = JSON.parse(content);
-
-        // Extract translation keys from locale data
-        const translationKeys = extractTranslationKeys(localeData);
+        const { keys, complete } = readLocaleKeys(content, absolutePath);
 
         // Populate the label registry with extracted keys
         const labelRegistry = this.services.labels.LabelRegistry;
         const fileUri = URI.file(absolutePath).toString();
-        labelRegistry.updateLabelsFile(fileUri, translationKeys);
+        labelRegistry.updateLabelsFile(fileUri, keys, complete);
         labelRegistry.registerImports(documentUri, fileUri);
       } catch (e) {
         // JSON parse errors or other issues - report as warning

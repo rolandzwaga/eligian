@@ -3,9 +3,7 @@ import { hasOperation } from '../../compiler/operations/index.js';
 import { findSimilar } from '../../compiler/utils/string-similarity.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
-  EndableActionDefinition,
   type Expression,
-  InlineEndableAction,
   isArrayLiteral,
   isBinaryExpression,
   isBooleanLiteral,
@@ -22,14 +20,11 @@ import {
   isUnaryExpression,
   isVariableReference,
   type OperationCall,
-  RegularActionDefinition,
-  SequenceBlock,
-  SequenceItem,
-  StaggerBlock,
   TimedEvent,
 } from '../../generated/ast.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { operationListOwner } from '../../utils/operation-list-owner.js';
+import { operationListInfo } from '../../utils/operation-lists.js';
 import { isOpenEvent } from '../../utils/time-constants.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
@@ -49,28 +44,15 @@ const PARAMETER_OPERATIONS: ReadonlySet<string> = new Set(['setParameter', 'anim
 export type AnimateParameterPlacement = 'start' | 'open-range' | 'in-end' | 'action-body' | 'other';
 
 /**
- * The accepted owners, as `<owner $type>.<container property>`. Anything not
- * listed is `'other'`: the check is default-deny, so a list owner the grammar
- * gains later is an error until a requirement adds a row. `TimelineLifecycle`
- * depends on its `kind` and is handled apart.
+ * Anything that is not listed here is `'other'`: the check is default-deny.
+ * `TimelineLifecycle` depends on its `kind` and is handled apart.
  */
-const PLACEMENT_BY_OWNER: ReadonlyMap<string, AnimateParameterPlacement> = new Map<
-  string,
-  AnimateParameterPlacement
->([
-  [`${TimedEvent.$type}.${TimedEvent.action}`, 'start'],
-  [`${InlineEndableAction.$type}.${InlineEndableAction.startOperations}`, 'start'],
-  [`${InlineEndableAction.$type}.${InlineEndableAction.endOperations}`, 'in-end'],
-  [`${SequenceItem.$type}.${SequenceItem.startOps}`, 'start'],
-  [`${SequenceItem.$type}.${SequenceItem.endOps}`, 'in-end'],
-  [`${SequenceBlock.$type}.${SequenceBlock.prelude}`, 'start'],
-  [`${SequenceBlock.$type}.${SequenceBlock.postlude}`, 'in-end'],
-  [`${StaggerBlock.$type}.${StaggerBlock.startOps}`, 'start'],
-  [`${StaggerBlock.$type}.${StaggerBlock.endOps}`, 'in-end'],
-  [`${RegularActionDefinition.$type}.${RegularActionDefinition.operations}`, 'action-body'],
-  [`${EndableActionDefinition.$type}.${EndableActionDefinition.startOperations}`, 'action-body'],
-  [`${EndableActionDefinition.$type}.${EndableActionDefinition.endOperations}`, 'action-body'],
-]);
+function placementOf(owner: AstNode, property: string): AnimateParameterPlacement {
+  if (isTimedEvent(owner)) return property === TimedEvent.action ? 'start' : 'other';
+  const list = operationListInfo(owner, property);
+  if (list?.kind === 'event') return list.isEnd ? 'in-end' : 'start';
+  return list?.kind === 'action' ? 'action-body' : 'other';
+}
 
 /**
  * Classifies where `call` sits by its nearest enclosing operation list, looking
@@ -84,7 +66,7 @@ export function animateParameterPlacement(call: AstNode): AnimateParameterPlacem
     if (at.owner.kind === 'leave') return 'in-end';
     return 'other';
   }
-  const placement = PLACEMENT_BY_OWNER.get(`${at.owner.$type}.${at.property}`) ?? 'other';
+  const placement = placementOf(at.owner, at.property);
   // The start of an open range runs from its start to the timeline's end, like `on enter`
   const event = isTimedEvent(at.owner) ? at.owner : at.owner.$container;
   if (placement === 'start' && (isOpenEvent(at.owner) || isOpenEvent(event))) {

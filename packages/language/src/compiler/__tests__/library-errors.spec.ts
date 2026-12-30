@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { createParseError, createValidationError } from '../../errors/index.js';
-import { formatParseError, formatValidationError } from '../error-reporter.js';
+import { formatError } from '../error-reporter.js';
 import { createSourceLocation } from '../types/common.js';
 
 describe('Library Error Formatting (T021-T023)', () => {
@@ -25,7 +25,7 @@ describe('Library Error Formatting (T021-T023)', () => {
         location: createSourceLocation(1, 1),
       });
 
-      const formatted = formatParseError(error);
+      const formatted = formatError(error);
 
       expect(formatted.severity).toBe('error');
       expect(formatted.message).toContain('Parse Error');
@@ -39,7 +39,7 @@ describe('Library Error Formatting (T021-T023)', () => {
         location: createSourceLocation(3, 8),
       });
 
-      const formatted = formatParseError(error);
+      const formatted = formatError(error);
 
       expect(formatted.severity).toBe('error');
       expect(formatted.message).toContain('/project/src/libs/animations.eligian');
@@ -57,7 +57,7 @@ timeline "Test" in ".container" using raf {
         location: createSourceLocation(2, 1),
       });
 
-      const formatted = formatParseError(error, sourceCode);
+      const formatted = formatError(error, sourceCode);
 
       expect(formatted.codeSnippet).toBeDefined();
       expect(formatted.codeSnippet).toContain('import');
@@ -72,7 +72,7 @@ timeline "Test" in ".container" using raf {
         location: createSourceLocation(5, 10),
       });
 
-      const formatted = formatParseError(error);
+      const formatted = formatError(error);
 
       expect(formatted.severity).toBe('error');
       expect(formatted.message).toContain('Parse Error');
@@ -92,23 +92,11 @@ action fadeIn(selector: string) [
         actual: "']'",
       });
 
-      const formatted = formatParseError(error, librarySource);
+      const formatted = formatError(error, librarySource);
 
       expect(formatted.message).toContain("Expected ')' but found ']'");
       expect(formatted.codeSnippet).toBeDefined();
       expect(formatted.codeSnippet).toContain('selectElement');
-    });
-
-    it('should provide helpful hint for bracket errors', () => {
-      const error = createParseError({
-        message: "Expected ']' to close action block",
-        location: createSourceLocation(4, 1),
-      });
-
-      const formatted = formatParseError(error);
-
-      expect(formatted.hint).toBeDefined();
-      expect(formatted.hint).toContain('brackets');
     });
 
     it('should format error for missing library keyword', () => {
@@ -117,7 +105,7 @@ action fadeIn(selector: string) [
         location: createSourceLocation(1, 1),
       });
 
-      const formatted = formatParseError(error);
+      const formatted = formatError(error);
 
       expect(formatted.message).toContain("Expected 'library' keyword");
       expect(formatted.location).toEqual({ line: 1, column: 1 });
@@ -134,7 +122,7 @@ action fadeIn(selector: string) [
         hint: 'Library files must start with "library <name>" declaration',
       });
 
-      const formatted = formatValidationError(error);
+      const formatted = formatError(error);
 
       expect(formatted.severity).toBe('error');
       expect(formatted.message).toContain('Validation Error');
@@ -156,7 +144,7 @@ timeline "Test" in ".container" using raf {
         hint: 'Add "library <name>" at the start of the file to make it a library',
       });
 
-      const formatted = formatValidationError(error, sourceCode);
+      const formatted = formatError(error, sourceCode);
 
       expect(formatted.message).toContain('Cannot import from Program file');
       expect(formatted.codeSnippet).toBeDefined();
@@ -169,7 +157,7 @@ timeline "Test" in ".container" using raf {
         location: createSourceLocation(1, 1),
       });
 
-      const formatted = formatValidationError(error);
+      const formatted = formatError(error);
 
       expect(formatted.message).toContain('Library version mismatch');
       expect(formatted.message).toContain('Eligian 2.x');
@@ -183,7 +171,7 @@ timeline "Test" in ".container" using raf {
         location: createSourceLocation(1, 1),
       });
 
-      const formatted = formatValidationError(error);
+      const formatted = formatError(error);
 
       expect(formatted.message).toContain('no exported actions');
       expect(formatted.message).toContain('Validation Error');
@@ -196,7 +184,7 @@ timeline "Test" in ".container" using raf {
         location: createSourceLocation(1, 8),
       });
 
-      const formatted = formatValidationError(error);
+      const formatted = formatError(error);
 
       expect(formatted.message).toContain('Circular import detected');
       expect(formatted.location).toEqual({ line: 1, column: 8 });

@@ -27,7 +27,6 @@ import { getOperationSignature } from './compiler/operations/index.js';
 import { programRoutes } from './compiler/transformers/route-times.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
-import { detectHoverTarget } from './css/hover-detection.js';
 import { parameterRoles } from './css/parameter-roles.js';
 import type { EligianServices } from './eligian-module.js';
 import {
@@ -64,6 +63,7 @@ import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
+import { cssUseAt } from './lsp/css-navigation.js';
 import type { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
 import { createMarkdownHover } from './utils/hover-utils.js';
 import { getOperationCallName } from './utils/operation-call-utils.js';
@@ -160,29 +160,20 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       return super.getHoverContent(document, params);
     }
 
-    // 1. Check if we're hovering over a CSS class or ID
-    const cssTarget = detectHoverTarget(cstNode.astNode, params);
-    if (cssTarget) {
-      // Get imported CSS files for this document
-      const documentUri = document.uri.toString();
-      const importsSet = this.cssRegistry.getDocumentImports(documentUri);
-      const imports = Array.from(importsSet);
-
-      if (imports.length > 0) {
-        if (cssTarget.type === 'class') {
-          const classInfo = buildCSSClassInfo(cssTarget.name, imports, uri =>
-            this.cssRegistry.getMetadata(uri)
-          );
-          const hover = this.cssHoverProvider.provideCSSClassHover(classInfo);
-          if (hover) return hover;
-        } else if (cssTarget.type === 'id') {
-          const idInfo = buildCSSIDInfo(cssTarget.name, imports, uri =>
-            this.cssRegistry.getMetadata(uri)
-          );
-          const hover = this.cssHoverProvider.provideCSSIDHover(idInfo);
-          if (hover) return hover;
-        }
-      }
+    // 1. A CSS class or ID
+    const cssUse = cssUseAt(document, params.position);
+    if (cssUse) {
+      const imports = Array.from(this.cssRegistry.getDocumentImports(document.uri.toString()));
+      const metadataOf = (uri: string) => this.cssRegistry.getMetadata(uri);
+      const hover =
+        cssUse.kind === 'class'
+          ? this.cssHoverProvider.provideCSSClassHover(
+              buildCSSClassInfo(cssUse.name, imports, metadataOf)
+            )
+          : this.cssHoverProvider.provideCSSIDHover(
+              buildCSSIDInfo(cssUse.name, imports, metadataOf)
+            );
+      if (hover) return hover;
     }
 
     // 2.3. The `init` keyword of an init block (spec 060 phase 2)

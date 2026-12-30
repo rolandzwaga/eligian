@@ -27,7 +27,7 @@ const TARGETS = ['operationdata', 'globaldata', 'scope'];
  */
 export class SetDataValidator extends BaseValidator {
   checkSetDataTargets(call: OperationCall, accept: ValidationAcceptor): void {
-    if (getOperationCallName(call) !== 'setData' || isActionDefinition(call.operationName.ref)) {
+    if (getOperationCallName(call) !== 'setData' || isActionDefinition(call.operationName?.ref)) {
       return;
     }
     const [properties] = call.args;

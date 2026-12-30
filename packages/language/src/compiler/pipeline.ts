@@ -46,6 +46,7 @@ import type { HostModule } from './operations/host-operations.js';
 import { optimize } from './optimizer.js';
 import { type DocumentWarning, extractDocumentWarnings } from './pipeline/document-errors.js';
 import { parseSourceTracked, validateAST } from './pipeline/parser.js';
+import { exclusively } from './pipeline/services.js';
 import { getSourceLocation } from './transformers/source-location.js';
 import { typeCheck } from './type-checker.js';
 import type { SourceLocation } from './types/common.js';
@@ -175,20 +176,22 @@ export type CompileError = ParseError | ValidationError | TransformError | TypeE
  * The workspace documents loaded for the program (main + libraries) are released
  * as soon as the transform is done, on success and failure alike, so repeated
  * compiles in one long-lived process do not accumulate documents in the shared
- * Langium index.
+ * Langium index. Compiles that overlap wait for each other ({@link exclusively}).
  */
 const sourceToIR = (
   source: string,
   options: CompileOptions
 ): Effect.Effect<EligiusIR, ParseError | ValidationError | TransformError> =>
-  Effect.acquireUseRelease(
-    parseSourceTracked(source, options.sourceUri),
-    ({ program }) =>
-      Effect.gen(function* () {
-        const { program: validatedProgram, assets } = yield* loadProgram(program, options);
-        return yield* transformAST(validatedProgram, assets);
-      }),
-    ({ release }) => Effect.sync(release)
+  exclusively(
+    Effect.acquireUseRelease(
+      parseSourceTracked(source, options.sourceUri),
+      ({ program }) =>
+        Effect.gen(function* () {
+          const { program: validatedProgram, assets } = yield* loadProgram(program, options);
+          return yield* transformAST(validatedProgram, assets);
+        }),
+      ({ release }) => Effect.sync(release)
+    )
   );
 
 /**

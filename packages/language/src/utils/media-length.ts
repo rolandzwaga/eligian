@@ -6,6 +6,7 @@
  */
 import { closeSync, fstatSync, openSync, readSync, statSync } from 'node:fs';
 import * as path from 'node:path';
+import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import type { Timeline } from '../generated/ast.js';
 import { resolveImportRelativePath } from './path-utils.js';
 
@@ -36,10 +37,10 @@ export function readMediaLength(file: string): number | undefined {
 export function timelineMediaLength(timeline: Timeline): number | undefined {
   const uri = timeline.$container.$document?.uri;
   // A web address is not read
-  if (!timeline.source || uri?.scheme !== 'file' || /^[a-z][a-z\d+.-]+:/i.test(timeline.source)) {
-    return undefined;
-  }
-  return readMediaLength(resolveImportRelativePath(timeline.source, path.dirname(uri.fsPath)));
+  if (uri?.scheme !== 'file' || !isLocalAddress(timeline.source)) return undefined;
+  return readMediaLength(
+    resolveImportRelativePath(splitAddress(timeline.source).file, path.dirname(uri.fsPath))
+  );
 }
 
 function measure(file: string): number | undefined {

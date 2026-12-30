@@ -27,6 +27,22 @@ export function convertTimeToSeconds(value: number, unit?: string): number {
   }
 }
 
+/** `left op right`, in seconds; undefined for a division by zero, which every caller reports. */
+export function timeArithmetic(op: string, left: number, right: number): number | undefined {
+  switch (op) {
+    case '+':
+      return left + right;
+    case '-':
+      return left - right;
+    case '*':
+      return left * right;
+    case '/':
+      return right === 0 ? undefined : left / right;
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Reported (by the IDE validator and the compiler) for a relative time in the
  * duration of `at <start> for <duration>`: a duration is a length, so `+2s`

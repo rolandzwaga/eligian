@@ -30,6 +30,7 @@ import {
   getOperationSignature,
   hasOperation,
 } from '../compiler/operations/index.js';
+import { literalItemCount } from '../compiler/transformers/time-resolver.js';
 import {
   type ActionDefinition,
   type ArrayLiteral,
@@ -38,6 +39,8 @@ import {
   isActionDefinition,
   isArrayLiteral,
   isBooleanLiteral,
+  isBreakStatement,
+  isContinueStatement,
   isEndableActionDefinition,
   isEventActionDefinition,
   isForStatement,
@@ -125,8 +128,16 @@ interface WalkContext {
   readonly owner: string;
   /** Collects requirements when not an entry body. */
   readonly requires?: Map<string, Requirement>;
+  /** The `for` that the statements are in. */
+  readonly loop?: LoopExits;
   /** Receives diagnostics; undefined while silently computing a contract. */
   readonly report?: (diagnostic: DataflowDiagnostic) => void;
+}
+
+/** The states at the `break` and `continue` statements of a `for` body. */
+interface LoopExits {
+  readonly breaks: OperationDataTracker[];
+  readonly continues: OperationDataTracker[];
 }
 
 type ContractKey = { readonly action: ActionDefinition; readonly phase: ActionPhase };
@@ -343,8 +354,26 @@ export class OperationDataflow {
         thenState.merge(elseState);
         current = thenState;
       } else if (isForStatement(statement)) {
-        // The body may run zero times, so its resulting state is discarded
-        this.walk(statement.body, current.clone(), ctx);
+        // One operationData goes through all iterations, so what the body erases is gone in the
+        // next one and after the loop. It may run zero times, so what it adds may be missing.
+        const loop: LoopExits = { breaks: [], continues: [] };
+        const next = this.walk(statement.body, current.clone(), { ...ctx, loop });
+        for (const state of loop.continues) next.merge(state);
+        const count = literalItemCount(statement.collection);
+        if (count === undefined || count > 1) {
+          this.walk(statement.body, next.clone(), {
+            ...ctx,
+            loop: { breaks: [], continues: [] },
+          });
+        }
+        if (count !== 0) {
+          for (const state of [...loop.breaks, current]) next.merge(state);
+          current = next;
+        }
+      } else if (isBreakStatement(statement) || isContinueStatement(statement)) {
+        const exits = isBreakStatement(statement) ? ctx.loop?.breaks : ctx.loop?.continues;
+        exits?.push(current.clone());
+        current.markUnreachable();
       } else if (isWithStatement(statement)) {
         // Idea #17: selectElement(<selector>), then the body; the selection stays
         this.applyOperation('selectElement', statement, current, ctx, [statement.selector]);
@@ -367,7 +396,7 @@ export class OperationDataflow {
           );
         }
       }
-      // const/break/continue do not change operationData
+      // const does not change operationData
     }
     return current;
   }
@@ -562,7 +591,7 @@ export class OperationDataflow {
   }
 
   private calleeOf(call: OperationCall): ActionDefinition | undefined {
-    const ref = call.operationName.ref;
+    const ref = call.operationName?.ref;
     if (isActionDefinition(ref)) return ref;
     const name = getOperationCallName(call);
     // Unified call syntax: actions first; an unlinked call may still name an action

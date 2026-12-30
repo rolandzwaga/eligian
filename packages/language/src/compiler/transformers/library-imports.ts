@@ -107,7 +107,7 @@ function renamed(definition: ActionDefinition, name: string): ActionDefinition {
 function findProgramImportNode(program: Program, name: string) {
   for (const libraryImport of program.statements.filter(isLibraryImport)) {
     const entry = libraryImport.actions.find(
-      actionImport => (actionImport.alias ?? actionImport.action.$refText) === name
+      actionImport => (actionImport.alias ?? actionImport.action?.$refText) === name
     );
     if (entry) {
       return entry;

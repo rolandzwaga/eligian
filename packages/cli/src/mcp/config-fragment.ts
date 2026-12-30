@@ -3,8 +3,8 @@
  *
  * One implementation of the id stripping and keying, shared by the docs
  * generator's literate probes (`configFragment`) and `eligian_compile`'s
- * `fragment` view (`fragmentOf`): actions keyed by name, timelines by uri, no
- * `id` at any depth (ids are random per compile). With an Eligian map, every
+ * `fragment` view (`fragmentOf`): actions keyed by name, timelines by uri, without the
+ * ids of actions and operations (they are random per compile). With an Eligian map, every
  * returned action carries its source `{ file, line, column }`.
  */
 import type { EligianMap, IEngineConfiguration } from '@eligian/language';
@@ -12,14 +12,14 @@ import type { EligianMap, IEngineConfiguration } from '@eligian/language';
 export type Json =
   null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 
-/** `value` with every `id` key removed, at any depth: ids are random per compile. */
+/** `value` without the ids of the config: they are random per compile. An `id` in `operationData` is the author's. */
 export function withoutIds(value: unknown): Json {
   if (Array.isArray(value)) return value.map(withoutIds);
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
       Object.entries(value)
         .filter(([key, nested]) => key !== 'id' && nested !== undefined)
-        .map(([key, nested]) => [key, withoutIds(nested)])
+        .map(([key, nested]) => [key, key === 'operationData' ? nested : withoutIds(nested)])
     );
   }
   return value as Json;

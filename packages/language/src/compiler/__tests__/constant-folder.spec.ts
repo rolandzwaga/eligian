@@ -151,6 +151,21 @@ describe('Constant Folder - buildConstantMap', () => {
     });
   });
 
+  describe('Order', () => {
+    test('a constant may refer to later ones', async () => {
+      const program = await parseEligian(
+        'const c = @b + "!" const b = "n" + @a const a = 5 const loop = @pool const pool = @loop'
+      );
+      const map = buildConstantMap(program);
+
+      expect(Object.fromEntries([...map].map(([name, { value }]) => [name, value]))).toEqual({
+        a: 5,
+        b: 'n5',
+        c: 'n5!',
+      });
+    });
+  });
+
   describe('Mixed types', () => {
     test('should handle multiple constants of different types', async () => {
       const program = await parseEligian(`

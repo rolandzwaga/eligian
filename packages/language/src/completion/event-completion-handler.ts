@@ -1,163 +1,56 @@
 /**
- * Event action completion branches for {@link EligianCompletionProvider}
- * (Feature 030: event action code completion).
+ * Completion in the header of an event action (Feature 030): the names after
+ * `on event` and after `topic`, with or without the opening quote typed.
  *
- * Handles the three event contexts that occur before the operation/variable
- * branches: inside an event-name string, after the `on event` keyword, and
- * inside an event topic string. Extracted verbatim from the provider's
- * `completionFor` (W3 decomposition).
+ * Langium does not complete inside a string, so the provider asks this before
+ * its default completion, with the real cursor position.
  */
-
-import type { CompletionAcceptor, CompletionContext, NextFeature } from 'langium/lsp';
-import { type CompletionItem, InsertTextFormat } from 'vscode-languageserver';
-import type { CursorContext } from './context.js';
+import type { LangiumDocument } from 'langium';
+import { type CompletionItem, InsertTextFormat } from 'vscode-languageserver-protocol';
+import { stringTokenRange } from '../lsp/timeline-symbols.js';
 import { getEventNameCompletions, getEventTopicCompletions } from './events.js';
-import type { CompletionBranchResult } from './handler-result.js';
 
-/**
- * Handle event-name / event-keyword / event-topic completion contexts.
- *
- * @returns `done` when items were added and no super call is needed,
- * `finalize-noop` when the caller must finalize via `super.completionFor` with
- * a no-op acceptor, or `fallthrough` when no event context applied.
- */
-export function handleEventCompletion(
-  context: CompletionContext,
-  next: NextFeature,
-  acceptor: CompletionAcceptor,
-  cursorContext: CursorContext
-): CompletionBranchResult {
-  const document = context.document;
+const NAME = '(?:"([^"]*)|([\\w-]*))$';
+const EVENT_NAME = new RegExp(`^\\s*on\\s+event\\s+${NAME}`);
+const TOPIC_NAME = new RegExp(`^\\s*on\\s+event\\s+"[^"]*"\\s+topic\\s+${NAME}`);
+/** The rest of an event action that is there already. */
+const REST_OF_HEADER = /^[ \t]*action\b|^\s*topic\b/;
 
-  // T044: Check if we're completing an event name in EventActionDefinition
-  // FEATURE 030 - Event Action Code Completion
-  //
-  // Scenario 2: Inside event name string (CHECK THIS FIRST - more specific)
-  // Trigger: on event "|<cursor>" or on event "cl|<cursor>"
-  //
-  // Use context detection instead of relying on next.property, since Langium
-  // may not consistently set next.property='eventName' when cursor is inside
-  // an empty string or after deleting text.
-  if (cursorContext.isInEventNameString) {
-    const eventNameCompletions = getEventNameCompletions(context);
+/** The event or topic names at `offset`; undefined when it is not in the header of an event action. */
+export function eventHeaderCompletions(
+  document: LangiumDocument,
+  offset: number
+): CompletionItem[] | undefined {
+  const text = document.textDocument.getText();
+  const before = text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset);
+  const eventName = EVENT_NAME.exec(before);
+  const match = eventName ?? TOPIC_NAME.exec(before);
+  if (!match) return undefined;
 
-    // Get the EventActionDefinition to replace the entire line
-    const eventAction = cursorContext.eventAction;
+  const [, inString, word = ''] = match;
+  const range =
+    inString === undefined
+      ? {
+          start: document.textDocument.positionAt(offset - word.length),
+          end: document.textDocument.positionAt(offset),
+        }
+      : stringTokenRange(document, offset, inString);
+  const nameOnly = (item: CompletionItem): CompletionItem => ({
+    ...item,
+    insertText: undefined,
+    insertTextFormat: InsertTextFormat.PlainText,
+    filterText: inString === undefined ? item.label : `"${item.label}"`,
+    textEdit: { range, newText: `"${item.label}"` },
+  });
 
-    if (!eventAction?.$cstNode) {
-      // Fallback: provide just event names without skeleton generation
-      const stringStartOffset = context.tokenOffset + 1; // Skip opening quote
-      const start = document.textDocument.positionAt(stringStartOffset);
-      const end = context.position;
-      const fallbackRange = { start, end };
-
-      for (const item of eventNameCompletions) {
-        const simpleItem: CompletionItem = {
-          label: item.label,
-          kind: item.kind,
-          detail: 'Event name only (no skeleton)',
-          documentation: item.documentation,
-          sortText: item.sortText,
-          textEdit: {
-            range: fallbackRange,
-            newText: item.label,
-          },
-        };
-        acceptor(context, simpleItem);
-      }
-      return { status: 'done' };
-    }
-
-    // Calculate range INSIDE the string (for VS Code to show completions)
-    const stringStartOffset = context.tokenOffset + 1; // Skip opening quote
-    const stringStart = document.textDocument.positionAt(stringStartOffset);
-    const stringEnd = context.position;
-    const stringRange = { start: stringStart, end: stringEnd };
-
-    // The whole EventActionDefinition is replaced by the skeleton. The LSP requires the
-    // main textEdit to be a single-line range containing the cursor and forbids
-    // additionalTextEdits from overlapping it, so the definition is split into three
-    // adjacent, non-overlapping ranges:
-    //   [actionStart, stringStart) -> additional edit: replaced by the skeleton
-    //   [stringStart, cursor)      -> main edit: the typed event-name prefix, deleted
-    //   [cursor, actionEnd)        -> additional edit: the rest of the old definition, deleted
-    const actionStartPos = document.textDocument.positionAt(eventAction.$cstNode.offset);
-    const actionEndPos = document.textDocument.positionAt(eventAction.$cstNode.end);
-    const restEdits =
-      eventAction.$cstNode.end > document.textDocument.offsetAt(stringEnd)
-        ? [{ range: { start: stringEnd, end: actionEndPos }, newText: '' }]
-        : [];
-
-    // Add completions that replace entire EventActionDefinition with skeleton
-    // Use stringRange for filtering but replace the entire action
-    for (const item of eventNameCompletions) {
-      const fullSkeleton = item.insertText || '';
-
-      const completionItem: CompletionItem = {
-        label: item.label,
-        kind: item.kind,
-        detail: item.detail,
-        documentation: item.documentation,
-        sortText: item.sortText,
-        filterText: item.label, // Match against event name only
-        // additionalTextEdits cannot carry snippet syntax, so the skeleton is plain text
-        insertTextFormat: InsertTextFormat.PlainText,
-        additionalTextEdits: [
-          {
-            range: { start: actionStartPos, end: stringStart },
-            newText: fullSkeleton.replace(/\$\d+/g, ''), // Strip snippet placeholders
-          },
-          ...restEdits,
-        ],
-        textEdit: {
-          // Delete the typed prefix; the additional edits do the rest
-          range: stringRange,
-          newText: '',
-        },
-      };
-      acceptor(context, completionItem);
-    }
-
-    // Caller finalizes via super.completionFor with a no-op acceptor to trigger
-    // Langium's completion finalization without adding any default completions.
-    return { status: 'finalize-noop' };
+  if (!eventName) return getEventTopicCompletions().map(nameOnly);
+  // An event action that is there keeps its name, parameters and body
+  if (REST_OF_HEADER.test(text.slice(document.textDocument.offsetAt(range.end)))) {
+    return getEventNameCompletions().map(item => ({ ...nameOnly(item), detail: 'Event' }));
   }
-
-  // Scenario 1: After typing "on event" (without quotes)
-  // Trigger: on event |<cursor>
-  // Shows event names and inserts them enclosed in quotes: "event-name"
-  if (cursorContext.isAfterEventKeyword) {
-    const eventNameCompletions = getEventNameCompletions(context);
-
-    // Strip "on event " prefix from skeleton since user already typed it
-    for (const item of eventNameCompletions) {
-      const fullSkeleton = item.insertText || '';
-      // Remove "on event " prefix (9 characters)
-      const skeletonWithoutPrefix = fullSkeleton.replace(/^on event /, '');
-
-      const modifiedItem: CompletionItem = {
-        ...item,
-        insertText: skeletonWithoutPrefix,
-        insertTextFormat: item.insertTextFormat, // Preserve snippet format for $0 placeholder
-      };
-
-      acceptor(context, modifiedItem);
-    }
-
-    // Caller finalizes via super.completionFor with a no-op acceptor.
-    return { status: 'finalize-noop' };
-  }
-
-  // T044: Check if we're completing an event topic in EventActionDefinition
-  // Trigger: topic "|<cursor>" or topic "na|<cursor>"
-  if (next.type === 'EventActionDefinition' && next.property === 'eventTopic') {
-    const topicCompletions = getEventTopicCompletions(context);
-    for (const item of topicCompletions) {
-      acceptor(context, item);
-    }
-    // Return early - we've provided all topic completions
-    return { status: 'done' };
-  }
-
-  return { status: 'fallthrough' };
+  return getEventNameCompletions().map(item => ({
+    ...nameOnly(item),
+    insertTextFormat: InsertTextFormat.Snippet,
+    textEdit: { range, newText: (item.insertText ?? '').replace(/^on event /, '') },
+  }));
 }

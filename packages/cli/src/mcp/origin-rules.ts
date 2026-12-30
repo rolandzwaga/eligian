@@ -40,7 +40,7 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     docs: 'map-dataflow',
   },
   'erased-save': {
-    rule: 'An operation erases a property named like a parameter (selectElement erases selector) that the block reads again: a setOperationData saves the value under __eligian_param_<name> first.',
+    rule: 'An operation erases or overwrites a property named like a parameter (selectElement erases selector) that is read again: a setOperationData saves the value under __eligian_param_<name> first.',
     docs: 'map-erased-parameters',
   },
   'erased-restore': {
@@ -56,7 +56,7 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     docs: 'map-control-flow-and-data',
   },
   'loop-control': {
-    rule: 'break / continue inside a for loop: compiled to breakForEach / continueForEach; valid only inside a for loop.',
+    rule: 'break / continue inside a for loop: compiled to breakForEach / continueForEach. A setVariable at the start of the loop keeps its item for a loop inside it that uses it.',
     docs: 'map-control-flow-and-data',
   },
   interaction: {

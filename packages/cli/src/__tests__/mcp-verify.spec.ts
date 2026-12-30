@@ -164,7 +164,12 @@ describe('eligian_verify', () => {
       write('STORYBOARD.md', STORYBOARD('main'));
       expect(results(await call({ paths: ['main.eligian'] })).storyboard).toBe('ok');
 
+      // The storyboard of every program there, in either kind of quotes
+      write('second.eligian', "// it's /* the other\ntimeline 'Intro' in '#page' using raf {}");
       write('STORYBOARD.md', STORYBOARD('Intro'));
+      expect(results(await call({ paths: ['main.eligian'] })).storyboard).toBe('ok');
+
+      fs.rmSync(path.join(cwd, 'second.eligian'));
       const verified = await call({ paths: ['main.eligian'] });
       expect(results(verified).storyboard).toBe('failed');
       expect(verified.steps[4]?.summary).toContain('"Intro"');

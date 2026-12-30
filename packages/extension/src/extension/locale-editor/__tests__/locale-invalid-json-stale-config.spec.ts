@@ -1,6 +1,6 @@
 /**
  * Regression (#61): when the document stops being valid JSON (e.g. a half-typed edit in a
- * side-by-side text editor) the cached config must be dropped, no bogus legacy reload may
+ * side-by-side text editor) the cached config must be dropped, no reload may
  * be posted, and webview edits must be refused instead of overwriting the document with
  * the stale cached config.
  */
@@ -86,7 +86,6 @@ function setup(initialText: string) {
   const deps = {
     documentConfigs,
     saveConfig: vi.fn(),
-    applyWebviewEdit: vi.fn(),
     trySaveDocument: vi.fn(),
     tryShowWarning: vi.fn(),
     checkLabelUsage: vi.fn(),
@@ -107,7 +106,7 @@ describe('invalid JSON in the document', () => {
     changeListener = undefined;
   });
 
-  it('drops the cached config and posts no bogus legacy reload', async () => {
+  it('drops the cached config and posts no reload', async () => {
     const { state, document, panel, postMessage, provider, deps, send } = setup(VALID);
     await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
     await send({ type: 'ready' });
@@ -121,15 +120,17 @@ describe('invalid JSON in the document', () => {
     expect(postMessage).not.toHaveBeenCalled();
   });
 
-  it('still posts a legacy reload for a genuine legacy array file', async () => {
-    const { state, document, panel, postMessage, provider } = setup(VALID);
+  it('treats a file that became a legacy array like invalid JSON', async () => {
+    const { state, document, panel, postMessage, provider, deps, send } = setup(VALID);
     await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    await send({ type: 'ready' });
     postMessage.mockClear();
 
     state.text = '[]';
     externalChange(document);
 
-    expect(postMessage).toHaveBeenCalledWith({ type: 'reload', labels: [] });
+    expect(deps.documentConfigs.size).toBe(0);
+    expect(postMessage).not.toHaveBeenCalled();
   });
 
   it('refuses webview edits instead of overwriting the document with stale state', async () => {
@@ -186,7 +187,6 @@ describe('reserved key segments in the message handler', () => {
     const deps = {
       documentConfigs: new Map([['file:///x.json', config]]),
       saveConfig: vi.fn(),
-      applyWebviewEdit: vi.fn(),
       trySaveDocument: vi.fn(),
       tryShowWarning: vi.fn(),
       checkLabelUsage: vi.fn(),

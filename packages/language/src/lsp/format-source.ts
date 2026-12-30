@@ -3,6 +3,7 @@
  * the rules of Format Document (lsp/format-rules.ts), for `eligian fmt` and
  * tests. A document with syntax errors is not formatted.
  */
+import { eolOf, withEol } from '@eligian/shared-utils';
 import { EmptyFileSystem, TextDocument, URI } from 'langium';
 import { createEligianServices, type EligianServices } from '../eligian-module.js';
 
@@ -46,6 +47,7 @@ export async function formatSource(
       textDocument: { uri: document.uri.toString() },
       options: { tabSize: options.tabSize ?? 2, insertSpaces: true },
     })) ?? [];
-  const text = TextDocument.applyEdits(document.textDocument, edits);
+  // The edits have `\n`; an editor would write them with the line ending of the document
+  const text = withEol(TextDocument.applyEdits(document.textDocument, edits), eolOf(source));
   return { text, changed: text !== source, errors: [] };
 }

@@ -31,6 +31,7 @@ import {
   jumpTo,
   keepPositionEnabled,
   type PlayheadJump,
+  type PlayheadSnapshot,
   restorePlayhead,
   withKeepPosition,
 } from './playhead.js';
@@ -73,6 +74,13 @@ declare function acquireVsCodeApi(): {
 
 const vscode = acquireVsCodeApi();
 
+/**
+ * An element of the preview itself. The presentation is in the same document and has ids of its
+ * own (`controls`, `scrubber`), so those of the preview have a prefix (preview.html).
+ */
+const previewElement = <T extends HTMLElement = HTMLElement>(id: string): T =>
+  document.getElementById(`eligian-preview-${id}`) as T;
+
 // Eligius engine instance (null until initialized)
 let engine: IEligiusEngine | null = null;
 let factory: EngineFactory | null = null;
@@ -95,6 +103,10 @@ let engineListenerRemovers: Array<() => void> = [];
 let pendingJump: PlayheadJump | undefined;
 /** True while an engine is being (re)created: jumps wait for it */
 let initializing = false;
+/** Whether the engine initialized: one that failed to has no position to keep */
+let engineReady = false;
+/** The playhead of the last engine that ran, until the next one is ready (idea #8) */
+let keptPlayhead: PlayheadSnapshot | undefined;
 /** True while the user drags the scrubber: time updates do not move it */
 let scrubbing = false;
 
@@ -129,7 +141,12 @@ function requestPlay(): void {
 /** The user scrolls, clicks or types in the presentation: it stops scrolling by itself. */
 function takeOver(event: Event): void {
   if (!scrollPlayer.playing) return;
-  if ((event.target as Element | null)?.closest?.('#controls, #debug-viewer')) return;
+  if (
+    (event.target as Element | null)?.closest?.(
+      '#eligian-preview-controls, #eligian-preview-debug-viewer'
+    )
+  )
+    return;
   scrollPlayer.stop();
   // The timeline still follows the scroll position; Play scrolls on from here
   updateControlStates(false);
@@ -156,8 +173,8 @@ interface EngineInit {
 async function initializeEngine({ config, host, templates }: EngineInit): Promise<void> {
   initializing = true;
   try {
-    // Keep the playhead across recompiles (idea #8): read it before teardown
-    const snapshot = keepPositionEnabled(vscode.getState()) ? capturePlayhead(engine) : undefined;
+    keepPlayhead();
+    const snapshot = keepPositionEnabled(vscode.getState()) ? keptPlayhead : undefined;
     setPlayheadStatus(undefined);
 
     // Clean up previous engine if exists (Eligius 2.0.0: use factoryResult.destroy())
@@ -208,7 +225,7 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     currentConfig = config;
     bindEngineListeners(engine);
     fillPicker(
-      byId<HTMLSelectElement>('timeline-select'),
+      previewElement<HTMLSelectElement>('timeline-select'),
       timelineOptions(config),
       engine.currentTimelineUri
     );
@@ -223,6 +240,8 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     } else if (snapshot) {
       setPlayheadStatus(await restorePlayhead(engine, snapshot, timelines));
     }
+    engineReady = true;
+    keptPlayhead = undefined;
     applyLanguage(config);
     refreshPlayhead();
 
@@ -250,9 +269,6 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
   }
 }
 
-const byId = <T extends HTMLElement = HTMLElement>(id: string): T =>
-  document.getElementById(id) as T;
-
 /** Keep the scrubber, readout and timeline picker in step with the engine. */
 function bindEngineListeners(current: IEligiusEngine): void {
   removeEngineListeners();
@@ -269,7 +285,7 @@ function bindEngineListeners(current: IEligiusEngine): void {
       reportPlayhead(current, position, true);
     }),
     current.on('timelineChange', uri => {
-      byId<HTMLSelectElement>('timeline-select').value = uri;
+      previewElement<HTMLSelectElement>('timeline-select').value = uri;
       refreshPlayhead();
       showKeyboardHint(current.playState === 'playing');
       reportPlayhead(current, current.position, true);
@@ -340,8 +356,8 @@ function removeEngineListeners(): void {
 
 /** Show the engine's position (or `position`) on the scrubber and readout. */
 function refreshPlayhead(position = engine?.position ?? 0): void {
-  const scrubber = byId<HTMLInputElement>('scrubber');
-  const readout = byId('time-readout');
+  const scrubber = previewElement<HTMLInputElement>('scrubber');
+  const readout = previewElement('time-readout');
   if (scrubber && readout) showPlayhead(scrubber, readout, position, engine?.duration);
 }
 
@@ -361,7 +377,11 @@ async function requestJump(jump: PlayheadJump): Promise<void> {
 /** Fill the language picker and switch to the language picked before, if any. */
 function applyLanguage(config: IEngineConfiguration): void {
   const language = initialLanguage(config, pickedLanguage(vscode.getState()));
-  fillPicker(byId<HTMLSelectElement>('language-select'), languageOptions(config), language);
+  fillPicker(
+    previewElement<HTMLSelectElement>('language-select'),
+    languageOptions(config),
+    language
+  );
   if (language && language !== config.language) {
     eventbus.broadcast('language-change', [language as TLanguageCode]);
   }
@@ -370,11 +390,21 @@ function applyLanguage(config: IEngineConfiguration): void {
 /** Switch the preview to `language` and remember it across recompiles. */
 function pickLanguage(language: string): void {
   vscode.setState(withPickedLanguage(vscode.getState(), language));
-  const select = byId<HTMLSelectElement>('language-select');
+  const select = previewElement<HTMLSelectElement>('language-select');
   if (select) select.value = language;
   if (engine && !initializing) {
     eventbus.broadcast('language-change', [language as TLanguageCode]);
   }
+}
+
+/**
+ * Keep the playhead across recompiles (idea #8): called before an engine is destroyed, by the
+ * next initialization or by a compile error in between.
+ */
+function keepPlayhead(): void {
+  if (!engineReady) return;
+  keptPlayhead = capturePlayhead(engine);
+  engineReady = false;
 }
 
 /**
@@ -383,6 +413,7 @@ function pickLanguage(language: string): void {
  * Implementation is idempotent per FR-007 - safe to call multiple times.
  */
 async function destroyEngine(): Promise<void> {
+  keepPlayhead();
   removeEngineListeners();
   currentConfig = null;
   if (factoryResult) {
@@ -504,15 +535,15 @@ class EventbusDebugViewer implements IEventbusListener {
    */
   private setupUI(): void {
     // Toggle button
-    const toggleBtn = document.getElementById('debug-toggle-btn')!;
+    const toggleBtn = previewElement('debug-toggle-btn');
     toggleBtn.addEventListener('click', () => this.toggle());
 
     // Clear button
-    const clearBtn = document.getElementById('debug-clear-btn')!;
+    const clearBtn = previewElement('debug-clear-btn');
     clearBtn.addEventListener('click', () => this.clear());
 
     // Filter input
-    const filterInput = document.getElementById('debug-filter') as HTMLInputElement;
+    const filterInput = previewElement<HTMLInputElement>('debug-filter');
     filterInput.addEventListener('input', () => {
       this.filterText = filterInput.value.toLowerCase();
       this.renderEvents();
@@ -526,8 +557,8 @@ class EventbusDebugViewer implements IEventbusListener {
    * Setup draggable behavior for the debug panel
    */
   private setupDraggable(): void {
-    const panel = document.getElementById('debug-viewer')!;
-    const header = document.getElementById('debug-header')!;
+    const panel = previewElement('debug-viewer');
+    const header = previewElement('debug-header');
     let isDragging = false;
     let currentX = 0;
     let currentY = 0;
@@ -559,7 +590,7 @@ class EventbusDebugViewer implements IEventbusListener {
    */
   toggle(): void {
     this.isVisible = !this.isVisible;
-    const panel = document.getElementById('debug-viewer')!;
+    const panel = previewElement('debug-viewer');
     panel.style.display = this.isVisible ? 'flex' : 'none';
 
     if (this.isVisible) {
@@ -579,7 +610,7 @@ class EventbusDebugViewer implements IEventbusListener {
    * Render events to the UI
    */
   private renderEvents(): void {
-    const container = document.getElementById('debug-events')!;
+    const container = previewElement('debug-events');
 
     // Filter events based on filter text
     const filteredEvents = this.filterText
@@ -619,8 +650,8 @@ window.addEventListener('message', async event => {
       // 'initialize' message the extension sends immediately afterwards
       // (see PreviewPanel.compileAndUpdate), so we must NOT init here or the
       // engine would be created twice.
-      document.getElementById('loading')!.style.display = 'none';
-      document.getElementById('error-container')!.style.display = 'none';
+      previewElement('loading').style.display = 'none';
+      previewElement('error-container').style.display = 'none';
 
       // Show eligius container (don't clear innerHTML - timeline containers will be created during init)
       const container = document.getElementById('eligius-container')!;
@@ -630,20 +661,20 @@ window.addEventListener('message', async event => {
 
     case 'showError': {
       // Hide loading, show errors
-      document.getElementById('loading')!.style.display = 'none';
+      previewElement('loading').style.display = 'none';
       document.getElementById('eligius-container')!.style.display = 'none';
-      document.getElementById('error-container')!.style.display = 'block';
+      previewElement('error-container').style.display = 'block';
 
       // The playback controls belong to the previous (now stale) engine
       hideControls();
 
       // Compiler text is rendered with textContent: messages contain source text
       // (paths, string literals, token text) that must not become markup.
-      renderErrorList(document.getElementById('error-list')!, message.payload.errors ?? []);
+      renderErrorList(previewElement('error-list'), message.payload.errors ?? []);
 
       // Show source file if provided
       if (message.payload.sourceFile) {
-        const errorHeader = document.querySelector('#error-container h2')!;
+        const errorHeader = previewElement('error-container').querySelector('h2')!;
         errorHeader.textContent = `Compilation Errors in ${message.payload.sourceFile}`;
       }
 
@@ -654,8 +685,8 @@ window.addEventListener('message', async event => {
     }
 
     case 'showLoading':
-      document.getElementById('loading')!.style.display = 'block';
-      document.getElementById('error-container')!.style.display = 'none';
+      previewElement('loading').style.display = 'block';
+      previewElement('error-container').style.display = 'none';
       break;
 
     // Engine commands
@@ -761,10 +792,10 @@ window.addEventListener('message', async event => {
  * Update control button states based on playback state.
  */
 function updateControlStates(isPlaying: boolean): void {
-  const playBtn = document.getElementById('play-btn') as HTMLButtonElement;
-  const pauseBtn = document.getElementById('pause-btn') as HTMLButtonElement;
-  const stopBtn = document.getElementById('stop-btn') as HTMLButtonElement;
-  const restartBtn = document.getElementById('restart-btn') as HTMLButtonElement;
+  const playBtn = previewElement<HTMLButtonElement>('play-btn');
+  const pauseBtn = previewElement<HTMLButtonElement>('pause-btn');
+  const stopBtn = previewElement<HTMLButtonElement>('stop-btn');
+  const restartBtn = previewElement<HTMLButtonElement>('restart-btn');
 
   if (isPlaying) {
     playBtn.disabled = true;
@@ -788,7 +819,7 @@ const statusMessages: {
 } = {};
 
 function renderStatus(): void {
-  const status = document.getElementById('playhead-status');
+  const status = previewElement('playhead-status');
   if (status) {
     status.textContent = [
       statusMessages.runtime,
@@ -840,7 +871,7 @@ function reportScrollContainer(config: IEngineConfiguration): void {
  * Show playback controls after engine initialization.
  */
 function showControls(): void {
-  const controls = document.getElementById('controls')!;
+  const controls = previewElement('controls');
   controls.style.display = 'block';
   updateControlStates(false); // Initially not playing
 }
@@ -849,7 +880,7 @@ function showControls(): void {
  * Hide playback controls (after a compile error: no usable engine is running).
  */
 function hideControls(): void {
-  const controls = document.getElementById('controls')!;
+  const controls = previewElement('controls');
   controls.style.display = 'none';
 }
 
@@ -921,13 +952,13 @@ function setupTimelineEventListeners(): void {
 
 // Initialize controls after DOM loads
 window.addEventListener('DOMContentLoaded', () => {
-  const playBtn = document.getElementById('play-btn')!;
-  const pauseBtn = document.getElementById('pause-btn')!;
-  const stopBtn = document.getElementById('stop-btn')!;
-  const restartBtn = document.getElementById('restart-btn')!;
+  const playBtn = previewElement('play-btn');
+  const pauseBtn = previewElement('pause-btn');
+  const stopBtn = previewElement('stop-btn');
+  const restartBtn = previewElement('restart-btn');
 
   // "Keep position on reload" (idea #8), persisted in the webview state
-  const keepPosition = document.getElementById('keep-position') as HTMLInputElement | null;
+  const keepPosition = previewElement<HTMLInputElement>('keep-position');
   if (keepPosition) {
     keepPosition.checked = keepPositionEnabled(vscode.getState());
     keepPosition.addEventListener('change', () => {
@@ -956,12 +987,12 @@ window.addEventListener('DOMContentLoaded', () => {
   });
 
   // Wire up retry button for error handling
-  const retryBtn = document.getElementById('retry-button')!;
+  const retryBtn = previewElement('retry-button');
   retryBtn.addEventListener('click', () => {
     vscode.postMessage({ type: 'retry' });
     // Show loading state
-    document.getElementById('error-container')!.style.display = 'none';
-    document.getElementById('loading')!.style.display = 'block';
+    previewElement('error-container').style.display = 'none';
+    previewElement('loading').style.display = 'block';
   });
 });
 
@@ -969,16 +1000,18 @@ window.addEventListener('DOMContentLoaded', () => {
 // elements the document holds
 document.addEventListener('input', event => {
   const target = event.target as HTMLInputElement | null;
-  if (target?.id !== 'scrubber') return;
+  if (!target || target !== previewElement('scrubber')) return;
   // Show the dragged position; time updates leave the scrubber alone meanwhile
   scrubbing = true;
-  byId('time-readout').textContent = timeReadout(Number(target.value), engine?.duration);
+  previewElement('time-readout').textContent = timeReadout(Number(target.value), engine?.duration);
 });
 
 document.addEventListener('change', event => {
   const target = event.target as HTMLInputElement | HTMLSelectElement | null;
-  switch (target?.id) {
-    case 'scrubber':
+  switch (target) {
+    case null:
+      break;
+    case previewElement('scrubber'):
       // Seek on release
       scrubbing = false;
       if (engine) {
@@ -989,7 +1022,7 @@ document.addEventListener('change', event => {
         });
       }
       break;
-    case 'timeline-select':
+    case previewElement('timeline-select'):
       // Start of the picked timeline, playing if it was
       void requestJump({
         timelineUri: target.value,
@@ -997,7 +1030,7 @@ document.addEventListener('change', event => {
         play: engine?.playState === 'playing',
       });
       break;
-    case 'language-select':
+    case previewElement('language-select'):
       // Like a language switch in the presentation: Eligius' 'language-change'
       pickLanguage(target.value);
       break;

@@ -6,6 +6,7 @@
  */
 
 import type { ILocalesConfiguration, TLocaleData, TLocaleEntry } from 'eligius';
+import { buildKeyTree, extractLocales } from './key-tree-builder.js';
 import type { KeyTreeNode, SerializableKeyTreeNode, TLanguageCode } from './types.js';
 
 /**
@@ -35,8 +36,16 @@ export function parseLocalesConfiguration(text: string): ParseResult {
   try {
     const parsed = JSON.parse(text);
 
-    // Must be an object (not array, null, or primitive)
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    if (Array.isArray(parsed)) {
+      return {
+        success: false,
+        error:
+          'This is a list of label groups, an old format that is no longer supported. A locales file is an object with an entry per locale: { "en-US": { "title": "Hello" } }',
+      };
+    }
+
+    // Must be an object (not null or a primitive)
+    if (typeof parsed !== 'object' || parsed === null) {
       return {
         success: false,
         error: 'Locale configuration must be an object',
@@ -70,6 +79,19 @@ export function keyTreeToSerializable(tree: KeyTreeNode[]): SerializableKeyTreeN
     children: keyTreeToSerializable(node.children),
     translations: node.translations ? Object.fromEntries(node.translations) : undefined,
   }));
+}
+
+/**
+ * What the webview shows of a configuration: its locales and its key tree.
+ */
+export function editorContent(config: ILocalesConfiguration): {
+  locales: string[];
+  keyTree: SerializableKeyTreeNode[];
+} {
+  return {
+    locales: extractLocales(config),
+    keyTree: keyTreeToSerializable(buildKeyTree(config)),
+  };
 }
 
 /**

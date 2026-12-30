@@ -15,8 +15,9 @@
 // @effect-diagnostics unstableApiUsage:off
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { type ProgramScan, scanProgram } from '@eligian/shared-utils/program-scan';
 import { Effect, Schema } from 'effect';
-import { isLibrary } from '../../check/files.js';
+import { isEligianFile } from '../../check/files.js';
 import { Assertion, Scenario, ScenarioStep } from '../../smoke/scenario.js';
 import type { CompilerLock } from '../compiler-lock.js';
 import { McpDiagnosticSchema } from '../diagnostics.js';
@@ -121,14 +122,9 @@ const header = (context: ToolContext, resolvedPath: string): string =>
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** An interaction of the program: `on click "#next" …`, `on key "ArrowRight" …`. */
-const INTERACTION = /\bon\s+(?!event\b)[a-z]+\s+"/;
-const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
-const TIMELINE = /\btimeline\s+"([^"]*)"/g;
-
-interface ProgramText {
+interface ScannedProgram {
   readonly file: string;
-  readonly text: string;
+  readonly scan: ProgramScan;
 }
 
 const readIfThere = (file: string): string | undefined => {
@@ -139,8 +135,13 @@ const readIfThere = (file: string): string | undefined => {
   }
 };
 
-/** The beat rows of the STORYBOARD.md beside each program, against its timelines. */
-function storyboardStep(programs: readonly ProgramText[]): Step {
+const scanFile = (file: string): ProgramScan => scanProgram(readIfThere(file) ?? '');
+
+/**
+ * The beat rows of the STORYBOARD.md beside each program, against the timelines of every program
+ * there: they share it, also the ones that are not verified now.
+ */
+function storyboardStep(programs: readonly ScannedProgram[]): Step {
   const mismatches: string[] = [];
   const directories = [...new Set(programs.map(({ file }) => path.dirname(file)))];
   let found = 0;
@@ -149,11 +150,11 @@ function storyboardStep(programs: readonly ProgramText[]): Step {
     if (text === undefined) continue;
     found += 1;
     const { beats, ignoredRows } = readStoryboard(text);
-    // Programs can share a directory, and then its storyboard
     const names = new Set(
-      programs
-        .filter(({ file }) => path.dirname(file) === directory)
-        .flatMap(program => [...program.text.matchAll(TIMELINE)].map(match => match[1]))
+      fs
+        .readdirSync(directory)
+        .filter(isEligianFile)
+        .flatMap(name => scanFile(path.join(directory, name)).timelines)
     );
     const unknown = [...new Set(beats.map(beat => beat.timeline))].filter(name => !names.has(name));
     if (unknown.length > 0) {
@@ -214,9 +215,11 @@ export const handle = (
     ];
     const problems = [...checked.diagnostics];
     let lookAt: readonly string[] = [];
+    // The check also has the stylesheets in which it found something
     const programs = checked.files
-      .map(({ file }) => ({ file, text: (readIfThere(file) ?? '').replace(COMMENTS, '') }))
-      .filter(({ text }) => !isLibrary(text));
+      .filter(({ file }) => isEligianFile(file))
+      .map(({ file }) => ({ file, scan: scanFile(file) }))
+      .filter(({ scan }) => !scan.library);
 
     if (errors > 0) {
       const why = 'the check has errors';
@@ -289,7 +292,7 @@ export const handle = (
     steps.push(storyboardStep(programs));
 
     const untested =
-      params.scenario === undefined && programs.some(({ text }) => INTERACTION.test(text));
+      params.scenario === undefined && programs.some(({ scan }) => scan.interactions);
     const ok = steps.every(step => step.result !== 'failed');
     return {
       header: header(

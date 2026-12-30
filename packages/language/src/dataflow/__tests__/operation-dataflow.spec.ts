@@ -65,6 +65,49 @@ describe('operation-data dataflow (spec 047)', () => {
     return { errors, program };
   }
 
+  describe('the body of a `for`', () => {
+    const erased = ['erased-property-access'];
+    test.each([
+      [
+        'erases for what comes after it',
+        'for (x in ["a"]) { clearOperationData() } addClass("on")',
+        erased,
+      ],
+      [
+        'erases for its next iteration',
+        'for (x in ["a", "b"]) { addClass("on") clearOperationData() }',
+        erased,
+      ],
+      ['has no next iteration', 'for (x in ["a"]) { addClass("on") clearOperationData() }', []],
+      ['never runs', 'for (x in []) { clearOperationData() } addClass("on")', []],
+      [
+        'selects again',
+        'for (x in ["a", "b"]) { clearOperationData() selectElement("#a") } addClass("on")',
+        [],
+      ],
+      [
+        'erases and breaks: no next iteration',
+        'for (x in ["a", "b"]) { addClass("on") if (true) { clearOperationData() break } }',
+        [],
+      ],
+      [
+        'erases and breaks: gone after the loop',
+        'for (x in ["a", "b"]) { if (true) { clearOperationData() break } } addClass("on")',
+        erased,
+      ],
+      [
+        'erases and continues',
+        'for (x in ["a", "b"]) { addClass("on") if (true) { clearOperationData() continue } }',
+        erased,
+      ],
+    ])('%s', async (_name, operations, codes) => {
+      const { errors } = await check(
+        timeline(`at 0s..1s [ selectElement("#a") ${operations} ] []`)
+      );
+      expect(errors.map(({ code }) => code)).toEqual(codes);
+    });
+  });
+
   describe('called actions inherit the caller state', () => {
     test('an action that needs selectedElement is fine after the caller selects', async () => {
       const { errors } = await check(`

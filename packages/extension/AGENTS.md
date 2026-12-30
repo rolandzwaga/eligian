@@ -15,6 +15,6 @@ VS Code extension: LSP client + webview preview, plus on-the-fly compile, CSS/HT
 - Tests: `extension/__tests__/`, `extension/locale-editor/__tests__/`, `language/__tests__/` (`*.spec.ts`) — there is no `src/__tests__/`.
 
 ## Gotchas
-- CSS/HTML/label changes hot-reload into the preview without restarting the timeline — preserve that when touching watchers.
+- A changed stylesheet hot-reloads into the preview without restarting the timeline — preserve that when touching watchers. Any other file of the program (`programFiles` of `@eligian/language`: layout, locales, libraries, host module and what it imports, media) recompiles, with the kept playhead.
 - The server and the extension bundle `@eligian/language` and `@eligian/shared-utils` from their sources (`WORKSPACE_SOURCES` in `esbuild.mjs`), never from their `dist`: that has a Langium of its own, and two of them turn cancelled requests into error messages (checked by `build-output.spec.ts`).
 - Bundled with esbuild. Build/test via root `pnpm` scripts; do not introduce a separate bundler.

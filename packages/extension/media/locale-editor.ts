@@ -1,105 +1,25 @@
 /**
  * Locale Editor Webview Script
- * Runs in browser context, manages UI state and user interactions
- *
- * Supports both:
- * - New ILocalesConfiguration format with KeyTreeNode[] (tree view)
- * - Legacy LabelGroup[] format (flat list view) for backward compatibility
+ * Runs in browser context, manages UI state and user interactions: the tree of translation keys
+ * and the translations of the selected key.
  */
 
-// Import types and pure functions from core module (single source of truth for
-// the new-format tree types and pure tree/validation helpers).
+import type {
+  LocaleToExtensionMessage,
+  LocaleToWebviewMessage,
+  LocaleValidationError,
+} from '../src/extension/locale-editor/types.js';
 import {
   selectKey as coreSelectKey,
   toggleExpanded as coreToggleExpanded,
-  validateGroupId as coreValidateGroupId,
-  validateLabelText as coreValidateLabelText,
-  validateLanguageCode as coreValidateLanguageCode,
-  validateLocaleCode as coreValidateLocaleCode,
-  validateNewLanguageCode as coreValidateNewLanguageCode,
-  type EditorState,
   findNodeByKey,
-  type LabelGroup,
   type LocaleEditorState,
   removeKeyFromTree,
   type SerializableKeyTreeNode,
-  type Translation,
-  type ValidationError,
+  validateKeySegment,
+  validateLocaleCode,
 } from './locale-editor-core.js';
 
-// =============================================================================
-// New ILocalesConfiguration Types (Feature 045)
-// =============================================================================
-
-/**
- * Messages from Extension to Webview (new format)
- */
-type LocaleToWebviewMessage =
-  | {
-      type: 'initialize';
-      locales: string[];
-      keyTree: SerializableKeyTreeNode[];
-      filePath: string;
-      selectedKey?: string;
-    }
-  | { type: 'select-key'; key: string }
-  | { type: 'reload'; locales: string[]; keyTree: SerializableKeyTreeNode[] }
-  | {
-      type: 'validation-error';
-      errors: Array<{
-        key?: string;
-        locale?: string;
-        field: string;
-        message: string;
-        code: string;
-      }>;
-    }
-  | { type: 'save-complete'; success: boolean }
-  | { type: 'usage-check-response'; key: string; usageFiles: string[] }
-  | { type: 'delete-confirmed'; key: string };
-
-/**
- * Messages from Webview to Extension (new format)
- */
-type LocaleToExtensionMessage =
-  | { type: 'ready' }
-  | { type: 'update-translation'; key: string; locale: string; value: string }
-  | { type: 'add-key'; parentKey: string | null; newSegment: string }
-  | { type: 'delete-key'; key: string }
-  | { type: 'rename-key'; oldKey: string; newKey: string }
-  | { type: 'add-locale'; locale: string }
-  | { type: 'request-save' }
-  | { type: 'check-usage'; key: string }
-  | { type: 'request-delete'; key: string; usageFiles: string[] };
-
-// Message types (webview-specific, not in core)
-type ToWebviewMessage =
-  | { type: 'initialize'; labels: LabelGroup[]; filePath: string; selectedLabelId?: string }
-  | { type: 'select-label'; labelId: string }
-  | { type: 'reload'; labels: LabelGroup[] }
-  | { type: 'validation-error'; errors: ValidationError[] }
-  | { type: 'save-complete'; success: boolean }
-  | { type: 'usage-check-response'; groupId: string; usageFiles: string[] }
-  | { type: 'delete-confirmed'; index: number };
-
-type ToExtensionMessage =
-  | { type: 'ready' }
-  | { type: 'update'; labels: LabelGroup[] }
-  | { type: 'request-save'; labels: LabelGroup[] }
-  | { type: 'validate'; labels: LabelGroup[] }
-  | { type: 'check-usage'; groupId: string }
-  | { type: 'request-delete'; groupId: string; index: number; usageFiles: string[] };
-
-const state: EditorState = {
-  labels: [],
-  selectedGroupIndex: null,
-  validationErrors: new Map(),
-  isDirty: false,
-  filePath: '',
-  focusedElement: null,
-};
-
-// New format state (Feature 045)
 const localeState: LocaleEditorState = {
   locales: [],
   keyTree: [],
@@ -107,23 +27,17 @@ const localeState: LocaleEditorState = {
   filePath: '',
   isDirty: false,
   expandedKeys: new Set(),
-  isNewFormat: false,
 };
 
-// Index of the group awaiting delete confirmation (legacy flat format).
-// Module-level rather than stashed on `window` to avoid a race-prone global side-channel.
-let pendingDeleteIndex: number | null = null;
+/** What the last save found, until it is solved or the content is loaded again */
+let validationErrors: readonly LocaleValidationError[] = [];
 
 // Debug logging is gated behind a flag so the production webview console stays
 // quiet. Enable from devtools with `window.__localeEditorDebug = true`.
-function isDebugEnabled(): boolean {
-  return (window as unknown as { __localeEditorDebug?: boolean }).__localeEditorDebug === true;
-}
 function debugLog(...args: unknown[]): void {
-  if (isDebugEnabled()) console.log(...args);
-}
-function debugTrace(...args: unknown[]): void {
-  if (isDebugEnabled()) console.trace(...args);
+  if ((window as unknown as { __localeEditorDebug?: boolean }).__localeEditorDebug === true) {
+    console.log(...args);
+  }
 }
 
 /**
@@ -140,28 +54,19 @@ function applyLocaleTransition(next: LocaleEditorState): void {
   localeState.filePath = next.filePath;
   localeState.isDirty = next.isDirty;
   localeState.expandedKeys = next.expandedKeys;
-  localeState.isNewFormat = next.isNewFormat;
 }
 
 // Expose state for testing
-(window as any).__localeEditorState = state;
 (window as any).__localeEditorNewState = localeState;
 
-// VSCode API - supports both legacy and new message formats
 declare const acquireVsCodeApi: () => {
-  postMessage(message: ToExtensionMessage | LocaleToExtensionMessage): void;
-  getState(): EditorState | undefined;
-  setState(state: EditorState): void;
+  postMessage(message: LocaleToExtensionMessage): void;
 };
 
 const vscode = acquireVsCodeApi();
 
-// =============================================================================
-// New Format: Send Message Helper
-// =============================================================================
-
 /**
- * Send message to extension (new format)
+ * Send message to extension
  */
 function sendLocaleMessage(message: LocaleToExtensionMessage): void {
   debugLog('[webview] sendLocaleMessage:', message.type);
@@ -169,226 +74,12 @@ function sendLocaleMessage(message: LocaleToExtensionMessage): void {
 }
 
 /**
- * Save current focus state before re-render
- */
-function saveFocusState(): void {
-  const activeElement = document.activeElement as HTMLInputElement | null;
-  if (activeElement?.tagName !== 'INPUT') {
-    state.focusedElement = null;
-    return;
-  }
-
-  // Determine which field is focused based on data attributes or class names
-  const groupElement = activeElement.closest('.group');
-  const translationElement = activeElement.closest('.translation');
-
-  if (groupElement) {
-    const groupIndex = parseInt(groupElement.getAttribute('data-index') || '-1', 10);
-    if (groupIndex < 0) {
-      state.focusedElement = null;
-      return;
-    }
-
-    if (translationElement) {
-      const translationIndex = parseInt(translationElement.getAttribute('data-index') || '-1', 10);
-      if (translationIndex < 0) {
-        state.focusedElement = null;
-        return;
-      }
-
-      // Determine field type by checking input's parent or sibling labels
-      let field: 'languageCode' | 'labelText' = 'languageCode';
-      const formGroup = activeElement.closest('.form-group');
-      if (formGroup) {
-        const label = formGroup.querySelector('label');
-        if (label?.textContent === 'Label Text') {
-          field = 'labelText';
-        }
-      }
-
-      state.focusedElement = {
-        groupIndex,
-        translationIndex,
-        field,
-        cursorPosition: activeElement.selectionStart ?? undefined,
-      };
-    } else {
-      // Group ID input
-      state.focusedElement = {
-        groupIndex,
-        field: 'groupId',
-        cursorPosition: activeElement.selectionStart ?? undefined,
-      };
-    }
-  }
-}
-
-/**
- * Restore focus state after re-render
- */
-function restoreFocusState(): void {
-  debugLog('[restoreFocusState] state.focusedElement:', state.focusedElement);
-
-  if (!state.focusedElement) {
-    debugLog('[restoreFocusState] No focus state to restore');
-    return;
-  }
-
-  const { groupIndex, translationIndex, field, cursorPosition } = state.focusedElement;
-
-  if (groupIndex === undefined) {
-    debugLog('[restoreFocusState] groupIndex undefined, clearing state');
-    state.focusedElement = null;
-    return;
-  }
-
-  // Find the input element to focus
-  let inputElement: HTMLInputElement | null = null;
-
-  if (translationIndex !== undefined && field !== 'groupId') {
-    debugLog(`[restoreFocusState] Looking for translation[data-index="${translationIndex}"]`);
-    // Find translation input by index
-    const translationEl = document.querySelector(`.translation[data-index="${translationIndex}"]`);
-    debugLog('[restoreFocusState] translationEl found:', !!translationEl);
-    if (translationEl) {
-      if (field === 'languageCode') {
-        inputElement = translationEl.querySelector('.form-group:nth-child(1) input');
-      } else if (field === 'labelText') {
-        inputElement = translationEl.querySelector('.form-group:nth-child(2) input');
-      }
-    }
-  } else if (field === 'groupId') {
-    debugLog(`[restoreFocusState] Looking for group[data-index="${groupIndex}"]`);
-    // Find group ID input by index
-    const groupEl = document.querySelector(`.group[data-index="${groupIndex}"]`);
-    debugLog('[restoreFocusState] groupEl found:', !!groupEl);
-    if (groupEl) {
-      inputElement = groupEl.querySelector('.group-id input');
-    }
-  }
-
-  debugLog('[restoreFocusState] inputElement found:', !!inputElement);
-  if (inputElement) {
-    inputElement.focus();
-    debugLog('[restoreFocusState] Focused, setting cursor to:', cursorPosition);
-    if (cursorPosition !== undefined) {
-      inputElement.setSelectionRange(cursorPosition, cursorPosition);
-    }
-  }
-
-  // Clear focus state after restoration
-  state.focusedElement = null;
-}
-
-/**
- * Send message to extension
- */
-function sendMessage(message: ToExtensionMessage): void {
-  debugLog('[webview] sendMessage:', message.type);
-  vscode.postMessage(message);
-}
-
-/**
- * Handle messages from extension (supports both legacy and new format)
+ * Handle messages from the extension
  */
 window.addEventListener('message', event => {
-  const message = event.data as ToWebviewMessage | LocaleToWebviewMessage;
+  const message = event.data as LocaleToWebviewMessage;
   debugLog('[webview] Received message from extension:', message.type);
 
-  // Detect new format by checking for keyTree property
-  if ('keyTree' in message && message.type === 'initialize') {
-    // New format: ILocalesConfiguration
-    handleNewFormatMessage(message as LocaleToWebviewMessage);
-    return;
-  }
-
-  // Check for new format reload
-  if ('keyTree' in message && message.type === 'reload') {
-    handleNewFormatMessage(message as LocaleToWebviewMessage);
-    return;
-  }
-
-  // Check for new format select-key
-  if (message.type === 'select-key' && 'key' in message) {
-    handleNewFormatMessage(message as LocaleToWebviewMessage);
-    return;
-  }
-
-  // Check for new format delete-confirmed
-  if (message.type === 'delete-confirmed' && 'key' in message) {
-    handleNewFormatMessage(message as LocaleToWebviewMessage);
-    return;
-  }
-
-  // Check for new format usage-check-response
-  if (message.type === 'usage-check-response' && 'key' in message) {
-    handleNewFormatMessage(message as LocaleToWebviewMessage);
-    return;
-  }
-
-  // Legacy format: LabelGroup[]
-  const legacyMessage = message as ToWebviewMessage;
-  switch (legacyMessage.type) {
-    case 'initialize':
-      state.labels = legacyMessage.labels;
-      state.filePath = legacyMessage.filePath;
-      state.selectedGroupIndex = null;
-      state.isDirty = false;
-      localeState.isNewFormat = false;
-      renderGroups();
-      renderTranslations();
-      // Auto-select label if specified
-      if (legacyMessage.selectedLabelId) {
-        selectLabelById(legacyMessage.selectedLabelId);
-      }
-      break;
-
-    case 'select-label':
-      selectLabelById(legacyMessage.labelId);
-      break;
-
-    case 'reload':
-      debugLog('[reload] START - saving focus');
-      // Save focus state before updating
-      saveFocusState();
-      debugLog('[reload] Focus saved, updating state and rendering');
-      state.labels = legacyMessage.labels;
-      renderGroups();
-      renderTranslations();
-      debugLog('[reload] Render complete, restoring focus on next tick');
-      // Restore focus after DOM updates (next tick)
-      setTimeout(() => {
-        restoreFocusState();
-        debugLog('[reload] COMPLETE');
-      }, 0);
-      break;
-
-    case 'validation-error':
-      displayValidationErrors(legacyMessage.errors);
-      break;
-
-    case 'save-complete':
-      state.isDirty = false;
-      localeState.isDirty = false;
-      if (legacyMessage.success) {
-        debugLog('Save successful');
-      }
-      break;
-
-    case 'usage-check-response':
-      handleUsageCheckResponse(legacyMessage.groupId, legacyMessage.usageFiles);
-      break;
-
-    case 'delete-confirmed':
-      performDelete(legacyMessage.index);
-      break;
-  }
-});
-
-/**
- * Handle new format messages (ILocalesConfiguration)
- */
-function handleNewFormatMessage(message: LocaleToWebviewMessage): void {
   switch (message.type) {
     case 'initialize':
       localeState.locales = message.locales;
@@ -396,15 +87,13 @@ function handleNewFormatMessage(message: LocaleToWebviewMessage): void {
       localeState.filePath = message.filePath;
       localeState.selectedKey = message.selectedKey || null;
       localeState.isDirty = false;
-      localeState.isNewFormat = true;
       // Expand parent keys if selectedKey provided
       if (message.selectedKey) {
         expandParentKeys(message.selectedKey);
       }
+      validationErrors = [];
       renderKeyTree();
       renderLocaleTable();
-      // Show new format UI, hide legacy
-      showNewFormatUI();
       break;
 
     case 'select-key':
@@ -420,13 +109,19 @@ function handleNewFormatMessage(message: LocaleToWebviewMessage): void {
       localeState.locales = message.locales;
       localeState.keyTree = message.keyTree;
       localeState.expandedKeys = prevExpanded;
+      if (message.selectedKey) {
+        applyLocaleTransition(coreSelectKey(localeState, message.selectedKey));
+      }
+      validationErrors = [];
       renderKeyTree();
       renderLocaleTable();
+      if (message.selectedKey) scrollToKey(message.selectedKey);
       break;
     }
 
     case 'validation-error':
-      displayLocaleValidationErrors(message.errors);
+      validationErrors = message.errors;
+      showValidationErrors();
       break;
 
     case 'save-complete':
@@ -444,679 +139,23 @@ function handleNewFormatMessage(message: LocaleToWebviewMessage): void {
       performKeyDelete(message.key);
       break;
   }
-}
+});
 
 // Intercept Ctrl+S / Cmd+S to save
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 's') {
     e.preventDefault();
-    if (localeState.isNewFormat) {
-      // New format: just request save (extension handles serialization)
-      sendLocaleMessage({ type: 'request-save' });
-    } else {
-      // Legacy format
-      sendMessage({ type: 'request-save', labels: state.labels });
-    }
+    sendLocaleMessage({ type: 'request-save' });
   }
 });
-
-/**
- * Render label groups in left panel
- */
-function renderGroups(): void {
-  debugLog('[renderGroups] CALLED');
-  debugTrace('[renderGroups] Call stack:');
-  const container = document.getElementById('groups-list');
-  if (!container) return;
-
-  container.innerHTML = '';
-
-  for (let i = 0; i < state.labels.length; i++) {
-    const group = state.labels[i];
-    const isSelected = i === state.selectedGroupIndex;
-
-    const groupElement = document.createElement('div');
-    groupElement.className = `group group-item${isSelected ? ' selected' : ''}`;
-    groupElement.draggable = true;
-    groupElement.dataset.index = i.toString();
-    groupElement.dataset.groupId = group.id; // For focus restoration
-    // T050: Accessibility - ARIA attributes
-    groupElement.setAttribute('role', 'listitem');
-    groupElement.setAttribute('tabindex', '0');
-    groupElement.setAttribute('aria-label', `Label group ${group.id || 'unnamed'}`);
-    if (isSelected) {
-      groupElement.setAttribute('aria-selected', 'true');
-    }
-
-    // Group ID (editable) with validation
-    const idWrapper = document.createElement('div');
-    idWrapper.className = 'group-id input-wrapper';
-
-    const idInput = document.createElement('input');
-    idInput.type = 'text';
-    idInput.value = group.id;
-    idInput.placeholder = 'group-id';
-    // Stop click propagation to prevent re-rendering when clicking input
-    idInput.addEventListener('click', e => {
-      e.stopPropagation();
-    });
-    idInput.addEventListener('input', () => {
-      group.id = idInput.value;
-      markDirty();
-      sendMessage({ type: 'update', labels: state.labels });
-    });
-
-    // Validate on blur
-    idInput.addEventListener('blur', () => {
-      const error = validateGroupId(group.id, i);
-      const errorElement = groupElement.querySelector('.error-message');
-      if (error) {
-        idInput.classList.add('error');
-        if (!errorElement) {
-          const errorDiv = document.createElement('div');
-          errorDiv.className = 'error-message';
-          errorDiv.textContent = error;
-          idWrapper.appendChild(errorDiv);
-        } else {
-          errorElement.textContent = error;
-        }
-      } else {
-        idInput.classList.remove('error');
-        if (errorElement) {
-          errorElement.remove();
-        }
-      }
-    });
-
-    idWrapper.appendChild(idInput);
-
-    // Group-level validation: Check for empty translations (T042)
-    if (!group.labels || group.labels.length === 0) {
-      const groupError = document.createElement('div');
-      groupError.className = 'error-message';
-      groupError.textContent = 'Group must have at least one translation';
-      idWrapper.appendChild(groupError);
-    }
-
-    // Delete button
-    const deleteButton = document.createElement('button');
-    deleteButton.textContent = '🗑️';
-    deleteButton.className = 'icon-button';
-    deleteButton.title = 'Delete group';
-    deleteButton.setAttribute('aria-label', `Delete group ${group.id || 'unnamed'}`);
-    deleteButton.setAttribute('role', 'button');
-    deleteButton.addEventListener('click', e => {
-      e.stopPropagation();
-      deleteGroup(i);
-    });
-
-    groupElement.appendChild(idWrapper);
-    groupElement.appendChild(deleteButton);
-
-    // Click to select
-    groupElement.addEventListener('click', () => {
-      selectGroup(i);
-    });
-
-    // T049: Keyboard navigation - Enter to select, Arrow keys to navigate
-    groupElement.addEventListener('keydown', (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        selectGroup(i);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        const nextElement = groupElement.nextElementSibling as HTMLElement;
-        if (nextElement) {
-          nextElement.focus();
-        }
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prevElement = groupElement.previousElementSibling as HTMLElement;
-        if (prevElement) {
-          prevElement.focus();
-        }
-      }
-    });
-
-    // Drag and drop
-    groupElement.addEventListener('dragstart', handleDragStart);
-    groupElement.addEventListener('dragover', handleDragOver);
-    groupElement.addEventListener('drop', handleDrop);
-    groupElement.addEventListener('dragend', handleDragEnd);
-
-    container.appendChild(groupElement);
-  }
-}
-
-/**
- * Render translations for selected group in right panel
- * NOTE: UUIDs (translation.id) are NEVER displayed in the UI
- * Only languageCode and label fields are shown to users
- */
-function renderTranslations(): void {
-  const container = document.getElementById('translations-container');
-  const emptyState = document.getElementById('empty-state');
-
-  if (!container || !emptyState) return;
-
-  // Clear previous content (except empty state)
-  container.innerHTML = '';
-  container.appendChild(emptyState);
-
-  if (state.selectedGroupIndex === null) {
-    // No group selected - show empty state
-    emptyState.style.display = 'block';
-    return;
-  }
-
-  emptyState.style.display = 'none';
-
-  const group = state.labels[state.selectedGroupIndex];
-  if (!group) return;
-
-  for (let i = 0; i < group.labels.length; i++) {
-    const translation = group.labels[i];
-
-    const card = document.createElement('div');
-    card.className = 'translation translation-card';
-    card.dataset.translationId = translation.id; // For focus restoration (legacy)
-    card.dataset.index = i.toString(); // For index-based focus restoration
-    card.setAttribute('role', 'listitem');
-    card.setAttribute(
-      'aria-label',
-      `Translation ${translation.languageCode || 'new'}: ${translation.label || 'empty'}`
-    );
-
-    // Language code input with validation
-    const langGroup = document.createElement('div');
-    langGroup.className = 'form-group';
-    const langLabel = document.createElement('label');
-    langLabel.textContent = 'Language Code';
-    const langLabelId = `lang-label-${translation.id}`;
-    langLabel.id = langLabelId;
-    const langInput = document.createElement('input');
-    langInput.type = 'text';
-    langInput.value = translation.languageCode;
-    langInput.placeholder = 'en-US';
-    langInput.setAttribute('aria-labelledby', langLabelId);
-    langInput.addEventListener('input', () => {
-      translation.languageCode = langInput.value;
-      markDirty();
-      sendMessage({ type: 'update', labels: state.labels });
-    });
-
-    // Validate on blur
-    langInput.addEventListener('blur', () => {
-      const error = validateLanguageCode(translation.languageCode);
-      let errorElement = langGroup.querySelector('.error-message');
-      if (error) {
-        langInput.classList.add('error');
-        langInput.setAttribute('aria-invalid', 'true');
-        if (!errorElement) {
-          errorElement = document.createElement('div');
-          errorElement.className = 'error-message';
-          errorElement.setAttribute('role', 'alert');
-          errorElement.setAttribute('aria-live', 'polite');
-          langGroup.appendChild(errorElement);
-        }
-        errorElement.textContent = error;
-      } else {
-        langInput.classList.remove('error');
-        langInput.removeAttribute('aria-invalid');
-        if (errorElement) {
-          errorElement.remove();
-        }
-      }
-    });
-
-    langGroup.appendChild(langLabel);
-    langGroup.appendChild(langInput);
-
-    // Label text input with validation
-    const textGroup = document.createElement('div');
-    textGroup.className = 'form-group';
-    const textLabel = document.createElement('label');
-    textLabel.textContent = 'Label Text';
-    const textLabelId = `text-label-${translation.id}`;
-    textLabel.id = textLabelId;
-    const textInput = document.createElement('input');
-    textInput.type = 'text';
-    textInput.value = translation.label;
-    textInput.placeholder = 'Enter label text';
-    textInput.setAttribute('aria-labelledby', textLabelId);
-    textInput.addEventListener('input', () => {
-      translation.label = textInput.value;
-      markDirty();
-      sendMessage({ type: 'update', labels: state.labels });
-    });
-
-    // Validate on blur
-    textInput.addEventListener('blur', () => {
-      const error = validateLabelText(translation.label);
-      let errorElement = textGroup.querySelector('.error-message');
-      if (error) {
-        textInput.classList.add('error');
-        textInput.setAttribute('aria-invalid', 'true');
-        if (!errorElement) {
-          errorElement = document.createElement('div');
-          errorElement.className = 'error-message';
-          errorElement.setAttribute('role', 'alert');
-          errorElement.setAttribute('aria-live', 'polite');
-          textGroup.appendChild(errorElement);
-        }
-        errorElement.textContent = error;
-      } else {
-        textInput.classList.remove('error');
-        textInput.removeAttribute('aria-invalid');
-        if (errorElement) {
-          errorElement.remove();
-        }
-      }
-    });
-
-    textGroup.appendChild(textLabel);
-    textGroup.appendChild(textInput);
-
-    // Delete button (T050: ARIA attributes)
-    const actionsDiv = document.createElement('div');
-    actionsDiv.className = 'translation-actions';
-    const deleteButton = document.createElement('button');
-    deleteButton.textContent = 'Delete';
-    deleteButton.className = 'secondary';
-    deleteButton.setAttribute(
-      'aria-label',
-      `Delete translation ${translation.languageCode || 'new'}`
-    );
-    deleteButton.setAttribute('role', 'button');
-    deleteButton.addEventListener('click', () => {
-      group.labels.splice(i, 1);
-      markDirty();
-      sendMessage({ type: 'update', labels: state.labels });
-      renderTranslations();
-    });
-    actionsDiv.appendChild(deleteButton);
-
-    card.appendChild(langGroup);
-    card.appendChild(textGroup);
-    card.appendChild(actionsDiv);
-    container.appendChild(card);
-  }
-}
-
-/**
- * Select a group
- */
-function selectGroup(index: number): void {
-  state.selectedGroupIndex = index;
-  renderGroups();
-  renderTranslations();
-}
-
-/**
- * Select a label group by its ID and scroll it into view
- */
-function selectLabelById(labelId: string): void {
-  const index = state.labels.findIndex(g => g.id === labelId);
-  if (index >= 0) {
-    selectGroup(index);
-    // Scroll the group into view after DOM update
-    setTimeout(() => {
-      const groupElement = document.querySelector(`.group[data-index="${index}"]`);
-      if (groupElement) {
-        groupElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        // Add a brief highlight effect
-        groupElement.classList.add('highlight');
-        setTimeout(() => {
-          groupElement.classList.remove('highlight');
-        }, 1500);
-      }
-    }, 0);
-  }
-}
-
-/**
- * Add a new label group
- */
-function addLabelGroup(): void {
-  const newGroup: LabelGroup = {
-    id: '',
-    labels: [],
-  };
-  state.labels.push(newGroup);
-  state.selectedGroupIndex = state.labels.length - 1;
-  markDirty();
-  sendMessage({ type: 'update', labels: state.labels });
-  renderGroups();
-  renderTranslations();
-
-  // T051: Focus management - Focus new group's ID input
-  setTimeout(() => {
-    const groupsList = document.getElementById('groups-list');
-    const newGroupElement = groupsList?.lastElementChild as HTMLElement;
-    const idInput = newGroupElement?.querySelector('input');
-    if (idInput) {
-      idInput.focus();
-    }
-  }, 0);
-}
-
-/**
- * Delete a label group
- */
-function deleteGroup(index: number): void {
-  debugLog('[deleteGroup] Called with index:', index);
-  const group = state.labels[index];
-  debugLog('[deleteGroup] Group ID:', group.id);
-  // Check if group is used in .eligian files
-  sendMessage({ type: 'check-usage', groupId: group.id });
-
-  // Store index for later deletion after confirmation
-  pendingDeleteIndex = index;
-  debugLog('[deleteGroup] Stored pending delete index:', index);
-}
-
-/**
- * Handle usage check response and send delete request to extension
- */
-function handleUsageCheckResponse(groupId: string, usageFiles: string[]): void {
-  debugLog('[handleUsageCheckResponse] Called for groupId:', groupId);
-  debugLog('[handleUsageCheckResponse] Usage files:', usageFiles);
-  const index = pendingDeleteIndex;
-  debugLog('[handleUsageCheckResponse] Retrieved pending index:', index);
-  if (index === null) {
-    debugLog('[handleUsageCheckResponse] No pending index, returning');
-    return;
-  }
-
-  // Send delete request to extension (will show VS Code native dialog)
-  debugLog('[handleUsageCheckResponse] Sending request-delete message to extension');
-  sendMessage({
-    type: 'request-delete',
-    groupId,
-    index,
-    usageFiles,
-  });
-
-  pendingDeleteIndex = null;
-}
-
-/**
- * Perform the actual deletion after user confirms
- */
-function performDelete(index: number): void {
-  debugLog('[performDelete] Deleting group at index:', index);
-  state.labels.splice(index, 1);
-  if (state.selectedGroupIndex === index) {
-    state.selectedGroupIndex = null;
-  } else if (state.selectedGroupIndex !== null && state.selectedGroupIndex > index) {
-    state.selectedGroupIndex--;
-  }
-  markDirty();
-  sendMessage({ type: 'update', labels: state.labels });
-  renderGroups();
-  renderTranslations();
-}
-
-/**
- * Mark editor as dirty
- */
-function markDirty(): void {
-  state.isDirty = true;
-}
-
-/**
- * Display validation errors (from extension)
- */
-function displayValidationErrors(errors: ValidationError[]): void {
-  // Store errors in state
-  state.validationErrors.clear();
-  for (const error of errors) {
-    const key = error.translationId
-      ? `${error.groupId}:${error.translationId}:${error.field}`
-      : `${error.groupId}:${error.field}`;
-    const existingErrors = state.validationErrors.get(key) || [];
-    existingErrors.push(error);
-    state.validationErrors.set(key, existingErrors);
-  }
-
-  // Re-render ONLY if there are errors to display
-  // (Don't destroy DOM unnecessarily when validation passes)
-  if (errors.length > 0) {
-    renderGroups();
-    renderTranslations();
-  }
-}
-
-/**
- * Validate group ID (client-side wrapper)
- * Returns error message or null if valid
- */
-function validateGroupId(groupId: string, currentIndex: number): string | null {
-  return coreValidateGroupId(groupId, currentIndex, state.labels);
-}
-
-/**
- * Validate language code (client-side wrapper)
- * Returns error message or null if valid
- */
-function validateLanguageCode(code: string): string | null {
-  return coreValidateLanguageCode(code);
-}
-
-/**
- * Validate label text (client-side wrapper)
- * Returns error message or null if valid
- */
-function validateLabelText(text: string): string | null {
-  return coreValidateLabelText(text);
-}
-
-/**
- * Check if there are any validation errors
- * Returns true if errors exist
- * @internal Reserved for future use (pre-save validation check)
- */
-// @ts-expect-error - Reserved for future use
-function _hasValidationErrors(): boolean {
-  // Check client-side validation errors in state
-  if (state.validationErrors.size > 0) {
-    return true;
-  }
-
-  // Check for structural errors
-  for (let i = 0; i < state.labels.length; i++) {
-    const group = state.labels[i];
-
-    // Check group ID
-    if (validateGroupId(group.id, i) !== null) {
-      return true;
-    }
-
-    // Check group has at least one translation
-    if (!group.labels || group.labels.length === 0) {
-      return true;
-    }
-
-    // Check each translation
-    for (const translation of group.labels) {
-      if (validateLanguageCode(translation.languageCode) !== null) {
-        return true;
-      }
-      if (validateLabelText(translation.label) !== null) {
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
-// Drag and drop state
-let draggedIndex: number | null = null;
 
 // Debounce timer for update-translation messages
 let updateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const UPDATE_DEBOUNCE_MS = 100; // Debounce updates by 100ms
 
-function handleDragStart(e: DragEvent): void {
-  const target = e.currentTarget as HTMLElement;
-  draggedIndex = Number.parseInt(target.dataset.index || '-1', 10);
-  target.classList.add('dragging');
-}
-
-function handleDragOver(e: DragEvent): void {
-  e.preventDefault();
-  const target = e.currentTarget as HTMLElement;
-  target.classList.add('drop-target');
-}
-
-function handleDrop(e: DragEvent): void {
-  e.preventDefault();
-  const target = e.currentTarget as HTMLElement;
-  target.classList.remove('drop-target');
-
-  const dropIndex = Number.parseInt(target.dataset.index || '-1', 10);
-  if (draggedIndex !== null && dropIndex !== -1 && draggedIndex !== dropIndex) {
-    // Reorder array
-    const [removed] = state.labels.splice(draggedIndex, 1);
-    state.labels.splice(dropIndex, 0, removed);
-
-    // Update selected index if needed
-    if (state.selectedGroupIndex === draggedIndex) {
-      state.selectedGroupIndex = dropIndex;
-    } else if (state.selectedGroupIndex !== null) {
-      if (draggedIndex < state.selectedGroupIndex && dropIndex >= state.selectedGroupIndex) {
-        state.selectedGroupIndex--;
-      } else if (draggedIndex > state.selectedGroupIndex && dropIndex <= state.selectedGroupIndex) {
-        state.selectedGroupIndex++;
-      }
-    }
-
-    markDirty();
-    sendMessage({ type: 'update', labels: state.labels });
-    renderGroups();
-  }
-}
-
-function handleDragEnd(e: DragEvent): void {
-  const target = e.currentTarget as HTMLElement;
-  target.classList.remove('dragging');
-  draggedIndex = null;
-
-  // Remove drop-target class from all elements
-  const allGroups = document.querySelectorAll('.group-item');
-  for (const group of allGroups) {
-    group.classList.remove('drop-target');
-  }
-}
-
-/**
- * Open the modal for adding translation to all groups
- */
-function openTranslationModal(): void {
-  const modal = document.getElementById('translation-modal');
-  if (modal) {
-    modal.style.display = 'block';
-  }
-}
-
-/**
- * Close the modal and clear input
- */
-function closeTranslationModal(): void {
-  const modal = document.getElementById('translation-modal');
-  const input = document.getElementById('modal-language-code') as HTMLInputElement;
-  const errorEl = document.getElementById('modal-error');
-
-  if (modal) {
-    modal.style.display = 'none';
-  }
-  if (input) {
-    input.value = '';
-  }
-  if (errorEl) {
-    errorEl.style.display = 'none';
-    errorEl.textContent = '';
-  }
-}
-
-/**
- * Validate language code against existing translations (client-side wrapper)
- * Returns error message or null if valid
- */
-function validateNewLanguageCode(code: string): string | null {
-  return coreValidateNewLanguageCode(code, state.labels);
-}
-
-/**
- * Add translation with given language code to all groups
- */
-function addTranslationToAllGroups(languageCode: string): void {
-  // Add translation to each group
-  for (const group of state.labels) {
-    const newTranslation: Translation = {
-      id: crypto.randomUUID(), // Unique ID for each group
-      languageCode: languageCode,
-      label: '', // User will fill in the label text
-    };
-    group.labels.push(newTranslation);
-  }
-
-  // Mark as dirty and send update
-  markDirty();
-  sendMessage({ type: 'update', labels: state.labels });
-
-  // Re-render to show new translations
-  renderGroups();
-  renderTranslations();
-}
-
-/**
- * Handle modal confirm button click
- */
-function handleModalConfirm(): void {
-  const input = document.getElementById('modal-language-code') as HTMLInputElement;
-  const errorEl = document.getElementById('modal-error');
-
-  if (!input || !errorEl) return;
-
-  const languageCode = input.value.trim();
-
-  // Validate
-  const error = validateNewLanguageCode(languageCode);
-  if (error) {
-    errorEl.textContent = error;
-    errorEl.style.display = 'block';
-    return; // Keep modal open
-  }
-
-  // Valid - add to all groups
-  addTranslationToAllGroups(languageCode);
-
-  // Close modal
-  closeTranslationModal();
-}
-
 // =============================================================================
-// New Format: Key Tree Rendering (Feature 045, T047)
+// Key Tree Rendering
 // =============================================================================
-
-/**
- * Show new format UI elements, hide legacy elements
- */
-function showNewFormatUI(): void {
-  // Hide legacy elements
-  const legacyGroupsList = document.getElementById('groups-list');
-  const legacyTranslationsContainer = document.getElementById('translations-container');
-  if (legacyGroupsList) legacyGroupsList.style.display = 'none';
-  if (legacyTranslationsContainer) legacyTranslationsContainer.style.display = 'none';
-
-  // Show new format elements
-  const keyTree = document.getElementById('key-tree');
-  const localeTableContainer = document.getElementById('locale-table-container');
-  if (keyTree) keyTree.style.display = 'block';
-  if (localeTableContainer) localeTableContainer.style.display = 'block';
-}
 
 /**
  * Render the key tree in the navigation panel
@@ -1179,6 +218,7 @@ function renderKeyTree(): void {
 
   rootNode.appendChild(childrenContainer);
   container.appendChild(rootNode);
+  showValidationErrors();
 }
 
 /**
@@ -1275,7 +315,9 @@ function expandParentKeys(fullKey: string): void {
  */
 function scrollToKey(key: string): void {
   setTimeout(() => {
-    const element = document.querySelector(`.tree-node[data-key="${key}"]`);
+    const element = Array.from(document.querySelectorAll<HTMLElement>('.tree-node')).find(
+      node => node.dataset.key === key
+    );
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'center' });
       element.classList.add('highlight');
@@ -1285,7 +327,7 @@ function scrollToKey(key: string): void {
 }
 
 // =============================================================================
-// New Format: Locale Table Rendering (Feature 045, T048)
+// Locale Table Rendering
 // =============================================================================
 
 /**
@@ -1300,6 +342,8 @@ function renderLocaleTable(): void {
   // Clear previous content
   const table = container.querySelector('.locale-table');
   if (table) table.remove();
+
+  showValidationErrors();
 
   // Find the selected node
   const selectedNode = localeState.selectedKey
@@ -1366,6 +410,12 @@ function renderLocaleTable(): void {
       if (!hasChanged) return; // No actual change
 
       markLocaleDirty();
+      if (input.value.trim() !== '') {
+        validationErrors = validationErrors.filter(
+          error => error.key !== selectedNode.fullKey || error.locale !== locale
+        );
+        showValidationErrors();
+      }
       // Update local state optimistically
       if (selectedNode.translations) {
         selectedNode.translations[locale] = input.value;
@@ -1414,6 +464,7 @@ function renderLocaleTable(): void {
   tbody.appendChild(row);
   tableElement.appendChild(tbody);
   container.appendChild(tableElement);
+  showValidationErrors();
 }
 
 /**
@@ -1424,42 +475,64 @@ function markLocaleDirty(): void {
 }
 
 // =============================================================================
-// New Format: Validation Error Display
+// Validation Error Display
 // =============================================================================
 
-/**
- * Display validation errors for locale format
- */
-function displayLocaleValidationErrors(
-  errors: Array<{ key?: string; locale?: string; field: string; message: string; code: string }>
-): void {
-  // Clear previous errors
-  const allInputs = document.querySelectorAll('.translation-input');
-  for (const input of allInputs) {
-    input.classList.remove('error');
-    const errorMsg = input.parentElement?.querySelector('.error-message');
-    if (errorMsg) errorMsg.remove();
-  }
+/** How many errors are listed that are not next to an input */
+const MAX_LISTED_ERRORS = 5;
 
-  // Display new errors
-  for (const error of errors) {
-    if (error.key && error.locale) {
-      const input = document.querySelector(
-        `.translation-input[data-key="${error.key}"][data-locale="${error.locale}"]`
-      );
-      if (input) {
-        input.classList.add('error');
-        const errorDiv = document.createElement('div');
-        errorDiv.className = 'error-message';
-        errorDiv.textContent = error.message;
-        input.parentElement?.appendChild(errorDiv);
-      }
+/** `nav.home (nl-NL): This translation is empty` */
+function describeError({ key, locale, message }: LocaleValidationError): string {
+  const place = [key, key ? locale && `(${locale})` : locale].filter(Boolean).join(' ');
+  return place ? `${place}: ${message}` : message;
+}
+
+/**
+ * Show the validation errors of the last save: at the inputs of the selected key, at their keys
+ * in the tree, and in a list for all others.
+ */
+function showValidationErrors(): void {
+  const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.translation-input'));
+  for (const input of inputs) {
+    const error = validationErrors.find(
+      ({ key, locale }) => key === input.dataset.key && locale === input.dataset.locale
+    );
+    input.classList.toggle('error', error !== undefined);
+    input.toggleAttribute('aria-invalid', error !== undefined);
+    input.parentElement?.querySelector('.error-message')?.remove();
+    if (error) {
+      const errorDiv = document.createElement('div');
+      errorDiv.className = 'error-message';
+      errorDiv.textContent = error.message;
+      input.parentElement?.appendChild(errorDiv);
     }
   }
+
+  const keysWithErrors = new Set(validationErrors.map(error => error.key));
+  for (const leaf of document.querySelectorAll<HTMLElement>('.tree-leaf')) {
+    leaf.classList.toggle('error', keysWithErrors.has(leaf.dataset.key));
+  }
+
+  const summary = document.getElementById('validation-summary');
+  if (!summary) return;
+  const elsewhere = validationErrors.filter(
+    ({ key, locale }) =>
+      !inputs.some(({ dataset }) => dataset.key === key && dataset.locale === locale)
+  );
+  const lines = elsewhere.slice(0, MAX_LISTED_ERRORS).map(describeError);
+  if (elsewhere.length > lines.length) lines.push(`and ${elsewhere.length - lines.length} more`);
+  summary.replaceChildren(
+    ...lines.map(line => {
+      const div = document.createElement('div');
+      div.textContent = line;
+      return div;
+    })
+  );
+  summary.style.display = lines.length > 0 ? 'block' : 'none';
 }
 
 // =============================================================================
-// New Format: Key Operations (Feature 045, T049-T050)
+// Key Operations
 // =============================================================================
 
 /**
@@ -1555,16 +628,9 @@ function handleAddKeyConfirm(): void {
   const parentKey = parentInput?.value.trim() || null;
   const newSegment = segmentInput.value.trim();
 
-  // Validate segment
-  if (!newSegment) {
-    errorEl.textContent = 'Key segment is required';
-    errorEl.style.display = 'block';
-    return;
-  }
-
-  // Validate format (alphanumeric, underscores, hyphens)
-  if (!/^[a-zA-Z0-9_-]+$/.test(newSegment)) {
-    errorEl.textContent = 'Key segment can only contain letters, numbers, underscores, and hyphens';
+  const error = validateKeySegment(newSegment);
+  if (error) {
+    errorEl.textContent = error;
     errorEl.style.display = 'block';
     return;
   }
@@ -1616,9 +682,7 @@ function handleAddLocaleConfirm(): void {
 
   const locale = input.value.trim();
 
-  // Validate format using the shared core validator (xx-XX) so the webview and
-  // core never drift on what counts as a valid locale code.
-  const formatError = coreValidateLocaleCode(locale);
+  const formatError = validateLocaleCode(locale);
   if (formatError) {
     errorEl.textContent = formatError;
     errorEl.style.display = 'block';
@@ -1643,29 +707,6 @@ function handleAddLocaleConfirm(): void {
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-  // Wire up button event listeners (legacy format)
-  const addGroupBtn = document.getElementById('add-group-btn');
-  const addTranslationBtn = document.getElementById('add-translation-btn');
-  const modalCancelBtn = document.getElementById('modal-cancel');
-  const modalConfirmBtn = document.getElementById('modal-confirm');
-
-  if (addGroupBtn) {
-    addGroupBtn.addEventListener('click', addLabelGroup);
-  }
-
-  if (addTranslationBtn) {
-    addTranslationBtn.addEventListener('click', openTranslationModal);
-  }
-
-  if (modalCancelBtn) {
-    modalCancelBtn.addEventListener('click', closeTranslationModal);
-  }
-
-  if (modalConfirmBtn) {
-    modalConfirmBtn.addEventListener('click', handleModalConfirm);
-  }
-
-  // Wire up button event listeners (new format - Feature 045)
   const addKeyBtn = document.getElementById('add-key-btn');
   const addLocaleBtn = document.getElementById('add-locale-btn');
   const addKeyModalCancelBtn = document.getElementById('add-key-cancel');
@@ -1698,5 +739,5 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Send ready message to extension
-  sendMessage({ type: 'ready' });
+  sendLocaleMessage({ type: 'ready' });
 });

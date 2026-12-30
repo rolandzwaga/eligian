@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import postcss, { type AtRule, type CssSyntaxError, type Root, type Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
+import { readImportTarget } from './css-addresses.js';
 
 /**
  * CSS source location with start/end line/column information
@@ -458,15 +460,11 @@ function stripComments(text: string): string {
  *
  * Handles `"x.css"`, `'x.css'`, `url(x.css)`, `url("x.css")` (optionally followed by
  * layer()/supports()/media conditions). Remote (`http:`, `//`, `data:`) targets are
- * ignored. Query strings and fragments are stripped.
+ * ignored. It is the path of the file: percent-decoded, without query string and fragment.
  */
 export function extractImportTarget(params: string): string | undefined {
-  const match = /^\s*(?:url\(\s*(['"]?)([^'")]*?)\1\s*\)|(['"])(.*?)\3)/i.exec(params);
-  const raw = (match?.[2] ?? match?.[4])?.trim();
-  if (!raw) return undefined;
-  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(raw)) return undefined;
-  const cleaned = raw.replace(/[?#].*$/, '');
-  return cleaned || undefined;
+  const address = readImportTarget(params)?.address;
+  return isLocalAddress(address) ? splitAddress(address).file || undefined : undefined;
 }
 
 function toFsPath(filePath: string): string {

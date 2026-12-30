@@ -108,6 +108,47 @@ export const functions = { formatPrice: (n: number) => euro(twoDecimals(n)) };
     }
   }, 30000);
 
+  it('resolves what the CLI resolves: `.js` for TypeScript, and packages by their conditions', async () => {
+    const write = (file: string, text: string) => {
+      const at = path.join(dir, file);
+      fs.mkdirSync(path.dirname(at), { recursive: true });
+      fs.writeFileSync(at, text);
+    };
+    const manifest = (name: string, fields: object) =>
+      write(`node_modules/${name}/package.json`, JSON.stringify({ name, ...fields }));
+    write('panel.ts', "export const panel = 'panel.ts';");
+    manifest('only-import', { type: 'module', exports: { '.': { import: './i.js' } } });
+    write('node_modules/only-import/i.js', "export default 'only import';");
+    manifest('@scope/parts', {
+      exports: { './lib/*': { types: './x.d.ts', browser: './b/*.js', default: './n/*.js' } },
+    });
+    write('node_modules/@scope/parts/b/a.js', "export default 'for a browser';");
+    manifest('with-module', { main: './main.js', module: './module' });
+    write('node_modules/with-module/main.js', "module.exports = 'main';");
+    write('node_modules/with-module/module.js', "export default 'module';");
+    manifest('closed', { exports: { '.': './i.js' } });
+    write('node_modules/closed/hidden.js', '');
+    write(
+      'cases.ts',
+      `import { panel } from './panel.js';
+import only from 'only-import';
+import part from '@scope/parts/lib/a';
+import withModule from 'with-module';
+export const functions = { all: () => [panel, only, part, withModule] };`
+    );
+    write('closed.ts', "import 'closed/hidden.js';");
+
+    const { file } = (await bundler.bundle(path.join(dir, 'cases.ts'))) as { file: string };
+    const code = fs.readFileSync(file, 'utf-8');
+    const { functions } = (await import(`data:text/javascript,${encodeURIComponent(code)}`)) as {
+      functions: { all(): string[] };
+    };
+    expect(functions.all()).toEqual(['panel.ts', 'only import', 'for a browser', 'module']);
+    expect(await bundler.bundle(path.join(dir, 'closed.ts'))).toEqual({
+      errors: [expect.stringContaining("Cannot find package 'closed/hidden.js'")],
+    });
+  }, 30000);
+
   it('reports a syntax error with its file and line', async () => {
     const result = await bundler.bundle(path.join(dir, 'broken.ts'));
     expect(result).toEqual({

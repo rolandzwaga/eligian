@@ -23,6 +23,7 @@
 
 import { type SpawnSyncOptions, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,13 @@ const SIMULATED_USER_FILE = path.join(HERE, 'simulated-user.md');
 const PERSONAS_DIR = path.join(HERE, 'personas');
 /** Spec 059 FR-030: the arm A1 `Elicitation` hook script. */
 const HOOK_SCRIPT = path.join(HERE, 'elicitation-hook.cjs');
+const { claudeInvocation, noToolsArgs } = createRequire(import.meta.url)('./claude.cjs') as {
+  claudeInvocation(
+    args: readonly string[],
+    env: NodeJS.ProcessEnv
+  ): { command: string; args: string[]; shell: boolean };
+  noToolsArgs(o: { model: string; mcpConfig: string; isolation: Isolation }): string[];
+};
 const WINDOWS = process.platform === 'win32';
 /** The agent is stopped after this long; the gate's budget is 15 min (FR-008). */
 const AGENT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -218,7 +226,6 @@ interface RunBundle {
     model: string;
     isolation: Isolation;
   }): string[];
-  noToolsArgv(o: { model: string; mcpConfig: string; isolation: Isolation }): string[];
   spawnEnv(o: {
     base: NodeJS.ProcessEnv;
     setup?: { env: Readonly<Record<string, string>> };
@@ -387,19 +394,21 @@ function askWithoutTools(
   fs.mkdirSync(o.dir, { recursive: true });
   const mcpConfig = path.join(o.dir, 'mcp-empty.json');
   fs.writeFileSync(mcpConfig, `${JSON.stringify({ mcpServers: {} }, null, 2)}\n`);
-  const result = spawnSync(
-    'claude',
-    lib.noToolsArgv({ model: o.model, mcpConfig, isolation: o.isolation }),
-    {
-      cwd: o.dir,
-      input: o.prompt,
-      encoding: 'utf8',
-      env: lib.spawnEnv({ base: process.env, isolation: o.isolation }),
-      stdio: ['pipe', 'pipe', 'inherit'],
-      maxBuffer: MAX_BUFFER,
-      timeout: JUDGE_TIMEOUT_MS,
-    }
+  const env = lib.spawnEnv({ base: process.env, isolation: o.isolation });
+  const { command, args, shell } = claudeInvocation(
+    noToolsArgs({ model: o.model, mcpConfig, isolation: o.isolation }),
+    env
   );
+  const result = spawnSync(command, args, {
+    cwd: o.dir,
+    input: o.prompt,
+    encoding: 'utf8',
+    env,
+    shell,
+    stdio: ['pipe', 'pipe', 'inherit'],
+    maxBuffer: MAX_BUFFER,
+    timeout: JUDGE_TIMEOUT_MS,
+  });
   if (result.error || result.status !== 0) {
     return { failure: result.error?.message ?? `exit ${result.status}` };
   }
@@ -660,16 +669,13 @@ interface InterviewContext {
   /** The agent under test; the simulated user (FR-039, default MODELS.sonnet) */
   readonly model: string;
   readonly userModel: string;
-  readonly sheets: ReadonlyMap<PersonaName, { readonly file: string; readonly sheet: PersonaSheet }>;
+  readonly sheets: ReadonlyMap<PersonaName, PersonaSheet>;
   readonly judgePrompt: PinnedPrompt;
   readonly simulatedUser: string;
 }
 
 /** FR-037: `personas/<name>.json`, decoded by the bundle's `parsePersonaSheet`; a bad sheet throws. */
-function loadPersonaSheet(
-  lib: RunBundle,
-  persona: PersonaName
-): { file: string; sheet: PersonaSheet } {
+function loadPersonaSheet(lib: RunBundle, persona: PersonaName): PersonaSheet {
   const file = path.join(PERSONAS_DIR, `${persona}.json`);
   if (!fs.existsSync(file)) throw new Error(`the persona sheet ${file} does not exist`);
   let json: unknown;
@@ -680,7 +686,7 @@ function loadPersonaSheet(
   }
   const sheet = lib.parsePersonaSheet(json);
   if (typeof sheet === 'string') throw new Error(`${file}: ${sheet}`);
-  return { file, sheet };
+  return sheet;
 }
 
 /** FR-039: `simulated-user.md`, a plain prompt (no frontmatter: its model is --user-model). */
@@ -703,7 +709,7 @@ async function interviewOnce(
 ): Promise<InterviewRecord | undefined> {
   const { lib, isolation } = ctx;
   const tag = `interview ${persona} #${n}`;
-  const { file: sheetFile, sheet } = ctx.sheets.get(persona)!;
+  const sheet = ctx.sheets.get(persona)!;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `eligian-interview-${persona}-${n}-`));
   // Outside the project: the state directory, the telemetry and hook logs, the conversation,
   // and the simulated user's and the judge's directories.
@@ -717,6 +723,10 @@ async function interviewOnce(
     const installed = path.join(dir, 'node_modules', 'eligian');
     const cli = path.join(installed, 'bin', 'cli.js');
     const cliVersion = readVersion(path.join(installed, 'package.json'));
+    // What the simulated user knows: the harness fires the changes of the script, not the model
+    const sheetFile = path.join(scratch, 'sheet.json');
+    const { idea, opening, answers } = sheet;
+    fs.writeFileSync(sheetFile, `${JSON.stringify({ idea, opening, answers }, null, 2)}\n`);
     // FR-035: no BRIEF.md; FR-040: the hook asks the simulated user for both sign-offs.
     const setup = await lib.prepareArmProject('A1', {
       dir,

@@ -32,13 +32,22 @@ has the name of an operation's input is consumed by that operation: after
 would then select nothing, and so would forwarding the parameter to another action, or the next
 iteration of a loop.
 
-The compiler handles this for you. When a statement erases a parameter that the block still
-uses afterwards (later in the same start or end block, or anywhere in an enclosing `for`), it
-wraps the statement:
+The operations that the compiler adds take their inputs from the same place: `if` has an
+`expression`, `for` a `collection`, `const` a `name` and a `value`, a string built with `+` has
+`strings` and a `result`.
+
+The compiler handles this for you, so a parameter can have any of these names. When a statement
+erases or overwrites a parameter that the block still uses (in its own body, later in the same
+start or end block, or anywhere in an enclosing `for`), it wraps the operations that do so:
 
 1. `setOperationData` copies the parameter to `__eligian_param_<name>`;
 2. the erasing operations run;
-3. `setOperationData` copies it back to `<name>`.
+3. `setOperationData` copies it back to `<name>`; after the head of an `if`, `for` or `with`
+   that is at the start of its body, and again after an `if` without `else` and after a `for`.
+
+A read of the parameter in between reads the copy. `properties` and `override` are the inputs of
+`setOperationData` itself, so a call passes a parameter with one of these names a second time, as
+`__eligian_param_<name>`.
 
 A bare `clearOperationData()` would clear the saved copy too, so in an action that still needs
 parameters it compiles to `setOperationData` with `override: true` that keeps exactly those

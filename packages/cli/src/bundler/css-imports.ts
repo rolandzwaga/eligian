@@ -8,8 +8,10 @@
  */
 
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
+import { readImportTarget } from '@eligian/language';
+import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { CSSProcessError } from './types.js';
-import { isDataUri, isExternalUrl, maskCssComments, resolveCssUrlFile } from './url-utils.js';
 
 interface CssImport {
   /** Offsets of the whole rule, its semicolon included */
@@ -20,32 +22,66 @@ interface CssImport {
   readonly conditions: string;
 }
 
-/** One statement that may stand before or between the imports of a stylesheet. */
-const HEAD =
-  /\s*(?:@import\s*(?:url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"']*))\s*\)|"([^"]*)"|'([^']*)')([^;]*)(?:;|$)|@(?:charset|layer)\b[^;{]*;)/iy;
+/**
+ * Replace CSS comments with spaces of the same length (newlines preserved) so
+ * that offsets and line numbers are unchanged while url() inside comments is
+ * ignored. String literals are respected, so `"/*"` is not treated as a comment.
+ */
+function maskCssComments(css: string): string {
+  let out = '';
+  let i = 0;
+  while (i < css.length) {
+    const ch = css[i];
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < css.length && css[j] !== ch && css[j] !== '\n') {
+        j += css[j] === '\\' ? 2 : 1;
+      }
+      const end = Math.min(j + 1, css.length);
+      out += css.slice(i, end);
+      i = end;
+    } else if (ch === '/' && css[i + 1] === '*') {
+      const close = css.indexOf('*/', i + 2);
+      const end = close === -1 ? css.length : close + 2;
+      out += css.slice(i, end).replace(/[^\r\n]/g, ' ');
+      i = end;
+    } else {
+      out += ch;
+      i++;
+    }
+  }
+  return out;
+}
+
+/** What may stand before or between the imports of a stylesheet: `@charset`, `@layer` */
+const HEAD_RULE = /\s*@(?:charset|layer)\b[^;{]*;/iy;
+const IMPORT = /\s*@import(?![\w-])/iy;
+const CONDITIONS = /([^;]*)(?:;|$)/y;
 
 /** The `@import` rules of a stylesheet: only those before its first other rule count. */
 export function findCssImports(css: string): CssImport[] {
   const masked = maskCssComments(css).replace(/^\uFEFF/, ' ');
   const imports: CssImport[] = [];
-  HEAD.lastIndex = 0;
-  for (let match = HEAD.exec(masked); match; match = HEAD.exec(masked)) {
-    const url = match.slice(1, 6).find(part => part !== undefined);
-    if (url === undefined) continue;
-    const end = HEAD.lastIndex;
-    imports.push({
-      start: end - match[0].trimStart().length,
-      end,
-      url: url.trim(),
-      conditions: match[6].trim(),
-    });
+  let at = 0;
+  const next = (pattern: RegExp) => {
+    pattern.lastIndex = at;
+    const match = pattern.exec(masked);
+    if (match) at = pattern.lastIndex;
+    return match;
+  };
+  while (true) {
+    if (next(HEAD_RULE)) continue;
+    const rule = next(IMPORT);
+    const target = rule && readImportTarget(masked, at);
+    if (!target) return imports;
+    const start = at - rule[0].trimStart().length;
+    at = target.after;
+    const conditions = next(CONDITIONS)?.[1].trim() ?? '';
+    imports.push({ start, end: at, url: target.address, conditions });
   }
-  return imports;
 }
 
-function isLocal({ url }: CssImport): boolean {
-  return url !== '' && !isExternalUrl(url) && !isDataUri(url);
-}
+const isLocal = ({ url }: CssImport): boolean => isLocalAddress(url);
 
 /** The stylesheet without its local `@import` rules, every other character in its place. */
 export function maskLocalCssImports(css: string): string {
@@ -116,7 +152,7 @@ export async function inlineCssImports(
       remoteImports.push(source.slice(rule.start, rule.end));
       continue;
     }
-    const target = resolveCssUrlFile(rule.url, file).absolutePath;
+    const target = path.resolve(path.dirname(file), splitAddress(rule.url).file);
     if (chain.includes(target)) continue;
     const imported = await inlineCssImports(target, transform, chain);
     css += conditioned(imported.css.trim(), rule.conditions);

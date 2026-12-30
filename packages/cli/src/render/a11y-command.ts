@@ -1,10 +1,10 @@
 /** `eligian a11y <patterns...>`: the options, what it says, and the exit code. */
 import * as fs from 'node:fs/promises';
 import chalk from 'chalk';
-import { expandPatterns, isLibrary } from '../check/files.js';
+import { expandPatterns, isLibrary, otherFile } from '../check/files.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
 import { type AccessibilityFinding, type AccessibilityResult, checkAccessibility } from './a11y.js';
-import { RenderError } from './render.js';
+import { isForUser } from './render.js';
 import { parseSize } from './render-options.js';
 
 const EXIT_FAILED = 1;
@@ -102,6 +102,8 @@ export async function runA11y(
     return usage(`--format must be one of ${A11Y_FORMATS.join(', ')} (got "${options.format}")`);
   }
   const cwd = process.cwd();
+  const other = otherFile(patterns, cwd);
+  if (other) return usage(other);
   const files: string[] = [];
   for (const file of await expandPatterns(patterns, cwd)) {
     if (!isLibrary(await fs.readFile(file, 'utf8'))) files.push(file);
@@ -123,7 +125,7 @@ export async function runA11y(
     }).then(
       (result): AccessibilityFileReport => ({ file, warnings, ...result }),
       (error: unknown): AccessibilityFileReport => {
-        if (!(error instanceof RenderError)) throw error;
+        if (!isForUser(error)) throw error;
         return { file, warnings, failure: error.message };
       }
     );

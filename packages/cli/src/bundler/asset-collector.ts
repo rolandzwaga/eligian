@@ -9,6 +9,13 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
+import {
+  type ConfigFileOrigin,
+  configFiles,
+  cssAddresses,
+  mapConfigFiles,
+} from '@eligian/language';
+import { fileType, isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { maskLocalCssImports } from './css-imports.js';
@@ -20,19 +27,8 @@ import {
   CSSProcessError,
   canInline,
   getMimeType,
-  NEVER_INLINE_EXTENSIONS,
 } from './types.js';
-import {
-  isDataUri,
-  isExternalUrl,
-  isFragmentOnlyUrl,
-  maskCssComments,
-  resolveAssetPath,
-  resolveCssUrlFile,
-} from './url-utils.js';
-
-// Re-export for consumers that imported it from this module (e.g. tests)
-export { resolveAssetPath } from './url-utils.js';
+import { bundledAddress, resolveAddress } from './url-utils.js';
 
 /**
  * Options for asset collection
@@ -44,40 +40,15 @@ export interface CollectOptions {
    * Set to 0 to disable inlining entirely
    */
   inlineThreshold: number;
-
-  /**
-   * Optional layout template HTML content
-   * If provided, assets referenced in the layout template will be collected
-   */
-  layoutTemplate?: string;
-
-  /**
-   * Base path for resolving layout template asset references
-   * Required if layoutTemplate is provided
-   */
-  layoutTemplatePath?: string;
 }
 
-/**
- * URL regex pattern for extracting url() from CSS
- */
-const URL_REGEX = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
-
-/**
- * Regex for src attribute on img, source, video, audio elements
- * Handles both single and double quotes
- */
-const HTML_SRC_COMBINED_REGEX = /<(?:img|source|video|audio)[^>]*\ssrc\s*=\s*(['"])([^'"]+)\1/gi;
-
-/**
- * Regex for poster attribute on video elements
- */
-const HTML_POSTER_COMBINED_REGEX = /<video[^>]*\sposter\s*=\s*(['"])([^'"]+)\1/gi;
-
-/**
- * Regex for srcset attribute (handles both quotes)
- */
-const HTML_SRCSET_COMBINED_REGEX = /srcset\s*=\s*(['"])([^'"]+)\1/gi;
+/** What each kind of reference in the configuration is in the manifest, in the order of collecting */
+const ORIGINS: ReadonlyMap<ConfigFileOrigin, AssetSource['type']> = new Map([
+  ['settings', 'config'],
+  ['data', 'config'],
+  ['layout', 'html-url'],
+  ['content', 'config'],
+]);
 
 /**
  * CSS URL reference with line number
@@ -99,32 +70,14 @@ interface CSSUrlRef {
  * @returns Array of { url, line } objects
  */
 export function extractCSSUrlsWithLines(cssContent: string): CSSUrlRef[] {
-  const results: CSSUrlRef[] = [];
-  // Comments are blanked (newlines preserved) so url() inside them is ignored
-  const lines = maskCssComments(cssContent).split('\n');
-
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex];
-    // Reset regex state for each line
-    URL_REGEX.lastIndex = 0;
-
-    let match: RegExpExecArray | null;
-    while ((match = URL_REGEX.exec(line)) !== null) {
-      const url = match[2].trim();
-
-      // Skip external URLs, data URIs and fragment-only references
-      if (isExternalUrl(url) || isDataUri(url) || isFragmentOnlyUrl(url)) {
-        continue;
-      }
-
-      results.push({
-        url,
-        line: lineIndex + 1, // 1-indexed
-      });
-    }
-  }
-
-  return results;
+  let line = 1;
+  let counted = 0;
+  return cssAddresses(cssContent)
+    .filter(({ address }) => isLocalAddress(address))
+    .map(({ address, start }) => {
+      for (; counted < start; counted++) if (cssContent[counted] === '\n') line++;
+      return { url: address, line };
+    });
 }
 
 /**
@@ -136,286 +89,25 @@ export function extractCSSUrlsWithLines(cssContent: string): CSSUrlRef[] {
  * @returns Array of unique URL references
  */
 export function extractCSSUrls(cssContent: string): string[] {
-  const urls = new Set<string>();
-  let match: RegExpExecArray | null;
-
-  const masked = maskCssComments(cssContent);
-
-  // Reset regex state
-  URL_REGEX.lastIndex = 0;
-
-  while ((match = URL_REGEX.exec(masked)) !== null) {
-    const url = match[2].trim();
-
-    // Skip external URLs, data URIs and fragment-only references
-    if (isExternalUrl(url) || isDataUri(url) || isFragmentOnlyUrl(url)) {
-      continue;
-    }
-
-    urls.add(url);
-  }
-
-  return [...urls];
+  return [...new Set(extractCSSUrlsWithLines(cssContent).map(({ url }) => url))];
 }
+
+/** The file that a reference in the configuration names: relative to the directory of the program */
+const fileOf = (address: string, basePath: string): string =>
+  path.resolve(basePath, splitAddress(address).file);
 
 /**
- * Parse srcset attribute value and extract individual URLs
- *
- * srcset format: "url1 1x, url2 2x" or "url1 480w, url2 800w"
- *
- * @param srcsetValue - The srcset attribute value
- * @returns Array of URLs extracted from srcset
- */
-function parseSrcset(srcsetValue: string): string[] {
-  const urls: string[] = [];
-  // Split by comma, then extract URL (first part before space or whole value)
-  const entries = srcsetValue.split(',');
-  for (const entry of entries) {
-    const trimmed = entry.trim();
-    if (trimmed) {
-      // URL is everything before the first space (if any)
-      const spaceIndex = trimmed.indexOf(' ');
-      const url = spaceIndex > 0 ? trimmed.substring(0, spaceIndex) : trimmed;
-      if (url) {
-        urls.push(url);
-      }
-    }
-  }
-  return urls;
-}
-
-/**
- * Extract asset URLs from HTML content
- *
- * Extracts src attributes from img, source, video, audio elements,
- * poster attributes from video elements, and srcset attributes.
- * Returns unique, local URLs only (skips external and data URIs).
- *
- * @param htmlContent - HTML content string
- * @returns Array of unique URL references
- */
-export function extractHTMLUrls(htmlContent: string): string[] {
-  const urls = new Set<string>();
-
-  // Reset regex state
-  HTML_SRC_COMBINED_REGEX.lastIndex = 0;
-  HTML_POSTER_COMBINED_REGEX.lastIndex = 0;
-  HTML_SRCSET_COMBINED_REGEX.lastIndex = 0;
-
-  // Extract src attributes from img, source, video, audio
-  let match: RegExpExecArray | null;
-  while ((match = HTML_SRC_COMBINED_REGEX.exec(htmlContent)) !== null) {
-    const url = match[2].trim();
-    if (!isExternalUrl(url) && !isDataUri(url)) {
-      urls.add(url);
-    }
-  }
-
-  // Extract poster attributes from video elements
-  while ((match = HTML_POSTER_COMBINED_REGEX.exec(htmlContent)) !== null) {
-    const url = match[2].trim();
-    if (!isExternalUrl(url) && !isDataUri(url)) {
-      urls.add(url);
-    }
-  }
-
-  // Extract srcset attributes
-  while ((match = HTML_SRCSET_COMBINED_REGEX.exec(htmlContent)) !== null) {
-    const srcsetValue = match[2];
-    const srcsetUrls = parseSrcset(srcsetValue);
-    for (const url of srcsetUrls) {
-      if (!isExternalUrl(url) && !isDataUri(url)) {
-        urls.add(url);
-      }
-    }
-  }
-
-  return [...urls];
-}
-
-/**
- * True when `ref` is a local file reference (not empty, not external, not a data URI)
- */
-function isLocalRef(ref: unknown): ref is string {
-  return typeof ref === 'string' && ref !== '' && !isExternalUrl(ref) && !isDataUri(ref);
-}
-
-/**
- * Map the media references of one settings holder.
- *
- * A holder is an object that may carry:
- * - `src` / `path` (lottie style providers; only when `direct` is set)
- * - `positionSource.sources[].src` (Eligius 3 VideoPositionSource media list) and `tracks[].src`
- *   (its caption files)
- *
- * Returns a copy; the input is never mutated.
- */
-function mapHolderRefs(holder: unknown, map: (ref: string) => string, direct: boolean): unknown {
-  if (!holder || typeof holder !== 'object') {
-    return holder;
-  }
-  const out: Record<string, unknown> = { ...(holder as Record<string, unknown>) };
-
-  if (direct) {
-    for (const key of ['src', 'path']) {
-      const value = out[key];
-      if (isLocalRef(value)) {
-        out[key] = map(value);
-      }
-    }
-  }
-
-  const positionSource = out.positionSource as { sources?: unknown; tracks?: unknown } | undefined;
-  if (positionSource && typeof positionSource === 'object') {
-    const mapSrc = (list: unknown) =>
-      Array.isArray(list)
-        ? list.map(item =>
-            item && typeof item === 'object' && isLocalRef((item as { src?: unknown }).src)
-              ? { ...(item as object), src: map((item as { src: string }).src) }
-              : item
-          )
-        : list;
-    out.positionSource = {
-      ...positionSource,
-      ...('sources' in positionSource ? { sources: mapSrc(positionSource.sources) } : {}),
-      ...('tracks' in positionSource ? { tracks: mapSrc(positionSource.tracks) } : {}),
-    };
-  }
-
-  return out;
-}
-
-/**
- * True when a `loadJson` url is a local, relative file a bundle can carry:
- * not `http:`, `https:`, `data:`, `blob:`, `//` or `/`-rooted.
- */
-function isLocalRelativeUrl(ref: unknown): ref is string {
-  return isLocalRef(ref) && !ref.startsWith('/') && !ref.startsWith('blob:');
-}
-
-interface OperationLike {
-  systemName: string;
-  operationData?: object;
-}
-
-/**
- * Map the `operationData.url` of each `loadJson` operation in one list: a file
- * the runtime fetches (the `http*` operations address endpoints, not files).
- */
-function mapOperationUrls<T extends OperationLike>(
-  operations: readonly T[],
-  map: (ref: string) => string
-): T[] {
-  return operations.map(operation => {
-    const url = (operation.operationData as { url?: unknown } | undefined)?.url;
-    return operation.systemName === 'loadJson' && isLocalRelativeUrl(url)
-      ? { ...operation, operationData: { ...operation.operationData, url: map(url) } }
-      : operation;
-  });
-}
-
-/** Map the `loadJson` urls of an action's start and end operation lists. */
-function mapActionUrls<
-  T extends { startOperations: OperationLike[]; endOperations?: OperationLike[] },
->(action: T, map: (ref: string) => string): T {
-  return {
-    ...action,
-    startOperations: mapOperationUrls(action.startOperations, map),
-    ...(action.endOperations ? { endOperations: mapOperationUrls(action.endOperations, map) } : {}),
-  };
-}
-
-/**
- * Apply `map` to every local media reference in an Eligius configuration and
- * return the resulting (copied) configuration.
- *
- * Covered: `timelineProviderSettings.*.src/path`,
- * `timelineProviderSettings.*.positionSource.sources[].src` and per-timeline
- * `timelines[].positionSource.sources[].src`, and the local, relative
- * `operationData.url` of every `loadJson` operation in the start and end lists
- * of `initActions`, `actions`, `eventActions` and `timelines[].timelineActions`.
- * `timeline.uri` is deliberately NOT touched: it is an identifier, not a file
- * the runtime fetches.
- */
-export function mapConfigAssetRefs(
-  config: IEngineConfiguration,
-  map: (ref: string) => string
-): IEngineConfiguration {
-  const result: IEngineConfiguration = { ...config };
-
-  if (config.timelineProviderSettings) {
-    result.timelineProviderSettings = Object.fromEntries(
-      Object.entries(config.timelineProviderSettings).map(([key, value]) => [
-        key,
-        mapHolderRefs(value, map, true),
-      ])
-    ) as IEngineConfiguration['timelineProviderSettings'];
-  }
-
-  if (config.timelines) {
-    result.timelines = config.timelines.map(timeline => {
-      const mapped = mapHolderRefs(timeline, map, false) as (typeof config.timelines)[number];
-      return timeline.timelineActions
-        ? { ...mapped, timelineActions: timeline.timelineActions.map(a => mapActionUrls(a, map)) }
-        : mapped;
-    });
-  }
-
-  if (config.initActions) {
-    result.initActions = config.initActions.map(action => mapActionUrls(action, map));
-  }
-  if (config.actions) {
-    result.actions = config.actions.map(action => mapActionUrls(action, map));
-  }
-  if (config.eventActions) {
-    result.eventActions = config.eventActions.map(action => mapActionUrls(action, map));
-  }
-
-  return result;
-}
-
-/**
- * Extract asset paths from Eligius configuration
- *
- * Extracts media source paths from timeline provider settings
- * (video, audio sources that should be copied to assets)
- *
- * @param config - Eligius configuration object
- * @param basePath - Base path for resolving relative references
- * @returns Array of { absolutePath, originalRef, sourceType }
- */
-function extractConfigAssets(
-  config: IEngineConfiguration,
-  basePath: string
-): Array<{ absolutePath: string; originalRef: string; sourceType: 'config' }> {
-  const assets: Array<{ absolutePath: string; originalRef: string; sourceType: 'config' }> = [];
-
-  mapConfigAssetRefs(config, ref => {
-    assets.push({
-      absolutePath: path.resolve(basePath, ref),
-      originalRef: ref,
-      sourceType: 'config',
-    });
-    return ref;
-  });
-
-  return assets;
-}
-
-/**
- * Rewrite local media references in the configuration to the bundle-relative
- * output paths recorded in the asset manifest, so the embedded CONFIG points at
- * the copied files (`assets/intro.mp4`), or holds the inlined ones (captions), instead of the
- * original source paths.
+ * Point the references in the configuration at the files of the bundle (`assets/intro.mp4`), or
+ * put the inlined ones in it, instead of the original source paths.
  */
 export function rewriteConfigAssetRefs(
   config: IEngineConfiguration,
   manifest: AssetManifest,
   basePath: string
 ): IEngineConfiguration {
-  return mapConfigAssetRefs(config, ref => {
-    const asset = manifest.assets.get(path.resolve(basePath, ref));
-    return asset?.dataUri ?? asset?.outputPath ?? ref;
+  return mapConfigFiles(config, address => {
+    const asset = manifest.assets.get(fileOf(address, basePath));
+    return asset ? bundledAddress(asset, splitAddress(address).suffix) : undefined;
   });
 }
 
@@ -428,12 +120,6 @@ export function rewriteConfigAssetRefs(
  * @returns true if the asset should be inlined
  */
 function shouldInlineAsset(extension: string, size: number, threshold: number): boolean {
-  // Never inline media files
-  if (NEVER_INLINE_EXTENSIONS.has(extension.toLowerCase())) {
-    return false;
-  }
-
-  // Check if type can be inlined and size is under threshold
   return canInline(extension) && threshold > 0 && size <= threshold;
 }
 
@@ -589,7 +275,7 @@ export function collectAssets(
       // Process each URL
       for (const { url: urlRef, line } of urlRefs) {
         // Strip ?query / #fragment and percent-decode to get the real file path
-        const { absolutePath } = resolveCssUrlFile(urlRef, cssFilePath);
+        const { absolutePath } = resolveAddress(urlRef, cssFilePath);
 
         // Check if asset exists (include source location in error)
         const stat = yield* Effect.tryPromise({
@@ -640,98 +326,73 @@ export function collectAssets(
       }
     }
 
-    // Collect assets from configuration (video, audio, lottie sources)
-    const configAssets = extractConfigAssets(config, basePath);
+    // Collect the files of the configuration: media, loadJson, the layout, and what operations show
+    const { files, computed } = configFiles(config);
+    // What operations show last: a picture that the CSS or the layout has too is inlined as there
+    const ordered = [...ORIGINS].flatMap(([origin]) => files.filter(f => f.origin === origin));
+    const notFound = new Set<string>();
 
-    for (const { absolutePath, originalRef, sourceType } of configAssets) {
-      // Check if asset exists
+    for (const { address, origin } of ordered) {
+      const absolutePath = fileOf(address, basePath);
+      const referrer = origin === 'layout' ? 'layoutTemplate' : 'configuration';
+
+      // Check if asset exists. What an operation shows is told from its text, so it only warns
       const stat = yield* Effect.tryPromise({
         try: () => fs.stat(absolutePath),
-        catch: () => new AssetNotFoundError(absolutePath, 'configuration'),
-      });
+        catch: () => new AssetNotFoundError(absolutePath, referrer),
+      }).pipe(
+        Effect.catch(error =>
+          origin === 'content' ? Effect.succeed(undefined) : Effect.fail(error)
+        )
+      );
+      if (!stat?.isFile()) {
+        if (origin !== 'content') {
+          return yield* Effect.fail(new AssetNotFoundError(absolutePath, referrer));
+        }
+        // What starts with `/` comes from the server of the page
+        if (!address.startsWith('/')) notFound.add(address);
+        continue;
+      }
 
-      const extension = path.extname(absolutePath);
-      const mimeType = getMimeType(extension);
-      // Video and audio are never inlined, captions always are: a browser loads them only from the
-      // origin of the page, which a page opened from disk does not have
-      const shouldInline = extension.toLowerCase() === '.vtt';
-
-      const source: AssetSource = {
-        file: 'configuration',
-        type: sourceType,
-      };
+      const source: AssetSource = { file: referrer, type: ORIGINS.get(origin) ?? 'config' };
       if (tryAppendAssetSource(assets, absolutePath, source)) {
         continue;
       }
 
-      const entry: AssetEntry = {
-        originalRef,
+      const extension = path.extname(absolutePath);
+      const mimeType = getMimeType(extension);
+      // Captions always are inlined: a browser loads them only from the origin of the page, which a
+      // page opened from disk does not have. What operations show can be in the config many times
+      const inline =
+        fileType(absolutePath)?.kind === 'captions' ||
+        (origin === 'layout' && shouldInlineAsset(extension, stat.size, options.inlineThreshold));
+
+      assets.set(absolutePath, {
+        originalRef: address,
         sourcePath: absolutePath,
         outputPath: generateUniqueOutputPath(absolutePath, pathTracker),
         size: stat.size,
-        inline: shouldInline,
-        ...(shouldInline
+        inline,
+        ...(inline
           ? {
               dataUri: yield* Effect.tryPromise({
                 try: () => createDataUri(absolutePath, mimeType),
-                catch: () => new AssetNotFoundError(absolutePath, 'configuration'),
+                catch: () => new AssetNotFoundError(absolutePath, referrer),
               }),
             }
           : {}),
         mimeType,
         sources: [source],
-      };
-
-      assets.set(absolutePath, entry);
+      });
     }
 
-    // Collect assets from layout template HTML (if provided)
-    if (options.layoutTemplate && options.layoutTemplatePath) {
-      const htmlUrls = extractHTMLUrls(options.layoutTemplate);
-
-      for (const urlRef of htmlUrls) {
-        const absolutePath = resolveAssetPath(urlRef, options.layoutTemplatePath);
-
-        // Check if asset exists
-        const stat = yield* Effect.tryPromise({
-          try: () => fs.stat(absolutePath),
-          catch: () => new AssetNotFoundError(absolutePath, 'layoutTemplate'),
-        });
-
-        const extension = path.extname(absolutePath);
-        const mimeType = getMimeType(extension);
-        const shouldInline = shouldInlineAsset(extension, stat.size, options.inlineThreshold);
-
-        const source: AssetSource = {
-          file: 'layoutTemplate',
-          type: 'html-url',
-        };
-        if (tryAppendAssetSource(assets, absolutePath, source)) {
-          continue;
-        }
-
-        let dataUri: string | undefined;
-        if (shouldInline) {
-          dataUri = yield* Effect.tryPromise({
-            try: () => createDataUri(absolutePath, mimeType),
-            catch: () =>
-              new CSSProcessError(`Failed to read asset: ${absolutePath}`, 'layoutTemplate'),
-          });
-        }
-
-        const entry: AssetEntry = {
-          originalRef: urlRef,
-          sourcePath: absolutePath,
-          outputPath: generateUniqueOutputPath(absolutePath, pathTracker),
-          size: stat.size,
-          inline: shouldInline,
-          dataUri,
-          mimeType,
-          sources: [source],
-        };
-
-        assets.set(absolutePath, entry);
-      }
+    for (const address of notFound) {
+      console.warn(`⚠ Not in the bundle: ${address} does not exist`);
+    }
+    for (const address of new Set(computed.map(({ address }) => address))) {
+      console.warn(
+        `⚠ Not in the bundle: ${address}, an address that is put together while the presentation plays`
+      );
     }
 
     // Log any collision warnings

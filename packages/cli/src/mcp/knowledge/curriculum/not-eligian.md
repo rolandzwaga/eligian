@@ -22,14 +22,14 @@ Models write Eligian from their priors: TypeScript, CSS, GSAP scripts, video pla
 
 ## JavaScript
 
-- **No `let`, `return`, `while`, arrow functions or JavaScript expressions.** Actions are lists of operations. Write `const` for values (a program-level `const` is `$globaldata.<name>`, one inside an action is `@name`), `if (…) { } else { }` (with `else if`), and `for (item in collection) { }` with `break` / `continue`.
+- **No `let`, `return`, `while`, arrow functions or JavaScript expressions.** Actions are lists of operations. Write `const` for values and read them as `@name`, `if (…) { } else { }` (with `else if`), and `for (item in collection) { }` with `break` / `continue`.
 - **No inline JavaScript or DOM code.** Real code goes in a host module: `extensions "./host.ts" { operation trackEvent(eventName: string) }`, then call `trackEvent("start")` like any operation. A host operation declares no needs or outputs, so select before you call it.
 - **No HTML or JSX in `.eligian`.** The markup lives in `layout.html`; a fragment can be imported (`import hint from "./hint.html"`) and inserted with `setElementContent(@hint)` (a named import is read as `@name`).
 
 ## Actions and data
 
 - **No return values from a called action.** A called action gets a copy of the caller's operation data plus its arguments, and nothing flows back. Make the action do the whole job (select and mutate), or compute the value in the caller's block.
-- **No variables shared between timelines** other than global data. A program-level `const` is visible to every timeline as `$globaldata.<name>`; at runtime `setGlobalData` copies properties of the operation data into global data.
+- **No variables shared between timelines** other than global data. A program-level `const` is visible to every timeline as `@name`; a constant value is not in the global data, so `$globaldata.<name>` does not find it. At runtime `setGlobalData` copies properties of the operation data into global data.
 - **No state from a start block in its end block.** Both start from empty operation data, so an end block selects its element again (or use `at … target "#el" [ … ] [ … ]`, which selects in both).
 - **No timelines, lifecycle blocks or event actions in a library**: a `library` file holds only actions.
 

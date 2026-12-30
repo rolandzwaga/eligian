@@ -374,6 +374,23 @@ timeline "Second" in "#stage" using raf {
     });
   });
 
+  it.each([
+    'layout\n',
+    'styles\ntimeline "A" in "#a" using raf { at 0s..1s [ log("a") ] [ ] }\n',
+    'import pic from\n',
+    'locales\n',
+    'extensions\ntimeline\n',
+    'timeline "A" in "#a" using video from "./x.mp4" {\n  captions { "en-US" }\n}\n',
+    'timeline "A" in "#a" using video from\n',
+    'languages { * "en" }\naction foo(\nconst\n',
+  ])('an unfinished program has an inventory too: %j', async source => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-project-part-')));
+    tempDirs.push(dir);
+    fs.writeFileSync(path.join(dir, 'main.eligian'), source);
+    const { programs } = await project({ path: 'main.eligian' }, dir);
+    expect(programs.map(({ file }) => path.basename(file))).toEqual(['main.eligian']);
+  });
+
   it('assets.problems is exactly the seeded three', async () => {
     const program = await programOf('main.eligian');
     expect(program.assets.problems.map(p => [p.code, p.path, p.line, p.column])).toEqual([

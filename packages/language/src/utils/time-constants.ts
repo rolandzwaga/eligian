@@ -8,8 +8,9 @@
  *   at 15s for @beat as editBeat [ ... ]
  *   stagger 200ms ["#a", "#b"] at editBeat.end with reveal() for 1.5s
  */
-import { type AstNode, AstUtils, GrammarUtils } from 'langium';
+import { type AstNode, GrammarUtils } from 'langium';
 import {
+  type BinaryTimeExpression,
   type EventTimeReference,
   type Expression,
   isBinaryExpression,
@@ -19,19 +20,22 @@ import {
   isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
+  isTimelineEvent,
   isTimeValue,
   isUnaryExpression,
   isVariableDeclaration,
   isVariableReference,
   type LabeledEvent,
   type MarkDeclaration,
+  type SequenceItem,
+  type TimeExpression,
   type Timeline,
   type TimelineEvent,
   type TimeRange,
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
-import { convertTimeToSeconds } from './time-units.js';
+import { convertTimeToSeconds, timeArithmetic } from './time-units.js';
 
 /** A time constant's value in seconds, or why it is not one. */
 export type TimeConstantValue =
@@ -85,18 +89,8 @@ function evaluate(
     if (left.error !== undefined) return left;
     const right = evaluate(expr.right, name, visiting);
     if (right.error !== undefined) return right;
-    switch (expr.op) {
-      case '+':
-        return { seconds: left.seconds + right.seconds };
-      case '-':
-        return { seconds: left.seconds - right.seconds };
-      case '*':
-        return { seconds: left.seconds * right.seconds };
-      default:
-        return right.seconds === 0
-          ? { error: `'@${name}' divides a time by zero` }
-          : { seconds: left.seconds / right.seconds };
-    }
+    const seconds = timeArithmetic(expr.op, left.seconds, right.seconds);
+    return seconds === undefined ? { error: `'@${name}' divides a time by zero` } : { seconds };
   }
   if (isVariableReference(expr)) {
     const declaration = expr.variable?.ref;
@@ -202,6 +196,30 @@ export function eventsAndMarks(timeline: Timeline): (TimelineEvent | MarkDeclara
   return [...timeline.events, ...marks].sort((a, b) => offset(a) - offset(b));
 }
 
+/** The event or mark of `timeline` that holds `node`, and the item when that event is a sequence. */
+function holderOf(
+  node: AstNode,
+  timeline: Timeline
+): { readonly event: TimelineEvent | MarkDeclaration; readonly item?: SequenceItem } | undefined {
+  let item: SequenceItem | undefined;
+  let current: AstNode | undefined = node;
+  while (current && current.$container !== timeline) {
+    if (isSequenceItem(current)) item = current;
+    current = current.$container;
+  }
+  return isTimelineEvent(current) || isMarkDeclaration(current)
+    ? { event: current, item }
+    : undefined;
+}
+
+/** Whether `a` is written after `b`; both are events or marks of one timeline, or items of one sequence. */
+function isWrittenAfter(a: AstNode, b: AstNode): boolean {
+  if (a.$containerProperty === b.$containerProperty) {
+    return (a.$containerIndex ?? 0) > (b.$containerIndex ?? 0);
+  }
+  return (a.$cstNode?.offset ?? 0) > (b.$cstNode?.offset ?? 0);
+}
+
 /**
  * Whether `target` comes before the time `node` in the body of `timeline`: an
  * earlier event or mark, or an earlier item of the same sequence. True when
@@ -209,15 +227,11 @@ export function eventsAndMarks(timeline: Timeline): (TimelineEvent | MarkDeclara
  * interaction may refer to any label.
  */
 export function isLabelBefore(target: LabeledEvent, node: AstNode, timeline: Timeline): boolean {
-  const holds = (candidate: AstNode) => AstUtils.streamAst(candidate).some(child => child === node);
-  const body = eventsAndMarks(timeline);
-  const at = body.findIndex(holds);
-  if (at === -1) return true;
-  const targetAt = body.indexOf(isSequenceItem(target) ? target.$container : target);
-  if (at !== targetAt) return at > targetAt;
-  const referencing = body[at];
-  if (!isSequenceBlock(referencing) || !isSequenceItem(target)) return false;
-  return referencing.items.findIndex(holds) > referencing.items.indexOf(target);
+  const holder = holderOf(node, timeline);
+  if (!holder) return true;
+  const targetEvent = isSequenceItem(target) ? target.$container : target;
+  if (holder.event !== targetEvent) return isWrittenAfter(holder.event, targetEvent);
+  return isSequenceItem(target) && holder.item !== undefined && isWrittenAfter(holder.item, target);
 }
 
 /**
@@ -234,4 +248,89 @@ export function labeledEvents(timeline: Timeline): LabeledEvent[] {
     }
   }
   return result;
+}
+
+/**
+ * Message for a property chain (`$scope.x`) used as a time. Shared by the
+ * compiler and the IDE validator so both report the same wording.
+ */
+export function propertyChainTimeMessage(chain: { scope: string; properties: string[] }): string {
+  const name = `$${chain.scope}.${chain.properties.join('.')}`;
+  return `Property references are not supported in time expressions: ${name}. Use a literal time (e.g. 2s) or a constant expression.`;
+}
+
+/** Whether `node` divides by a zero that is known without the times of labels. */
+export const dividesByZero = (node: BinaryTimeExpression): boolean =>
+  node.op === '/' && node.right !== undefined && evaluateTime(node.right, undefined).seconds === 0;
+
+/** Message for `2s / 0`. */
+export const TIME_DIVISION_BY_ZERO_MESSAGE = 'A time cannot be divided by zero';
+
+/**
+ * Start and end (seconds) of the labeled events before a time (`at … as intro`,
+ * idea #10); an open range (`at 5s.. as keep`) and a mark have no end.
+ */
+export type EventLabelTimes = ReadonlyMap<
+  LabeledEvent,
+  { readonly start: number; readonly end?: number }
+>;
+
+/** A time in seconds, or why it has none and which part of it is the reason. */
+export type TimeResult =
+  | { readonly seconds: number; readonly error?: undefined }
+  | { readonly seconds?: undefined; readonly error: string; readonly node: AstNode };
+
+/**
+ * The value of a time expression: the one evaluator of the compiler (which makes an error of the
+ * reason) and of the editor (for which the time is "not known"). A relative literal (`+2s`) counts
+ * from `base`, `intro.end` is looked up in `labels`.
+ */
+export function evaluateTime(
+  expr: TimeExpression,
+  base: number | undefined,
+  labels: EventLabelTimes = new Map()
+): TimeResult {
+  switch (expr.$type) {
+    case 'TimeLiteral':
+      return { seconds: convertTimeToSeconds(expr.value, expr.unit) };
+    case 'RelativeTimeLiteral':
+      return base === undefined
+        ? { error: 'The time that this one is relative to is not known', node: expr }
+        : { seconds: base + convertTimeToSeconds(expr.value, expr.unit) };
+    case 'VariableReference': {
+      const constant = timeConstantValue(expr);
+      return constant.error === undefined ? constant : { error: constant.error, node: expr };
+    }
+    case 'EventTimeReference': {
+      const edge = referencedEdge(expr);
+      if (!edge) return { error: eventEdgeMessage(expr), node: expr };
+      const event = expr.event?.ref;
+      const times = event && labels.get(event);
+      const label = expr.event?.$refText ?? '?';
+      if (!times) return { error: laterEventMessage(label), node: expr };
+      const seconds = times[edge];
+      return seconds === undefined
+        ? { error: openRangeEndMessage(label), node: expr }
+        : { seconds };
+    }
+    case 'BinaryTimeExpression': {
+      // A half-typed `2s +` has no right side
+      if (!expr.left || !expr.right) return { error: 'This time is not complete', node: expr };
+      const left = evaluateTime(expr.left, base, labels);
+      if (left.error !== undefined) return left;
+      const right = evaluateTime(expr.right, base, labels);
+      if (right.error !== undefined) return right;
+      const seconds = timeArithmetic(expr.op, left.seconds, right.seconds);
+      return seconds === undefined
+        ? { error: TIME_DIVISION_BY_ZERO_MESSAGE, node: expr }
+        : { seconds };
+    }
+    case 'PropertyChainReference':
+      return { error: propertyChainTimeMessage(expr), node: expr };
+    default:
+      return {
+        error: `Unknown time expression type: ${(expr as AstNode).$type}`,
+        node: expr,
+      };
+  }
 }

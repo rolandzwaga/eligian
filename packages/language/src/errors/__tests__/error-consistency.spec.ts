@@ -6,19 +6,17 @@
  *
  * Test Strategy:
  * - Test formatError() produces consistent format for all error types
- * - Test formatErrorWithSnippet() includes source code context
  * - Test formatForVSCode() converts to vscode.Diagnostic format
  *
  * Expected Format:
  * - formatError(): "{file}:{line}:{column} {message}\nHint: {hint}"
- * - formatErrorWithSnippet(): adds source code excerpt with error marker
  * - formatForVSCode(): returns vscode.Diagnostic with proper range and message
  */
 
 import { createFileNotFoundError, createPermissionError } from '@eligian/shared-utils';
 import { describe, expect, test } from 'vitest';
 // Import formatters (WILL FAIL UNTIL IMPLEMENTED)
-import { formatError, formatErrorWithSnippet, formatForVSCode } from '../formatters.js';
+import { formatError, formatForVSCode } from '../formatters.js';
 import type {
   CompilerError,
   CssImportError,
@@ -203,78 +201,6 @@ describe('Error Consistency - formatError()', () => {
       // Should not have file:line:column format (no location)
       expect(formatted).not.toMatch(/^[^:]+:\d+:\d+/); // No file:line:column at start
     });
-  });
-});
-
-describe('Error Consistency - formatErrorWithSnippet()', () => {
-  const source = `timeline "Demo" at 0s {
-  at 0s..5s {
-    fadeIn("#box")
-  }
-}`;
-
-  test('includes source code excerpt with error marker', () => {
-    const error: ValidationError = {
-      _tag: 'ValidationError',
-      kind: 'UndefinedReference',
-      message: "Action 'fadeIn' not defined",
-      location: {
-        file: 'test.eligian',
-        line: 3,
-        column: 5,
-        length: 6,
-      },
-      hint: 'Define the action before using it',
-    };
-
-    const formatted = formatErrorWithSnippet(error, source);
-
-    // Should include basic formatted error
-    expect(formatted).toContain('test.eligian:3:5');
-    expect(formatted).toContain("Action 'fadeIn' not defined");
-
-    // Should include source lines around error
-    expect(formatted).toContain('at 0s..5s {');
-    expect(formatted).toContain('fadeIn("#box")');
-
-    // Should include error marker (e.g., ^^^^^ under the error)
-    expect(formatted).toMatch(/[\^~]{5,}/); // At least 5 marker characters
-  });
-
-  test('handles error at start of file', () => {
-    const error: ParseError = {
-      _tag: 'ParseError',
-      message: 'Unexpected token',
-      location: {
-        file: 'test.eligian',
-        line: 1,
-        column: 1,
-        length: 8,
-      },
-    };
-
-    const formatted = formatErrorWithSnippet(error, source);
-
-    expect(formatted).toContain('timeline "Demo"');
-    expect(formatted).toContain('Unexpected token');
-  });
-
-  test('handles error at end of file', () => {
-    const error: ParseError = {
-      _tag: 'ParseError',
-      message: 'Expected closing brace',
-      location: {
-        file: 'test.eligian',
-        line: 5,
-        column: 1,
-        length: 1,
-      },
-    };
-
-    const formatted = formatErrorWithSnippet(error, source);
-
-    expect(formatted).toContain('Expected closing brace');
-    expect(formatted).toContain('}'); // Last line
   });
 });
 

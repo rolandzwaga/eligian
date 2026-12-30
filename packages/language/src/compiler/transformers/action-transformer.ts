@@ -44,7 +44,7 @@ export const transformActionDefinition = (
     const actionScope: ScopeContext = {
       inActionBody: true,
       actionParameters: (actionDef.parameters || []).map(p => p.name),
-      loopVariableName: undefined,
+      loops: [],
       scopedConstants: new Map(), // Start with empty map for action-scoped constants
       programConstants,
       actionSystemNames,
@@ -151,7 +151,7 @@ export const transformEventAction = (
     const eventActionScope: ScopeContext = {
       inActionBody: true,
       actionParameters: parameterNames,
-      loopVariableName: undefined,
+      loops: [],
       scopedConstants: new Map(),
       programConstants,
       eventActionParameters: parameterContext.parameters, // T021: Pass parameter indices

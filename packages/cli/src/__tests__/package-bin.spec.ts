@@ -442,7 +442,7 @@ describe('the eligian npm package', () => {
       )) as Record<string, unknown>;
       expect(typeof evals.promotionEvidence).toBe('function');
       expect(typeof evals.renderPromotionEvidence).toBe('function');
-      expect(evals.REVIEW_CODES).toHaveLength(13);
+      expect(evals.REVIEW_CODES).toHaveLength(15);
     }
   );
 });

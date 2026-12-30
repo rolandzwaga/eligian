@@ -30,13 +30,25 @@
  *   `node_modules/lottie-web` is found from the program's directory upward;
  * - `gsap-not-installed` (Eligius 4.7): the same for `gsap` and every operation
  *   that loads it (`tween`, `runChoreography`, a `loadGsap` in the source).
+ *
+ * The files that the layout, `loadJson` and the operations refer to (`configFiles`, which the
+ * bundler uses too):
+ * - `asset-file-missing`: the file does not exist, so the presentation misses it (a bundle of a
+ *   program whose layout or `loadJson` names it fails);
+ * - `asset-address-computed`: the address is put together while playing (`"./img/" + name + ".png"`),
+ *   so the bundler and the preview cannot know which file it is.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
   type CheckDiagnostic,
+  configFiles,
   type EligianMapAction,
   hostOperations,
+  isDefaultImport,
+  locateConfigPath,
+  type OperationList,
+  operationLists,
   type QuickFix,
 } from '@eligian/language';
 import {
@@ -50,6 +62,7 @@ import {
   type WalkEvent,
   walkOperations,
 } from '@eligian/language/mcp';
+import { splitAddress } from '@eligian/shared-utils';
 import type { CompileResult } from '../compile-file.js';
 
 export const REVIEW_CODES = [
@@ -57,6 +70,8 @@ export const REVIEW_CODES = [
   'class-never-removed',
   'state-not-restored',
   ...TIMELINE_REVIEW_CODES,
+  'asset-file-missing',
+  'asset-address-computed',
   'host-operation-in-block-without-select',
   'lottie-web-not-installed',
   'gsap-not-installed',
@@ -92,6 +107,7 @@ export function reviewConfig(compiled: Compiled, file: string): CheckDiagnostic[
   return [
     ...perTimeline,
     ...timelineFindings(compiled.program, file).map(finding => timelineWarning(file, finding)),
+    ...assetFindings(compiled, file),
     ...hostOperationsWithoutSelect(compiled, file),
     ...lottieNotInstalled(compiled, file),
     ...gsapNotInstalled(compiled, file),
@@ -118,6 +134,56 @@ function diagnostic(
     code,
     ...(quickFix ? { data: { quickFix } } : {}),
   };
+}
+
+// --- asset-file-missing, asset-address-computed -------------------------------
+
+function assetFindings({ config, map, program }: Compiled, file: string): CheckDiagnostic[] {
+  const directory = path.dirname(file);
+  const { files, computed } = configFiles(config);
+  const layout = program.statements.find(
+    statement => isDefaultImport(statement) && statement.type === 'layout'
+  );
+  const layoutFile =
+    layout && isDefaultImport(layout) ? path.resolve(directory, layout.path) : undefined;
+
+  const locationOf = ({ path: at, at: offset }: { path: string; at?: number }) => {
+    if (offset === undefined) return locateConfigPath(map, config, at);
+    const lines = (config.layoutTemplate ?? '').slice(0, offset).split('\n');
+    return {
+      ...(layoutFile ? { file: layoutFile } : {}),
+      line: lines.length,
+      column: lines[lines.length - 1].length + 1,
+      length: 1,
+    };
+  };
+
+  const missing = files
+    // The timeline checks report the media files and captions; `/…` is for the server of the page
+    .filter(({ address, origin }) => origin !== 'settings' && !address.startsWith('/'))
+    .flatMap(reference => {
+      const target = path.resolve(directory, splitAddress(reference.address).file);
+      if (fs.existsSync(target)) return [];
+      return diagnostic(
+        file,
+        'asset-file-missing',
+        `The file "${reference.address}" does not exist: ${target}. ${reference.origin === 'content' ? 'The presentation misses it' : 'A bundle cannot be made without it'}`,
+        locationOf(reference)
+      );
+    });
+  const unknown = computed.map(reference =>
+    diagnostic(
+      file,
+      'asset-address-computed',
+      `The address "${reference.address}" is put together while the presentation plays, so a bundle and the preview do not have the file: write the whole address, for example as an argument or in the list of a loop`,
+      locationOf(reference)
+    )
+  );
+  const seen = new Set<string>();
+  return [...missing, ...unknown].filter(({ message, line, column, file: at }) => {
+    const key = JSON.stringify([at, line, column, message]);
+    return !seen.has(key) && seen.add(key) !== undefined;
+  });
 }
 
 // --- controller-imbalance ---------------------------------------------------
@@ -501,37 +567,6 @@ const timelineWarning = (file: string, finding: TimelineFinding): CheckDiagnosti
 type Operations = Timeline['timelineActions'][number]['startOperations'];
 type Operation = Operations[number];
 
-interface OperationList {
-  readonly id: string;
-  readonly phase: 'start' | 'end';
-  readonly operations: Operations;
-  /** A named action's body: it runs on a copy of its caller's operation data */
-  readonly named: boolean;
-}
-
-interface ListedAction {
-  readonly id: string;
-  readonly startOperations: Operations;
-  readonly endOperations?: Operations;
-}
-
-/** Every operation list of the compiled config, start and end. */
-function operationLists(config: Compiled['config']): OperationList[] {
-  const lists = (actions: readonly ListedAction[] | undefined, named: boolean) =>
-    (actions ?? []).flatMap((action): OperationList[] => [
-      { id: action.id, phase: 'start', operations: action.startOperations, named },
-      ...(action.endOperations
-        ? [{ id: action.id, phase: 'end' as const, operations: action.endOperations, named }]
-        : []),
-    ]);
-  return [
-    ...lists(config.initActions, false),
-    ...lists(config.eventActions, false),
-    ...config.timelines.flatMap(timeline => lists(timeline.timelineActions, false)),
-    ...lists(config.actions, true),
-  ];
-}
-
 /** The source location of operation `index` of `list`, or of its action. */
 function locationOf(compiled: Compiled, list: OperationList, index: number) {
   const mapped = compiled.map.actions[list.id];
@@ -553,23 +588,26 @@ function hostOperationsWithoutSelect(compiled: Compiled, file: string): CheckDia
       .map(operation => operation.name)
   );
   if (unselected.size === 0) return [];
-  return operationLists(compiled.config)
-    .filter(list => !list.named)
-    .flatMap(list => {
-      const firstSelect = list.operations.findIndex(op => op.systemName === 'selectElement');
-      return list.operations.flatMap((op, index) =>
-        unselected.has(op.systemName) && (firstSelect === -1 || firstSelect > index)
-          ? [
-              diagnostic(
-                file,
-                'host-operation-in-block-without-select',
-                `Host operation "${op.systemName}" runs with no selectElement before it in this block: select an element first (selectElement, target or with), or declare a "selector" parameter`,
-                locationOf(compiled, list, index)
-              ),
-            ]
-          : []
-      );
-    });
+  return (
+    operationLists(compiled.config)
+      // A named action runs on a copy of its caller's operation data
+      .filter(list => list.kind !== 'action')
+      .flatMap(list => {
+        const firstSelect = list.operations.findIndex(op => op.systemName === 'selectElement');
+        return list.operations.flatMap((op, index) =>
+          unselected.has(op.systemName) && (firstSelect === -1 || firstSelect > index)
+            ? [
+                diagnostic(
+                  file,
+                  'host-operation-in-block-without-select',
+                  `Host operation "${op.systemName}" runs with no selectElement before it in this block: select an element first (selectElement, target or with), or declare a "selector" parameter`,
+                  locationOf(compiled, list, index)
+                ),
+              ]
+            : []
+        );
+      })
+  );
 }
 
 // --- lottie-web-not-installed -------------------------------------------------

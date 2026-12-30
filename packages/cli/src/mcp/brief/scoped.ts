@@ -67,7 +67,7 @@ const SCOPE_IDS: Readonly<Record<AdditionKind, readonly string[]>> = {
     'A6',
   ],
   language: ['L2', 'L3', 'L4', 'L5'],
-  'host-module': ['H1', 'H2', 'H3', 'H4'],
+  'host-module': ['H1', 'H2', 'H3', 'H4', 'H5'],
 };
 
 /** The section heading of an addition in `BRIEF.md` and its HMAC section (FR-035, FR-038). */

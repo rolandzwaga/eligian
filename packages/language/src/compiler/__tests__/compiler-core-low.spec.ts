@@ -241,6 +241,8 @@ timeline "t" in ".test-container" using ${provider} from "${source}" {
       ['./a.xyz', 'video', 'video/xyz'],
       ['./a.xyz', 'audio', 'audio/xyz'],
       ['./noext', 'video', 'video/mp4'],
+      ['./a.ogg', 'video', 'video/ogg'],
+      ['./a.ogg', 'audio', 'audio/ogg'],
     ])('mediaMimeType(%s, %s) is %s', (src, provider, expected) => {
       expect(mediaMimeType(src, provider)).toBe(expected);
     });

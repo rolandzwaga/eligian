@@ -157,13 +157,10 @@ export type TimelineIR = {
   readonly sourceLocation: SourceLocation;
 };
 
-/**
- * T278: DurationIR extends Eligius IDuration to support TimeExpression
- * Eligius IDuration only supports numbers, but DSL needs compile-time expressions
- */
+/** Eligius' IDuration, read-only and always with an end (see `open` below) */
 type DurationIR = {
-  readonly start: number | TimeExpression;
-  readonly end: number | TimeExpression;
+  readonly start: number;
+  readonly end: number;
 };
 
 /**
@@ -180,7 +177,6 @@ export type EndableActionIR = {
 
 /**
  * T278: TimelineActionIR extends Eligius ITimelineActionConfiguration with sourceLocation
- * Uses DurationIR instead of IDuration to support TimeExpression
  */
 export type TimelineActionIR = {
   readonly id: string;
@@ -232,8 +228,8 @@ export type OperationConfigIR = IOperationConfiguration<TOperationData> & {
  */
 export type EventIR = {
   readonly id: string;
-  readonly start: number | TimeExpression;
-  readonly end: number | TimeExpression;
+  readonly start: number;
+  readonly end: number;
   readonly actions: ReadonlyArray<ActionIR>;
   readonly conditions?: ReadonlyArray<ConditionIR>;
   readonly metadata?: Readonly<Record<string, JsonValue>>;
@@ -264,19 +260,6 @@ export type ParameterIR = {
 };
 
 type ParameterType = 'selector' | 'number' | 'string' | 'boolean';
-
-/**
- * Time expression - supports relative times, calculations
- */
-export type TimeExpression =
-  | { readonly kind: 'literal'; readonly value: number }
-  | { readonly kind: 'variable'; readonly name: string }
-  | {
-      readonly kind: 'binary';
-      readonly op: '+' | '-' | '*' | '/';
-      readonly left: TimeExpression;
-      readonly right: TimeExpression;
-    };
 
 /**
  * Action - what happens when an event triggers
@@ -315,7 +298,7 @@ export type ActionCallIR = {
  * Argument passed to an action call
  */
 type ArgumentIR = {
-  readonly value: JsonValue | TargetSelector | TimeExpression;
+  readonly value: JsonValue | TargetSelector;
   readonly sourceLocation: SourceLocation;
 };
 

@@ -14,14 +14,11 @@ import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { mapConfigFiles } from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  collectAssets,
-  mapConfigAssetRefs,
-  rewriteConfigAssetRefs,
-} from '../bundler/asset-collector.js';
+import { collectAssets, rewriteConfigAssetRefs } from '../bundler/asset-collector.js';
 import { createBundle, deriveTitle, unsafeForceCleanupReason } from '../bundler/index.js';
 import { bundleRuntime } from '../bundler/runtime-bundler.js';
 import { parseInlineThreshold, validateOptionCombination } from '../cli-options.js';
@@ -161,7 +158,7 @@ describe('#44 media timeline sources', () => {
     } as unknown as IEngineConfiguration;
 
     const seen: string[] = [];
-    mapConfigAssetRefs(config, ref => {
+    mapConfigFiles(config, ref => {
       seen.push(ref);
       return ref;
     });

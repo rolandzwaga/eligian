@@ -209,10 +209,8 @@ export abstract class FileImportWatcherManager {
     const watcher = vscode.workspace.createFileSystemWatcher(pattern);
     this.watchers.set(key, watcher);
 
-    // File creation (restored after a delete, renamed back to an imported name, or created
-    // after the import was written) re-tracks the file and revalidates, for every watcher.
     watcher.onDidCreate(uri => {
-      this.handleFileCreate(uri);
+      this.handleFileChange(uri);
     });
 
     watcher.onDidChange(uri => {
@@ -231,7 +229,7 @@ export abstract class FileImportWatcherManager {
    *
    * Accumulate-only semantics (no clear) so multiple documents tracking files
    * via the shared watcher do not evict each other's entries; tracked files are
-   * cleared only on delete or {@link dispose}.
+   * cleared only by {@link dispose}.
    */
   private updateTrackedFiles(files: string[]): void {
     for (const file of files) {
@@ -240,41 +238,13 @@ export abstract class FileImportWatcherManager {
   }
 
   /**
-   * Handle a file-create event.
-   *
-   * When a file that documents import appears (delete followed by create, a rename back
-   * to an imported name, or a file created after the import was written), it is tracked
-   * again - the preceding delete event untracked it - and revalidation plus the
-   * hot-reload callback run through the usual debounce.
-   */
-  private handleFileCreate(uri: vscode.Uri): void {
-    const filePath = uri.fsPath;
-    const fileUri = vscode.Uri.file(filePath).toString();
-
-    if (!this.importsByFile.has(fileUri)) {
-      return;
-    }
-
-    this.trackedFiles.add(filePath);
-    this.debounceChange(filePath);
-  }
-
-  /**
-   * Handle a file-change event (private helper).
+   * Handle a file that is created (restored after a delete, renamed back to an imported name, or
+   * made after the import was written) or changed.
    */
   private handleFileChange(uri: vscode.Uri): void {
-    const filePath = uri.fsPath;
-
-    // Only process tracked files. A file that documents still import is tracked again here
-    // so a missed create event (coalesced delete + add) cannot leave hot-reload dead.
-    if (!this.trackedFiles.has(filePath)) {
-      if (!this.importsByFile.has(vscode.Uri.file(filePath).toString())) {
-        return;
-      }
-      this.trackedFiles.add(filePath);
+    if (this.trackedFiles.has(uri.fsPath)) {
+      this.debounceChange(uri.fsPath);
     }
-
-    this.debounceChange(filePath);
   }
 
   /**
@@ -291,15 +261,11 @@ export abstract class FileImportWatcherManager {
       this.notifyFileChanged(fileUri);
     }
 
-    // Stop tracking the deleted file and clear any pending debounce timer.
-    if (wasTracked) {
-      this.trackedFiles.delete(filePath);
-
-      const timer = this.debounceTimers.get(filePath);
-      if (timer) {
-        clearTimeout(timer);
-        this.debounceTimers.delete(filePath);
-      }
+    // A pending change is about a file that is gone. The file stays tracked: it can come back.
+    const timer = this.debounceTimers.get(filePath);
+    if (timer) {
+      clearTimeout(timer);
+      this.debounceTimers.delete(filePath);
     }
   }
 

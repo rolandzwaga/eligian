@@ -8,7 +8,7 @@
 import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { HostModule } from '@eligian/language';
+import { type HostModule, operationLists } from '@eligian/language';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import type * as esbuild from 'esbuild';
@@ -21,44 +21,8 @@ import { type RuntimeBundleConfig, RuntimeBundleError } from './types.js';
  * to collect unique operation system names.
  */
 export function extractUsedOperations(config: IEngineConfiguration): string[] {
-  const operations = new Set<string>();
-
-  function walkOperations(ops: Array<{ systemName?: string }> | undefined) {
-    if (!ops) return;
-    for (const op of ops) {
-      if (op.systemName) {
-        operations.add(op.systemName);
-      }
-    }
-  }
-
-  // Walk init actions
-  for (const action of config.initActions ?? []) {
-    walkOperations(action.startOperations);
-    walkOperations(action.endOperations);
-  }
-
-  // Walk actions
-  for (const action of config.actions ?? []) {
-    walkOperations(action.startOperations);
-    walkOperations(action.endOperations);
-  }
-
-  // Walk event actions (at config level)
-  // Note: IEventActionConfiguration only has startOperations (no endOperations)
-  for (const eventAction of config.eventActions ?? []) {
-    walkOperations(eventAction.startOperations);
-  }
-
-  // Walk timelines
-  for (const timeline of config.timelines ?? []) {
-    for (const timelineAction of timeline.timelineActions ?? []) {
-      walkOperations(timelineAction.startOperations);
-      walkOperations(timelineAction.endOperations);
-    }
-  }
-
-  return [...operations];
+  const names = operationLists(config).flatMap(list => list.operations.map(op => op.systemName));
+  return [...new Set(names)].filter(Boolean);
 }
 
 /** The classes the engine resolves by name besides operations. */
@@ -106,26 +70,10 @@ export function extractUsedSystemEntries(config: IEngineConfiguration): UsedSyst
     addProvider(overrides.containerProvider);
   }
 
-  function walkControllers(
-    ops: Array<{ systemName?: string; operationData?: { systemName?: string } }> | undefined
-  ) {
-    for (const op of ops ?? []) {
-      if (op.systemName === 'getControllerInstance' && op.operationData?.systemName) {
-        controllers.add(op.operationData.systemName);
-      }
-    }
-  }
-  for (const action of [...(config.initActions ?? []), ...(config.actions ?? [])]) {
-    walkControllers(action.startOperations);
-    walkControllers(action.endOperations);
-  }
-  for (const eventAction of config.eventActions ?? []) {
-    walkControllers(eventAction.startOperations);
-  }
-  for (const timeline of config.timelines ?? []) {
-    for (const timelineAction of timeline.timelineActions ?? []) {
-      walkControllers(timelineAction.startOperations);
-      walkControllers(timelineAction.endOperations);
+  for (const { operations } of operationLists(config)) {
+    for (const { systemName, operationData } of operations) {
+      const controller = (operationData as { systemName?: string } | undefined)?.systemName;
+      if (systemName === 'getControllerInstance' && controller) controllers.add(controller);
     }
   }
 

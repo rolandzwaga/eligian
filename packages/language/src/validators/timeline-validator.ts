@@ -1,3 +1,4 @@
+import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { interactionLabelTimes } from '../compiler/transformers/navigate-operations.js';
 import {
@@ -11,12 +12,11 @@ import {
   formatSeconds,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
-import { propertyChainTimeMessage } from '../compiler/transformers/time-transformer.js';
-import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
-import { isValidLanguageCode } from '../eligian-validator.js';
+import { reportSelectorIssues } from '../css/selector-validation.js';
 import {
+  type BinaryTimeExpression,
   type EventTimeReference,
   isBinaryExpression,
   isBinaryTimeExpression,
@@ -46,6 +46,7 @@ import {
 } from '../type-system-typir/utils/time-expression.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
+  dividesByZero,
   eventEdgeMessage,
   isLabelBefore,
   isOpenEvent,
@@ -53,7 +54,9 @@ import {
   labeledEvents,
   laterEventMessage,
   openRangeEndMessage,
+  propertyChainTimeMessage,
   referencedEdge,
+  TIME_DIVISION_BY_ZERO_MESSAGE,
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
   timeConstantValue,
@@ -89,9 +92,11 @@ export class TimelineValidator extends BaseValidator {
     const validProviders: string[] = ['video', 'audio', 'raf', 'scroll', 'keyboard', 'custom'];
 
     if (!validProviders.includes(timeline.provider)) {
+      // An unknown word is a syntax error as well, which leaves no provider
+      const provider = timeline.provider ? ` '${timeline.provider}'` : '';
       accept(
         'error',
-        `Invalid timeline provider '${timeline.provider}'. Must be one of: ${validProviders.join(', ')}`,
+        `Invalid timeline provider${provider}. Must be one of: ${validProviders.join(', ')}`,
         {
           node: timeline,
           property: 'provider',
@@ -166,7 +171,7 @@ export class TimelineValidator extends BaseValidator {
 
     const seen = new Set<string>();
     for (const entry of block.entries) {
-      if (!isValidLanguageCode(entry.code)) {
+      if (!isLanguageCode(entry.code)) {
         accept(
           'error',
           "Invalid language code format. Expected format: 'xx-XX' (e.g., 'en-US', 'nl-NL', 'fr-FR')",
@@ -486,10 +491,7 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
 
-    // Parse timeline container selector
-    const { classes, ids, valid, error } = parseSelector(timeline.containerSelector);
-
-    // Check syntax
+    const { valid, error } = parseSelector(timeline.containerSelector);
     if (!valid) {
       accept('error', `Invalid CSS selector syntax: ${error}`, {
         node: timeline,
@@ -499,36 +501,14 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
 
-    // Validate classes exist
-    for (const className of classes) {
-      if (!availableClasses.has(className)) {
-        const suggestions = findSimilarClasses(className, availableClasses);
-        const suggestionText =
-          suggestions.length > 0
-            ? ` (Did you mean: ${suggestions.map(s => `.${s}`).join(', ')}?)`
-            : '';
-        accept(
-          'error',
-          `Unknown CSS class in timeline container selector: '${className}'${suggestionText}`,
-          {
-            node: timeline,
-            property: 'containerSelector',
-            data: { code: diagnosticCode('unknown_css_class_in_selector'), suggestions },
-          }
-        );
-      }
-    }
-
-    // Validate IDs exist
-    for (const id of ids) {
-      if (!availableIDs.has(id)) {
-        accept('error', `Unknown CSS ID in timeline container selector: '${id}'`, {
-          node: timeline,
-          property: 'containerSelector',
-          data: { code: diagnosticCode('unknown_css_id_in_selector') },
-        });
-      }
-    }
+    reportSelectorIssues(
+      timeline.containerSelector,
+      timeline,
+      availableClasses,
+      availableIDs,
+      accept,
+      'containerSelector'
+    );
 
     // Optional (eligian.validation.selectorNotInLayout): in the CSS but not the layout
     reportNotInLayout(
@@ -596,6 +576,23 @@ export class TimelineValidator extends BaseValidator {
       node,
       code: diagnosticCode('time_constant_misuse'),
     });
+  }
+
+  /**
+   * `2s / 0`, also through a constant or a sum; a division by a label is left to the compiler. For
+   * a mark or a route that time is "not known", which has a code of its own.
+   */
+  checkTimeDivision(node: BinaryTimeExpression, accept: ValidationAcceptor): void {
+    const named =
+      AstUtils.getContainerOfType(node, isMarkDeclaration) ??
+      AstUtils.getContainerOfType(node, isRouteDeclaration);
+    if (!named && dividesByZero(node)) {
+      accept('error', TIME_DIVISION_BY_ZERO_MESSAGE, {
+        node,
+        property: 'right',
+        code: diagnosticCode('invalid_time_constant'),
+      });
+    }
   }
 
   /**

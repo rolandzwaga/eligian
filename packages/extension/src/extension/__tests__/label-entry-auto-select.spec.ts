@@ -178,10 +178,6 @@ describe('Label Editor Auto-Select Feature (Feature 041)', () => {
   });
 });
 
-// NOTE: The selectLabelById function in media/locale-editor.ts uses a simple
-// Array.findIndex call. Testing trivial array operations doesn't add value.
-// The webview code is tested via integration tests in dom-reconciliation.spec.ts.
-
 describe('Real consumePendingSelection Function (Feature 041)', () => {
   /**
    * Focused robustness checks for the "no pending selection" path. The

@@ -150,6 +150,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `captions-file-missing`: a file of a `captions` block does not exist.
     `captions-not-webvtt`: it does, but it is no WebVTT file (an `.srt`, for example),
     so no browser shows it.
+  - `asset-file-missing`: a picture, sound or video of the layout or of an operation
+    (`setElementAttributes({ src: "./photo.png" })`), or the file of a `loadJson`, does
+    not exist. `asset-address-computed`: its address is put together while the
+    presentation plays (`"./img/" + name + ".png"`), so a bundle does not have the file.
   - `timeline-container-not-in-layout`: a timeline's `in` selector names an id or
     class that the imported layout HTML does not have.
   - `media-timeline-first-without-start-gesture`: the first timeline is a media

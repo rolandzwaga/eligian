@@ -33,6 +33,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expandPatterns } from '../src/check/check-command.js';
+import { isLibrary } from '../src/check/files.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../../..');
@@ -55,23 +56,6 @@ function smokeExamplePatterns(): string[] {
   const patterns = [...script.matchAll(/"([^"]+)"/g)].map(match => match[1]);
   if (patterns.length === 0) throw new Error(`no patterns in smoke:examples: ${script}`);
   return patterns;
-}
-
-/** Whether the first statement (after comments and whitespace) is `library <name>`. */
-function isLibrary(source: string): boolean {
-  let rest = source.replace(/^﻿/, '');
-  for (;;) {
-    const trimmed = rest.replace(/^\s+/, '');
-    if (trimmed.startsWith('//')) {
-      const end = trimmed.indexOf('\n');
-      rest = end < 0 ? '' : trimmed.slice(end + 1);
-    } else if (trimmed.startsWith('/*')) {
-      const end = trimmed.indexOf('*/');
-      rest = end < 0 ? '' : trimmed.slice(end + 2);
-    } else {
-      return /^library\s+[A-Za-z_]/.test(trimmed);
-    }
-  }
 }
 
 /** The corpus, repo-relative with `/` separators, sorted, without duplicates. */
