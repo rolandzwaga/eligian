@@ -1,6 +1,6 @@
 import * as path from 'node:path';
+import type { ReadText } from '../utils/program-files.js';
 import { parseCSS } from './css-parser.js';
-import type { ReadText } from './unused-classes.js';
 
 /**
  * The stylesheets of a program, by absolute path: `cssFiles` (relative to it) and the local ones

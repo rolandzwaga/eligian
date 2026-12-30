@@ -151,6 +151,14 @@ timeline "t" in "#s" using raf { at 0s..1s [ addClass("in-program") ] }`,
     expect(unused(files, ['program', 'library'])).toEqual(['program']);
   });
 
+  it('reads a layout with a space in its name', () => {
+    const files = {
+      'main.eligian': "layout './my layout.html'",
+      'my layout.html': '<div class="panel-wide"></div>',
+    };
+    expect(unused(files, ['panel-wide', 'gone'])).toEqual(['gone']);
+  });
+
   it('knows a name that code puts together by its fixed part', () => {
     const files = {
       'main.eligian': 'extensions "./host.ts" { setup }\nfor (i in 1..3) { addClass("card-" + i) }',

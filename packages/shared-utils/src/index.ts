@@ -13,6 +13,8 @@ export * from './file-types.js';
 export * from './line-ending.js';
 // Locale type guards (inlined from eligius to keep its runtime out of Node bundles)
 export * from './locale-guards.js';
+// The files a module path can stand for
+export * from './module-files.js';
 // Package manager detection (spec 059 FR-041)
 export * from './package-manager.js';
 // Path resolution utilities (Phase 3 - US1)

@@ -185,13 +185,9 @@ export function withLoadedDocuments<T>(
   use: (loaded: LoadedDocuments) => Promise<T> | T,
   onUnreadable?: (file: string, error: unknown) => void
 ): Promise<T> {
+  // What `use` throws comes out as it is
   return Effect.runPromise(
-    exclusively(
-      Effect.tryPromise({
-        try: () => loadDocuments(files, use, onUnreadable),
-        catch: error => error,
-      })
-    )
+    exclusively(Effect.promise(() => loadDocuments(files, use, onUnreadable)))
   );
 }
 

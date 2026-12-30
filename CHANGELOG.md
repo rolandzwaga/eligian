@@ -28,6 +28,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Adopting a program sees its player controls**: `PlayToggleController` and `ScrubberController` are transport controls, a `DOMEventListenerController` is a reaction, and the `init` block counts too. What the code does not tell is asked, not recorded as "none".
 - **`eligian_project` answers for an unfinished program**, for example one with only `styles` on a line; such a file made the call fail for its whole directory.
 - **`eligian_compile` shows the `id` values that you wrote** in the selected part of a program, for example those of `createElement`; its update advice names the package manager of `package.json`.
+- **All files of a program are found**, also with a space or an accent in the name, behind `@import "theme.css"`, or named by a library: `eligian dev` rebuilds when they change, `eligian check` no longer reports a class that such a layout uses, and `eligian a11y` names the place in it.
 - **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
 - **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.
 - **A directory such as `demo (1)` is found**, a glob such as `demo/*` takes only the `.eligian` files, and another file that is named is refused with exit code 2 (`check`, `fmt`, `smoke`, `a11y`).
@@ -95,6 +96,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **The preview loads the host modules that the CLI bundles**: `./panel.js` written as `panel.ts`, and npm packages that are only there for `import`.
 - **Translation keys from a `$ref` in the locales file are known**, and a change of the referenced file is noticed.
 - **The preview keeps its playback bar** when the layout has an element with an id like `controls` or `scrubber`. The bar did not appear, and the preview moved the presentation's own slider.
 - **The preview returns to its position after a compile error.** It started again at 0 s, also with *Keep position on reload* on.

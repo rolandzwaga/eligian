@@ -29,10 +29,11 @@ import postcss, {
 } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
+import { type ReadText, readFromDisk } from '../utils/program-files.js';
 import type { CssCode } from './css-check-codes.js';
 import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
 import { isInPackage, programStylesheets } from './program-stylesheets.js';
-import { type ReadText, readFromDisk, unusedNames } from './unused-classes.js';
+import { unusedNames } from './unused-classes.js';
 
 /** Media features with a `min-` and a `max-` form */
 const RANGES = [

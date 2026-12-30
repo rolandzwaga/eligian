@@ -12,6 +12,7 @@ import * as fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { programFiles } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
 import { type AccessibilityFeatures, accessibilityFeatures } from './a11y-features.js';
 import { BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
@@ -241,14 +242,9 @@ function createPlaces(entry: string): (selector: string, timeline: string) => Pl
       column: index - before.lastIndexOf('\n'),
     };
   };
-  const layouts = [...program.matchAll(/"([^"\n]+\.html?)"/g)].flatMap(([, name]) => {
-    const file = path.resolve(path.dirname(entry), name!);
-    try {
-      return [{ file, text: readFileSync(file, 'utf8') }];
-    } catch {
-      return [];
-    }
-  });
+  const layouts = [...programFiles(entry)].flatMap(([file, text]) =>
+    text !== undefined && /\.html?$/i.test(file) ? [{ file, text }] : []
+  );
   return (selector, timeline) => {
     // The id nearest to the element
     const id = [...selector.matchAll(/#([\w-]+)/g)].pop()?.[1];
@@ -256,7 +252,10 @@ function createPlaces(entry: string): (selector: string, timeline: string) => Pl
       const index = text.search(new RegExp(`(?<=\\s)id\\s*=\\s*["']?${id}(?=["'\\s>])`));
       if (index >= 0) return at(file, text, text.lastIndexOf('<', index));
     }
-    const index = program.indexOf(`timeline "${timeline}"`);
+    const name = JSON.stringify(timeline)
+      .slice(1, -1)
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const index = program.search(new RegExp(`\\btimeline\\s+(["'])${name}\\1`));
     return at(entry, program, Math.max(index, 0));
   };
 }

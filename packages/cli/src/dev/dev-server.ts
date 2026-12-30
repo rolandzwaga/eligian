@@ -305,7 +305,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
    * is watched, not the file: editors save by replacing it.
    */
   const watchOutside = async () => {
-    outside = await outsideFiles(input);
+    outside = outsideFiles(input);
     if (closed) return;
     const directories = new Set([...outside].map(file => path.dirname(file)));
     for (const [directory, watcher] of outsideWatchers) {
