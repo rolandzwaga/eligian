@@ -937,7 +937,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An endable action called in an `at ... for {}` or `at ... if {}` event is started but never ended
 
-- **Status:** Open
+- **Status:** Fixed (a5183b9)
 - **Id:** F052
 - **Location:** [packages/language/src/compiler/transformers/timeline-transformer.ts:978](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L978), [packages/language/src/compiler/transformers/timeline-transformer.ts:988](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L988)
 - **Category:** bug, medium
