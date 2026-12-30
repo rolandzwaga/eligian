@@ -717,7 +717,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A missing name or condition in a half-typed program makes validators and editor features throw, with up to 22 'An error occurred during validation' errors
 
-- **Status:** Open
+- **Status:** Fixed (b1a435b)
 - **Id:** F003
 - **Location:** [packages/language/src/utils/operation-call-utils.ts:21](../../packages/language/src/utils/operation-call-utils.ts#L21), [packages/language/src/utils/action-scope.ts:91](../../packages/language/src/utils/action-scope.ts#L91), [packages/language/src/utils/library-host-names.ts:88](../../packages/language/src/utils/library-host-names.ts#L88), [packages/language/src/dataflow/operation-dataflow.ts:565](../../packages/language/src/dataflow/operation-dataflow.ts#L565), [packages/language/src/type-system-typir/eligian-type-system.ts:469](../../packages/language/src/type-system-typir/eligian-type-system.ts#L469), [packages/language/src/lsp/call-signature.ts:82](../../packages/language/src/lsp/call-signature.ts#L82), [packages/language/src/type-system-typir/validation/control-flow-validation.ts:74](../../packages/language/src/type-system-typir/validation/control-flow-validation.ts#L74), [packages/language/src/type-system-typir/validation/control-flow-validation.ts:135](../../packages/language/src/type-system-typir/validation/control-flow-validation.ts#L135)
 - **Category:** bug, medium
