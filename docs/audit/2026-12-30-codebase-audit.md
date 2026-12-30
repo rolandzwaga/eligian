@@ -1102,7 +1102,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A host-module addition for a choreography never asks H5
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F073
 - **Location:** [packages/cli/src/mcp/brief/scoped.ts:70](../../packages/cli/src/mcp/brief/scoped.ts#L70), [packages/cli/src/mcp/brief/tree.ts:815](../../packages/cli/src/mcp/brief/tree.ts#L815), [packages/cli/src/__tests__/brief-scoped.spec.ts:483](../../packages/cli/src/__tests__/brief-scoped.spec.ts#L483)
 - **Category:** bug, medium
@@ -1113,7 +1113,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Adoption records "none" for transport controls and reactions that the program has as controllers or in init
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F074
 - **Location:** [packages/cli/src/mcp/brief/adopt.ts:101](../../packages/cli/src/mcp/brief/adopt.ts#L101), [packages/cli/src/mcp/brief/adopt.ts:180](../../packages/cli/src/mcp/brief/adopt.ts#L180), [packages/cli/src/mcp/brief/adopt.ts:365](../../packages/cli/src/mcp/brief/adopt.ts#L365), [packages/cli/src/mcp/brief/adopt.ts:402](../../packages/cli/src/mcp/brief/adopt.ts#L402), [packages/cli/src/mcp/brief/engine.ts:1093](../../packages/cli/src/mcp/brief/engine.ts#L1093)
 - **Category:** bug, medium
@@ -1135,7 +1135,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligian_project fails for a program with an unfinished import, and one such file fails a whole directory
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F078
 - **Location:** [packages/cli/src/mcp/tools/project.ts:398](../../packages/cli/src/mcp/tools/project.ts#L398), [packages/cli/src/mcp/tools/project.ts:464](../../packages/cli/src/mcp/tools/project.ts#L464), [packages/cli/src/mcp/tools/project.ts:467](../../packages/cli/src/mcp/tools/project.ts#L467), [packages/cli/src/mcp/tools/project.ts:473](../../packages/cli/src/mcp/tools/project.ts#L473), [packages/cli/src/mcp/tools/project.ts:624](../../packages/cli/src/mcp/tools/project.ts#L624), [packages/cli/src/mcp/tools/project.ts:690](../../packages/cli/src/mcp/tools/project.ts#L690), [packages/language/src/utils/path-utils.ts:65](../../packages/language/src/utils/path-utils.ts#L65)
 - **Category:** bug, medium
@@ -1146,7 +1146,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligian_compile's fragment view silently drops `id` values that the author wrote
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F079
 - **Location:** [packages/cli/src/mcp/config-fragment.ts:16](../../packages/cli/src/mcp/config-fragment.ts#L16), [packages/cli/src/mcp/config-fragment.ts:21](../../packages/cli/src/mcp/config-fragment.ts#L21), [packages/cli/src/mcp/config-fragment.ts:48](../../packages/cli/src/mcp/config-fragment.ts#L48), [packages/cli/src/mcp/config-fragment.ts:67](../../packages/cli/src/mcp/config-fragment.ts#L67)
 - **Category:** bug, medium
@@ -1531,7 +1531,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The update advice has its own package manager detection, which disagrees with findPackageManager
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F082
 - **Location:** [packages/cli/src/mcp/versions.ts:165](../../packages/cli/src/mcp/versions.ts#L165), [packages/cli/src/mcp/versions.ts:209](../../packages/cli/src/mcp/versions.ts#L209), [packages/shared-utils/src/package-manager.ts:12](../../packages/shared-utils/src/package-manager.ts#L12), [packages/shared-utils/src/package-manager.ts:57](../../packages/shared-utils/src/package-manager.ts#L57), [packages/cli/src/mcp/tools/brief.ts:364](../../packages/cli/src/mcp/tools/brief.ts#L364), [packages/extension/src/extension/mcp/install-state.ts:167](../../packages/extension/src/extension/mcp/install-state.ts#L167), [packages/extension/src/extension/mcp/install-state.ts:179](../../packages/extension/src/extension/mcp/install-state.ts#L179)
 - **Category:** duplication, low
@@ -1586,7 +1586,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The check that keeps source links on this computer is bypassed by `.` or `..` parts in the path
 
-- **Status:** Open
+- **Status:** Fixed (8588a9f)
 - **Id:** F102
 - **Location:** [packages/devtools/src/panel/source-link.tsx:47](../../packages/devtools/src/panel/source-link.tsx#L47), [packages/devtools/src/panel/source-link.tsx:49](../../packages/devtools/src/panel/source-link.tsx#L49), [packages/devtools/src/panel/source-link.tsx:54](../../packages/devtools/src/panel/source-link.tsx#L54), [packages/devtools/src/__tests__/source-link.spec.ts:10](../../packages/devtools/src/__tests__/source-link.spec.ts#L10)
 - **Category:** security, low
