@@ -4,9 +4,9 @@
  * This script generates the operation registry by importing all Eligius metadata
  * functions and converting them to our OperationSignature format.
  *
- * Run with: npm run generate:registry
+ * Run with: pnpm generate:registry
  *
- * Output: packages/compiler/src/operations/registry.generated.ts
+ * Output: registry.generated.ts, next to this script
  */
 
 import { writeFileSync } from 'node:fs';

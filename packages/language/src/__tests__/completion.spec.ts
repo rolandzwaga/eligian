@@ -9,6 +9,7 @@ import { EmptyFileSystem } from 'langium';
 import { expectCompletion } from 'langium/test';
 import { describe, expect, it } from 'vitest';
 import { CompletionItemKind, type CompletionList } from 'vscode-languageserver-protocol';
+import { OPERATION_REGISTRY } from '../compiler/operations/index.js';
 import { createEligianServices } from '../eligian-module.js';
 
 const services = createEligianServices(EmptyFileSystem).Eligian;
@@ -127,6 +128,25 @@ describe('Eligian Completion Provider', () => {
           } else if (selectElement?.documentation && 'value' in selectElement.documentation) {
             expect(selectElement.documentation.value.length).toBeGreaterThan(0);
           }
+        },
+      });
+    });
+
+    it('lists the parameters in the order of the call', async () => {
+      await completion({
+        text: `
+          action test [
+            ani<|>
+          ]
+        `,
+        index: 0,
+        assert: (completions: CompletionList) => {
+          const animate = completions.items.find(item => item.label === 'animate (operation)');
+          const text = (animate as { documentation: { value: string } }).documentation.value;
+          const shown = [...text.matchAll(/^- `(\w+)`.*\((?:required|optional)\)$/gm)].map(
+            m => m[1]
+          );
+          expect(shown).toEqual(OPERATION_REGISTRY.animate.parameters.map(p => p.name));
         },
       });
     });

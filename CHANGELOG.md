@@ -18,6 +18,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **A compile error prints its own hint, or none.** The hint was chosen by words in the message and was often wrong: a timeline that was there twice gave "Each action must have a unique name", and a library file had no hint at all.
 - **`eligian smoke` names a video or audio timeline as the program does**, in the report and in `--format json`; it used the file name, which `--timeline` refuses, and its line could say `ok` above an error of that timeline.
 - **`eligian smoke` starts each engine and each file with a clean page**: a class that a host module put on `<body>` or `<html>` stayed, so a scenario or `--determinism` could fail or pass wrongly.
@@ -99,6 +100,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **Completion shows the parameters of an operation in the order of the call**, as the hover does.
+- **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **The locale editor finds every use of a key** before it deletes it: also in a route's `label key`, in single quotes and as an argument of an action, and no longer in comments.
 - **The preview follows every file of the program**: a change of the layout, the locales, a library, a host module and what it imports, or an image shows at once, also when it is made outside VS Code. Only saving the program, its host module or a shader did.
 - **A stylesheet that was away for a moment** (another git branch, a delete and restore) reloads in the preview again.

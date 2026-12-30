@@ -24,7 +24,7 @@ import type { OperationSignature } from './types.js';
 const SYNTHETIC_ADD_CONTROLLER: OperationSignature = {
   systemName: 'addController',
   description:
-    'DSL syntax sugar for adding a controller. Transforms to getControllerInstance + addControllerToElement.',
+    'Adds a controller to the selected element; its own parameters follow the name. Transforms to getControllerInstance + addControllerToElement.',
   category: 'Controller',
   parameters: [
     {
