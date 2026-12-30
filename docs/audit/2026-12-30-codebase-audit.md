@@ -1744,7 +1744,7 @@ These findings were not triggered by a real run.
 
 ### The CLI and extension publish jobs run downloaded packages and all tests while they hold the right to publish
 
-- **Status:** Open
+- **Status:** Fixed (a4d3b34)
 - **Id:** F109
 - **Location:** [.github/workflows/publish-cli.yml:51](../../.github/workflows/publish-cli.yml#L51), [.github/workflows/publish-cli.yml:75](../../.github/workflows/publish-cli.yml#L75), [.github/workflows/publish-cli.yml:101](../../.github/workflows/publish-cli.yml#L101), [.github/workflows/publish-cli.yml:112](../../.github/workflows/publish-cli.yml#L112), [.github/workflows/publish-cli.yml:133](../../.github/workflows/publish-cli.yml#L133), [.github/workflows/publish.yml:40](../../.github/workflows/publish.yml#L40)
 - **Category:** security, medium
