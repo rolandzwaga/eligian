@@ -1168,7 +1168,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### storyboard.beatsCovered rejects a route menu attached in init, and every key with a modifier
 
-- **Status:** Open
+- **Status:** Fixed (361fd2b)
 - **Id:** F085
 - **Location:** [packages/cli/src/mcp/evals/assert.ts:856](../../packages/cli/src/mcp/evals/assert.ts#L856), [packages/cli/src/mcp/evals/assert.ts:833](../../packages/cli/src/mcp/evals/assert.ts#L833), [packages/cli/src/mcp/evals/assert.ts:420](../../packages/cli/src/mcp/evals/assert.ts#L420), [packages/cli/src/mcp/evals/assert.ts:724](../../packages/cli/src/mcp/evals/assert.ts#L724)
 - **Category:** bug, medium
@@ -1179,7 +1179,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The CSS assertions read only the top stylesheets: @import is ignored, and a class in a comment counts as defined
 
-- **Status:** Open
+- **Status:** Fixed (361fd2b)
 - **Id:** F086
 - **Location:** [packages/cli/src/mcp/evals/assert.ts:558](../../packages/cli/src/mcp/evals/assert.ts#L558), [packages/cli/src/mcp/evals/assert.ts:565](../../packages/cli/src/mcp/evals/assert.ts#L565), [packages/cli/src/mcp/evals/assert.ts:569](../../packages/cli/src/mcp/evals/assert.ts#L569), [packages/cli/src/mcp/evals/assert.ts:1338](../../packages/cli/src/mcp/evals/assert.ts#L1338), [packages/cli/src/mcp/evals/assert.ts:1357](../../packages/cli/src/mcp/evals/assert.ts#L1357)
 - **Category:** bug, medium
@@ -1542,7 +1542,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The eval metrics and the promotion evidence do not see diagnostics that eligian_verify reported
 
-- **Status:** Open
+- **Status:** Fixed (361fd2b)
 - **Id:** F084
 - **Location:** [packages/cli/src/mcp/evals/transcript.ts:207](../../packages/cli/src/mcp/evals/transcript.ts#L207), [packages/cli/src/mcp/evals/transcript.ts:258](../../packages/cli/src/mcp/evals/transcript.ts#L258), [packages/cli/src/mcp/evals/transcript.ts:275](../../packages/cli/src/mcp/evals/transcript.ts#L275), [packages/cli/src/mcp/evals/promotion-evidence.ts:29](../../packages/cli/src/mcp/evals/promotion-evidence.ts#L29), [packages/cli/src/mcp/evals/promotion-evidence.ts:57](../../packages/cli/src/mcp/evals/promotion-evidence.ts#L57), [packages/cli/src/mcp/evals/interview.ts:319](../../packages/cli/src/mcp/evals/interview.ts#L319)
 - **Category:** bug, low
@@ -1553,7 +1553,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The simulated user is built and started twice, and the hook gives its model the script that the harness leaves out
 
-- **Status:** Open
+- **Status:** Fixed (361fd2b)
 - **Id:** F087
 - **Location:** [packages/cli/src/mcp/evals/interview.ts:1015](../../packages/cli/src/mcp/evals/interview.ts#L1015), [evals/mcp/elicitation-hook.cjs:190](../../evals/mcp/elicitation-hook.cjs#L190), [evals/mcp/elicitation-hook.cjs:219](../../evals/mcp/elicitation-hook.cjs#L219), [evals/mcp/elicitation-hook.cjs:150](../../evals/mcp/elicitation-hook.cjs#L150), [evals/mcp/run.ts:383](../../evals/mcp/run.ts#L383), [evals/mcp/run.ts:729](../../evals/mcp/run.ts#L729), [packages/cli/src/mcp/evals/harness.ts:414](../../packages/cli/src/mcp/evals/harness.ts#L414)
 - **Category:** duplication, low
