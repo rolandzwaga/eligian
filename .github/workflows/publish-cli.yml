@@ -12,11 +12,15 @@ name: Publish CLI
 # once). The very first version was published by hand: npm attaches a trusted
 # publisher to an existing package.
 #
-# After the publish, a second job (the only one that may write to the
+# The first job builds, tests, packs and tries the package. It runs code of
+# packages from the registry that no lockfile pins, so it cannot ask for the
+# OIDC token. The second job can, and only publishes the tarball of the first.
+#
+# After the publish, a third job (the only one that may write to the
 # repository) tags the commit cli-v<version> and creates a GitHub Release with
 # the published tarball attached.
 #
-# A third job, after npm, waits until npm serves the new version and publishes
+# A fourth job, after npm, waits until npm serves the new version and publishes
 # server.json (packages/cli) to the MCP registry with GitHub OIDC (mcp-publisher,
 # pinned by tag and checksum). The release job does not wait for it: a slow npm
 # never blocks the tag and the Release (2026-11-23, 1.2.0). If only the registry
@@ -38,17 +42,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish to npm
+  build:
+    name: Build and try the package
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Only what is on main gets published; registry_only runs the registry job alone
     if: ${{ github.ref == 'refs/heads/main' && !inputs.registry_only }}
-
-    permissions:
-      contents: read
-      # Trusted publishing: the OIDC token npm exchanges for a publish credential
-      id-token: write
 
     outputs:
       version: ${{ steps.pack.outputs.version }}
@@ -62,17 +61,11 @@ jobs:
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      # No registry-url: setup-node would write an .npmrc that expects
-      # NODE_AUTH_TOKEN, and npm prefers a token over trusted publishing
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: 'pnpm'
-
-      # Trusted publishing needs npm 11.5.1 or later
-      - name: Update npm
-        run: npm install -g npm@11
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -128,11 +121,7 @@ jobs:
         working-directory: packages/cli
         run: mcp-publisher validate
 
-      - name: Publish
-        working-directory: packages/cli
-        run: npm publish ./eligian-*.tgz
-
-      # The tarball npm got, for the GitHub Release
+      # For the publish job and the GitHub Release
       - name: Keep the tarball
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -140,6 +129,35 @@ jobs:
           path: packages/cli/eligian-*.tgz
           if-no-files-found: error
           retention-days: 7
+
+  # No checkout and no install here: only npm itself runs next to the token
+  publish:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      # Trusted publishing: the OIDC token npm exchanges for a publish credential
+      id-token: write
+
+    steps:
+      # Its npm must be 11.5.1 or later for trusted publishing; Node.js 24 brings that.
+      # No registry-url: setup-node would write an .npmrc that expects
+      # NODE_AUTH_TOKEN, and npm prefers a token over trusted publishing
+      - name: Setup Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Get the tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: eligian-tarball
+
+      - name: Publish
+        run: npm publish ./eligian-*.tgz
 
   registry:
     name: Publish to the MCP registry
@@ -161,7 +179,7 @@ jobs:
           persist-credentials: false
 
       - name: Install mcp-publisher
-        # The same pinned release and checksum as in the publish job; change both together.
+        # The same pinned release and checksum as in the build job; change both together.
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
@@ -201,7 +219,7 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: publish
+    needs: [build, publish]
     if: ${{ !inputs.registry_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -222,7 +240,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.publish.outputs.version }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
           previous=$(gh release list --limit 100 --json tagName --jq '.[].tagName' | grep '^cli-v' | head -n 1 || true)
           cat > notes.md <<EOF

@@ -19,12 +19,12 @@ import type {
   TimedEvent,
   Timeline,
 } from '../../generated/ast.js';
-import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
+import { eventLoopEnds, statementsWithoutEnd } from '../../utils/event-loop-ends.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { eventsAndMarks, isOpenTimeRange } from '../../utils/time-constants.js';
 import {
   DEFAULT_KEYBOARD_STEP,
-  RELATIVE_DURATION_MESSAGE,
+  RELATIVE_DELAY_MESSAGE,
   RELATIVE_STEP_MESSAGE,
   SCROLL_DURATION_REQUIRED_MESSAGE,
 } from '../../utils/time-units.js';
@@ -68,7 +68,7 @@ import {
   timedEventSpan,
   timedEventSpanFor,
 } from './time-schedule.js';
-import { compileTime, type EventLabelTimes } from './time-transformer.js';
+import { compileLength, compileTime, type EventLabelTimes } from './time-transformer.js';
 
 // Start/end arithmetic (rounding, sequences, staggers) lives in time-schedule.ts,
 // shared with the IDE's time resolver so editor hints match the compiled times.
@@ -187,15 +187,7 @@ export const buildTimelineConfig = (
     // Feature 049: an explicit `duration` header option overrides the inferred one
     let duration = maxDuration;
     if (timeline.duration) {
-      if (containsRelativeTime(timeline.duration)) {
-        return yield* Effect.fail({
-          _tag: 'TransformError' as const,
-          kind: 'InvalidTimeline' as const,
-          message: RELATIVE_DURATION_MESSAGE,
-          location: getSourceLocation(timeline.duration),
-        });
-      }
-      duration = roundTime(yield* compileTime(timeline.duration, 0, labels));
+      duration = roundTime(yield* compileLength(timeline.duration, labels));
     }
 
     // T271: Map provider to Eligius timeline type
@@ -215,15 +207,7 @@ export const buildTimelineConfig = (
     }
     let step = DEFAULT_KEYBOARD_STEP;
     if (timeline.provider === 'keyboard' && timeline.step) {
-      if (containsRelativeTime(timeline.step)) {
-        return yield* Effect.fail({
-          _tag: 'TransformError' as const,
-          kind: 'InvalidTimeline' as const,
-          message: RELATIVE_STEP_MESSAGE,
-          location: getSourceLocation(timeline.step),
-        });
-      }
-      step = roundTime(yield* compileTime(timeline.step, 0, labels));
+      step = roundTime(yield* compileLength(timeline.step, labels, RELATIVE_STEP_MESSAGE));
     }
     const positionSource =
       timeline.provider === 'scroll'
@@ -366,7 +350,7 @@ const transformSequenceBlock = (
 
     for (const item of sequence.items) {
       // Transform duration expression to number
-      const duration = yield* compileTime(item.duration, currentTime, labels);
+      const duration = yield* compileLength(item.duration, labels);
 
       // Calculate time range: start at currentTime, end at currentTime + duration
       const [{ start, end }] = sequenceSpans(currentTime, [duration]);
@@ -523,13 +507,11 @@ const transformStaggerBlock = (
       : previousEventEndTime;
 
     // Transform delay expression to milliseconds
-    const delay = yield* compileTime(stagger.delay, previousEventEndTime, labels);
+    const delay = yield* compileLength(stagger.delay, labels, RELATIVE_DELAY_MESSAGE);
 
     // Transform duration expression to seconds; open items (`at <anchor>.. [ … ]`)
     // have none (the grammar gives every other stagger one)
-    const duration = stagger.duration
-      ? yield* compileTime(stagger.duration, previousEventEndTime, labels)
-      : undefined;
+    const duration = stagger.duration ? yield* compileLength(stagger.duration, labels) : undefined;
     const spansFor = (count: number): EventSpan[] =>
       duration === undefined
         ? openStaggerSpans(base, delay, count)
@@ -722,15 +704,7 @@ const transformTimedEvent = (
     let span: EventSpan;
     if (timeRange.duration) {
       // `at <start> for <duration>` (Feature 048): end = start + duration
-      if (containsRelativeTime(timeRange.duration)) {
-        return yield* Effect.fail({
-          _tag: 'TransformError' as const,
-          kind: 'InvalidEvent' as const,
-          message: RELATIVE_DURATION_MESSAGE,
-          location: getSourceLocation(timeRange.duration),
-        });
-      }
-      span = timedEventSpanFor(startTime, yield* compileTime(timeRange.duration, 0, labels));
+      span = timedEventSpanFor(startTime, yield* compileLength(timeRange.duration, labels));
     } else if (timeRange.end) {
       span = timedEventSpan(
         startTime,
@@ -856,9 +830,32 @@ const transformTimedEvent = (
         allActions
       );
       startOperations.push(...forOps);
+
+      // The endable actions that the loop started end with the range, like a direct call
+      const { ended } = eventLoopEnds(
+        action,
+        call =>
+          findActionByName(getOperationCallName(call), allActions)?.$type ===
+          'EndableActionDefinition'
+      );
+      if (ended.length > 0) {
+        endOperations.push(
+          ...(yield* transformForStatement(
+            action,
+            {
+              ...createEmptyScope(programConstants),
+              leaveOut: statementsWithoutEnd(action, ended),
+            },
+            program,
+            allActions,
+            true
+          ))
+        );
+      }
     } else if (action.$type === 'IfStatement') {
       // T057: US3 - IfStatement in timeline context
-      // Transform the if/else branches and add to startOperations
+      // Transform the if/else branches and add to startOperations. Nothing ends: the condition can
+      // have changed by then (the warning endable-action-not-ended)
       const ifOps = yield* transformIfStatement(
         action,
         createEmptyScope(programConstants),

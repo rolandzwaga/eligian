@@ -6,6 +6,17 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## CLI (unreleased)
 
+### Breaking
+
+A project can get new errors after this update. Nearly every program they reject did not do what it says.
+
+- **An event that would never play is an error**, also when its time comes from a label, a mark or a relative time: `at intro.end..6s` after an intro that ends at 8s, or `at intro.start - 3s..`. It was left out of the presentation without a message.
+- **A relative duration or delay in a `sequence` or `stagger` is an error**, as it was in `at … for`: `sequence { show("#a") for +2s }`, `stagger +200ms …`. It gave a length of the start time plus 2 seconds.
+- **An endable action that a loop event calls ends with its range**: `at 0s..2s for (id in ids) { hi(@@id) }` now does what `at 0s..2s hi("#a")` did. What such an event showed stayed after its range. To keep it until the timeline is left, give the event no end (`at 0s..`). In `at … if (…) { hi("#a") }` nothing ends it, which is a warning now (`endable-action-not-ended`).
+- **The addresses in a layout are relative to the layout file**, as the documentation said and as those in a stylesheet are. They were relative to the `.eligian` file, which only differs when the layout is in another directory: `src="./logo.png"` in `parts/layout.html` is `parts/logo.png` now. `eligian check` reports a file that is not there (`asset-file-missing`).
+- **New warnings about the types of arguments** (`parameter_type`): they were only checked for a literal, and for an action call that is an event itself. Now the type is followed through constants, annotated parameters and operators, and action calls are checked in blocks, in actions, in `stagger … with` and in `run`. `eligian check --max-warnings 0` can fail on them; a later release makes them errors. `setElementContent(5)`, which works, is no error any more.
+- **Diagnostic codes that are gone.** They reported a mistake a second time, so programs are accepted or refused as before; change scripts that look for them. `locales-parse-failed` is `locales-import-error`, and a missing locales file is only `missing_labels_file`; the translation keys of the program are not reported as long as the file cannot be used. `languages-duplicate-code`, `languages-missing-default` and `languages-multiple-defaults` are `duplicate_language_code`, `missing_default_marker` and `multiple_default_markers`, which stands at each `*` too many.
+
 ### Added
 
 - **`eligian check` warns about a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`. It had no value at runtime, without a message. **A project without warnings can get some after this update.**
@@ -18,6 +29,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **An approved brief stays approved when its files arrive.** Adding a missing picture or video, or a placeholder for it, undid the sign-off, and the plugin's hook then refused the program. Briefs that are signed now stay valid, and a changed answer still asks for a new sign-off.
+- **An approved brief of `eligian init <dir>` is not "open" for the command line and the hook** when the MCP server runs in the directory above it.
 - **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **A compile error prints its own hint, or none.** The hint was chosen by words in the message and was often wrong: a timeline that was there twice gave "Each action must have a unique name", and a library file had no hint at all.
 - **`eligian smoke` names a video or audio timeline as the program does**, in the report and in `--format json`; it used the file name, which `--timeline` refuses, and its line could say `ok` above an error of that timeline.
@@ -89,6 +102,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## Extension (unreleased)
 
+### Breaking
+
+- **A program can get new errors**: the ones under *Breaking* of the CLI section above, also in the preview.
+
 ### Added
 
 - **A warning for a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`.
@@ -100,6 +117,9 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **The preview no longer takes the keyboard focus** when you go back to its `.eligian` editor: what you typed went to the preview.
+- **Completing a translation key replaces the whole key**: `"nav.h"` became `"nav.nav.home"`. The same for the names of parameter targets, renderers, choreographies, controllers and easings.
+- **The quick fix *Create labels file* writes a file that the program can use**, with an example text per language. It wrote a list of label groups, which is refused.
 - **Completion shows the parameters of an operation in the order of the call**, as the hover does.
 - **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **The locale editor finds every use of a key** before it deletes it: also in a route's `label key`, in single quotes and as an argument of an action, and no longer in comments.

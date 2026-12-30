@@ -118,7 +118,8 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   ['unknown-action-in-timeline-event.eligian', 'unknown-action-in-timeline-event', 'validator'], // :92
   ['css-import-error.eligian', 'css-import-error', 'validator'], // asset-import-validator.ts:126 (CssImportError)
   ['locales-without-languages.eligian', 'locales-without-languages', 'validator'], // :255
-  ['locales-parse-failed.eligian', 'locales-parse-failed', 'validator'], // :319
+  ['locales-parse-failed.eligian', 'locales-import-error', 'validator'],
+  ['languages-missing-default.eligian', 'missing_default_marker', 'validator'], // languages-validator.ts
   ['timeline-required.eligian', 'timeline-required', 'validator'], // structure-validator.ts:20
   // The data-variable sites, with their existing codes
   ['label-id-without-locales.eligian', 'no_labels_import', 'validator'], // label-parameter-validator.ts:206
@@ -126,9 +127,8 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   // One per Eligian Typir rule file
   ['constant-cycle.eligian', 'constant-cycle', 'type'], // constant-validation.ts
   ['if-condition-not-boolean.eligian', 'if-condition-not-boolean', 'type'], // control-flow-validation.ts
-  ['event-start-negative.eligian', 'event-start-negative', 'type'], // event-validation.ts
+  ['event-start-negative.eligian', 'event-start-negative', 'validator'],
   ['import-duplicate-default.eligian', 'import-duplicate-default', 'type'], // import-validation.ts
-  ['languages-missing-default.eligian', 'languages-missing-default', 'type'], // languages-validation.ts
   ['timeline-empty.eligian', 'timeline-empty', 'type'], // timeline-validation.ts
   // Typir core, linker, lexer, parser
   ['type-mismatch.eligian', 'type-mismatch', 'type'],

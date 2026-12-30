@@ -111,3 +111,35 @@ describe('--bundle', () => {
     await expect(bundle()).rejects.toThrow(/Asset not found: .*harbour view\.png/);
   }, 60_000);
 });
+
+describe('a layout in another directory (audit F057)', () => {
+  beforeEach(() => {
+    fs.mkdirSync(path.join(dir, 'parts'));
+    write('main.eligian', PROGRAM.replace('./layout.html', './parts/layout.html'));
+    write(
+      'parts/layout.html',
+      '<div id="stage"><img src="../mill.png" alt=""><img id="photo" src="./harbour%20view.png" alt=""></div>'
+    );
+    write('parts/harbour view.png', 'the one next to the layout');
+  });
+
+  it('has the pictures next to that layout', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await bundle();
+    expect(fs.readFileSync(path.join(dir, 'out', 'assets', 'harbour view.png'), 'utf-8')).toBe(
+      'the one next to the layout'
+    );
+  }, 60_000);
+
+  it('eligian check names the address as the layout has it', async () => {
+    fs.rmSync(path.join(dir, 'parts', 'harbour view.png'));
+    const results = await checkPaths([program()], { lint: false, review: true, a11y: false });
+    const found = results
+      .filter(({ file }) => path.basename(file) === 'layout.html')
+      .flatMap(({ diagnostics }) => diagnostics);
+    expect(found).toEqual([expect.objectContaining({ line: 1, column: 63 })]);
+    expect(found[0].message).toContain(
+      `"./harbour%20view.png" does not exist: ${path.join(dir, 'parts', 'harbour view.png')}`
+    );
+  });
+});

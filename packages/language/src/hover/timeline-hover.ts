@@ -6,13 +6,13 @@ import type { Hover } from 'vscode-languageserver';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
 import type { Timeline } from '../generated/ast.js';
-import { extractTimeValue } from '../type-system-typir/utils/time-expression.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
+import { lengthOf } from '../utils/time-constants.js';
 import { DEFAULT_KEYBOARD_STEP } from '../utils/time-units.js';
 
 /** `5s`, or `one step` while the step is not statically known. */
 function stepText(timeline: Timeline): string {
-  const step = timeline.step ? extractTimeValue(timeline.step) : DEFAULT_KEYBOARD_STEP;
+  const step = timeline.step ? lengthOf(timeline.step) : DEFAULT_KEYBOARD_STEP;
   return step === undefined ? 'one step' : `${step}s`;
 }
 

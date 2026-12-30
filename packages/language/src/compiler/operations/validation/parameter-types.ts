@@ -20,7 +20,7 @@ import type { ParameterTypeError } from './errors.js';
  * @param arg - The argument expression AST node
  * @returns The inferred type string
  */
-function inferArgumentType(arg: any): string {
+export function inferArgumentType(arg: any): string {
   if (!arg?.$type) return 'unknown';
 
   switch (arg.$type) {
@@ -132,6 +132,8 @@ function isTypeSingleCompatible(argType: string, paramTypeStr: string): boolean 
       paramTypeStr.includes('number') ||
       paramTypeStr.includes('Number') ||
       paramTypeStr.includes('numeric') ||
+      // The content of an element (`setElementContent`): jQuery writes a number as its text
+      paramTypeStr === 'ParameterType:Text' ||
       paramTypeStr.includes('duration')
     );
   }
@@ -173,6 +175,7 @@ function isTypeSingleCompatible(argType: string, paramTypeStr: string): boolean 
  *
  * @param signature - The operation signature from registry
  * @param args - The argument expression AST nodes
+ * @param typeOf - The type of an argument; `property-chain` for what is only known while playing
  * @returns Array of ParameterTypeError for any type mismatches, empty if valid
  *
  * @example
@@ -183,7 +186,8 @@ function isTypeSingleCompatible(argType: string, paramTypeStr: string): boolean 
  */
 export function validateParameterTypes(
   signature: OperationSignature,
-  args: any[]
+  args: any[],
+  typeOf: (arg: any) => string = inferArgumentType
 ): ParameterTypeError[] {
   const errors: ParameterTypeError[] = [];
 
@@ -211,7 +215,7 @@ export function validateParameterTypes(
       continue;
     }
 
-    const argType = inferArgumentType(arg);
+    const argType = typeOf(arg);
     const isCompatible = isTypeCompatible(argType, param.type);
 
     if (!isCompatible) {

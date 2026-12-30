@@ -10,10 +10,10 @@
 import { type CustomKind, InferenceRuleNotApplicable } from 'typir';
 import type { TypirLangiumServices } from 'typir-langium';
 import type { DefaultImport, NamedImport } from '../../generated/ast.js';
+import { inferAssetType } from '../../utils/asset-type-inference.js';
 import type { EligianSpecifics } from '../eligian-specifics.js';
 import type { ImportTypeProperties } from '../types/import-type.js';
 import type { AssetType } from '../types/typir-types.js';
-import { inferAssetTypeFromExtension } from '../utils/asset-type-inferrer.js';
 
 /**
  * Infer asset type from default import keyword
@@ -123,7 +123,7 @@ export function registerImportInference(
       // Prefer explicit type (as clause) over inferred type (file extension)
       const assetType = node.assetType
         ? node.assetType // Explicit type from 'as' clause
-        : inferAssetTypeFromExtension(node.path); // Infer from extension
+        : (inferAssetType(node.path) ?? 'media'); // As the asset loader does
 
       // Create ImportType using the factory and resolve it to a finished Type.
       const type = importFactory

@@ -2,7 +2,7 @@
  * Time unit conversion — single source of truth.
  *
  * Used by the compiler (time-transformer) to emit Eligius durations and by the
- * Typir timeline validation/inference (type-system-typir/utils/time-expression)
+ * evaluator of `time-constants.ts`
  * so that the IDE and the compiler always agree on what a time literal means.
  *
  * @module utils/time-units
@@ -45,11 +45,15 @@ export function timeArithmetic(op: string, left: number, right: number): number 
 
 /**
  * Reported (by the IDE validator and the compiler) for a relative time in the
- * duration of `at <start> for <duration>`: a duration is a length, so `+2s`
+ * duration of an event, a sequence item or a stagger: a duration is a length, so `+2s`
  * has no meaning there.
  */
 export const RELATIVE_DURATION_MESSAGE =
   "A duration cannot be a relative time: write 'for 2s', not 'for +2s'";
+
+/** Reported (by the IDE validator and the compiler) for a relative delay of a stagger. */
+export const RELATIVE_DELAY_MESSAGE =
+  "The delay of a stagger cannot be a relative time: write 'stagger 200ms', not 'stagger +200ms'";
 
 /** How far an arrow key moves a keyboard timeline without a `step` option, in seconds (Eligius' own default). */
 export const DEFAULT_KEYBOARD_STEP = 1;

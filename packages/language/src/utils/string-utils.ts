@@ -98,16 +98,25 @@ export function isOffsetInStringLiteral(text: string, offset: number): boolean {
  * ```
  */
 export function endsInOpenString(fragment: string): boolean {
+  return openStringStart(fragment) !== undefined;
+}
+
+/** Where the quote is of the string that `fragment` ends in; undefined when it ends in none. */
+export function openStringStart(fragment: string): number | undefined {
   let quote: string | undefined;
+  let start = 0;
   for (let i = 0; i < fragment.length; i++) {
     const char = fragment[i];
     if (quote === undefined) {
-      if (char === '"' || char === "'") quote = char;
+      if (char === '"' || char === "'") {
+        quote = char;
+        start = i;
+      }
     } else if (char === '\\') {
       i++; // skip the escaped character
     } else if (char === quote) {
       quote = undefined;
     }
   }
-  return quote !== undefined;
+  return quote === undefined ? undefined : start;
 }

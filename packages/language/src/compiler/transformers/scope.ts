@@ -5,6 +5,7 @@
  * (CODE_ANALYSIS). Tracks how references are resolved during transformation and
  * carries the per-compilation constant maps.
  */
+import type { OperationStatement } from '../../generated/ast.js';
 import { constantValueType, systemConstantKey } from '../expression-evaluator.js';
 import type { ConstantMap } from '../types/constant-folding.js';
 import type { JsonValue } from '../types/eligius-ir.js';
@@ -59,6 +60,8 @@ export interface ScopeContext {
    * runtime concatenation is a compile error. See runtime-values.ts.
    */
   runtimeConcats?: RuntimeConcatCollector;
+  /** Statements that compile to nothing here: what the end of a loop event has no use for. */
+  leaveOut?: ReadonlySet<OperationStatement>;
 }
 
 /** One runtime loop: `for (<itemName> in …)`. */

@@ -618,7 +618,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Event ranges are checked with a second time model that knows no labels, marks or previous end, so the optimizer silently drops an event that ends before it starts
 
-- **Status:** Open
+- **Status:** Fixed (424f928)
 - **Id:** F162
 - **Location:** [packages/language/src/type-system-typir/utils/time-expression.ts:36](../../packages/language/src/type-system-typir/utils/time-expression.ts#L36), [packages/language/src/type-system-typir/validation/event-validation.ts:63](../../packages/language/src/type-system-typir/validation/event-validation.ts#L63), [packages/language/src/compiler/transformers/time-resolver.ts:80](../../packages/language/src/compiler/transformers/time-resolver.ts#L80), [packages/language/src/compiler/transformers/time-transformer.ts:47](../../packages/language/src/compiler/transformers/time-transformer.ts#L47), [packages/language/src/compiler/transformers/time-transformer.ts:158](../../packages/language/src/compiler/transformers/time-transformer.ts#L158), [packages/language/src/compiler/optimizer.ts:68](../../packages/language/src/compiler/optimizer.ts#L68), [packages/language/src/compiler/optimizer.ts:74](../../packages/language/src/compiler/optimizer.ts#L74), [packages/language/src/completion/timeline-events.ts:25](../../packages/language/src/completion/timeline-events.ts#L25), [packages/language/src/hover/timeline-hover.ts:18](../../packages/language/src/hover/timeline-hover.ts#L18)
 - **Category:** architecture, high
@@ -629,7 +629,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The old labels array is still a second model of a locales file: the quick fix Create labels file writes a file that the compiler rejects
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F164
 - **Location:** [packages/language/src/eligian-code-action-provider.ts:256](../../packages/language/src/eligian-code-action-provider.ts#L256), [packages/language/src/eligian-code-action-provider.ts:271](../../packages/language/src/eligian-code-action-provider.ts#L271), [packages/language/src/schemas/locales-schema.json:6](../../packages/language/src/schemas/locales-schema.json#L6), [packages/language/src/labels/label-entry-generator.ts:68](../../packages/language/src/labels/label-entry-generator.ts#L68), [packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:134](../../packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts#L134), [packages/extension/src/extension/locale-editor/locale-message-handler.ts:272](../../packages/extension/src/extension/locale-editor/locale-message-handler.ts#L272), [packages/extension/src/extension/locale-editor/locale-config-validation.ts:27](../../packages/extension/src/extension/locale-editor/locale-config-validation.ts#L27), [packages/extension/src/extension/locale-editor/LocaleValidation.ts:190](../../packages/extension/src/extension/locale-editor/LocaleValidation.ts#L190), [packages/extension/src/extension/locale-editor/locale-editor-utils.ts:133](../../packages/extension/src/extension/locale-editor/locale-editor-utils.ts#L133), [packages/extension/src/extension/label-entry-creator.ts:147](../../packages/extension/src/extension/label-entry-creator.ts#L147), [packages/extension/media/locale-editor-core.ts:16](../../packages/extension/media/locale-editor-core.ts#L16), [packages/extension/media/locale-editor-core.ts:538](../../packages/extension/media/locale-editor-core.ts#L538), [packages/extension/media/locale-editor.ts:77](../../packages/extension/media/locale-editor.ts#L77)
 - **Category:** architecture, high
@@ -673,7 +673,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Creating a missing asset file invalidates a signed brief, so the hook blocks the approved program
 
-- **Status:** Open
+- **Status:** Fixed (8553fad)
 - **Id:** F072
 - **Location:** [packages/cli/src/mcp/brief/engine.ts:882](../../packages/cli/src/mcp/brief/engine.ts#L882), [packages/cli/src/mcp/brief/engine.ts:471](../../packages/cli/src/mcp/brief/engine.ts#L471), [packages/cli/src/mcp/brief/references.ts:180](../../packages/cli/src/mcp/brief/references.ts#L180), [packages/cli/src/mcp/brief/tree.ts:698](../../packages/cli/src/mcp/brief/tree.ts#L698), [packages/cli/src/mcp/brief/tree.ts:709](../../packages/cli/src/mcp/brief/tree.ts#L709), [packages/cli/src/mcp/brief/gate.ts:789](../../packages/cli/src/mcp/brief/gate.ts#L789), [packages/cli/src/mcp/brief/hook-gate.ts:210](../../packages/cli/src/mcp/brief/hook-gate.ts#L210)
 - **Category:** bug, medium
@@ -684,7 +684,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A seek made when a timeline reaches its end is lost, and on a looping RAF timeline the position goes negative
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F114
 - **Location:** eligius:src/eligius-engine.ts:1246, eligius:src/eligius-engine.ts:1262, eligius:src/eligius-engine.ts:2494, eligius:src/timelineproviders/position-sources/raf-position-source.ts:294, eligius:src/timelineproviders/position-sources/raf-position-source.ts:301, eligius:src/timelineproviders/position-sources/video-position-source.ts:955
 - **Category:** bug, medium
@@ -838,7 +838,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The locales file is loaded by three pieces of code that report the same fault twice and disagree
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F028
 - **Location:** [packages/language/src/validators/program/asset-import-validator.ts:252](../../packages/language/src/validators/program/asset-import-validator.ts#L252), [packages/language/src/validators/program/asset-import-validator.ts:110](../../packages/language/src/validators/program/asset-import-validator.ts#L110), [packages/language/src/validators/operation-call/label-parameter-validator.ts:265](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L265), [packages/language/src/asset-loading/compiler-integration.ts:228](../../packages/language/src/asset-loading/compiler-integration.ts#L228)
 - **Category:** duplication, medium
@@ -860,7 +860,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A relative duration or delay in sequence and stagger is accepted and compiles to absurd times
 
-- **Status:** Open
+- **Status:** Fixed (424f928)
 - **Id:** F032
 - **Location:** [packages/language/src/type-system-typir/validation/event-validation.ts:133](../../packages/language/src/type-system-typir/validation/event-validation.ts#L133), [packages/language/src/type-system-typir/validation/event-validation.ts:163](../../packages/language/src/type-system-typir/validation/event-validation.ts#L163), [packages/language/src/type-system-typir/validation/event-validation.ts:164](../../packages/language/src/type-system-typir/validation/event-validation.ts#L164), [packages/language/src/type-system-typir/validation/event-validation.ts:79](../../packages/language/src/type-system-typir/validation/event-validation.ts#L79), [packages/language/src/compiler/transformers/timeline-transformer.ts:393](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L393), [packages/language/src/compiler/transformers/timeline-transformer.ts:553](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L553), [packages/language/src/compiler/transformers/timeline-transformer.ts:560](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L560)
 - **Category:** bug, medium
@@ -937,7 +937,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An endable action called in an `at ... for {}` or `at ... if {}` event is started but never ended
 
-- **Status:** Open
+- **Status:** Fixed (a5183b9)
 - **Id:** F052
 - **Location:** [packages/language/src/compiler/transformers/timeline-transformer.ts:978](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L978), [packages/language/src/compiler/transformers/timeline-transformer.ts:988](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L988)
 - **Category:** bug, medium
@@ -970,7 +970,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Images in a layout that is in another directory are resolved against the .eligian file, while the docs say they are relative to layout.html
 
-- **Status:** Open
+- **Status:** Fixed (a68737e)
 - **Id:** F057
 - **Location:** [packages/cli/src/bundler/index.ts:213](../../packages/cli/src/bundler/index.ts#L213), [packages/cli/src/bundler/index.ts:215](../../packages/cli/src/bundler/index.ts#L215), [packages/cli/src/bundler/asset-collector.ts:693](../../packages/cli/src/bundler/asset-collector.ts#L693), [packages/cli/src/mcp/knowledge/curriculum/layout-html.md:53](../../packages/cli/src/mcp/knowledge/curriculum/layout-html.md#L53), [packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md:28](../../packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md#L28)
 - **Category:** bug, medium
@@ -1124,7 +1124,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An approved brief reads as "open" when its directory has its own record from eligian init
 
-- **Status:** Open
+- **Status:** Fixed (8553fad)
 - **Id:** F075
 - **Location:** [packages/cli/src/mcp/brief/gate.ts:758](../../packages/cli/src/mcp/brief/gate.ts#L758), [packages/cli/src/mcp/brief/gate.ts:735](../../packages/cli/src/mcp/brief/gate.ts#L735), [packages/cli/src/mcp/brief/gate.ts:786](../../packages/cli/src/mcp/brief/gate.ts#L786), [packages/cli/src/mcp/brief/gate.ts:815](../../packages/cli/src/mcp/brief/gate.ts#L815), [packages/cli/src/mcp/brief/references.ts:124](../../packages/cli/src/mcp/brief/references.ts#L124), [packages/cli/src/init.ts:96](../../packages/cli/src/init.ts#L96)
 - **Category:** bug, medium
@@ -1234,7 +1234,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Navigating to a route at 0 of a scroll timeline that was left scrolled ends at the old scroll position
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F115
 - **Location:** eligius:src/eligius-engine.ts:1929, eligius:src/eligius-engine.ts:1935, eligius:src/timelineproviders/position-sources/base-position-source.ts:194, eligius:src/timelineproviders/position-sources/scroll-position-source.ts:117
 - **Category:** bug, medium
@@ -1245,7 +1245,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `pause()` or `stop()` during init does not cancel a `start()` that is waiting
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F116
 - **Location:** eligius:src/eligius-engine.ts:1157, eligius:src/eligius-engine.ts:1164, eligius:src/eligius-engine.ts:1186, eligius:src/eligius-engine.ts:1193
 - **Category:** bug, medium
@@ -1256,7 +1256,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A looping RAF timeline ignores a pause or stop made at its end
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F117
 - **Location:** eligius:src/timelineproviders/position-sources/raf-position-source.ts:297, eligius:src/timelineproviders/position-sources/video-position-source.ts:962, eligius:src/timelineproviders/position-sources/scroll-position-source.ts:222
 - **Category:** bug, medium
@@ -1267,7 +1267,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `destroy()` waits for start operations that are still running
 
-- **Status:** Open
+- **Status:** Open ([Eligius pull request 269](https://github.com/rolandzwaga/eligius/pull/269) fixes it)
 - **Id:** F118
 - **Location:** eligius:src/eligius-engine.ts:2390, eligius:src/eligius-engine.ts:2472, eligius:src/action/timeline-action.ts:227, [packages/extension/media/preview.ts:168](../../packages/extension/media/preview.ts#L168)
 - **Category:** bug, medium
@@ -1278,7 +1278,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Controllers of a selection of several elements share one list, and an existing list is overwritten
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F120
 - **Location:** eligius:src/operation/helper/attach-controller-to-element.ts:6, eligius:src/operation/add-controller-to-element.ts:24, eligius:src/operation/helper/detach-controllers-within.ts:33, eligius:src/operation/remove-controller-from-element.ts:34
 - **Category:** bug, medium
@@ -1289,7 +1289,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### animateWithClass ends too early with several animations and never ends with includeDescendants when nothing animates
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F121
 - **Location:** eligius:src/operation/animate-with-class.ts:160, eligius:src/operation/animate-with-class.ts:179
 - **Category:** bug, medium
@@ -1300,7 +1300,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### formatDate prints the day before for a date-only text west of UTC
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F122
 - **Location:** eligius:src/operation/format-date.ts:53, eligius:src/operation/format-date.ts:61, eligius:src/operation/compare-date.ts:49
 - **Category:** bug, medium
@@ -1311,7 +1311,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### createElement silently drops attributes with the value 0 or an empty text, and aria attributes with false
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F123
 - **Location:** eligius:src/operation/create-element.ts:91, eligius:src/operation/set-element-attributes.ts:36
 - **Category:** bug, medium
@@ -1322,7 +1322,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### setData writes an indexed target such as $scope.variables.items[0] to a property named 'items[0]'
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F124
 - **Location:** eligius:src/operation/set-data.ts:121, eligius:src/operation/set-data.ts:195, eligius:src/operation/helper/chain-cache.ts:49
 - **Category:** bug, medium
@@ -1333,7 +1333,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligius/lint reports certain errors for operation fields that hold a `json:` or `config:` placeholder
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F126
 - **Location:** eligius:src/lint/rules.ts:100, eligius:src/lint/rules.ts:413, eligius:src/lint/rules.ts:471, eligius:src/lint/rules.ts:575, eligius:src/lint/rules.ts:617, eligius:src/lint/rules.ts:672, eligius:src/lint/rules.ts:707, eligius:src/lint/rules.ts:769
 - **Category:** bug, medium
@@ -1344,7 +1344,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### eligius/lint reports E001 for a list, number or duration that comes from a `json:` placeholder whose value it does not know
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F127
 - **Location:** eligius:src/lint/lint-importer.ts:99, eligius:src/lint/lint-importer.ts:134, eligius:src/lint/types.ts:60, eligius:src/configuration/configuration-resolver.ts:263, eligius:src/configuration/configuration-resolver.ts:784
 - **Category:** bug, medium
@@ -1355,7 +1355,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### SubtitleImporter throws away the frames of AVID timecodes, so short captions get length zero
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F128
 - **Location:** eligius:src/configuration/api/subtitle-converter.ts:64, eligius:src/configuration/api/subtitle-converter.ts:72, eligius:src/controllers/subtitles-controller.ts:150
 - **Category:** bug, medium
@@ -1388,7 +1388,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Two type checkers for call arguments: the same wrong argument is an error or accepted depending on where the call stands and on whether it is a constant
 
-- **Status:** Open
+- **Status:** Fixed (3cb4915)
 - **Id:** F140
 - **Location:** [packages/language/src/compiler/operations/validation/parameter-types.ts:23](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L23), [packages/language/src/compiler/operations/validation/parameter-types.ts:110](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L110), [packages/language/src/type-system-typir/eligian-type-system.ts:250](../../packages/language/src/type-system-typir/eligian-type-system.ts#L250), [packages/language/src/type-system-typir/eligian-type-system.ts:314](../../packages/language/src/type-system-typir/eligian-type-system.ts#L314), [packages/language/src/type-system-typir/eligian-type-system.ts:482](../../packages/language/src/type-system-typir/eligian-type-system.ts#L482)
 - **Category:** duplication, medium
@@ -1432,7 +1432,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Typir and the Langium validators share the rules without a border: mistakes in the languages block are reported twice, and argument types of an action call are checked in some places only
 
-- **Status:** Open
+- **Status:** Fixed (3cb4915)
 - **Id:** F165
 - **Location:** [packages/language/src/type-system-typir/validation/languages-validation.ts:42](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L42), [packages/language/src/validators/languages-validator.ts:20](../../packages/language/src/validators/languages-validator.ts#L20), [packages/language/src/validators/languages-validator.ts:80](../../packages/language/src/validators/languages-validator.ts#L80), [packages/language/src/type-system-typir/eligian-type-system.ts:434](../../packages/language/src/type-system-typir/eligian-type-system.ts#L434), [packages/language/src/type-system-typir/eligian-type-system.ts:481](../../packages/language/src/type-system-typir/eligian-type-system.ts#L481), [packages/language/src/compiler/operations/validation/parameter-types.ts:23](../../packages/language/src/compiler/operations/validation/parameter-types.ts#L23), [packages/language/src/validators/default-import-validator.ts:41](../../packages/language/src/validators/default-import-validator.ts#L41), [packages/language/src/type-system-typir/utils/asset-type-inferrer.ts:33](../../packages/language/src/type-system-typir/utils/asset-type-inferrer.ts#L33), [packages/language/src/utils/asset-type-inference.ts:24](../../packages/language/src/utils/asset-type-inference.ts#L24)
 - **Category:** architecture, medium
@@ -1498,7 +1498,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The languages block is validated twice, by Typir and by Langium, so every mistake gives two errors with different codes
 
-- **Status:** Open
+- **Status:** Fixed (15ba9ba)
 - **Id:** F035
 - **Location:** [packages/language/src/type-system-typir/validation/languages-validation.ts:72](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L72), [packages/language/src/type-system-typir/validation/languages-validation.ts:88](../../packages/language/src/type-system-typir/validation/languages-validation.ts#L88), [packages/language/src/validators/languages-validator.ts:20](../../packages/language/src/validators/languages-validator.ts#L20), [packages/language/src/validators/languages-validator.ts:80](../../packages/language/src/validators/languages-validator.ts#L80), [packages/language/src/eligian-validator.ts:241](../../packages/language/src/eligian-validator.ts#L241), [packages/language/src/eligian-validator.ts:243](../../packages/language/src/eligian-validator.ts#L243), [packages/language/src/validators/codes.ts:215](../../packages/language/src/validators/codes.ts#L215), [packages/language/src/type-system-typir/eligian-type-system.ts:212](../../packages/language/src/type-system-typir/eligian-type-system.ts#L212)
 - **Category:** duplication, low
@@ -1608,7 +1608,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### clearStorage clears the persistent storage for an unknown storageType, which loadFromStorage and saveToStorage refuse
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F125
 - **Location:** eligius:src/operation/clear-storage.ts:59, eligius:src/operation/load-from-storage.ts:66, eligius:src/operation/save-to-storage.ts:68
 - **Category:** bug, low
@@ -1619,7 +1619,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A locale file whose whole content is a `$ref` is not followed
 
-- **Status:** Open
+- **Status:** Fixed (Eligius 4.11.0, 7121519)
 - **Id:** F129
 - **Location:** eligius:src/locale/locale-loader.ts:212, eligius:src/locale/locale-loader.ts:215, eligius:src/locale/locale-loader.ts:382, eligius:src/locale/locale-loader.ts:404
 - **Category:** bug, low
@@ -1722,7 +1722,7 @@ These findings were not triggered by a real run.
 
 ### Every switch to the .eligian editor gives the keyboard focus to its open preview
 
-- **Status:** Open
+- **Status:** Fixed (060eb41)
 - **Id:** F091
 - **Location:** [packages/extension/src/extension/preview/PreviewManager.ts:40](../../packages/extension/src/extension/preview/PreviewManager.ts#L40), [packages/extension/src/extension/preview/PreviewManager.ts:98](../../packages/extension/src/extension/preview/PreviewManager.ts#L98), [packages/extension/src/extension/preview/PreviewManager.ts:114](../../packages/extension/src/extension/preview/PreviewManager.ts#L114), [packages/extension/src/extension/preview/PreviewPanel.ts:309](../../packages/extension/src/extension/preview/PreviewPanel.ts#L309)
 - **Category:** bug, high
@@ -1733,7 +1733,7 @@ These findings were not triggered by a real run.
 
 ### Accepting a translation key after a dot repeats the part before the dot
 
-- **Status:** Open
+- **Status:** Fixed (060eb41)
 - **Id:** F016
 - **Location:** [packages/language/src/completion/controllers.ts:95](../../packages/language/src/completion/controllers.ts#L95), [packages/language/src/completion/controller-completion-handler.ts:71](../../packages/language/src/completion/controller-completion-handler.ts#L71), [packages/language/src/completion/controller-completion-handler.ts:78](../../packages/language/src/completion/controller-completion-handler.ts#L78)
 - **Category:** bug, medium
@@ -1744,7 +1744,7 @@ These findings were not triggered by a real run.
 
 ### The CLI and extension publish jobs run downloaded packages and all tests while they hold the right to publish
 
-- **Status:** Open
+- **Status:** Fixed (a4d3b34)
 - **Id:** F109
 - **Location:** [.github/workflows/publish-cli.yml:51](../../.github/workflows/publish-cli.yml#L51), [.github/workflows/publish-cli.yml:75](../../.github/workflows/publish-cli.yml#L75), [.github/workflows/publish-cli.yml:101](../../.github/workflows/publish-cli.yml#L101), [.github/workflows/publish-cli.yml:112](../../.github/workflows/publish-cli.yml#L112), [.github/workflows/publish-cli.yml:133](../../.github/workflows/publish-cli.yml#L133), [.github/workflows/publish.yml:40](../../.github/workflows/publish.yml#L40)
 - **Category:** security, medium

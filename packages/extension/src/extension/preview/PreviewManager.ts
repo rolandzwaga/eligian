@@ -111,7 +111,7 @@ export class PreviewManager {
 
     if (panel) {
       console.log('[PreviewManager] Active editor changed to .eligian file, revealing preview');
-      panel.reveal();
+      panel.reveal(true); // The user chose the editor: what they type goes there
     }
   }
 

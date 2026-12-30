@@ -24,7 +24,7 @@ languages {
 
 The block comes first in the program. It compiles to `language` (the code marked `*`) and
 `availableLanguages` (one `{ languageCode, label }` per entry). A single entry is the default
-without a `*`; with several, exactly one carries the `*` (`languages-missing-default`). Codes have
+without a `*`; with several, exactly one carries the `*` (`missing_default_marker`). Codes have
 the form `xx-XX` (`invalid_language_code_format`). Without a `languages` block the program gets
 `en-US` / `English`.
 

@@ -2713,6 +2713,17 @@ at 10s..15s for (item in ["#a", "#b"]) {
 
 **Note**: The timeline starts what an event calls by its name, so that must be an action, also in the `for` or `if` of an event. Built-in operations go in a `[ … ]` block.
 
+**The end of a `for` or `if` event**: an endable action that the loop calls ends with the range, as
+in `at 0s..2s hi("#a")`: at the end the loop runs again, for its endable actions only, and calls
+their end part. This does not happen where a call may not have run, for then it is not known what to
+end: in an `if` (also the `if` of the event itself), and in a loop with `break` or `continue`. Such a
+call gives the warning `endable-action-not-ended`. Write the event with blocks, and say in the end
+block what ends:
+
+```eligian
+at 0s..2s [ if (@@on) { hi("#a") } ] [ hi("#a") ]
+```
+
 #### Open Ranges
 
 `at <start>..` with nothing after the `..` is an **open range**: the event stays active from its
@@ -2891,7 +2902,10 @@ at 5s..          // From 5s until the timeline is left (open range, see 6.2)
 ```
 
 - **Duration:** `for <duration>` takes any time expression in any unit (`at 500ms for 2s` ends
-  at 2.5s). It must be greater than 0 and cannot be relative (`for +2s` is an error).
+  at 2.5s). It must be greater than 0 and cannot be relative (`for +2s` is an error). The same goes
+  for the duration of a sequence item, and for the duration and the delay of a stagger.
+- **Checks:** an event that starts before 0s, or whose end is not after its start, is an error, also
+  when that follows from a label, a mark, a constant or a relative time.
 - **Converting:** the editor offers *Convert to '<start> for <length>'* on a `start..end` range
   whose length is statically known.
 - **Inline stagger blocks** may also leave out their end block:
@@ -3806,7 +3820,7 @@ action demo(selector: string, duration: number) [
 Type checking occurs at:
 
 1. **Operation calls**: Arguments validated against operation parameter types
-2. **Action calls**: Arguments validated against action parameter types
+2. **Action calls**: Arguments validated against action parameter types, wherever the call stands
 3. **Variable assignments**: (Future feature - not yet implemented)
 
 **Example**:
@@ -3823,6 +3837,13 @@ timeline "test" in "#app" using raf {
   at 2s..3s fadeIn("#box", "slow")       // ❌ ERROR: duration expects number
 }
 ```
+
+The type of an argument is followed through constants, annotated parameters and operators. A wrong
+type is an **error** in an action call that is an event itself (`at`, its `for` and `if`, a
+`sequence` item) and for a literal argument of an operation. Everywhere else it is a **warning**:
+`selectElement(@n)` with `const n = 5`, and an action call in a block, in another action, in
+`stagger … with` or in `run`. What is only known while the presentation plays (`$operationdata.x`, a
+parameter without an annotation) is not checked.
 
 ### 9.4 Type Inference
 

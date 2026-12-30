@@ -147,9 +147,21 @@ function assetFindings({ config, map, program }: Compiled, file: string): CheckD
   const layoutFile =
     layout && isDefaultImport(layout) ? path.resolve(directory, layout.path) : undefined;
 
+  // The configuration has the addresses of the layout relative to the program; the file has them,
+  // in the same order, as they are written there
+  const layoutText =
+    layoutFile && fs.existsSync(layoutFile) ? fs.readFileSync(layoutFile, 'utf-8') : undefined;
+  const inLayout =
+    layoutText === undefined
+      ? []
+      : configFiles({ layoutTemplate: layoutText } as typeof config).files;
+  const written = new Map(
+    files.filter(({ origin }) => origin === 'layout').map((file, index) => [file, inLayout[index]])
+  );
+
   const locationOf = ({ path: at, at: offset }: { path: string; at?: number }) => {
     if (offset === undefined) return locateConfigPath(map, config, at);
-    const lines = (config.layoutTemplate ?? '').slice(0, offset).split('\n');
+    const lines = (layoutText ?? '').slice(0, offset).split('\n');
     return {
       ...(layoutFile ? { file: layoutFile } : {}),
       line: lines.length,
@@ -167,8 +179,8 @@ function assetFindings({ config, map, program }: Compiled, file: string): CheckD
       return diagnostic(
         file,
         'asset-file-missing',
-        `The file "${reference.address}" does not exist: ${target}. ${reference.origin === 'content' ? 'The presentation misses it' : 'A bundle cannot be made without it'}`,
-        locationOf(reference)
+        `The file "${written.get(reference)?.address ?? reference.address}" does not exist: ${target}. ${reference.origin === 'content' ? 'The presentation misses it' : 'A bundle cannot be made without it'}`,
+        locationOf(written.get(reference) ?? reference)
       );
     });
   const unknown = computed.map(reference =>

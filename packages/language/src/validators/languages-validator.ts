@@ -40,11 +40,14 @@ export class LanguagesValidator extends BaseValidator {
         }
       );
     } else if (defaultMarkerCount > 1) {
-      // T024: Multiple * markers error
-      accept('error', 'Only one language can be marked as default with the * marker', {
-        node: block,
-        code: diagnosticCode('multiple_default_markers'),
-      });
+      // T024: every marker after the first is one too many
+      for (const entry of block.entries.filter(({ isDefault }) => isDefault).slice(1)) {
+        accept('error', 'Only one language can be marked as default with the * marker', {
+          node: entry,
+          property: 'isDefault',
+          code: diagnosticCode('multiple_default_markers'),
+        });
+      }
     }
   }
 

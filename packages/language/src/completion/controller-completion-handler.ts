@@ -18,6 +18,7 @@ import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { endsInOpenString } from '../utils/string-utils.js';
 import { detectContext } from './context.js';
 import { getControllerNameCompletions, getLabelIDCompletions } from './controllers.js';
+import { replacingString } from './in-string.js';
 
 /**
  * Resolve controller-name / label-ID string-literal completions.
@@ -60,7 +61,7 @@ export function resolveStringLiteralCompletion(
       includeQuotes
     );
 
-    return { items: controllerCompletions, isIncomplete: false };
+    return { items: replacingString(document, offset, controllerCompletions), isIncomplete: false };
   }
 
   if (isAtLabelIdParameter(document, offset)) {
@@ -70,13 +71,17 @@ export function resolveStringLiteralCompletion(
     const labelRegistry = services.labels.LabelRegistry;
     const labelCompletions = getLabelIDCompletions(documentUri, labelRegistry);
 
-    return { items: labelCompletions, isIncomplete: false };
+    return { items: replacingString(document, offset, labelCompletions), isIncomplete: false };
   }
 
   if (isAtRouteTranslationKey(document, offset)) {
     // Locale keys in a route's menu label: route "x" at 5s label key "|" (spec 061 FR-036)
     return {
-      items: getLabelIDCompletions(document.uri.toString(), services.labels.LabelRegistry),
+      items: replacingString(
+        document,
+        offset,
+        getLabelIDCompletions(document.uri.toString(), services.labels.LabelRegistry)
+      ),
       isIncomplete: false,
     };
   }

@@ -77,10 +77,6 @@
       "count": 5
     },
     {
-      "code": "locales-import-error",
-      "count": 4
-    },
-    {
       "code": "timeline-source-required",
       "count": 4
     },
@@ -98,6 +94,10 @@
     },
     {
       "code": "circular_library_import",
+      "count": 3
+    },
+    {
+      "code": "locales-import-error",
       "count": 3
     },
     {
@@ -245,14 +245,6 @@
       "count": 1
     },
     {
-      "code": "languages-missing-default",
-      "count": 1
-    },
-    {
-      "code": "locales-parse-failed",
-      "count": 1
-    },
-    {
       "code": "locales-without-languages",
       "count": 1
     },
@@ -363,12 +355,12 @@
     "unknown_event_name",
     "media-timeline-first-without-start-gesture",
     "unknown_operation",
-    "locales-import-error",
     "timeline-source-required",
     "timeline-source-unused",
     "unknown-listener-action",
     "unresolved-reference",
     "circular_library_import",
+    "locales-import-error",
     "parameter_count",
     "constant-cycle"
   ]

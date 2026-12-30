@@ -10,10 +10,9 @@
 import { type CustomKind, InferenceRuleNotApplicable } from 'typir';
 import type { TypirLangiumServices } from 'typir-langium';
 import type { SequenceBlock, StaggerBlock, TimedEvent } from '../../generated/ast.js';
-import { isOpenTimeRange } from '../../utils/time-constants.js';
+import { isOpenTimeRange, lengthOf } from '../../utils/time-constants.js';
 import type { EligianSpecifics } from '../eligian-specifics.js';
 import type { TimelineEventTypeProperties } from '../types/timeline-event-type.js';
-import { extractTimeValue, parseTimeRange } from '../utils/time-expression.js';
 
 /**
  * Register timeline event inference rules with Typir
@@ -54,9 +53,14 @@ export function registerEventInference(
     TimedEvent: (node: TimedEvent) => {
       // Times that are not statically known (relative `+2s`, `$globaldata.x`) display as 0
       // An open range (`at 5s..`) has no end: -1
-      const { start, end } = parseTimeRange(node.timeRange);
-      const startTime = start ?? 0;
-      const endTime = isOpenTimeRange(node.timeRange) ? -1 : (end ?? 0);
+      const range = node.timeRange;
+      const startTime = lengthOf(range?.start) ?? 0;
+      const length = lengthOf(range?.duration);
+      const endTime = isOpenTimeRange(range)
+        ? -1
+        : length === undefined
+          ? (lengthOf(range?.end) ?? 0)
+          : startTime + length;
 
       // Create TimelineEventType using the factory and resolve it to a finished Type.
       // create() returns a configuration chain; the inference rule must return a resolved
@@ -95,7 +99,7 @@ export function registerEventInference(
     SequenceBlock: (node: SequenceBlock) => {
       // Get first item's duration as representative
       const firstItem = node.items[0];
-      const duration = (firstItem ? extractTimeValue(firstItem.duration) : undefined) ?? 0;
+      const duration = (firstItem ? lengthOf(firstItem.duration) : undefined) ?? 0;
 
       // Create TimelineEventType using the factory and resolve it to a finished Type.
       const type = eventFactory
@@ -126,9 +130,9 @@ export function registerEventInference(
      * ```
      */
     StaggerBlock: (node: StaggerBlock) => {
-      const delay = extractTimeValue(node.delay) ?? 0;
+      const delay = lengthOf(node.delay) ?? 0;
       // Open items (`stagger … at 2s.. [ … ]`) have no duration: -1
-      const duration = node.open ? -1 : (extractTimeValue(node.duration) ?? 0);
+      const duration = node.open ? -1 : (lengthOf(node.duration) ?? 0);
 
       // Create TimelineEventType using the factory and resolve it to a finished Type.
       const type = eventFactory

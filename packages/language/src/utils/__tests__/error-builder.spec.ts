@@ -114,10 +114,10 @@ describe('Error Builder Utilities', () => {
         hint: 'Only one default import per type is allowed',
       });
 
-      const result = buildValidationError('DUPLICATE_DEFAULT_IMPORT', mockDefinition, ['css'], {});
+      const result = buildValidationError('EXAMPLE', mockDefinition, ['css'], {});
 
       expect(result).toEqual({
-        code: 'DUPLICATE_DEFAULT_IMPORT',
+        code: 'EXAMPLE',
         message: 'Duplicate default import: css',
         hint: 'Only one default import per type is allowed',
       });

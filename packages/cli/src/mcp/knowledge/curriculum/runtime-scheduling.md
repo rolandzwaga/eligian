@@ -28,6 +28,7 @@ A seek only reconciles the ranges around the old and the new position, and skipp
 - Select again in the end block, or use `target`: start and end blocks are independent runs, each starting from an empty operationData, so the end block has no `selectedElement` of its own. (probed: "start and end blocks are independent runs, each starting from an empty operationData")
 - Cumulative state (a list that grows beat by beat, a counter, a background that changes once) cannot rely on earlier ranges having run, because a forward jump skips them: keep it in a range that covers every position where it shows, or set it up in `on enter`. (probed: "a forward jump past a range runs neither its start nor its end operations")
 - An `endable action` called from a range's start block does not end with the range, because a plain action call runs the start operations only: undo its changes in the range's own end block (or call a matching action there). (probed: "a plain action call runs the start operations only")
+- Called by the event itself, an `endable action` does end with the range: `at 0s..2s hi("#a")`, and also in a loop, `at 0s..2s for (id in ["#a", "#b"]) { hi(@@id) }`. In the `if` of an event, or in a loop with `break` or `continue`, it does not: check warns with `endable-action-not-ended`. Write that event with a start and an end block. (probed: "a loop event ends the endable actions that it started")
 
 ## Switching timelines and the end of the content
 

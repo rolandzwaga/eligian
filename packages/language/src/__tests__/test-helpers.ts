@@ -150,12 +150,18 @@
  * @see {@link file://./../../specs/022-test-suite-refactoring/TEST_SUITE_ANALYSIS.md} for detailed analysis
  */
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import type { LangiumDocument } from 'langium';
 import { EmptyFileSystem } from 'langium';
 import { parseHelper } from 'langium/test';
+import { onTestFinished } from 'vitest';
 import type { Diagnostic, Hover, MarkupContent } from 'vscode-languageserver-types';
+import { URI } from 'vscode-uri';
 import { createEligianServices } from '../eligian-module.js';
 import type { Program } from '../generated/ast.js';
+import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
 import { createMockFileSystem, type MockFileSystemProvider } from './mock-file-system.js';
 
 /**
@@ -1042,4 +1048,24 @@ export function markupContentOf(contents: Hover['contents']): MarkupContent {
     throw new Error('expected hover contents to be MarkupContent');
   }
   return contents;
+}
+
+/**
+ * Writes `labels.json` with the keys of `labels` in a new temporary directory, and gives a URI for
+ * a program next to it, so that `locales "./labels.json"` finds the file.
+ */
+export function besideLabelsFile(labels: readonly LabelGroupMetadata[]): string {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-labels-'));
+  onTestFinished(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const codes = [...new Set(labels.flatMap(label => label.languageCodes))];
+  const locales = Object.fromEntries(
+    codes.map(code => [
+      code,
+      Object.fromEntries(
+        labels.filter(label => label.languageCodes.includes(code)).map(label => [label.id, 'text'])
+      ),
+    ])
+  );
+  fs.writeFileSync(path.join(directory, 'labels.json'), JSON.stringify(locales));
+  return URI.file(path.join(directory, 'program.eligian')).toString();
 }

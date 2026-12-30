@@ -10,6 +10,7 @@
  */
 
 import { isSafeTranslationKey, mergeLocaleEntryWithSkipped } from '@eligian/language';
+import { findBlockingKey, getTranslation } from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration } from 'eligius';
 import * as vscode from 'vscode';
 import {
@@ -132,11 +133,6 @@ async function openLabelEditorWithSelection(fileUri: vscode.Uri, labelId: string
   }
 }
 
-/** Own-property check, so inherited names such as `toString` never count as existing keys. */
-function hasOwn(target: object, key: string): boolean {
-  return Object.keys(target).includes(key);
-}
-
 /**
  * Check if a translation key already exists in the locale configuration.
  *
@@ -145,43 +141,15 @@ function hasOwn(target: object, key: string): boolean {
  * @returns true if the key exists in any locale
  */
 function hasTranslationKey(config: ILocalesConfiguration, translationKey: string): boolean {
-  const segments = translationKey.split('.');
-
-  for (const localeEntry of Object.values(config)) {
-    // Skip $ref entries
-    if (!localeEntry || typeof localeEntry !== 'object' || '$ref' in localeEntry) {
-      continue;
-    }
-
-    // Walk the path to see if key exists
-    let current: Record<string, unknown> = localeEntry as Record<string, unknown>;
-    let found = true;
-
-    for (const segment of segments) {
-      if (!hasOwn(current, segment)) {
-        found = false;
-        break;
-      }
-      const next = current[segment];
-      if (typeof next === 'string') {
-        // Reached a leaf - this is the translation
-        found = true;
-        break;
-      }
-      if (typeof next === 'object' && next !== null) {
-        current = next as Record<string, unknown>;
-      } else {
-        found = false;
-        break;
-      }
-    }
-
-    if (found) {
-      return true;
-    }
-  }
-
-  return false;
+  return Object.values(config).some(
+    entry =>
+      typeof entry === 'object' &&
+      entry !== null &&
+      !('$ref' in entry) &&
+      (getTranslation(entry, translationKey) !== undefined ||
+        // A text on the way to the key: nothing can be put under it
+        findBlockingKey(entry, translationKey) !== undefined)
+  );
 }
 
 /**

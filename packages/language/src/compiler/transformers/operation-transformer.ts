@@ -175,6 +175,7 @@ export const transformOperationStatement = (
   program?: Program,
   allActions?: ActionDefinition[]
 ): Effect.Effect<OperationConfigIR[], TransformError> => {
+  if (scope.leaveOut?.has(stmt)) return Effect.succeed([]);
   // Operation calls, action calls and action-level consts may hold runtime
   // concatenations and forwarded runtime values; see runtime-values.ts.
   const operations =

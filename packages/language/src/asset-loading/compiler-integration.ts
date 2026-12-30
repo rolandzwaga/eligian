@@ -19,6 +19,7 @@ import {
   createShaderImportError,
 } from '../errors/index.js';
 import type { Program } from '../generated/ast.js';
+import { layoutForProgram } from '../html/layout-base.js';
 import { inferAssetType } from '../utils/asset-type-inference.js';
 import { isDefaultImport, isNamedImport } from '../utils/ast-helpers.js';
 import { getImports } from '../utils/program-helpers.js';
@@ -37,7 +38,8 @@ import { NodeAssetLoader } from './node-asset-loader.js';
  */
 export interface AssetLoadingResult {
   /**
-   * Loaded layout HTML (from 'layout' import), or undefined if not present
+   * Loaded layout HTML (from 'layout' import), its addresses relative to the program, or
+   * undefined if not present
    */
   layoutTemplate?: string;
 
@@ -219,7 +221,7 @@ export function loadProgramAssets(
 
           // Store based on import type
           if (importInfo.type === 'layout') {
-            result.layoutTemplate = content;
+            result.layoutTemplate = layoutForProgram(content, importInfo.path);
             result.importMap.layout = content;
           } else if (importInfo.type === 'styles') {
             // CSS paths stay relative

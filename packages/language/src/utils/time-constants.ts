@@ -334,3 +334,22 @@ export function evaluateTime(
       };
   }
 }
+
+/** Whether a time has a relative literal (`+2s`) in it. */
+export function containsRelativeTime(expr: TimeExpression | undefined): boolean {
+  if (expr?.$type === 'RelativeTimeLiteral') return true;
+  return (
+    expr?.$type === 'BinaryTimeExpression' &&
+    (containsRelativeTime(expr.left) || containsRelativeTime(expr.right))
+  );
+}
+
+/**
+ * The seconds of a time that does not depend on the event before it: a length, such as a duration
+ * or a delay. Undefined for a relative time, and for one that is not known.
+ */
+export const lengthOf = (
+  expr: TimeExpression | undefined,
+  labels?: EventLabelTimes
+): number | undefined =>
+  expr && !containsRelativeTime(expr) ? evaluateTime(expr, undefined, labels).seconds : undefined;

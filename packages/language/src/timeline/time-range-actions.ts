@@ -5,8 +5,18 @@
 import { AstUtils, CstUtils, type LangiumDocument } from 'langium';
 import type { CodeAction, Range } from 'vscode-languageserver-protocol';
 import { CodeActionKind } from 'vscode-languageserver-protocol';
-import { isTimeRange, type TimeExpression, type TimeRange } from '../generated/ast.js';
-import { parseTimeRange } from '../type-system-typir/utils/time-expression.js';
+import {
+  labelSpans,
+  rangeLength,
+  resolveTimelineTimes,
+} from '../compiler/transformers/time-resolver.js';
+import {
+  isTimedEvent,
+  isTimeline,
+  isTimeRange,
+  type TimeExpression,
+  type TimeRange,
+} from '../generated/ast.js';
 
 /** The unit of a plain time literal, or undefined for anything else. */
 function literalUnit(expr: TimeExpression | undefined): string | undefined {
@@ -21,6 +31,17 @@ const UNIT_SECONDS: Record<string, number> = { ms: 0.001, s: 1, m: 60, h: 3600 }
 /** Round away floating-point noise (0.30000000000000004 → 0.3). */
 const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
 
+function lengthInTimeline(range: TimeRange): number | undefined {
+  const timeline = AstUtils.getContainerOfType(range, isTimeline);
+  if (!timeline) return rangeLength(range);
+  const resolved = resolveTimelineTimes(timeline);
+  const event = range.$container;
+  const span = isTimedEvent(event) ? resolved.events.get(event)?.[0] : undefined;
+  return span?.end === undefined
+    ? rangeLength(range, labelSpans(timeline, resolved))
+    : span.end - span.start;
+}
+
 /**
  * The `for` length of a `start..end` range, written in the unit both ends
  * use (`2m..5m` → `3m`), or in seconds. Undefined when the length is not
@@ -28,7 +49,7 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6;
  */
 export function durationText(timeRange: TimeRange): string | undefined {
   if (!timeRange.end || timeRange.duration) return undefined;
-  const { duration } = parseTimeRange(timeRange);
+  const duration = lengthInTimeline(timeRange);
   if (duration === undefined || duration <= 0) return undefined;
   const startUnit = literalUnit(timeRange.start);
   const unit = startUnit && startUnit === literalUnit(timeRange.end) ? startUnit : 's';

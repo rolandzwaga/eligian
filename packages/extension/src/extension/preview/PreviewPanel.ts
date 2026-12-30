@@ -299,9 +299,11 @@ export class PreviewPanel {
 
   /**
    * Reveal the panel (bring to front).
+   *
+   * @param preserveFocus - Leave the keyboard focus where it is
    */
-  public reveal(): void {
-    this.panel.reveal();
+  public reveal(preserveFocus = false): void {
+    this.panel.reveal(undefined, preserveFocus);
   }
 
   /**

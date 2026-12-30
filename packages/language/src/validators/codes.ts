@@ -7,12 +7,7 @@
  */
 
 import type { OperationValidationError } from '../compiler/operations/validation/errors.js';
-import type {
-  DuplicateDefaultImportError,
-  ImportNameError,
-  PathError,
-  TypeInferenceError,
-} from './validation-errors.js';
+import type { ImportNameError, PathError, TypeInferenceError } from './validation-errors.js';
 
 /** The stage that emits a diagnostic code. */
 export type DiagnosticSource = 'parser' | 'validator' | 'type' | 'linker' | 'compiler';
@@ -32,7 +27,6 @@ const SOURCES = {
   // Codes emittable before Phase 0 (baseline/emittable-codes-before.json), verbatim
   ABSOLUTE_PATH: 'validator',
   AMBIGUOUS_EXTENSION: 'validator',
-  DUPLICATE_DEFAULT_IMPORT: 'validator',
   DUPLICATE_IMPORT_NAME: 'validator',
   INVALID_PATH_FORMAT: 'validator',
   OPERATION_NAME_CONFLICT: 'validator',
@@ -135,6 +129,7 @@ const SOURCES = {
   'break-outside-loop': 'validator',
   'continue-outside-loop': 'validator',
   'operation-in-timeline-event': 'validator',
+  'endable-action-not-ended': 'validator',
   'unknown-action-in-timeline-event': 'validator',
   'html-import-error': 'validator',
   'css-import-error': 'validator',
@@ -142,7 +137,6 @@ const SOURCES = {
   'media-import-error': 'validator',
   'locales-import-error': 'validator',
   'locales-without-languages': 'validator',
-  'locales-parse-failed': 'validator',
   'timeline-required': 'validator',
   'validation-exception': 'validator',
 
@@ -204,18 +198,15 @@ const SOURCES = {
   'if-empty-then': 'type',
   'for-collection-not-array': 'type',
   'for-empty-body': 'type',
-  'event-start-negative': 'type',
-  'event-duration-relative': 'type',
-  'event-duration-not-positive': 'type',
-  'event-end-not-after-start': 'type',
-  'sequence-item-duration-not-positive': 'type',
-  'stagger-delay-not-positive': 'type',
-  'stagger-duration-not-positive': 'type',
+  'event-start-negative': 'validator',
+  'event-duration-relative': 'validator',
+  'event-duration-not-positive': 'validator',
+  'event-end-not-after-start': 'validator',
+  'sequence-item-duration-not-positive': 'validator',
+  'stagger-delay-not-positive': 'validator',
+  'stagger-duration-not-positive': 'validator',
   'import-duplicate-default': 'type',
   'asset-type-conflict': 'type',
-  'languages-duplicate-code': 'type',
-  'languages-missing-default': 'type',
-  'languages-multiple-defaults': 'type',
   'timeline-empty': 'type',
 
   // checkFiles compile and file errors (compiler/pipeline/check.ts)
@@ -263,5 +254,4 @@ void ([] as (
   | PathError['code']
   | ImportNameError['code']
   | TypeInferenceError['code']
-  | DuplicateDefaultImportError['code']
 )[] satisfies readonly DiagnosticCode[]);

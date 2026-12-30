@@ -1,4 +1,5 @@
 import type { AstNode, ValidationAcceptor } from 'langium';
+import { isPrimitiveType } from 'typir';
 import {
   getOperationSignature,
   hasOperation,
@@ -6,8 +7,17 @@ import {
   validateParameterTypes,
 } from '../../compiler/index.js';
 import { controllerSignature } from '../../compiler/operations/host-operations.js';
+import type { OperationSignature } from '../../compiler/operations/index.js';
+import { inferArgumentType } from '../../compiler/operations/validation/parameter-types.js';
 import type { ParameterTypeError } from '../../compiler/operations/validator.js';
-import { isStaggerBlock, isStringLiteral, type OperationCall } from '../../generated/ast.js';
+import {
+  type ActionDefinition,
+  type Expression,
+  isStaggerBlock,
+  isStringLiteral,
+  type OperationCall,
+} from '../../generated/ast.js';
+import { isCheckedAsFunctionCall } from '../../type-system-typir/utils/checked-calls.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
@@ -19,6 +29,17 @@ const SEPARATELY_CHECKED: Readonly<Record<string, string>> = {
   CanvasController: 'renderer', // renderer-not-literal
   PinnedLabelController: 'anchor', // invalid-pinned-label-anchor
 };
+
+/** The expressions whose type comes from what they refer to or what they compute */
+const INFERRED_EXPRESSIONS: ReadonlySet<string> = new Set([
+  'VariableReference',
+  'ParameterReference',
+  'BinaryExpression',
+  'UnaryExpression',
+]);
+
+/** What `typeOf` gives for a value that fits every annotation, as far as is known */
+const UNKNOWN_TYPES: ReadonlySet<string> = new Set(['property-chain', 'null', 'unknown']);
 
 /**
  * Validates operation/action call argument counts, parameter types, and
@@ -128,16 +149,20 @@ export class ParameterValidator extends BaseValidator {
   }
 
   /**
-   * Validate parameter types match expected types from operation signature.
-   * Performs compile-time type checking where possible.
-   *
-   * Property chains and expressions are validated at runtime, not compile-time.
+   * Validate the types of the arguments of a call, as far as they are known before the
+   * presentation plays: `$operationdata` chains and the like are not checked.
    */
   checkParameterTypes(operation: OperationCall, accept: ValidationAcceptor): void {
     const opName = getOperationCallName(operation);
 
     if (opName === 'addController') {
       this.checkControllerArgumentTypes(operation, accept);
+      return;
+    }
+
+    const action = findCallableActionByName(this.services, opName, operation);
+    if (action) {
+      if (!isCheckedAsFunctionCall(operation)) this.checkActionArguments(action, operation, accept);
       return;
     }
 
@@ -148,9 +173,63 @@ export class ParameterValidator extends BaseValidator {
 
     const signature = getOperationSignature(opName, operation)!;
 
-    // Use compiler validation logic
-    for (const error of validateParameterTypes(signature, operation.args)) {
-      this.reportParameterTypeError(error, error.parameterIndex, operation, accept);
+    for (const { error, severity } of this.parameterTypeErrors(signature, operation.args)) {
+      this.reportParameterTypeError(error, error.parameterIndex, operation, accept, severity);
+    }
+  }
+
+  /**
+   * A literal of a wrong type is an error. A type that is inferred, through a constant, a parameter
+   * with an annotation or an operator, only gives a warning (audit F140): such calls compiled
+   * without a message before, and the engine converts some of the values.
+   */
+  private parameterTypeErrors(
+    signature: OperationSignature,
+    args: readonly Expression[]
+  ): readonly { readonly error: ParameterTypeError; readonly severity: 'error' | 'warning' }[] {
+    const errors = validateParameterTypes(signature, [...args]);
+    const reported = new Set(errors.map(({ parameterIndex }) => parameterIndex));
+    const inferred = validateParameterTypes(signature, [...args], arg => this.typeOf(arg)).filter(
+      ({ parameterIndex }) => !reported.has(parameterIndex)
+    );
+    return [
+      ...errors.map(error => ({ error, severity: 'error' as const })),
+      ...inferred.map(error => ({ error, severity: 'warning' as const })),
+    ];
+  }
+
+  /**
+   * The type of an argument; `property-chain` when it is only known while the presentation plays.
+   * Typir is only asked for what is not a literal: this runs for every call of a document.
+   */
+  private typeOf(arg: Expression): string {
+    if (!INFERRED_EXPRESSIONS.has(arg.$type)) return inferArgumentType(arg);
+    const type = this.services.typir.Inference.inferType(arg);
+    return isPrimitiveType(type) ? type.getName() : 'property-chain';
+  }
+
+  /**
+   * The arguments of an action call that Typir does not check: in a block, in an action, in
+   * `stagger … with` and in `run` (audit F165). A parameter without an annotation takes anything.
+   */
+  private checkActionArguments(
+    action: ActionDefinition,
+    call: OperationCall,
+    accept: ValidationAcceptor
+  ): void {
+    const implicitArgs =
+      isStaggerBlock(call.$container) && call.$containerProperty === 'actionCall' ? 1 : 0;
+    const parameters = action.parameters.slice(implicitArgs);
+    if (call.args.length !== parameters.length) return; // checkParameterCount
+    for (const [index, { name, type }] of parameters.entries()) {
+      if (!type) continue;
+      const actual = this.typeOf(call.args[index]);
+      if (actual === type || UNKNOWN_TYPES.has(actual)) continue;
+      accept(
+        'warning',
+        `Parameter '${name}' of action '${action.name}' expects type '${type}' but got '${actual}'`,
+        { node: call, property: 'args', index, code: diagnosticCode('parameter_type') }
+      );
     }
   }
 
@@ -165,10 +244,13 @@ export class ParameterValidator extends BaseValidator {
     const signature = controllerSignature(controller.value, operation);
     if (!signature) return;
 
-    for (const error of validateParameterTypes(signature, operation.args.slice(1))) {
+    for (const { error, severity } of this.parameterTypeErrors(
+      signature,
+      operation.args.slice(1)
+    )) {
       if (error.parameterName === SEPARATELY_CHECKED[signature.systemName]) continue;
       // Argument 0 is the controller name
-      this.reportParameterTypeError(error, error.parameterIndex + 1, operation, accept);
+      this.reportParameterTypeError(error, error.parameterIndex + 1, operation, accept, severity);
     }
   }
 
@@ -176,9 +258,10 @@ export class ParameterValidator extends BaseValidator {
     error: ParameterTypeError,
     index: number,
     operation: OperationCall,
-    accept: ValidationAcceptor
+    accept: ValidationAcceptor,
+    severity: 'error' | 'warning'
   ): void {
-    accept('error', formatValidationMessage(error.message, error.hint), {
+    accept(severity, formatValidationMessage(error.message, error.hint), {
       node: operation,
       property: 'args',
       index,

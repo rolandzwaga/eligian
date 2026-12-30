@@ -53,6 +53,7 @@ const CLAIMS = [
   'a selectElement that matches no element raises no engine error, and the operations after it change nothing',
   // Spec 065 phase 4: where the guide says to move the keyboard focus
   'on enter runs when its timeline is entered, and not on a seek within it',
+  'a loop event ends the endable actions that it started',
 ] as const;
 
 const FIXTURES = fileURLToPath(new URL('./__fixtures__/runtime-claims/', import.meta.url));
@@ -878,6 +879,16 @@ timeline "T" in "#stage" using raf {
     expect(labels()).toContain('after-miss');
   });
 
+  test(CLAIMS[CLAIMS.length - 1], async () => {
+    await smokeProbe(`endable action shown(tag: string) [ recordBag(tag, 0) ] [ recordBag(tag, 1) ]
+timeline "T" in "#stage" using raf {
+  at 0s..1s for (tag in ["x", "y"]) { shown(@@tag) }
+}
+`);
+    const ended = recorded().filter(e => e.value === 1);
+    expect(ended.map(e => e.label)).toEqual(expect.arrayContaining(['x', 'y']));
+  });
+
   test(CLAIMS[27], async () => {
     await probe(
       `timeline "A" in "#stage" using raf {
@@ -920,7 +931,7 @@ timeline "B" in "#stage" using raf {
 
   test('ELIGIUS_EXECUTION_MODEL.md states every probed claim', () => {
     const document = fs.readFileSync(EXECUTION_MODEL, 'utf-8');
-    expect(CLAIMS).toHaveLength(28);
+    expect(CLAIMS).toHaveLength(29);
     expect(CLAIMS.filter(title => !document.includes(title))).toEqual([]);
   });
 });

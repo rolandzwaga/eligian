@@ -60,9 +60,6 @@ const NEW_CODES: readonly string[] = [
   'stagger-duration-not-positive',
   'import-duplicate-default',
   'asset-type-conflict',
-  'languages-duplicate-code',
-  'languages-missing-default',
-  'languages-multiple-defaults',
   'timeline-empty',
   // validator
   'captions-duplicate',
@@ -80,6 +77,7 @@ const NEW_CODES: readonly string[] = [
   'break-outside-loop',
   'continue-outside-loop',
   'operation-in-timeline-event',
+  'endable-action-not-ended',
   'unknown-action-in-timeline-event',
   'html-import-error',
   'css-import-error',
@@ -87,7 +85,6 @@ const NEW_CODES: readonly string[] = [
   'media-import-error',
   'locales-import-error',
   'locales-without-languages',
-  'locales-parse-failed',
   'timeline-required',
   'validation-exception',
   'unknown-listener-action', // Phase 2 (FR-055)
@@ -145,8 +142,12 @@ interface BaselineEntry {
   readonly sites: readonly string[];
 }
 
+/** Codes of the baseline that nothing emitted, removed with their dead code (audit F165) */
+const REMOVED_CODES: ReadonlySet<string> = new Set(['DUPLICATE_DEFAULT_IMPORT']);
+
 function readBaseline(): readonly BaselineEntry[] {
-  return JSON.parse(readFileSync(BASELINE_PATH, 'utf-8')) as BaselineEntry[];
+  const entries = JSON.parse(readFileSync(BASELINE_PATH, 'utf-8')) as BaselineEntry[];
+  return entries.filter(({ code }) => !REMOVED_CODES.has(code));
 }
 
 /** Every string of every `code: 'A' | 'B';` union in a source module. */

@@ -218,10 +218,7 @@ export class EligianCodeActionProvider implements CodeActionProvider {
     if (!data) return undefined;
 
     // Feature 039 - T021: Generate content based on languages block
-    const content = this.generateLabelsFileContent(
-      data.hasLanguagesBlock,
-      data.languageCodes || []
-    );
+    const content = this.generateLabelsFileContent(data.languageCodes || []);
 
     // Create command arguments
     const commandArgs: CreateLabelsFileCommand = {
@@ -247,28 +244,18 @@ export class EligianCodeActionProvider implements CodeActionProvider {
   }
 
   /**
-   * Feature 039 - T018: Generate labels file content based on languages block
+   * Feature 039 - T018: a locales file with one example text per language of the languages block.
    *
-   * @param hasLanguagesBlock - Whether the Eligian file has a languages block
    * @param languageCodes - Array of language codes from the languages block
    * @returns JSON string content for the labels file
    */
-  private generateLabelsFileContent(hasLanguagesBlock: boolean, languageCodes: string[]): string {
-    if (!hasLanguagesBlock || languageCodes.length === 0) {
-      return '[]';
-    }
-
-    // Create example label group with translations for each language
-    const labelGroup = {
-      id: 'example.label',
-      labels: languageCodes.map((code, index) => ({
-        id: String(index + 1),
-        languageCode: code,
-        label: this.getLanguageName(code),
-      })),
-    };
-
-    return JSON.stringify([labelGroup], null, 2);
+  private generateLabelsFileContent(languageCodes: string[]): string {
+    // Without a languages block, which is an error of its own
+    const codes = languageCodes.length > 0 ? languageCodes : ['en-US'];
+    const locales = Object.fromEntries(
+      codes.map(code => [code, { example: { label: this.getLanguageName(code) } }])
+    );
+    return `${JSON.stringify(locales, null, 2)}\n`;
   }
 
   /**

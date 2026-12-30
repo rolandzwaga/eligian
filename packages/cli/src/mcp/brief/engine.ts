@@ -104,6 +104,8 @@ export interface BriefState {
 export interface Facts {
   /** Posix, relative to the project root, `.` at the root. */
   readonly briefDir: string;
+  /** The absolute path of the brief's directory, posix. */
+  readonly directory?: string;
   /** A file exists at that path (relative to the brief's directory). */
   readonly exists: (fromBrief: string) => boolean;
   /** The path resolves under the project root. */
@@ -427,6 +429,17 @@ function checkAnswer(
     : { ok: false, reason: 'invalid-reference', message: problem };
 }
 
+/**
+ * FR-013: whether a recorded R3 names this directory from a project root further out. The server
+ * records it relative to its own root; the command line and the hook take the nearest record as
+ * theirs, which `eligian init talks` puts inside `talks`.
+ */
+function isNamedFromOuterRoot(value: AnswerValue, { directory }: Facts): boolean {
+  if (typeof value !== 'string' || directory === undefined) return false;
+  const dir = posix.dirname(value);
+  return dir !== '.' && !dir.split('/').includes('..') && directory.endsWith(`/${dir}`);
+}
+
 // ---------------------------------------------------------------------------------------------
 // The topological order of the effective template graph, memoized per tree.
 
@@ -584,10 +597,38 @@ const BASIS_IDS: readonly string[] = ['S2', 'S6'];
 export function evaluate(tree: readonly Question[], brief: BriefState, facts: Facts): Evaluation {
   const confirmation = brief.confirmation;
   if (confirmation !== undefined && tree.some(q => q.since > brief.treeVersion)) {
-    const pass1 = evaluatePass(tree, brief, facts, brief.treeVersion);
+    const pass1 = evaluateSigned(tree, brief, facts, brief.treeVersion);
     if (pass1.confirmationStatus === 'valid') return pass1;
   }
-  return evaluatePass(tree, brief, facts, undefined);
+  return evaluateSigned(tree, brief, facts, undefined);
+}
+
+/**
+ * FR-040: an asset that arrives, or that the build makes a placeholder for, changes no answer, so
+ * it does not undo a sign-off. A1 has a row for every asset that was missing when it was answered:
+ * when the confirmation does not verify with the files of now, or A1 is stale by them, the brief
+ * is evaluated with those assets as missing, as they were at the signing. Only the signature decides, so a changed answer still
+ * makes the confirmation invalid.
+ */
+function evaluateSigned(
+  tree: readonly Question[],
+  brief: BriefState,
+  facts: Facts,
+  versionGate: number | undefined
+): Evaluation {
+  const now = evaluatePass(tree, brief, facts, versionGate);
+  if (brief.confirmation === undefined) return now;
+  if (now.confirmationStatus === 'valid' && now.frontier.length === 0) return now;
+  const listed = rowsOf(brief.answers.find(({ id }) => id === 'A1')?.value).map(row => row.asset);
+  const arrived = new Set(listed.filter(asset => facts.exists(asset)));
+  if (arrived.size === 0) return now;
+  const signed = evaluatePass(
+    tree,
+    brief,
+    { ...facts, exists: file => !arrived.has(file) && facts.exists(file) },
+    versionGate
+  );
+  return signed.confirmationStatus === 'valid' ? { ...signed, assets: now.assets } : now;
 }
 
 /**
@@ -605,7 +646,7 @@ export function recordedTreeVersion(
   const keep =
     confirmation !== undefined &&
     tree.some(q => q.since > brief.treeVersion) &&
-    evaluatePass(tree, brief, facts, brief.treeVersion).confirmationStatus === 'valid';
+    evaluateSigned(tree, brief, facts, brief.treeVersion).confirmationStatus === 'valid';
   return keep ? brief.treeVersion : current;
 }
 
@@ -706,7 +747,9 @@ function evaluatePass(
   const staleness = (spec: Spec, answer: Answer): { readonly reason?: string } | undefined => {
     const context = crossContext(views ?? [], byId, currentAssets(), sameAs, facts);
     const checked = checkAnswer(spec.question, spec.id, answer.value, context);
-    if (!checked.ok) return { reason: checked.message };
+    if (!checked.ok && !(spec.id === 'R3' && isNamedFromOuterRoot(answer.value, facts))) {
+      return { reason: checked.message };
+    }
     // P12: a fact is never stale by a round or a basis; only a re-read of the code changes it.
     if (answer.by === 'code') return undefined;
     const since = Math.max(answer.round, answer.reviewed ?? 0);

@@ -683,16 +683,23 @@ const answered = (evaluation: Evaluation, id: string): AnswerValue | undefined =
 };
 
 /**
+ * The program of R3, relative to the root of this server: next to its brief, also when a server
+ * with a root further out recorded the answer.
+ */
+const programOf = (r3: string, facts: Facts): string =>
+  path.posix.join(facts.briefDir, path.posix.basename(r3));
+
+/**
  * FR-031: the approved brief's program: R3 (root-relative), the S2 names, the L1 codes, H1 not
  * `none`, `via: brief`. `undefined` when R3 is not answered.
  */
-function approvedEntry(evaluation: Evaluation): RecordEntry | undefined {
+function approvedEntry(evaluation: Evaluation, facts: Facts): RecordEntry | undefined {
   const r3 = answered(evaluation, 'R3');
   if (typeof r3 !== 'string') return undefined;
   const l1 = answered(evaluation, 'L1');
   const h1 = answered(evaluation, 'H1');
   return {
-    path: r3,
+    path: programOf(r3, facts),
     timelines: evaluation.views,
     languages: (Array.isArray(l1) ? (l1 as readonly unknown[]) : []).flatMap(row => {
       const code = typeof row === 'object' && row !== null ? Reflect.get(row, 'code') : undefined;
@@ -1479,11 +1486,12 @@ const adoptCall = (
  */
 const adoptedEntry = (
   evaluation: Evaluation,
+  facts: Facts,
   root: string
 ): Effect.Effect<RecordEntry | undefined, ToolError> => {
   const r3 = answered(evaluation, 'R3');
   if (typeof r3 !== 'string') return Effect.undefined;
-  const program = path.resolve(root, r3);
+  const program = path.resolve(root, programOf(r3, facts));
   return Effect.tryPromise({
     try: () => fsp.readFile(program, 'utf8'),
     catch: toToolError('read', program),
@@ -1656,7 +1664,9 @@ function additionRefusal(
     addition => evaluateAddition(brief, addition, facts, context).evaluation.state
   );
   const approvedMain =
-    governs(brief, main.state) && main.state === 'approved' ? approvedEntry(main) : undefined;
+    governs(brief, main.state) && main.state === 'approved'
+      ? approvedEntry(main, facts)
+      : undefined;
   const sets: readonly ApprovedSet[] = [
     ...entries,
     additions,
@@ -1961,8 +1971,8 @@ const section = (
       if (target.scope === undefined) {
         const entry =
           outcome.brief.scope === 'adopt'
-            ? yield* adoptedEntry(evaluation, root)
-            : approvedEntry(evaluation);
+            ? yield* adoptedEntry(evaluation, plain, root)
+            : approvedEntry(evaluation, plain);
         if (entry !== undefined) yield* context.gate.record.update(root, [entry]);
       } else {
         const fresh = yield* context.gate.record.read(root);

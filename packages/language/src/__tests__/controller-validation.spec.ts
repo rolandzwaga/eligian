@@ -17,6 +17,7 @@ import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
 import type { TestContext } from './test-helpers.js';
 import {
+  besideLabelsFile,
   CSS_FIXTURES,
   createTestContext,
   DiagnosticSeverity,
@@ -116,17 +117,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -156,17 +152,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -233,17 +224,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -274,17 +260,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -317,17 +298,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -388,17 +364,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(mockLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', mockLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -434,17 +405,12 @@ ${minimalProgram({
 })}`;
 
     // Parse first to get document URI, then setup labels and CSS
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(specialLabels) });
     const documentUri = document.uri.toString();
 
     // Register CSS imports for selector validation
     const cssRegistry = ctx.services.Eligian.css.CSSRegistry;
     cssRegistry.registerImports(documentUri, ['file:///styles.css']);
-
-    // Register label imports for label validation
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', specialLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     // Now validate
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
@@ -491,13 +457,10 @@ ${minimalProgram({
   timelineBody: 'at 0s..1s testAction()',
 })}`;
 
-    const document = await ctx.parse(code);
+    const document = await ctx.parse(code, { documentUri: besideLabelsFile(issLabels) });
     const documentUri = document.uri.toString();
 
     ctx.services.Eligian.css.CSSRegistry.registerImports(documentUri, ['file:///styles.css']);
-    const labelRegistry = ctx.services.Eligian.labels.LabelRegistry;
-    labelRegistry.updateLabelsFile('file:///labels.json', issLabels);
-    labelRegistry.registerImports(documentUri, 'file:///labels.json');
 
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
 

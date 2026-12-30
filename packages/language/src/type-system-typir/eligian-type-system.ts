@@ -30,11 +30,7 @@ import type {
   VariableDeclaration,
   VariableReference,
 } from '../generated/ast.js';
-import {
-  isEndableActionDefinition,
-  isRegularActionDefinition,
-  isStaggerBlock,
-} from '../generated/ast.js';
+import { isEndableActionDefinition, isRegularActionDefinition } from '../generated/ast.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
 import { registerEventInference } from './inference/event-inference.js';
 import { registerImportInference } from './inference/import-inference.js';
@@ -50,12 +46,11 @@ import {
   type TimelineEventTypeProperties,
 } from './types/timeline-event-type.js';
 import { createTimelineTypeFactory, type TimelineType } from './types/timeline-type.js';
+import { isCheckedAsFunctionCall } from './utils/checked-calls.js';
 import { findConstCycle } from './utils/const-cycles.js';
 import { registerConstantValidation } from './validation/constant-validation.js';
 import { registerControlFlowValidation } from './validation/control-flow-validation.js';
-import { registerEventValidation } from './validation/event-validation.js';
 import { registerImportValidation } from './validation/import-validation.js';
-import { registerLanguagesValidation } from './validation/languages-validation.js';
 import { registerTimelineValidation } from './validation/timeline-validation.js';
 
 /**
@@ -208,9 +203,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
     // Register languages inference rules (LanguagesBlock)
     registerLanguagesInference(typir, this._languagesFactory);
 
-    // Register languages validation rules (duplicate codes, default marker rules)
-    registerLanguagesValidation(typir);
-
     // Register constant validation rules (reserved keyword detection)
     registerConstantValidation(typir);
 
@@ -219,9 +211,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
     // Register timeline event inference rules (TimedEvent, SequenceBlock, StaggerBlock)
     registerEventInference(typir, this._eventFactory);
-
-    // Register timeline event validation rules (time range checks, duration validation)
-    registerEventValidation(typir);
 
     // Register control flow validation rules (if/for statement type checking) - US4
     registerControlFlowValidation(typir);
@@ -297,7 +286,8 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
     // Note: Variables don't have type annotations in Eligian grammar. Timeline action call
     // arguments are type-checked by Typir via the action function types created in
-    // onNewAstNode(); built-in operation arguments by the Langium operation-call validator.
+    // onNewAstNode(); all other arguments by the Langium operation-call validator, which infers
+    // their types here.
   }
 
   /**
@@ -470,35 +460,7 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
             return false;
           }
 
-          // A `stagger … with action()` call auto-fills the action's first
-          // parameter with the current item, so its arity (one fewer explicit
-          // arg) is validated in the Langium parameter validator, which models
-          // that. Skip Typir's strict arg-count/type check here.
-          if (isStaggerBlock(call.$container) && call.$containerProperty === 'actionCall') {
-            return false;
-          }
-
-          // Don't match calls inside action bodies (parameters as bare identifiers can't be typed)
-          // Only match calls in timeline contexts
-          let current: AstNode | undefined = call.$container;
-          while (current) {
-            // If we're inside an action definition body, don't match
-            if (
-              current.$type === 'RegularActionDefinition' ||
-              current.$type === 'EndableActionDefinition' ||
-              current.$type === 'InlineEndableAction' ||
-              current.$type === 'TimelineLifecycle'
-            ) {
-              return false;
-            }
-            // If we're inside a timeline, we can match
-            if (current.$type === 'Timeline' || current.$type === 'TimedEvent') {
-              return true;
-            }
-            current = current.$container;
-          }
-
-          return false;
+          return isCheckedAsFunctionCall(call);
         },
         inputArguments: (call: OperationCall) => call.args,
         // Type-check action call arguments, but only report a mismatch when:

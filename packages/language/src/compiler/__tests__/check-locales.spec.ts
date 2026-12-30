@@ -53,3 +53,29 @@ test('a removed locales import is noticed by the next check in the same process'
   expect(await codes(IMPORT)).toEqual([]);
   expect(await codes('')).toEqual(['no_labels_import']);
 });
+
+describe('a locales file that cannot be used is one error', () => {
+  test.each([
+    ['missing', undefined, 'missing_labels_file'],
+    ['not JSON', '{ "en-US": ', 'locales-import-error'],
+    ['a wrong language code', '{ "xx": { "title": "Hi" } }', 'locales-import-error'],
+  ])('%s', async (_what, content, code) => {
+    if (content !== undefined) fs.writeFileSync(path.join(dir, 'locales.json'), content);
+    expect(await codes(IMPORT)).toEqual([code]);
+  });
+});
+
+test('several default languages: an error on each marker after the first', async () => {
+  const file = path.join(dir, 'b.eligian');
+  fs.writeFileSync(
+    file,
+    `languages {
+  * "en-US" "English"
+  * "nl-NL" "Nederlands"
+}
+layout "./l.html"
+timeline "t" in "#stage" using raf { at 0s..1s [ selectElement("#a") ] [] }`
+  );
+  const [{ diagnostics }] = await Effect.runPromise(checkFiles([file]));
+  expect(diagnostics.map(d => [d.code, d.line])).toEqual([['multiple_default_markers', 3]]);
+});

@@ -51,17 +51,6 @@ export interface TypeInferenceError extends ImportValidationError {
 }
 
 /**
- * Duplicate default import error
- *
- * Returned when multiple default imports of the same type (layout, styles, provider)
- * are detected
- */
-export interface DuplicateDefaultImportError extends ImportValidationError {
-  code: 'DUPLICATE_DEFAULT_IMPORT';
-  importType: 'layout' | 'styles' | 'provider' | 'locales';
-}
-
-/**
  * Error message templates for user-facing validation errors
  *
  * All messages must be:
@@ -110,11 +99,5 @@ export const ERROR_MESSAGES = {
   AMBIGUOUS_EXTENSION: (ext: string) => ({
     message: `Ambiguous file extension '.${ext}', please specify type explicitly`,
     hint: "Add 'as media' to clarify this is a media file",
-  }),
-
-  // Default import errors
-  DUPLICATE_DEFAULT_IMPORT: (type: string) => ({
-    message: `Duplicate '${type}' import, only one ${type} import is allowed`,
-    hint: `Remove duplicate ${type} import statements`,
   }),
 };

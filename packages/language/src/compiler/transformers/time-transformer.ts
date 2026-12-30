@@ -4,7 +4,12 @@
 import { Effect } from 'effect';
 import type { TransformError } from '../../errors/index.js';
 import type { TimeExpression } from '../../generated/ast.js';
-import { type EventLabelTimes, evaluateTime } from '../../utils/time-constants.js';
+import {
+  containsRelativeTime,
+  type EventLabelTimes,
+  evaluateTime,
+} from '../../utils/time-constants.js';
+import { RELATIVE_DURATION_MESSAGE } from '../../utils/time-units.js';
 import { getSourceLocation } from './source-location.js';
 
 export type { EventLabelTimes };
@@ -28,3 +33,18 @@ export const compileTime = (
         location: getSourceLocation(time.node),
       });
 };
+
+/** The seconds of a length: a duration, a delay or a step. A relative time is none, see `message`. */
+export const compileLength = (
+  expr: TimeExpression,
+  labels: EventLabelTimes = new Map(),
+  message: string = RELATIVE_DURATION_MESSAGE
+): Effect.Effect<number, TransformError> =>
+  containsRelativeTime(expr)
+    ? Effect.fail({
+        _tag: 'TransformError' as const,
+        kind: 'InvalidEvent' as const,
+        message,
+        location: getSourceLocation(expr),
+      })
+    : compileTime(expr, 0, labels);

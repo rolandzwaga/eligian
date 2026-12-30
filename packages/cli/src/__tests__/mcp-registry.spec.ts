@@ -158,19 +158,20 @@ function steps(block: string): { name: string; body: string }[] {
 }
 
 describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
+  const buildJob = jobBlock(yml, 'build');
   const publishJob = jobBlock(yml, 'publish');
   const registryJob = jobBlock(yml, 'registry');
   const releaseJob = jobBlock(yml, 'release');
-  const publishSteps = steps(publishJob);
+  const buildSteps = steps(buildJob);
   const registrySteps = steps(registryJob);
-  const names = publishSteps.map(s => s.name);
+  const names = buildSteps.map(s => s.name);
   const at = (name: string): number => names.indexOf(name);
   const stepBody = (list: { name: string; body: string }[], job: string, name: string): string => {
     const step = list.find(s => s.name === name);
     if (step === undefined) throw new Error(`no step '${name}' in the ${job} job`);
     return step.body;
   };
-  const body = (name: string): string => stepBody(publishSteps, 'publish', name);
+  const body = (name: string): string => stepBody(buildSteps, 'build', name);
   const registryBody = (name: string): string => stepBody(registrySteps, 'registry', name);
   /** The job's own `if:` line (indented four spaces), '' when it has none. */
   const jobIf = (job: string): string => /^ {4}if:.*$/m.exec(job)?.[0] ?? '';
@@ -182,13 +183,12 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     return Number(attempts![1]) * Number(sleep![1]);
   };
 
-  it('orders the publish job steps', () => {
+  it('orders the build job steps', () => {
     for (const name of [
       'Pack',
       'Try the package',
       'Install mcp-publisher',
       'Validate server.json',
-      'Publish',
       'Keep the tarball',
     ]) {
       expect(at(name), name).toBeGreaterThanOrEqual(0);
@@ -196,10 +196,21 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     expect(at('Pack')).toBeLessThan(at('Try the package'));
     expect(at('Try the package')).toBeLessThan(at('Install mcp-publisher'));
     expect(at('Install mcp-publisher')).toBeLessThan(at('Validate server.json'));
-    expect(at('Validate server.json')).toBeLessThan(at('Publish'));
-    expect(at('Publish')).toBeLessThan(at('Keep the tarball'));
-    expect(names.filter(name => name === 'Publish')).toHaveLength(1);
-    expect(names).not.toContain('Publish to the MCP registry');
+    expect(at('Validate server.json')).toBeLessThan(at('Keep the tarball'));
+    expect(names.filter(name => name.startsWith('Publish'))).toEqual([]);
+  });
+
+  it('runs nothing but npm next to the token that can publish (audit F109)', () => {
+    expect(buildJob).not.toContain('id-token');
+    expect(publishJob).toContain('needs: build');
+    expect(steps(publishJob).map(step => step.name)).toEqual([
+      'Setup Node.js 24',
+      'Get the tarball',
+      'Publish',
+    ]);
+    expect([...publishJob.matchAll(/^ {8}run: (.*)$/gm)].map(match => match[1])).toEqual([
+      'npm publish ./eligian-*.tgz',
+    ]);
   });
 
   it('pins mcp-publisher by tag and checks its sha256 before extracting, in both jobs', () => {
@@ -248,8 +259,8 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     expect(publishJob).toContain('id-token: write');
   });
 
-  it('keeps the release job behind the publish job only, never the registry job', () => {
-    expect(releaseJob).toContain('needs: publish');
+  it('keeps the release job behind the build and publish jobs, never the registry job', () => {
+    expect(releaseJob).toContain('needs: [build, publish]');
     expect(releaseJob).not.toMatch(/needs:.*registry/);
   });
 
@@ -257,7 +268,8 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     const input = keyBlock(jobBlock(yml, 'workflow_dispatch'), 'registry_only');
     expect(input).toContain('type: boolean');
     expect(input).toContain('default: false');
-    expect(jobIf(publishJob)).toContain('!inputs.registry_only');
+    expect(jobIf(buildJob)).toContain('!inputs.registry_only');
+    expect(publishJob).toContain('needs: build');
     expect(jobIf(releaseJob)).toContain('!inputs.registry_only');
     // Runs alone under registry_only (publish skipped), else only after npm succeeded
     expect(jobIf(registryJob)).toContain('inputs.registry_only ||');
@@ -268,10 +280,10 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     }
   });
 
-  it('Try the package checks the installed mcpName before Publish (P21)', () => {
+  it('Try the package checks the installed mcpName before the tarball is handed over (P21)', () => {
     const tryIt = body('Try the package');
     expect(tryIt).toContain('mcpName');
     expect(tryIt).toContain('io.github.rolandzwaga/eligian');
-    expect(at('Try the package')).toBeLessThan(at('Publish'));
+    expect(at('Try the package')).toBeLessThan(at('Keep the tarball'));
   });
 });
