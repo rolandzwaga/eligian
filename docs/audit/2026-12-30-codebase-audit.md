@@ -1674,7 +1674,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The walk over all operation lists of a configuration is written about ten times, and the copy in selectorLocation forgets event actions
 
-- **Status:** Open
+- **Status:** Fixed (5292e66)
 - **Id:** F155
 - **Location:** [packages/cli/src/smoke/engine-error-format.ts:195](../../packages/cli/src/smoke/engine-error-format.ts#L195), [packages/cli/src/check/review.ts:519](../../packages/cli/src/check/review.ts#L519), [packages/cli/src/mcp/tools/compile.ts:208](../../packages/cli/src/mcp/tools/compile.ts#L208), [packages/cli/src/mcp/tools/compile.ts:413](../../packages/cli/src/mcp/tools/compile.ts#L413), [packages/cli/src/mcp/evals/assert.ts:345](../../packages/cli/src/mcp/evals/assert.ts#L345), [packages/cli/src/bundler/runtime-bundler.ts:23](../../packages/cli/src/bundler/runtime-bundler.ts#L23), [packages/cli/src/bundler/runtime-bundler.ts:87](../../packages/cli/src/bundler/runtime-bundler.ts#L87), [packages/cli/src/bundler/asset-collector.ts:340](../../packages/cli/src/bundler/asset-collector.ts#L340), [packages/language/src/a11y/program-effects.ts:38](../../packages/language/src/a11y/program-effects.ts#L38), [packages/language/src/compiler/eligian-map.ts:82](../../packages/language/src/compiler/eligian-map.ts#L82), eligius src/lint/operation-lists.ts:67
 - **Category:** duplication, low
