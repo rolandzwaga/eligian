@@ -530,7 +530,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Every change of a file relinks and revalidates nearly every program in the workspace, because calls of built-in operations count as linking errors
 
-- **Status:** Open
+- **Status:** Fixed (6f50325)
 - **Id:** F001
 - **Location:** [packages/language/src/eligian-document-builder.ts:150](../../packages/language/src/eligian-document-builder.ts#L150), [packages/language/src/eligian-document-validator.ts:145](../../packages/language/src/eligian-document-validator.ts#L145), [packages/extension/src/language/program-checks.ts:71](../../packages/extension/src/language/program-checks.ts#L71)
 - **Category:** performance, high
@@ -541,7 +541,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Translation keys from a `$ref` locale are reported as unknown or 'no locales imported', which blocks compilation
 
-- **Status:** Open
+- **Status:** Fixed (6f50325)
 - **Id:** F031
 - **Location:** [packages/language/src/type-system-typir/validation/label-id-validation.ts:55](../../packages/language/src/type-system-typir/validation/label-id-validation.ts#L55), [packages/language/src/type-system-typir/validation/label-id-validation.ts:64](../../packages/language/src/type-system-typir/validation/label-id-validation.ts#L64), [packages/language/src/locales/translation-key-extractor.ts:46](../../packages/language/src/locales/translation-key-extractor.ts#L46), [packages/language/src/validators/operation-call/label-parameter-validator.ts:161](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L161), [packages/language/src/validators/operation-call/label-parameter-validator.ts:239](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L239), [packages/language/src/validators/operation-call/label-parameter-validator.ts:389](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L389), [packages/language/src/validators/operation-call/label-parameter-validator.ts:406](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L406), [LANGUAGE_SPEC.md:548](../../LANGUAGE_SPEC.md#L548)
 - **Category:** bug, high
@@ -552,7 +552,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A parameter named like the operation's own input is overwritten before it is read in `with selector`, `for (x in collection)` and `if (expression)`
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F048
 - **Location:** [packages/language/src/compiler/transformers/operation-transformer.ts:141](../../packages/language/src/compiler/transformers/operation-transformer.ts#L141), [packages/language/src/compiler/transformers/operation-transformer.ts:389](../../packages/language/src/compiler/transformers/operation-transformer.ts#L389), [packages/language/src/compiler/transformers/operation-transformer.ts:397](../../packages/language/src/compiler/transformers/operation-transformer.ts#L397), [packages/language/src/compiler/transformers/operation-transformer.ts:556](../../packages/language/src/compiler/transformers/operation-transformer.ts#L556), [packages/language/src/compiler/transformers/operation-transformer.ts:653](../../packages/language/src/compiler/transformers/operation-transformer.ts#L653)
 - **Category:** bug, high
@@ -585,7 +585,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The preview finds its own controls by id in the whole page, so a presentation with #controls or #scrubber takes them over and the preview's playback bar never appears
 
-- **Status:** Fixed (28ae944)
+- **Status:** Open
 - **Id:** F096
 - **Location:** [packages/extension/media/preview.ts:843](../../packages/extension/media/preview.ts#L843), [packages/extension/media/preview.ts:852](../../packages/extension/media/preview.ts#L852), [packages/extension/media/preview.ts:253](../../packages/extension/media/preview.ts#L253), [packages/extension/media/preview.ts:343](../../packages/extension/media/preview.ts#L343), [packages/extension/media/preview.ts:132](../../packages/extension/media/preview.ts#L132), [packages/extension/media/preview.ts:972](../../packages/extension/media/preview.ts#L972), [packages/extension/media/preview.ts:981](../../packages/extension/media/preview.ts#L981), [packages/extension/src/extension/preview/templates/preview.html:85](../../packages/extension/src/extension/preview/templates/preview.html#L85), [packages/extension/src/extension/preview/templates/preview.html:134](../../packages/extension/src/extension/preview/templates/preview.html#L134), [examples/languages/layout.html:14](../../examples/languages/layout.html#L14), [examples/eligian-tour/layout.html:1585](../../examples/eligian-tour/layout.html#L1585)
 - **Category:** bug, high
@@ -827,7 +827,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### In a long-running process a removed `locales` import keeps validating translation keys
 
-- **Status:** Open
+- **Status:** Fixed (6f50325)
 - **Id:** F027
 - **Location:** [packages/language/src/validators/program/asset-import-validator.ts:264](../../packages/language/src/validators/program/asset-import-validator.ts#L264), [packages/language/src/validators/program/asset-import-validator.ts:332](../../packages/language/src/validators/program/asset-import-validator.ts#L332), [packages/language/src/validators/operation-call/label-parameter-validator.ts:39](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L39), [packages/language/src/validators/operation-call/label-parameter-validator.ts:271](../../packages/language/src/validators/operation-call/label-parameter-validator.ts#L271), [packages/language/src/compiler/pipeline/check.ts:250](../../packages/language/src/compiler/pipeline/check.ts#L250), [packages/language/src/compiler/pipeline/check.ts:261](../../packages/language/src/compiler/pipeline/check.ts#L261)
 - **Category:** bug, medium
@@ -926,7 +926,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Parameters are still lost or changed by operations the compiler generates: const with a runtime value, string concatenation, setOperationData
 
-- **Status:** Open
+- **Status:** Fixed (28ae944)
 - **Id:** F051
 - **Location:** [packages/language/src/compiler/transformers/operation-transformer.ts:193](../../packages/language/src/compiler/transformers/operation-transformer.ts#L193), [packages/language/src/compiler/transformers/operation-transformer.ts:792](../../packages/language/src/compiler/transformers/operation-transformer.ts#L792), [packages/language/src/compiler/transformers/runtime-values.ts:170](../../packages/language/src/compiler/transformers/runtime-values.ts#L170), [packages/language/src/compiler/transformers/runtime-values.ts:254](../../packages/language/src/compiler/transformers/runtime-values.ts#L254), [packages/language/src/compiler/transformers/erased-parameters.ts:112](../../packages/language/src/compiler/transformers/erased-parameters.ts#L112)
 - **Category:** bug, medium
@@ -937,7 +937,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### An endable action called in an `at ... for {}` or `at ... if {}` event is started but never ended
 
-- **Status:** Fixed (28ae944)
+- **Status:** Open
 - **Id:** F052
 - **Location:** [packages/language/src/compiler/transformers/timeline-transformer.ts:978](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L978), [packages/language/src/compiler/transformers/timeline-transformer.ts:988](../../packages/language/src/compiler/transformers/timeline-transformer.ts#L988)
 - **Category:** bug, medium
@@ -1190,7 +1190,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### A change of a shared stylesheet, layout or locales file starts one unlocked build per importing document, which costs far more than one build
 
-- **Status:** Open
+- **Status:** Fixed (6f50325)
 - **Id:** F092
 - **Location:** [packages/extension/src/language/main.ts:70](../../packages/extension/src/language/main.ts#L70), [packages/extension/src/language/main.ts:75](../../packages/extension/src/language/main.ts#L75), [packages/extension/src/language/asset-update-handlers.ts:69](../../packages/extension/src/language/asset-update-handlers.ts#L69), [packages/extension/src/language/asset-update-handlers.ts:110](../../packages/extension/src/language/asset-update-handlers.ts#L110), [packages/extension/src/language/asset-update-handlers.ts:124](../../packages/extension/src/language/asset-update-handlers.ts#L124)
 - **Category:** performance, medium
