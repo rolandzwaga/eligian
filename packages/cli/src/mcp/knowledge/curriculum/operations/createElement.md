@@ -50,5 +50,6 @@ timeline "main" in "#stage" using raf {
   inserted.
 - At runtime it throws on an invalid tag name, on `script`, on `on*` and `srcdoc` attributes
   and on `javascript:` / `vbscript:` URLs; completion never offers them.
-- Attributes with a falsy value (`false`, `0`, `""`) are skipped.
+- `alt: ""` and `tabindex: 0` are written; `null` leaves an attribute out, and `false` a boolean
+  one (`disabled: false`), while `"aria-hidden": false` is written.
 - Class names inside `attributes` are not checked against the stylesheet.

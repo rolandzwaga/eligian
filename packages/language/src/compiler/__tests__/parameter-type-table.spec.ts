@@ -27,13 +27,9 @@ const accepted = (type: (typeof PARAMETER_TYPES)[number]): string[] =>
 
 describe('the literals that fit a parameter type of Eligius', () => {
   it('are known for every type; these only exist at runtime', () => {
-    // A new type of Eligius shows up here: add it to isTypeSingleCompatible, or to this list
+    // A new type of Eligius shows up here: add it to RUNTIME_ONLY and this list if no literal fits it
     expect(PARAMETER_TYPES.filter(type => accepted(type).length === 0)).toEqual([
-      'ParameterType:dimensions',
-      'ParameterType:QuadrantPosition',
       'ParameterType:jQuery',
-      'ParameterType:function',
-      'ParameterType:Date',
       'ParameterType:RegExp',
       'ParameterType:Element',
       'ParameterType:Comment',

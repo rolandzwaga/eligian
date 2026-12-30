@@ -52,20 +52,7 @@ export interface MissingDependencyError extends ValidationError {
 }
 
 /**
- * Control flow error (mismatched when/endWhen, forEach/endForEach)
- */
-export interface ControlFlowError extends ValidationError {
-  code: 'CONTROL_FLOW';
-  blockType: 'when' | 'forEach';
-  issue: 'unclosed' | 'unmatched' | 'invalid_otherwise';
-}
-
-/**
  * Union of all validation error types
  */
 export type OperationValidationError =
-  | UnknownOperationError
-  | ParameterCountError
-  | ParameterTypeError
-  | MissingDependencyError
-  | ControlFlowError;
+  UnknownOperationError | ParameterCountError | ParameterTypeError | MissingDependencyError;

@@ -37,5 +37,6 @@ timeline "main" in "#stage" using raf {
 ## Pitfalls
 
 - Strings are parsed with `new Date(…)`: write ISO dates (`"2026-06-01"`); an unparsable date
-  throws at runtime (`compareDate: invalid date`), as does a missing or empty one.
+  throws at runtime (`compareDate: invalid date`), as does a missing or empty one. A date without
+  a time is midnight in the viewer's time zone.
 - The result describes `date1`: swapping the arguments turns `isBefore` into `isAfter`.

@@ -1267,7 +1267,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### `destroy()` waits for start operations that are still running
 
-- **Status:** Open ([Eligius pull request 269](https://github.com/rolandzwaga/eligius/pull/269) fixes it)
+- **Status:** Fixed (Eligius 714f245, after 4.11.0)
 - **Id:** F118
 - **Location:** eligius:src/eligius-engine.ts:2390, eligius:src/eligius-engine.ts:2472, eligius:src/action/timeline-action.ts:227, [packages/extension/media/preview.ts:168](../../packages/extension/media/preview.ts#L168)
 - **Category:** bug, medium

@@ -22,10 +22,8 @@ import type { OperationValidationError } from './validation/errors.js';
 import { validateOperationExists } from './validation/existence.js';
 import { validateParameterCount } from './validation/parameter-count.js';
 
-export { validateControlFlowPairing } from './validation/control-flow.js';
 // Re-export the decomposed validation stages and error types.
 export type {
-  ControlFlowError,
   MissingDependencyError,
   ParameterCountError,
   ParameterTypeError,

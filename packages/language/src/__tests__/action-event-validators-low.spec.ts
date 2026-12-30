@@ -55,7 +55,7 @@ describe('action/event validators: low audit findings', () => {
       `);
       const found = controlFlow(diagnostics);
       expect(found).toHaveLength(1);
-      expect(found[0].message).toContain("Unclosed 'when'");
+      expect(found[0].message).toContain('when at index 0 is never closed');
     });
 
     test('unclosed raw when inside an if body is reported on the if', async () => {
@@ -70,7 +70,7 @@ describe('action/event validators: low audit findings', () => {
       const { diagnostics } = await ctx.parseAndValidate(code);
       const found = controlFlow(diagnostics);
       expect(found).toHaveLength(1);
-      expect(found[0].message).toContain("Unclosed 'when'");
+      expect(found[0].message).toContain('when at index 0 is never closed');
       // Reported on the nested block, not on the action header
       expect(found[0].range.start.line).toBe(
         code.split('\n').findIndex(l => l.includes('when(@@currentItem)'))
@@ -102,7 +102,7 @@ describe('action/event validators: low audit findings', () => {
       `);
       const found = controlFlow(diagnostics);
       expect(found).toHaveLength(1);
-      expect(found[0].message).toContain("Unclosed 'forEach'");
+      expect(found[0].message).toContain('forEach at index 0 is never closed');
     });
 
     test('unmatched endWhen inside a nested block is reported', async () => {
@@ -116,7 +116,7 @@ describe('action/event validators: low audit findings', () => {
       `);
       const found = controlFlow(diagnostics);
       expect(found).toHaveLength(1);
-      expect(found[0].message).toContain("Unmatched 'endWhen'");
+      expect(found[0].message).toContain('endWhen at index 0 has no open when');
     });
 
     test('a when at top level does not pair with an endWhen inside an if body', async () => {
@@ -171,6 +171,38 @@ describe('action/event validators: low audit findings', () => {
         ${TIMELINE}
       `);
       expect(controlFlow(diagnostics)).toHaveLength(1);
+    });
+  });
+
+  describe('the rules of Eligius for its blocks (audit F039)', () => {
+    test.each([
+      ['crossed blocks', 'when("1==2") forEach(["a"]) log() endWhen() endForEach()', 'endWhen()'],
+      [
+        'a second otherwise',
+        'when("1==2") log("a") otherwise() log("b") otherwise( ) endWhen()',
+        'otherwise( )',
+      ],
+      [
+        'an otherwise in a forEach',
+        'when("1==2") forEach(["a"]) otherwise() endForEach() endWhen()',
+        'otherwise()',
+      ],
+      ['an unclosed when in a with', 'with "#a" { when("1==2") log() }', 'when("1==2")'],
+    ])('%s: at the call', async (_, body, at) => {
+      const { document, diagnostics } = await ctx.parseAndValidate(`
+        action q() [ ${body} ]
+        ${TIMELINE}
+      `);
+      const [first] = controlFlow(diagnostics);
+      expect(document.textDocument.getText(first?.range)).toBe(at);
+    });
+
+    test('a break in an if of a loop is no block of its own', async () => {
+      const { diagnostics } = await ctx.parseAndValidate(`
+        action q() [ for (x in ["a"]) { if (true) { breakForEach() } } ]
+        ${TIMELINE}
+      `);
+      expect(controlFlow(diagnostics)).toEqual([]);
     });
   });
 
