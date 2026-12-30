@@ -18,7 +18,6 @@ import {
   cssReferences,
   ELIGIUS_LINT_NOTIFICATION,
   extractBlockLabels,
-  extractTranslationKeys,
   findActionBelow,
   generateJSDocContent,
   HTML_IMPORTS_DISCOVERED_NOTIFICATION,
@@ -27,8 +26,11 @@ import {
   LABELS_IMPORTS_DISCOVERED_NOTIFICATION,
   LABELS_UPDATED_NOTIFICATION,
   type LabelsUpdatedParams,
+  type LocaleKeys,
+  NO_LOCALE_KEYS,
   type Program,
   parseCSS,
+  readLocaleKeys,
   TIMELINE_EDIT_REQUEST,
   TIMELINE_GANTT_REQUEST,
   TIMELINE_GRAB_REQUEST,
@@ -52,30 +54,13 @@ import { registerEligiusLint } from './eligius-lint.js';
 import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
+import { createRevalidation } from './revalidation.js';
 
 // Create a connection to the client
 const connection = createConnection(ProposedFeatures.all);
 
 // Inject the shared services and language-specific services
 const { shared, Eligian } = createEligianServices({ connection, ...NodeFileSystem });
-
-/**
- * Force a re-validation pass on every document that imports a changed asset file.
- *
- * Shared by the CSS/labels/HTML update handlers (success and error paths alike),
- * which each invalidate the build state of the importing documents so diagnostics
- * refresh. Each URI is parsed exactly once per document (previously parsed twice
- * per iteration).
- */
-function triggerRevalidation(documentUris: string[]): void {
-  for (const docUri of documentUris) {
-    const uri = URI.parse(docUri);
-    if (shared.workspace.LangiumDocuments.getDocument(uri)) {
-      // Force re-validation by invalidating document state
-      shared.workspace.DocumentBuilder.update([uri], []);
-    }
-  }
-}
 
 /**
  * The CSS files to watch for a document: its imported files plus every stylesheet they
@@ -96,17 +81,20 @@ function withImportedStylesheets(cssFileUris: string[]): string[] {
 // unchanged files (same mtime and size) reuse their parsed metadata. The hot-reload handlers
 // below invalidate the entries they refresh.
 const cssParseCache = new ImportParseCache<ReturnType<typeof parseCSS>>();
-const labelsParseCache = new ImportParseCache<ReturnType<typeof extractTranslationKeys>>();
+const labelsParseCache = new ImportParseCache<LocaleKeys>();
 const htmlParseCache = new ImportParseCache<{
   content: string;
   errors?: Array<{ message: string; line?: number; column?: number }>;
 }>();
 
+/** The `$ref` files of each document's locales, as the extension last heard them. */
+const announcedLocaleReferences = new Map<string, string>();
+
 const assetHandlers = createAssetUpdateHandlers({
   cssRegistry: Eligian.css.CSSRegistry,
   labelRegistry: Eligian.labels.LabelRegistry,
   htmlRegistry: Eligian.html.HTMLRegistry,
-  triggerRevalidation,
+  triggerRevalidation: createRevalidation(shared),
   caches: { css: cssParseCache, labels: labelsParseCache, html: htmlParseCache },
 });
 
@@ -167,19 +155,19 @@ shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Parsed, async docume
       processImports(documentUri, root, docDir, connection, cssConfig);
 
       // Process labels imports (one-to-one: document imports single labels file)
-      const labelsConfig: ImportProcessorConfig<ReturnType<typeof extractTranslationKeys>> = {
+      let referencedLocales: string[] = [];
+      const labelsConfig: ImportProcessorConfig<LocaleKeys> = {
         importType: 'locales',
-        parseFile: (content, filePath) => {
-          const validationError = validateLocalesJSON(content, filePath);
-          if (validationError) {
-            return []; // Return empty metadata on validation error
-          }
-          const labels = JSON.parse(content);
-          return extractTranslationKeys(labels);
-        },
-        createEmptyMetadata: () => [],
+        parseFile: (content, filePath) =>
+          validateLocalesJSON(content, filePath)
+            ? NO_LOCALE_KEYS
+            : readLocaleKeys(content, filePath),
+        createEmptyMetadata: () => NO_LOCALE_KEYS,
         registry: {
-          updateFile: (uri, metadata) => labelRegistry.updateLabelsFile(uri, metadata),
+          updateFile: (uri, { keys, complete, referencedFiles }) => {
+            labelRegistry.updateLabelsFile(uri, keys, complete);
+            referencedLocales = referencedFiles.map(file => URI.file(file).toString());
+          },
           registerImports: (docUri, fileUri) =>
             labelRegistry.registerImports(docUri, fileUri as string),
           hasImport: docUri => labelRegistry.hasImport(docUri),
@@ -194,6 +182,7 @@ shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Parsed, async docume
           createParams: (docUri, fileUri) => ({
             documentUri: docUri,
             labelsFileUri: fileUri as string,
+            referencedFileUris: referencedLocales,
           }),
         },
         cardinality: 'one',
@@ -201,6 +190,18 @@ shared.workspace.DocumentBuilder.onBuildPhase(DocumentState.Parsed, async docume
       };
 
       processImports(documentUri, root, docDir, connection, labelsConfig);
+
+      // The import is announced when it changes; its `$ref` files can change without that
+      const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
+      const references = referencedLocales.join('\n');
+      if (labelsFileUri && references !== (announcedLocaleReferences.get(documentUri) ?? '')) {
+        connection.sendNotification(LABELS_IMPORTS_DISCOVERED_NOTIFICATION, {
+          documentUri,
+          labelsFileUri,
+          referencedFileUris: referencedLocales,
+        });
+      }
+      announcedLocaleReferences.set(documentUri, references);
 
       // Process HTML/layout imports (one-to-one: document imports single HTML file)
       const htmlConfig: ImportProcessorConfig<{

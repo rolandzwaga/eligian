@@ -42,7 +42,7 @@ export function extractTranslationKeys(locales: ILocalesConfiguration): LabelGro
   const keyMap = new Map<string, Set<string>>();
 
   for (const [localeCode, localeEntry] of Object.entries(locales)) {
-    // Skip $ref entries for now (Phase 9 - US7)
+    // The data of a `$ref` is in another file: `readLocaleKeys` puts it in place first
     if (isLocaleReference(localeEntry)) {
       continue;
     }

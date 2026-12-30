@@ -9,7 +9,7 @@ import {
 } from '../../compiler/operations/host-operations.js';
 import type { OperationCall, Program } from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
-import { extractTranslationKeys } from '../../locales/translation-key-extractor.js';
+import { readLocaleKeys } from '../../locales/locales-file.js';
 import { validateLabelID } from '../../type-system-typir/validation/label-id-validation.js';
 import type { MissingLabelIDData } from '../../types/code-actions.js';
 import { isDefaultImport } from '../../utils/ast-helpers.js';
@@ -30,14 +30,6 @@ import { diagnosticCode } from '../codes.js';
  * populated regardless of Langium validator ordering.
  */
 export class LabelParameterValidator extends BaseValidator {
-  /**
-   * Tracks document URIs whose locales imports have already been loaded into the
-   * label registry. Needed because the registry size cannot be used as an
-   * "is-registered" signal: a document with zero translation keys would otherwise
-   * be treated as never-registered and re-read from disk on every validation cycle.
-   */
-  private readonly initializedLabelDocuments = new Set<string>();
-
   /**
    * Feature 035: Validate addController calls (T010)
    *
@@ -265,10 +257,10 @@ export class LabelParameterValidator extends BaseValidator {
   private ensureLabelsImportsRegistered(program: Program, documentUri: string): void {
     if (!this.services) return;
 
-    // Skip if this document's locales have already been loaded. We track this in
-    // a dedicated Set rather than inspecting registry size, because a document
-    // with zero keys would otherwise be re-loaded on every validation cycle.
-    if (this.initializedLabelDocuments.has(documentUri)) {
+    // The registration itself says that the file was read; the number of keys does not,
+    // because a file may have none.
+    const labelRegistry = this.services.labels.LabelRegistry;
+    if (labelRegistry.hasImport(documentUri)) {
       return;
     }
 
@@ -277,17 +269,11 @@ export class LabelParameterValidator extends BaseValidator {
       .filter(isDefaultImport)
       .filter(imp => imp.type === 'locales');
 
-    if (localesImports.length === 0) {
-      this.initializedLabelDocuments.add(documentUri);
-      return; // No locales to register
-    }
-
     // Resolve and load each locales file into the label registry. This mirrors
     // the loading half of checkLocalesImports, but without diagnostics — those
     // are reported by checkLocalesImports itself. Inlining here guarantees the
     // registry is populated even when label-ID checks run before the
     // program-level locales validator (Langium validator ordering is not fixed).
-    const labelRegistry = this.services.labels.LabelRegistry;
     const docDir = path.dirname(URI.parse(documentUri).fsPath);
 
     for (const localesImport of localesImports) {
@@ -300,18 +286,15 @@ export class LabelParameterValidator extends BaseValidator {
 
       try {
         const content = fs.readFileSync(absolutePath, 'utf-8');
-        const localeData = JSON.parse(content);
-        const translationKeys = extractTranslationKeys(localeData);
+        const { keys, complete } = readLocaleKeys(content, absolutePath);
         const fileUri = URI.file(absolutePath).toString();
-        labelRegistry.updateLabelsFile(fileUri, translationKeys);
+        labelRegistry.updateLabelsFile(fileUri, keys, complete);
         labelRegistry.registerImports(documentUri, fileUri);
       } catch {
         // Parse/read errors are surfaced by checkLocalesImports; ignore here so a
         // single malformed file doesn't block registration of the others.
       }
     }
-
-    this.initializedLabelDocuments.add(documentUri);
   }
 
   /**
@@ -337,9 +320,6 @@ export class LabelParameterValidator extends BaseValidator {
     const programNode = this.getProgram(operation);
     const documentUri = programNode?.$document?.uri?.toString();
     if (!programNode || !documentUri) return;
-
-    // CRITICAL: Ensure labels are registered before validation
-    this.ensureLabelsImportsRegistered(programNode, documentUri);
 
     // Get operation name
     const operationName = getOperationCallName(operation);
@@ -369,6 +349,9 @@ export class LabelParameterValidator extends BaseValidator {
     if (labelIDParamIndices.length === 0) {
       return;
     }
+
+    // CRITICAL: Ensure labels are registered before validation
+    this.ensureLabelsImportsRegistered(programNode, documentUri);
 
     // Feature 041: Get labels file URI and language codes for extended diagnostic data
     const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);

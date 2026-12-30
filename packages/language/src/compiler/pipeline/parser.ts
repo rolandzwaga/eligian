@@ -249,11 +249,12 @@ const parseSourceInner = (
         // Reuse shared Langium services (singleton pattern)
         const services = getOrCreateServices();
 
-        // EXPLICIT STATE RESET: Clear CSS registry for this document before parsing
+        // EXPLICIT STATE RESET: Clear the CSS and label registries for this document before parsing
         // Why: Singleton service retains state between compilations (state pollution)
         // Effect: Ensures each compilation is independent and deterministic
         if (uri) {
           services.Eligian.css.CSSRegistry.clearDocument(uriString);
+          services.Eligian.labels.LabelRegistry.clearDocument(uriString);
         }
 
         // Reuse main document if libraries were loaded, otherwise create new one

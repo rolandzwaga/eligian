@@ -58,6 +58,7 @@ export {
   mergeLocaleEntry,
   mergeLocaleEntryWithSkipped,
 } from './labels/label-entry-generator.js';
+export { type LocaleKeys, NO_LOCALE_KEYS, readLocaleKeys } from './locales/locales-file.js';
 export { extractTranslationKeys } from './locales/translation-key-extractor.js';
 // Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
 export * from './lsp/a11y-check-notifications.js';

@@ -52,7 +52,7 @@ import {
   URI,
 } from 'langium';
 import { resolveLibraryPath } from './compiler/pipeline.js';
-import { isLibrary, isProgram } from './generated/ast.js';
+import { isLibrary, isOperationCall, isProgram } from './generated/ast.js';
 import { getLibraryImportsOf } from './utils/action-scope.js';
 
 type CancellationToken = Cancellation.CancellationToken;
@@ -146,12 +146,30 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
    * `b` dropped its import of `a`.
    *
    * A library is also relinked when a program that imported it changed or was deleted.
+   *
+   * Langium relinks every document with a linking error, since a change elsewhere may resolve
+   * it. The name of a built-in operation never links ({@link hasOpenReference}), so that would
+   * be every program at every change.
    */
   protected override shouldRelink(document: LangiumDocument, changedUris: Set<string>): boolean {
     return (
-      super.shouldRelink(document, changedUris) ||
+      this.hasOpenReference(document) ||
+      this.indexManager.isAffected(document, changedUris) ||
       this.importsAny(document, changedUris) ||
       this.importedByChangedProgram(document, changedUris)
+    );
+  }
+
+  /**
+   * Whether a reference of `document` has a linking error that a change elsewhere may resolve.
+   * Not the name in an operation call: it only links to an action of the document itself or of
+   * a library it imports, and {@link importsAny} covers a change of those.
+   */
+  private hasOpenReference(document: LangiumDocument): boolean {
+    return document.references.some(
+      ({ error }) =>
+        error !== undefined &&
+        !(isOperationCall(error.info.container) && error.info.property === 'operationName')
     );
   }
 

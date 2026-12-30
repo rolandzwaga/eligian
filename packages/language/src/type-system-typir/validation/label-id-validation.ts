@@ -49,9 +49,14 @@ export function validateLabelID(
   labelId: string,
   registry: LabelRegistryService
 ): LabelIDValidationError | undefined {
-  // Check if document has any labels imported
   const availableLabelIDs = Array.from(registry.getLabelIDsForDocument(documentUri));
 
+  // A `$ref` of the locales file could not be read here: the key may well exist
+  if (registry.mayHaveMoreKeys(documentUri)) {
+    return undefined;
+  }
+
+  // No import, or a file without keys (one that is missing or broken has its own diagnostic)
   if (availableLabelIDs.length === 0) {
     return {
       code: diagnosticCode('no_labels_import'),

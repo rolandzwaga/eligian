@@ -25,12 +25,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  extractTranslationKeys,
   hostModuleOf,
   hostOperations,
   isDefaultImport,
   type LoadedDocuments,
   type Program,
+  readLocaleKeys,
   resolveImportRelativePath,
   STARTERS,
   withLoadedDocuments,
@@ -398,8 +398,8 @@ function readLocales(
   const localesPath = resolveImportRelativePath(localesImport.path, path.dirname(file));
   if (!fs.existsSync(localesPath)) return { locales: empty, problems: [] };
   try {
-    const groups = extractTranslationKeys(JSON.parse(fs.readFileSync(localesPath, 'utf8')))
-      .map(group => ({ id: group.id, languageCodes: [...group.languageCodes] }))
+    const groups = readLocaleKeys(fs.readFileSync(localesPath, 'utf8'), localesPath)
+      .keys.map(group => ({ id: group.id, languageCodes: [...group.languageCodes] }))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return {
       locales: {

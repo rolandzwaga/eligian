@@ -182,7 +182,7 @@ export interface LoadedDocuments {
 
 /**
  * Load `files` and their libraries into the shared workspace, link them, load their CSS
- * imports into the CSS registry, run `use`, then clear the CSS registrations and release
+ * imports into the CSS registry, run `use`, then clear the CSS and locales registrations and release
  * every loaded document (also when `use` throws). No validation is run.
  *
  * A file that cannot be read is skipped and reported through `onUnreadable`.
@@ -195,6 +195,7 @@ export async function withLoadedDocuments<T>(
   const services = getOrCreateServices();
   const { LangiumDocumentFactory, LangiumDocuments, DocumentBuilder } = services.shared.workspace;
   const cssRegistry = services.Eligian.css.CSSRegistry;
+  const labelRegistry = services.Eligian.labels.LabelRegistry;
   const documents = new Map<string, LangiumDocument>();
 
   const addDocument = (fsPath: string): LangiumDocument | undefined => {
@@ -248,6 +249,7 @@ export async function withLoadedDocuments<T>(
 
     for (const document of all) {
       cssRegistry.clearDocument(document.uri.toString());
+      labelRegistry.clearDocument(document.uri.toString());
       if (isProgram(document.parseResult.value)) loadCssImports(document, cssRegistry);
     }
 
@@ -259,6 +261,7 @@ export async function withLoadedDocuments<T>(
   } finally {
     for (const document of documents.values()) {
       cssRegistry.clearDocument(document.uri.toString());
+      labelRegistry.clearDocument(document.uri.toString());
     }
     releaseWorkspaceDocuments([...documents.values()].map(d => d.uri));
   }

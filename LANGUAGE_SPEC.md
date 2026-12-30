@@ -545,7 +545,7 @@ locales "<path-to-json-file>"
 
 **Prerequisite**: A `languages` block (section 3.6 Languages Declaration) must be present. Importing locales without one is an error.
 
-**JSON Format**: An object keyed by locale code (`xx-XX`). Each value is a nested object of translation keys whose leaves are strings. Nested objects form dot-notation keys (`nav.home`). A locale value may instead be `{ "$ref": "./other.json" }` to load that locale from another file.
+**JSON Format**: An object keyed by locale code (`xx-XX`). Each value is a nested object of translation keys whose leaves are strings. Nested objects form dot-notation keys (`nav.home`). A locale value may instead be `{ "$ref": "./other.json" }` to load that locale from another file, which holds the keys themselves without a locale code. The compiler reads the referenced file, relative to the locales file, to check translation keys. When it cannot be read at compile time (a web address, for example), unknown keys are not reported.
 
 **Example Locales File** (`locales.json`):
 ```json

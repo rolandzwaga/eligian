@@ -15,6 +15,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.
 - **A loop inside a loop can use the item of the outer loop** by its name. It read nothing.
 - **`@@item` and `@@loopIndex` of a `stagger` work everywhere in it**: in an `if`, in a string built with `+`, in a `for` inside the stagger, and in the arguments of `with action(…)`.
+- **Translation keys from a `$ref` in the locales file are known.** A program that used one did not compile (`no_labels_import` or `unknown_label_id`).
+- **`eligian_check` notices that a `locales` import was removed.** It kept the keys of an earlier check in the same MCP server.
 
 ## CLI 1.14.0 (2026-12-30)
 
@@ -53,8 +55,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **A warning for a `@@name` that nothing sets** (`unknown-scope-name`), such as `@@item` in `for (id in ids)`.
 
+### Changed
+
+- **Typing is lighter in a workspace with many programs.** A change checks the changed file and what depends on it; it checked nearly every program. A change of a shared stylesheet, layout or locales file checks the programs that use it once.
+
 ### Fixed
 
+- **Translation keys from a `$ref` in the locales file are known**, and a change of the referenced file is noticed.
 - **The compiler fixes of the CLI release above**, in the preview and in the compiled output: parameters with the name of an input of a statement (`with selector`, `if (expression)`), the item of an outer loop inside an inner one, and `@@item` in conditions, strings and loops of a `stagger`.
 
 ## Extension 1.9.0 (2026-12-30)

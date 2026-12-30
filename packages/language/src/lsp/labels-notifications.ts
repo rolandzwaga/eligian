@@ -50,4 +50,7 @@ export interface LabelsImportsDiscoveredParams extends AssetImportsDiscoveredPar
    * - Empty string if no labels import
    */
   labelsFileUri: string;
+
+  /** URIs of the files that the labels file names with `$ref`; a change of one counts too */
+  referencedFileUris: string[];
 }

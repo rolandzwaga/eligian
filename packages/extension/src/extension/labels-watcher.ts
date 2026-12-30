@@ -40,8 +40,13 @@ export class LabelsWatcherManager extends FileImportWatcherManager {
    *
    * @param documentUri - Absolute Eligian document URI (file:///...)
    * @param labelsFileUri - Labels file URI imported by the document (may be relative)
+   * @param referencedFileUris - The files that the labels file names with `$ref`
    */
-  registerImport(documentUri: string, labelsFileUri: string): void {
-    this.registerImportsInternal(documentUri, [labelsFileUri]);
+  registerImport(
+    documentUri: string,
+    labelsFileUri: string,
+    referencedFileUris: readonly string[] = []
+  ): void {
+    this.registerImportsInternal(documentUri, [labelsFileUri, ...referencedFileUris]);
   }
 }

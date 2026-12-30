@@ -16,7 +16,10 @@ function setup(files: Record<string, string>) {
     updateCSSFile: vi.fn(),
     getFilesImporting: vi.fn((_uri: string): string[] => []),
   };
-  const labelRegistry = { updateLabelsFile: vi.fn() };
+  const labelRegistry = {
+    updateLabelsFile: vi.fn(),
+    getLabelsFileUri: vi.fn((_uri: string): string | undefined => undefined),
+  };
   const htmlRegistry = { updateHTMLFile: vi.fn() };
   const triggerRevalidation = vi.fn();
   const caches = {
@@ -65,7 +68,7 @@ describe('onLabelsUpdated', () => {
 
     handlers.onLabelsUpdated({ labelsFileUri: LABELS_URI, documentUris: DOCS });
 
-    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, []);
+    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, [], true);
     expect(triggerRevalidation).toHaveBeenCalledWith(DOCS);
   });
 
@@ -76,7 +79,7 @@ describe('onLabelsUpdated', () => {
 
     handlers.onLabelsUpdated({ labelsFileUri: LABELS_URI, documentUris: DOCS });
 
-    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, []);
+    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, [], true);
     expect(triggerRevalidation).toHaveBeenCalledWith(DOCS);
   });
 
@@ -85,7 +88,7 @@ describe('onLabelsUpdated', () => {
 
     handlers.onLabelsUpdated({ labelsFileUri: LABELS_URI, documentUris: DOCS });
 
-    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, []);
+    expect(labelRegistry.updateLabelsFile).toHaveBeenCalledWith(LABELS_URI, [], true);
     expect(triggerRevalidation).toHaveBeenCalledWith(DOCS);
   });
 
@@ -96,6 +99,25 @@ describe('onLabelsUpdated', () => {
     handlers.onLabelsUpdated({ labelsFileUri: LABELS_URI, documentUris: DOCS });
 
     expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a file that a labels file names with $ref', () => {
+  test('its change reads the labels file of the document again, with the new keys', () => {
+    const { handlers, labelRegistry, triggerRevalidation, caches } = setup({
+      'locales.json': JSON.stringify({ 'en-US': { $ref: './loc/en.json' } }),
+      'loc/en.json': JSON.stringify({ title: 'Hi' }),
+    });
+    labelRegistry.getLabelsFileUri.mockReturnValue('file:///proj/locales.json');
+    const invalidate = vi.spyOn(caches.labels, 'invalidate');
+
+    handlers.onLabelsUpdated({ labelsFileUri: 'file:///proj/loc/en.json', documentUris: DOCS });
+
+    expect(labelRegistry.updateLabelsFile.mock.calls).toEqual([
+      ['file:///proj/locales.json', [expect.objectContaining({ id: 'title' })], true],
+    ]);
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(triggerRevalidation).toHaveBeenCalledWith(DOCS);
   });
 });
 
