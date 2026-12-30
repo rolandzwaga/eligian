@@ -29,6 +29,8 @@ A project can get new errors after this update. Nearly every program they reject
 
 ### Fixed
 
+- **An approved brief stays approved when its files arrive.** Adding a missing picture or video, or a placeholder for it, undid the sign-off, and the plugin's hook then refused the program. Briefs that are signed now stay valid, and a changed answer still asks for a new sign-off.
+- **An approved brief of `eligian init <dir>` is not "open" for the command line and the hook** when the MCP server runs in the directory above it.
 - **`getElementDimensions("+10h")` compiles**: its modifier is a string.
 - **A compile error prints its own hint, or none.** The hint was chosen by words in the message and was often wrong: a timeline that was there twice gave "Each action must have a unique name", and a library file had no hint at all.
 - **`eligian smoke` names a video or audio timeline as the program does**, in the report and in `--format json`; it used the file name, which `--timeline` refuses, and its line could say `ok` above an error of that timeline.

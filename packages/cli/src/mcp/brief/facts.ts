@@ -32,6 +32,7 @@ export const makeFacts = (root: string, briefDir: string): Facts => {
   const relative = path.relative(root, briefDir).split(path.sep).join('/');
   return {
     briefDir: relative === '' ? '.' : relative,
+    directory: path.resolve(briefDir).split(path.sep).join('/'),
     exists: memoize(
       p => fs.statSync(path.resolve(briefDir, p), { throwIfNoEntry: false })?.isFile() === true
     ),
