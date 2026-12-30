@@ -32,11 +32,11 @@ import { Effect } from 'effect';
 import { AstUtils } from 'langium';
 import type { TransformError } from '../../errors/index.js';
 import {
-  type TimeExpression as AstTimeExpression,
   type InteractionStatement,
   isProgram,
   isTimeline,
   type Program,
+  type TimeExpression,
   type Timeline,
 } from '../../generated/ast.js';
 import { getTimelines } from '../../utils/program-helpers.js';
@@ -44,13 +44,8 @@ import { ROUTE_ACTION_PREFIX } from '../constants.js';
 import type { SourceLocation } from '../types/common.js';
 import type { EndableActionIR, JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { withPrivateCopies } from './erased-parameters.js';
-import { getSourceLocation } from './source-location.js';
 import { labelSpans, resolveTimelineTimes } from './time-resolver.js';
-import {
-  type EventLabelTimes,
-  evaluateTimeExpression,
-  transformTimeExpression,
-} from './time-transformer.js';
+import { compileTime, type EventLabelTimes } from './time-transformer.js';
 
 /** Eligius eventbus event the engine listens on to switch timelines. */
 const REQUEST_TIMELINE_URI = 'request-timeline-uri';
@@ -230,7 +225,7 @@ export function labelTimeline(statement: InteractionStatement): Timeline | undef
 export const resolveInteractionPosition = (
   statement: InteractionStatement
 ): Effect.Effect<number, TransformError> =>
-  resolveNavPosition(statement.position, interactionLabelTimes(statement), statement.verb);
+  resolveNavPosition(statement.position, interactionLabelTimes(statement));
 
 /**
  * Resolve the optional `at <time>` position of a navigate (or a seek position)
@@ -238,26 +233,10 @@ export const resolveInteractionPosition = (
  * `labels` gives the times of the labels it may use.
  */
 export const resolveNavPosition = (
-  position: AstTimeExpression | undefined,
-  labels: EventLabelTimes = new Map(),
-  verb = 'navigate'
+  position: TimeExpression | undefined,
+  labels: EventLabelTimes = new Map()
 ): Effect.Effect<number, TransformError> =>
-  Effect.gen(function* () {
-    if (!position) {
-      return 0;
-    }
-    const ir = yield* transformTimeExpression(position, 0, labels);
-    return yield* Effect.try({
-      try: () => evaluateTimeExpression(ir),
-      catch: () =>
-        ({
-          _tag: 'TransformError' as const,
-          kind: 'InvalidExpression' as const,
-          message: `${verb} position must be a constant time expression`,
-          location: getSourceLocation(position),
-        }) satisfies TransformError,
-    });
-  });
+  position ? compileTime(position, 0, labels) : Effect.succeed(0);
 
 /**
  * The three call-site operations a DOM-event interaction expands to: a DOM

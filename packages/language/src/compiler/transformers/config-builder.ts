@@ -36,7 +36,6 @@ import type {
 } from '../types/eligius-ir.js';
 import type { OperationOrigin } from '../types/operation-origin.js';
 import { roundTime } from './time-schedule.js';
-import { evaluateTimeExpression } from './time-transformer.js';
 
 /**
  * Transform LanguagesBlock AST to Eligius language configuration
@@ -553,16 +552,6 @@ export function convertTimelineConfigToEligius(timeline: TimelineConfigIR): ITim
 export function convertTimelineActionToEligius(
   action: TimelineActionIR
 ): ITimelineActionConfiguration {
-  // Convert DurationIR to IDuration (evaluate TimeExpression to numbers)
-  const start =
-    typeof action.duration.start === 'number'
-      ? action.duration.start
-      : evaluateTimeExpression(action.duration.start);
-  const end =
-    typeof action.duration.end === 'number'
-      ? action.duration.end
-      : evaluateTimeExpression(action.duration.end);
-
   return {
     id: action.id,
     name: action.name,
@@ -570,7 +559,7 @@ export function convertTimelineActionToEligius(
     endOperations: action.endOperations.map(stripOperationSourceLocation),
     // An open-ended range (the lifecycle action, `at 5s..`, open stagger items) has no
     // end: Eligius reads it as Infinity
-    duration: action.open ? { start } : { start, end },
+    duration: action.open ? { start: action.duration.start } : { ...action.duration },
   };
 }
 

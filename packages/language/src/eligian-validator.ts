@@ -148,6 +148,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkShaderReference, // spec 060 FR-007
     ],
     EventTimeReference: v.timeline.checkEventTimeReference,
+    BinaryTimeExpression: v.timeline.checkTimeDivision,
     // TimelineEvent time ranges are validated by the Typir rules
     // (type-system-typir/validation/event-validation.ts), not here.
   };

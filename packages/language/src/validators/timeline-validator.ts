@@ -12,11 +12,11 @@ import {
   formatSeconds,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
-import { propertyChainTimeMessage } from '../compiler/transformers/time-transformer.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
 import { parseSelector } from '../css/selector-parser.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
 import {
+  type BinaryTimeExpression,
   type EventTimeReference,
   isBinaryExpression,
   isBinaryTimeExpression,
@@ -46,6 +46,7 @@ import {
 } from '../type-system-typir/utils/time-expression.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
+  dividesByZero,
   eventEdgeMessage,
   isLabelBefore,
   isOpenEvent,
@@ -53,7 +54,9 @@ import {
   labeledEvents,
   laterEventMessage,
   openRangeEndMessage,
+  propertyChainTimeMessage,
   referencedEdge,
+  TIME_DIVISION_BY_ZERO_MESSAGE,
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
   timeConstantValue,
@@ -598,6 +601,23 @@ export class TimelineValidator extends BaseValidator {
       node,
       code: diagnosticCode('time_constant_misuse'),
     });
+  }
+
+  /**
+   * `2s / 0`, also through a constant or a sum; a division by a label is left to the compiler. For
+   * a mark or a route that time is "not known", which has a code of its own.
+   */
+  checkTimeDivision(node: BinaryTimeExpression, accept: ValidationAcceptor): void {
+    const named =
+      AstUtils.getContainerOfType(node, isMarkDeclaration) ??
+      AstUtils.getContainerOfType(node, isRouteDeclaration);
+    if (!named && dividesByZero(node)) {
+      accept('error', TIME_DIVISION_BY_ZERO_MESSAGE, {
+        node,
+        property: 'right',
+        code: diagnosticCode('invalid_time_constant'),
+      });
+    }
   }
 
   /**

@@ -68,11 +68,7 @@ import {
   timedEventSpan,
   timedEventSpanFor,
 } from './time-schedule.js';
-import {
-  type EventLabelTimes,
-  evaluateTimeExpression,
-  transformTimeExpression,
-} from './time-transformer.js';
+import { compileTime, type EventLabelTimes } from './time-transformer.js';
 
 // Start/end arithmetic (rounding, sequences, staggers) lives in time-schedule.ts,
 // shared with the IDE's time resolver so editor hints match the compiled times.
@@ -102,8 +98,8 @@ export const buildTimelineConfig = (
     for (const event of eventsAndMarks(timeline)) {
       if (event.$type === 'MarkDeclaration') {
         // A name for a moment: emits nothing and is no "previous event"
-        const time = yield* transformTimeExpression(event.time, previousEventEndTime, labels);
-        labels.set(event, { start: roundTime(evaluateTimeExpression(time)) });
+        const time = yield* compileTime(event.time, previousEventEndTime, labels);
+        labels.set(event, { start: roundTime(time) });
         continue;
       }
       // T190/T192: Check event type (sequence, stagger, or timed)
@@ -121,11 +117,7 @@ export const buildTimelineConfig = (
 
         // Update previousEventEndTime to the end of the last sequence item
         if (sequenceActions.length > 0) {
-          const lastAction = sequenceActions[sequenceActions.length - 1];
-          previousEventEndTime =
-            typeof lastAction.duration.end === 'number'
-              ? lastAction.duration.end
-              : evaluateTimeExpression(lastAction.duration.end);
+          previousEventEndTime = sequenceActions[sequenceActions.length - 1].duration.end;
         }
       } else if (event.$type === 'StaggerBlock') {
         // T192: Transform stagger block into multiple timeline actions with incremental delays
@@ -142,11 +134,7 @@ export const buildTimelineConfig = (
         // Update previousEventEndTime to the end of the last stagger item; open
         // items (`stagger … at <anchor>.. [ … ]`) leave it alone
         if (staggerActions.length > 0 && !event.open) {
-          const lastAction = staggerActions[staggerActions.length - 1];
-          previousEventEndTime =
-            typeof lastAction.duration.end === 'number'
-              ? lastAction.duration.end
-              : evaluateTimeExpression(lastAction.duration.end);
+          previousEventEndTime = staggerActions[staggerActions.length - 1].duration.end;
         }
       } else {
         // TimedEvent: regular "at start..end { ... }" event
@@ -162,22 +150,14 @@ export const buildTimelineConfig = (
         if (event.name) {
           labels.set(
             event,
-            timelineAction.open
-              ? { start: timelineAction.duration.start as number }
-              : {
-                  start: timelineAction.duration.start as number,
-                  end: timelineAction.duration.end as number,
-                }
+            timelineAction.open ? { start: timelineAction.duration.start } : timelineAction.duration
           );
         }
 
         // Update previous event end time for next event; an open range
         // (`at 5s..`) leaves it alone
         if (!timelineAction.open) {
-          previousEventEndTime =
-            typeof timelineAction.duration.end === 'number'
-              ? timelineAction.duration.end
-              : evaluateTimeExpression(timelineAction.duration.end);
+          previousEventEndTime = timelineAction.duration.end;
         }
       }
     }
@@ -215,9 +195,7 @@ export const buildTimelineConfig = (
           location: getSourceLocation(timeline.duration),
         });
       }
-      duration = roundTime(
-        evaluateTimeExpression(yield* transformTimeExpression(timeline.duration, 0, labels))
-      );
+      duration = roundTime(yield* compileTime(timeline.duration, 0, labels));
     }
 
     // T271: Map provider to Eligius timeline type
@@ -245,9 +223,7 @@ export const buildTimelineConfig = (
           location: getSourceLocation(timeline.step),
         });
       }
-      step = roundTime(
-        evaluateTimeExpression(yield* transformTimeExpression(timeline.step, 0, labels))
-      );
+      step = roundTime(yield* compileTime(timeline.step, 0, labels));
     }
     const positionSource =
       timeline.provider === 'scroll'
@@ -390,8 +366,7 @@ const transformSequenceBlock = (
 
     for (const item of sequence.items) {
       // Transform duration expression to number
-      const durationExpr = yield* transformTimeExpression(item.duration, currentTime, labels);
-      const duration = evaluateTimeExpression(durationExpr);
+      const duration = yield* compileTime(item.duration, currentTime, labels);
 
       // Calculate time range: start at currentTime, end at currentTime + duration
       const [{ start, end }] = sequenceSpans(currentTime, [duration]);
@@ -544,26 +519,17 @@ const transformStaggerBlock = (
     // (relative times count from the previous event, as everywhere); without
     // it the first item starts where the previous event ends
     const base = stagger.anchor
-      ? evaluateTimeExpression(
-          yield* transformTimeExpression(stagger.anchor, previousEventEndTime, labels)
-        )
+      ? yield* compileTime(stagger.anchor, previousEventEndTime, labels)
       : previousEventEndTime;
 
     // Transform delay expression to milliseconds
-    const delayExpr = yield* transformTimeExpression(stagger.delay, previousEventEndTime, labels);
-    const delay = evaluateTimeExpression(delayExpr);
+    const delay = yield* compileTime(stagger.delay, previousEventEndTime, labels);
 
     // Transform duration expression to seconds; open items (`at <anchor>.. [ … ]`)
     // have none (the grammar gives every other stagger one)
-    let duration: number | undefined;
-    if (stagger.duration) {
-      const durationExpr = yield* transformTimeExpression(
-        stagger.duration,
-        previousEventEndTime,
-        labels
-      );
-      duration = evaluateTimeExpression(durationExpr);
-    }
+    const duration = stagger.duration
+      ? yield* compileTime(stagger.duration, previousEventEndTime, labels)
+      : undefined;
     const spansFor = (count: number): EventSpan[] =>
       duration === undefined
         ? openStaggerSpans(base, delay, count)
@@ -752,8 +718,7 @@ const transformTimedEvent = (
 
     // Transform start and end times to numbers
     // T189: Pass previousEventEndTime for relative time resolution
-    const startExpr = yield* transformTimeExpression(timeRange.start, previousEventEndTime, labels);
-    const startTime = evaluateTimeExpression(startExpr);
+    const startTime = yield* compileTime(timeRange.start, previousEventEndTime, labels);
     let span: EventSpan;
     if (timeRange.duration) {
       // `at <start> for <duration>` (Feature 048): end = start + duration
@@ -765,11 +730,12 @@ const transformTimedEvent = (
           location: getSourceLocation(timeRange.duration),
         });
       }
-      const durationExpr = yield* transformTimeExpression(timeRange.duration, 0, labels);
-      span = timedEventSpanFor(startTime, evaluateTimeExpression(durationExpr));
+      span = timedEventSpanFor(startTime, yield* compileTime(timeRange.duration, 0, labels));
     } else if (timeRange.end) {
-      const endExpr = yield* transformTimeExpression(timeRange.end, previousEventEndTime, labels);
-      span = timedEventSpan(startTime, evaluateTimeExpression(endExpr));
+      span = timedEventSpan(
+        startTime,
+        yield* compileTime(timeRange.end, previousEventEndTime, labels)
+      );
     } else if (isOpenTimeRange(timeRange)) {
       // `at <start>..`: an open range, no end
       span = openEventSpan(startTime);

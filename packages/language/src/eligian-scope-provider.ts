@@ -40,6 +40,7 @@ import {
   isVariableReference,
   type NamedImport,
   type Program,
+  type Timeline,
   type VariableDeclaration,
 } from './generated/ast.js';
 import {
@@ -350,6 +351,9 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     return this.createScope(descriptions);
   }
 
+  /** By timeline node, of which every parse makes a new one */
+  private readonly labelScopes = new WeakMap<Timeline, Scope>();
+
   /**
    * The labeled events of the timeline containing the reference. Labels of
    * later events are in scope too, so a forward reference resolves and the
@@ -362,12 +366,17 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       ? labelTimeline(interaction)
       : AstUtils.getContainerOfType(context.container, isTimeline);
     if (!timeline) return EMPTY_SCOPE;
-    const document = AstUtils.getDocument(context.container);
-    // `at … as x` events and (idea #11) labeled sequence items
-    const labeled = labeledEvents(timeline);
-    return this.createScope(
-      labeled.map(event => this.descriptions.createDescription(event, event.name!, document))
-    );
+    let scope = this.labelScopes.get(timeline);
+    if (!scope) {
+      const document = AstUtils.getDocument(context.container);
+      // `at … as x` events and (idea #11) labeled sequence items
+      const labeled = labeledEvents(timeline);
+      scope = this.createScope(
+        labeled.map(event => this.descriptions.createDescription(event, event.name!, document))
+      );
+      this.labelScopes.set(timeline, scope);
+    }
+    return scope;
   }
 
   /**

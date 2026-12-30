@@ -5,11 +5,11 @@
  */
 import type { LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
-import type { DocumentSymbol, InlayHint } from 'vscode-languageserver';
+import type { DocumentSymbol, InlayHint, MarkupContent } from 'vscode-languageserver';
 import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
 import { previousEventEnd } from '../../completion/timeline-events.js';
 import { isTimedEvent, isTimeline, type Program, type Timeline } from '../../generated/ast.js';
-import { effectiveDuration } from '../../hover/timeline-hover.js';
+import { buildTimelineHover } from '../../hover/timeline-hover.js';
 import { durationText } from '../../timeline/time-range-actions.js';
 import type { EligianInlayHintProvider } from '../eligian-inlay-hint-provider.js';
 import { formatSource } from '../format-source.js';
@@ -28,6 +28,9 @@ function outline(symbols: DocumentSymbol[] | undefined, depth = 0): string[] {
     ...outline(s.children, depth + 1),
   ]);
 }
+
+const hoverText = (timeline: Timeline): string =>
+  (buildTimelineHover(timeline).contents as MarkupContent).value;
 
 describe('open time ranges in the IDE', () => {
   let ctx: TestContext;
@@ -144,7 +147,17 @@ describe('open time ranges in the IDE', () => {
   at 10s.. [ selectElement("#b") ]
 }`)
     );
-    expect(effectiveDuration(timeline)).toEqual({ seconds: 4, explicit: false });
+    expect(hoverText(timeline)).toContain('**Duration:** 4s (end of the last event)');
+  });
+
+  test.each([
+    ['a sequence', 'sequence { for 2s [ log("a") ] for 3s [ log("b") ] }', '5s'],
+    ['a relative time', 'at 0s..4s [ log("a") ] at +1s..+4s [ log("b") ]', '8s'],
+    ['a label', 'at 0s..4s as x [ log("a") ] at x.end + 1s for 2s [ log("b") ]', '7s'],
+    ['a sum that a computer rounds', 'at 0.1s for 0.2s [ log("a") ]', '0.3s'],
+  ])('the timeline hover knows the duration with %s', async (_name, body, duration) => {
+    const timeline = timelineOf(await built(`timeline "t" in "#stage" using raf { ${body} }`));
+    expect(hoverText(timeline)).toContain(`**Duration:** ${duration} (end of the last event)`);
   });
 
   test('no `start for <length>` refactoring for an open range', async () => {

@@ -292,8 +292,7 @@ function invalidConstantReason(
 /**
  * Mirrors the compiler's constant evaluator (compiler/expression-evaluator.ts): a reference to
  * a `const` is constant when its initializer is. Where the compiler might still refuse to fold
- * a "constant" (e.g. a global referencing a later global), this reports `constant` — erring
- * towards no diagnostic.
+ * a "constant", this reports `constant` — erring towards no diagnostic.
  */
 function classifyConstness(
   expr: Expression | undefined,

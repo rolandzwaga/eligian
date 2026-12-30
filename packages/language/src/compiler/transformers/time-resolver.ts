@@ -30,14 +30,12 @@ import {
 } from '../../generated/ast.js';
 import { containsRelativeTime } from '../../type-system-typir/utils/time-expression.js';
 import {
+  evaluateTime,
   eventsAndMarks,
   isOpenEvent,
   isOpenTimeRange,
   labeledEvents,
-  referencedEdge,
-  timeConstantValue,
 } from '../../utils/time-constants.js';
-import { convertTimeToSeconds } from '../../utils/time-units.js';
 import {
   type EventSpan,
   inferredDuration,
@@ -82,43 +80,7 @@ export function evaluateTimeAt(
   base: number | undefined,
   labels: ReadonlyMap<LabeledEvent, EventSpan> = new Map()
 ): number | undefined {
-  if (!expr) return undefined;
-  switch (expr.$type) {
-    case 'TimeLiteral':
-      return convertTimeToSeconds(expr.value, expr.unit);
-    case 'RelativeTimeLiteral':
-      return base === undefined ? undefined : base + convertTimeToSeconds(expr.value, expr.unit);
-    case 'VariableReference':
-      // Idea #10: a time constant (`@beat`)
-      return timeConstantValue(expr).seconds;
-    case 'EventTimeReference': {
-      // Idea #10: `intro.end`, a labeled event resolved earlier in this timeline
-      // (an open range has no end), or a mark
-      const event = expr.event?.ref;
-      const span = event ? labels.get(event) : undefined;
-      const edge = referencedEdge(expr);
-      return span && edge ? span[edge] : undefined;
-    }
-    case 'BinaryTimeExpression': {
-      const left = evaluateTimeAt(expr.left, base, labels);
-      const right = evaluateTimeAt(expr.right, base, labels);
-      if (left === undefined || right === undefined) return undefined;
-      switch (expr.op) {
-        case '+':
-          return left + right;
-        case '-':
-          return left - right;
-        case '*':
-          return left * right;
-        case '/':
-          return right === 0 ? undefined : left / right;
-        default:
-          return undefined;
-      }
-    }
-    default:
-      return undefined; // property chain: a runtime value
-  }
+  return expr && evaluateTime(expr, base, labels).seconds;
 }
 
 /** Length of an array literal, or of the array literal a const holds. */

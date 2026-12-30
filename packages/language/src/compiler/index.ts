@@ -157,7 +157,6 @@ export type {
   RawOperationIR,
   // Common types
   TargetSelector,
-  TimeExpression,
   TimelineIR,
   TimelineTypes,
 } from './types/index.js';
