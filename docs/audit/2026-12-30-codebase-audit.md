@@ -805,7 +805,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### Three models of where a class or selector string stands: hover and completion disagree with Go to Definition and validation
 
-- **Status:** Open
+- **Status:** Fixed (caf93f1)
 - **Id:** F023
 - **Location:** [packages/language/src/css/hover-detection.ts:48](../../packages/language/src/css/hover-detection.ts#L48), [packages/language/src/css/context-detection.ts:47](../../packages/language/src/css/context-detection.ts#L47), [packages/language/src/lsp/css-navigation.ts:67](../../packages/language/src/lsp/css-navigation.ts#L67), [packages/language/src/lsp/css-navigation.ts:145](../../packages/language/src/lsp/css-navigation.ts#L145), [packages/language/src/css/css-hover.ts:166](../../packages/language/src/css/css-hover.ts#L166), [packages/language/src/css/parameter-roles.ts:63](../../packages/language/src/css/parameter-roles.ts#L63), [packages/language/src/css/css-operations.ts:35](../../packages/language/src/css/css-operations.ts#L35)
 - **Category:** duplication, medium
@@ -1399,7 +1399,7 @@ None. Every confirmed finding has a fix that is worth its size; the low ones go 
 
 ### The container selector check is a second copy of reportSelectorIssues, and its quick fix writes a broken selector
 
-- **Status:** Open
+- **Status:** Fixed (caf93f1)
 - **Id:** F141
 - **Location:** [packages/language/src/validators/timeline-validator.ts:448](../../packages/language/src/validators/timeline-validator.ts#L448), [packages/language/src/css/selector-validation.ts:17](../../packages/language/src/css/selector-validation.ts#L17), [packages/language/src/css/did-you-mean-fix.ts:20](../../packages/language/src/css/did-you-mean-fix.ts#L20)
 - **Category:** duplication, medium
