@@ -25,7 +25,6 @@ import {
   interviewTurnArgv,
   MODELS,
   medianBudget,
-  noToolsArgv,
   parseHarnessArgs,
   prepareArmProject,
   type RunRecord,
@@ -285,8 +284,11 @@ describe('argv builders', () => {
     expect(argv[argv.indexOf('--resume') + 1]).toBe('session-1');
   });
 
-  it('noToolsArgv: the isolation args, then the judge flags of run.ts', () => {
-    const argv = noToolsArgv({ model: 'm', mcpConfig: '/s/mcp-empty.json', isolation });
+  it('noToolsArgs: the isolation args, then the flags of a model that only answers', () => {
+    const { noToolsArgs } = createRequire(import.meta.url)(
+      path.resolve(import.meta.dirname, '../../../../evals/mcp/claude.cjs')
+    ) as { noToolsArgs(o: object): string[] };
+    const argv = noToolsArgs({ model: 'm', mcpConfig: '/s/mcp-empty.json', isolation });
     startsWithIsolation(argv);
     expect(argv.slice(isolation.args.length)).toEqual([
       '-p',
@@ -1055,6 +1057,10 @@ process.stdin.on('end', () => {
       const copy = path.join(root, 'bare', 'elicitation-hook.cjs');
       fs.mkdirSync(path.dirname(copy));
       fs.copyFileSync(HOOK, copy);
+      fs.copyFileSync(
+        path.join(path.dirname(HOOK), 'claude.cjs'),
+        path.join(path.dirname(copy), 'claude.cjs')
+      );
       const result = runHook(
         copy,
         ['persona', log, '--sheet', sheet, '--conversation', conversation],

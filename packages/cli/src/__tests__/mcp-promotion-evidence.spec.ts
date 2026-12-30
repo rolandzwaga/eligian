@@ -66,6 +66,11 @@ describe('promotion evidence (FR-001)', () => {
     expect(row(evidence, C).roundsPerRun).toEqual([{ run: 'F', rounds: 3 }]);
   });
 
+  it('eligian_verify checks too', () => {
+    const verify: EvidenceLine = { tool: 'eligian_verify', result: { codes: { c: 1 } } };
+    expect(roundsWhileReported([verify, check({})], 'c')).toBe(1);
+  });
+
   it('ignores lines of other tools and lines without result.codes', () => {
     const other: EvidenceLine = { tool: 'eligian_project', result: { codes: { c: 1 } } };
     const bare: EvidenceLine = { tool: 'eligian_check' };

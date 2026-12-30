@@ -55,6 +55,7 @@ export {
   type ParameterRole,
   parameterRoles,
 } from './css/parameter-roles.js';
+export { programStyleRules, type StyleRules } from './css/program-style-rules.js';
 export { layoutElementsOf, type SelectorNames, selectorNames } from './css/selector-sources.js';
 export { HTMLRegistryService } from './html/html-registry.js';
 export { type LayoutElements, readLayoutHtml, scanLayoutElements } from './html/layout-elements.js';

@@ -17,7 +17,9 @@ import {
   type ActionBody,
   controllerBalance,
   interactionActionName,
+  programStyleRules,
   ROUTE_ACTION_PREFIX,
+  type StyleRules,
   scanLayoutElements,
   type WalkedOperation,
   walkOperations,
@@ -412,13 +414,16 @@ const actionsOf = (listener: Listener): string[] =>
     ? listener.data.actions.filter((name): name is string => typeof name === 'string')
     : [];
 
-/** `"ArrowRight"`, `"ctrl+s, Home"` → lower-cased key names. */
+/** `Shift+Ctrl+S` → `ctrl+shift+s`: one text for a shortcut, whatever the order of its modifiers. */
+const shortcut = (text: string): string => {
+  const parts = text.split('+').map(part => part.trim().toLowerCase());
+  return [...parts.slice(0, -1).sort(), ...parts.slice(-1)].join('+');
+};
+
+/** `"ArrowRight"`, `"ctrl+s, Home"` → the shortcuts it listens to. */
 const keysOf = (listener: Listener): string[] =>
   typeof listener.data.keys === 'string'
-    ? listener.data.keys
-        .split(/[,+]/)
-        .map(key => key.trim().toLowerCase())
-        .filter(Boolean)
+    ? listener.data.keys.split(',').map(shortcut).filter(Boolean)
     : [];
 
 const clickListeners = (ctx: Context, selector: string): Listener[] =>
@@ -539,31 +544,9 @@ function layoutIds(dir: string, entry: string): ReadonlySet<string> | string {
   return typeof layout === 'string' ? layout : scanLayoutElements(layout.html).ids;
 }
 
-/** The CSS of the config's `cssFiles`, resolved against the entry's directory. */
-function projectCss(ctx: Context): string {
-  const entryDir = path.dirname(path.join(ctx.input.projectDir, ctx.input.entry));
-  return (ctx.config.cssFiles ?? [])
-    .map(file => readText(path.resolve(entryDir, file)) ?? '')
-    .join('\n');
-}
-
-const definesClass = (css: string, className: string): boolean =>
-  new RegExp(`\\.${escapeRegExp(className)}(?![\\w-])`).test(css);
-
-/** The rules of a stylesheet as `{ selectors, properties }` (innermost blocks; comments removed). */
-function cssRules(css: string): { selectors: string[]; properties: string[] }[] {
-  const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  return [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => ({
-    selectors: m[1]
-      .split(',')
-      .map(selector => selector.trim().replace(/\s+/g, ' '))
-      .filter(Boolean),
-    properties: m[2]
-      .split(';')
-      .map(declaration => declaration.split(':')[0].trim().toLowerCase())
-      .filter(Boolean),
-  }));
-}
+/** The rules of the config's stylesheets and of what they `@import`. */
+const projectStyles = (ctx: Context): StyleRules =>
+  programStyleRules(path.join(ctx.input.projectDir, ctx.input.entry), ctx.config.cssFiles ?? []);
 
 /** The `.eligian` files under `<projectDir>/<dir>` that declare a `library`, absolute. */
 function libraryFiles(ctx: Context, dir: string): string[] {
@@ -705,7 +688,7 @@ type TriggerMatch = (listener: Listener) => boolean;
 function triggerOf(trigger: string): TriggerMatch | string {
   const key = /^key\s+(.+)$/i.exec(trigger.trim());
   if (key !== null) {
-    const wanted = key[1].trim().toLowerCase();
+    const wanted = shortcut(key[1]);
     return listener => listener.controller === KEYBOARD && keysOf(listener).includes(wanted);
   }
   const dom = /^(\S+)\s+(#\S+)$/.exec(trigger.trim());
@@ -838,7 +821,9 @@ function interactionProblem(ctx: Context, row: StoryboardInteraction): string | 
       ? `no listener for ${row.trigger} in timeline '${row.timeline}'`
       : `the ${row.trigger} listener runs ${list(listeners.flatMap(actionsOf))}, not this ${row.verb}`;
 
-  const menus = added.filter(listener => listener.controller === NAVIGATION);
+  const menus = [...added, ...initListeners(ctx)].filter(
+    listener => listener.controller === NAVIGATION
+  );
   const clicked = /^click\s+#(\S+)$/.exec(row.trigger.trim())?.[1];
   if (menus.length === 0 || clicked === undefined || row.verb.trim().toLowerCase() !== 'navigate') {
     return problem;
@@ -1120,7 +1105,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         .flatMap(keysOf)
     );
     const problems = (strs(a, 'keys') ?? [])
-      .filter(key => !bound.has(key.toLowerCase()))
+      .filter(key => !bound.has(shortcut(key)))
       .map(key => `no KeyboardController binds '${key}'`);
     return verdict(problems, 'every key is bound');
   },
@@ -1332,9 +1317,9 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
         classes.add(className);
       }
     }
-    const css = projectCss(ctx);
+    const defined = projectStyles(ctx).classes;
     const problems = [...classes]
-      .filter(className => !definesClass(css, className))
+      .filter(className => !defined.has(className))
       .map(className => `the CSS defines no rule for the state class '${className}'`);
     return verdict(problems, `the CSS defines [${list(classes)}]`);
   },
@@ -1350,7 +1335,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       const path = ` ${candidate.replace(/\s*[>+~]\s*/g, ' ')}`;
       return selectors.some(selector => path.endsWith(` ${selector}`));
     };
-    const found = cssRules(projectCss(ctx)).some(
+    const found = projectStyles(ctx).rules.some(
       rule =>
         rule.selectors.some(targets) && rule.properties.some(property => wanted.includes(property))
     );

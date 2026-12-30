@@ -407,30 +407,6 @@ export function interviewTurnArgv(o: {
   ];
 }
 
-/**
- * The rubric judge, the simulated user and the round-message judge: the prompt goes in on stdin,
- * no MCP server and `--tools ""` (every built-in tool off).
- */
-export function noToolsArgv(o: {
-  readonly model: string;
-  readonly mcpConfig: string;
-  readonly isolation: Isolation;
-}): string[] {
-  return [
-    ...o.isolation.args,
-    '-p',
-    '--output-format',
-    'json',
-    '--model',
-    o.model,
-    '--strict-mcp-config',
-    '--mcp-config',
-    o.mcpConfig,
-    '--tools',
-    '',
-  ];
-}
-
 /** SC-023: the environment of every claude spawn; `run.ts` builds no spawn env any other way. */
 export function spawnEnv(o: {
   readonly base: NodeJS.ProcessEnv;

@@ -204,8 +204,11 @@ const UNKNOWN_CODES = [
 
 const slashes = (value: string): string => value.replace(/\\/g, '/');
 
+/** The tools that check a program and report its diagnostics; eligian_verify starts with the check. */
+export const CHECK_TOOLS: readonly string[] = ['eligian_check', 'eligian_verify'];
+
 const isCheckEntry = (entry: ToolEntry): boolean =>
-  entry.name === `${MCP}eligian_check` || isCheckBashCall(entry);
+  CHECK_TOOLS.some(tool => entry.name === MCP + tool) || isCheckBashCall(entry);
 
 /** `eligian_docs` returned the `operations-index` chunk in `cards`, `bodies` or `hits`. */
 function docsReturnedIndex(entry: ToolEntry): boolean {

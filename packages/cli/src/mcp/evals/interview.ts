@@ -316,7 +316,7 @@ export interface InterviewMeasuresInput {
 
 const MCP = 'mcp__eligian__';
 const BRIEF_TOOL = `${MCP}eligian_brief`;
-const GENERATION_TOOLS = ['init', 'check', 'fmt', 'compile', 'smoke'].map(
+const GENERATION_TOOLS = ['init', 'check', 'fmt', 'compile', 'smoke', 'verify'].map(
   name => `${MCP}eligian_${name}`
 );
 const WRITE_TOOLS = ['Write', 'Edit', 'MultiEdit'];

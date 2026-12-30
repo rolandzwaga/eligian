@@ -183,6 +183,14 @@ describe('computeMetrics', () => {
     expect(m.hitUnknown).toBe(true);
   });
 
+  it('a diagnostic that eligian_verify reports counts as one of the check', () => {
+    const text = JSON.stringify(transcript('diagnostic-first'));
+    const events = JSON.parse(text.replace(/eligian_check/g, 'eligian_verify')) as unknown[];
+    const m = computeMetrics('A1', events, []);
+    expect(m.hitUnknown).toBe(true);
+    expect(m.operationsBeforeFirstUnknown).toBe(false);
+  });
+
   it('a run that made no check uses the end of the run', () => {
     const events = transcript('index-read-first').slice(0, 3);
     const m = computeMetrics('A1', events, []);
