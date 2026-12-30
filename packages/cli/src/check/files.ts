@@ -4,7 +4,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { glob } from 'tinyglobby';
+import { escapePath, glob } from 'tinyglobby';
 
 /** Whether a source is a library file (`library name` after any comments). */
 export function isLibrary(source: string): boolean {
@@ -13,9 +13,9 @@ export function isLibrary(source: string): boolean {
 }
 
 /**
- * Expand patterns to .eligian files. A pattern naming an existing file is used
- * as is (any extension); a directory means every .eligian file below it;
- * anything else is a glob (`examples/**\/*.eligian`). A pattern starting with
+ * Expand patterns to .eligian files; other files are left out (`otherFile` names one that was
+ * asked for). A pattern naming an existing file is that file; a directory means every .eligian
+ * file below it; anything else is a glob (`examples/**\/*.eligian`). A pattern starting with
  * `!` excludes the files it matches. node_modules is skipped.
  */
 export async function expandPatterns(patterns: readonly string[], cwd: string): Promise<string[]> {
@@ -29,11 +29,11 @@ export async function expandPatterns(patterns: readonly string[], cwd: string): 
       files.add(absolute);
       continue;
     }
+    // What exists is taken as it is written: `demo (1)` is not a glob
+    const existing = stat && escapePath(toGlobPath(path.relative(cwd, absolute)));
     const globPattern = stat?.isDirectory()
-      ? `${toGlobPath(path.relative(cwd, absolute)) || '.'}/**/*.eligian`
-      : stat?.isFile()
-        ? toGlobPath(path.relative(cwd, absolute))
-        : toGlobPath(pattern);
+      ? `${existing || '.'}/**/*.eligian`
+      : (existing ?? toGlobPath(pattern));
     const matches = await glob(globPattern, {
       cwd,
       absolute: true,
@@ -42,7 +42,19 @@ export async function expandPatterns(patterns: readonly string[], cwd: string): 
     });
     for (const match of matches) files.add(path.resolve(match));
   }
-  return [...files].sort();
+  return [...files].filter(isEligianFile).sort();
+}
+
+const isEligianFile = (file: string): boolean => path.extname(file) === '.eligian';
+
+/** What to say when a pattern names an existing file that is not an .eligian file. */
+export function otherFile(patterns: readonly string[], cwd: string): string | undefined {
+  const other = patterns.find(
+    pattern =>
+      !isEligianFile(pattern) &&
+      fs.statSync(path.resolve(cwd, pattern), { throwIfNoEntry: false })?.isFile()
+  );
+  return other === undefined ? undefined : `${other} is not an .eligian file`;
 }
 
 /** Globs use forward slashes, also on Windows. */

@@ -1,8 +1,7 @@
 /** `eligian render <input>`: the options, the progress on stderr, and the exit code. */
 import * as path from 'node:path';
 import chalk from 'chalk';
-import { BrowserError } from './browser.js';
-import { RenderError, renderVideo } from './render.js';
+import { isForUser, renderVideo } from './render.js';
 import { parseFps, parsePosition, parseSize } from './render-options.js';
 
 const EXIT_FAILED = 1;
@@ -88,7 +87,7 @@ export async function runRender(input: string, options: Record<string, unknown>)
       console.error('stopped, no video written');
       return EXIT_STOPPED;
     }
-    if (!(error instanceof RenderError || error instanceof BrowserError)) throw error;
+    if (!isForUser(error)) throw error;
     console.error(chalk.red(error.message));
     return EXIT_FAILED;
   } finally {

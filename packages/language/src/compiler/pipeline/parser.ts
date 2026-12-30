@@ -22,7 +22,7 @@ import {
   loadLibraryRecursive,
   resolveLibraryPath,
 } from './library-loader.js';
-import { getOrCreateServices } from './services.js';
+import { exclusively, getOrCreateServices } from './services.js';
 
 /**
  * Document counter for generating unique URIs
@@ -69,11 +69,13 @@ export const parseSource = (
   source: string,
   uri?: string
 ): Effect.Effect<Program, ParseError | ValidationError> =>
-  parseSourceTracked(source, uri).pipe(
-    Effect.map(({ program, releaseMain }) => {
-      releaseMain();
-      return program;
-    })
+  exclusively(
+    parseSourceTracked(source, uri).pipe(
+      Effect.map(({ program, releaseMain }) => {
+        releaseMain();
+        return program;
+      })
+    )
   );
 
 /**
@@ -97,7 +99,8 @@ interface TouchedDocuments {
 /**
  * Like {@link parseSource}, but keeps the main and library documents in the
  * workspace until the caller invokes `release()` (the transformer needs the
- * libraries). On a failed parse everything is released automatically.
+ * libraries). On a failed parse everything is released automatically. The caller
+ * holds the workspace meanwhile (`exclusively`).
  */
 export const parseSourceTracked = (
   source: string,

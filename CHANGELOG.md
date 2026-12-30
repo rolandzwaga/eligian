@@ -18,6 +18,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **Long reports arrive whole through a pipe.** `eligian check --format json | …` was cut off after 64 KB; `fmt`, `look` and `a11y` had the same fault.
+- **`eligian a11y` goes on after a program that breaks its page** and reports it as failed; it stopped with a stack trace, without the results of the other programs.
+- **A directory such as `demo (1)` is found**, a glob such as `demo/*` takes only the `.eligian` files, and another file that is named is refused with exit code 2 (`check`, `fmt`, `smoke`, `a11y`).
+- **`eligian fmt` keeps the line endings of a file**: it wrote LF in the changed lines of a CRLF file.
+- **`eligian init --title` takes any title**: a double quote or a backslash gave a program that does not parse.
+- **No `css-invalid-value` for relative colors, `attr()` and `calc-size()`**, which browsers know (`rgb(from red r g b / 50%)`).
+- **Accessibility findings are at the right place in a file with a byte order mark**, so the quick fix takes away the right text.
 - **A parameter can have the name of an input of a statement.** `with selector { … }` with a parameter `selector`, `for (x in collection)` and `if (expression)` did nothing or the wrong thing, and a parameter named `name`, `value`, `result`, `strings` or `properties` lost its value after a `const` or a string built with `+`.
 - **What a `for` body erases is gone after the loop and in its next iteration.** `selectElement("#a") for (x in [1]) { clearOperationData() } addClass("on")` passed the check and failed when it played; it is an `erased-property-access` error now.
 - **Actions that call each other inside `with` are a recursion error**, as they already were outside it.
@@ -91,6 +98,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **An `@import` with an escaped address** (`my%20theme.css`) no longer makes the classes in it unknown.
 - **A name that you still have to type no longer gives twenty errors.** `run ("#t")`, `import { as x }` and an `if` without its condition made the checks, the outline, hover and completion fail, and every fix disappear. Now there is one syntax error.
 - **Completion inside the quotes of `on event "…"` and `topic "…"`** shows the events and topics. It showed nothing.
+- **Compiles that overlap no longer fail with "Library file not found".** A preview and *Compile*, or two previews, of programs that import the same library now wait for each other.
 - **Classes and ids have completion and a hover wherever they are checked**: also in `with "#…"`, `target "#…"`, `on click "#…"`, the container of a timeline and an argument of your own action. The hover names the stylesheet that has the rule, also behind an `@import`.
 - **A typo in the container of a timeline has the right fix.** For a class, *Change to* wrote a second dot; for an id there was no fix.
 - **An accepted completion leaves the rest of the string alone.** A timeline or route name with a space left a part of the old name behind, and an id or class in the middle of a selector (`"#he| .btn"`) removed what came after it.

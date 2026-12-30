@@ -9,6 +9,8 @@ export * from './errors.js';
 export * from './file-loader.js';
 // MIME type and kind of a file, by its extension
 export * from './file-types.js';
+// The line ending of a text
+export * from './line-ending.js';
 // Locale type guards (inlined from eligius to keep its runtime out of Node bundles)
 export * from './locale-guards.js';
 // Package manager detection (spec 059 FR-041)

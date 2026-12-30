@@ -347,8 +347,10 @@ const key = ({ code, file, line, column }: CheckDiagnostic): string =>
 export function checkProgramAccessibility(
   file: string,
   { config, map, host, program }: CompiledProgram,
-  read: ReadText = readFromDisk
+  readText: ReadText = readFromDisk
 ): CheckDiagnostic[] {
+  // Without a byte order mark: PostCSS takes it off, and an editor does not count it
+  const read: ReadText = from => readText(from)?.replace(/^\uFEFF/, '');
   const directory = path.dirname(file);
   const markup = (raw: string, layout: boolean): Markup[] => {
     const from = path.resolve(directory, stripImportQuotes(raw));

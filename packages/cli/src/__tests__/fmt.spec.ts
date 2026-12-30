@@ -47,6 +47,14 @@ describe('eligian fmt (audit idea #15)', () => {
     expect(checked).toEqual({ output: 'All 2 files formatted', exitCode: 0 });
   });
 
+  it('keeps the line ending of a file', async () => {
+    const crlf = (text: string) => text.replace(/\n/g, '\r\n');
+    const file = path.join(dir, 'messy.eligian');
+    fs.writeFileSync(file, crlf(MESSY));
+    await runFmt(['.'], { write: true, cwd: dir });
+    expect(fs.readFileSync(file, 'utf-8')).toBe(crlf(FORMATTED));
+  });
+
   it('leaves files with syntax errors alone and exits 2', async () => {
     fs.writeFileSync(path.join(dir, 'broken.eligian'), 'action a( [');
     const outcome = await runFmt(['broken.eligian'], { write: true, cwd: dir });

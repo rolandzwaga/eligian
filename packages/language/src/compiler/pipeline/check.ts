@@ -28,7 +28,7 @@ import {
   resolveLibraryPath,
 } from './library-loader.js';
 import { loadCssImports, releaseWorkspaceDocuments } from './parser.js';
-import { getOrCreateServices } from './services.js';
+import { exclusively, getOrCreateServices } from './services.js';
 
 export type CheckSeverity = 'error' | 'warning' | 'info' | 'hint';
 
@@ -99,16 +99,7 @@ export const checkFiles = (
   Effect.promise(async () => {
     const files = [...new Set(filePaths.map(p => path.resolve(p)))];
     const results = new Map<string, CheckDiagnostic[]>(files.map(f => [f, []]));
-    // The services are shared: set the option for this check only
-    const settings = getOrCreateServices().Eligian.validation.Settings;
-    const previous = settings.selectorNotInLayout;
-    settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
-    let validated: ValidatedFiles;
-    try {
-      validated = await validateFiles(files, results);
-    } finally {
-      settings.selectorNotInLayout = previous;
-    }
+    const validated = await validateFiles(files, results, options);
 
     // Compile the programs that validate cleanly: compile-only errors
     for (const file of files) {
@@ -185,9 +176,26 @@ export interface LoadedDocuments {
  * imports into the CSS registry, run `use`, then clear the CSS and locales registrations and release
  * every loaded document (also when `use` throws). No validation is run.
  *
+ * Nothing else is loaded or compiled meanwhile, so `use` must not compile, check or load itself.
+ *
  * A file that cannot be read is skipped and reported through `onUnreadable`.
  */
-export async function withLoadedDocuments<T>(
+export function withLoadedDocuments<T>(
+  files: readonly string[],
+  use: (loaded: LoadedDocuments) => Promise<T> | T,
+  onUnreadable?: (file: string, error: unknown) => void
+): Promise<T> {
+  return Effect.runPromise(
+    exclusively(
+      Effect.tryPromise({
+        try: () => loadDocuments(files, use, onUnreadable),
+        catch: error => error,
+      })
+    )
+  );
+}
+
+async function loadDocuments<T>(
   files: readonly string[],
   use: (loaded: LoadedDocuments) => Promise<T> | T,
   onUnreadable?: (file: string, error: unknown) => void
@@ -282,35 +290,21 @@ interface ValidatedFiles {
  */
 function validateFiles(
   files: readonly string[],
-  results: Map<string, CheckDiagnostic[]>
+  results: Map<string, CheckDiagnostic[]>,
+  options: CheckOptions
 ): Promise<ValidatedFiles> {
   return withLoadedDocuments(
     files,
     async loaded => {
-      const validator = loaded.services.validation.DocumentValidator;
-      const programs = new Set<string>();
-      for (const file of files) {
-        const document = loaded.documentOf(file);
-        if (!document) continue;
-        const target = results.get(file)!;
-        for (const diagnostic of await validator.validateDocument(document)) {
-          target.push(checkDiagnostic(file, document, diagnostic));
-        }
-        if (isProgram(document.parseResult.value)) programs.add(file);
+      const { DocumentValidator: validator, Settings: settings } = loaded.services.validation;
+      // The services are shared: set the option for this check only
+      const previous = settings.selectorNotInLayout;
+      settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
+      try {
+        return await validateLoaded(files, results, loaded, validator);
+      } finally {
+        settings.selectorNotInLayout = previous;
       }
-
-      const libraries = new Map<string, readonly CheckDiagnostic[]>();
-      // By URI: library paths come from URIs, which lower-case the drive letter on Windows
-      const checked = new Set(files.map(file => URI.file(file).toString()));
-      for (const [uri, document] of loaded.documents) {
-        if (checked.has(uri) || !isLibrary(document.parseResult.value)) continue;
-        const file = document.uri.fsPath;
-        const diagnostics = (await validator.validateDocument(document))
-          .filter(diagnostic => IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic)))
-          .map(diagnostic => checkDiagnostic(file, document, diagnostic));
-        if (diagnostics.length > 0) libraries.set(file, diagnostics);
-      }
-      return { programs, libraries };
     },
     (file, error) => {
       results.get(file)?.push({
@@ -325,6 +319,37 @@ function validateFiles(
       });
     }
   );
+}
+
+async function validateLoaded(
+  files: readonly string[],
+  results: Map<string, CheckDiagnostic[]>,
+  loaded: LoadedDocuments,
+  validator: LoadedDocuments['services']['validation']['DocumentValidator']
+): Promise<ValidatedFiles> {
+  const programs = new Set<string>();
+  for (const file of files) {
+    const document = loaded.documentOf(file);
+    if (!document) continue;
+    const target = results.get(file)!;
+    for (const diagnostic of await validator.validateDocument(document)) {
+      target.push(checkDiagnostic(file, document, diagnostic));
+    }
+    if (isProgram(document.parseResult.value)) programs.add(file);
+  }
+
+  const libraries = new Map<string, readonly CheckDiagnostic[]>();
+  // By URI: library paths come from URIs, which lower-case the drive letter on Windows
+  const checked = new Set(files.map(file => URI.file(file).toString()));
+  for (const [uri, document] of loaded.documents) {
+    if (checked.has(uri) || !isLibrary(document.parseResult.value)) continue;
+    const file = document.uri.fsPath;
+    const diagnostics = (await validator.validateDocument(document))
+      .filter(diagnostic => IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic)))
+      .map(diagnostic => checkDiagnostic(file, document, diagnostic));
+    if (diagnostics.length > 0) libraries.set(file, diagnostics);
+  }
+  return { programs, libraries };
 }
 
 /** A validation diagnostic of `document` as a 1-based record of `file`. */

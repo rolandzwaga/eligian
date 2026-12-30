@@ -74,6 +74,30 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
         'sub/b.eligian',
       ]);
     });
+
+    it('takes a directory or file that exists as it is written, and only .eligian files', async () => {
+      write('demo (1)/a.eligian', CLEAN);
+      write('demo (1)/layout.html', '');
+      const file = path.join(dir, 'demo (1)', 'a.eligian');
+      for (const patterns of [
+        ['demo (1)'],
+        ['demo (1)', '!nothing'],
+        ['demo (1)/a.eligian', '!nothing'],
+        ['*/*'],
+      ]) {
+        expect(await expandPatterns(patterns, dir), patterns.join(' ')).toEqual([file]);
+      }
+    });
+
+    it('refuses another file that is named', async () => {
+      write('a.eligian', CLEAN);
+      write('layout.html', '');
+      expect(await runCheck(['a.eligian', 'layout.html'], options())).toEqual({
+        output: '',
+        error: 'layout.html is not an .eligian file',
+        exitCode: 2,
+      });
+    });
   });
 
   describe('exit codes', () => {

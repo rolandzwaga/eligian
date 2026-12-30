@@ -346,6 +346,45 @@ describe.skipIf(!canRender)('the page', () => {
   );
 
   it(
+    'that breaks fails alone: the other programs are checked',
+    async () => {
+      const part = { 'page.html': '<div id="page"></div>', 'main.eligian': '' };
+      const program = (operation: string) =>
+        `layout "./page.html"
+extensions "./host.js" { operation hello() }
+timeline "main" in "#page" using raf { at 0s..1s [ ${operation} ] }
+`;
+      const host = {
+        'host.js': `export const operations = {
+  hello: data => {
+    Object.defineProperty(document, 'querySelector', { value() { throw new Error('boom'); } });
+    return data;
+  },
+};
+`,
+      };
+      const broken = write({ ...part, ...host, 'main.eligian': program('hello()') }, 'broken');
+      const sound = write(
+        { ...part, ...host, 'main.eligian': program('selectElement("#page")') },
+        'sound'
+      );
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      try {
+        const options = { size: '640x480', format: 'json' };
+        expect(await runA11y([broken, sound], options)).toBe(1);
+        const { files } = JSON.parse(String(log.mock.calls[0]?.[0]));
+        expect(files).toMatchObject([
+          { file: broken, failure: expect.stringContaining('boom') },
+          { file: sound, findings: [] },
+        ]);
+      } finally {
+        log.mockRestore();
+      }
+    },
+    RENDER_LIMIT_MS
+  );
+
+  it(
     'does not hold what a keydown listener holds',
     async () => {
       const main = write(

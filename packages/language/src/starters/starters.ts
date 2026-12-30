@@ -254,7 +254,7 @@ action conceal(selector: string) [
   removeClass("is-visible")
 ]
 
-timeline "${title}" in "#stage" using raf {
+timeline ${JSON.stringify(title)} in "#stage" using raf {
   // Runs once when the timeline starts: texts and the playback buttons
   on enter [
     selectElement("#title")
@@ -522,7 +522,7 @@ init [
 ]
 
 // The video plays in #player; its playback position drives the events
-timeline "${title}" in "#player" using video from "./media/intro.mp4" {
+timeline ${JSON.stringify(title)} in "#player" using video from "./media/intro.mp4" {
   // What is said in the video, per language; the captions button shows and hides it
   captions {
     "en-US" "./media/intro.en.vtt"
@@ -601,7 +601,7 @@ function library(title: string): Record<string, string> {
 // Actions from a library file: reusable across presentations
 import { reveal, conceal } from "./lib/effects.eligian"
 
-timeline "${title}" in "#stage" using raf {
+timeline ${JSON.stringify(title)} in "#stage" using raf {
   on enter [
     selectElement("#title")
     addController("LabelController", "title")

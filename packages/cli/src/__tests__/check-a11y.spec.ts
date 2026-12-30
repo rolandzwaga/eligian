@@ -48,6 +48,22 @@ describe('the accessibility of a program', () => {
     ]);
   });
 
+  it('has the same places in files with a byte order mark', async () => {
+    const file = program('p.eligian');
+    const places = async () =>
+      (await checkPaths([file], { lint: false, review: false })).flatMap(result =>
+        result.diagnostics.map(({ code, line, column, endColumn, data }) => [
+          ...[code, line, column, endColumn],
+          data,
+        ])
+      );
+    const without = await places();
+    for (const name of ['s.css', 'layout.html']) {
+      write(name, `\uFEFF${fs.readFileSync(path.join(dir, name), 'utf-8')}`);
+    }
+    expect(await places()).toEqual(without);
+  });
+
   it('reports what two programs share once', async () => {
     expect(await found([program('p.eligian'), program('q.eligian')])).toEqual(inFiles);
   });

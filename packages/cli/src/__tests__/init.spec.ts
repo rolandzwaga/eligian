@@ -19,6 +19,7 @@ import * as path from 'node:path';
 import { findStarter, STARTERS, starterFiles } from '@eligian/language';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runCheck } from '../check/check-command.js';
+import { compileFile } from '../compile-file.js';
 import { runInit, titleFromDirectory } from '../init.js';
 import { requireFreshBundle } from './fresh-bundle.js';
 
@@ -93,6 +94,15 @@ describe('eligian init', () => {
     });
     expect(forced.exitCode).toBe(0);
     expect(read('main.eligian')).toContain('timeline "Talk"');
+  });
+
+  it.each(['blank', 'chapters', 'video', 'library'])('%s takes any title', async template => {
+    const title = 'Say "Hi" \\new';
+    await runInit('.', { template, force: false, title, cwd, agents: [], docsRoot: DOCS_ROOT });
+    const { config } = await compileFile(path.join(cwd, 'main.eligian'));
+    if (template === 'chapters') expect(JSON.stringify(config)).toContain(JSON.stringify(title));
+    // The uri of a video timeline is its file
+    else if (template !== 'video') expect(config.timelines[0].uri).toBe(title);
   });
 
   it('rejects an unknown template', async () => {

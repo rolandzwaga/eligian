@@ -22,12 +22,12 @@ import {
 } from '@eligian/language';
 import { Effect } from 'effect';
 import { compileFile } from '../compile-file.js';
-import { expandPatterns, isLibrary } from './files.js';
+import { expandPatterns, isLibrary, otherFile } from './files.js';
 import { lintCompiled } from './lint.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
 import { reviewConfig } from './review.js';
 
-export { expandPatterns, isLibrary } from './files.js';
+export { expandPatterns, isLibrary, otherFile } from './files.js';
 
 export interface CheckOptions {
   readonly format: CheckFormat;
@@ -71,6 +71,8 @@ export async function runCheck(
   patterns: readonly string[],
   options: CheckOptions
 ): Promise<CheckOutcome> {
+  const other = otherFile(patterns, options.cwd);
+  if (other) return { output: '', error: other, exitCode: 2 };
   const files = await expandPatterns(patterns, options.cwd);
   if (files.length === 0) {
     return {

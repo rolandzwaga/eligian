@@ -39,6 +39,17 @@ describe('the CSS of a program', () => {
     ]);
   });
 
+  it('leaves values alone that browsers know and css-tree does not', async () => {
+    write(
+      's.css',
+      `#stage { color: rgb(from red r g b / 50%); background: oklch( from red l c h) }
+#a { width: calc-size(auto, size); height: attr(data-h px) }
+body { color: rgb(1 2) }
+`
+    );
+    expect(await found([program('p.eligian')])).toEqual([['s.css', 'css-invalid-value', 3]]);
+  });
+
   it('reports a stylesheet that two programs share once', async () => {
     write('s.css', '#stage {}\n#a { colr: red }\n');
     expect(await found([program('p.eligian'), program('q.eligian')])).toEqual([

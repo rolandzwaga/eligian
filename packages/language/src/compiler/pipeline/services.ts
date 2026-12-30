@@ -7,6 +7,7 @@
  * cache); callers must clear document-specific state before each compilation.
  */
 
+import { type Effect, Semaphore } from 'effect';
 import { EmptyFileSystem } from 'langium';
 import { createEligianServices } from '../../eligian-module.js';
 
@@ -49,6 +50,16 @@ export function getOrCreateServices() {
   }
   return sharedServices;
 }
+
+const onePermit = Semaphore.makeUnsafe(1);
+
+/**
+ * Run `section` while nobody else uses the workspace of the shared services: it loads documents by
+ * their URI and removes them at its end, so two of them at a time take each other's libraries away.
+ * A section must not contain another one: that would wait for itself.
+ */
+export const exclusively = <A, E, R>(section: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
+  onePermit.withPermits(1)(section);
 
 /** Drop the shared services: the next getOrCreateServices() builds (and, under Vitest, seeds) a fresh set. */
 export function resetServices(): void {

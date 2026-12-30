@@ -19,7 +19,7 @@ import { type BundleResult, createBundle } from '../bundler/index.js';
 import { describeFailure, describeReport } from '../dev/dev-server.js';
 import { parseRuntimeReport } from '../dev/runtime-reports.js';
 import { contentType, serveFile } from '../serve-file.js';
-import { type Browser, findBrowser, launchBrowser, type Tab } from './browser.js';
+import { type Browser, BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
 import type { EncoderAnswer, VideoShape } from './page/encoder.js';
 import type { SoundClip } from './page/media.js';
 import type { PageAnswer, PageOptions, StartAnswer } from './page/render-page.js';
@@ -35,6 +35,10 @@ import {
 export class RenderError extends Error {
   override readonly name = 'RenderError';
 }
+
+/** Whether `error` says something to the user: about the presentation, or about the browser */
+export const isForUser = (error: unknown): error is Error =>
+  error instanceof RenderError || error instanceof BrowserError;
 
 export interface RenderOptions {
   readonly output: string;

@@ -32,6 +32,7 @@ import {
   ParseError,
 } from './compile-file.js';
 import { startDevServer } from './dev/dev-server.js';
+import { exitWhenWritten } from './exit.js';
 import { FMT_FORMATS, runFmt } from './fmt.js';
 import { runInit } from './init.js';
 import { deriveDefaultOutputPath, isSamePath } from './output-path.js';
@@ -433,7 +434,7 @@ export default function main(): void {
       });
       if (outcome.output) console.log(outcome.output);
       if (outcome.error) console.error(chalk.red(outcome.error));
-      process.exit(outcome.exitCode);
+      await exitWhenWritten(outcome.exitCode);
     });
 
   // Dev command (idea #23): the presentation in the browser, rebuilt on change
@@ -491,7 +492,7 @@ export default function main(): void {
     .action(async (input: string, cmdOptions: Record<string, unknown>) => {
       const { runRender } = await import('./render/render-command.js');
       await printBriefWarnings({ input });
-      process.exit(await runRender(input, cmdOptions));
+      await exitWhenWritten(await runRender(input, cmdOptions));
     });
 
   // Look command: pictures of the presentation at positions of a timeline
@@ -514,7 +515,7 @@ export default function main(): void {
     .action(async (input: string, cmdOptions: Record<string, unknown>) => {
       const { runLook } = await import('./render/look-command.js');
       await printBriefWarnings({ input });
-      process.exit(await runLook(input, cmdOptions));
+      await exitWhenWritten(await runLook(input, cmdOptions));
     });
 
   // A11y command: the accessibility of the page itself, at a position of every beat
@@ -535,7 +536,7 @@ export default function main(): void {
     .action(async (patterns: string[], cmdOptions: Record<string, unknown>) => {
       const { runA11y } = await import('./render/a11y-command.js');
       await printBriefWarnings({ patterns });
-      process.exit(await runA11y(patterns, cmdOptions));
+      await exitWhenWritten(await runA11y(patterns, cmdOptions));
     });
 
   // Smoke command (idea #21): play every timeline headlessly
@@ -618,9 +619,9 @@ export default function main(): void {
       });
       if (outcome.exitCode === 2) console.error(chalk.red(outcome.output));
       else if (!out) console.log(outcome.output);
-      // A pipe write is asynchronous (Windows): process.exit would drop the queued lines
+      // The lines went to the real stdout, which console and process.stdout no longer reach
       await out?.flush();
-      process.exit(outcome.exitCode);
+      await exitWhenWritten(outcome.exitCode);
     });
 
   // Init command (idea #12): write a starter project
@@ -654,7 +655,7 @@ export default function main(): void {
       });
       if (outcome.exitCode === 0) console.log(outcome.output);
       else console.error(chalk.red(outcome.output));
-      process.exit(outcome.exitCode);
+      await exitWhenWritten(outcome.exitCode);
     });
 
   // Agents command (spec 058 FR-062): the MCP server entry and agent instructions of a project
@@ -671,7 +672,7 @@ export default function main(): void {
       });
       if (outcome.exitCode === 2) console.error(chalk.red(outcome.output));
       else console.log(outcome.output);
-      process.exit(outcome.exitCode);
+      await exitWhenWritten(outcome.exitCode);
     });
 
   // Brief command (spec 059 FR-013): the plugin hook's check; nothing on stdout, exit 2 blocks
@@ -722,7 +723,7 @@ export default function main(): void {
         github: cmdOptions.format === 'github',
       });
       if (outcome.output) console.log(outcome.output);
-      process.exit(outcome.exitCode);
+      await exitWhenWritten(outcome.exitCode);
     });
 
   // MCP command: the Model Context Protocol server over stdio (effect/ai loads only here)

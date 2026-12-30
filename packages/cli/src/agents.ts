@@ -17,6 +17,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { eolOf, withEol } from '@eligian/shared-utils';
 
 export type AgentClient = 'claude' | 'cursor' | 'vscode' | 'codex';
 export const AGENT_CLIENTS: readonly AgentClient[] = ['claude', 'cursor', 'vscode', 'codex'];
@@ -87,11 +88,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const toJson = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
-
-/** The line ending of `text`: CRLF when it holds one, else LF. */
-const eolOf = (text: string): string => (text.includes('\r\n') ? '\r\n' : '\n');
-
-const withEol = (text: string, eol: string): string => text.replace(/\r?\n/g, eol);
 
 /** `existing`, then one blank line, then `addition` (no blank line is added twice). */
 const appendAfterBlankLine = (existing: string, addition: string, eol: string): string => {
