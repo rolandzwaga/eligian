@@ -81,7 +81,8 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
 .code { display: flex; flex-direction: column; min-height: 0; padding: .8rem 0 1rem; border-radius: 1.5rem; background: #fff; }
 .code h2 { display: flex; flex-wrap: wrap; gap: .2rem .75rem; align-items: center; justify-content: space-between; padding: 0 .9rem .6rem 1.25rem; font-size: 1.125rem; font-weight: 800; }
 .code button { min-height: 40px; padding: 0 1rem .1rem; border-radius: .7rem; background: var(--amber); }
-.to { display: flex; flex: 1; align-items: center; justify-content: end; gap: .9rem; white-space: nowrap; }
+.to { display: flex; flex: 1 0 auto; align-items: center; justify-content: end; gap: .9rem; white-space: nowrap; }
+.to > * { flex: none; }
 .to a { padding: .5rem 0; font-size: 1.0625rem; font-weight: 400; line-height: 1.15; }
 .code ol { position: relative; flex: 1; list-style: none; overflow-y: auto; font: 400 .9rem/1.4 var(--script); scrollbar-width: thin; scrollbar-color: var(--narrator) transparent; }
 .code ol:focus-visible { outline-offset: -3px; }
