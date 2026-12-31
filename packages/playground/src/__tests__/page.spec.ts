@@ -206,6 +206,8 @@ timeline "mine" in "#stage" using raf duration 4s {
 
     // The files stay in reach in the middle of a long one, and another one starts at its top
     await openPage('?example=film');
+    // Before the example is there, the buttons do nothing
+    await isTrue(`document.querySelector('[role="tab"]') !== null`);
     await tab.evaluate(`document.getElementById('view-code').click()`);
     await isTrue('scrollTo(0, 900), scrollY > 500');
     expect(
