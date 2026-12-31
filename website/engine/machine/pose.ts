@@ -50,6 +50,8 @@ export interface Pose {
   tubes: number;
   messages: Message[];
   gadgets: number;
+  /** The presentation in the other window: whether it is there, its drum, and the sign on its page */
+  neighbour: { up: number; turn: number; sign: number };
   hand: { in: number; press: number };
 }
 
@@ -83,6 +85,7 @@ export const rest = (): Pose => ({
   tubes: 0,
   messages: [],
   gadgets: 0,
+  neighbour: { up: 0, turn: 0, sign: 0 },
   hand: { in: 0, press: 0 },
 });
 

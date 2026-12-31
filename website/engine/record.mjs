@@ -103,7 +103,7 @@ const names = {
 const isOperation = new Set(names.operations);
 
 /** An engine that writes down what it does. `log` has everything in order */
-function engineOf(config) {
+function engineOf(config, options) {
   const log = [];
   /** The runs of an action's operation list. The data of an action goes from hand to hand */
   const runs = [];
@@ -153,7 +153,7 @@ function engineOf(config) {
   for (const name of Object.getOwnPropertyNames(EligiusResourceImporter.prototype)) {
     if (!(name in recorder) && typeof importer[name] === 'function') recorder[name] = importer[name].bind(importer);
   }
-  const made = new EngineFactory(recorder, window).createEngine(config);
+  const made = new EngineFactory(recorder, window, options).createEngine(config);
   const { engine, eventbus } = made;
   log.push({ kind: 'call', name: 'createEngine' });
   // The bus says everything twice as soon as somebody listens to all of it, so: around its broadcast
@@ -305,6 +305,66 @@ const warned = await silent(async () => {
 });
 if (!warned) throw new Error('A selector that finds nothing gives no warning');
 
+// Two windows on one channel: a question goes over, and the answer comes back. The program of the
+// other one is the same, but it answers. Later one opens that did not hear the question
+const channel = 'race';
+const [question, vote] = [
+  { name: 'ask', argumentTypes: ['string'], kept: true },
+  { name: 'vote', argumentTypes: ['string'] },
+];
+const ends = [];
+const transport = () => {
+  const end = {};
+  ends.push(end);
+  return {
+    send: data => ends.filter(other => other !== end).forEach(({ handler }) => handler?.(structuredClone(data))),
+    onReceive: handler => Object.assign(end, { handler }),
+    close: () => ends.splice(ends.indexOf(end), 1),
+  };
+};
+const sends = (...args) => ({ id: args.join(), systemName: 'sendMessage', operationData: { messageName: args[0], messageArgs: args.slice(1) } });
+const hears = (eventTopic, startOperations) => ({ id: eventTopic, name: eventTopic, eventName: 'message', eventTopic, startOperations });
+const windowOf = (declarations, initActions, eventActions) => {
+  const config = { ...structuredClone(configuration), messages: { channel, declarations }, eventActions };
+  if (initActions.length) config.initActions[0].startOperations.push(...initActions);
+  return engineOf(config, { messages: { transport } });
+};
+const talk = [];
+const writesDown = (who, { eventbus }) => {
+  for (const { name } of [question, vote]) eventbus.on('message', (...args) => talk.push({ who, name: 'message', args: [name, ...args] }), name);
+};
+const says = who => log => log.filter(({ kind }) => kind === 'run').flatMap(({ operations }) => operations)
+  .filter(({ name }) => name === 'sendMessage')
+  .map(({ configured }) => ({ who, name: 'sendMessage', args: [JSON.parse(configured.messageName), ...JSON.parse(configured.messageArgs)] }));
+const there = windowOf([question, vote], [], [hears('ask', [sends('vote', 'tortoise')])]);
+writesDown('there', there);
+await there.engine.init();
+const ours = windowOf([question, vote], [sends('ask', 'Who wins?')], [hears('vote', [])]);
+writesDown('here', ours);
+await ours.engine.init();
+await flush();
+const [asked, answered] = [says('here')(ours.log), says('there')(there.log)];
+const [heardThere, heardHere] = ['there', 'here'].map(who => talk.filter(entry => entry.who === who));
+let dropped;
+const late = await silent(async () => {
+  console.warn = (...words) => {
+    dropped = words.join(' ');
+  };
+  const other = windowOf([question], [], []);
+  const heard = [];
+  other.eventbus.on('message', (...args) => heard.push({ name: 'ask', args }), 'ask');
+  await other.engine.init();
+  await flush();
+  // It does not have the vote on its list
+  there.services.sendMessage('vote', ['hare']);
+  await other.destroy();
+  return heard[0];
+});
+if (!dropped || !late) throw new Error('The windows do not hear what they should');
+const windows = { channel, talk: [...asked, ...heardThere, ...answered, ...heardHere].slice(0, 4), dropped, late };
+await ours.destroy();
+await there.destroy();
+
 // An operation that does not exist: nothing starts
 const unknown = structuredClone(configuration);
 unknown.timelines[0].timelineActions[0].startOperations[0].systemName = 'selctElement';
@@ -352,6 +412,7 @@ const recording = {
   derailed,
   warned,
   refused,
+  windows,
   destroyed: destroyed.map(entry => (entry.kind === 'run' ? { kind: 'run', action: nameOf[entry.id] ?? entry.action, phase: entry.phase } : entry)),
 };
 

@@ -2,6 +2,7 @@
 import { CatmullRomCurve3, type Group, type Mesh, TubeGeometry, Vector3 } from 'three';
 import { FLOOR, type MusicBoxParts, STAGE } from './box';
 import { CYAN, cutOut, END, INK, mix, NIGHT, START, spring } from './look';
+import { THEIR_POT } from './neighbour';
 import type { Pose } from './pose';
 import { ball, box, tube, type Workshop } from './workshop';
 
@@ -15,6 +16,9 @@ const TUBES: Record<string, { way: CatmullRomCurve3; color: string }> = {
   drawer: { way: from([8.9, 0.6, 3.4], [7.6, -0.9, 6.4], [5.6, -1.6, 6.5]), color: '#fb923c' },
   you: { way: from([10, 1.9, 2.6], [11.2, 2.4, 4.4], [11, 3.4, 5.6]), color: '#c4b5fd' },
 };
+/** To the pot of the other window */
+const LINK = { way: from([9.6, 3.9, 1.4], [12, 4.6, 1.2], [14.2, 3.4, 0.8], THEIR_POT), color: '#86efac' };
+const WAYS = { ...TUBES, link: LINK };
 const LUMPS = 8;
 
 export class Tubes {
@@ -22,6 +26,9 @@ export class Tubes {
   private readonly lumps: Mesh[] = [];
   private readonly gadgets: { group: Group; high: number }[] = [];
   private readonly hand: Mesh;
+  private readonly link: Mesh;
+  /** The tube for your code, which steps aside for the one to the other window */
+  private readonly yours: Group;
 
   constructor(
     private readonly shop: Workshop,
@@ -32,16 +39,20 @@ export class Tubes {
     shop.mesh(tube(0.5, 1, POT.y - FLOOR - 0.6), NIGHT, still, POT.x, (FLOOR + POT.y - 0.6) / 2, POT.z);
     shop.mesh(ball(1.05), START, still, POT.x, POT.y, POT.z);
     shop.mesh(tube(1.15, 1.15, 0.22, 40), INK, still, POT.x, POT.y, POT.z);
+    this.yours = shop.group(this.all);
     for (const { way, color } of Object.values(TUBES)) {
-      shop.mesh(new TubeGeometry(way, 48, 0.17, 12), color, still);
+      const parent = way === TUBES.you.way ? this.yours : still;
+      shop.mesh(new TubeGeometry(way, 48, 0.17, 12), color, parent);
       // Every tube ends in a horn
       const [end, ahead] = [way.getPointAt(1), way.getTangentAt(1)];
       const wide = way === TUBES.you.way ? 1.25 : 0.5;
-      const horn = shop.mesh(tube(wide, 0.17, wide * 1.5, 28, true), color, still);
+      const horn = shop.mesh(tube(wide, 0.17, wide * 1.5, 28, true), color, parent);
       horn.position.copy(end).addScaledVector(ahead, wide * 0.7);
       horn.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), ahead);
     }
     shop.bake(still);
+    shop.bake(this.yours);
+    this.link = shop.mesh(new TubeGeometry(LINK.way, 48, 0.17, 12), LINK.color, this.all);
     for (let i = 0; i < LUMPS; i++) this.lumps.push(shop.mesh(ball(0.36), '#ffffff', this.all));
 
     this.gadget('#ready', 0, CYAN);
@@ -96,20 +107,27 @@ export class Tubes {
 
   /** The end of a tube, for a label */
   end(name: string): Vector3 {
+    if (name === 'link') return LINK.way.getPointAt(0.5).add(this.all.position);
     return TUBES[name].way.getPointAt(0.9).add(this.all.position);
   }
   get pot(): Vector3 {
     return POT.clone().add(this.all.position);
   }
 
-  pose({ tubes, messages, gadgets, hand }: Pose): void {
+  pose({ tubes, messages, gadgets, hand, neighbour }: Pose): void {
     this.all.visible = tubes > 0.01;
     this.all.position.y = mix(17, 0, tubes);
+    this.link.visible = neighbour.up > 0.99;
+    // It goes into the pot
+    const out = Math.max(0.001, 1 - neighbour.up);
+    this.yours.visible = out > 0.02;
+    this.yours.scale.setScalar(out);
+    this.yours.position.copy(POT).multiplyScalar(1 - out);
     this.lumps.forEach((lump, i) => {
       const message = messages[i];
       lump.visible = message !== undefined && message.at > 0 && message.at < 1;
       if (!message || !lump.visible) return;
-      TUBES[message.tube].way.getPointAt(message.at, lump.position);
+      WAYS[message.tube as keyof typeof WAYS].way.getPointAt(message.at, lump.position);
       (lump.material as { color?: { set(color: string): void } } & typeof lump.material).color?.set(message.color ?? '#ffffff');
       lump.scale.setScalar(Math.min(1, message.at * 8, (1 - message.at) * 8));
     });

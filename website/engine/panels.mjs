@@ -74,7 +74,7 @@ ${operations.join(',\n')}
 }
 
 export function panels(recording, configuration, source) {
-  const { names, init, actions, nap, prizes, derailed, refused, bus, end, click, jump, destroyed, imported } = recording;
+  const { names, init, actions, nap, prizes, derailed, refused, bus, end, click, jump, destroyed, imported, windows } = recording;
   const count = names.operations.length + names.controllers.length + names.providers.length;
 
   /** The schedule: an end goes before a start at the same moment */
@@ -210,6 +210,16 @@ export function panels(recording, configuration, source) {
       `    <pre>engine.on('time', at =&gt; …)
 eventbus.on('language-change', …)
 eventbus.request('request-current-language')</pre>`
+    ),
+    panel(
+      'p-message',
+      `channel "${windows.channel}"`,
+      list(windows.talk.map(({ who, name, args }) => `<li><i class="${who}">${who === 'here' ? 'here' : 'there'}</i> ${code(name)} <b>${args.map(value => JSON.stringify(value)).join(', ')}</b></li>`), 'log')
+    ),
+    panel(
+      'p-dropped',
+      'console',
+      `    <p class="error">${code(windows.dropped)}</p>\n${say(`Opened late, and told at once: ${code(windows.late.name)} “${escapeHtml(windows.late.args[0])}”.`)}`
     ),
     panel(
       'p-jump',

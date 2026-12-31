@@ -26,6 +26,10 @@ const FACTS = [
   ['say-event', 'The timeline is complete', ({ end }) => end[0].name === 'timeline-complete' && end.some(({ action }) => action === 'prizes')],
   ['say-language', 'Every label asks for its own words again', ({ click, locales }) =>
     click.filter(({ name }) => name === 'request-translation').length === Object.keys(Object.values(locales)[0]).length],
+  ['say-message', 'the answer comes back the same way', ({ windows }) =>
+    windows.talk.map(({ who, name }) => `${who} ${name}`).join(', ') === 'here sendMessage, there message, there sendMessage, here message'],
+  ['say-list', 'What isn’t on it doesn’t come in', ({ windows }) => windows.dropped.includes('not declared here')],
+  ['say-list', 'still hears the last question', ({ windows }) => windows.late.args[0] === windows.talk[0].args[1]],
   ['say-reconcile', 'last one first. Then it starts what does', ({ jump }) =>
     text(runs(jump)) === '#tortoise end, #hare end, #go end, #ready start'],
 ];

@@ -29,6 +29,8 @@
     <div id="tube-page" class="label"><b>Controllers</b></div>
     <div id="tube-drawer" class="label"><b>Event actions</b></div>
     <div id="tube-you" class="label"><b>Your code</b></div>
+    <div id="tube-link" class="label"><b>Messages</b> <code>BroadcastChannel</code></div>
+    <div id="neighbour" class="label"><b>Another window</b></div>
     <div id="target" class="label time"><b>2.0</b></div>
     <div id="hand" class="label"><code>frame.position</code></div>
     <div id="now" class="label time"><b>you are here</b></div>
@@ -39,7 +41,7 @@
       <div id="say-file"><h2>It starts as a text file.</h2><p>The file says when things happen, what happens then, and what the page looks like. Eligian writes it for you.</p></div>
       <div id="say-importer"><h2>Every name in it is looked up.</h2><p>The importer is a cabinet with a drawer for every part. The file can only ask for what is in there, so it never runs code of its own.</p></div>
       <div id="say-typo"><h2>A name that isn’t there?</h2><p>Then nothing starts at all. The engine tells you where the mistake is, and what you probably meant.</p></div>
-      <div id="say-create"><h2>The factory puts it together.</h2><p>You get an engine with a message system, languages and services of its own. Two engines on a page don’t hear each other.</p></div>
+      <div id="say-create"><h2>The factory puts it together.</h2><p>You get an engine with a message system, languages and services of its own. Two engines on a page share none of it.</p></div>
       <div id="say-init"><h2>Then the engine builds your page.</h2><p>First the page, then the texts and the clock, and last whatever you want ready before the start.</p></div>
       <div id="say-go"><h2>And start() lets the clock go.</h2><p>From here on, time does the work.</p></div>
       <div id="say-drum"><h2>A timeline is a drum full of pins.</h2><p>An amber pin starts an action. A pink pin ends it.</p></div>
@@ -76,6 +78,9 @@
       <div id="say-click"><h2>And then you click.</h2><p>A controller hears it, and starts an action from the drawer.</p></div>
       <div id="say-language"><h2>“From now on, Dutch!”</h2><p>Every label asks for its own words again. Nobody had to know where they are.</p></div>
       <div id="say-ask"><h2>There is a tube for you, too.</h2><p>Your own code can listen, call, and ask a question that gets an answer at once.</p></div>
+      <div id="say-neighbour"><h2>Another window has a box of its own.</h2><p>The big screen over there, the buttons on your laptop. The two share nothing but one tube.</p></div>
+      <div id="say-message"><h2>One calls, the other hears it.</h2><p>“Who wins?” goes over. An action was waiting for it there, and the answer comes back the same way.</p></div>
+      <div id="say-list"><h2>Both need the same list of calls.</h2><p>What isn’t on it doesn’t come in. And a window that opens late still hears the last question.</p></div>
       <div id="say-quiet"><h2>One pot, and nobody is wired to anybody.</h2><p>That keeps parts easy to swap.</p></div>
       <div id="say-seek"><h2>Now someone drags the bar.</h2><p>From 5.5 seconds back to 2. What should be on the page?</p></div>
       <div id="say-reconcile"><h2>A jump doesn’t play the tape backwards.</h2><p>It ends what doesn’t belong at 2 seconds, last one first. Then it starts what does.</p></div>
@@ -341,6 +346,24 @@ eventbus.on('language-change', …)
 eventbus.request('request-current-language')</pre>
   </div>
 </div>
+<div class="panel" id="p-message">
+  <p class="title"><code>channel "race"</code></p>
+  <div class="sheet">
+    <ol class="log">
+      <li><i class="here">here</i> <code>sendMessage</code> <b>"ask", "Who wins?"</b></li>
+      <li><i class="there">there</i> <code>message</code> <b>"ask", "Who wins?"</b></li>
+      <li><i class="there">there</i> <code>sendMessage</code> <b>"vote", "tortoise"</b></li>
+      <li><i class="here">here</i> <code>message</code> <b>"vote", "tortoise"</b></li>
+    </ol>
+  </div>
+</div>
+<div class="panel" id="p-dropped">
+  <p class="title"><code>console</code></p>
+  <div class="sheet">
+    <p class="error"><code>[MessageAdapter] channel 'race': dropped a message that is not declared here.</code></p>
+    <p>Opened late, and told at once: <code>ask</code> “Who wins?”.</p>
+  </div>
+</div>
 <div class="panel" id="p-jump">
   <p class="title"><code>engine.seek(2)</code></p>
   <div class="sheet">
@@ -406,13 +429,13 @@ eventbus.request('request-current-language')</pre>
 <a id="home" href="../"><img src="../static/icon.svg" alt="" width="28" height="28">Eligian</a>
 <div id="controls">
   <div id="player"></div>
-  <nav id="chapters" aria-label="Chapters" style="grid-template-columns: 44.5fr 54.5fr 27fr 48fr 46.5fr 49.5fr 36fr">
-    <button type="button" data-route="assembly" aria-label="1. Assembly"><b>1</b><span>Assembly</span></button>
-    <button type="button" data-route="drum" aria-label="2. The drum"><b>2</b><span>The drum</span></button>
-    <button type="button" data-route="tick" aria-label="3. One tick"><b>3</b><span>One tick</span></button>
-    <button type="button" data-route="drawer" aria-label="4. The drawer"><b>4</b><span>The drawer</span></button>
-    <button type="button" data-route="tubes" aria-label="5. The tubes"><b>5</b><span>The tubes</span></button>
-    <button type="button" data-route="jumps" aria-label="6. Jumps and frames"><b>6</b><span>Jumps and frames</span></button>
-    <button type="button" data-route="hood" aria-label="7. Under the hood"><b>7</b><span>Under the hood</span></button>
+  <nav id="chapters" aria-label="Chapters" style="grid-template-columns: 44.5fr 54.5fr 27fr 48fr 67fr 49.5fr 36fr">
+    <button type="button" data-route="assembly" aria-label="1 Assembly"><b>1</b> <span>Assembly</span></button>
+    <button type="button" data-route="drum" aria-label="2 The drum"><b>2</b> <span>The drum</span></button>
+    <button type="button" data-route="tick" aria-label="3 One tick"><b>3</b> <span>One tick</span></button>
+    <button type="button" data-route="drawer" aria-label="4 The drawer"><b>4</b> <span>The drawer</span></button>
+    <button type="button" data-route="tubes" aria-label="5 The tubes"><b>5</b> <span>The tubes</span></button>
+    <button type="button" data-route="jumps" aria-label="6 Jumps and frames"><b>6</b> <span>Jumps and frames</span></button>
+    <button type="button" data-route="hood" aria-label="7 Under the hood"><b>7</b> <span>Under the hood</span></button>
   </nav>
 </div>

@@ -52,6 +52,8 @@ init [
   with "#tube-page" { addController("PinnedLabelController", "machine", "tube page") }
   with "#tube-drawer" { addController("PinnedLabelController", "machine", "tube drawer") }
   with "#tube-you" { addController("PinnedLabelController", "machine", "tube you") }
+  with "#tube-link" { addController("PinnedLabelController", "machine", "tube link") }
+  with "#neighbour" { addController("PinnedLabelController", "machine", "neighbour") }
   with "#target" { addController("PinnedLabelController", "machine", "at 2") }
   with "#hand" { addController("PinnedLabelController", "machine", "hand") }
   with "#now" { addController("PinnedLabelController", "machine", "at 0") }
@@ -70,7 +72,7 @@ endable action show(what: string) [
   removeClass("on")
 ]
 
-timeline "Eligius is a music box" in "#stage" using raf duration 306s {
+timeline "Eligius is a music box" in "#stage" using raf duration 326.5s {
   // ---- 1. Assembly ------------------------------------------------------------------------
 
   mark assembly at 0s
@@ -307,13 +309,29 @@ timeline "Eligius is a music box" in "#stage" using raf duration 306s {
   at tubes + 36.6s..tubes + 42.5s show("#p-ask")
   at tubes + 37.5s..tubes + 42.5s show("#tube-you")
 
+  // Another window
+  at tubes + 42.5s..tubes + 49.5s [ animateParameter("machine", "shot", 507, 508) ]
+  at tubes + 42.7s..tubes + 49.5s show("#say-neighbour")
+  at tubes + 46.9s..tubes + 49.4s show("#neighbour")
+  at tubes + 46.9s..tubes + 56.4s show("#tube-link")
+
+  // A question goes over, and an answer comes back
+  at tubes + 49.5s..tubes + 56.5s [ animateParameter("machine", "shot", 508, 509) ]
+  at tubes + 49.7s..tubes + 56.5s show("#say-message")
+  at tubes + 50.1s..tubes + 56.5s show("#p-message")
+
+  // A call that is not on the list
+  at tubes + 56.5s..tubes + 63s [ animateParameter("machine", "shot", 509, 510) ]
+  at tubes + 56.7s..tubes + 63s show("#say-list")
+  at tubes + 58.8s..tubes + 63s show("#p-dropped")
+
   // The tubes go
-  at tubes + 42.5s..tubes + 46.5s [ animateParameter("machine", "shot", 507, 508) ]
-  at tubes + 42.7s..tubes + 46.5s show("#say-quiet")
+  at tubes + 63s..tubes + 67s [ animateParameter("machine", "shot", 510, 511) ]
+  at tubes + 63.2s..tubes + 67s show("#say-quiet")
 
   // ---- 6. Jumps and frames ----------------------------------------------------------------
 
-  mark jumps at 220.5s
+  mark jumps at 241s
   route "jumps" at jumps label "Jumps and frames"
 
   // Someone drags the bar
@@ -355,7 +373,7 @@ timeline "Eligius is a music box" in "#stage" using raf duration 306s {
 
   // ---- 7. Under the hood ------------------------------------------------------------------
 
-  mark hood at 270s
+  mark hood at 290.5s
   route "hood" at hood label "Under the hood"
 
   // This page on the drum

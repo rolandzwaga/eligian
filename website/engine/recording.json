@@ -1817,6 +1817,50 @@
   },
   "warned": "selector '#haer' wasn't found!",
   "refused": "Unknown operation 'selctElement' at timelines[0].timelineActions[0].startOperations[0].systemName. Did you mean 'selectElement'?",
+  "windows": {
+    "channel": "race",
+    "talk": [
+      {
+        "who": "here",
+        "name": "sendMessage",
+        "args": [
+          "ask",
+          "Who wins?"
+        ]
+      },
+      {
+        "who": "there",
+        "name": "message",
+        "args": [
+          "ask",
+          "Who wins?"
+        ]
+      },
+      {
+        "who": "there",
+        "name": "sendMessage",
+        "args": [
+          "vote",
+          "tortoise"
+        ]
+      },
+      {
+        "who": "here",
+        "name": "message",
+        "args": [
+          "vote",
+          "tortoise"
+        ]
+      }
+    ],
+    "dropped": "[MessageAdapter] channel 'race': dropped a message that is not declared here.",
+    "late": {
+      "name": "ask",
+      "args": [
+        "Who wins?"
+      ]
+    }
+  },
   "destroyed": [
     {
       "kind": "run",
