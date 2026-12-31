@@ -30,13 +30,12 @@ const theme = EditorView.theme(
   { dark: true }
 );
 
-/** The presentation stays at the top of a phone: the caret must not go under it */
-const underTheStage = EditorView.scrollMargins.of(view => {
-  const stage = document.getElementById('stage');
-  if (!stage || getComputedStyle(stage).position !== 'sticky') return null;
-  const overlap = stage.getBoundingClientRect().bottom - view.dom.getBoundingClientRect().top;
-  return overlap > 0 ? { top: overlap } : null;
-});
+const heightOf = (id: string) => document.getElementById(id)?.offsetHeight ?? 0;
+/** What stays in place on a phone while the page scrolls: the caret must not go under it */
+const betweenTheBars = EditorView.scrollMargins.of(() => ({
+  top: heightOf('switch'),
+  bottom: heightOf('keys'),
+}));
 
 export interface Editors {
   readonly open: (path: string) => EditorView;
@@ -87,7 +86,7 @@ export function openEditors(paths: readonly string[], options: EditorsOptions): 
           }),
           syntaxHighlighting(colours),
           theme,
-          underTheStage,
+          betweenTheBars,
           LANGUAGES[extensionOf(path)]?.() ?? [],
           extensionOf(path) === 'eligian' ? serverFor(path) : [],
         ],

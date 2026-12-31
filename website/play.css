@@ -2,6 +2,7 @@
 /* ---- The playground, after examples.css ---- */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; max-width: 110rem; height: calc(100dvh - 60px); padding: .25rem 1.25rem 1.25rem; }
+#switch { display: none; }
 #stage { grid-area: stage; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; border-radius: 1rem; background: var(--ink); color: #fff; }
 #presentation { width: 100%; height: 100%; border: 0; background: #fff; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .4rem .75rem; }
@@ -11,16 +12,34 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
 #hint { font-size: 1rem; }
 #hint:empty { display: none; }
 .controls select { max-width: 11rem; min-height: 44px; padding: 0 .5rem; border: 1px solid #a5b4fc; border-radius: .7rem; background: var(--ink); color: #fff; font: inherit; font-size: 1rem; }
-#files { grid-area: files; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; border-radius: 1rem; background: #1f1f1f; }
+#files { grid-area: files; display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; border-radius: 1rem; background: #1f1f1f; }
 #files:focus { outline: none; }
 .bar { display: flex; background: #181818; color: #fff; }
-.bar > button { flex: none; min-height: 44px; padding: 0 .9rem; background: none; font: 400 .9375rem system-ui, sans-serif; text-decoration: underline; text-underline-offset: .2em; }
-.bar > button:focus-visible { outline-offset: -3px; }
+.actions { display: flex; flex: none; }
+.actions button { flex: none; min-height: 44px; padding: 0 .9rem; background: none; font: 400 .9375rem system-ui, sans-serif; text-decoration: underline; text-underline-offset: .2em; }
+.actions button:focus-visible { outline-offset: -3px; }
 [role="tablist"] { display: flex; flex: 1; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #4f4f4f transparent; }
 [role="tab"] { flex: none; min-height: 44px; padding: 0 1rem; border-top: 2px solid transparent; background: none; color: #a9a9a9; font: 400 .9375rem system-ui, sans-serif; }
 [role="tab"][aria-selected="true"] { border-top-color: var(--amber); background: #1f1f1f; color: #fff; }
 [role="tab"]:focus-visible { outline-offset: -3px; }
+#message { padding: .5rem 1rem; background: #1e1b4b; color: #fff; font: 400 .9375rem/1.4 system-ui, sans-serif; }
+#message:empty { display: block; height: 0; padding: 0; }
 #panels { overflow: hidden; }
+/* Above the keyboard of a phone, as long as a file is being edited */
+#keys { display: none; }
+@media (pointer: coarse) {
+  body:has(.cm-focused) #keys { position: fixed; z-index: 6; inset: auto 0 var(--covered, 0px); display: flex; overflow-x: auto; background: #181818; }
+  body:has(.cm-focused) { padding-bottom: 44px; }
+}
+#keys button { flex: 1 0 2.6rem; min-height: 44px; background: none; color: #fff; font: 400 1.125rem/1 Consolas, Menlo, "DejaVu Sans Mono", monospace; }
+#keys button:active { background: #3730a3; }
+#shared { max-width: min(30rem, 100vw - 2rem); padding: 1.5rem; border: 0; border-radius: 1.25rem; color: var(--ink); }
+#shared::backdrop { background: #1e1b4bcc; }
+#shared h2 { font-size: 1.5rem; line-height: 1.2; }
+#shared p { margin: .75rem 0 1.25rem; overflow-wrap: anywhere; }
+#shared div { display: flex; justify-content: end; gap: .75rem; }
+#shared button { min-height: 44px; padding: 0 1.25rem; border-radius: .7rem; background: #e0e7ff; }
+#shared [value="open"] { background: var(--amber); font-weight: 800; }
 .file { height: 100%; }
 .cm-editor.cm-focused { outline: none; }
 .cm-editor .cm-scroller { font: 400 .9375rem/1.5 Consolas, Menlo, "DejaVu Sans Mono", monospace; }
@@ -37,10 +56,16 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
 #problems .error b { color: #b91c1c; }
 #problems .warning b { color: #854d0e; }
 
-/* A phone: the presentation stays at the top, and the page scrolls the text under it */
+/* A phone: the code or the result, and the page scrolls the text under the two buttons */
 @media (max-width: 52rem) {
   main { display: block; height: auto; padding: 0; }
-  #stage { position: sticky; z-index: 5; top: 0; height: 40dvh; min-height: 13rem; border-radius: 0; }
+  #switch { position: sticky; z-index: 5; top: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; padding: .25rem; background: var(--ink); }
+  #switch button { min-height: 44px; border-radius: .7rem; background: none; color: #fff; font-size: 1rem; }
+  #switch [aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 800; }
+  #stage { height: calc(100dvh - 60px - 52px - 4rem); min-height: 13rem; border-radius: 0; }
+  /* Out of sight it keeps its size: a frame without one stops, and measures nothing */
+  [data-view="code"] #stage { position: absolute; visibility: hidden; width: 100%; }
+  [data-view="code"] #wrong, [data-view="result"] #files { display: none; }
   /* One row, also with the pickers */
   .controls { gap: .5rem; padding: .25rem .5rem; }
   .controls button { min-width: 4.5rem; }
@@ -48,8 +73,11 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
   .controls select { max-width: 6.5rem; }
   .controls:has(select:not([style*="none"])) output { display: none; }
   #files { display: block; overflow: visible; border-radius: 0; }
+  .bar { flex-wrap: wrap; }
+  [role="tablist"], .actions { flex: 1 0 100%; }
+  .actions { justify-content: end; }
   #panels { overflow: visible; }
-  .file { height: auto; min-height: 40dvh; }
+  .file { height: auto; min-height: calc(100dvh - 60px - 52px - 88px); }
   #wrong { min-height: 4rem; border-radius: 0; }
   /* Below 16px Safari zooms in when the editor gets the focus */
   .cm-editor .cm-scroller { font-size: 16px; }

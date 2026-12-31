@@ -18,12 +18,22 @@ export function showProblems(
   list: HTMLElement,
   summary: HTMLElement,
   problems: readonly Problem[],
-  { program, open }: { readonly program: string; readonly open: (problem: Problem) => void }
+  {
+    program,
+    open,
+    counter,
+  }: {
+    readonly program: string;
+    readonly open: (problem: Problem) => void;
+    /** In the button of the view with the list, which a phone does not show beside the code */
+    readonly counter: HTMLElement;
+  }
 ): void {
   const count = problems.length;
   const text = count === 0 ? 'No problems' : `${count} problem${count === 1 ? '' : 's'}`;
   // A screen reader says it again with every change, also one to the same text
   if (summary.textContent !== text) summary.textContent = text;
+  counter.textContent = count === 0 ? '' : `, ${text}`;
   list.replaceChildren(
     ...[...problems]
       .sort((a, b) => RANK[a.kind] - RANK[b.kind])

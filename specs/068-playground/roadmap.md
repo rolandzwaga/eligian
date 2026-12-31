@@ -98,6 +98,8 @@ Exit: a test in a browser changes an example, sees the change, breaks it, reads 
 
 ### Phase 3: on a phone, and sharing (the success criterion)
 
+**Status: built on 2026-12-31**, waiting for the exit: the success criterion on the user's phone. The two buttons are *Code* and *Result*, because *Play* is already the button under the presentation; the presentation pauses while the code is shown. *Share* gives a warning above 8,000 characters. The starter gives a link of about 1,000 and the examples of 2,800 to 8,100, because their stylesheets go along. Media are not in a link, only their names: they come from the website.
+
 1. On a narrow screen: one view at a time, *Code* or *Play*, with the number of errors on the button.
 2. A row of keys for what is far away on a touch keyboard: `[`, `]`, `{`, `}`, `"`, `#`, `@`, `..`.
 3. *Share* copies a link, or opens the share menu of the phone. Above some length it says that some apps cut off long links, and offers the download.

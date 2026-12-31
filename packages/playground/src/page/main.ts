@@ -12,11 +12,15 @@ import {
 import { CSS_UPDATED_NOTIFICATION } from '../../../language/src/lsp/css-notifications.js';
 import { HTML_UPDATED_NOTIFICATION } from '../../../language/src/lsp/html-notifications.js';
 import { LABELS_UPDATED_NOTIFICATION } from '../../../language/src/lsp/labels-notifications.js';
+import { zipOf } from './download.js';
 import { extensionOf, openEditors } from './editors.js';
+import { openKeyRow } from './key-row.js';
 import { connectWorker } from './language-client.js';
+import { writeLink } from './link.js';
 import { openPresentation } from './presentation.js';
 import { type Problem, showProblems } from './problems.js';
-import { openProject } from './project.js';
+import { openProject, type Project } from './project.js';
+import { openViews } from './views.js';
 
 /** How long the typing stops before the presentation follows */
 const PAUSE_MS = 300;
@@ -38,9 +42,58 @@ const folder = new URL('.', (document.currentScript as HTMLScriptElement).src).h
 /** The media keep their address when the scripts change */
 const media = new URL('../media', folder).href;
 
+function say(text: string): void {
+  element('message').textContent = text;
+}
+
+/** Somebody else's program plays only after a click */
+async function askFirst(name: string): Promise<void> {
+  const dialog = element<HTMLDialogElement>('shared');
+  element('shared-name').textContent = name;
+  dialog.showModal();
+  await new Promise(done => dialog.addEventListener('close', done, { once: true }));
+  if (dialog.returnValue === 'open') return;
+  location.replace(location.pathname);
+  // The page is on its way out: nothing of the program is opened
+  await new Promise(() => {});
+}
+
+/** Above this some apps cut a link off */
+const LONG_LINK = 8000;
+
+/** A phone has a menu for it; elsewhere the link goes to the clipboard */
+async function share(project: Project): Promise<void> {
+  const url = `${location.origin}${location.pathname}#${await writeLink(project)}`;
+  const isLong = url.length > LONG_LINK;
+  const warning = isLong
+    ? ` It has ${url.length.toLocaleString('en')} characters, and some apps cut off long links. Download the program to be sure.`
+    : '';
+  if (matchMedia('(pointer: coarse)').matches && navigator.share) {
+    if (warning) say(warning.trim().replace('It has', 'This link has'));
+    // Closing the menu is an error here, and no reason for a message
+    return navigator.share({ title: project.name, url }).catch(() => {});
+  }
+  await navigator.clipboard.writeText(url);
+  say(`The link is copied.${warning}`);
+}
+
+async function download(project: Project): Promise<void> {
+  const { fileName, bytes } = await zipOf(project, media);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  say(`${fileName} has your program. Its README.md says how to go on.`);
+}
+
+const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 async function open(): Promise<void> {
-  const example = new URLSearchParams(location.search).get('example');
-  const project = await openProject(example, `${folder}examples/`);
+  const project = await openProject(location, `${folder}examples/`);
+  if (project.from === 'link') await askFirst(project.name);
+  if (project.from === 'broken link')
+    say('That link is not complete. Some apps cut off long ones.');
   const { program } = project;
   if (project.name !== document.title) document.title = `${project.name}: Eligian playground`;
   const files: Record<string, string> = { ...project.files };
@@ -58,7 +111,9 @@ async function open(): Promise<void> {
       [...[...found.values()].flat(), ...failed],
       {
         program,
+        counter: element('count'),
         open: ({ file = program, position }) => {
+          showView('code');
           const view = editors.open(file);
           if (position) {
             const { lines } = view.state.doc;
@@ -111,6 +166,12 @@ async function open(): Promise<void> {
       failed = [...failed, problem];
       showAll();
     }
+  );
+
+  const showView = openViews(
+    element('views'),
+    { code: element('view-code'), result: element('view-result') },
+    presentation
   );
 
   let latest = 0;
@@ -188,6 +249,14 @@ async function open(): Promise<void> {
     formatDocument(view);
     view.focus();
   });
+  const now = (): Project => ({ ...project, files });
+  element('share').addEventListener('click', () => {
+    share(now()).catch(error => say(`The link could not be copied: ${reason(error)}`));
+  });
+  element('download').addEventListener('click', () => {
+    download(now()).catch(error => say(`The download failed: ${reason(error)}`));
+  });
+  openKeyRow(element('keys'), editors.current);
   again.addEventListener('click', () => {
     if (!confirm('Start again? Your changes to these files are lost.')) return;
     clearTimeout(timer);
@@ -198,4 +267,6 @@ async function open(): Promise<void> {
   void compile(false);
 }
 
+// Another link in the same tab
+addEventListener('hashchange', () => location.reload());
 void open();
