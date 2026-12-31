@@ -1,14 +1,19 @@
 /** The worker's side of protocol.ts */
 import { compileWithMap } from '@eligian/language';
 import { Cause, Effect, Exit } from 'effect';
+import { forPage } from './for-page.js';
 import { bytesOf, removeFile, setFile } from './node/files.js';
 import type { FromWorker, ToWorker } from './protocol.js';
 
-async function compile(path: string): Promise<Pick<FromWorker, 'compiled' | 'error'>> {
+type Answer = Omit<FromWorker, 'playground' | 'id'>;
+
+async function compile(path: string, media?: string): Promise<Answer> {
   const exit = await Effect.runPromiseExit(
     Effect.suspend(() => compileWithMap(bytesOf(path).toString('utf8'), { sourceUri: path }))
   );
-  if (Exit.isSuccess(exit)) return { compiled: exit.value };
+  if (Exit.isSuccess(exit)) {
+    return media === undefined ? { compiled: exit.value } : forPage(exit.value, path, media);
+  }
   const failure = Cause.squash(exit.cause);
   return { error: (failure as { message?: string } | null)?.message ?? String(failure) };
 }
@@ -19,8 +24,8 @@ async function receive(message: ToWorker): Promise<void> {
     for (const path of message.remove ?? []) removeFile(path);
     return;
   }
-  const { id, path } = message;
-  const answer: FromWorker = { playground: 'compiled', id, ...(await compile(path)) };
+  const { id, path, media } = message;
+  const answer: FromWorker = { playground: 'compiled', id, ...(await compile(path, media)) };
   self.postMessage(answer);
 }
 

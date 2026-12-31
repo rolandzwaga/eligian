@@ -112,7 +112,8 @@ export const eligianLanguage = StreamLanguage.define<State>({
 
 /** The dark colours of VS Code, which the code on the website has too (website/styles.css) */
 export const colours = HighlightStyle.define([
-  { tag: tags.comment, color: '#6a9955' },
+  // A little lighter than in VS Code: it has to be readable on the current line too
+  { tag: tags.comment, color: '#7cae66' },
   { tag: [tags.string, tags.attributeValue], color: '#ce9178' },
   { tag: [tags.number, tags.unit, tags.color], color: '#b5cea8' },
   { tag: [tags.atom, tags.tagName, tags.bool, tags.className], color: '#569cd6' },

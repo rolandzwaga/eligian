@@ -4,35 +4,52 @@
 main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; max-width: 110rem; height: calc(100dvh - 60px); padding: .25rem 1.25rem 1.25rem; }
 #stage { grid-area: stage; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; border-radius: 1rem; background: var(--ink); color: #fff; }
 #presentation { width: 100%; height: 100%; border: 0; background: #fff; }
-.controls { display: flex; align-items: center; gap: .75rem; padding: .4rem .75rem; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .4rem .75rem; }
 .controls button { min-width: 5.5rem; min-height: 44px; border-radius: .7rem; background: var(--amber); color: var(--ink); font-weight: 800; }
-.controls input { flex: 1; height: 44px; margin: 0; accent-color: var(--amber); }
+.controls input { flex: 1 1 7rem; min-width: 0; height: 44px; margin: 0; accent-color: var(--amber); }
 .controls output { font-size: 1rem; font-variant-numeric: tabular-nums; }
+#hint { font-size: 1rem; }
+#hint:empty { display: none; }
+.controls select { max-width: 11rem; min-height: 44px; padding: 0 .5rem; border: 1px solid #a5b4fc; border-radius: .7rem; background: var(--ink); color: #fff; font: inherit; font-size: 1rem; }
 #files { grid-area: files; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; border-radius: 1rem; background: #1f1f1f; }
 #files:focus { outline: none; }
-[role="tablist"] { display: flex; overflow-x: auto; background: #181818; }
-[role="tab"] { min-height: 44px; padding: 0 1rem; border-top: 2px solid transparent; background: none; color: #a9a9a9; font: 400 .9375rem system-ui, sans-serif; }
+.bar { display: flex; background: #181818; color: #fff; }
+.bar > button { flex: none; min-height: 44px; padding: 0 .9rem; background: none; font: 400 .9375rem system-ui, sans-serif; text-decoration: underline; text-underline-offset: .2em; }
+.bar > button:focus-visible { outline-offset: -3px; }
+[role="tablist"] { display: flex; flex: 1; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #4f4f4f transparent; }
+[role="tab"] { flex: none; min-height: 44px; padding: 0 1rem; border-top: 2px solid transparent; background: none; color: #a9a9a9; font: 400 .9375rem system-ui, sans-serif; }
 [role="tab"][aria-selected="true"] { border-top-color: var(--amber); background: #1f1f1f; color: #fff; }
 [role="tab"]:focus-visible { outline-offset: -3px; }
-.file { overflow: hidden; }
+#panels { overflow: hidden; }
+.file { height: 100%; }
 .cm-editor.cm-focused { outline: none; }
 .cm-editor .cm-scroller { font: 400 .9375rem/1.5 Consolas, Menlo, "DejaVu Sans Mono", monospace; }
 /* Markdown is HTML here, with a line break after every element */
-.cm-tooltip.cm-completionInfo { white-space: normal; }
-.cm-completionInfo :is(p, ul) { margin: .25rem 0; }
+.cm-tooltip:is(.cm-completionInfo, .cm-lsp-hover-tooltip, .cm-lsp-signature-tooltip) { white-space: normal; max-width: min(34rem, 90vw); font: 400 .9375rem/1.4 system-ui, sans-serif; }
+.cm-lsp-documentation { padding: .3rem .6rem; }
+.cm-lsp-documentation :is(p, ul, pre) { margin: .25rem 0; }
 #wrong { grid-area: wrong; overflow: auto; border-radius: 1rem; background: #fff; }
 #summary { padding: .8rem 1rem 0; font: 700 .9375rem/1.4 system-ui, sans-serif; }
 #problems { margin: 0; padding: .4rem; list-style: none; }
 #problems button { width: 100%; min-height: 44px; padding: .4rem .6rem; border-radius: .6rem; background: none; font: 400 .9375rem/1.4 system-ui, sans-serif; text-align: left; overflow-wrap: anywhere; }
-#problems button:hover { background: #e0e7ff; }
+#problems button:disabled { cursor: default; }
+#problems button:not(:disabled):hover { background: #e0e7ff; }
 #problems .error b { color: #b91c1c; }
 #problems .warning b { color: #854d0e; }
 
 /* A phone: the presentation stays at the top, and the page scrolls the text under it */
 @media (max-width: 52rem) {
   main { display: block; height: auto; padding: 0; }
-  #stage { position: sticky; z-index: 5; top: 0; height: 32dvh; min-height: 11rem; border-radius: 0; }
+  #stage { position: sticky; z-index: 5; top: 0; height: 40dvh; min-height: 13rem; border-radius: 0; }
+  /* One row, also with the pickers */
+  .controls { gap: .5rem; padding: .25rem .5rem; }
+  .controls button { min-width: 4.5rem; }
+  .controls input { flex-basis: 4rem; }
+  .controls select { max-width: 6.5rem; }
+  .controls:has(select:not([style*="none"])) output { display: none; }
   #files { display: block; overflow: visible; border-radius: 0; }
+  #panels { overflow: visible; }
+  .file { height: auto; min-height: 40dvh; }
   #wrong { min-height: 4rem; border-radius: 0; }
   /* Below 16px Safari zooms in when the editor gets the focus */
   .cm-editor .cm-scroller { font-size: 16px; }

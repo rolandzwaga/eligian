@@ -42,6 +42,7 @@ init [
   with "#to-cast > span" { addController("LabelController", "acts.cast") }
   with "#hero p" { addController("LabelController", "hero.what") }
   with "#hero button > span" { addController("LabelController", "hero.play") }
+  with "#hero .try" { addController("LabelController", "hero.try") }
   with "#animate" { addController("LabelController", "hero.animate") }
   with ".captions [data-cue='narrator-once']" { addController("LabelController", "story.once") }
   with ".captions [data-cue='narrator-gone']" { addController("LabelController", "story.gone") }

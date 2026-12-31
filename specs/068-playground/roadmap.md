@@ -83,7 +83,7 @@ Exit: the comparison of section 2 as a test in CI, for every example without a h
 
 ### Phase 2: the page (G2, G3)
 
-Started with a small version of 1 to 5 at `/play/`, for the trial on a phone. No page links to it yet, and search engines leave it out.
+**Status: built on 2026-12-31**, after a trial of a first version on the user's phone, where typing, the colours and the errors worked well. The nine examples without a host module or a second program open in it. What the preview and the playground share is in `packages/extension/media/` (playhead, pickers, engine queue), which both import. D7 (your work is kept, with *Start again*) is in it too. The frame has no address of its own (`srcdoc`), so nobody can load it outside the sandbox; it also has `allow-forms`, or a form in a program does nothing. Not tried: Firefox and Safari on a computer.
 
 1. `/play/`: the files as tabs, the editor, the presentation beside it, the errors under it. Changes show while you type; a program with errors keeps the last version that worked, as the preview does.
 2. Completion, hover, the parameters while typing, and the formatter, in the editor.

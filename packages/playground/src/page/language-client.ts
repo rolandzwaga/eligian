@@ -1,17 +1,21 @@
 /** Connects the editor with the language server and the compiler in the worker (../worker.ts) */
 import {
+  formatKeymap,
+  hoverTooltips,
   LSPClient,
   serverCompletion,
   serverDiagnostics,
+  signatureHelp,
   type Transport,
 } from '@codemirror/lsp-client';
+import { keymap } from '@codemirror/view';
 import type { Diagnostic } from 'vscode-languageserver';
 import type { FromWorker, ToWorker } from '../protocol.js';
 
 export interface WorkerConnection {
   readonly client: LSPClient;
   readonly send: (message: ToWorker) => void;
-  readonly compile: (path: string) => Promise<FromWorker>;
+  readonly compile: (path: string, media: string) => Promise<FromWorker>;
 }
 
 /** What the server asks of the editor: no settings of its own, and yes to the rest */
@@ -55,16 +59,22 @@ export function connectWorker(
         return false;
       },
     },
-    extensions: [serverCompletion(), serverDiagnostics()],
+    extensions: [
+      serverCompletion(),
+      serverDiagnostics(),
+      hoverTooltips(),
+      signatureHelp(),
+      keymap.of([...formatKeymap]),
+    ],
   }).connect(transport);
 
   return {
     client,
     send: message => worker.postMessage(message),
-    compile: path =>
+    compile: (path, media) =>
       new Promise(done => {
         compiling.set(++ids, done);
-        const message: ToWorker = { playground: 'compile', id: ids, path };
+        const message: ToWorker = { playground: 'compile', id: ids, path, media };
         worker.postMessage(message);
       }),
   };
