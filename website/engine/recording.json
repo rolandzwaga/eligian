@@ -1,5 +1,5 @@
 {
-  "eligius": "4.13.0",
+  "eligius": "4.14.0",
   "uri": "The race",
   "duration": 7.5,
   "names": {
@@ -1853,7 +1853,7 @@
         ]
       }
     ],
-    "dropped": "[MessageAdapter] channel 'race': dropped a message that is not declared here.",
+    "dropped": "[MessageAdapter] channel 'race': dropped something that arrived: it is not declared here.",
     "late": {
       "name": "ask",
       "args": [

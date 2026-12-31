@@ -331,7 +331,8 @@ const windowOf = (declarations, initActions, eventActions) => {
 };
 const talk = [];
 const writesDown = (who, { eventbus }) => {
-  for (const { name } of [question, vote]) eventbus.on('message', (...args) => talk.push({ who, name: 'message', args: [name, ...args] }), name);
+  // Without the last argument: who sent it, which is another text every time
+  for (const { name } of [question, vote]) eventbus.on('message', (...args) => talk.push({ who, name: 'message', args: [name, ...args.slice(0, -1)] }), name);
 };
 const says = who => log => log.filter(({ kind }) => kind === 'run').flatMap(({ operations }) => operations)
   .filter(({ name }) => name === 'sendMessage')
@@ -352,7 +353,7 @@ const late = await silent(async () => {
   };
   const other = windowOf([question], [], []);
   const heard = [];
-  other.eventbus.on('message', (...args) => heard.push({ name: 'ask', args }), 'ask');
+  other.eventbus.on('message', (...args) => heard.push({ name: 'ask', args: args.slice(0, -1) }), 'ask');
   await other.engine.init();
   await flush();
   // It does not have the vote on its list
