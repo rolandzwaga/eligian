@@ -15,7 +15,9 @@ const RACE = ['race.eligian', 'race.css', 'scene.html'];
 /**
  * The examples in their rows. `file` is the program, below examples/; `files` are the others that
  * the editor window shows; `keys` hands the page's arrow keys to the program; with `video`, build.mjs
- * makes <id>.mp4 of it with `eligian render`, and the page shows that too.
+ * makes <id>.mp4 of it with `eligian render`, and the page shows that too. `phone` is a second program
+ * that runs next to the first one, `from` is the line where the code beside it starts (default: the first
+ * timeline), and with `speaker` the page links to the speaker view that comes with the bundle.
  */
 export const GROUPS = [
   {
@@ -91,12 +93,20 @@ export const GROUPS = [
         card: 'Chapters with an address, a menu and the Back button.',
         tip: 'Go to a slide with the menu, then to another one, and press the Back button of your browser.',
         shows: 'Routes: names for moments. The menu, the address and the browser’s history all come from them.',
+        speaker: true,
       },
       {
         id: 'quiz', name: 'Quiz', file: 'quiz/main.eligian', files: ['layout.html', 'styles.css'],
         card: 'Place your bet. The story answers, and keeps the score.',
         tip: 'Bet on the hare first, just to see what it says. Then play again for a better score.',
         shows: 'Buttons, a form, conditions, a score that all screens share, and a best score that is still there tomorrow. No JavaScript.',
+      },
+      {
+        id: 'live', name: 'Live quiz', file: 'live-quiz/stage.eligian', files: ['phone.eligian', 'quiz.eligian', 'stage.html', 'phone.html', 'quiz.css'],
+        phone: 'live-quiz/phone.eligian', from: /^action ask/,
+        card: 'Two presentations that talk: vote on the phone, see it on the big screen.',
+        tip: 'Vote on the phone and watch the bar grow. Then ask question 2 on the big screen. With this page open in a second tab, you have two phones.',
+        shows: 'Messages between two programs, declared once in a library that both import. For now both have to be open in the same browser.',
       },
       {
         id: 'chart', name: 'Live chart', file: 'live-chart/main.eligian', files: ['first-race.json', 'rematch.json', ...CONTROLS, 'layout.html', 'styles.css'],
@@ -113,6 +123,10 @@ export const GROUPS = [
     ],
   },
 ];
+
+/** About `eligian a11y` */
+const A11Y_HELP =
+  'https://github.com/rolandzwaga/eligian/blob/main/packages/cli/README.md#check-the-accessibility-of-the-page-eligian-a11y';
 
 /** Of the video on the page of an example, in pixels */
 export const VIDEO = { width: 960, height: 540 };
@@ -249,6 +263,7 @@ export function examplePages({ examples, mapOf, grammar, inEditor, repository })
 <main id="text" class="index" tabindex="-1">
   <h1 class="bars"><span>Small programs,</span> <span>one idea</span> <span>each.</span></h1>
   <p class="lead">Play one, read the lines that light up, and take the source with you.</p>
+  <p class="checked">Every example is checked for accessibility before it goes online: contrast, names for screen readers, the keyboard, and less motion for people who ask for it. The check comes with Eligian, so you can <a href="${A11Y_HELP}">run it on your own presentation</a>.</p>
 ${GROUPS.map(
   ({ title, text, examples: list }, i) => `  <section class="lane lane-${i}">
     <h2>${title}</h2>
@@ -266,6 +281,11 @@ ${GROUPS.map(
     <section><h2>The same program, as a video</h2><p>For the places that take a video and not a web page. One command made this one, without the play button and the slider:</p><p><code>npx eligian render ${name}</code></p></section>
   </div>`;
 
+  const speakerView = `
+  <div class="about">
+    <section><h2>For the speaker</h2><p>The program has notes in it, which the audience never sees. <a href="run/speaker.html" target="_blank">Open the speaker view</a> in a window next to this one: it has the notes, the time, what comes next, and buttons that lead the slides here. In your own project it is at <code>/speaker</code> of <code>npx eligian dev</code>.</p></section>
+  </div>`;
+
   const page = (example, group) => {
     const folder = path.posix.dirname(example.file);
     const name = path.posix.basename(example.file);
@@ -273,8 +293,8 @@ ${GROUPS.map(
     const runs = timesOf(code, mapOf(example));
     const lines = code.split('\n');
 
-    // Beside the program: its timelines, without their indentation. Long lines wrap under their start.
-    const first = lines.findIndex(line => /^timeline /.test(line));
+    // Beside the program: usually its timelines, without their indentation. Long lines wrap under their start.
+    const first = lines.findIndex(line => (example.from ?? /^timeline /).test(line));
     const beside = lines
       .slice(first)
       .map((line, i) => {
@@ -306,7 +326,7 @@ ${GROUPS.map(
     ${group.examples.map(({ id, name: tab }) => `<a href="../${id}/"${id === example.id ? ' aria-current="page"' : ''}>${tab}</a>`).join('\n    ')}
   </nav>
   <div class="pane">
-    <iframe id="run" class="tile" src="run/" title="${example.name}, running" allow="autoplay; fullscreen"${example.keys ? ' data-keys' : ''}${/ using (raf|video|audio)/.test(code) ? ' data-plays' : ''}></iframe>
+    ${example.phone ? '<div class="two">' : ''}<iframe id="run" class="tile" src="run/" title="${example.name}, ${example.phone ? 'the big screen' : 'running'}" allow="autoplay; fullscreen"${example.keys ? ' data-keys' : ''}${/ using (raf|video|audio)/.test(code) ? ' data-plays' : ''}></iframe>${example.phone ? `<iframe class="tile" src="phone/" title="${example.name}, a phone"></iframe></div>` : ''}
     <section class="code" aria-label="The timeline">
       <h2>${name} <button type="button" data-source>Source</button></h2>
       <ol tabindex="0">
@@ -317,7 +337,7 @@ ${beside}
   <div class="about">
     <section><h2>Try this</h2><p>${example.tip}</p></section>
     <section><h2>What it shows</h2><p>${example.shows}</p></section>
-  </div>${example.video ? asVideo(example.id, name) : ''}
+  </div>${example.speaker ? speakerView : ''}${example.video ? asVideo(example.id, name) : ''}
 </main>
 <dialog id="source" aria-label="The source of ${example.name}">
   <div class="tab"><div role="tablist" aria-label="Files">${files

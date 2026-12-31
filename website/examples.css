@@ -36,6 +36,7 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
 .index .bars span:nth-child(2) { margin-left: 1em; background: var(--hare); }
 .index .bars span:nth-child(3) { margin-left: .4em; background: var(--tortoise); }
 .lead { max-width: 34em; margin-top: 1.25rem; font-size: 1.375rem; }
+.checked { max-width: 42em; margin-top: .75rem; }
 .lane { --lane: #fff; margin-top: 2.75rem; }
 .lane-1 { --lane: var(--hare); }
 .lane-2 { --lane: var(--tortoise); }
@@ -75,6 +76,8 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
 .tabs [aria-current] { background: #fff !important; font-weight: 800; }
 .pane { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1rem; height: clamp(26rem, 100dvh - 17rem, 36rem); }
 .tile { display: block; width: 100%; height: 100%; border: 0; border-radius: 1.5rem; background: linear-gradient(var(--night), var(--ink)); }
+/* Two programs that talk: a screen and a phone */
+.two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; }
 .code { display: flex; flex-direction: column; min-height: 0; padding: .8rem 0 1rem; border-radius: 1.5rem; background: #fff; }
 .code h2 { display: flex; align-items: center; justify-content: space-between; padding: 0 .9rem .6rem 1.25rem; font-size: 1.125rem; font-weight: 800; }
 .code button { min-height: 40px; padding: 0 1rem .1rem; border-radius: .7rem; background: var(--amber); }
@@ -93,6 +96,7 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
 .film { align-items: center; margin-top: 2rem; }
 .film .tile { height: auto; aspect-ratio: 16 / 9; }
 .film p + p { margin-top: .8rem; }
+.about code { overflow-wrap: anywhere; font: 400 1rem/1.4 var(--script); }
 .film code { display: inline-block; padding: .4rem .9rem; border-radius: .7rem; background: #fff; font: 400 1rem/1.4 var(--script); overflow-wrap: anywhere; }
 
 /* the editor window has a tab for every file */
@@ -109,6 +113,8 @@ main { max-width: 80rem; margin: auto; padding: .75rem 1.25rem 3rem; }
   .pane, .about { grid-template-columns: minmax(0, 1fr); }
   .pane { height: auto; }
   .tile { height: min(27rem, 100dvh - 5rem); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .two .tile { height: min(25rem, 50dvh - 1rem); }
   .code ol { max-height: 26rem; }
 }
 @media (max-width: 600px) {
