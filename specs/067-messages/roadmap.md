@@ -116,7 +116,7 @@ Exit: specs with two engines on a transport in memory (a message, a late window,
 
 ### Phase 2: messages in Eligian
 
-**Status: built on 2026-12-31, with the words proposed in Q2.** It needs Eligius 4.13.0, which is not on npm yet, so CI cannot pass before that release and the bump of the dependency. What came out different from the list below:
+**Status: built on 2026-12-31, with the words of Q2.** It needs Eligius 4.13.0, which is not on npm yet, so CI cannot pass before that release and the bump of the dependency. What came out different from the list below:
 
 - A message is a public member of its library, and a program knows about every message of a library that it imports something from. A message it ignores is then no mistake, and needs no warning on arrival.
 - The bundle needs no option: a configuration with `messages` connects by itself. `render`, `look`, `a11y` and `smoke` switch it off.
@@ -167,8 +167,8 @@ Exit: the second half of the success criterion with a real phone, and a measurem
 
 ## 6. Open questions
 
-- **Q1 (before phase 4):** which first, the speaker view or phones? Proposed: the speaker view. It needs no network and no security review, and you use it in every talk.
-- **Q2 (phase 2):** the words `message`, `channel`, `send` and `kept`: do they read well to you?
+- **Q1 (before phase 4):** which first, the speaker view or phones? **Decided on 2026-12-31: the speaker view.** It needs no network and no security review, and you use it in every talk.
+- **Q2 (phase 2):** the words `message`, `channel`, `send` and `kept`. **Decided on 2026-12-31: these words.**
 - **Q3 (phase 4):** notes in the program, as proposed, or in a file beside it? In the program they move along when you change a time.
 
 ## 7. Risks
