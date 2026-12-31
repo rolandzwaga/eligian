@@ -111,7 +111,8 @@ packages/
 │   └── src/mcp/  `eligian mcp` (effect/ai, lazily imported): server.ts, stdio.ts, paths.ts (project root + path policy), resources.ts, prompts.ts, tools/ (brief, docs, operations, check, fmt, init, compile, project, smoke), brief/ (the brief interview: tree, values, engine, BRIEF.md file), knowledge/ (curriculum + loader for dist/docs)
 ├── shared-utils/  errors.ts, address.ts (what an address in CSS / HTML / a config names), file-types.ts (extension → MIME type and kind), file-loader.ts, path-resolver.ts, tag-guard.ts, locale-guards.ts, language-code.ts (imported as `@eligian/shared-utils/language-code`, also by the webviews)
 ├── extension/  VS Code extension (LSP client + webview preview)
-└── devtools/   Eligius DevTools, the browser extension (WXT + Preact; spec 062); imports no other package
+├── devtools/   Eligius DevTools, the browser extension (WXT + Preact; spec 062); imports no other package
+└── playground/ private: the language server of the extension and the compiler in a web worker, for the playground on the website (spec 068). Its build fails when either starts to use something of Node that has no stand-in in `src/node/`
 
 .specify/memory/constitution.md  — governs all development (read it)
 ```

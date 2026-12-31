@@ -20,7 +20,7 @@
     "check": "biome check --write .",
     "ci": "biome ci --error-on-warnings .",
     "typecheck": "tsc -b tsconfig.build.json",
-    "typecheck:tests": "tsc -p packages/language/tsconfig.test.json && tsc -p packages/cli/tsconfig.test.json && tsc -p packages/extension/tsconfig.test.json && tsc -p packages/shared-utils/tsconfig.test.json && tsc -p packages/devtools",
+    "typecheck:tests": "tsc -p packages/language/tsconfig.test.json && tsc -p packages/cli/tsconfig.test.json && tsc -p packages/extension/tsconfig.test.json && tsc -p packages/shared-utils/tsconfig.test.json && tsc -p packages/devtools && tsc -p packages/playground",
     "check:duplication": "jscpd --config .jscpd.json --new-only --fail-on-new-clones --fail-on-empty --baseline-from-ref",
     "fmt:examples": "node packages/cli/bin/cli.js fmt \"examples/**/*.eligian\" \"!examples/libraries/errors/**\"",
     "check:examples": "node packages/cli/bin/cli.js check \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\" --max-warnings 0",

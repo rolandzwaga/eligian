@@ -368,7 +368,12 @@ jobs:
 
       # Only what pages.yml builds, so a file the site needs from elsewhere is missed here too
       - name: Build CLI
-        run: pnpm --filter "{./packages/cli}..." build
+        run: pnpm --filter "{./packages/cli}..." --filter "{./packages/playground}" build
 
       - name: Build the website
         run: node website/build.mjs
+
+      # The compiler and the language server in a browser: a use of Node that a browser does not
+      # have fails here (spec 068). The runner has Chrome
+      - name: Playground tests
+        run: pnpm -C packages/playground run test

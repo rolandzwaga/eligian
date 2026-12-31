@@ -1,32 +1,13 @@
 //@ts-check
 import * as esbuild from 'esbuild';
+import { reportBuilds } from '../../scripts/report-builds.mjs';
 
 const watch = process.argv.includes('--watch');
 const minify = process.argv.includes('--minify');
 
 const success = watch ? 'Watch build succeeded' : 'Build succeeded';
 
-function getTime() {
-  const date = new Date();
-  return `[${`${padZeroes(date.getHours())}:${padZeroes(date.getMinutes())}:${padZeroes(date.getSeconds())}`}] `;
-}
-
-function padZeroes(i) {
-  return i.toString().padStart(2, '0');
-}
-
-const plugins = [
-  {
-    name: 'watch-plugin',
-    setup(build) {
-      build.onEnd(result => {
-        if (result.errors.length === 0) {
-          console.log(getTime() + success);
-        }
-      });
-    },
-  },
-];
+const plugins = [reportBuilds(success)];
 
 // Build language package as CommonJS bundle (for VS Code extension - REQUIRED)
 const ctxCjs = await esbuild.context({

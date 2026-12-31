@@ -1,0 +1,21 @@
+// Change a text, a time or a colour: the presentation follows while you type
+timeline "hello" in "#stage" using raf duration 9s {
+  at 0s..3s say("Hello!", "sun")
+  at 3s..6s say("This is Eligian.", "sea")
+  at 6s.. say("What will you say?", "rose")
+}
+
+// What happens when a line starts, and when it ends. The colours are in styles.css
+endable action say(text: string, colour: string) [
+  selectElement("#words")
+  setElementText(text)
+  addClass("on")
+  addClass(colour)
+] [
+  selectElement("#words")
+  removeClass("on")
+  removeClass(colour)
+]
+
+layout "./layout.html"
+styles "./styles.css"
