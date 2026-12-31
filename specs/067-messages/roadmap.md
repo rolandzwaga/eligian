@@ -97,6 +97,14 @@ Each phase is of use without the next.
 
 ### Phase 1: messages in Eligius
 
+**Status: built on 2026-12-31 for Eligius 4.13.0, not released yet.** What came out different from the list below:
+
+- The channel and the declarations are in the configuration (`messages`), not in the factory option, because the linter and the check on arrival need them. The option `messages` of `EngineFactory` only chooses the transport, or `false` for none. A configuration without `messages` cannot send: that is an error, not silence.
+- D6: a seek does send a **kept** message. After a jump to question 3 the others have to show question 3 as well. Other messages stay home during a seek, as decided.
+- The address of the page is not part of the channel name: two presentations on one channel usually have different addresses.
+- The limits: 200 messages a second out, 10,000 characters per text, 10 warnings.
+- The real browser (two windows, a late one, a seek, HTML in a message, an engine in a frame) was tried by hand; Eligius has no browser in its CI. The spec with a browser comes in phase 2, where Eligian has one.
+
 1. The event `message` with the name of the message as its topic, and the operation `sendMessage`.
 2. `EngineFactory` option `messages: { channel, transport? }`: an adapter that connects before `init()` and closes on `destroy()`. Without the option, `sendMessage` does nothing.
 3. `kept`: on connecting, an engine asks for the kept messages, and each engine answers with those it sent last.
