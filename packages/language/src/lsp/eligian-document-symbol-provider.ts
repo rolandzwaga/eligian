@@ -45,6 +45,8 @@ import {
   isInteractionStatement,
   isLibrary,
   isMarkDeclaration,
+  isMessageCall,
+  isMessageDeclaration,
   isNamedImport,
   isOperationCall,
   isProgram,
@@ -56,6 +58,7 @@ import {
   isTimeline,
   isVariableDeclaration,
   type MarkDeclaration,
+  type MessageDeclaration,
   type NamedImport,
   type RouteDeclaration,
   type SequenceBlock,
@@ -66,6 +69,7 @@ import {
   type TimelineLifecycle,
   type VariableDeclaration,
 } from '../generated/ast.js';
+import { messageSignature } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 /** The most call names an event's detail lists before `…`. */
@@ -88,7 +92,11 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
   getSymbols(document: LangiumDocument): DocumentSymbol[] {
     const root = document.parseResult.value;
     if (isLibrary(root)) {
-      return root.actions.flatMap(action => this.action(action));
+      return [...root.actions, ...root.messages]
+        .sort((a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0))
+        .flatMap(member =>
+          isMessageDeclaration(member) ? this.message(member) : this.action(member)
+        );
     }
     if (!isProgram(root)) return [];
     const symbols: DocumentSymbol[] = [];
@@ -99,6 +107,7 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
       else if (isVariableDeclaration(statement)) symbols.push(...this.constant(statement));
       else if (isNamedImport(statement)) symbols.push(...this.namedImport(statement));
       else if (isInitBlock(statement)) symbols.push(...this.initBlock(statement));
+      else if (isMessageDeclaration(statement)) symbols.push(...this.message(statement));
     }
     return symbols;
   }
@@ -230,10 +239,19 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     });
   }
 
+  private message(message: MessageDeclaration): DocumentSymbol[] {
+    return symbol(message, message.name, SymbolKind.Interface, {
+      detail: `${messageSignature(message, 'message')}${message.kept ? ' kept' : ''}`,
+      selection: property(message, 'name'),
+    });
+  }
+
   private eventAction(action: EventActionDefinition): DocumentSymbol[] {
     const topic = action.eventTopic ? ` topic "${action.eventTopic}"` : '';
     return symbol(action, action.name, SymbolKind.Event, {
-      detail: `on event "${action.eventName ?? ''}"${topic}`,
+      detail: action.message
+        ? `on message ${action.message.$refText}`
+        : `on event "${action.eventName ?? ''}"${topic}`,
       selection: property(action, 'name'),
     });
   }
@@ -269,7 +287,9 @@ export function eventSummary(statements: readonly AstNode[]): string {
       if (isOperationCall(node)) {
         name = getOperationCallName(node);
         quote ??= prose(node.args[0]);
-      } else if (isInteractionStatement(node) && node.verb !== 'run') {
+      } else if (isMessageCall(node)) {
+        name = `send ${node.message?.$refText}`;
+      } else if (isInteractionStatement(node) && node.verb !== 'run' && node.verb !== 'send') {
         name = node.verb;
       }
       if (name && !names.includes(name)) names.push(name);

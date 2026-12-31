@@ -16,6 +16,10 @@
  *   replaced in place; the presentation keeps running.
  * - `build-error` (`{ message }`): the build failed; an overlay shows why
  *   until the next successful build (`ok`).
+ * - `message` (`{ channel, data }`): what another presentation sent (spec 067). Here a channel of
+ *   Eligius goes through the server, so that it also reaches the other programs of this command,
+ *   which have another address: what the page sends is posted to `/__eligian/messages`, in order,
+ *   once the events arrive (the answer to a post must not be missed).
  * - `inspect` / `inspect-keep`: requests of `eligian_inspect`, for `page-agent.ts`.
  *
  * Runtime reports, posted to `/__eligian/runtime` with the page's `buildId`
@@ -237,7 +241,32 @@ export const DEV_CLIENT_SCRIPT = `(() => {
     }
   }
 
-  const events = new EventSource('/__eligian/events?build=' + BUILD);
+  const PAGE = Array.from(crypto.getRandomValues(new Uint32Array(4)), part => part.toString(36)).join('-');
+  const events = new EventSource('/__eligian/events?build=' + BUILD + '&page=' + PAGE);
+  const channels = new Set();
+  let posted = new Promise(resolve => events.addEventListener('open', resolve, { once: true }));
+  const NativeChannel = window.BroadcastChannel;
+  window.BroadcastChannel = function (name) {
+    if (!String(name).startsWith('eligius:')) return new NativeChannel(name);
+    const channel = {
+      name,
+      onmessage: null,
+      postMessage(data) {
+        const body = JSON.stringify({ from: PAGE, channel: name, data });
+        posted = posted
+          .then(() => fetch('/__eligian/messages', { method: 'POST', body }))
+          .catch(() => {});
+      },
+      close: () => channels.delete(channel),
+    };
+    channels.add(channel);
+    return channel;
+  };
+  if (NativeChannel) window.BroadcastChannel.prototype = NativeChannel.prototype;
+  events.addEventListener('message', event => {
+    const { channel, data } = JSON.parse(event.data);
+    for (const open of channels) if (open.name === channel) open.onmessage?.({ data });
+  });
   events.addEventListener('reload', async () => {
     // An engine that has not started has no playhead to keep, and may never start
     const current = await Promise.race([engine(), new Promise(resolve => setTimeout(resolve, 0))]);

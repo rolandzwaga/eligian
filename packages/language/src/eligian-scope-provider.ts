@@ -31,6 +31,7 @@ import {
   isInteractionStatement,
   isLibrary,
   isLibraryImport,
+  isMessageCall,
   isNamedImport,
   isOperationCall,
   isParameterReference,
@@ -55,9 +56,12 @@ import {
 import {
   type LibraryCall,
   type LibraryHostNameUse,
+  libraryActions,
   libraryCalls,
   libraryHostNameUses,
+  type ReachedAction,
 } from './utils/library-host-names.js';
+import { getVisibleMessages, ownMessages, type VisibleMessage } from './utils/message-scope.js';
 import { operationListInfo, operationListOf } from './utils/operation-lists.js';
 import {
   type DeclaredTargets,
@@ -90,6 +94,9 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   private readonly callableActionsCache: WorkspaceCache<string, readonly CallableAction[]>;
 
+  /** Memoizes {@link getVisibleMessages}, for the same reason as `callableActionsCache`. */
+  private readonly visibleMessagesCache: WorkspaceCache<string, readonly VisibleMessage[]>;
+
   /**
    * Memoizes {@link getDeclaredParameterTargets} per document URI (spec 060
    * FR-017). A `WorkspaceCache` for the same reason as `callableActionsCache`:
@@ -110,13 +117,18 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    */
   private readonly libraryCallsCache: WorkspaceCache<string, readonly LibraryCall[]>;
 
+  /** Memoizes {@link getLibraryActions}, for the same reason. */
+  private readonly libraryActionsCache: WorkspaceCache<string, readonly ReachedAction[]>;
+
   constructor(services: EligianServices) {
     super(services);
     this.eligianServices = services;
     this.callableActionsCache = new WorkspaceCache(services.shared);
+    this.visibleMessagesCache = new WorkspaceCache(services.shared);
     this.parameterTargetsCache = new WorkspaceCache(services.shared);
     this.projectionTargetsCache = new WorkspaceCache(services.shared);
     this.libraryCallsCache = new WorkspaceCache(services.shared);
+    this.libraryActionsCache = new WorkspaceCache(services.shared);
   }
 
   override getScope(context: ReferenceInfo): Scope {
@@ -133,6 +145,18 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     // Feature 007: Handle action references in OperationCall nodes
     if (isOperationCall(context.container) && context.property === 'operationName') {
       return this.getScopeForActionReference(context);
+    }
+
+    // Spec 067: `send vote(…)` and `on message vote`
+    if (
+      (isMessageCall(context.container) || isEventActionDefinition(context.container)) &&
+      context.property === 'message'
+    ) {
+      return this.createScope(
+        this.getVisibleMessages(context.container).map(({ name, message }) =>
+          this.descriptions.createDescription(message, name, AstUtils.getDocument(message))
+        )
+      );
     }
 
     // Idea #10: `intro.end` names a labeled event (`at … as intro`) of the same timeline
@@ -198,6 +222,15 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     );
   }
 
+  /** The messages of the Program or Library containing `node`: its own and the imported ones. */
+  public getVisibleMessages(node: AstNode): readonly VisibleMessage[] {
+    const root = getActionScopeRoot(node);
+    if (!root) return [];
+    const messages = () => getVisibleMessages(root, this.resolveLibrary);
+    const cacheKey = AstUtils.getDocument(root).uri?.toString();
+    return cacheKey ? this.visibleMessagesCache.get(cacheKey, messages) : messages();
+  }
+
   /**
    * The declared parameter targets of the Program or Library containing
    * `node`, its imported libraries included (spec 060 FR-013, FR-017).
@@ -253,6 +286,13 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     return libraryHostNameUses(this.getLibraryCalls(program), controllerNameArgument);
   }
 
+  /** The library actions `program` reaches through its imports. */
+  public getLibraryActions(program: Program): readonly ReachedAction[] {
+    const actions = () => libraryActions(program, this.resolveLibrary);
+    const cacheKey = AstUtils.getDocument(program).uri?.toString();
+    return cacheKey ? this.libraryActionsCache.get(cacheKey, actions) : actions();
+  }
+
   /** The calls in the library actions `program` reaches through its imports. */
   public getLibraryCalls(program: Program): readonly LibraryCall[] {
     const calls = () => libraryCalls(program, this.resolveLibrary);
@@ -283,7 +323,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   }
 
   /** Resolve a library import path against this workspace's documents. */
-  private readonly resolveLibrary: LibraryResolver = (fromUri, importPath) => {
+  public readonly resolveLibrary: LibraryResolver = (fromUri, importPath) => {
     const libraryUri = resolveLibraryPath(fromUri, importPath);
     const value =
       this.eligianServices.shared.workspace.LangiumDocuments.getDocument(libraryUri)?.parseResult
@@ -480,7 +520,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
    * 2. Resolve the library file path relative to current document
    * 3. Load the library document using Langium's document provider
    * 4. Filter actions to only include public ones (visibility !== 'private')
-   * 5. Return scope containing only public actions
+   * 5. Return scope containing only public actions, and the messages (spec 067)
    */
   private getScopeForActionImport(context: ReferenceInfo): Scope {
     // Get the LibraryImport statement containing this ActionImport
@@ -526,18 +566,10 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       action => action.visibility !== 'private' && action.name
     );
 
-    if (publicActions.length === 0) {
-      // No public actions available in library
-      return EMPTY_SCOPE;
-    }
-
-    // Create AstNodeDescription for each public action
-    const actionDescriptions = publicActions.map(action =>
-      this.descriptions.createDescription(action, action.name, libraryDoc)
+    const descriptions = [...publicActions, ...ownMessages(library)].map(member =>
+      this.descriptions.createDescription(member, member.name, libraryDoc)
     );
-
-    // Return scope with only public actions
-    return this.createScope(actionDescriptions);
+    return this.createScope(descriptions);
   }
 }
 

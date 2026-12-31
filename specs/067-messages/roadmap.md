@@ -116,6 +116,15 @@ Exit: specs with two engines on a transport in memory (a message, a late window,
 
 ### Phase 2: messages in Eligian
 
+**Status: built on 2026-12-31, with the words proposed in Q2.** It needs Eligius 4.13.0, which is not on npm yet, so CI cannot pass before that release and the bump of the dependency. What came out different from the list below:
+
+- A message is a public member of its library, and a program knows about every message of a library that it imports something from. A message it ignores is then no mistake, and needs no warning on arrival.
+- The bundle needs no option: a configuration with `messages` connects by itself. `render`, `look`, `a11y` and `smoke` switch it off.
+- Two `eligian dev` commands have two ports, so two addresses, and a `BroadcastChannel` does not cross those. So `eligian dev` takes several programs, and its servers pass the messages on (`dev/message-relay.ts`: server-sent events and `POST`). Phase 5 can start from this.
+- The question in the brief (I7) is only asked for a presentation with a presenter.
+- The exit spec is `packages/cli/src/__tests__/live-quiz.spec.ts`: the example in a real browser, as bundles and with `eligian dev`.
+- `sendMessage(…)` written as an operation still works and is not checked. `send` is the way.
+
 1. Grammar: `message` in programs and libraries, `channel`, `send`, `on message`. The new words stay usable as names.
 2. Checks: unknown message with a suggestion, wrong arguments, `send` without a `channel`, a message that is declared and never used, and D5.
 3. Hover, completion, go to definition, rename, formatter, outline, syntax highlighting.

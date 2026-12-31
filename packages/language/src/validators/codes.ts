@@ -24,6 +24,18 @@ const SOURCES = {
   'captions-duplicate': 'validator',
   'captions-not-media': 'validator',
 
+  // Messages between presentations (spec 067)
+  'channel-duplicate': 'validator',
+  'channel-name-empty': 'validator',
+  'message-argument-count': 'validator',
+  'message-argument-type': 'validator',
+  'message-as-html': 'validator',
+  'message-duplicate': 'validator',
+  'message-name-conflict': 'validator',
+  'message-unused': 'validator',
+  'message-without-channel': 'validator',
+  'send-runtime-argument': 'validator',
+
   // Codes emittable before Phase 0 (baseline/emittable-codes-before.json), verbatim
   ABSOLUTE_PATH: 'validator',
   AMBIGUOUS_EXTENSION: 'validator',

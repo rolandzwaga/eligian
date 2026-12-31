@@ -150,6 +150,8 @@ function actionOf(s: Interaction): string {
       return `seek ${sourceText(s.position)}`;
     case 'run':
       return `run ${sourceText(s.call)}`;
+    case 'send':
+      return `send ${sourceText(s.message)}`;
     default:
       return s.verb;
   }

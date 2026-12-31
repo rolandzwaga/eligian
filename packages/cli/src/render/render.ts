@@ -265,7 +265,7 @@ function shifted(clip: SoundClip, seconds: number): SoundClip {
 
 export async function buildBundle(entry: string, outputDir: string): Promise<BundleResult> {
   const exit = await Effect.runPromiseExit(
-    createBundle(path.resolve(entry), { outputDir, force: true })
+    createBundle(path.resolve(entry), { outputDir, force: true, messages: false })
   );
   if (Exit.isFailure(exit)) throw new RenderError(describeFailure(exit.cause));
   return exit.value;

@@ -7,6 +7,7 @@ use_cases:
 see:
   - "events"
   - "map-controllers"
+  - "map-messages"
   - "map-routes"
 card: "on click / on key add controllers (remove in on leave); on event actions."
 ---
@@ -27,13 +28,14 @@ on key "<keys>" (in "<selector>")? <verb>
 | `play` / `pause` / `toggle` / `stop` | playback of the current timeline |
 | `seek <time>` | seek the current timeline (its own marks and labels allowed: `seek vscode`, `seek intro.end`) |
 | `run <action>(<args>)` | start an action of the program, with constant arguments |
+| `send <message>(<args>)` | send a message to the presentations in other windows, with constant arguments (`map-messages`) |
 
 Each statement compiles to three operations: `selectElement` (the listened-to element; for
 `on key`, the `in` element or else the timeline's container), `getControllerInstance` and
 `addControllerToElement`. The listener runs a named action: for `navigate`, `play`, `seek` and
 friends a generated action (`__nav__...`, `__on__...`) that broadcasts the engine request; for
 `navigate to route` a generated action (`__route__...`) that runs `navigateToRoute` and
-broadcasts nothing; for `run` your own action, with the arguments in `actionOperationData`.
+broadcasts nothing; for `send` one per message (`__send__...`) that runs `sendMessage`; for `run` your own action, with the arguments in `actionOperationData`.
 
 ```eligian probe
 styles "./probe.css"

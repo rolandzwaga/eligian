@@ -79,6 +79,7 @@ action fadeIn(selector, duration) [
 - **Asset imports**: CSS, HTML, and library file imports with validation
 - **Event actions**: Runtime event handlers with compile-time validation
 - **Routes and deep links**: `route "<name>" at <time>` names a place in a timeline and `navigate to route "<name>"` goes there; in the bundle every route is a deep link (`#/<name>`) and the browser's Back button works
+- **Presentations that send each other messages**: `message vote(answer: string)` in a shared library, `channel "<name>"` in each program, `send vote("A")` and `on message vote action …`: a big screen that shows what people answer in another window, checked on both ends (`examples/live-quiz`)
 - **GSAP animations**: `tween` and host choreographies (`choreography` in `extensions`) animate on the timeline's clock, so pause and seek show the right picture; Flip morphs between views (GSAP is installed by your project)
 - **Moments with names**: `at … as intro` and `mark` name a time that other times are attached to (`at intro.end + 2s..`); an open range (`at 5s.. [ start ] [ end ]`) stays until the view is left
 - **Player controls**: a play button, a slider, a clock, a progress bar and a language picker are built-in controllers, with no JavaScript of your own; `CssParameterController` lets the timeline write CSS variables
@@ -606,6 +607,7 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 
 ### Recent Feature Specs
 
+- **[Messages](specs/067-messages/roadmap.md)**: Presentations that send each other messages
 - **[Drag to Edit](specs/064-timeline-drag/roadmap.md)**: Change times by dragging in the timeline view
 - **[Render](specs/063-render/roadmap.md)**: `eligian render`, a presentation as a video
 - **[Eligius DevTools](specs/062-devtools/roadmap.md)**: The browser extension

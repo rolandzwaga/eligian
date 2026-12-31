@@ -45,12 +45,14 @@ import { eventHeaderCompletions } from './completion/event-completion-handler.js
 import { handleHtmlCompletion } from './completion/html-completion-handler.js';
 import { HTMLElementCompletionProvider } from './completion/html-elements.js';
 import { keyNameCompletions } from './completion/key-completions.js';
+import { messageNameCompletions } from './completion/message-name-completion.js';
 import { getOperationCompletions } from './completion/operations.js';
 import { routeNameCompletions } from './completion/route-name-completion.js';
 import { getTimelineEventCompletions } from './completion/timeline-events.js';
 import { getVariableCompletions } from './completion/variables.js';
 import { CSSCompletionProvider } from './css/css-completion.js';
 import type { EligianServices } from './eligian-module.js';
+import type { EligianScopeProvider } from './eligian-scope-provider.js';
 import { isNamedImport } from './generated/ast.js';
 import { navigateTargetCompletions } from './lsp/timeline-symbols.js';
 import { DOM_EVENTS } from './utils/dom-events.js';
@@ -167,6 +169,15 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
     const eventNames = eventHeaderCompletions(document, offset);
     if (eventNames) {
       return { items: eventNames, isIncomplete: false };
+    }
+
+    // Spec 067: message names after `send` and `on message`
+    const scopeProvider = this.services.references.ScopeProvider as EligianScopeProvider;
+    const messageNames = messageNameCompletions(document, offset, () =>
+      scopeProvider.getVisibleMessages(document.parseResult.value)
+    );
+    if (messageNames) {
+      return { items: messageNames, isIncomplete: false };
     }
 
     // Controller name / label ID string-literal completions (Feature 035 US3)

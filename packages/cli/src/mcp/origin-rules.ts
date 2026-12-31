@@ -60,7 +60,7 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     docs: 'map-control-flow-and-data',
   },
   interaction: {
-    rule: 'An `on <event> "<sel>" <verb>` or `on key` interaction: a DOMEventListenerController / KeyboardController added to the element and a generated action that broadcasts the engine request (navigate, play, pause, seek, …) or, for `navigate to route`, runs `navigateToRoute`; `run` names your own action.',
+    rule: 'An `on <event> "<sel>" <verb>` or `on key` interaction: a DOMEventListenerController / KeyboardController on the element and a generated action that broadcasts the engine request (navigate, play, seek, …); `navigate to route` runs `navigateToRoute`, `send` runs `sendMessage`, `run` your own action.',
     docs: 'map-events-and-interactions',
   },
   lifecycle: {

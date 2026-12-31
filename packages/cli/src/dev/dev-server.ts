@@ -45,6 +45,7 @@ import {
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
 import { recordDevServer } from './dev-server-record.js';
 import { createInspection, MAX_ANSWER_BYTES, pageAgentScript } from './inspection.js';
+import { createMessageRelay, type MessageRelay, parseRelayedMessage } from './message-relay.js';
 import { createOutputDirectory, removeOutputDirectory } from './output-directory.js';
 import { outsideFiles } from './outside-files.js';
 import {
@@ -72,6 +73,8 @@ export interface DevServerOptions {
   readonly log?: (line: string) => void;
   /** Wait this long after the last change before rebuilding (ms) */
   readonly debounceMs?: number;
+  /** Shared by the servers whose programs send each other messages (default: one of its own) */
+  readonly relay?: MessageRelay;
 }
 
 export interface DevServer {
@@ -89,6 +92,8 @@ const RUNTIME_PATH = '/__eligian/runtime';
 const SOURCES_PATH = '/__eligian/sources';
 /** `eligian_inspect` asks here; the page posts its answers to `…/answer` */
 const INSPECT_PATH = '/__eligian/inspect';
+/** The page posts the messages for the other presentations here (spec 067) */
+const MESSAGES_PATH = '/__eligian/messages';
 /** The most builds kept for locating reports between two reloads (CSS-only builds) */
 const MAX_LIVE_BUILDS = 20;
 
@@ -119,6 +124,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const { path: outputDir, alone } = await createOutputDirectory(input);
   const clients = new Set<http.ServerResponse>();
   const inspection = createInspection();
+  const relay = options.relay ?? createMessageRelay();
   /** The page itself, not another host name that leads here (DNS rebinding) */
   const isOwnHost = (request: http.IncomingMessage) => request.headers.host === `localhost:${port}`;
   let lastError: string | undefined;
@@ -388,7 +394,15 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
         const build = url.searchParams.get('build');
         if (build && !live.has(build)) response.write('event: reload\ndata: {}\n\n');
       }
+      const page = url.searchParams.get('page');
+      const leave =
+        page === null || !isOwnHost(request)
+          ? undefined
+          : relay.join(page, ({ channel, data }) =>
+              response.write(`event: message\ndata: ${JSON.stringify({ channel, data })}\n\n`)
+            );
       request.on('close', () => {
+        leave?.();
         clients.delete(response);
         inspection.disconnect(response);
       });
@@ -396,6 +410,14 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     }
     if (url.pathname === RUNTIME_PATH) {
       response.writeHead(await runtimeStatus(request)).end();
+      return;
+    }
+    if (url.pathname === MESSAGES_PATH) {
+      const own = isOwnHost(request) && request.headers.origin === `http://localhost:${port}`;
+      const body = own ? await readBody(request, MAX_BODY_BYTES) : undefined;
+      const message = body === undefined ? undefined : parseRelayedMessage(parseJson(body));
+      if (message) relay.send(message);
+      response.writeHead(own ? (message ? 204 : 400) : 403).end();
       return;
     }
     if (url.pathname === INSPECT_PATH) {

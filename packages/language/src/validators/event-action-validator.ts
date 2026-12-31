@@ -8,6 +8,7 @@ import {
   isOperationCall,
 } from '../generated/ast.js';
 import { eligiusTypeToDslAnnotation } from '../utils/event-arg-types.js';
+import { isMessageHandler } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -118,6 +119,7 @@ export class EventActionValidator extends BaseValidator {
    * - empty_event_name: Event name is empty string
    */
   checkEventNameExists(eventAction: EventActionDefinition, accept: ValidationAcceptor): void {
+    if (isMessageHandler(eventAction)) return; // spec 067: `on message` has no event name
     const eventName = eventAction.eventName;
 
     // Missing event name (the grammar makes it optional): the only diagnostic for

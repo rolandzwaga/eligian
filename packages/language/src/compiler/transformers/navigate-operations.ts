@@ -357,6 +357,51 @@ export function buildRouteAction(
   };
 }
 
+/** The synthetic action name of `on <event> "<sel>" send <message>(…)` (spec 067). */
+export const sendActionName = (messageName: string): string => `__send__${messageName}`;
+
+/** The arguments of a `send` interaction, as the operation data of its synthetic action. */
+export const sendActionData = (args: readonly JsonValue[]): Record<string, JsonValue> =>
+  Object.fromEntries(args.map((value, index) => [`arg${index}`, value]));
+
+/**
+ * The synthetic action that sends a message: one per message, the arguments come from the
+ * listener ({@link sendActionData}).
+ */
+export function buildSendAction(
+  messageName: string,
+  argumentCount: number,
+  sourceLocation: SourceLocation
+): EndableActionIR {
+  return {
+    id: crypto.randomUUID(),
+    name: sendActionName(messageName),
+    startOperations: [
+      {
+        id: crypto.randomUUID(),
+        systemName: 'sendMessage',
+        operationData: sendMessageData(
+          messageName,
+          Array.from({ length: argumentCount }, (_, index) => `$operationdata.arg${index}`)
+        ),
+        sourceLocation,
+        origin: 'interaction',
+      },
+    ],
+    endOperations: [],
+    sourceLocation,
+  };
+}
+
+/** The operation data of `sendMessage`. */
+export const sendMessageData = (
+  messageName: string,
+  args: readonly JsonValue[]
+): Record<string, JsonValue> => ({
+  messageName,
+  ...(args.length > 0 ? { messageArgs: [...args] } : {}),
+});
+
 /**
  * The synthetic action of a playback verb (idea #19): broadcasts the engine
  * request, with the position for `seek`.

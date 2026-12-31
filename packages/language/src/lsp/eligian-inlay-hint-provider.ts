@@ -31,6 +31,7 @@ import {
 import type { EligianServices } from '../eligian-module.js';
 import {
   type Expression,
+  isMessageCall,
   isOperationCall,
   isParameterReference,
   isSequenceBlock,
@@ -39,7 +40,7 @@ import {
   isTimeline,
   type Timeline,
 } from '../generated/ast.js';
-import { getCallSignature } from './call-signature.js';
+import { getCallSignature, messageCallSignature } from './call-signature.js';
 
 export type ParameterNameHints = 'none' | 'literals' | 'all';
 
@@ -140,8 +141,10 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
       this.computeTimeHints(node, acceptor);
       return;
     }
-    if (this.mode === 'none' || !isOperationCall(node)) return;
-    const signature = getCallSignature(node, this.comments);
+    if (this.mode === 'none' || !(isOperationCall(node) || isMessageCall(node))) return;
+    const signature = isMessageCall(node)
+      ? messageCallSignature(node, this.comments)
+      : getCallSignature(node, this.comments);
     if (!signature) return;
     const textDocument = AstUtils.getDocument(node).textDocument;
 

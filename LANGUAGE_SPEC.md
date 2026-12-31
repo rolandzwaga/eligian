@@ -1,10 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.16.0
-**Last Updated**: 2026-12-30
+**Version**: 1.17.0
+**Last Updated**: 2026-12-31
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.16.0):
+**Recent Changes** (v1.17.0):
+- Messages between presentations: `message`, `channel`, `send` and `on message` (section 5.13);
+  the verb `send` of an interaction (section 6.1); messages in a library (section 3.1.2)
+- Keywords `channel`, `kept`, `message` and `send` (contextual), grammar summary updated
+
+**Previous Changes** (v1.16.0):
 - Captions: a `captions` block in a `video` or `audio` timeline names a WebVTT file per language
   (section 6.1, "Captions"); the built-in controller `CaptionsToggleController` (section 8.1.1)
 - Reduced motion: `tween`, `animate` and choreographies follow the visitor's setting (section 8.1.4)
@@ -269,6 +274,7 @@ init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
 keyboard    step        mark        captions    shown
+message     channel     send        kept
 ```
 
 **Reserved keywords** cannot be used as names: `action`, `break`, `const`, `continue`, `else`,
@@ -288,6 +294,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
+- **Message keywords**: `message`, `channel`, `send`, `kept` (contextual)
 - **Declaration keywords**: `const`, `init` (contextual, program level)
 - **Literals**: `true`, `false`, `null`
 
@@ -379,7 +386,7 @@ timeline "main" in "#app" using raf {
 Library files contain reusable action definitions that can be imported by programs:
 
 ```eligian
-Library := 'library' ID ActionDefinition*
+Library := 'library' ID (ActionDefinition | MessageDeclaration)*
 ```
 
 **Syntax**:
@@ -393,7 +400,7 @@ library <libraryName>
 
 **Key Points**:
 - **Must start with `library` keyword**: Identifies file as a library
-- **Contains only actions**: No timelines, imports, or constants allowed
+- **Contains only actions and messages** (section 5.13): No timelines, asset imports, or constants allowed
 - **Visibility modifiers**: Actions can be `private` (internal only) or public (default)
 - **File extension**: Library files use the `.eligian` extension like programs
 
@@ -430,7 +437,7 @@ action fadeOut(selector: string, duration: number) [
 - ❌ Cannot contain timeline definitions
 - ❌ Cannot contain asset or extensions imports; it can import actions of other libraries (section 3.3.5)
 - ❌ Cannot contain constant declarations
-- ✅ Can contain regular and endable actions
+- ✅ Can contain regular and endable actions, and messages
 - ✅ Can use `private` visibility modifier
 - ✅ Private actions can call other actions within same library
 - ✅ Can use host controllers, renderers and choreographies that the importing program declares (section 3.2.5)
@@ -2231,6 +2238,73 @@ timeline "demo" in "#app" using raf {
 - Controller metadata in `packages/language/src/completion/metadata/controllers.generated.ts`
 - Hover provider in `packages/language/src/eligian-hover-provider.ts`
 
+### 5.13 Messages between presentations (spec 067)
+
+Two or more running presentations can send each other messages: a big screen and the phones in
+the room, a presentation and its control panel. A message is declared once, in a library that all
+of them import, so the editor checks both ends.
+
+```eligian
+library quiz
+
+/** What somebody answered */
+message vote(answer: string)
+/** The question on the big screen */
+message question(index: number) kept
+```
+
+```eligian
+// phone.eligian
+import { vote, question } from "./quiz.eligian"
+channel "quiz-night"
+
+on message question action show(index) [
+  selectElement("#question")
+  setElementText("Question " + index)
+]
+
+timeline "phone" in "#app" using raf {
+  on enter [ on click "#a" send vote("A") ]
+  at 0s..1s [ selectElement("#app") ]
+}
+```
+
+- **`message <name>(<name>: <type>, …)? kept?`** in a library or a program. The types are
+  `string`, `number` and `boolean`, and every argument has one. Without arguments the parentheses
+  may be left out.
+- **`channel "<name>"`**, once in a program, connects it to the other presentations on the
+  channel with that name. Without it, a program that sends or receives is an error
+  (`message-without-channel`), also when a library action it imports does the sending.
+- **`send <message>(<arguments>)`** is a statement in any block, and a verb of `on <event>` and
+  `on key`. As a verb its arguments are known at compile time, like those of `run`.
+- **`on message <message> action <name>(<parameters>) [ … ]`** receives. The parameters are the
+  arguments in order; without a type they get the type of the declaration.
+- **`kept`**: a presentation that opens later, or reloads, receives the last one of each kept
+  message, and a seek or a jump sends it too. Other messages are only sent while playing or by
+  the user.
+
+What to know:
+
+- The sender does not receive its own message.
+- What arrives is checked against the declaration (the name, the number of arguments, their
+  types). Anything else is dropped, with a warning in the console.
+- **The text of a message is somebody else's.** `setElementContent` and the other operations that
+  read HTML would run a script in it, so a text argument that ends up there is an error
+  (`message-as-html`), also through a `+`, a constant or an action. Use `setElementText`.
+- A message is part of the library it is declared in: an import of one message or action tells
+  the program about the others of that library, so a message it ignores is not a mistake.
+- Bundles hear each other in windows of one browser, on one address (`BroadcastChannel`).
+  `eligian dev stage.eligian phone.eligian` serves several programs that hear each other. In
+  `eligian smoke`, `render`, `look` and `a11y` nothing is sent and nothing arrives.
+- `message`, `channel`, `send` and `kept` are contextual keywords.
+
+**Compiles to** `messages` of the configuration (`channel`, `declarations`), the operation
+`sendMessage(messageName, messageArgs)`, and an event action on the event `message` with the name
+of the message as its topic. The verb `send` runs a synthetic action `__send__<name>`. The name on
+the channel is that of the declaration, whatever alias a program gives it.
+
+A complete example is `examples/live-quiz`.
+
 ---
 
 ## 6. Timelines
@@ -2422,6 +2496,7 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
 | `play` / `pause` / `toggle` / `stop` | the playback of the current timeline |
 | `seek <time>` | seek the current timeline |
 | `run <action>(<args>)` | start an action, with the arguments |
+| `send <message>(<args>)` | send a message to the other presentations on the channel (section 5.13) |
 
 - **Event:** a DOM event name (`click`, `dblclick`, `mouseenter`, `keydown`, `input`, …);
   completion offers them. An unknown name is a warning with *did you mean* (custom events exist).
@@ -4654,11 +4729,15 @@ EligianFile     := Program | Library
 Program         := ProgramStatement*
 ProgramStatement := ImportStatement | ProgramElement
 ProgramElement  := ActionDefinition | EventActionDefinition | Timeline | VariableDeclaration
-                 | InitBlock
+                 | InitBlock | MessageDeclaration | ChannelDeclaration
 
 InitBlock       := 'init' '[' Operations ']' ('[' Operations ']')?
 
-Library         := 'library' ID ActionDefinition*
+MessageDeclaration := 'message' ID ('(' ID ':' MessageType (',' ID ':' MessageType)* ')')? 'kept'?
+MessageType     := 'string' | 'number' | 'boolean'
+ChannelDeclaration := 'channel' STRING
+
+Library         := 'library' ID (LibraryImport | ActionDefinition | MessageDeclaration)*
 
 ImportStatement := DefaultImport | NamedImport | LibraryImport | ExtensionsImport
 DefaultImport   := ('layout' | 'styles' | 'provider' | 'locales') STRING
@@ -4682,7 +4761,8 @@ RegularActionDefinition := ('private')? 'action' ID '(' Parameters? ')' '[' Oper
 EndableActionDefinition := ('private')? 'endable' 'action' ID '(' Parameters? ')'
                           '[' Operations ']' '[' Operations ']'
 
-EventActionDefinition := 'on' 'event' STRING ('topic' STRING)? 'action' ID '(' Parameters? ')' '[' Operations ']'
+EventActionDefinition := 'on' ('event' STRING ('topic' STRING)? | 'message' ID)
+                          'action' ID '(' Parameters? ')' '[' Operations ']'
 
 Parameter       := ID (':' TypeAnnotation)?
 TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
@@ -4720,7 +4800,7 @@ RelativeTimeLiteral := '+' NUMBER TimeUnit?
 TimeUnit        := 'ms' | 's' | 'm' | 'h'
 
 Operations      := (OperationCall | IfStatement | ForStatement | WithStatement |
-                   InteractionStatement | VariableDeclaration | BreakStatement | ContinueStatement)*
+                   InteractionStatement | SendStatement | VariableDeclaration | BreakStatement | ContinueStatement)*
 
 WithStatement   := 'with' Expression '{' Operations '}'
 
@@ -4729,7 +4809,10 @@ InteractionStatement := 'on' ('key' STRING ('in' STRING)? | DomEventName STRING)
                    | 'navigate' STRING ('at' TimeExpression)?
                    | 'play' | 'pause' | 'toggle' | 'stop'
                    | 'seek' TimeExpression
-                   | 'run' OperationCall )
+                   | 'run' OperationCall
+                   | 'send' MessageCall )
+SendStatement   := 'send' MessageCall
+MessageCall     := ID '(' Arguments? ')'
 DomEventName    := ID | 'play' | 'pause' | 'scroll'
 
 IfStatement     := 'if' '(' Expression ')' '{' Operations '}'
@@ -4774,6 +4857,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.17.0 | 2026-12-31 | **Spec 067 - Messages between presentations** (Eligius 4.13; section 5.13): `message <name>(…) kept?` in a library or program, `channel "<name>"`, the statement and interaction verb `send`, `on message <name> action …`; a library exports its messages (section 3.1.2). The codes `channel-duplicate`, `channel-name-empty`, `message-argument-count`, `message-argument-type`, `message-as-html`, `message-duplicate`, `message-name-conflict`, `message-unused`, `message-without-channel` and `send-runtime-argument`. The operations `sendMessage` and `setElementText`. Keywords `channel`, `kept`, `message` and `send` (contextual). |
 | 1.16.0 | 2026-12-30 | **Eligius 4.10 - Captions and reduced motion** (spec 065): the block `captions` (section 6.1, "Captions") with the codes `captions-not-media`, `captions-duplicate`, `captions-file-missing` and `captions-not-webvtt`; `CaptionsToggleController` (section 8.1.1); `keepMotion` on `tween` and `runChoreography` (section 8.1.4). Keywords `captions` and `shown` (contextual). `setFocus` leaves the focus alone when a seek starts or ends its event. |
 | 1.15.0 | 2026-12-28 | **Eligius 4.9 - Player controls**: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1); a `CssParameterController` declares a parameter target (section 8.1.3) and a `PlayToggleController` counts as a start button (`media-timeline-first-without-start-gesture`); a bundle of a program with a `LanguageController` remembers the visitor's language (section 3.6). The event list of sections 5.5 and 5.10 has 34 events, with `timeline-play-state-request`. |
 | 1.14.1 | 2026-12-27 | **Spec 063 - Styles for a video** (section 12.6): the attributes `data-eligian-render` on `<html>` and `data-eligian-keep` in the layout, for `eligian render`. |

@@ -107,6 +107,7 @@ export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> 
   math: new Set(['args', 'functionName']),
   runChoreography: new Set(['options']),
   selectElement: new Set(['selector']),
+  sendMessage: new Set(['messageArgs']),
   setStyle: new Set(['properties']),
   setData: '*',
   setOperationData: '*',

@@ -18,6 +18,7 @@ import {
   type Expression,
   isBinaryExpression,
   isExpression,
+  isMessageCall,
   isObjectProperty,
   isOperationCall,
   isProgram,
@@ -127,7 +128,7 @@ export function isInConcatContext(node: AstNode): boolean {
     child = parent;
     parent = parent.$container;
   }
-  if (isOperationCall(parent)) return child.$containerProperty === 'args';
+  if (isOperationCall(parent) || isMessageCall(parent)) return child.$containerProperty === 'args';
   // Idea #17: `with "#" + id { }` is a selectElement argument
   if (isWithStatement(parent)) return child.$containerProperty === 'selector';
   if (isVariableDeclaration(parent)) {

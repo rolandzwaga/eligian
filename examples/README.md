@@ -80,6 +80,10 @@ Three programs that hand the timeline something else to move:
   `NavigationController` that makes the menu of them.
 - **[quiz/](quiz/)**: a timeline for every screen, and buttons, a form, conditions, a shared score and
   `saveToStorage` for the best one. No host module.
+- **[live-quiz/](live-quiz/)**: two programs that send each other messages. `stage.eligian` asks the
+  questions and counts the answers, `phone.eligian` sends them, and `quiz.eligian` declares the
+  messages for both. Watch them side by side in one browser with
+  `node packages/cli/bin/cli.js dev examples/live-quiz/stage.eligian examples/live-quiz/phone.eligian --open`.
 - **[live-chart/](live-chart/)**: `loadJson` for one of two data files, a `for` loop that gives every
   bar its height, and a `stagger` that shows them minute by minute.
 - **[languages/](languages/)**: a `languages` block, a locales file, and `LabelController`s that

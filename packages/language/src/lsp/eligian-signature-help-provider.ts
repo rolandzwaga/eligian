@@ -6,6 +6,7 @@
  * description from the operation metadata or the action's JSDoc `@param`.
  */
 import {
+  type AstNode,
   AstUtils,
   type CommentProvider,
   CstUtils,
@@ -16,8 +17,13 @@ import {
 import { AbstractSignatureHelpProvider } from 'langium/lsp';
 import type { MarkupContent, SignatureHelp, SignatureHelpParams } from 'vscode-languageserver';
 import type { EligianServices } from '../eligian-module.js';
-import { isOperationCall, type OperationCall } from '../generated/ast.js';
-import { type CallSignature, formatSignature, getCallSignature } from './call-signature.js';
+import { isMessageCall, isOperationCall, type OperationCall } from '../generated/ast.js';
+import {
+  type CallSignature,
+  formatSignature,
+  getCallSignature,
+  messageCallSignature,
+} from './call-signature.js';
 
 /**
  * The call whose parentheses contain `offset`, the index of the argument there, and
@@ -26,12 +32,26 @@ import { type CallSignature, formatSignature, getCallSignature } from './call-si
 export function findActiveCall(
   document: LangiumDocument,
   offset: number
-): { call: OperationCall; activeParameter: number; argumentStart: number } | undefined {
+): ActiveCall<OperationCall> | undefined {
+  return findActive(document, offset, isOperationCall);
+}
+
+interface ActiveCall<T extends AstNode> {
+  readonly call: T;
+  readonly activeParameter: number;
+  readonly argumentStart: number;
+}
+
+function findActive<T extends AstNode>(
+  document: LangiumDocument,
+  offset: number,
+  isCall: (node: AstNode) => node is T
+): ActiveCall<T> | undefined {
   const root = document.parseResult.value.$cstNode;
   if (!root) return undefined;
   const leaf =
     CstUtils.findLeafNodeBeforeOffset(root, offset) ?? CstUtils.findLeafNodeAtOffset(root, offset);
-  const call = leaf && AstUtils.getContainerOfType(leaf.astNode, isOperationCall);
+  const call = leaf && AstUtils.getContainerOfType(leaf.astNode, isCall);
   const cst = call?.$cstNode;
   if (!call || !cst) return undefined;
 
@@ -91,9 +111,13 @@ export class EligianSignatureHelpProvider extends AbstractSignatureHelpProvider 
     document: LangiumDocument,
     params: SignatureHelpParams
   ): MaybePromise<SignatureHelp | undefined> {
-    const active = findActiveCall(document, document.textDocument.offsetAt(params.position));
+    const offset = document.textDocument.offsetAt(params.position);
+    const sent = findActive(document, offset, isMessageCall);
+    const active = sent ?? findActiveCall(document, offset);
     if (!active) return undefined;
-    const signature = getCallSignature(active.call, this.comments);
+    const signature = isMessageCall(active.call)
+      ? messageCallSignature(active.call, this.comments)
+      : getCallSignature(active.call, this.comments);
     return signature ? toSignatureHelp(signature, active.activeParameter) : undefined;
   }
 

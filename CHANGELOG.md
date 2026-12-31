@@ -4,6 +4,19 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+Needs Eligius 4.13.0.
+
+### Added
+
+- **Presentations that send each other messages** (spec 067): a big screen that counts what people answer in another window, a control panel, a second screen. Declare a message in a library, `message vote(answer: string)`, import it in every program that takes part, give each the same `channel "quiz-night"`, and write `send vote("A")` and `on message vote action count(answer) [ … ]`. The names, the number of arguments and their types are checked on both ends. With `kept` at the end of the declaration, a window that opens later gets the last one. `examples/live-quiz` is a complete one. For now the windows have to be in one browser: phones follow later.
+- **`send` as the verb of a click or a key**: `on click "#a" send vote("A")`.
+- **The editor knows messages**: completion after `send` and `on message`, hover, Go to Definition, Rename (in every file), the parameters while typing, the outline and the formatter.
+- **The text of a message cannot run a script here.** It comes from another window, so putting it in the page with `setElementContent`, which reads HTML, is an error (`message-as-html`), also through a `+`, a constant or an action. The new operation `setElementText` shows any text as it is.
+- **`eligian dev` takes several programs**: `eligian dev stage.eligian phone.eligian` serves each on a port of its own, and they hear each other's messages.
+- The brief interview of the MCP server asks for a presenter-led presentation whether it works together with other windows (question I7), and agents have a page about it (`map-messages`).
+
 ## CLI 1.15.1 (2026-12-31)
 
 ### Fixed

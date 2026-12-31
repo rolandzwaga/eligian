@@ -329,6 +329,7 @@ export async function smokeConfig(
         {
           input: { playToggle: false, resize: false },
           motion,
+          messages: false,
         }
       ).createEngine(configuration);
       engine.on('error', error => {

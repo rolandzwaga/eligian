@@ -122,7 +122,8 @@ export function generateEntryPoint(
   config: IEngineConfiguration,
   allOperations: string[],
   host?: HostModule,
-  templates?: Readonly<Record<string, string>>
+  templates?: Readonly<Record<string, string>>,
+  messages = true
 ): string {
   // Idea #24: host operations and controllers come from the extensions module, not eligius
   const hostOperations = host?.operations ?? [];
@@ -229,6 +230,7 @@ export function generateEntryPoint(
   // visit. The `lang` of the page is up to the host of the engine, and that is this page
   const languageChoice = controllers.includes('LanguageController');
   if (languageChoice) options.push('languagePreference: true');
+  if (config.messages && !messages) options.push('messages: false');
   lines.push(
     `    const factory = new EngineFactory(createBundleImporter(), window, { ${options.join(', ')} });`
   );
@@ -343,7 +345,13 @@ export function bundleRuntime(
     } = config;
 
     // Generate entry point content
-    const entryPointContent = generateEntryPoint(eligiusConfig, usedOperations, host, templates);
+    const entryPointContent = generateEntryPoint(
+      eligiusConfig,
+      usedOperations,
+      host,
+      templates,
+      config.messages
+    );
 
     // Create temporary entry point file
     const entryPointPath = path.join(tempDir, `entry-${Date.now()}.js`);

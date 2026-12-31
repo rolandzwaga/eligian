@@ -25,7 +25,8 @@ import { Effect } from 'effect';
 import { AstUtils } from 'langium';
 import { OperationDataflow } from '../dataflow/operation-dataflow.js';
 import type { TransformError } from '../errors/index.js';
-import type { Program } from '../generated/ast.js';
+import type { ActionDefinition, Program } from '../generated/ast.js';
+import { channelOf, messagesOfProgram, resolveMessage } from '../utils/message-scope.js';
 import {
   getEventActions,
   getInteractionStatements,
@@ -54,15 +55,21 @@ import {
 import { transformExpression } from './transformers/expression-transformer.js';
 import { gsapInitAction } from './transformers/gsap-init.js';
 import { transformInitBlock } from './transformers/init-transformer.js';
-import { resolveActionScopes, resolveCompilerAction } from './transformers/library-imports.js';
+import {
+  resolveActionScopes,
+  resolveCompilerAction,
+  resolveCompilerLibrary,
+} from './transformers/library-imports.js';
 import { collectMarks } from './transformers/mark-transformer.js';
 import {
   buildNavTargetAction,
   buildPlaybackAction,
   buildRouteAction,
+  buildSendAction,
   interactionActionName,
   resolveInteractionPosition,
   routeActionName,
+  sendActionName,
   timelineUri,
 } from './transformers/navigate-operations.js';
 import { transformRoutes } from './transformers/route-transformer.js';
@@ -232,6 +239,18 @@ export const transformAST = (
         );
         continue;
       }
+      if (interaction.verb === 'send') {
+        // The arguments come from the listener, so one action per message (spec 067)
+        const message =
+          interaction.message && resolveMessage(interaction.message, resolveCompilerLibrary);
+        const name = message && sendActionName(message.name);
+        if (!message || !name || seenInteractionActions.has(name)) continue;
+        seenInteractionActions.add(name);
+        actions.push(
+          buildSendAction(message.name, message.parameters.length, getSourceLocation(interaction))
+        );
+        continue;
+      }
       const position = yield* resolveInteractionPosition(interaction);
       const name = interactionActionName(interaction.verb, interaction.target, position);
       if (seenInteractionActions.has(name)) {
@@ -352,6 +371,10 @@ export const transformAST = (
       timelineProviderSettings: providerSettings as TTimelineProviderSettings,
       // Spec 061 FR-014: no routes key for a program without routes
       ...(routeIRs.length > 0 ? { routes: routeIRs.map(stripRouteSourceLocation) } : {}),
+      ...messagesConfig(
+        program,
+        actionsToEmit.map(({ definition }) => definition)
+      ),
     };
 
     // Return new EligiusIR wrapper (T279)
@@ -372,3 +395,23 @@ export const transformAST = (
     };
     return result;
   });
+
+/** The `messages` of the configuration (spec 067); none without a channel or without messages. */
+const messagesConfig = (
+  program: Program,
+  actions: readonly ActionDefinition[]
+): Pick<IEngineConfiguration, 'messages'> => {
+  const channel = channelOf(program)?.name;
+  const messages = messagesOfProgram(program, actions, resolveCompilerLibrary);
+  if (!channel || messages.length === 0) return {};
+  return {
+    messages: {
+      channel,
+      declarations: messages.map(({ name, parameters, kept }) => ({
+        name,
+        ...(parameters.length > 0 ? { argumentTypes: parameters.map(({ type }) => type) } : {}),
+        ...(kept ? { kept } : {}),
+      })),
+    },
+  };
+};

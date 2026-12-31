@@ -1,6 +1,6 @@
 ---
 operation: setElementContent
-card: "Writes content into the selected element(s): setElementContent(template, insertionType?), 'overwrite' (the default), 'append' or 'prepend'. A string template is parsed as HTML; for text from user data use createElement. Overwrite detaches controllers inside the replaced content."
+card: "Writes content into the selected element(s): setElementContent(template, insertionType?), 'overwrite' (the default), 'append' or 'prepend'. A string template is parsed as HTML; for text from user data or a message use setElementText. Overwrite detaches controllers inside the replaced content."
 ---
 
 ## Example
@@ -49,4 +49,4 @@ timeline "main" in "#stage" using raf {
   the selected element itself stay.
 - An `insertionType` other than the three values throws at runtime; `check` rejects a
   literal that is not one of them.
-- String templates run scripts and inline handlers through jQuery: never pass user input.
+- String templates run scripts and inline handlers through jQuery: never pass user input or the text of a message; `setElementText` is for those.

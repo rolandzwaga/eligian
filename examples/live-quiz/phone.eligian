@@ -1,0 +1,32 @@
+/**
+ * Live quiz, the phone: it shows the question of the big screen and sends the answer.
+ */
+import { vote, question, writeQuestion } from "./quiz.eligian"
+
+layout "./phone.html"
+styles "./quiz.css"
+
+channel "live-quiz"
+
+on message question action show(index) [
+  writeQuestion(index)
+  with "#phone" {
+    addClass("open")
+    removeClass("answered")
+  }
+]
+
+action answer(choice: string) [
+  send vote(choice)
+  selectElement("#phone")
+  addClass("answered")
+]
+
+init [
+  on click "#a" run answer("A")
+  on click "#b" run answer("B")
+]
+
+timeline "phone" in "#phone" using raf duration 1s {
+  at 0s.. target "#phone" [ addClass("on") ] [ removeClass("on") ]
+}

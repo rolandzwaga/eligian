@@ -414,6 +414,13 @@ restart
 
 no
 
+### I7: Does it work together with other windows while it runs: a second screen, a remote, people who answer? What do they send each other?
+
+- by: delegated
+- round: 2
+
+none
+
 ## D: Visual design
 
 ### D1: Is there a brand guide, a design system, CSS or a site to match?

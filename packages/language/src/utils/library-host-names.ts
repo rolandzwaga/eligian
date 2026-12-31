@@ -27,15 +27,18 @@ import {
 } from './action-scope.js';
 import { getOperationCallName } from './operation-call-utils.js';
 
-/** One call in a library action that a program reaches. */
-export interface LibraryCall {
+/** A library action that a program reaches. */
+export interface ReachedAction {
   /** The program's import statement and the entry the action is reached through. */
   readonly libraryImport: LibraryImport;
   readonly entry: ActionImport;
-  /** The library action that uses the name. */
   readonly action: ActionDefinition;
   /** That action's library, relative to the program, forward slashes ("./inner.eligian"). */
   readonly libraryPath: string;
+}
+
+/** One call in a library action that a program reaches. */
+export interface LibraryCall extends ReachedAction {
   readonly call: OperationCall;
   /** The action it calls; undefined for an operation, and for an unknown name. */
   readonly callee: ActionDefinition | undefined;
@@ -64,18 +67,46 @@ export function libraryHostNameUses(
   );
 }
 
+/** The calls in `action`, each with the action it calls in the scope of its own document. */
+function callsOf(
+  action: ActionDefinition,
+  resolveLibrary: LibraryResolver
+): Pick<LibraryCall, 'call' | 'callee'>[] {
+  const root = getActionScopeRoot(action);
+  if (!root) return [];
+  const callables = getCallableActions(root, resolveLibrary);
+  return AstUtils.streamAllContents(action)
+    .filter(isOperationCall)
+    .map(call => ({
+      call,
+      callee: findCallableAction(getOperationCallName(call), callables)?.action,
+    }))
+    .toArray();
+}
+
+/** The calls of every library action `program` reaches ({@link libraryActions}). */
+export const libraryCalls = (
+  program: Program,
+  resolveLibrary: LibraryResolver
+): readonly LibraryCall[] =>
+  Object.freeze(
+    libraryActions(program, resolveLibrary).flatMap(reached =>
+      callsOf(reached.action, resolveLibrary).map(call => ({ ...reached, ...call }))
+    )
+  );
+
 /**
- * The calls of every library action `program` reaches: the actions its library imports name, and
+ * Every library action `program` reaches: the actions its library imports name, and
  * every action those call, resolved as a call inside a library resolves (the callable actions of
  * the action's own root), through any depth. Pure: reads the ASTs only. Cycles terminate (visited
  * actions); an unresolved library or action contributes nothing.
  */
-export function libraryCalls(
+export function libraryActions(
   program: Program,
   resolveLibrary: LibraryResolver
-): readonly LibraryCall[] {
+): readonly ReachedAction[] {
   const programUri = AstUtils.getDocument(program).uri;
-  const calls: LibraryCall[] = [];
+  const reached: ReachedAction[] = [];
 
   for (const libraryImport of getLibraryImportsOf(program)) {
     // `path` is undefined in a partial AST (`import { a } from` while typing)
@@ -98,20 +129,18 @@ export function libraryCalls(
         if (visited.has(action)) continue;
         visited.add(action);
 
-        const root = getActionScopeRoot(action);
-        if (!root) continue;
-        const callables = getCallableActions(root, resolveLibrary);
-        for (const call of AstUtils.streamAllContents(action).filter(isOperationCall)) {
-          const callee = findCallableAction(getOperationCallName(call), callables)?.action;
-          const libraryPath = libraryPathOf(programUri, action);
-          calls.push({ libraryImport, entry, action, libraryPath, call, callee });
-          if (callee) work.push(callee);
-        }
+        reached.push({
+          libraryImport,
+          entry,
+          action,
+          libraryPath: libraryPathOf(programUri, action),
+        });
+        work.push(...callsOf(action, resolveLibrary).flatMap(({ callee }) => callee ?? []));
       }
     }
   }
 
-  return Object.freeze(calls);
+  return Object.freeze(reached);
 }
 
 /** The document of `action`, relative to the program's directory ("./lib.eligian"). */

@@ -66,8 +66,8 @@ export class EligianScopeComputation extends DefaultScopeComputation {
       descriptions.push(this.descriptions.createDescription(library, libraryName, document));
     }
 
-    // Export all action definitions from this library
-    for (const action of library.actions || []) {
+    // Export all action definitions and messages (spec 067) from this library
+    for (const action of [...(library.actions || []), ...(library.messages || [])]) {
       const actionName = this.nameProvider.getName(action);
       if (actionName) {
         descriptions.push(this.descriptions.createDescription(action, actionName, document));
