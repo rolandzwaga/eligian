@@ -171,46 +171,38 @@
     "commands": [
       {
         "command": "eligian.compile",
-        "title": "Eligian: Compile Current File",
-        "category": "Eligian"
+        "title": "Eligian: Compile Current File"
       },
       {
         "command": "eligian.newPresentation",
-        "title": "Eligian: New Presentation…",
-        "category": "Eligian"
+        "title": "Eligian: New Presentation…"
       },
       {
         "command": "eligian.preview",
         "title": "Eligian: Preview Timeline",
-        "category": "Eligian",
         "icon": "$(preview)"
       },
       {
         "command": "eligian.previewAt",
-        "title": "Eligian: Preview From Time",
-        "category": "Eligian"
+        "title": "Eligian: Preview From Time"
       },
       {
         "command": "eligian.renderVideo",
         "title": "Eligian: Render Video…",
-        "category": "Eligian",
         "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "eligian.openLabelEditor",
         "title": "Eligian: Edit Locales",
-        "category": "Eligian",
         "icon": "$(edit)"
       },
       {
         "command": "eligian.showTimelineView",
-        "title": "Eligian: Show Timeline View",
-        "category": "Eligian"
+        "title": "Eligian: Show Timeline View"
       },
       {
         "command": "eligian.findEligianReferences",
-        "title": "Eligian: Find Eligian References",
-        "category": "Eligian"
+        "title": "Eligian: Find Eligian References"
       }
     ],
     "menus": {

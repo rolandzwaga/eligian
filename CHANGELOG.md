@@ -19,6 +19,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Fixed
 
 - **A program opened in the group of its preview stays visible.** The preview came to the front again and covered the editor.
+- **The commands are in the Command Palette as “Eligian: …”**, no longer as “Eligian: Eligian: …”.
 
 ## DevTools 0.2.1 (2026-12-30)
 
