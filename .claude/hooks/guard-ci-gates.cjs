@@ -44,6 +44,7 @@ const STEP_POLICY = {
   'Test the scope rules': 'run',
   'Decide what to run': { skip: 'decides which CI jobs run' },
   'Lint and format check (Biome ci)': 'run',
+  'No new duplication (jscpd)': 'run',
   Build: 'run',
   'Soak test': { skip: '~5 min; run `pnpm -C packages/cli run test:soak` when touching src/mcp' },
   'MCP inspector gate': { skip: CI_ONLY },

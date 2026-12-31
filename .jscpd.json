@@ -1,0 +1,21 @@
+{
+  "path": ["packages", "scripts", "tools"],
+  "format": ["typescript", "javascript", "tsx", "css"],
+  "minTokens": 60,
+  "minLines": 6,
+  "reporters": ["console"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/out/**",
+    "**/coverage/**",
+    "**/.output/**",
+    "**/.wxt/**",
+    "**/generated/**",
+    "**/*.generated.ts",
+    "**/*.d.ts",
+    "**/__tests__/**",
+    "**/__fixtures__/**",
+    "**/*.spec.ts"
+  ]
+}
