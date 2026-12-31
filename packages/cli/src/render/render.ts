@@ -23,6 +23,7 @@ import { type Browser, BrowserError, findBrowser, launchBrowser, type Tab } from
 import type { EncoderAnswer, VideoShape } from './page/encoder.js';
 import type { SoundClip } from './page/media.js';
 import type { PageAnswer, PageOptions, StartAnswer } from './page/render-page.js';
+import { partialFile } from './partial-file.js';
 import {
   chooseLanguage,
   chooseTimeline,
@@ -128,7 +129,7 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
     undo.push(browser.close);
 
     // Beside the video, so that the rename stays on one disk
-    const partial = `${output}.${process.pid}.part`;
+    const partial = partialFile(output);
     await fs.mkdir(path.dirname(output), { recursive: true });
     const file = await fs.open(partial, 'w');
     undo.push(async () => {

@@ -41,10 +41,18 @@ const log = (line: string): void => {
   channel.appendLine(line);
 };
 
-const commandSetting = (folder: vscode.Uri): string => {
+/** The program that runs the `eligian` of a folder. */
+export const commandSetting = (folder: vscode.Uri): string => {
   const value = vscode.workspace.getConfiguration('eligian.mcp', folder).get<unknown>('command');
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : 'node';
 };
+
+/** Runs an install command in a terminal, where the user sees what it does. */
+export function runInstall(cwd: vscode.Uri, command: string): void {
+  const terminal = vscode.window.createTerminal({ name: 'Eligian: install', cwd });
+  terminal.show();
+  terminal.sendText(command);
+}
 
 interface Candidate {
   readonly folder: vscode.WorkspaceFolder;
@@ -304,9 +312,7 @@ export function registerEligianMcpServer(context: vscode.ExtensionContext): vsco
       DONT_ASK
     );
     if (choice === INSTALL) {
-      const terminal = vscode.window.createTerminal({ name: 'Eligian: install', cwd: folder.uri });
-      terminal.show();
-      terminal.sendText(await installCommand(folder.uri.fsPath));
+      runInstall(folder.uri, await installCommand(folder.uri.fsPath));
     } else if (choice === DONT_ASK) {
       await context.workspaceState.update(DISMISSED_KEY, true);
     }

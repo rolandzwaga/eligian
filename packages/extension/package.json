@@ -1,7 +1,7 @@
 {
   "name": "eligian",
   "description": "Language support for Eligian, a concise DSL for Eligius presentations: highlighting, validation, completion, a live preview and compilation to Eligius JSON.",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "displayName": "Eligian",
   "type": "module",
   "publisher": "rolandzwaga",
@@ -38,7 +38,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered (it runs the workspace's own node_modules/eligian).",
+      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered and *Render Video* is off (both run the workspace's own node_modules/eligian).",
       "restrictedConfigurations": [
         "eligian.mcp.command"
       ]
@@ -164,47 +164,45 @@
           "type": "string",
           "default": "node",
           "scope": "machine-overridable",
-          "markdownDescription": "The program that runs `<folder>/node_modules/eligian/bin/cli.js mcp`, for example an absolute path to node.exe when `node` is not on the editor's PATH. Empty means `node`."
+          "markdownDescription": "The program that runs `<folder>/node_modules/eligian/bin/cli.js`, for the MCP server and for *Eligian: Render Video…*, for example an absolute path to node.exe when `node` is not on the editor's PATH. Empty means `node`."
         }
       }
     },
     "commands": [
       {
         "command": "eligian.compile",
-        "title": "Eligian: Compile Current File",
-        "category": "Eligian"
+        "title": "Eligian: Compile Current File"
       },
       {
         "command": "eligian.newPresentation",
-        "title": "Eligian: New Presentation…",
-        "category": "Eligian"
+        "title": "Eligian: New Presentation…"
       },
       {
         "command": "eligian.preview",
         "title": "Eligian: Preview Timeline",
-        "category": "Eligian",
         "icon": "$(preview)"
       },
       {
         "command": "eligian.previewAt",
-        "title": "Eligian: Preview From Time",
-        "category": "Eligian"
+        "title": "Eligian: Preview From Time"
+      },
+      {
+        "command": "eligian.renderVideo",
+        "title": "Eligian: Render Video…",
+        "enablement": "isWorkspaceTrusted"
       },
       {
         "command": "eligian.openLabelEditor",
         "title": "Eligian: Edit Locales",
-        "category": "Eligian",
         "icon": "$(edit)"
       },
       {
         "command": "eligian.showTimelineView",
-        "title": "Eligian: Show Timeline View",
-        "category": "Eligian"
+        "title": "Eligian: Show Timeline View"
       },
       {
         "command": "eligian.findEligianReferences",
-        "title": "Eligian: Find Eligian References",
-        "category": "Eligian"
+        "title": "Eligian: Find Eligian References"
       }
     ],
     "menus": {
@@ -217,6 +215,11 @@
         {
           "when": "resourceLangId == eligian",
           "command": "eligian.preview",
+          "group": "eligian"
+        },
+        {
+          "when": "resourceLangId == eligian",
+          "command": "eligian.renderVideo",
           "group": "eligian"
         },
         {
@@ -242,6 +245,10 @@
         {
           "command": "eligian.preview",
           "when": "editorLangId == eligian"
+        },
+        {
+          "command": "eligian.renderVideo",
+          "when": "editorLangId == eligian || activeWebviewPanelId == 'eligianPreview'"
         },
         {
           "command": "eligian.openLabelEditor",

@@ -19,14 +19,14 @@ export const MIN_MINOR = 1;
 
 const VERSION = /^(\d+)\.(\d+)\./;
 
-/** major.minor ≥ 1.1, numeric; a prerelease of 1.1.0+ counts; missing / unparsable → false (P10). */
-export function meetsMinimum(version: unknown): boolean {
+/** major.minor ≥ 1.`minimum`, numeric; a prerelease of it counts; missing / unparsable → false (P10). */
+export function meetsMinimum(version: unknown, minimum = MIN_MINOR): boolean {
   if (typeof version !== 'string') return false;
   const match = VERSION.exec(version);
   if (!match) return false;
   const major = Number(match[1]);
   const minor = Number(match[2]);
-  return major > MIN_MAJOR || (major === MIN_MAJOR && minor >= MIN_MINOR);
+  return major > MIN_MAJOR || (major === MIN_MAJOR && minor >= minimum);
 }
 
 export type EligianInstall =
@@ -163,12 +163,17 @@ const PLAIN_INSTALL: Record<PackageManager, string> = {
   npm: 'npm install',
 };
 
-const ADD_ELIGIAN: Record<PackageManager, string> = {
-  pnpm: 'pnpm add -D eligian@^1.1',
-  yarn: 'yarn add -D eligian@^1.1',
-  bun: 'bun add -d eligian@^1.1',
-  npm: 'npm install --save-dev eligian@^1.1',
+const ADD: Record<PackageManager, string> = {
+  pnpm: 'pnpm add -D',
+  yarn: 'yarn add -D',
+  bun: 'bun add -d',
+  npm: 'npm install --save-dev',
 };
+
+/** The line that installs the newest `eligian` 1.x with at least this minor version. */
+export async function addCommand(folderPath: string, minor = MIN_MINOR): Promise<string> {
+  return `${ADD[await findPackageManager(folderPath)]} eligian@^${MIN_MAJOR}.${minor}`;
+}
 
 const declaredRange = (manifest: Record<string, unknown> | undefined, field: string): unknown => {
   const deps = manifest?.[field];
@@ -177,10 +182,9 @@ const declaredRange = (manifest: Record<string, unknown> | undefined, field: str
 
 /** FR-035 + FR-036: the one line the Install terminal sends. */
 export async function installCommand(folderPath: string): Promise<string> {
-  const manager = await findPackageManager(folderPath);
   const manifest = await readPackageManifest(folderPath);
   const admits =
     admitsMinimum(declaredRange(manifest, 'devDependencies')) ||
     admitsMinimum(declaredRange(manifest, 'dependencies'));
-  return admits ? PLAIN_INSTALL[manager] : ADD_ELIGIAN[manager];
+  return admits ? PLAIN_INSTALL[await findPackageManager(folderPath)] : addCommand(folderPath);
 }

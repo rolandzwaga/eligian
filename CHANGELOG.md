@@ -4,6 +4,23 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.15.1 (2026-12-31)
+
+### Fixed
+
+- **`eligian dev` no longer reloads the page while `eligian render` writes a video beside the program.** Every part of the video counted as a change. A finished video still reloads the page when the program plays it.
+
+## Extension 1.11.0 (2026-12-31)
+
+### Added
+
+- **Eligian: Render Video…** makes an MP4 of the open presentation, without the options of `eligian render` to remember. It asks for the timeline (when there are several), whether the video starts where the preview is, the size, and in a save dialog where the video goes. The progress is in a terminal, where Ctrl+C stops it. It runs the `eligian` of the project (1.10 or later), offers to install it when it is not there, and needs a trusted workspace. When the preview has the focus, it renders what the preview shows.
+
+### Fixed
+
+- **A program opened in the group of its preview stays visible.** The preview came to the front again and covered the editor.
+- **The commands are in the Command Palette as “Eligian: …”**, no longer as “Eligian: Eligian: …”.
+
 ## DevTools 0.2.1 (2026-12-30)
 
 ### Fixed

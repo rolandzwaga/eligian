@@ -109,10 +109,18 @@ export class PreviewManager {
     const key = editor.document.uri.toString();
     const panel = this.panels.get(key);
 
-    if (panel) {
+    // In the group of the preview, it would cover the editor that was just opened
+    if (panel && panel.viewColumn !== editor.viewColumn) {
       console.log('[PreviewManager] Active editor changed to .eligian file, revealing preview');
       panel.reveal(true); // The user chose the editor: what they type goes there
     }
+  }
+
+  /** The document of the preview that has the focus, if one has. */
+  public static activeDocument(): vscode.Uri | undefined {
+    const panels = [...(PreviewManager.instance?.panels ?? [])];
+    const key = panels.find(([, panel]) => panel.isActive)?.[0];
+    return key === undefined ? undefined : vscode.Uri.parse(key);
   }
 
   /**

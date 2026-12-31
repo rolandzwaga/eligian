@@ -18,6 +18,8 @@ vi.mock('vscode', () => ({
 vi.mock('../PreviewPanel.js', () => ({
   PreviewPanel: class {
     reveal = h.reveal;
+    viewColumn = 2;
+    isActive = true;
     onDispose() {}
     dispose() {}
   },
@@ -27,7 +29,10 @@ import type { ExtensionContext, Uri } from 'vscode';
 import { PreviewManager } from '../PreviewManager.js';
 
 const uri = { toString: () => 'file:///main.eligian' } as Uri;
-const editor = (languageId: string) => ({ document: { languageId, uri } });
+const editor = (languageId: string, viewColumn = 1) => ({
+  document: { languageId, uri },
+  viewColumn,
+});
 
 beforeEach(() => {
   PreviewManager.disposeInstance();
@@ -42,6 +47,13 @@ test('an editor that becomes active keeps the focus', () => {
   expect(h.reveal).not.toHaveBeenCalled();
   h.editorChanged(editor('eligian'));
   expect(h.reveal.mock.calls).toEqual([[true]]);
+});
+
+test('an editor in the group of the preview is not covered by it', () => {
+  const manager = PreviewManager.getInstance({} as ExtensionContext);
+  manager.showPreview(uri);
+  h.editorChanged(editor('eligian', 2));
+  expect(h.reveal).not.toHaveBeenCalled();
 });
 
 test('the preview command takes the focus', () => {

@@ -7,7 +7,7 @@ VS Code extension: LSP client + webview preview, plus on-the-fly compile, CSS/HT
 ## Layout (`src/`)
 - `language/` — LSP language server entry (`main.ts`), `import-processor.ts`, `test-helpers.ts`, `__tests__/`. Wraps `@eligian/language` services.
 - `extension/` — extension host + UI:
-  - `main.ts` — activation entry point. `commands/` — registered commands (`compile`, `preview`, `locale`, `jsdoc`).
+  - `main.ts` — activation entry point. `commands/` — registered commands (`compile`, `preview`, `render-video`, `locale`, `jsdoc`).
   - Watchers/hot-reload: `base-watcher-manager.ts`, `css-watcher.ts`, `css-loader.ts`, `html-watcher.ts`, `labels-watcher.ts`, `debounce-util.ts`.
   - Webview/preview: `preview/` (`PreviewManager`, `PreviewPanel`, `CompilationService`, `EligiusEngineService`, `FileWatcher`, `MediaResolver`, `templates/`), `webview-css-injector.ts`, `webview-uri-converter.ts`, `decorations/` (block-label decorations).
   - Locales/labels: `locale-editor/` (custom editor provider, file watcher, usage tracker, validation, serializer, `templates/`), `locale-link-provider.ts`, `label-entry-creator.ts`, `label-file-creator.ts`.

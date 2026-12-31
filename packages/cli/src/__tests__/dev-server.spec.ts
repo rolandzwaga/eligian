@@ -268,6 +268,47 @@ describe('eligian dev', () => {
     }
   }, 10000);
 
+  it('a rendered video triggers a rebuild only when the program plays it', async () => {
+    const render = (name: string) => {
+      write(`${name}.123.part`, 'a');
+      write(`${name}.123.part`, 'the video');
+      fs.renameSync(path.join(dir, `${name}.123.part`), path.join(dir, name));
+    };
+    const silent = async (act: () => void) => {
+      const from = events.length;
+      const lines = logLines.length;
+      act();
+      // The describe's debounceMs (50) + 500
+      await new Promise(resolve => setTimeout(resolve, 50 + 500));
+      expect(events.slice(from)).toEqual([]);
+      expect(logLines.length).toBe(lines);
+    };
+    try {
+      await silent(() => write('main.mp4.123.part', 'half a video'));
+      await silent(() => render('main.mp4'));
+
+      write('clip.mp4', 'a clip');
+      let wait = await next('reload');
+      write(
+        'layout.html',
+        '<div id="stage"><div id="a"></div><video src="./clip.mp4"></video></div>\n'
+      );
+      await wait();
+      await server.idle();
+      wait = await next('reload');
+      render('clip.mp4');
+      await wait();
+    } finally {
+      const wait = await next('reload');
+      write('layout.html', '<div id="stage"><div id="a"></div></div>\n');
+      await wait();
+      await server.idle();
+      for (const file of ['main.mp4', 'main.mp4.123.part', 'clip.mp4']) {
+        fs.rmSync(path.join(dir, file), { force: true });
+      }
+    }
+  }, 40000);
+
   it('helpers: the client goes before </body>, the CSS comes from the <style>', () => {
     expect(withClient('<html><body><p></p></body></html>')).toBe(
       '<html><body><p></p>  <script src="/__eligian/client.js"></script>\n</body></html>'
