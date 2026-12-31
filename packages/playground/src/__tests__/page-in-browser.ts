@@ -1,6 +1,7 @@
 /** The page of the playground in a browser, served as the website does it. Needs the build */
 import { existsSync, readFileSync } from 'node:fs';
 import * as http from 'node:http';
+import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
@@ -127,4 +128,13 @@ export function usePage(): void {
     server?.close();
     server?.closeAllConnections();
   });
+}
+
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+/** What axe-core finds in the page. The presentation is the program's own: `eligian a11y` is for that */
+export async function violations(): Promise<unknown[]> {
+  await tab.evaluate(`${readFileSync(axe, 'utf8')};undefined`);
+  return tab.evaluate(`axe.run(document, { iframes: false }).then(
+    ({ violations }) => violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]))`);
 }

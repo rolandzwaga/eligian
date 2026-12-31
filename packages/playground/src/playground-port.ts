@@ -2,6 +2,7 @@
 import { compileWithMap } from '@eligian/language';
 import { Cause, Effect, Exit } from 'effect';
 import { forPage } from './for-page.js';
+import { hostFor } from './host-module.js';
 import { bytesOf, removeFile, setFile } from './node/files.js';
 import type { FromWorker, ToWorker } from './protocol.js';
 
@@ -12,7 +13,9 @@ async function compile(path: string, media?: string): Promise<Answer> {
     Effect.suspend(() => compileWithMap(bytesOf(path).toString('utf8'), { sourceUri: path }))
   );
   if (Exit.isSuccess(exit)) {
-    return media === undefined ? { compiled: exit.value } : forPage(exit.value, path, media);
+    if (media === undefined) return { compiled: exit.value };
+    const { host, hostProblem } = await hostFor(path);
+    return hostProblem ? { hostProblem } : { ...forPage(exit.value, path, media), host };
   }
   const failure = Cause.squash(exit.cause);
   return { error: (failure as { message?: string } | null)?.message ?? String(failure) };

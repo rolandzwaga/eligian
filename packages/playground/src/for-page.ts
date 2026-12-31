@@ -20,7 +20,9 @@ const isMedia = (path: string) => {
 function addressFor(address: string, directory: string, media: string): string | undefined {
   const { file, suffix } = splitAddress(address);
   const path = resolvePath(file, directory);
-  if (isMedia(path)) return `${media}${path}${suffix}`;
+  // Of an example the worker has only the names of the media, and of your own pictures the content
+  const isHere = exists(path) && bytesOf(path).length > 0;
+  if (isMedia(path) && !isHere) return `${media}${path}${suffix}`;
   // Captions load only from the origin of the page, which a data URI has
   return exists(path) ? asData(fileType(path)?.mime ?? 'text/plain', bytesOf(path)) : undefined;
 }

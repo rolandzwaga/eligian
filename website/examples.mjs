@@ -45,13 +45,13 @@ export const GROUPS = [
         shows: 'A sound file as the clock, with every phrase timed to the voice.',
       },
       {
-        id: 'scroll', name: 'Scroll', file: 'race/scroll.eligian', files: ['scroll.html', 'story.html', ...RACE],
+        id: 'scroll', name: 'Scroll', file: 'race/scroll.eligian', files: ['scroll.html', 'story.html', ...RACE, '../controls/controls.css'],
         card: 'The page moves the story, both ways.',
         tip: 'Scroll over the race. Then scroll back up, and the hare runs backwards.',
         shows: 'The scroll position as the clock. Nothing plays by itself.',
       },
       {
-        id: 'keys', name: 'Keys', file: 'race/keys.eligian', files: ['keys.html', 'story.html', 'host.ts', ...RACE], keys: true,
+        id: 'keys', name: 'Keys', file: 'race/keys.eligian', files: ['keys.html', 'story.html', 'host.ts', ...RACE, '../controls/controls.css'], keys: true,
         card: 'One step for each press of an arrow.',
         tip: 'Press the right and left arrow keys. Home and End jump to the start and the finish.',
         shows: 'The arrow keys as the clock, two seconds a step, as in a slide deck.',

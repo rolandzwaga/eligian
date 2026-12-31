@@ -9,6 +9,8 @@ export interface Project {
   readonly name: string;
   /** The path of the program; the others are relative to the same root */
   readonly program: string;
+  /** The path of a second program that plays beside it, and hears its messages */
+  readonly second?: string;
   /** Path → text */
   readonly files: Readonly<Record<string, string>>;
   /** The paths of the pictures, sound and films */
@@ -23,6 +25,8 @@ const STARTER: Project = {
 };
 
 export interface OpenProject extends Project {
+  /** Its name in the storage of this browser */
+  readonly key: string;
   /** Set when it came with a link that is somebody's work, or that is not complete */
   readonly from?: 'link' | 'broken link';
   /** The files as they were, without the changes that this browser kept */
@@ -75,6 +79,7 @@ export async function openProject(
   );
   return {
     ...project,
+    key,
     from,
     original: project.files,
     files: { ...project.files, ...Object.fromEntries(changes) },

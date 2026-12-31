@@ -4,7 +4,10 @@
 main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" minmax(0, 1fr) / minmax(0, 1.1fr) minmax(0, 1fr); gap: 1rem; max-width: 110rem; height: calc(100dvh - 60px); padding: .25rem 1.25rem 1.25rem; }
 #switch { display: none; }
 #stage { grid-area: stage; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; border-radius: 1rem; background: var(--ink); color: #fff; }
-#presentation { width: 100%; height: 100%; border: 0; background: #fff; }
+#stage iframe { width: 100%; height: 100%; min-height: 0; border: 0; background: #fff; }
+/* Two programs that talk: a screen and a phone */
+#stage:has(#second:not([hidden])) { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); column-gap: .5rem; }
+#stage .controls { grid-column: 1 / -1; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .4rem .75rem; }
 .controls button { min-width: 5.5rem; min-height: 44px; border-radius: .7rem; background: var(--amber); color: var(--ink); font-weight: 800; }
 .controls input { flex: 1 1 7rem; min-width: 0; height: 44px; margin: 0; accent-color: var(--amber); }
@@ -35,12 +38,23 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
 }
 #keys button { flex: 1 0 2.6rem; min-height: 44px; background: none; color: #fff; font: 400 1.125rem/1 Consolas, Menlo, "DejaVu Sans Mono", monospace; }
 #keys button:active { background: #3730a3; }
-#shared { max-width: min(30rem, 100vw - 2rem); padding: 1.5rem; border: 0; border-radius: 1.25rem; color: var(--ink); }
-#shared::backdrop { background: #1e1b4bcc; }
-#shared h2 { font-size: 1.5rem; line-height: 1.2; }
-#shared p { margin: .75rem 0 1.25rem; overflow-wrap: anywhere; }
-#shared div { display: flex; justify-content: end; gap: .75rem; }
-#shared button { min-height: 44px; padding: 0 1.25rem; border-radius: .7rem; background: #e0e7ff; }
+dialog { margin: auto; }
+#shared, #pictures { width: 30rem; max-width: calc(100vw - 2rem); padding: 1.5rem; border: 0; border-radius: 1.25rem; color: var(--ink); }
+dialog::backdrop { background: #1e1b4bcc; }
+dialog h2 { font-size: 1.5rem; line-height: 1.2; }
+dialog p { margin: .75rem 0 1.25rem; overflow-wrap: anywhere; }
+dialog div { display: flex; justify-content: end; gap: .75rem; }
+dialog :is(button, .add) { min-height: 44px; padding: 0 1.25rem; border-radius: .7rem; background: #e0e7ff; }
+#picture-list { max-height: 45dvh; margin: 0 0 1rem; padding: 0; overflow: auto; list-style: none; }
+#picture-list li { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; }
+#picture-list img { width: 44px; height: 44px; border-radius: .4rem; background: #e0e7ff; object-fit: contain; }
+#picture-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#picture-list button { padding: 0 .75rem; font-size: 1rem; }
+#picture-problem { color: #b91c1c; }
+#picture-problem:empty { display: none; }
+dialog .add { position: relative; display: grid; place-items: center; background: var(--amber); font-weight: 800; cursor: pointer; }
+.add input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.add:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 #shared [value="open"] { background: var(--amber); font-weight: 800; }
 .file { height: 100%; }
 .cm-editor.cm-focused { outline: none; }
@@ -65,6 +79,8 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
   #switch button { min-height: 44px; border-radius: .7rem; background: none; color: #fff; font-size: 1rem; }
   #switch [aria-pressed="true"] { background: #fff; color: var(--ink); font-weight: 800; }
   #stage { height: calc(100dvh - 60px - 52px - 4rem); min-height: 13rem; border-radius: 0; }
+  /* Under each other, and the page scrolls */
+  #stage:has(#second:not([hidden])) { grid-template: 24rem 25rem auto / minmax(0, 1fr); row-gap: .25rem; height: auto; }
   /* Out of sight it keeps its size: a frame without one stops, and measures nothing */
   [data-view="code"] #stage { position: absolute; visibility: hidden; width: 100%; }
   [data-view="code"] #wrong, [data-view="result"] #files { display: none; }
@@ -79,7 +95,8 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
   .bar { display: contents; }
   #tab-row { position: sticky; z-index: 4; top: 52px; }
   #file-list { display: block; flex: none; width: 5.75rem; min-height: 44px; margin: 0; padding: 0 .5rem; border: 0; border-left: 1px solid #4f4f4f; border-radius: 0; background: #181818; color: #fff; font: 400 1rem system-ui, sans-serif; }
-  .actions { justify-content: end; background: #181818; color: #fff; }
+  .actions button { padding: 0 .5rem; }
+  .actions { overflow-x: auto; justify-content: space-between; background: #181818; color: #fff; }
   #panels { scroll-margin-top: 96px; }
   #panels { overflow: visible; }
   .file { height: auto; min-height: calc(100dvh - 60px - 52px - 88px); }

@@ -4,10 +4,19 @@
  */
 import type { compileWithMap } from '@eligian/language';
 import type { Effect } from 'effect';
+import type { HostPayload } from '../../extension/media/host-registrations.js';
 import type { FileContent } from './node/files.js';
 
 /** What the compiler gives: the configuration, where its parts come from, and the shaders */
 export type Compiled = Effect.Success<ReturnType<typeof compileWithMap>>;
+
+/** Why the host module of a program cannot run */
+export interface HostProblem {
+  readonly message: string;
+  readonly path: string;
+  /** From 0 */
+  readonly position?: { readonly line: number; readonly character: number };
+}
 
 export type ToWorker =
   /** Before the language server hears of a change, so that it reads the new content */
@@ -34,5 +43,8 @@ export type FromWorker = {
   readonly compiled?: Compiled;
   /** With `media`: the text of each stylesheet */
   readonly css?: readonly string[];
+  /** With `media`: the module that the program names under `extensions`, as code */
+  readonly host?: HostPayload;
+  readonly hostProblem?: HostProblem;
   readonly error?: string;
 };
