@@ -109,20 +109,26 @@ export function starterFiles(
 // Shared files
 // ---------------------------------------------------------------------------
 
-function packageJson(name: string): string {
+/** The package.json of a project with one program: a starter, or a download of the playground. */
+export function packageJson(
+  name: string,
+  entry: string = STARTER_ENTRY,
+  devDependencies: Readonly<Record<string, string>> = {}
+): string {
   return `${JSON.stringify(
     {
       name,
       version: '0.1.0',
       private: true,
       scripts: {
-        check: `eligian check ${STARTER_ENTRY}`,
-        build: `eligian ${STARTER_ENTRY} --bundle --force`,
-        fmt: `eligian fmt --write ${STARTER_ENTRY}`,
+        check: `eligian check ${entry}`,
+        build: `eligian ${entry} --bundle --force`,
+        fmt: `eligian fmt --write ${entry}`,
       },
       devDependencies: {
         // The npm package of the `eligian` command (packages/cli; init.spec checks the range)
         eligian: '^1.1.0',
+        ...devDependencies,
       },
     },
     null,

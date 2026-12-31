@@ -22,6 +22,9 @@ type FrameError = Extract<FromFrame, { type: 'error' }>;
 export interface Presentation {
   readonly show: (compiled: Compiled, css: readonly string[]) => void;
   readonly setCss: (css: readonly string[]) => void;
+  /** Pauses it while it is out of sight; `resume` goes on if it was playing */
+  readonly hold: () => void;
+  readonly resume: () => void;
 }
 
 /** @param folder the address of the folder with the scripts */
@@ -37,6 +40,7 @@ export function openPresentation(
   const timelines = element<HTMLSelectElement>('timelines');
   const languages = element<HTMLSelectElement>('languages');
   let isPlaying = false;
+  let isHeld = false;
 
   const send = (message: ToFrame) => frame.contentWindow?.postMessage(message, '*');
   let ready: () => void;
@@ -81,5 +85,14 @@ export function openPresentation(
       void isReady.then(() => send({ type: 'show', compiled, css }));
     },
     setCss: css => void isReady.then(() => send({ type: 'css', css })),
+    hold: () => {
+      if (!isPlaying) return;
+      isHeld = true;
+      send({ type: 'pause' });
+    },
+    resume: () => {
+      if (isHeld) send({ type: 'play' });
+      isHeld = false;
+    },
   };
 }

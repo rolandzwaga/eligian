@@ -1,0 +1,41 @@
+/** The program as a project of its own: a zip with its files, its media and what npm needs */
+import { strToU8, zipSync } from 'fflate';
+import { packageJson, packageNameFor } from '../../../language/src/starters/starters.js';
+import type { Project } from './project.js';
+
+const readme = (name: string, program: string) => `# ${name}
+
+An [Eligian](https://eligian.dev) presentation, from the playground.
+
+\`\`\`
+npm install                  # once
+npx eligian dev ${program}   # play it, and see every change
+npm run build                # a web page of it
+\`\`\`
+`;
+
+/** @param media the address of the folder with the media */
+export async function zipOf(
+  { name, program, files, media }: Project,
+  mediaFolder: string
+): Promise<{ readonly fileName: string; readonly bytes: Uint8Array<ArrayBuffer> }> {
+  const packageName = packageNameFor(name);
+  // Eligius plays Lottie files with it, but does not bring it
+  const usesLottie = Object.values(files).some(text => text.includes('LottieController'));
+  const loaded = await Promise.all(
+    media.map(async path => {
+      const response = await fetch(`${mediaFolder}/${path}`);
+      if (!response.ok) throw new Error(`${path} could not be loaded`);
+      return [path, new Uint8Array(await response.arrayBuffer())] as const;
+    })
+  );
+  const bytes = zipSync({
+    'package.json': strToU8(
+      packageJson(packageName, program, usesLottie ? { 'lottie-web': '^5.13.0' } : {})
+    ),
+    'README.md': strToU8(readme(name, program)),
+    ...Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])),
+    ...Object.fromEntries(loaded),
+  });
+  return { fileName: `${packageName}.zip`, bytes };
+}

@@ -29,6 +29,7 @@
     "effect": "4.2.2",
     "eligius": "4.14.0",
     "esbuild": "0.28.2",
+    "fflate": "^0.8.4",
     "jquery": "4.1.0",
     "lottie-web": "5.13.0",
     "path-browserify": "^1.0.1",

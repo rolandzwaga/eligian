@@ -30,13 +30,12 @@ const theme = EditorView.theme(
   { dark: true }
 );
 
-/** The presentation stays at the top of a phone: the caret must not go under it */
-const underTheStage = EditorView.scrollMargins.of(view => {
-  const stage = document.getElementById('stage');
-  if (!stage || getComputedStyle(stage).position !== 'sticky') return null;
-  const overlap = stage.getBoundingClientRect().bottom - view.dom.getBoundingClientRect().top;
-  return overlap > 0 ? { top: overlap } : null;
-});
+const heightOf = (id: string) => document.getElementById(id)?.offsetHeight ?? 0;
+/** What stays in place on a phone while the page scrolls: the caret must not go under it */
+const betweenTheBars = EditorView.scrollMargins.of(() => ({
+  top: heightOf('switch') && heightOf('switch') + heightOf('tab-row'),
+  bottom: heightOf('keys'),
+}));
 
 export interface Editors {
   readonly open: (path: string) => EditorView;
@@ -45,6 +44,8 @@ export interface Editors {
 
 interface EditorsOptions {
   readonly tabs: HTMLElement;
+  /** All files by name: on a phone most tabs are out of sight */
+  readonly list: HTMLSelectElement;
   readonly panels: HTMLElement;
   readonly textOf: (path: string) => string;
   readonly onChange: (path: string, text: string) => void;
@@ -54,7 +55,7 @@ interface EditorsOptions {
 
 /** @param paths the first one is the program */
 export function openEditors(paths: readonly string[], options: EditorsOptions): Editors {
-  const { tabs, panels, textOf, onChange, serverFor } = options;
+  const { tabs, list, panels, textOf, onChange, serverFor } = options;
   const views = new Map<string, EditorView>();
   let current = paths[0]!;
 
@@ -87,7 +88,7 @@ export function openEditors(paths: readonly string[], options: EditorsOptions): 
           }),
           syntaxHighlighting(colours),
           theme,
-          underTheStage,
+          betweenTheBars,
           LANGUAGES[extensionOf(path)]?.() ?? [],
           extensionOf(path) === 'eligian' ? serverFor(path) : [],
         ],
@@ -95,6 +96,7 @@ export function openEditors(paths: readonly string[], options: EditorsOptions): 
     });
 
   function open(path: string): EditorView {
+    const isOther = path !== current;
     current = path;
     for (const button of buttons) {
       const isCurrent = button.path === path;
@@ -103,9 +105,23 @@ export function openEditors(paths: readonly string[], options: EditorsOptions): 
       button.panel.hidden = !isCurrent;
       if (isCurrent && !views.has(path)) views.set(path, createView(path, button.panel));
     }
+    if (isOther) {
+      buttons.find(button => button.path === path)?.tab.scrollIntoView({ block: 'nearest' });
+      // Where the page was scrolled to in the other file says nothing about this one
+      const { top } = panels.getBoundingClientRect();
+      if (top < heightOf('switch') + heightOf('tab-row')) panels.scrollIntoView();
+    }
     return views.get(path)!;
   }
 
+  // The tabs say which one is open: the list says only how many there are
+  const count = new Option(`${paths.length} files`, '', true, true);
+  count.hidden = true;
+  list.append(count, ...paths.map(path => new Option(path.slice(path.lastIndexOf('/') + 1), path)));
+  list.addEventListener('change', () => {
+    open(list.value);
+    list.value = '';
+  });
   for (const [i, { tab, path }] of buttons.entries()) {
     tab.addEventListener('click', () => open(path));
     tab.addEventListener('keydown', ({ key }) => {

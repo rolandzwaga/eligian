@@ -2,8 +2,12 @@
 <header>
   {{nav}}
 </header>
-<main>
+<main id="views" data-view="result">
   <h1 class="unseen">Eligian playground</h1>
+  <div id="switch" role="group" aria-label="View">
+    <button id="view-code" type="button" aria-pressed="false">Code</button>
+    <button id="view-result" type="button" aria-pressed="true">Result<span id="count"></span></button>
+  </div>
   <section id="stage" aria-label="Presentation">
     <iframe id="presentation" title="The presentation" sandbox="allow-scripts allow-forms" allow="autoplay *; fullscreen *"></iframe>
     <div class="controls">
@@ -17,10 +21,18 @@
   </section>
   <section id="files" aria-label="Files" tabindex="-1">
     <div class="bar">
-      <div id="tabs" role="tablist" aria-label="Files"></div>
-      <button id="again" type="button" hidden>Start again</button>
-      <button id="format" type="button">Format</button>
+      <div id="tab-row">
+        <div id="tabs" role="tablist" aria-label="Files"></div>
+        <select id="file-list" aria-label="All files"></select>
+      </div>
+      <div class="actions">
+        <button id="again" type="button" hidden>Start again</button>
+        <button id="format" type="button">Format</button>
+        <button id="download" type="button">Download</button>
+        <button id="share" type="button">Share</button>
+      </div>
     </div>
+    <p id="message" role="status"></p>
     <div id="panels"></div>
   </section>
   <section id="wrong" aria-label="Problems">
@@ -28,4 +40,15 @@
     <ul id="problems"></ul>
   </section>
 </main>
+<div id="keys" role="toolbar" aria-label="Characters"></div>
+<dialog id="shared" aria-labelledby="shared-title">
+  <form method="dialog">
+    <h2 id="shared-title">Somebody shared a program with you</h2>
+    <p>“<span id="shared-name"></span>” is not made by Eligian. It runs in a part of the page of its own and cannot see your other work. Never type a password in it.</p>
+    <div>
+      <button value="">Not now</button>
+      <button value="open">Open it</button>
+    </div>
+  </form>
+</dialog>
 <script src="{{scripts}}/page.js"></script>

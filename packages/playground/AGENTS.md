@@ -8,8 +8,12 @@ Local context for the playground on the website (spec 068). Root rules in [`../.
 - `src/page/main.ts` → `dist/page.js`: the editors (CodeMirror with its language server client), the controls and the problems. A file that changes goes to the worker first, then the server hears of it, then the program is compiled; one with errors leaves the presentation as it is.
 - `src/page/frame.ts` → `dist/frame.js`: the presentation, in an iframe with a `sandbox` and **never** `allow-same-origin` in it: the program is somebody's code. The page and the frame speak `src/frame-protocol.ts`. It uses the playhead and control code of the preview (`packages/extension/media/`).
 - `src/for-page.ts`: makes a compiled program ready for the frame, which has no files: text goes along as data URIs, pictures, sound and films get their address on the website.
-- `src/page/project.ts`: what is open. `/play/?example=<id>` opens an example of the website, which `website/play.mjs` puts in a JSON file; one with a host module or a second program cannot run here. Changes stay in `localStorage`, per example.
+- `src/page/project.ts`: what is open. `/play/?example=<id>` opens an example of the website, which `website/play.mjs` puts in a JSON file; one with a host module or a second program cannot run here. Changes stay in `localStorage`, per example or link.
+- `src/page/link.ts`: a link holds the files, compressed, after the `#`. **It is somebody else's work**: `readLink` checks everything, and the page asks before it runs. A change of what is in it needs a new `VERSION`.
+- `src/page/download.ts`: the zip, with the `package.json` of the starters (`packages/language/src/starters/`).
+- `src/page/views.ts`, `key-row.ts`: a phone has the code or the result, and a row of characters above the keyboard. The page scrolls the code there, not the editor.
 - `src/page/starter/`: the program that the playground opens with. Check it with `eligian check`, `fmt` and `smoke --determinism`.
 - `src/playground-port.ts`: what the page asks beside the language server protocol: `files` and `compile`. It must be imported before the server.
-- `page.spec.ts`: typing in the page, every example in it, and axe-core, in a real browser.
+- `page.spec.ts` (typing, sharing, the phone, axe-core) and `examples.spec.ts` (every example opens): in a real browser, with `page-in-browser.ts`.
+- `link.spec.ts`: links that are broken or made to do harm.
 - `worker.spec.ts`: in a real browser, every program of `examples/` compiles to the configuration of the CLI. Needs `pnpm -C packages/playground run build` first. It also has the limit for the size of the download.
