@@ -27,6 +27,7 @@ test('an extension change runs the lint and the extension tests', () => {
 
 test('the playground runs the language server in a browser', () => {
   assert.equal(pr('packages/extension/src/language/main.ts'), 'lint extension website');
+  assert.equal(pr('packages/extension/media/playhead.ts'), 'lint extension website');
   assert.equal(pr('packages/extension/src/language/__tests__/a.spec.ts'), 'lint extension');
   assert.equal(pr('packages/playground/src/worker.ts'), 'lint website');
   assert.equal(pr('packages/playground/AGENTS.md'), '');

@@ -1,0 +1,30 @@
+<a class="skip" href="#files">Skip to the editor</a>
+<header>
+  {{nav}}
+</header>
+<main>
+  <h1 class="unseen">Playground</h1>
+  <section id="stage" aria-label="Presentation">
+    <iframe id="presentation" title="The presentation" sandbox="allow-scripts"></iframe>
+    <div class="controls">
+      <button id="play" type="button">Play</button>
+      <input id="scrubber" type="range" min="0" max="0" step="0.1" value="0" aria-label="Position" disabled>
+      <output id="time" for="scrubber"></output>
+    </div>
+  </section>
+  <section id="files" aria-label="Files" tabindex="-1">
+    <div role="tablist" aria-label="Files">
+      <button id="tab-0" type="button" role="tab" aria-selected="true" aria-controls="file-0">main.eligian</button>
+      <button id="tab-1" type="button" role="tab" aria-selected="false" aria-controls="file-1" tabindex="-1">layout.html</button>
+      <button id="tab-2" type="button" role="tab" aria-selected="false" aria-controls="file-2" tabindex="-1">styles.css</button>
+    </div>
+    <div id="file-0" class="file" role="tabpanel" aria-labelledby="tab-0"></div>
+    <div id="file-1" class="file" role="tabpanel" aria-labelledby="tab-1" hidden></div>
+    <div id="file-2" class="file" role="tabpanel" aria-labelledby="tab-2" hidden></div>
+  </section>
+  <section id="wrong" aria-label="Problems">
+    <p id="summary" role="status">Loading the editor's help</p>
+    <ul id="problems"></ul>
+  </section>
+</main>
+<script src="{{scripts}}/page.js"></script>

@@ -50,9 +50,9 @@ const RULES = [
   // ---- The extension ----
   // Language tests read the manifest and the snippets
   [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
-  // The playground runs the language server in a browser
+  // The playground runs the language server and parts of the preview in a browser
   [
-    /^packages\/extension\/(src\/language\/(?!__tests__)|workspace-sources\.mjs$)/,
+    /^packages\/extension\/(src\/language\/(?!__tests__)|media\/(playhead|preview-controls|engine-lifecycle-queue|gsap-shim)\.|workspace-sources\.mjs$)/,
     ['lint', 'extension', 'website'],
   ],
   [/^packages\/extension\//, ['lint', 'extension']],

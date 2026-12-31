@@ -7,6 +7,9 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "strict": true,
+    // website/highlight.mjs
+    "allowJs": true,
+    "resolveJsonModule": true,
     "noEmit": true,
     "noUnusedLocals": true,
     "noImplicitReturns": true,

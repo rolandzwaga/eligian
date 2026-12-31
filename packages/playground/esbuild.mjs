@@ -1,6 +1,7 @@
 //@ts-check
-// Bundles the language server of the VS Code extension for a web worker: dist/worker.js. Its source
-// stays as it is; Node's modules are replaced by the stand-ins in src/node.
+// Bundles the playground: dist/page.js (the editor), dist/frame.js (the presentation) and
+// dist/worker.js, the language server of the VS Code extension for a web worker. Its source stays
+// as it is; Node's modules are replaced by the stand-ins in src/node.
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { workspaceSources } from '../extension/workspace-sources.mjs';
@@ -17,9 +18,9 @@ const NODE_MODULES = {
   worker_threads: here('src/node/worker-threads.ts'),
 };
 
-const { warnings } = await esbuild.build({
+/** @satisfies {esbuild.BuildOptions} */
+const common = {
   absWorkingDir: here('.'),
-  entryPoints: ['src/worker.ts'],
   outdir: 'dist',
   bundle: true,
   platform: 'browser',
@@ -30,6 +31,12 @@ const { warnings } = await esbuild.build({
   keepNames: true,
   // Also for the libraries of the other packages: one copy of each
   nodePaths: [here('node_modules')],
+  plugins: [workspaceSources],
+};
+
+const worker = esbuild.build({
+  ...common,
+  entryPoints: ['src/worker.ts'],
   alias: {
     ...Object.fromEntries(
       Object.entries(NODE_MODULES).flatMap(([name, file]) => [
@@ -40,9 +47,19 @@ const { warnings } = await esbuild.build({
     'vscode-languageserver/node': here('src/node/languageserver.ts'),
   },
   inject: [here('src/node/globals.ts')],
-  plugins: [workspaceSources],
 });
+
+const page = esbuild.build({
+  ...common,
+  entryPoints: { page: 'src/page/main.ts', frame: 'src/page/frame.ts' },
+  // The files that the playground starts with
+  loader: { '.eligian': 'text', '.html': 'text', '.css': 'text' },
+  // GSAP is not on the website: a program that uses it says so
+  alias: { gsap: here('../extension/media/gsap-shim.cjs') },
+});
+
+const results = await Promise.all([worker, page]);
 
 // `import * as fs` with a function that the stand-in does not have is only a warning for esbuild,
 // and an error on the website
-if (warnings.length > 0) process.exit(1);
+if (results.some(({ warnings }) => warnings.length > 0)) process.exit(1);

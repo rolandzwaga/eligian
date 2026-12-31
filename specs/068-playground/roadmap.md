@@ -83,6 +83,8 @@ Exit: the comparison of section 2 as a test in CI, for every example without a h
 
 ### Phase 2: the page (G2, G3)
 
+Started with a small version of 1 to 5 at `/play/`, for the trial on a phone. No page links to it yet, and search engines leave it out.
+
 1. `/play/`: the files as tabs, the editor, the presentation beside it, the errors under it. Changes show while you type; a program with errors keeps the last version that worked, as the preview does.
 2. Completion, hover, the parameters while typing, and the formatter, in the editor.
 3. The controls of the preview: play, the timeline, the time, the language. What the preview and the playground both need moves to one place.
@@ -119,8 +121,8 @@ Exit: the success criterion, by the user, on a phone.
 
 ## 6. Open questions
 
-- **Q1 (before phase 2):** where on the website? Proposed: `/play/`, with a button *Try it* at the top of the landing page.
-- **Q2 (before phase 2):** which program opens first? Proposed: a short one made for it, of about twenty lines and one stylesheet, with something to change on the first lines.
+- **Q1 (answered):** `/play/`, with a button *Try it* at the top of the landing page.
+- **Q2 (answered):** a short one made for it, of about twenty lines and one stylesheet, with something to change on the first lines.
 - **Q3 (phase 3):** are links enough, or does anyone want short ones? Short links need storage on a server, so: proposed to wait until somebody asks.
 - **Q4:** do you want to know how often it is used? The website has no statistics now, as far as the source shows. Proposed: no, and ask people.
 

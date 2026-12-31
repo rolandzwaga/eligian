@@ -19,6 +19,10 @@ on:
       - 'packages/devtools/package.json'
       - 'packages/devtools/store/**'
       - 'packages/language/**'
+      # The playground under /play/ runs the language server and parts of the preview
+      - 'packages/playground/**'
+      - 'packages/extension/src/language/**'
+      - 'packages/extension/media/**'
       - 'packages/shared-utils/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/pages.yml'
@@ -58,13 +62,13 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Only the CLI and the workspace packages it depends on (not the extension). Selected by
-      # path: the root, the CLI and the extension are all named `eligian`, so `eligian...` also
+      # Only the CLI and the workspace packages it depends on, and the playground (not the
+      # extension). Selected by path: the root, the CLI and the extension are all named `eligian`, so `eligian...` also
       # ran the root's `pnpm -r build`, which built @eligian/language a second time in parallel;
       # the two `langium generate` runs overwrote src/generated/ under each other's esbuild
       # ("Cannot read file: src/generated/ast.ts", 2026-12-21).
       - name: Build CLI
-        run: pnpm --filter "{./packages/cli}..." build
+        run: pnpm --filter "{./packages/cli}..." --filter "{./packages/playground}" build
 
       # Also runs `check`, `smoke`, `--bundle` and the MCP server on the landing page and shows what
       # they answer; a failing one stops the build, so the site that is live stays as it is.

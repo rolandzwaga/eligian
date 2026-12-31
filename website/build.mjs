@@ -4,9 +4,10 @@
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
 // The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs), the one under /devtools/ is the README of
 // packages/devtools (devtools.mjs), and the pages under /examples/ run the
-// programs of the examples folder (examples.mjs).
+// programs of the examples folder (examples.mjs). The playground under /play/ is packages/playground.
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
+//   pnpm -C packages/playground build      (once as well)
 //   node website/build.mjs [--serve [--lan]]   (--lan: also for a phone on your network)
 //   node website/build.mjs --no-video          (faster: the player on the page of Play stays empty)
 //
@@ -22,6 +23,7 @@ import { promisify } from 'node:util';
 import { devtoolsCss, devtoolsPage } from './devtools.mjs';
 import { EXAMPLES, examplePages, VIDEO } from './examples.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
+import { mainNav } from './header.mjs';
 import { specsPage } from './specs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -896,6 +898,36 @@ for (const { id, name, shows, body } of pages) {
     script: true,
   });
 }
+
+// ---- The playground ------------------------------------------------------------
+
+// Still a trial (specs/068-playground): no page links to it, and search engines leave it out
+const playground = path.join(root, 'packages/playground/dist');
+const scripts = ['page.js', 'frame.js', 'worker.js'];
+// They belong together, so a new version has a folder of its own
+const version = hashOf(scripts.map(file => read(playground, file)).join());
+for (const file of scripts) {
+  cpSync(path.join(playground, file), path.join(site, 'play', version, file));
+}
+writeFileSync(
+  path.join(site, 'play', 'index.html'),
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <title>Eligian playground</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1e1b4b">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <style>
+${read(here, 'examples.css')}${read(here, 'play.css')}  </style>
+</head>
+<body>
+${replaceOnce(replaceOnce(read(here, 'play.html'), '{{nav}}', mainNav('../')), '{{scripts}}', version)}</body>
+</html>
+`
+);
 
 writeFileSync(
   path.join(site, 'sitemap.xml'),
