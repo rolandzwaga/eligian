@@ -30,9 +30,13 @@ export function validateOptionCombination(options: {
   check: boolean;
   eligianMap?: boolean;
   output?: string;
+  speaker?: boolean;
 }): string | undefined {
   if (options.bundle && options.check) {
     return '--bundle and --check cannot be combined: --check validates only and writes no output, but --bundle always writes a bundle directory';
+  }
+  if (options.speaker && !options.bundle) {
+    return '--speaker writes the speaker view beside a bundle: add --bundle (eligian dev has it at /speaker)';
   }
   if (options.eligianMap && options.bundle) {
     return '--eligian-map applies to JSON output, not to --bundle';

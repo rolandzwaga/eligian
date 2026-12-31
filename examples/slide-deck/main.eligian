@@ -30,6 +30,13 @@ timeline "how to lose a race" in "#deck" using keyboard step 1s duration 4s {
   route "the-sprint" at 3s label "The sprint"
   route "the-finish" at 4s label "The finish"
 
+  // For the speaker view of `eligian dev`, at /speaker. They are not in what the audience gets
+  note "Welcome everybody. Ask who has ever been late." at 0s
+  note "Wait for the laugh, then point at the distance between the two." at 1s
+  note "Let it be quiet for a moment.\nThe hare sleeps, and so does the room." at 2s
+  note "Faster now!" at 3s
+  note "Ask what they would have done. Then questions." at 4s
+
   at 0s..1s slide("#start", "start")
   at 1s..2s slide("#lead", "the-lead")
   at 2s..3s slide("#nap", "the-nap")

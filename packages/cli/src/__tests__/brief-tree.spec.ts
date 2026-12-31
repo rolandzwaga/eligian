@@ -110,6 +110,7 @@ const SHAPES: [string, ExpectedShape][] = [
   ['I5', { kind: 'yes-no' }],
   ['I6', { kind: 'yes-no' }],
   ['I7', { kind: 'text', none: true }],
+  ['I8', { kind: 'text', none: true }],
   ['D1', { kind: 'text', none: true }],
   ['D2', { kind: 'text' }],
   ['D3', { kind: 'table', columns: ['font', 'source', 'file', 'licence'] }],
@@ -150,8 +151,8 @@ const SHAPES: [string, ExpectedShape][] = [
 ];
 
 describe('the tree', () => {
-  it('has 68 questions in P C S V I D L A H X R W of sizes 5 5 8 6 7 8 5 6 5 6 4 3', () => {
-    expect(TREE.length).toBe(68);
+  it('has 69 questions in P C S V I D L A H X R W of sizes 5 5 8 6 8 8 5 6 5 6 4 3', () => {
+    expect(TREE.length).toBe(69);
     const sequence: string[] = [];
     const sizes: number[] = [];
     for (const q of TREE) {
@@ -162,7 +163,7 @@ describe('the tree', () => {
       sizes[sizes.length - 1] += 1;
     }
     expect(sequence.join(' ')).toBe('P C S V I D L A H X R W');
-    expect(sizes).toEqual([5, 5, 8, 6, 7, 8, 5, 6, 5, 6, 4, 3]);
+    expect(sizes).toEqual([5, 5, 8, 6, 8, 8, 5, 6, 5, 6, 4, 3]);
     expect(BRANCHES.map(b => b.id).join(' ')).toBe('P C S V I D L A H X R W');
     expect(BRANCHES.map(b => b.name)).toEqual([
       'Purpose',
@@ -238,8 +239,8 @@ describe('the tree', () => {
     expect(backEdges).toEqual([]);
   });
 
-  it('H4 is since 2, I6 since 3, H5 since 4, X6 since 6, I7 since 7, every other since 1', () => {
-    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3, H5: 4, X6: 6, I7: 7 };
+  it('H4 is since 2, I6 since 3, H5 since 4, X6 since 6, I7 and I8 since 7, every other since 1', () => {
+    const since: Readonly<Record<string, number>> = { H4: 2, I6: 3, H5: 4, X6: 6, I7: 7, I8: 7 };
     for (const q of TREE) {
       expect(q.since, q.id).toBeLessThanOrEqual(TREE_VERSION);
       expect(q.since, q.id).toBe(since[q.id] ?? 1);
@@ -315,6 +316,7 @@ describe('the tree', () => {
       I5: ['C3'],
       I6: ['S2'],
       I7: ['C1'],
+      I8: ['C1'],
       L2: ['L1'],
       L3: ['L1'],
       H2: ['H1'],
@@ -342,7 +344,7 @@ describe('the tree', () => {
     }).toEqual(expected);
   });
 
-  it('the shape table covers all 68 questions', () => {
+  it('the shape table covers all 69 questions', () => {
     expect(SHAPES.map(([id]) => id)).toEqual(TREE.map(q => q.id));
   });
 
@@ -427,6 +429,8 @@ const RULE_CASES: RuleCase[] = [
   ['I5', "C3 ['mouse']", { C3: ['mouse'] }, [], false],
   ['I7', 'C1 presenter', { C1: 'presenter' }, [], true],
   ['I7', 'C1 self-paced', { C1: 'self-paced' }, [], false],
+  ['I8', 'C1 presenter', { C1: 'presenter' }, [], true],
+  ['I8', 'C1 loop', { C1: 'loop' }, [], false],
   ['D8', 'a V3 copy with an image row', { V3: ['none', [listRow, imageRow]] }, [], true],
   ['D8', 'V3 copies without an image row', { V3: ['none', [listRow]] }, [], false],
   ...(['L2', 'L3'] as const).flatMap((id): RuleCase[] => [
@@ -487,8 +491,8 @@ describe('applies-when (FR-008)', () => {
       if (!ruled.has(q.id)) expect(q.appliesWhen, q.id).toBe(ALWAYS);
     }
     // FR-008: S3 S4 I4 X3, S7, V6, I1, I2, I5, D8, L2–L5, A1–A6, H2, H3, X4, X5; spec 060: H4;
-    // spec 061: I6; Eligius 4.7: H5; spec 065: X6; spec 067: I7.
-    expect(ruled.size).toBe(29);
+    // spec 061: I6; Eligius 4.7: H5; spec 065: X6; spec 067: I7, I8.
+    expect(ruled.size).toBe(30);
   });
 
   it('H4 applies only when H1 lists canvas', () => {
@@ -542,6 +546,7 @@ describe('docs and facts (FR-004)', () => {
     ]),
     ...['I3', 'I6'].map((id): [string, string] => [id, 'map-routes']),
     ['I7', 'map-messages'],
+    ['I8', 'map-timeline-and-providers'],
     ...['L1', 'L2', 'L3', 'L4', 'L5'].map((id): [string, string] => [
       id,
       'map-locales-and-languages',
@@ -639,8 +644,8 @@ describe('the first frontier', () => {
     // H4 (spec 060) and H5 are dependents of H1's ancestors C1, P5, C4 and C3.
     expect(rankFrontier(TREE, ev).slice(0, 8)).toEqual([
       { id: 'X1', dependents: 2 },
-      { id: 'C1', dependents: 42 },
-      { id: 'P5', dependents: 40 },
+      { id: 'C1', dependents: 43 },
+      { id: 'P5', dependents: 41 },
       { id: 'C4', dependents: 26 },
       { id: 'P4', dependents: 13 },
       { id: 'C3', dependents: 13 },

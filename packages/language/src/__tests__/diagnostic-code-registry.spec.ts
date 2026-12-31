@@ -119,6 +119,8 @@ const NEW_CODES: readonly string[] = [
   // spec 061 phase 1
   'mark-time-unknown',
   'mark-time-out-of-range',
+  'note-time-unknown',
+  'note-time-out-of-range',
   'route-name-invalid',
   'route-name-duplicate',
   'route-time-unknown',

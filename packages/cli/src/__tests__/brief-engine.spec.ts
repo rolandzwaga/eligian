@@ -248,10 +248,10 @@ describe('frontier and counts', () => {
       answered: 0,
       delegated: 0,
       open: 15,
-      waiting: 53,
+      waiting: 54,
       notApplicable: 0,
     });
-    expect(ev.instances.filter(i => i.counted)).toHaveLength(68);
+    expect(ev.instances.filter(i => i.counted)).toHaveLength(69);
   });
 });
 
@@ -607,8 +607,8 @@ describe('states (FR-023)', () => {
       open: 0,
       waiting: 0,
       // H4 (spec 060) and H5: H1 is none; I6 (spec 061): one view; X6: WCAG 2.2 AA;
-      // I7 (spec 067): no presenter.
-      notApplicable: 26,
+      // I7, I8 (spec 067): no presenter.
+      notApplicable: 27,
     });
     expect(ev.delegated).toEqual([
       {

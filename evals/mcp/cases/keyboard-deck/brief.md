@@ -421,6 +421,13 @@ no
 
 none
 
+### I8: Which notes does the presenter want to see for each view, next to the controls?
+
+- by: delegated
+- round: 4
+
+none
+
 ## D: Visual design
 
 ### D1: Is there a brand guide, a design system, CSS or a site to match?

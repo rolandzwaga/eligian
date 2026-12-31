@@ -193,9 +193,9 @@ function closableEvents(timeline: Timeline): ReadonlySet<AstNode> {
     // What follows a closed event counts from that one
     isCountedFrom = counts || (isCountedFrom && (isMarkDeclaration(event) || isOpenEvent(event)));
   }
-  // A route counts from the events before it, also when it is written after the last of them
-  const relative = timeline.routes.filter(route =>
-    AstUtils.streamAst(route).some(isRelativeTimeLiteral)
+  // A route or a note counts from the events before it, also when it is written after the last of them
+  const relative = [...timeline.routes, ...timeline.notes].filter(node =>
+    AstUtils.streamAst(node).some(isRelativeTimeLiteral)
   );
   return relative.length > 0 ? new Set() : closable;
 }

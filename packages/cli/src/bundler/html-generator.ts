@@ -13,7 +13,7 @@ import type { HTMLGeneratorConfig } from './types.js';
 /**
  * Escape HTML special characters to prevent XSS
  */
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   const escapeMap: Record<string, string> = {
     '&': '&amp;',
     '<': '&lt;',

@@ -123,6 +123,8 @@ interface CLIOptions {
   force: boolean;
   /** Idea #14: also write `<out>.eligian-map.json` */
   eligianMap: boolean;
+  /** Spec 067: also write the speaker view of a bundle */
+  speaker: boolean;
 }
 
 /**
@@ -333,6 +335,7 @@ async function bundleCLI(inputPath: string, options: CLIOptions): Promise<void> 
       sourcemap: options.sourcemap,
       force: options.force,
       optimize: options.optimize,
+      speaker: options.speaker,
     })
   );
 
@@ -343,6 +346,18 @@ async function bundleCLI(inputPath: string, options: CLIOptions): Promise<void> 
       console.log(chalk.gray(`  Files: ${result.stats.fileCount}`));
       console.log(chalk.gray(`  Size: ${(result.stats.totalSize / 1024).toFixed(1)} KB`));
       console.log(chalk.gray(`  Time: ${result.stats.bundleTime}ms`));
+      if (options.speaker) {
+        const notes = result.speaker.notes.length;
+        const whose = notes === 1 ? 'Your note is' : `Your ${notes} notes are`;
+        console.log(`Speaker view: ${path.join(result.outputDir, 'speaker.html')}`);
+        if (notes > 0) {
+          console.log(
+            chalk.yellow(
+              `${whose} in that file: who has its address can read them. Upload it only if you want that.`
+            )
+          );
+        }
+      }
     }
     return;
   }
@@ -442,7 +457,7 @@ export default function main(): void {
   program
     .command('dev')
     .description(
-      'serve a presentation in the browser and rebuild it when its files change (keeps the playhead)'
+      'serve a presentation in the browser and rebuild it when its files change (keeps the playhead); /speaker has your notes and controls it'
     )
     .argument('<inputs...>', 'input .eligian file, or several that send each other messages')
     .option('-p, --port <port>', 'port (the next free one is used when it is taken)', '5180')
@@ -469,6 +484,7 @@ export default function main(): void {
         console.log(
           `${chalk.green('eligian dev')} ${input} → ${chalk.cyan(server.url)} (Ctrl+C to stop)`
         );
+        if (server.hasNotes) console.log(`  your notes: ${chalk.cyan(`${server.url}speaker`)}`);
       }
       const stop = () =>
         void Promise.all(servers.map(server => server.close())).then(() => process.exit(0));
@@ -785,6 +801,11 @@ export default function main(): void {
       'also write <output>.eligian-map.json: compiled actions and operations → .eligian source locations',
       false
     )
+    .option(
+      '--speaker',
+      'with --bundle, also write speaker.html: your notes, the time and the controls of the presentation',
+      false
+    )
     .option('--force', 'overwrite existing output directory', false)
     .action(async (input: string, cmdOptions: Record<string, unknown>) => {
       const inlineThreshold = parseInlineThreshold(String(cmdOptions.inlineThreshold));
@@ -807,6 +828,7 @@ export default function main(): void {
         sourcemap: cmdOptions.sourcemap as boolean,
         force: cmdOptions.force as boolean,
         eligianMap: cmdOptions.eligianMap === true,
+        speaker: cmdOptions.speaker === true,
       };
 
       const combinationError = validateOptionCombination(options);

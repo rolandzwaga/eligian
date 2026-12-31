@@ -86,6 +86,7 @@ export type SourceMap = {
   readonly origins: ReadonlyMap<string, OperationOrigin>; // operation.id → origin (spec 058 FR-042)
   readonly routes: readonly SourceLocation[]; // config.routes[i] → location (spec 061)
   readonly marks: readonly MarkIR[]; // the marks, which the config does not have
+  readonly notes: readonly NoteIR[]; // the speaker's notes, which the config does not have
 };
 
 /** A mark (`mark intro at 5s`): it is in the source map only, the config has no such thing. */
@@ -95,6 +96,9 @@ export type MarkIR = {
   readonly position: number;
   readonly sourceLocation: SourceLocation;
 };
+
+/** A note for the speaker (`note "Ask who has used it" at 39s`): in the source map only, too. */
+export type NoteIR = Omit<MarkIR, 'name'> & { readonly text: string };
 
 /**
  * Spec 061 FR-016: a route declaration as the compiler builds it, an Eligius position route

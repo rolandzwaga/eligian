@@ -87,6 +87,8 @@ jobs:
         with:
           # Don't leave the GITHUB_TOKEN in .git/config; this job never pushes.
           persist-credentials: false
+          # The whole history: No new duplication compares with the base
+          fetch-depth: 0
 
       - name: Setup pnpm, Node.js and dependencies
         uses: ./.github/actions/setup
@@ -94,6 +96,14 @@ jobs:
       - name: Lint and format check (Biome ci)
         if: needs.scope.outputs.lint == 'true'
         run: pnpm run ci
+
+      # jscpd (.jscpd.json): fails on copied code that the base does not have. The nightly run and a
+      # manual run compare main with itself
+      - name: No new duplication (jscpd)
+        if: needs.scope.outputs.lint == 'true'
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: pnpm run check:duplication "${BASE:-origin/main}"
 
       - name: Build
         run: pnpm run build

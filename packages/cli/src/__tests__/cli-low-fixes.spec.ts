@@ -320,6 +320,9 @@ describe('#47 CLI option validation', () => {
   it('rejects --bundle together with --check', () => {
     expect(validateOptionCombination({ bundle: true, check: true })).toMatch(/--bundle.*--check/);
     expect(validateOptionCombination({ bundle: true, check: false })).toBeUndefined();
+    expect(validateOptionCombination({ bundle: false, check: false, speaker: true })).toMatch(
+      /--speaker.*--bundle/
+    );
     expect(validateOptionCombination({ bundle: false, check: true })).toBeUndefined();
   });
 

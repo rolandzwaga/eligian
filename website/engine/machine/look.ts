@@ -121,7 +121,7 @@ export function cutOut(width: number, height: number, paint: (pen: CanvasRenderi
 }
 
 /** A sign on a post */
-export const sign = (text: string, color: string) =>
+export const sign = (text: string, color: string, size = text.length > 4 ? 138 : 190) =>
   cutOut(512, 512, pen => {
     pen.fillStyle = INK;
     pen.fillRect(236, 250, 40, 262);
@@ -133,7 +133,7 @@ export const sign = (text: string, color: string) =>
     pen.strokeStyle = INK;
     pen.stroke();
     pen.fillStyle = INK;
-    pen.font = `800 ${text.length > 4 ? 138 : 190}px Sansita, sans-serif`;
+    pen.font = `800 ${size}px Sansita, sans-serif`;
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.fillText(text, 256, 168);

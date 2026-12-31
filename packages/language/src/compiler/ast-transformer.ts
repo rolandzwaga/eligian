@@ -60,7 +60,7 @@ import {
   resolveCompilerAction,
   resolveCompilerLibrary,
 } from './transformers/library-imports.js';
-import { collectMarks } from './transformers/mark-transformer.js';
+import { collectMarks, collectNotes } from './transformers/mark-transformer.js';
 import {
   buildNavTargetAction,
   buildPlaybackAction,
@@ -334,7 +334,8 @@ export const transformAST = (
       eventActions,
       timelines,
       routeIRs,
-      collectMarks(timelineNodes)
+      collectMarks(timelineNodes),
+      collectNotes(timelineNodes)
     );
 
     // T012: Transform languages block (Feature 037)

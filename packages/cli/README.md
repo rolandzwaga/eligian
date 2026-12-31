@@ -102,11 +102,14 @@ deep link), and the browser's Back button returns to where a `navigate to route`
 
 - `-o <dir>` is the output directory (default `<input>.bundle` next to the input). An existing
   directory is an error (exit 1) unless you pass `--force`, which replaces the bundler's own
-  files (`index.html`, `bundle.js`, `assets/`) and leaves anything else.
+  files (`index.html`, `bundle.js`, `speaker.html`, `assets/`) and leaves anything else.
 - `--inline-threshold <bytes>` (default 51200): smaller images are inlined as data URIs, larger
   ones copied to `assets/`; `0` inlines none.
 - `--minify` minifies the bundle's JS and CSS; `--sourcemap` adds an inline source map to
   `bundle.js`.
+- `--speaker` also writes `speaker.html`, the [speaker view](#work-in-the-browser-eligian-dev), for a
+  talk without the source. Your notes are in that file, so anyone who has its address can read them.
+  Like the bundle it needs a web server; a browser does not run it from disk.
 - `--bundle` cannot be combined with `--check` or `--eligian-map`.
 
 ### Check Many Files (`eligian check`)
@@ -343,6 +346,7 @@ outside that directory counts too when the program uses it, such as a shared lib
 - Several programs, each on a port of its own: `eligian dev stage.eligian phone.eligian`. Pages of
   programs that you start in one command get each other's messages (`send`, `on message`), also in
   different browsers on your computer.
+- `/speaker` is the speaker view, see below.
 - A stylesheet change swaps the styles in place: the presentation keeps running.
 - Any other change reloads the page, which resumes at the same timeline and position (and
   stays paused when it was paused).
@@ -355,6 +359,25 @@ outside that directory counts too when the program uses it, such as a shared lib
   default browser. Media is served with Range requests, so video can seek.
 - With a `LanguageController` in the program, the page remembers the chosen language, like the
   bundle.
+
+**The speaker view.** Open `http://localhost:5180/speaker` on your own screen, press *Open the
+stage*, and drag that window to the projector. The speaker view shows your notes, the time, what
+comes next, and every route and mark of the presentation; it controls the stage with *Next*, *Back*
+and *Play*, or a click on a stop. The arrow keys work too, and so does a presenter's remote. Write
+the notes in the program:
+
+```
+timeline "talk" in "#deck" using keyboard step 1s duration 2s {
+  route "start" at 0s label "Start"
+  note "Ask who has ever been late." at 0s
+}
+```
+
+- The stage leads: the speaker view shows what it reports, so you can reload either window during
+  the talk.
+- Both windows are in one browser. Keep the stage visible: a browser stops the animation of a
+  hidden window, and the speaker view says so.
+- Browsers play sound only after a click in the page that plays it. Click once in the stage first.
 
 **Runtime errors.** The page reports what goes wrong while it plays, and `dev` prints one line per
 problem in its terminal:
@@ -1041,6 +1064,8 @@ Options:
   --bundle                    create standalone bundle instead of JSON
   --inline-threshold <bytes>  image inlining threshold in bytes (default: 51200)
   --sourcemap                 generate source maps in bundle
+  --speaker                   with --bundle, also write speaker.html: your notes, the time and
+                              the controls of the presentation
   --eligian-map               also write <output>.eligian-map.json: every compiled action and
                               operation with its .eligian source location (for tools that
                               report Eligius runtime errors against the source)

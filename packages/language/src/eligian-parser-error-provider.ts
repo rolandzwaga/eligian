@@ -84,7 +84,7 @@ export class EligianParserErrorMessageProvider extends LangiumParserErrorMessage
     if (stagger) return stagger;
     // A timeline body ends at the first word that starts no event, mark or route
     if (rule === 'Timeline' && options.expected.name === '}') {
-      return `Expected an event (at, sequence, stagger), a mark, a route, on enter / on leave, or '}' here, but found ${this.actual(options.actual)}.`;
+      return `Expected an event (at, sequence, stagger), a mark, a note, a route, on enter / on leave, or '}' here, but found ${this.actual(options.actual)}.`;
     }
     const message = this.message([options.expected], options.actual);
     // `Foo(if)`, `a(x, for)`: right after ( or , a keyword was meant as a name

@@ -238,6 +238,7 @@ const theDrawer: Chapter = {
 };
 
 const TUBE_VIEW: View = { at: [2.6, 3.4, -1], around: -10, up: 17, width: 23, height: 17.6, lens: 26 };
+const NEIGHBOUR_VIEW: View = { at: [10.2, 3.2, -1.4], around: -9, up: 14, width: 26, height: 16, lens: 26 };
 const tubes: Chapter = {
   views: [
     [0, WIDE],
@@ -255,13 +256,19 @@ const tubes: Chapter = {
     [6, { at: [2.4, 7, -4], around: 0, up: 8, width: 15, height: 10, lens: 24 }],
     [6.5, { ...TUBE_VIEW, at: [4, 3.4, -1], around: -18, up: 14 }],
     [7, { ...TUBE_VIEW, at: [4, 3.4, -1], around: -14, up: 14 }],
-    [8, WIDE],
+    [7.6, NEIGHBOUR_VIEW],
+    [8, { ...NEIGHBOUR_VIEW, around: -4 }],
+    [8.4, { at: [14, 2.6, -1], around: -2, up: 14, width: 15.5, height: 11, lens: 26 }],
+    [9, { at: [14, 2.6, -1], around: 3, up: 14, width: 15.5, height: 11, lens: 26 }],
+    [9.4, { at: [13.6, 2.6, -0.8], around: 0, up: 20, width: 16, height: 11, lens: 26 }],
+    [10, { at: [13.6, 2.6, -0.8], around: 4, up: 20, width: 16, height: 11, lens: 26 }],
+    [11, WIDE],
   ],
-  panel: [[0.9, 0], [1.1, 1], [6.9, 1], [7.2, 0]],
+  panel: [[0.9, 0], [1.1, 1], [6.9, 1], [7.1, 0], [7.9, 0], [8.1, 1], [9.9, 1], [10.2, 0]],
   pose(s, pose) {
-    pose.tubes = track([[0.05, 0], [0.7, 1], [7.1, 1], [7.7, 0]], s);
-    pose.gadgets = track([[3, 0], [3.7, 1], [7.1, 1], [7.4, 0]], s, evenly);
-    pose.position = track([[0, TURN + 4.8], [1, TURN + 4.8], [2, TURN + 5.6], [2.35, TURN + 7.5], [2.95, TURN + 7.5], [3.3, 2 * TURN + 3.4], [7.1, 2 * TURN + 3.4], [8, 2 * TURN + 5.5]], s);
+    pose.tubes = track([[0.05, 0], [0.7, 1], [10.1, 1], [10.7, 0]], s);
+    pose.gadgets = track([[3, 0], [3.7, 1], [10.1, 1], [10.4, 0]], s, evenly);
+    pose.position = track([[0, TURN + 4.8], [1, TURN + 4.8], [2, TURN + 5.6], [2.35, TURN + 7.5], [2.95, TURN + 7.5], [3.3, 2 * TURN + 3.4], [10.1, 2 * TURN + 3.4], [11, 2 * TURN + 5.5]], s);
     if (s > 1 && s < 2) {
       const t = (s - 1.1) / 0.85;
       pose.position = TURN + steps(4.8, 5.6, 0.1, t);
@@ -285,13 +292,29 @@ const tubes: Chapter = {
       pose.messages.push({ tube: 'rails', at: 1 - (s - 5.1) / 0.18, color: '#67e8f9' });
       pose.messages.push({ tube: 'page', at: (s - 5.28) / 0.22, color: '#67e8f9' });
     }
-    pose.language = track([[5.5, 0], [5.8, 1], [7.05, 1], [7.4, 0]], s, evenly);
+    pose.language = track([[5.5, 0], [5.8, 1], [10.05, 1], [10.4, 0]], s, evenly);
     if (s > 6 && s < 7) {
       pose.messages.push({ tube: 'you', at: 1 - (s - 6.15) / 0.2, color: '#ffffff' });
       pose.messages.push({ tube: 'engine', at: (s - 6.35) / 0.15, color: '#ffffff' });
       pose.messages.push({ tube: 'engine', at: 1 - (s - 6.5) / 0.15, color: '#fbbf24' });
       pose.messages.push({ tube: 'you', at: (s - 6.65) / 0.2, color: '#fbbf24' });
     }
+    if (s > 7) {
+      pose.neighbour = {
+        up: track([[7.05, 0], [7.6, 1], [10.1, 1], [10.6, 0]], s),
+        turn: s * 1.2,
+        sign: track([[8.44, 0], [8.62, 1], [10.6, 1], [10.7, 0]], s, evenly),
+      };
+    }
+    if (s > 8 && s < 9) {
+      // The question goes over, and the answer comes back to an action in the drawer
+      pose.messages.push({ tube: 'rails', at: 1 - (s - 8.08) / 0.12, color: '#67e8f9' });
+      pose.messages.push({ tube: 'link', at: (s - 8.2) / 0.26, color: '#67e8f9' });
+      pose.messages.push({ tube: 'link', at: 1 - (s - 8.66) / 0.2, color: '#fbbf24' });
+      pose.messages.push({ tube: 'drawer', at: (s - 8.86) / 0.12, color: '#fbbf24' });
+    }
+    // A call that is not on the list gets to the pot, and goes nowhere from there
+    if (s > 9 && s < 10) pose.messages.push({ tube: 'link', at: 1 - (s - 9.25) / 0.3, color: '#1e1b4b' });
   },
 };
 

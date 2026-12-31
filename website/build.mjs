@@ -646,20 +646,27 @@ const renderExample = async ({ id, file }) => {
   await runCli('render', path.join(videos, file), '-o', output, '--size', size, '--quiet');
 };
 
-const waitingExamples = EXAMPLES.map(example => async () => {
-  const program = path.join(examplesFolder, example.file);
-  const folder = path.join(site, 'examples', example.id, 'run');
-  await runCli(program, '--bundle', '--minify', '--inline-threshold', '0', '-o', folder);
-  await runCli(program, '--eligian-map', '-o', mapFile(example).replace('.eligian-map', ''));
+/** Everything that runs in a frame: the program of every example, and the phone next to one */
+const framed = EXAMPLES.flatMap(({ id, name, file, phone, speaker }) => [
+  { name, file, folder: path.join(site, 'examples', id, 'run'), speaker },
+  ...(phone ? [{ name: `${name}, a phone`, file: phone, folder: path.join(site, 'examples', id, 'phone') }] : []),
+]);
+const waitingExamples = framed.map(({ name, file, folder, speaker }) => async () => {
+  await runCli(path.join(examplesFolder, file), '--bundle', '--minify', '--inline-threshold', '0', ...(speaker ? ['--speaker'] : []), '-o', folder);
   // The fonts of the site, and no page of its own for search engines
   const page = path.join(folder, 'index.html');
-  const extra = `<title>${escapeHtml(example.name)}</title>
+  const extra = `<title>${escapeHtml(name)}</title>
   <meta name="robots" content="noindex">
   <style>
     ${siteFonts('../../../assets')}
   </style>`;
   writeFileSync(page, read(page).replace(/<title>[^<]*<\/title>/, () => extra));
 });
+waitingExamples.push(
+  ...EXAMPLES.map(example => () =>
+    runCli(path.join(examplesFolder, example.file), '--eligian-map', '-o', mapFile(example).replace('.eligian-map', ''))
+  )
+);
 // First, as it takes the longest
 if (!process.argv.includes('--no-video')) {
   waitingExamples.unshift(...EXAMPLES.filter(({ video }) => video).map(example => () => renderExample(example)));
@@ -674,7 +681,7 @@ await Promise.all(
 // asks for the page only, so a new page could run with the old script. With its contents in its
 // address, the script of a new deploy is a new file to the browser. (Of every deploy: the compiler
 // writes new ids each time, so the contents differ even when no source changed.)
-const runs = EXAMPLES.map(({ id }) => path.join(site, 'examples', id, 'run'));
+const runs = framed.map(({ folder }) => folder);
 for (const directory of [site, path.join(site, 'tour'), path.join(site, 'engine'), ...runs]) {
   const page = path.join(directory, 'index.html');
   const version = createHash('sha256').update(read(directory, 'bundle.js')).digest('hex').slice(0, 10);

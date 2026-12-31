@@ -4,18 +4,21 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
-## Unreleased
+## CLI 1.16.0 and extension 1.12.0 (2026-12-31)
 
 Uses Eligius 4.13.0 (was 4.12.0).
 
 ### Added
 
+- **A speaker view**: your notes, the time and what comes next on your own screen, the presentation on the projector. `eligian dev` has it at `/speaker`. It controls the presentation: *Next*, *Back*, *Play*, and a list of every route and mark to jump to; the arrow keys and a presenter's remote work too. You can reload either window during the talk. It says when the presentation does not answer, is hidden behind another window, or needs a click before it may play sound.
+- **Notes in the program**: `note "Ask who has used it" at 5s` in a timeline, with the times of a route or mark. They are not in the compiled presentation, so the audience never gets them. The editor shows them in the outline and on hover.
+- **`--bundle --speaker`** also writes `speaker.html`, for a talk without the source. The notes are in that file: who has its address can read them.
 - **Presentations that send each other messages** (spec 067): a big screen that counts what people answer in another window, a control panel, a second screen. Declare a message in a library, `message vote(answer: string)`, import it in every program that takes part, give each the same `channel "quiz-night"`, and write `send vote("A")` and `on message vote action count(answer) [ … ]`. The names, the number of arguments and their types are checked on both ends. With `kept` at the end of the declaration, a window that opens later gets the last one. `examples/live-quiz` is a complete one. For now the windows have to be in one browser: phones follow later.
 - **`send` as the verb of a click or a key**: `on click "#a" send vote("A")`.
 - **The editor knows messages**: completion after `send` and `on message`, hover, Go to Definition, Rename (in every file), the parameters while typing, the outline and the formatter.
 - **The text of a message cannot run a script here.** It comes from another window, so putting it in the page with `setElementContent`, which reads HTML, is an error (`message-as-html`), also through a `+`, a constant or an action. The new operation `setElementText` shows any text as it is.
 - **`eligian dev` takes several programs**: `eligian dev stage.eligian phone.eligian` serves each on a port of its own, and they hear each other's messages.
-- The brief interview of the MCP server asks for a presenter-led presentation whether it works together with other windows (question I7), and agents have a page about it (`map-messages`).
+- The brief interview of the MCP server asks for a presenter-led presentation whether it works together with other windows (question I7) and which notes the presenter wants (I8), and agents have a page about it (`map-messages`).
 
 ## CLI 1.15.1 (2026-12-31)
 

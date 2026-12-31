@@ -187,6 +187,8 @@ const SOURCES = {
   // Validator codes added in spec 061 phase 1
   'mark-time-unknown': 'validator',
   'mark-time-out-of-range': 'validator',
+  'note-time-unknown': 'validator',
+  'note-time-out-of-range': 'validator',
   'route-name-invalid': 'validator',
   'route-name-duplicate': 'validator',
   'route-time-unknown': 'validator',

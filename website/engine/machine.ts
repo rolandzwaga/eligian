@@ -7,7 +7,8 @@
  *
  *   box.ts       the drum, the rails and the page       cabinet.ts   the importer
  *   clocks.ts    the position sources                   yard.ts      an action without a pin
- *   tubes.ts     the event bus and the controllers      chapters.ts  what moves when
+ *   tubes.ts     the event bus and the controllers      neighbour.ts the box in another window
+ *   chapters.ts  what moves when
  *
  * There is one parameter, `shot` (chapters.ts). What is on the drum and what runs in which order
  * comes from recording.json, which record.mjs wrote down from the real engine.
@@ -37,6 +38,7 @@ import { Cabinet } from './machine/cabinet';
 import { between, chapterOf, track } from './machine/chapters';
 import { Clocks } from './machine/clocks';
 import { INK, INK_FRAGMENT, mix, PAPER, clamp, smooth } from './machine/look';
+import { Neighbour } from './machine/neighbour';
 import { type Pose, rest } from './machine/pose';
 import { Tubes } from './machine/tubes';
 import { Workshop } from './machine/workshop';
@@ -56,6 +58,7 @@ class World {
   readonly cabinet: Cabinet;
   readonly yard: Yard;
   readonly tubes: Tubes;
+  readonly neighbour: Neighbour;
   private readonly lamp = new DirectionalLight('#fff7e6', 2.5);
 
   constructor(pictures: Record<string, HTMLImageElement>) {
@@ -66,6 +69,7 @@ class World {
     this.cabinet = new Cabinet(shop);
     this.yard = new Yard(shop);
     this.tubes = new Tubes(shop, this.box);
+    this.neighbour = new Neighbour(shop);
 
     lamp.castShadow = true;
     lamp.shadow.mapSize.set(2048, 2048);
@@ -94,9 +98,10 @@ class World {
     this.cabinet.pose(pose);
     this.yard.pose(pose);
     this.tubes.pose(pose);
+    this.neighbour.pose(pose);
     // The lamp goes along to what stands beside the machine
     const { lamp } = this;
-    const x = 5.5 * Math.max(pose.cabinet.up, pose.tubes * 0.6) - 4 * pose.clocks.up;
+    const x = 5.5 * Math.max(pose.cabinet.up, pose.tubes * 0.6) - 4 * pose.clocks.up + 6 * pose.neighbour.up;
     const z = 6 * pose.drawer;
     lamp.target.position.set(x, 1, -1 + z);
     lamp.position.set(x - 7, 14, 9 + z);
@@ -295,6 +300,8 @@ export class MusicBox {
         return at(-LENGTH / 2 - 4.2, AXLE.y + 1.6, AXLE.z + 0.6);
       case 'tube':
         return tubes.end(word);
+      case 'neighbour':
+        return at(18.6, 6.2, -3.7);
       case 'pot':
         return tubes.pot;
       case 'hand':

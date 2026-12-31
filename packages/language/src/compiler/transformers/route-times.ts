@@ -4,7 +4,7 @@
  * resolver, so a route is compiled, validated and shown in the IDE at the
  * same position.
  *
- * A route's time is a time slot: literals, time constants, labels of its
+ * The time of a note (`note "Ask" at 5s`) works the same. A route's time is a time slot: literals, time constants, labels of its
  * timeline (also ones declared after it) and relative literals, which count
  * from the end of the events before it in the body (FR-007-FR-009).
  */
@@ -13,6 +13,7 @@ import {
   isEventTimeReference,
   isPropertyChainReference,
   isVariableReference,
+  type NoteDeclaration,
   type Program,
   type RouteDeclaration,
   type TimeExpression,
@@ -40,7 +41,10 @@ export function programRoutes(program: Program): readonly RouteDeclaration[] {
  * route in the body. An open event leaves it alone, a resolved closed event
  * moves it to the end of its spans, an unresolved closed event makes it unknown.
  */
-export function routeBase(route: RouteDeclaration, resolved: ResolvedTimes): number | undefined {
+export function routeBase(
+  route: RouteDeclaration | NoteDeclaration,
+  resolved: ResolvedTimes
+): number | undefined {
   const routeOffset = route.$cstNode?.offset;
   let base: number | undefined = 0;
   if (routeOffset === undefined) return base;
@@ -60,7 +64,7 @@ export function routeBase(route: RouteDeclaration, resolved: ResolvedTimes): num
  * resolved the route's timeline pass theirs.
  */
 export function resolveRouteTime(
-  route: RouteDeclaration,
+  route: RouteDeclaration | NoteDeclaration,
   resolved: ResolvedTimes = resolveTimelineTimes(route.$container)
 ): number | undefined {
   if (route.time === undefined) return undefined;
@@ -123,6 +127,10 @@ export function outsideTimeline(
 
 export const markTimeUnknownMessage = (name: string): string =>
   `The time of mark '${name}' is not known at compile time: use times, constants, and labels and marks before it`;
+
+/** The same for a note, which may also refer to what comes after it. */
+export const NOTE_TIME_UNKNOWN_MESSAGE =
+  'The time of this note is not known at compile time: use times, constants, labels and marks of this timeline';
 
 /** The same for a route. */
 export const routeTimeUnknownMessage = (name: string): string =>

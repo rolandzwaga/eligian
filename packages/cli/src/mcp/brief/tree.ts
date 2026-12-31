@@ -571,6 +571,18 @@ const DEFINITIONS: readonly Definition[] = [
     docs: ['map-messages'],
     since: 7,
   },
+  {
+    id: 'I8',
+    title: 'Which notes does the presenter want to see for each view, next to the controls?',
+    ask: 'Which notes does the presenter want to see for each view, next to the controls? The audience does not get them; `eligian dev` shows them at `/speaker`.',
+    shape: TEXT_OR_NONE,
+    needs: ['C1', 'S2'],
+    reads: ['C1'],
+    appliesWhen: a => a.get('C1') === 'presenter',
+    when: 'C1 is `presenter`',
+    docs: ['map-timeline-and-providers'],
+    since: 7,
+  },
 
   // D: visual design.
   {
