@@ -1,4 +1,4 @@
-import type { IDevtoolsEngine } from 'eligius';
+import type { IDevtoolsEngine, IEngineConfiguration } from 'eligius';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { Agent, installAgent } from '../agent/agent.js';
 import {
@@ -408,5 +408,35 @@ describe('agent', () => {
       expect(ask()).toBe('{}');
       expect(parseSourceIndex(ask())).toBeUndefined();
     });
+  });
+
+  test('messages between presentations are in the events, also the ones that do not get through', async () => {
+    const configuration: IEngineConfiguration = {
+      ...createConfiguration(),
+      messages: { channel: 'quiz', declarations: [{ name: 'vote', argumentTypes: ['string'] }] },
+    };
+    const { services } = await page.addEngine('#root', configuration);
+    const other = new BroadcastChannel('eligius:quiz');
+    const messages = () =>
+      poll()
+        .events.filter(({ name }) => name.startsWith('message'))
+        .map(({ name, topic, args }) => [name, topic, ...args]);
+    try {
+      poll();
+      services.sendMessage('vote', ['A']);
+      services.sendMessage('vote', ['B'], { bySeek: true });
+      other.postMessage({ eligius: 1, kind: 'message', name: 'vote', args: ['C'] });
+      other.postMessage({ eligius: 1, kind: 'message', name: 'vote', args: [1] });
+      await vi.waitFor(() =>
+        expect(messages()).toEqual([
+          ['message-sent', 'vote', '"A"'],
+          ['message-not-sent', 'vote', 'a seek only sends messages that are kept', '"B"'],
+          ['message', 'vote', '"C"'],
+          ['message-refused', 'vote', 'it takes a string as argument 1, got a number', '1'],
+        ])
+      );
+    } finally {
+      other.close();
+    }
   });
 });

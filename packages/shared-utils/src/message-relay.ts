@@ -1,8 +1,7 @@
 /**
- * The messages between the programs of one `eligian dev phone.eligian stage.eligian` (spec 067).
- * Each program has a port, and so an address, of its own, and a `BroadcastChannel` does not leave
- * an address. The page posts what it sends to its server, and every other page of these servers
- * gets it as the server-sent event `message`.
+ * Passes the messages of presentations on (spec 067) where a `BroadcastChannel` does not reach:
+ * between the pages of one `eligian dev phone.eligian stage.eligian`, which have a port, and so an
+ * address, of their own, between the previews in VS Code, and in the scenarios of `eligian smoke`.
  */
 export interface RelayedMessage {
   /** The page that sent it, which does not get it back */
@@ -30,6 +29,21 @@ export function createMessageRelay(): MessageRelay {
     },
   };
 }
+
+/** A page on the relay as a transport of Eligius (its `IMessageTransport`). */
+export const relayTransport = (relay: MessageRelay, page: string) => (channel: string) => {
+  let leave = () => {};
+  return {
+    // Later, as a `BroadcastChannel`: the sender is done before anyone reacts
+    send: (data: unknown) => queueMicrotask(() => relay.send({ from: page, channel, data })),
+    onReceive: (handler: (data: unknown) => void) => {
+      leave = relay.join(page, message => {
+        if (message.channel === channel) handler(message.data);
+      });
+    },
+    close: () => leave(),
+  };
+};
 
 export function parseRelayedMessage(body: unknown): RelayedMessage | undefined {
   if (typeof body !== 'object' || body === null) return undefined;

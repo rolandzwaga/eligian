@@ -16,7 +16,7 @@ export function buildMessageHover(message: MessageDeclaration, comments: Comment
   const description = extractJSDoc(message, comments)?.description;
   if (description) builder.text(description).blank();
   builder.text(
-    `\`send ${message.name}(…)\` sends it to the other presentations on the channel, not to this one; there \`on message ${message.name} action …\` receives it.`
+    `\`send ${message.name}(…)\` sends it to the other presentations on the channel, not to this one; there \`on message ${message.name} action …\` receives it. One more parameter of that action is the sender: an anonymous text that is the same for every message of one presentation.`
   );
   builder
     .blank()

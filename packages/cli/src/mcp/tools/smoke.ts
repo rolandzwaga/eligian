@@ -74,7 +74,7 @@ export const NAME = 'eligian_smoke' as const;
 export const DESCRIPTION =
   'Smoke-play Eligian programs at runtime: compile each file and play every timeline on the ' +
   'real Eligius engine (headless jsdom), then replay an optional scenario (click, key, seek, ' +
-  'navigate, wait, snapshot) and check its assertions. It runs in a child process ' +
+  'navigate, wait, message, snapshot) and check its assertions. It runs in a child process ' +
   '(`eligian smoke --format ndjson`). A full presentation can take 40 s or more: pass `paths` ' +
   'for one file, or `timelines` for a subset. After `timeoutMs` (default 45000) the child is ' +
   'stopped and the result holds what was played so far, with `partial: true`. `ok: true` means ' +
@@ -85,7 +85,9 @@ export const DESCRIPTION =
   'A scenario is an array of steps, `{ steps, assertions }`, or the path of ' +
   'a scenario JSON file, and applies to one program file. Steps: `{ "seek": <s> }`, ' +
   '`{ "click": "<selector>" }`, `{ "key": "<key>", "in"?: "<selector>" }`, ' +
-  '`{ "navigate": "<timeline>" }`, `{ "wait": <ms> }`, `{ "snapshot": "<label>" }`. Each step ' +
+  '`{ "navigate": "<timeline>" }`, `{ "wait": <ms> }`, ' +
+  '`{ "message": "<name>", "args"?: [ … ] }` (as another presentation sends it), ' +
+  '`{ "snapshot": "<label>" }`. Each step ' +
   'returns the active timeline, the position and a snapshot of every layout id (exists, ' +
   'classes, text, style, visible, controllers) plus `activeTimelineActions`; concise steps ' +
   'carry only the entries that changed since the previous step, `response_format: "detailed"` ' +

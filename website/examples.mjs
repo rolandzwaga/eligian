@@ -106,7 +106,7 @@ export const GROUPS = [
         phone: 'live-quiz/phone.eligian', from: /^action ask/,
         card: 'Two presentations that talk: vote on the phone, see it on the big screen.',
         tip: 'Vote on the phone and watch the bar grow. Then ask question 2 on the big screen. With this page open in a second tab, you have two phones.',
-        shows: 'Messages between two programs, declared once in a library that both import. For now both have to be open in the same browser.',
+        shows: 'Messages between two programs, declared once in a library that both import. In a room, <code>npx eligian present</code> shows a QR code, and everybody votes on their own phone.',
       },
       {
         id: 'chart', name: 'Live chart', file: 'live-chart/main.eligian', files: ['first-race.json', 'rematch.json', ...CONTROLS, 'layout.html', 'styles.css'],

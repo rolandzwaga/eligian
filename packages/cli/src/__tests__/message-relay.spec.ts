@@ -1,8 +1,8 @@
 /** The messages between the programs of one `eligian dev` (spec 067) */
 import { fileURLToPath } from 'node:url';
+import { createMessageRelay, parseRelayedMessage } from '@eligian/shared-utils/message-relay';
 import { describe, expect, it } from 'vitest';
 import { type DevServer, startDevServer } from '../dev/dev-server.js';
-import { createMessageRelay, parseRelayedMessage } from '../dev/message-relay.js';
 
 describe('the message relay', () => {
   it('gives a message to every other page, until it leaves', () => {

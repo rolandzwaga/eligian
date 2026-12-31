@@ -46,6 +46,8 @@ export function startSpeakerView(data: SpeakerData, version: string): void {
   const reloadedKey = `${channel.name}:reloaded`;
 
   let state: StageState | undefined;
+  /** On another device than the stage (`eligian present --speaker`) */
+  const isRemote = '__eligianRemote' in window;
   let unanswered = 0;
   /** Where the stage will be, so that a second press of Next goes one further */
   let pending: { readonly id: string; readonly at?: Position; readonly since: number } | undefined;
@@ -157,7 +159,7 @@ export function startSpeakerView(data: SpeakerData, version: string): void {
       location.protocol === 'file:' ||
         (state !== undefined && (!isOn || !state.visible || state.problem !== undefined))
     );
-    element('open-stage').hidden = isOn;
+    element('open-stage').hidden = isOn || isRemote;
 
     const stop = at && currentStop(data, at);
     const following = at && nextStop(data, at);

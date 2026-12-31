@@ -13,6 +13,7 @@ import { activeTimelineActions, type EligianMap } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import type { IEligiusEngine, IEngineConfiguration } from 'eligius';
+import { describe } from './describe.js';
 import { initPhase } from './init-failure.js';
 import type { SmokeProblem } from './smoke-runner.js';
 
@@ -26,6 +27,14 @@ export const ScenarioStep = Schema.Union([
   Schema.Struct({ key: Schema.String, in: Schema.optionalKey(Schema.String) }),
   Schema.Struct({ navigate: Schema.String }),
   Schema.Struct({ wait: NonNegative }),
+  Schema.Struct({
+    message: Schema.String,
+    args: Schema.optionalKey(
+      Schema.Array(Schema.Union([Schema.String, Schema.Finite, Schema.Boolean]))
+    ),
+    /** Which other presentation sends it: another name has another sender id */
+    from: Schema.optionalKey(Schema.String),
+  }),
   Schema.Struct({ snapshot: Schema.String }),
 ]);
 export type ScenarioStep = typeof ScenarioStep.Type;
@@ -122,7 +131,8 @@ const ELEMENT_FIELDS = [
 
 const STEP_FORMS =
   '{ "seek": <seconds> }, { "click": "<selector>" }, { "key": "<key>", "in"?: "<selector>" }, ' +
-  '{ "navigate": "<timeline>" }, { "wait": <ms> }, { "snapshot": "<label>" }';
+  '{ "navigate": "<timeline>" }, { "wait": <ms> }, ' +
+  '{ "message": "<name>", "args"?: [<text, number or boolean>], "from"?: "<who>" }, { "snapshot": "<label>" }';
 
 /** Unknown keys are refused, so a misspelt field is not silently ignored. */
 const STRICT = { onExcessProperty: 'error' } as const;
@@ -223,6 +233,8 @@ export interface ScenarioContext {
   readonly step: (what: string, run: () => unknown) => Promise<void>;
   readonly report: (problem: SmokeProblem) => void;
   readonly onStep: (result: ScenarioStepResult) => void;
+  /** Sends a message as another presentation would; throws when the program does not declare it so */
+  readonly sendMessage: (name: string, args: readonly unknown[], from?: string) => void;
 }
 
 /** Eligius' jQuery data key of the controllers attached to an element (plan P6). */
@@ -328,6 +340,20 @@ export async function runScenario(
     } else if ('wait' in current) {
       const ms = current.wait;
       await step(`${what}: wait ${ms} ms`, () => new Promise(resolve => setTimeout(resolve, ms)));
+    } else if ('message' in current) {
+      const { message, args = [], from } = current;
+      await step(`${what}: message ${message}`, () => {
+        try {
+          context.sendMessage(message, args, from);
+        } catch (error) {
+          report({
+            code: 'scenario-message-invalid',
+            severity: 'error',
+            step: index,
+            message: `${what}: ${describe(error)}`,
+          });
+        }
+      });
     }
     // snapshot: no action; the label is recorded with the result
   };

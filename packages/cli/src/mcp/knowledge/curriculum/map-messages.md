@@ -85,6 +85,9 @@ topic `vote`.
   count again.
 - **A message can be missed.** There is no answer and no error when nobody listens. Send how
   things are, not a difference.
+- **A message can be late.** A phone that lost the network sends its answer when it is back, and by
+  then another question can be on. When that matters, send along what it is about:
+  `vote(question: number, answer: string)`.
 
 ## The text of a message is somebody else's
 
@@ -97,6 +100,52 @@ an action. Numbers and booleans are safe.
 - Bundles: windows of one browser that have the pages from one address (one web server).
 - `eligian dev stage.eligian phone.eligian`: all of them in one command. Two separate `eligian dev`
   commands do not hear each other.
-- `eligian_smoke`, `eligian_look`, `render` and `a11y`: nothing is sent and nothing arrives, so a
-  program must also look right before the first message.
-- Phones on another network or browser do not work yet. Say so when the user asks for it.
+- The previews in VS Code hear each other, and a row under the controls sends a message by hand.
+- `eligian_smoke` with a scenario: the step `{ "message": "vote", "args": ["A"] }` arrives as from
+  another program. Write one for every `on message`, and assert what it changes. A `seek` step
+  before it sets the time.
+- The walk of `eligian_smoke`, `eligian_look`, `render` and `a11y`: nothing is sent and nothing
+  arrives, so a program must also look right before the first message.
+- Phones in the room, on the same network: `eligian present <stage bundle> --audience <phone
+  bundle>` shows a QR code to join. The programs stay the same. Phones on another network do not
+  work: say so when the user asks for it.
+
+## One vote per phone
+
+A handler may have one parameter more than the message: who sent it, an anonymous text that is the
+same for every message of one presentation. Keep who has been counted, and count the others:
+
+```eligian probe
+styles "./probe.css"
+layout "./probe-layout.html"
+
+message vote(answer: string)
+channel "quiz-night"
+
+on message vote action count(answer, sender) [
+  setOperationData({ textContent: $globaldata.voters })
+  splitString(" ")
+  setOperationData({ arrayData: $operationdata.resultArray, findValue: sender })
+  findInArray("item")
+  if ($operationdata.foundIndex == -1) {
+    setData({ "$globaldata.voters": $globaldata.voters + " " + sender })
+    calc($globaldata.votes, 1, "+")
+    setData({ "$globaldata.votes": $operationdata.calculationResult })
+    selectElement("#box")
+    setElementText($globaldata.votes)
+  }
+]
+
+timeline "main" in "#stage" using raf {
+  on enter [ setData({ "$globaldata.voters": "", "$globaldata.votes": 0 }) ]
+  at 0s..5s [ selectElement("#box") ]
+}
+```
+
+- With `eligian present` the server gives the sender, so a phone that reloads stays the same one.
+  In other places a reload gives another sender. Somebody who wants to vote twice can (another
+  browser): it is good for a quiz, not for an election.
+- A phone can only send the messages that its own program sends, and what it sends reaches the big
+  screen only, never the other phones. A `send` in a host module does not count as one.
+- In a scenario of `eligian_smoke` the steps `{ "message": "vote", "args": ["A"], "from": "Ann" }`
+  and the same with `"from": "Bob"` have two senders.

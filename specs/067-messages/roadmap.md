@@ -135,6 +135,13 @@ Exit: the first half of the success criterion, in a spec with a real browser.
 
 ### Phase 3: messages while you make them
 
+**Status: built on 2026-12-31.** What came out different from the list below:
+
+- The relay of `eligian dev` moved to `packages/shared-utils` and also serves the previews and `eligian smoke`. A `BroadcastChannel` between webviews was not tried: it needs a VS Code with a window, and the relay works either way.
+- `eligian smoke` got no option of its own: a scenario has a step `{ "message": "vote", "args": ["A"] }`, and a `seek` before it gives the time. So `eligian_smoke` and `eligian_verify` have it too, with their assertions.
+- DevTools needs Eligius 4.14 (`services.messageObserver`) for what is sent and refused; what arrives was in its events already.
+- Tried with the script and the page of the preview in Chromium, not in VS Code itself.
+
 1. The preview in VS Code: two open previews hear each other. Webviews probably do not share a `BroadcastChannel`, so the extension passes the messages on; try this first.
 2. A way to send a message by hand, to try `stage` without `phone`: in the preview, and as an option of `eligian smoke` that sends given messages at given times.
 3. DevTools shows messages that are sent, received and dropped.
@@ -159,6 +166,17 @@ Exit: `examples/live-quiz` can be made and tried without leaving the editor.
 Exit: a talk from the slide deck example with two windows; reload each one halfway. Usable with the keyboard and a screen reader.
 
 ### Phase 5: phones on the same network
+
+**Status: built on 2026-12-31**, needs Eligius 4.14.0. What came out different from the list below:
+
+- Nothing marks the messages for the audience in the program. What the program of the phones itself sends is what a phone may send: `--bundle` writes that in `messages.json`. A `send` in a host module is not seen there, so it is refused, and the terminal says so.
+- There are two servers. The stage and the page with the QR code are on `localhost`, so the one on the network has nothing of them.
+- Messages of a phone go to the stage only, not to other phones. The server answers for the stage with the last `kept` messages, so no phone can.
+- The speaker's phone gets the speaker view of phase 4 (`--speaker`), at a secret address of its own.
+- The sender is one parameter more in a handler, `count(answer, sender)`. The server makes it from a cookie, so a phone that reloads stays the same one. The quiz uses it; it also worked with real pages before that change.
+- Eligius exports the check of a message for a server (`eligius/messages`), so both sides have the same rules. The QR code is `uqr`, compiled into the CLI.
+- Measured on one computer with 100 simulated phones and the stage in Chromium: all joined in 0.2 s; a question was on every phone in 60 ms; 100 votes at once were on the big screen in 50 ms; the server used 160 MB.
+- **Not tried with a real phone or at a venue.** The pages ran in Chromium with the size of a phone, over the address on the network.
 
 1. A command of its own, `eligian present <bundle>`: it serves **only the bundles** and the relay, never the sources, and listens on the network. `eligian dev` stays on `localhost` (G5).
 2. A page to join, with a QR code and an address that is hard to guess.

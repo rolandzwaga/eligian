@@ -84,6 +84,7 @@ Three programs that hand the timeline something else to move:
   questions and counts the answers, `phone.eligian` sends them, and `quiz.eligian` declares the
   messages for both. Watch them side by side in one browser with
   `node packages/cli/bin/cli.js dev examples/live-quiz/stage.eligian examples/live-quiz/phone.eligian --open`.
+  With real phones in the room: `eligian present`, see the comment in `quiz.eligian`.
 - **[live-chart/](live-chart/)**: `loadJson` for one of two data files, a `for` loop that gives every
   bar its height, and a `stagger` that shows them minute by minute.
 - **[languages/](languages/)**: a `languages` block, a locales file, and `LabelController`s that

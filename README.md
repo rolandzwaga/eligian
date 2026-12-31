@@ -79,7 +79,7 @@ action fadeIn(selector, duration) [
 - **Asset imports**: CSS, HTML, and library file imports with validation
 - **Event actions**: Runtime event handlers with compile-time validation
 - **Routes and deep links**: `route "<name>" at <time>` names a place in a timeline and `navigate to route "<name>"` goes there; in the bundle every route is a deep link (`#/<name>`) and the browser's Back button works
-- **Presentations that send each other messages**: `message vote(answer: string)` in a shared library, `channel "<name>"` in each program, `send vote("A")` and `on message vote action …`: a big screen that shows what people answer in another window, checked on both ends (`examples/live-quiz`)
+- **Presentations that send each other messages**: `message vote(answer: string)` in a shared library, `channel "<name>"` in each program, `send vote("A")` and `on message vote action …`: a big screen that shows what people answer in another window, checked on both ends (`examples/live-quiz`). Phones in the room join with a QR code: `eligian present dist/stage --audience dist/phone`
 - **GSAP animations**: `tween` and host choreographies (`choreography` in `extensions`) animate on the timeline's clock, so pause and seek show the right picture; Flip morphs between views (GSAP is installed by your project)
 - **Moments with names**: `at … as intro` and `mark` name a time that other times are attached to (`at intro.end + 2s..`); an open range (`at 5s.. [ start ] [ end ]`) stays until the view is left
 - **Player controls**: a play button, a slider, a clock, a progress bar and a language picker are built-in controllers, with no JavaScript of your own; `CssParameterController` lets the timeline write CSS variables

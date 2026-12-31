@@ -297,7 +297,9 @@ describe('messages (spec 067)', () => {
 
     it('the parameters of a handler', async () => {
       expect(
-        await check(program('on message vote action b(x: number, y) [ selectElement("div") ]'))
+        await check(
+          program('on message vote action b(x: number, sender, y) [ selectElement("div") ]')
+        )
       ).toMatchObject([
         { at: 'y', code: 'event_argument_count_mismatch' },
         { at: 'number', code: 'event_type_mismatch' },
@@ -306,6 +308,20 @@ describe('messages (spec 067)', () => {
       expect(
         await check(program('on message question action b(i) [ send vote(i) ]'))
       ).toMatchObject([{ at: 'i', code: 'message-argument-type' }]);
+    });
+
+    it('the sender after the arguments of the message', async () => {
+      const handler = (parameters: string, body = '') =>
+        check(
+          program(`on message question action b(${parameters}) [ selectElement("div") ${body} ]`)
+        );
+      expect(await handler('i, sender', 'send vote(sender)')).toEqual([]);
+      expect(await handler('i, sender: number')).toMatchObject([
+        { at: 'number', text: expect.stringContaining('the sender'), code: 'event_type_mismatch' },
+      ]);
+      expect(await handler('i, sender', 'setElementContent(sender, "overwrite")')).toMatchObject([
+        { at: 'sender', code: 'message-as-html' },
+      ]);
     });
 
     it('an imported name that the library does not have', async () => {

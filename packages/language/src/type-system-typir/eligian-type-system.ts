@@ -35,6 +35,7 @@ import {
   isEventActionDefinition,
   isRegularActionDefinition,
 } from '../generated/ast.js';
+import { handlerArguments } from '../utils/message-scope.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
 import { registerEventInference } from './inference/event-inference.js';
 import { registerImportInference } from './inference/import-inference.js';
@@ -250,7 +251,8 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
         // The handler of a message knows the types from its declaration (spec 067)
         const handler = param.$container;
         if (isEventActionDefinition(handler)) {
-          const type = handler.message?.ref?.parameters[param.$containerIndex ?? 0]?.type;
+          const message = handler.message?.ref;
+          const type = message && handlerArguments(message)[param.$containerIndex ?? 0]?.type;
           if (type) return this.resolveTypirPrimitiveType(type) ?? this.unknownType;
         }
         // No annotation - let Typir infer from usage

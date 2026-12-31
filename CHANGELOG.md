@@ -4,6 +4,16 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+- **Phones in the room**: `eligian present dist/stage --audience dist/phone` gives a presentation from its bundle and lets everyone on the same network join with a QR code. The programs stay as they are. The big screen is on your computer only; the network gets the bundle for the phones, at an address with a secret part, and never a source. A phone can only send the messages that its own program sends, and they reach the big screen only. A phone that was asleep gets the question that is on now.
+- **Your notes and controls on your own phone**: `eligian present dist/stage --speaker`, at a secret address of its own.
+- **One vote per phone**: a handler can have one parameter more than its message, who sent it: `on message vote action count(answer, sender)`. It is an anonymous text. `examples/live-quiz` counts one vote per phone with it. In a smoke scenario, `"from"` gives a message step another sender.
+- `--bundle` also writes `messages.json` for a program with messages: `eligian present` reads it.
+- Preview: presentations with the same `channel` hear each other when both previews are open, and the row *Send message* under the controls sends a message by hand.
+- `eligian smoke`: a scenario can send a message as another presentation would, with the step `{ "message": "vote", "args": ["A"] }`. Also in `eligian_smoke` and `eligian_verify`. A message that the program does not declare so is `scenario-message-invalid`.
+- Eligius DevTools shows the messages that are sent, and the ones that are refused with the reason. This needs Eligius 4.14 in the page.
+
 ## CLI 1.16.0 and extension 1.12.0 (2026-12-31)
 
 Uses Eligius 4.13.0 (was 4.12.0).

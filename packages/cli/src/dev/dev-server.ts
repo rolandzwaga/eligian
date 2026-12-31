@@ -17,6 +17,7 @@
  * - Passes the requests of the MCP tool `eligian_inspect` to the page (inspection.ts).
  * - Media files are served with Range support, so video can seek.
  */
+
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, type FSWatcher, watch } from 'node:fs';
@@ -30,10 +31,16 @@ import {
   locateInitFailure,
   programFiles,
 } from '@eligian/language';
+import {
+  createMessageRelay,
+  type MessageRelay,
+  parseRelayedMessage,
+} from '@eligian/shared-utils/message-relay';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
 import { AssetError, CompilationError, ParseError } from '../compile-file.js';
+import { listen, parseJson, readBody } from '../http.js';
 import { videoOfPartial } from '../render/partial-file.js';
 import { MIME, serveFile } from '../serve-file.js';
 import {
@@ -47,7 +54,6 @@ import { speakerHtml, speakerVersion, withStageAgent } from '../speaker/speaker-
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
 import { recordDevServer } from './dev-server-record.js';
 import { createInspection, MAX_ANSWER_BYTES, pageAgentScript } from './inspection.js';
-import { createMessageRelay, type MessageRelay, parseRelayedMessage } from './message-relay.js';
 import { createOutputDirectory, removeOutputDirectory } from './output-directory.js';
 import { outsideFiles } from './outside-files.js';
 import {
@@ -705,57 +711,6 @@ function alternativesOf(
     return where ? [{ file: where.file, line: where.line, column: where.column, via }] : [];
   });
   return places.length > 0 ? places : undefined;
-}
-
-/** A request body as text, or undefined once it passes `limit` bytes (the rest is discarded). */
-function readBody(request: http.IncomingMessage, limit: number): Promise<string | undefined> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    const onData = (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > limit) {
-        request.off('data', onData);
-        request.resume();
-        resolve(undefined);
-        return;
-      }
-      chunks.push(chunk);
-    };
-    request.on('data', onData);
-    request.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    request.on('error', reject);
-  });
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Listen on `port`, or the next free one (up to 10 further). */
-function listen(server: http.Server, port: number, attempts = 10): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const tryPort = (candidate: number, left: number) => {
-      const onError = (error: NodeJS.ErrnoException) => {
-        server.off('listening', onListening);
-        if (error.code === 'EADDRINUSE' && left > 0) tryPort(candidate + 1, left - 1);
-        else reject(error);
-      };
-      const onListening = () => {
-        server.off('error', onError);
-        const address = server.address();
-        resolve(typeof address === 'object' && address ? address.port : candidate);
-      };
-      server.once('error', onError);
-      server.once('listening', onListening);
-      server.listen(candidate, 'localhost');
-    };
-    tryPort(port, attempts);
-  });
 }
 
 function openBrowser(url: string, log: (line: string) => void): void {

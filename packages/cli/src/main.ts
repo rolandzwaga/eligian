@@ -9,6 +9,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { getCompilerVersion, parseSelectorNotInLayout, STARTERS } from '@eligian/language';
+import { createMessageRelay } from '@eligian/shared-utils/message-relay';
 import chalk from 'chalk';
 import { Command } from 'commander';
 import { Cause, Effect, Exit, Option } from 'effect';
@@ -32,7 +33,6 @@ import {
   ParseError,
 } from './compile-file.js';
 import { type DevServer, startDevServer } from './dev/dev-server.js';
-import { createMessageRelay } from './dev/message-relay.js';
 import { exitWhenWritten } from './exit.js';
 import { FMT_FORMATS, runFmt } from './fmt.js';
 import { runInit } from './init.js';
@@ -490,6 +490,30 @@ export default function main(): void {
         void Promise.all(servers.map(server => server.close())).then(() => process.exit(0));
       process.on('SIGINT', stop);
       process.on('SIGTERM', stop);
+    });
+
+  // Present command (spec 067, phase 5): the bundles of a talk, for phones on the same network
+  program
+    .command('present')
+    .description(
+      'give a presentation from its bundle, and let phones on the same network join in with another one'
+    )
+    .argument('<bundle>', 'the bundle for the big screen, made with --bundle')
+    .option(
+      '--audience <bundle>',
+      'the bundle for the phones in the room; they join with a QR code'
+    )
+    .option('--speaker', 'your notes and controls on your own phone (a bundle made with --speaker)')
+    .option('-p, --port <port>', 'port (the next free one is used when it is taken)', '5190')
+    .option('--host <address>', 'the address of this computer on the network')
+    .action(async (input: string, cmdOptions: Record<string, unknown>) => {
+      const { PresentError } = await import('./present/bundle.js');
+      const { runPresent } = await import('./present/present-command.js');
+      await runPresent(input, cmdOptions).catch(error => {
+        if (!(error instanceof PresentError)) throw error;
+        console.error(`Error: ${error.message}`);
+        process.exit(1);
+      });
     });
 
   // Render command (spec 063): the presentation as a video file

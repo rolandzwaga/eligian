@@ -33,7 +33,13 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
-import type { IEligiusResourceRegistrations, IEngineConfiguration, TMotion } from 'eligius';
+import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
+import type {
+  IEligiusResourceRegistrations,
+  IEngineConfiguration,
+  IEngineFactoryOptions,
+  TMotion,
+} from 'eligius';
 import { inlineCssImports } from '../bundler/css-imports.js';
 import {
   type HostRegistrations,
@@ -83,6 +89,7 @@ export const SMOKE_CODES = [
   'scenario-selector-not-found',
   'scenario-unknown-timeline',
   'scenario-assertion-failed',
+  'scenario-message-invalid',
   'smoke-timeout',
   'position-nondeterministic',
 ] as const;
@@ -194,7 +201,8 @@ export async function smokeConfig(
   map: EligianMap,
   options: SmokeOptions = {}
 ): Promise<SmokeResult> {
-  const { EngineFactory, EligiusResourceImporter } = await loadEligius();
+  const eligius = await loadEligius();
+  const { EngineFactory, EligiusResourceImporter } = eligius;
   // Eligius 4.7: tween and runChoreography use the gsap the presentation installed
   useProjectGsap(options.sourceDir);
   useProjectFiles(options.sourceDir);
@@ -321,7 +329,11 @@ export async function smokeConfig(
       options.registrations
     );
     let setupFailed = false;
-    const createEngine = (configuration: IEngineConfiguration, motion: TMotion = 'full') => {
+    const createEngine = (
+      configuration: IEngineConfiguration,
+      motion: TMotion = 'full',
+      messages: IEngineFactoryOptions['messages'] = false
+    ) => {
       clearBrowserStorage();
       const { engine, eventbus } = new EngineFactory(
         new EligiusResourceImporter(resources),
@@ -329,7 +341,7 @@ export async function smokeConfig(
         {
           input: { playToggle: false, resize: false },
           motion,
-          messages: false,
+          messages,
         }
       ).createEngine(configuration);
       engine.on('error', error => {
@@ -440,7 +452,10 @@ export async function smokeConfig(
       );
       startTrace();
       // Every timeline, whatever --timeline says: a navigate step asks for its target
-      const engine = createEngine(runnableWith(config.timelines));
+      const relay = createMessageRelay();
+      const engine = createEngine(runnableWith(config.timelines), 'full', {
+        transport: relayTransport(relay, 'program'),
+      });
       const collected: ScenarioStepResult[] = [];
       steps = collected;
       try {
@@ -451,6 +466,9 @@ export async function smokeConfig(
           scenario: options.scenario,
           step,
           report,
+          sendMessage: messageSender(eligius, config, from =>
+            relayTransport(relay, `scenario ${from}`)
+          ),
           onStep: result => {
             collected.push(result);
             options.listener?.step?.(result);
@@ -713,4 +731,25 @@ async function withTimeout<T>(promise: Promise<T>, ms: number, what: string): Pr
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The other presentations of a scenario, by name: they send what the steps say. */
+function messageSender(
+  { Eventbus, MessageAdapter }: Awaited<ReturnType<typeof loadEligius>>,
+  { messages }: IEngineConfiguration,
+  transport: (from: string) => ConstructorParameters<typeof MessageAdapter>[3]
+): (name: string, args: readonly unknown[], from?: string) => void {
+  const senders = new Map<string, InstanceType<typeof MessageAdapter>>();
+  return (name, args, from = '') => {
+    if (!messages) throw new Error('the program has no messages: it needs a channel');
+    const known = senders.get(from);
+    const sender =
+      known ??
+      new MessageAdapter({ on: () => () => {} }, new Eventbus(), messages, transport(from));
+    if (!known) {
+      sender.connect();
+      senders.set(from, sender);
+    }
+    sender.send(name, args);
+  };
 }

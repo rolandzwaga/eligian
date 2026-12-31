@@ -2,6 +2,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
+  /** By document: what its preview sends, what it was given, and closing it */
+  panels: new Map<string, any>(),
   editorChanged: (_editor: unknown): void => {},
   reveal: vi.fn(),
 }));
@@ -17,10 +19,24 @@ vi.mock('vscode', () => ({
 
 vi.mock('../PreviewPanel.js', () => ({
   PreviewPanel: class {
+    delivered: unknown[] = [];
+    send = (_channel: unknown, _data: unknown): void => {};
+    close = (): void => {};
+    constructor(document: unknown) {
+      h.panels.set(String(document), this);
+    }
     reveal = h.reveal;
     viewColumn = 2;
     isActive = true;
-    onDispose() {}
+    onDispose(close: () => void) {
+      this.close = close;
+    }
+    onPresentationMessage(send: (channel: unknown, data: unknown) => void) {
+      this.send = send;
+    }
+    deliverMessage(channel: string, data: unknown) {
+      this.delivered.push([channel, data]);
+    }
     dispose() {}
   },
 }));
@@ -61,4 +77,24 @@ test('the preview command takes the focus', () => {
   manager.showPreview(uri);
   manager.showPreview(uri);
   expect(h.reveal.mock.calls).toEqual([[]]);
+});
+
+test('the previews hear each other, until one is closed', () => {
+  const manager = PreviewManager.getInstance({} as ExtensionContext);
+  const [stage, phone, other] = ['stage', 'phone', 'other'].map(name => {
+    manager.showPreview({ toString: () => name } as Uri);
+    return h.panels.get(name);
+  });
+  phone.send('quiz', { vote: 'A' });
+  expect(stage.delivered).toEqual([['quiz', { vote: 'A' }]]);
+  expect(phone.delivered).toEqual([]);
+
+  // Not a channel: nothing to pass on
+  phone.send(undefined, {});
+  expect(stage.delivered).toHaveLength(1);
+
+  other.close();
+  stage.send('quiz', 1);
+  expect(phone.delivered).toEqual([['quiz', 1]]);
+  expect(other.delivered).toHaveLength(1);
 });

@@ -2284,7 +2284,10 @@ timeline "phone" in "#app" using raf {
 - **`send <message>(<arguments>)`** is a statement in any block, and a verb of `on <event>` and
   `on key`. As a verb its arguments are known at compile time, like those of `run`.
 - **`on message <message> action <name>(<parameters>) [ … ]`** receives. The parameters are the
-  arguments in order; without a type they get the type of the declaration.
+  arguments in order; without a type they get the type of the declaration. One parameter more is
+  the sender (`count(answer, sender)`): an anonymous `string` that is the same for every message
+  of one presentation. It tells the others apart, for example to count one vote per phone. With
+  `eligian present` it stays the same when a phone reloads; elsewhere a reload gives another one.
 - **`kept`**: a presentation that opens later, or reloads, receives the last one of each kept
   message, and a seek or a jump sends it too. Other messages are only sent while playing or by
   the user.
@@ -2301,7 +2304,13 @@ What to know:
   the program about the others of that library, so a message it ignores is not a mistake.
 - Bundles hear each other in windows of one browser, on one address (`BroadcastChannel`).
   `eligian dev stage.eligian phone.eligian` serves several programs that hear each other. In
-  `eligian smoke`, `render`, `look` and `a11y` nothing is sent and nothing arrives.
+  `eligian smoke`, `render`, `look` and `a11y` nothing is sent and nothing arrives, except what
+  the `message` steps of a smoke scenario send.
+- `eligian present <bundle> --audience <bundle>` lets phones on the same network join, without a
+  change to the programs. A phone can send only the messages that its own program sends, and they
+  reach the big screen only.
+- Previews in VS Code hear each other. When a presentation declares messages, a row under the
+  controls of its preview sends one by hand, to try it without the presentation it talks to.
 - `message`, `channel`, `send` and `kept` are contextual keywords.
 
 **Compiles to** `messages` of the configuration (`channel`, `declarations`), the operation

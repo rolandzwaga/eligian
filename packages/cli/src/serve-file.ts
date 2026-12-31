@@ -5,6 +5,7 @@
 import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
 import * as path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 import { fileType } from '@eligian/shared-utils';
 
 /** The text types; the others are in the table of shared-utils */
@@ -42,16 +43,14 @@ export async function serveFile(
         response.writeHead(416, { 'Content-Range': `bytes */${stat.size}` }).end();
         return;
       }
-      const buffer = Buffer.alloc(end - start + 1);
-      await handle.read(buffer, 0, buffer.length, start);
       response.writeHead(206, {
         'Content-Type': type,
         'Content-Range': `bytes ${start}-${end}/${stat.size}`,
         'Accept-Ranges': 'bytes',
-        'Content-Length': buffer.length,
+        'Content-Length': end - start + 1,
         'Cache-Control': 'no-store',
       });
-      response.end(buffer);
+      await send(handle.createReadStream({ start, end, autoClose: false }), response);
       return;
     }
     response.writeHead(200, {
@@ -60,8 +59,18 @@ export async function serveFile(
       'Content-Length': stat.size,
       'Cache-Control': 'no-store',
     });
-    response.end(await handle.readFile());
+    await send(handle.createReadStream({ autoClose: false }), response);
   } finally {
     await handle.close();
+  }
+}
+
+/** A piece at a time: a room full of phones may ask for the same video. */
+async function send(file: NodeJS.ReadableStream, response: http.ServerResponse): Promise<void> {
+  try {
+    await pipeline(file, response);
+  } catch (error) {
+    // Who asked has gone, or has heard enough of a video
+    if ((error as NodeJS.ErrnoException).code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
   }
 }
