@@ -228,9 +228,10 @@ const RACE_CARDS = {
  * @param mapOf gives the Eligian map of a program
  * @param grammar the TextMate grammar of the VS Code extension
  * @param inEditor gives the class of a scope in the editor window
+ * @param inPlayground the ids of the examples that run in the playground
  * @param repository the address of the examples folder on GitHub
  */
-export function examplePages({ examples, mapOf, grammar, inEditor, repository }) {
+export function examplePages({ examples, mapOf, grammar, inEditor, repository, inPlayground }) {
   const read = file => readFileSync(path.join(examples, file), 'utf8').replaceAll('\r\n', '\n').trimEnd();
   const eligian = rulesOf(grammar);
   const art = cardArt(path.join(examples, 'cast'));
@@ -328,7 +329,7 @@ ${GROUPS.map(
   <div class="pane">
     ${example.phone ? '<div class="two">' : ''}<iframe id="run" class="tile" src="run/" title="${example.name}, ${example.phone ? 'the big screen' : 'running'}" allow="autoplay; fullscreen"${example.keys ? ' data-keys' : ''}${/ using (raf|video|audio)/.test(code) ? ' data-plays' : ''}></iframe>${example.phone ? `<iframe class="tile" src="phone/" title="${example.name}, a phone"></iframe></div>` : ''}
     <section class="code" aria-label="The timeline">
-      <h2>${name} <button type="button" data-source>Source</button></h2>
+      <h2>${name} <span class="to">${inPlayground.has(example.id) ? `<a href="../../play/?example=${example.id}">Open in the playground</a>` : ''}<button type="button" data-source>Source</button></span></h2>
       <ol tabindex="0">
 ${beside}
       </ol>

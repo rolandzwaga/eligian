@@ -29,6 +29,7 @@
     "hero": {
       "what": "Eligian is a small language for presentations that play: timed, animated, interactive stories in the browser.",
       "play": "Play, or scroll",
+      "try": "Try it yourself",
       "animate": "Your device asks for less motion, so this is the still version. Play the animated one."
     },
     "story": {
@@ -124,6 +125,7 @@
     "hero": {
       "what": "Eligian est un petit langage pour des présentations qui se jouent : des histoires rythmées, animées et interactives, dans le navigateur.",
       "play": "Lancer, ou faire défiler",
+      "try": "Essayez vous-même",
       "animate": "Votre appareil demande moins d’animations, voici donc la version fixe. Voir la version animée."
     },
     "story": {
@@ -219,6 +221,7 @@
     "hero": {
       "what": "Eligian ist eine kleine Sprache für Präsentationen, die ablaufen wie ein Stück: animierte, interaktive Geschichten im Browser.",
       "play": "Abspielen oder scrollen",
+      "try": "Selbst ausprobieren",
       "animate": "Dein Gerät wünscht weniger Bewegung, deshalb siehst du die stehende Version. Zur animierten Version."
     },
     "story": {
@@ -314,6 +317,7 @@
     "hero": {
       "what": "Eligian is een kleine taal voor presentaties die je afspeelt: getimede, geanimeerde, interactieve verhalen in de browser.",
       "play": "Speel af, of scrol",
+      "try": "Probeer het zelf",
       "animate": "Je apparaat vraagt om minder beweging, dus dit is de stilstaande versie. Speel de geanimeerde versie af."
     },
     "story": {

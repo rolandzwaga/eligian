@@ -257,6 +257,9 @@ dt { font-weight: 800; font-size: 1.375rem; line-height: 1.15; }
 }
 .motion #hero.gone { visibility: hidden; }
 .motion #hero p { max-width: 31em; text-wrap: balance; }
+.try { display: inline-block; margin-top: .75rem; padding: .7em 1.2em .75em; border-radius: .8em; background: #fff; color: var(--ink); font-weight: 800; text-align: center; text-decoration: none; }
+.motion #hero p { margin-right: auto; }
+.motion #hero .try { display: grid; flex: none; place-items: center; min-height: 48px; margin: 0; padding-block: .3em; }
 .motion #hero button { display: flex; flex: none; align-items: center; gap: .6em; background: var(--amber); color: var(--ink); font-weight: 800; padding: .7em 1.2em .75em 1em; min-height: 48px; border-radius: .8em; }
 button svg { width: 1em; height: 1em; fill: currentColor; }
 
@@ -462,7 +465,7 @@ button svg { width: 1em; height: 1em; fill: currentColor; }
   .motion .b1 { --bx: .06; --bw: .54; } .motion .b2 { --bx: .19; --bw: .75; } .motion .b3 { --bx: .1; --bw: .62; }
   .motion .bar { --h0: calc(var(--th) * .115); }
   .motion .b1 { --by: .22; } .motion .b2 { --by: .365; } .motion .b3 { --by: .51; }
-  .motion .playhead { --y0: calc(var(--m) + var(--th) * .155); --l0: calc(var(--th) * .53); --pin: calc(34px - 20px * var(--p)); --line: calc(11px - 7px * var(--p)); }
+  .motion .playhead { --y0: calc(var(--m) + var(--th) * .155); --l0: calc(var(--th) * .48); --pin: calc(34px - 20px * var(--p)); --line: calc(11px - 7px * var(--p)); }
   .motion .name { left: calc(var(--m) + 18px - 14px * var(--p)); top: calc(var(--m) + 10px - 10px * var(--p)); font-size: 1.75rem; }
   .motion nav { right: calc(var(--m) + 18px - 14px * var(--p)); top: calc(var(--m) + 10px - 10px * var(--p)); gap: .9rem; font-size: 1.0625rem; }
   .motion #hero { flex-direction: column; align-items: stretch; justify-content: flex-end; height: auto; left: calc(var(--m) + 18px); right: calc(var(--m) + 18px); bottom: calc(var(--m) + 18px + env(safe-area-inset-bottom, 0px)); gap: 1rem; font-size: clamp(1.0625rem, 4.7cqw, 1.625rem); }
@@ -520,7 +523,7 @@ button svg { width: 1em; height: 1em; fill: currentColor; }
   .motion .tile { border-radius: 20px; }
   .motion .name { top: 4px; font-size: 1.5rem; } .motion nav { top: 4px; gap: .9rem; }
   .motion #hero { font-size: 1rem; height: auto; bottom: calc(var(--m) + 6px); }
-  .motion #hero button { min-height: 44px; padding-block: .3em; }
+  .motion #hero :is(button, .try) { min-height: 44px; padding-block: .3em; }
   .motion #script { padding: 8px 10px 6px 40px; border-radius: 16px; background-size: 100% 50%; background-image: radial-gradient(circle at 20px 50%, var(--narrator) 7px, #fff 7.6px); }
   .motion #script h2, .motion #script pre, .motion #script .head { display: none; }
   .motion #script ol { margin: 0; font-size: min(1.75cqw, 4.1cqh); line-height: 1.5; }

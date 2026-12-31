@@ -16,13 +16,23 @@ export type ToWorker =
       readonly set?: Readonly<Record<string, FileContent>>;
       readonly remove?: readonly string[];
     }
-  /** Compiles the program at a path, from the files */
-  | { readonly playground: 'compile'; readonly id: number; readonly path: string };
+  /**
+   * Compiles the program at a path, from the files. With `media`, the address of the folder with the
+   * pictures, sound and films, what comes back is ready for the frame.
+   */
+  | {
+      readonly playground: 'compile';
+      readonly id: number;
+      readonly path: string;
+      readonly media?: string;
+    };
 
 export type FromWorker = {
   readonly playground: 'compiled';
   readonly id: number;
   /** Absent when the program has errors; the language server reports those with their places */
   readonly compiled?: Compiled;
+  /** With `media`: the text of each stylesheet */
+  readonly css?: readonly string[];
   readonly error?: string;
 };

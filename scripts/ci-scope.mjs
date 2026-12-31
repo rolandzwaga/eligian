@@ -52,7 +52,7 @@ const RULES = [
   [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
   // The playground runs the language server and parts of the preview in a browser
   [
-    /^packages\/extension\/(src\/language\/(?!__tests__)|media\/(playhead|preview-controls|engine-lifecycle-queue|gsap-shim)\.|workspace-sources\.mjs$)/,
+    /^packages\/extension\/(src\/language\/(?!__tests__)|media\/(playhead|preview-controls|engine-lifecycle-queue|gsap-shim|keyboard-timeline|scroll-check)\.|workspace-sources\.mjs$)/,
     ['lint', 'extension', 'website'],
   ],
   [/^packages\/extension\//, ['lint', 'extension']],

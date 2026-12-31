@@ -4,7 +4,8 @@
 // search engines and link previews, the sitemap and the redirect of the tour's old deep links.
 // The page under /specs/ is LANGUAGE_SPEC.md (specs.mjs), the one under /devtools/ is the README of
 // packages/devtools (devtools.mjs), and the pages under /examples/ run the
-// programs of the examples folder (examples.mjs). The playground under /play/ is packages/playground.
+// programs of the examples folder (examples.mjs). The playground under /play/ is packages/playground,
+// which can open the examples too (play.mjs).
 //
 //   pnpm -C packages/cli build      (once: the CLI must be built)
 //   pnpm -C packages/playground build      (once as well)
@@ -24,6 +25,7 @@ import { devtoolsCss, devtoolsPage } from './devtools.mjs';
 import { EXAMPLES, examplePages, VIDEO } from './examples.mjs';
 import { classFrom, escapeHtml, highlight, rulesOf } from './highlight.mjs';
 import { mainNav } from './header.mjs';
+import { playgroundProjects } from './play.mjs';
 import { specsPage } from './specs.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -823,6 +825,7 @@ ${devtoolsPage({
 
 // ---- The pages of the examples ------------------------------------------------
 
+const projects = playgroundProjects(EXAMPLES, examplesFolder);
 // In English only, like the specification
 const examplesUrl = `${URL_BASE}examples/`;
 const { index, raceCss, pages } = examplePages({
@@ -831,6 +834,7 @@ const { index, raceCss, pages } = examplePages({
   grammar,
   inEditor,
   repository: 'https://github.com/rolandzwaga/eligian/tree/main/examples',
+  inPlayground: new Set(projects.map(({ id }) => id)),
 });
 const editorCss = read(here, 'styles.css').match(/\/\* @editor[^\n]*\n([\s\S]*?)\/\* @end \*\//)[1];
 const examplesCss = `${read(here, 'examples.css')}\n${raceCss}\n${editorCss}`;
@@ -901,14 +905,44 @@ for (const { id, name, shows, body } of pages) {
 
 // ---- The playground ------------------------------------------------------------
 
-// Still a trial (specs/068-playground): no page links to it, and search engines leave it out
 const playground = path.join(root, 'packages/playground/dist');
 const scripts = ['page.js', 'frame.js', 'worker.js'];
 // They belong together, so a new version has a folder of its own
-const version = hashOf(scripts.map(file => read(playground, file)).join());
-for (const file of scripts) {
-  cpSync(path.join(playground, file), path.join(site, 'play', version, file));
+const version = hashOf([...scripts.map(file => read(playground, file)), JSON.stringify(projects)].join());
+const versionFolder = path.join(site, 'play', version);
+mkdirSync(path.join(versionFolder, 'examples'), { recursive: true });
+for (const file of scripts) cpSync(path.join(playground, file), path.join(versionFolder, file));
+for (const { id, ...project } of projects) {
+  writeFileSync(path.join(versionFolder, 'examples', `${id}.json`), JSON.stringify(project));
 }
+for (const file of new Set(projects.flatMap(({ media }) => media))) {
+  cpSync(path.join(examplesFolder, file), path.join(site, 'play', 'media', file));
+}
+writeFileSync(path.join(versionFolder, 'fonts.css'), siteFonts('../../assets'));
+const playUrl = `${URL_BASE}play/`;
+const playTitle = 'Eligian playground: write a presentation in your browser';
+const playDescription =
+  'Change a small Eligian program and see it play while you type, with errors and suggestions as in VS Code. Nothing to install, also on a phone.';
+const playHead = head({
+  title: playTitle,
+  description: playDescription,
+  url: playUrl,
+  up: '../',
+  jsonLd: {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'Eligian playground',
+    description: playDescription,
+    url: playUrl,
+    image: `${URL_BASE}og.png`,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Any',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+    author: { '@type': 'Person', name: 'Roland Zwaga', url: 'https://github.com/rolandzwaga' },
+    isPartOf: { '@id': `${URL_BASE}#site` },
+  },
+});
 writeFileSync(
   path.join(site, 'play', 'index.html'),
   `<!doctype html>
@@ -916,10 +950,7 @@ writeFileSync(
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-  <title>Eligian playground</title>
-  <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#1e1b4b">
-  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  ${playHead}
   <style>
 ${read(here, 'examples.css')}${read(here, 'play.css')}  </style>
 </head>
