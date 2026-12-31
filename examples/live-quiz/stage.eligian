@@ -1,0 +1,51 @@
+/**
+ * Live quiz, the big screen: it asks the questions and counts what the phones answer. A phone that
+ * opens halfway, or reloads, gets the question that is on now, because `question` is `kept`.
+ */
+import { vote, question, writeQuestion } from "./quiz.eligian"
+
+layout "./stage.html"
+styles "./quiz.css"
+
+channel "live-quiz"
+
+action draw [
+  with "#a .count" { setElementText($globaldata.a) }
+  with "#a .bar" { setStyle({ "--votes": $globaldata.a }) }
+  with "#b .count" { setElementText($globaldata.b) }
+  with "#b .bar" { setStyle({ "--votes": $globaldata.b }) }
+]
+
+action ask(index: number) [
+  setData({ "$globaldata.a": 0, "$globaldata.b": 0 })
+  writeQuestion(index)
+  draw()
+  send question(index)
+]
+
+on message vote action count(answer) [
+  if (answer == "A") {
+    calc($globaldata.a, 1, "+")
+    setData({ "$globaldata.a": $operationdata.calculationResult })
+  }
+  if (answer == "B") {
+    calc($globaldata.b, 1, "+")
+    setData({ "$globaldata.b": $operationdata.calculationResult })
+  }
+  draw()
+]
+
+init [
+  on click "#to-race" navigate to route "race" play
+  on click "#to-nap" navigate to route "nap" play
+]
+
+timeline "race" in "#stage" using raf duration 1s {
+  route "race" at 0s
+  on enter [ ask(1) ]
+}
+
+timeline "nap" in "#stage" using raf duration 1s {
+  route "nap" at 0s
+  on enter [ ask(2) ]
+}

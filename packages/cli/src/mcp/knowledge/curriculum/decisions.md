@@ -78,7 +78,7 @@ A seek from 0 s to 3 s jumps over the first range, which then runs neither block
 
 ## When to make a library
 
-**Rule:** only when two or more programs share actions, or for a vocabulary of actions you reuse across projects (`project-layout`). One presentation is one program file.
+**Rule:** only when two or more programs share actions or send each other messages (`map-messages`), or for a vocabulary of actions you reuse across projects (`project-layout`). One presentation is one program file.
 
 ## Default architectures
 

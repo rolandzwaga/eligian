@@ -9,6 +9,7 @@ import { ExpressionValidator } from './validators/expression-validator.js';
 import { ExtensionsValidator } from './validators/extensions-validator.js';
 import { ImportValidator } from './validators/import-validator.js';
 import { LanguagesValidator } from './validators/languages-validator.js';
+import { MessageValidator } from './validators/message-validator.js';
 import { NavigateValidator } from './validators/navigate-validator.js';
 import { LabelParameterValidator } from './validators/operation-call/label-parameter-validator.js';
 import { OperationCallValidator } from './validators/operation-call-validator.js';
@@ -42,6 +43,7 @@ export class EligianValidator {
   readonly languages: LanguagesValidator;
   readonly eventAction: EventActionValidator;
   readonly navigate: NavigateValidator;
+  readonly message: MessageValidator;
   readonly route: RouteValidator;
   readonly extensions: ExtensionsValidator;
   readonly expression: ExpressionValidator;
@@ -59,6 +61,7 @@ export class EligianValidator {
     this.languages = new LanguagesValidator(services);
     this.eventAction = new EventActionValidator(services);
     this.navigate = new NavigateValidator(services);
+    this.message = new MessageValidator(services);
     this.route = new RouteValidator(services, labels);
     this.extensions = new ExtensionsValidator(services);
     this.expression = new ExpressionValidator(services);
@@ -268,6 +271,23 @@ export function registerValidationChecks(services: EligianServices) {
   registry.register(navigateChecks, v.navigate);
 
   // Spec 061: routes (names, locale keys; times, duplicates, positions and the home route per program)
+  // Spec 067: messages between presentations
+  const messageChecks: ValidationChecks<EligianAstType> = {
+    Program: [v.message.checkChannel, v.message.checkMessageNames, v.message.checkUnusedMessages],
+    Library: v.message.checkMessageNames,
+    LibraryImport: v.message.checkLibraryMessages,
+    MessageDeclaration: v.message.checkMessageParameters,
+    MessageCall: v.message.checkMessageCall,
+    SendStatement: v.message.checkHasChannel,
+    InteractionStatement: [v.message.checkSendInteraction, v.message.checkHasChannel],
+    EventActionDefinition: [
+      v.message.checkHasChannel,
+      v.message.checkMessageHandler,
+      v.message.checkMessageAsHtml,
+    ],
+  };
+  registry.register(messageChecks, v.message);
+
   const routeChecks: ValidationChecks<EligianAstType> = {
     RouteDeclaration: [v.route.checkRouteName, v.route.checkRouteLabelKey],
     // Phase 2: a navigateToRoute the engine runs again on every seek and deep link

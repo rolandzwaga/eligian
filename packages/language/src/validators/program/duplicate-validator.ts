@@ -169,15 +169,17 @@ export class ProgramDuplicateValidator extends BaseValidator {
       if (stmt.$type === 'EventActionDefinition') {
         const eventAction = stmt as EventActionDefinition;
 
+        // `on message vote` is the event `message` with the message as its topic (spec 067)
+        const message = eventAction.message?.$refText;
+        const eventName = message ? 'message' : eventAction.eventName;
+        const eventTopic = message ?? eventAction.eventTopic;
         // Skip incomplete event actions (eventName optional for completion)
-        if (!eventAction.eventName) {
+        if (!eventName) {
           continue;
         }
 
         // Create signature: "eventName" or "eventName|topic"
-        const signature = eventAction.eventTopic
-          ? `${eventAction.eventName}|${eventAction.eventTopic}`
-          : eventAction.eventName;
+        const signature = eventTopic ? `${eventName}|${eventTopic}` : eventName;
 
         if (!eventSignatures.has(signature)) {
           eventSignatures.set(signature, []);
@@ -200,7 +202,7 @@ export class ProgramDuplicateValidator extends BaseValidator {
 
           accept('warning', message, {
             node: action,
-            property: 'eventName',
+            property: action.message ? 'message' : 'eventName',
             code: diagnosticCode('duplicate_event_handler'),
           });
         }

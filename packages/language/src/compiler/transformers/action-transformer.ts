@@ -13,11 +13,13 @@ import type {
   Program,
   RegularActionDefinition,
 } from '../../generated/ast.js';
+import { getVisibleMessages } from '../../utils/message-scope.js';
 import type { ConstantMap } from '../types/constant-folding.js';
 import type { EndableActionIR, EventActionIR, OperationConfigIR } from '../types/eligius-ir.js';
+import { resolveCompilerLibrary } from './library-imports.js';
 import { transformOperationStatement } from './operation-transformer.js';
 import { createParameterContext, type ScopeContext } from './scope.js';
-import { getSourceLocation } from './source-location.js';
+import { getProgram, getSourceLocation } from './source-location.js';
 
 /**
  * Transform Action Definition → EndableActionIR
@@ -134,11 +136,19 @@ export const transformEventAction = (
     // Guard: eventName is required for transformation (grammar allows optional for completion).
     // B2: surfaced through the typed error channel instead of a synchronous throw, so a
     // missing eventName produces a structured TransformError rather than crashing the compiler.
-    if (!eventAction.eventName) {
+    // Spec 067: `on message vote` is the event `message` with the message as its topic
+    const message = eventAction.message
+      ? getVisibleMessages(
+          program ?? (yield* getProgram(eventAction)),
+          resolveCompilerLibrary
+        ).find(visible => visible.name === eventAction.message?.$refText)?.message
+      : undefined;
+    const eventName = message ? 'message' : eventAction.eventName;
+    if (!eventName) {
       return yield* Effect.fail({
         _tag: 'TransformError' as const,
         kind: 'InvalidEvent' as const,
-        message: `Event action "${eventAction.name}" is missing event name`,
+        message: `Event action "${eventAction.name}" is missing ${eventAction.message ? 'its message' : 'event name'}`,
         location: getSourceLocation(eventAction),
       });
     }
@@ -176,8 +186,8 @@ export const transformEventAction = (
     return {
       id: crypto.randomUUID(), // UUID v4 per Constitution Principle VII
       name: eventAction.name,
-      eventName: eventAction.eventName, // Safe: guarded above
-      eventTopic: eventAction.eventTopic, // undefined if not present
+      eventName,
+      eventTopic: message?.name ?? eventAction.eventTopic, // undefined if not present
       startOperations: operationIRs,
       // Note: No endOperations property - event actions don't have end operations
       sourceLocation: getSourceLocation(eventAction),

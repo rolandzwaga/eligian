@@ -73,7 +73,7 @@ export interface ResolvedActionScopes {
  * libraries they import are loaded, so their import references can be
  * unresolved; path + name lookup does not depend on that linking.
  */
-const resolveCompilerLibrary: LibraryResolver = (fromUri, importPath) => {
+export const resolveCompilerLibrary: LibraryResolver = (fromUri, importPath) => {
   const libraryUri = resolveLibraryPath(fromUri, importPath);
   const value =
     getOrCreateServices().shared.workspace.LangiumDocuments.getDocument(libraryUri)?.parseResult

@@ -31,7 +31,8 @@ import {
   IOError,
   ParseError,
 } from './compile-file.js';
-import { startDevServer } from './dev/dev-server.js';
+import { type DevServer, startDevServer } from './dev/dev-server.js';
+import { createMessageRelay } from './dev/message-relay.js';
 import { exitWhenWritten } from './exit.js';
 import { FMT_FORMATS, runFmt } from './fmt.js';
 import { runInit } from './init.js';
@@ -443,26 +444,34 @@ export default function main(): void {
     .description(
       'serve a presentation in the browser and rebuild it when its files change (keeps the playhead)'
     )
-    .argument('<input>', 'input .eligian file')
+    .argument('<inputs...>', 'input .eligian file, or several that send each other messages')
     .option('-p, --port <port>', 'port (the next free one is used when it is taken)', '5180')
     .option('--open', 'open it in the default browser', false)
-    .action(async (input: string, cmdOptions: Record<string, unknown>) => {
+    .action(async (inputs: string[], cmdOptions: Record<string, unknown>) => {
       const port = Number(cmdOptions.port);
       if (!Number.isInteger(port) || port < 0 || port > 65535) {
         console.error(`Error: --port must be a port number (got "${cmdOptions.port}")`);
         process.exit(2);
       }
-      await printBriefWarnings({ input });
       const time = () => new Date().toTimeString().slice(0, 8);
-      const server = await startDevServer(input, {
-        port,
-        open: cmdOptions.open === true,
-        log: line => console.log(chalk.gray(`[${time()}] `) + line),
-      });
-      console.log(
-        `${chalk.green('eligian dev')} ${input} → ${chalk.cyan(server.url)} (Ctrl+C to stop)`
-      );
-      const stop = () => void server.close().then(() => process.exit(0));
+      const relay = createMessageRelay();
+      const servers: DevServer[] = [];
+      for (const input of inputs) {
+        await printBriefWarnings({ input });
+        const of = inputs.length > 1 ? `${path.basename(input)}: ` : '';
+        const server = await startDevServer(input, {
+          port,
+          open: cmdOptions.open === true,
+          log: line => console.log(chalk.gray(`[${time()}] `) + of + line),
+          relay,
+        });
+        servers.push(server);
+        console.log(
+          `${chalk.green('eligian dev')} ${input} → ${chalk.cyan(server.url)} (Ctrl+C to stop)`
+        );
+      }
+      const stop = () =>
+        void Promise.all(servers.map(server => server.close())).then(() => process.exit(0));
       process.on('SIGINT', stop);
       process.on('SIGTERM', stop);
     });

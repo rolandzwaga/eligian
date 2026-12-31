@@ -12,7 +12,7 @@ see:
   - "css-conventions"
   - "map-program-and-config"
   - "runtime-state-pitfalls"
-card: "tween(from, to) and runChoreography(name) animate the selection on the timeline's clock; Flip morphs across navigations through setup."
+card: "tween and runChoreography animate the selection on the timeline's clock; Flip morphs across navigations."
 ---
 
 ## Which one

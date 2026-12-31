@@ -6,15 +6,15 @@
     },
     {
       "name": "selectElement",
-      "count": 121
+      "count": 122
     },
     {
       "name": "removeClass",
-      "count": 65
+      "count": 67
     },
     {
       "name": "addClass",
-      "count": 56
+      "count": 59
     },
     {
       "name": "removeControllerFromElement",
@@ -33,11 +33,11 @@
       "count": 20
     },
     {
-      "name": "animate",
-      "count": 9
+      "name": "setStyle",
+      "count": 11
     },
     {
-      "name": "setStyle",
+      "name": "animate",
       "count": 9
     },
     {
@@ -45,11 +45,19 @@
       "count": 8
     },
     {
-      "name": "broadcastEvent",
-      "count": 3
+      "name": "calc",
+      "count": 5
     },
     {
-      "name": "calc",
+      "name": "setData",
+      "count": 5
+    },
+    {
+      "name": "setElementText",
+      "count": 5
+    },
+    {
+      "name": "broadcastEvent",
       "count": 3
     },
     {
@@ -66,10 +74,6 @@
     },
     {
       "name": "scrollToElement",
-      "count": 2
-    },
-    {
-      "name": "setData",
       "count": 2
     },
     {
@@ -110,22 +114,22 @@
     "setParameter",
     "animateParameter",
     "setElementContent",
-    "animate",
     "setStyle",
+    "animate",
     "tween",
-    "broadcastEvent",
     "calc",
+    "setData",
+    "setElementText",
+    "broadcastEvent",
     "loadJson",
     "setElementAttributes",
     "math",
     "scrollToElement",
-    "setData",
     "getFormData",
     "loadFromStorage",
     "log",
     "runChoreography",
     "saveToStorage",
-    "setFocus",
-    "toggleClass"
+    "setFocus"
   ]
 }

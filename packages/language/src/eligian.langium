@@ -58,13 +58,14 @@ entry EligianFile:
  *
  * Constraints (validated in eligian-validator.ts):
  * - Library files MAY contain imports to other library files
- * - Library files MUST only contain imports and action definitions
+ * - Library files MUST only contain imports, action definitions and message declarations
  * - Library files MUST NOT contain timelines or constants
  * - Action names within library MUST be unique
  * - Circular dependencies between libraries are NOT allowed
  */
 Library:
-    'library' name=ID (imports += LibraryImport)* (actions += ActionDefinition)*;
+    'library' name=ActionName (imports += LibraryImport)*
+    (actions += ActionDefinition | messages += MessageDeclaration)*;
 
 // ============================================================================
 // Program Structure
@@ -76,7 +77,41 @@ ProgramStatement:
     ImportStatement | ProgramElement;
 
 ProgramElement:
-    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration | InitBlock;
+    EventActionDefinition | ActionDefinition | Timeline | VariableDeclaration | InitBlock
+    | ChannelDeclaration | MessageDeclaration;
+
+/**
+ * Channel (spec 067): `channel "quiz-night"`. The presentations with the same
+ * channel receive each other's messages; without one, a program sends and
+ * receives nothing. At most one per program.
+ */
+ChannelDeclaration:
+    'channel' name=STRING;
+
+/**
+ * Message (spec 067): what presentations on one channel may send each other.
+ *
+ *   message vote(answer: string)
+ *   message question(index: number) kept
+ *
+ * With `kept`, a presentation that opens later receives the last one too.
+ * Declared in a library, both sides import the same message. An argument is a
+ * string, a number or a boolean.
+ */
+MessageDeclaration:
+    'message' name=ActionName
+    ('(' (parameters += MessageParameter (',' parameters += MessageParameter)*)? ')')?
+    kept?='kept'?;
+
+MessageParameter:
+    name=Identifier ':' type=MessageArgumentType;
+
+MessageArgumentType returns string:
+    'string' | 'number' | 'boolean';
+
+/** A message with its arguments, after `send`. */
+MessageCall:
+    message=[MessageDeclaration:ActionName] '(' (args += Expression (',' args += Expression)*)? ')';
 
 /**
  * Init Block - `init [ start ops ] [ end ops ]?` (spec 060 D1, D2): the start
@@ -291,7 +326,10 @@ LibraryImport:
  * - Type checking for imported action parameters
  */
 ActionImport:
-    action=[ActionDefinition:ActionName] ('as' alias=ActionName)?;
+    action=[LibraryMember:ActionName] ('as' alias=ActionName)?;
+
+/** What a library gives to who imports it. */
+type LibraryMember = ActionDefinition | MessageDeclaration;
 
 // ============================================================================
 // Action Definitions
@@ -329,10 +367,15 @@ ActionImport:
  * - First parameter → eventArgs[0], second → eventArgs[1], etc.
  * - Event name and topic must be string literals (not variables)
  * - At least one operation required (no empty bodies)
+ *
+ * With a message (spec 067), `on message vote action countVote(answer) [ … ]`: runs when
+ * another presentation on the channel sends it; the parameters get its arguments, in order.
  */
 EventActionDefinition:
-    'on' 'event' eventName=STRING?
-    ('topic' eventTopic=STRING)?
+    'on' (
+        'event' eventName=STRING? ('topic' eventTopic=STRING)?
+      | 'message' message=[MessageDeclaration:ActionName]
+    )
     'action' name=ActionName
     ('(' (parameters+=Parameter (',' parameters+=Parameter)*)? ')')?
     '[' operations+=OperationStatement* ']';
@@ -421,7 +464,11 @@ TypeAnnotation returns string:
  * - Variable declarations (const varName = value)
  */
 OperationStatement:
-    IfStatement | ForStatement | VariableDeclaration | BreakStatement | ContinueStatement | InteractionStatement | WithStatement | OperationCall;
+    IfStatement | ForStatement | VariableDeclaration | BreakStatement | ContinueStatement | InteractionStatement | WithStatement | SendStatement | OperationCall;
+
+/** `send vote("a")` (spec 067): to the other presentations on the channel, not to this one. */
+SendStatement:
+    'send' call=MessageCall;
 
 /**
  * With Statement (audit idea #17) - select an element, then run operations:
@@ -525,14 +572,15 @@ ActionName returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown';
+    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown'
+    | 'message' | 'channel' | 'send' | 'kept';
 
 /**
  * DOM Event Name - the event of `on <event> "<sel>" <verb>`: an ID, or one of
  * the keywords that are also DOM events. Not `key`, which starts the key form.
  */
 DomEventName returns string:
-    ID | 'play' | 'pause' | 'scroll';
+    ID | 'play' | 'pause' | 'scroll' | 'message' | 'channel' | 'send' | 'kept';
 
 /**
  * Interaction Statement (audit idea #19) - a DOM event on an element runs a verb
@@ -544,6 +592,7 @@ DomEventName returns string:
  *   on click "#play" toggle                              play / pause / toggle / stop
  *   on click "#skip" seek intro.end                      seek the current timeline
  *   on mouseenter "#card" run highlight("#card", 2)       start an action
+ *   on click "#a" send vote("a")                         send a message (spec 067)
  *   on key "ArrowRight" seek intro.end                   a key press (Eligius KeyboardController)
  *   on key "Escape" in "#dialog" stop                     … only while focus is in #dialog
  *
@@ -559,7 +608,7 @@ DomEventName returns string:
  * (request-timeline-uri, timeline-play-request, timeline-seek-request, …), one
  * per distinct verb, or for `run` the called action with its arguments.
  *
- * The selector, the navigate target and `run` arguments are known at compile
+ * The selector, the navigate target and the arguments of `run` and `send` are known at compile
  * time; positions are constant times. A `seek` position may use the labels of
  * the timeline it is in, a navigate position those of the target timeline.
  *
@@ -579,6 +628,7 @@ InteractionStatement:
       | verb=('play' | 'pause' | 'toggle' | 'stop')
       | verb='seek' position=TimeExpression
       | verb='run' call=OperationCall
+      | verb='send' message=MessageCall
     );
 
 /**
@@ -1098,7 +1148,7 @@ ArrayLiteral:
  * host declarations only inside an `extensions` block, `shader`, which names an asset type only after
  * `as` in a named import, `route`, `label` and `unlisted`, which mean
  * something only in a timeline body (`route "x" at 5s label "…"`), `captions` and `shown`,
- * which do too, `keyboard` and
+ * which do too, `message`, `channel`, `send` and `kept` (spec 067), `keyboard` and
  * `step`, which mean something only in a timeline header, `to`, which
  * means something only after `navigate` (`navigate to route "x"`), ...), so
  * `action f(event)`, `const s = 5`,
@@ -1129,7 +1179,8 @@ Identifier returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown';
+    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown'
+    | 'message' | 'channel' | 'send' | 'kept';
 
 /**
  * FeatureName - A property name in a position where any word is unambiguous:

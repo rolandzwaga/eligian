@@ -176,7 +176,7 @@ describe('controllers', () => {
 describe('events', () => {
   test('eventName is the first line', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(names).toHaveLength(37);
+    expect(names).toHaveLength(38);
     for (const name of names) expect(name).not.toContain('\n');
     expect(names).toContain('request-timeline-uri');
   });
@@ -196,7 +196,7 @@ describe('events', () => {
 });
 
 describe('ELIGIUS_LINT_RULES', () => {
-  test('is the 18 curated rules', () => {
+  test('is the 21 curated rules', () => {
     expect(ELIGIUS_LINT_RULES).toEqual([
       'E001',
       'E101',
@@ -212,10 +212,13 @@ describe('ELIGIUS_LINT_RULES', () => {
       'E340',
       'E341',
       'E342',
+      'E350',
+      'E351',
       'W110',
       'W150',
       'W151',
       'W160',
+      'W352',
     ]);
   });
 });

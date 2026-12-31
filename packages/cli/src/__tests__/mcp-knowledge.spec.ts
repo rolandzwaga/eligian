@@ -204,9 +204,9 @@ describe('generated docs', () => {
     }
   });
 
-  it('names the 37 timeline events', () => {
+  it('names the 38 timeline events', () => {
     const names = TIMELINE_EVENTS.map(eventName);
-    expect(new Set(names).size).toBe(37);
+    expect(new Set(names).size).toBe(38);
     const events = read('generated/events.md');
     for (const name of names) expect(events).toContain(`- ${name} · `);
   });
@@ -488,7 +488,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(67);
+    expect(lines).toHaveLength(68);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(
@@ -597,6 +597,7 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'map-routes': 'mapping',
   // Eligius 4.7: tween, choreographies, Flip
   'map-gsap-animations': 'mapping',
+  'map-messages': 'mapping',
   // Spec 063 phase 4: `eligian render`
   'render-video': 'workflow',
 };
@@ -734,7 +735,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 17, runtime: 5, workflow: 11 });
+    expect(counts).toEqual({ orientation: 5, mapping: 18, runtime: 5, workflow: 11 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -829,7 +830,7 @@ describe('probes', () => {
         id => id.startsWith('map-') || id === 'presentation-patterns' || id === 'accessibility'
       )
       .sort();
-    expect(mapChunks).toHaveLength(19);
+    expect(mapChunks).toHaveLength(20);
     for (const chunk of mapChunks) {
       const source = readText(path.join(CURRICULUM, `${chunk}.md`));
       const probes = source.split('\n').filter(line => /^```eligian probe\s*$/.test(line)).length;

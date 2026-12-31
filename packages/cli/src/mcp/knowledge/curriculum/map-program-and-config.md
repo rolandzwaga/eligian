@@ -42,7 +42,8 @@ A program needs at least one timeline (`check` reports `timeline-required`).
 | `action` / `endable action` | one entry of `actions` each; callers refer to it by name |
 | `on click … navigate`, `play`, `seek`, … | a generated entry of `actions` (`__nav__…`, `__on__…`) |
 | `on click … navigate to route "<name>"` | a generated entry of `actions` (`__route__<name>`), one per route name, running `navigateToRoute` |
-| `on event "<name>" action …` | one entry of `eventActions` |
+| `on event "<name>" action …`, `on message <message> action …` | one entry of `eventActions` |
+| `channel "<name>"` and every `message` | `messages`: the channel and the declarations (`map-messages`) |
 | program-level `const` | folded into every use at compile time (see below) |
 | `tween` or `runChoreography` in a timeline | the init action `init-gsap` with one `loadGsap`, unless the `init` block has one (`map-gsap-animations`) |
 | `init [ … ] [ … ]` | the init action `init`, after `init-globaldata` and `init-gsap` (`initActions`) |

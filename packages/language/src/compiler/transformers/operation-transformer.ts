@@ -18,12 +18,14 @@ import {
   type IfStatement,
   type InteractionStatement,
   isSystemPropertyReference,
+  type MessageCall,
   type OperationCall,
   type OperationStatement,
   type Program,
   type VariableDeclaration,
 } from '../../generated/ast.js';
 import { loopsAround } from '../../utils/loops.js';
+import { messageSignature, resolveMessage } from '../../utils/message-scope.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { constantValueType, evaluateExpression } from '../expression-evaluator.js';
 import { findActionByName } from '../name-resolver.js';
@@ -42,6 +44,7 @@ import {
   withoutForwardedParameters,
 } from './erased-parameters.js';
 import { transformExpression } from './expression-transformer.js';
+import { resolveCompilerLibrary } from './library-imports.js';
 import {
   buildInteractionOperations,
   type InteractionListener,
@@ -49,6 +52,9 @@ import {
   interactionListener,
   resolveInteractionPosition,
   routeActionName,
+  sendActionData,
+  sendActionName,
+  sendMessageData,
 } from './navigate-operations.js';
 import {
   createRuntimeConcatCollector,
@@ -179,7 +185,9 @@ export const transformOperationStatement = (
   // Operation calls, action calls and action-level consts may hold runtime
   // concatenations and forwarded runtime values; see runtime-values.ts.
   const operations =
-    stmt.$type === 'OperationCall' || stmt.$type === 'VariableDeclaration'
+    stmt.$type === 'OperationCall' ||
+    stmt.$type === 'VariableDeclaration' ||
+    stmt.$type === 'SendStatement'
       ? withRuntimeValueLowering(stmt, scope, statementScope =>
           transformStatement(stmt, statementScope, isEndOperation, program, allActions)
         )
@@ -189,6 +197,7 @@ export const transformOperationStatement = (
   // Blocks (if, for, with) do this for the statements inside them.
   return stmt.$type === 'OperationCall' ||
     stmt.$type === 'InteractionStatement' ||
+    stmt.$type === 'SendStatement' ||
     stmt.$type === 'VariableDeclaration'
     ? Effect.map(operations, ops => preserveErasedParameters(stmt, ops, scope))
     : operations;
@@ -427,9 +436,32 @@ const transformStatement = (
             location
           );
         }
+        if (interaction.verb === 'send') {
+          const { name, args } = yield* transformMessageCall(interaction.message, stmt, scope);
+          return buildInteractionOperations(
+            listener,
+            sendActionName(name),
+            location,
+            sendActionData(args)
+          );
+        }
         const position = yield* resolveInteractionPosition(interaction);
         const actionName = interactionActionName(interaction.verb, interaction.target, position);
         return buildInteractionOperations(listener, actionName, location);
+      }
+
+      case 'SendStatement': {
+        // Spec 067: send vote("a") → sendMessage({ messageName, messageArgs })
+        const { name, args } = yield* transformMessageCall(stmt.call, stmt, scope);
+        return [
+          {
+            id: crypto.randomUUID(),
+            systemName: 'sendMessage',
+            operationData: sendMessageData(name, args),
+            sourceLocation: getSourceLocation(stmt),
+            origin: 'source',
+          },
+        ];
       }
 
       default:
@@ -440,6 +472,34 @@ const transformStatement = (
           location: getSourceLocation(stmt),
         });
     }
+  });
+
+/** The message of a `send`, by the name it has on the channel, and its arguments (spec 067). */
+const transformMessageCall = (
+  call: MessageCall | undefined,
+  statement: AstNode,
+  scope: ScopeContext
+): Effect.Effect<{ readonly name: string; readonly args: JsonValue[] }, TransformError> =>
+  Effect.gen(function* () {
+    const invalid = (message: string) =>
+      Effect.fail({
+        _tag: 'TransformError' as const,
+        kind: 'ValidationError' as const,
+        message,
+        location: getSourceLocation(call ?? statement),
+      });
+    const message = call && resolveMessage(call, resolveCompilerLibrary);
+    if (!call || !message) {
+      return yield* invalid(`No message is named '${call?.message?.$refText ?? '?'}'`);
+    }
+    if (call.args.length !== message.parameters.length) {
+      return yield* invalid(
+        `Message ${messageSignature(message)} expects ${message.parameters.length} argument(s) but got ${call.args.length}`
+      );
+    }
+    const args: JsonValue[] = [];
+    for (const arg of call.args) args.push(yield* transformExpression(arg, scope));
+    return { name: message.name, args };
   });
 
 /**

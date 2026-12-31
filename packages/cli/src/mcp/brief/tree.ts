@@ -6,7 +6,7 @@
  */
 
 /** The version of this tree; a question records the version that added it in `since` (FR-018). */
-export const TREE_VERSION = 6;
+export const TREE_VERSION = 7;
 
 export type BranchId = 'P' | 'C' | 'S' | 'V' | 'I' | 'D' | 'L' | 'A' | 'H' | 'X' | 'R' | 'W';
 
@@ -558,6 +558,18 @@ const DEFINITIONS: readonly Definition[] = [
     when: 'more than one view',
     docs: [...EVENTS, 'map-routes'],
     since: 3,
+  },
+  {
+    id: 'I7',
+    title:
+      'Does it work together with other windows while it runs: a second screen, a remote, people who answer? What do they send each other?',
+    shape: TEXT_OR_NONE,
+    needs: ['C1'],
+    reads: ['C1'],
+    appliesWhen: a => a.get('C1') === 'presenter',
+    when: 'C1 is `presenter`',
+    docs: ['map-messages'],
+    since: 7,
   },
 
   // D: visual design.

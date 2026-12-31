@@ -1,0 +1,29 @@
+/**
+ * What the two programs of the live quiz share: the messages they send each other, and the
+ * questions. `stage.eligian` is for the big screen, `phone.eligian` for everyone in the room.
+ *
+ *   eligian dev stage.eligian phone.eligian
+ *
+ * For now both have to be open in the same browser, in two windows.
+ */
+library quiz
+
+/** What somebody answered: "A" or "B" */
+message vote(answer: string)
+
+/** The question that is on the big screen. A phone that joins later gets it too */
+message question(index: number) kept
+
+private action write(text: string, a: string, b: string) [
+  with "#question" { setElementText(text) }
+  with "#a .answer" { setElementText(a) }
+  with "#b .answer" { setElementText(b) }
+]
+
+action writeQuestion(index: number) [
+  if (index == 1) {
+    write("Who wins the race?", "The hare", "The tortoise")
+  } else {
+    write("How long does the hare sleep?", "One minute", "Five minutes")
+  }
+]

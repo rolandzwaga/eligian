@@ -100,7 +100,7 @@ function resolveActionImport(
     );
   }
   const ref = actionImport.action.ref;
-  return ref && ref.visibility !== 'private' ? ref : undefined;
+  return isActionDefinition(ref) && ref.visibility !== 'private' ? ref : undefined;
 }
 
 /**

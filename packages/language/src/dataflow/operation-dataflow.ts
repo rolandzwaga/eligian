@@ -52,6 +52,7 @@ import {
   isObjectLiteral,
   isOperationCall,
   isProgram,
+  isSendStatement,
   isSequenceBlock,
   isStaggerBlock,
   isStringLiteral,
@@ -360,6 +361,8 @@ export class OperationDataflow {
     for (const statement of statements) {
       if (isOperationCall(statement)) {
         this.walkCall(statement, current, ctx);
+      } else if (isSendStatement(statement)) {
+        this.applyOperation('sendMessage', statement, current, ctx);
       } else if (isIfStatement(statement)) {
         // Each branch starts from the pre-branch state; after the join only
         // properties available in both remain (a missing else is the pre-state).

@@ -22,7 +22,7 @@ export const CHANGES_NO_ELEMENT: ReadonlySet<string> = new Set(
   getScrollPosition getTextContent httpDelete httpPost httpPut invokeObjectMethod
   isElementInViewport loadFromStorage loadGsap loadJson log mapArray math navigateToRoute
   otherwise removePropertiesFromOperationData replaceString replaceText requestAction
-  saveToStorage scrollToElement scrollToPosition selectElement setData setGlobalData
+  saveToStorage scrollToElement scrollToPosition selectElement sendMessage setData setGlobalData
   setOperationData setParameter setVariable sortArray splitString startAction substringText
   validateForm wait when`.split(/\s+/)
 );

@@ -340,6 +340,9 @@ entry's directory changes: the program, libraries, layout, styles, locales and m
 outside that directory counts too when the program uses it, such as a shared library
 (`../controls/controls.eligian`) and the files that library brings along.
 
+- Several programs, each on a port of its own: `eligian dev stage.eligian phone.eligian`. Pages of
+  programs that you start in one command get each other's messages (`send`, `on message`), also in
+  different browsers on your computer.
 - A stylesheet change swaps the styles in place: the presentation keeps running.
 - Any other change reloads the page, which resumes at the same timeline and position (and
   stays paused when it was paused).
@@ -1001,7 +1004,7 @@ then the code, `eligian_check`, `eligian_verify` and `eligian_look`:
 Usage: eligian [compile] [options] <input>
        eligian check [options] <patterns...>
        eligian fmt [--check | --write] [--format text|github] <patterns...>
-       eligian dev [--port <n>] [--open] <input>
+       eligian dev [--port <n>] [--open] <inputs...>
        eligian smoke [--strict] [--format pretty|github|json|ndjson] [--timeline <name>]...
                      [--step-timeout-ms <n>] [--scenario <file>] [--determinism]
                      [--trace <filter>] <patterns...>

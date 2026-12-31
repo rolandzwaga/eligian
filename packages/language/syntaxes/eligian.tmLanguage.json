@@ -108,7 +108,7 @@
         },
         {
           "name": "keyword.control.event.eligian",
-          "match": "(?<![\\w.])(?:play|pause|toggle|stop|seek|run|key|to)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:play|pause|toggle|stop|seek|run|send|message|key|to)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "keyword.control.timeline.eligian",
@@ -128,7 +128,7 @@
         },
         {
           "name": "storage.type.declaration.eligian",
-          "match": "(?<![\\w.])(?:operation|controller|function|init|renderer|choreography|setup)(?![\\w])(?!\\s*\\()"
+          "match": "(?<![\\w.])(?:operation|controller|function|init|renderer|choreography|setup|channel|kept)(?![\\w])(?!\\s*\\()"
         },
         {
           "name": "storage.type.primitive.eligian",

@@ -30,6 +30,8 @@ import {
   isInitBlock,
   isLanguagesBlock,
   isLibrary,
+  isMessageCall,
+  isMessageDeclaration,
   isObjectLiteral,
   isOperationCall,
   isProgram,
@@ -50,6 +52,7 @@ const SPACED_KEYWORDS = [
   'as',
   'at',
   'captions',
+  'channel',
   'choreography',
   'const',
   'controller',
@@ -65,6 +68,7 @@ const SPACED_KEYWORDS = [
   'if',
   'import',
   'in',
+  'kept',
   'key',
   'label',
   'languages',
@@ -72,6 +76,7 @@ const SPACED_KEYWORDS = [
   'library',
   'locales',
   'mark',
+  'message',
   'navigate',
   'on',
   'operation',
@@ -83,6 +88,7 @@ const SPACED_KEYWORDS = [
   'route',
   'run',
   'seek',
+  'send',
   'sequence',
   'setup',
   'shown',
@@ -225,7 +231,9 @@ function formatTopLevel(node: AstNode, formatter: NodeFormatter<AstNode>): void 
   const statements = isProgram(node)
     ? node.statements
     : isLibrary(node)
-      ? [...node.imports, ...node.actions]
+      ? [...node.imports, ...node.actions, ...node.messages].sort(
+          (a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0)
+        )
       : [];
   if (isLibrary(node)) {
     formatter.keyword('library').append(Formatting.oneSpace());
@@ -349,7 +357,12 @@ function formatTokens(node: AstNode, formatter: NodeFormatter<AstNode>): void {
   }
 
   // Calls: `name(a, b)`; a call written over several lines keeps its layout
-  if (isOperationCall(node) || node.$type.endsWith('ActionDefinition')) {
+  if (
+    isOperationCall(node) ||
+    isMessageCall(node) ||
+    isMessageDeclaration(node) ||
+    node.$type.endsWith('ActionDefinition')
+  ) {
     const opens = ownKeywords(node, '(');
     const closes = ownKeywords(node, ')');
     if (opens[0] && closes[0] && !spansLines(opens[0], closes[0])) {

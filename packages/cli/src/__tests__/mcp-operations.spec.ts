@@ -122,9 +122,9 @@ describe('eligian_operations', () => {
     }
   });
 
-  it('kind event: 37', async () => {
+  it('kind event: 38', async () => {
     const result = await run({ kind: 'event' });
-    expect(result.entries).toHaveLength(37);
+    expect(result.entries).toHaveLength(38);
     expect(result.entries?.map(entry => entry.name)).toContain('timeline-route-change');
     for (const entry of result.entries ?? []) expect(entry.name).not.toContain('\n');
   });

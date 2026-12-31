@@ -25,8 +25,11 @@ import { isValidationProblem } from 'typir';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
 import { findSimilarClasses } from './css/levenshtein.js';
+import type { EligianServices } from './eligian-module.js';
+import type { EligianScopeProvider } from './eligian-scope-provider.js';
 import {
   type EventTimeReference,
+  isActionImport,
   isEventTimeReference,
   isInteractionStatement,
   isOperationCall,
@@ -91,7 +94,29 @@ function unknownLabel(
   };
 }
 
+/** The message for a `send` or `on message` that names no message (spec 067). */
+function unknownMessage(
+  name: string,
+  names: readonly string[]
+): { message: string; suggestions: string[] } {
+  const suggestions = findSimilarClasses(name, new Set(names));
+  const hint =
+    suggestions.length > 0
+      ? `Did you mean: ${suggestions.join(', ')}?`
+      : `Declare it (message ${name}) or import it from the library that does`;
+  return { message: `No message is named '${name}'. ${hint}`, suggestions };
+}
+
 export class EligianDocumentValidator extends DefaultDocumentValidator {
+  constructor(private readonly services: EligianServices) {
+    super(services);
+  }
+
+  private messagesAt(node: AstNode): string[] {
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    return scope.getVisibleMessages(node).map(({ name }) => name);
+  }
+
   /** Lexer diagnostics get the registry code `syntax-error`; `data.code` stays `lexing-error`. */
   protected override processLexingErrors(
     parseResult: ParseResult,
@@ -149,9 +174,17 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
         }
 
         // For all other linking errors, create diagnostic and add to array
+        const name = linkingError.info.reference.$refText;
         const label = isEventTimeReference(container)
-          ? unknownLabel(container, linkingError.info.reference.$refText)
-          : undefined;
+          ? unknownLabel(container, name)
+          : property === 'message'
+            ? unknownMessage(name, this.messagesAt(container))
+            : isActionImport(container)
+              ? {
+                  message: `No action or message to import is named '${name}'.`,
+                  suggestions: [],
+                }
+              : undefined;
         const diagnostic = this.toDiagnostic('error', label?.message ?? linkingError.message, {
           node: container,
           property,
@@ -162,7 +195,7 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
             containerType: container.$type,
             property,
             refText: linkingError.info.reference.$refText,
-            ...(label ? { suggestions: label.suggestions } : {}),
+            ...(label && label.suggestions.length > 0 ? { suggestions: label.suggestions } : {}),
           },
         });
         diagnostics.push(diagnostic);

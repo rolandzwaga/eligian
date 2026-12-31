@@ -132,7 +132,7 @@ export class ImportValidator extends BaseValidator {
     }
     reportImportNameCollisions(
       libraryImports,
-      new Set((library.actions ?? []).map(action => action.name)),
+      new Set([...(library.actions ?? []), ...(library.messages ?? [])].map(({ name }) => name)),
       accept
     );
   }
@@ -269,7 +269,10 @@ export class ImportValidator extends BaseValidator {
     }
 
     const originalPath = libraryImport.path;
-    const availableActions = libraryNode.actions?.map(a => a.name) || [];
+    // Messages are imported in the same way (spec 067)
+    const availableActions = [...(libraryNode.actions ?? []), ...(libraryNode.messages ?? [])].map(
+      member => member.name
+    );
 
     // Check each imported action
     for (const actionImport of libraryImport.actions) {

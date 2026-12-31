@@ -1,0 +1,268 @@
+import { AstUtils, type ValidationAcceptor } from 'langium';
+import type { EligianScopeProvider } from '../eligian-scope-provider.js';
+import {
+  type EventActionDefinition,
+  type InteractionStatement,
+  isChannelDeclaration,
+  isEventActionDefinition,
+  isLibraryImport,
+  isMessageCall,
+  isMessageDeclaration,
+  type Library,
+  type LibraryImport,
+  type MessageCall,
+  type MessageDeclaration,
+  type Program,
+  type SendStatement,
+} from '../generated/ast.js';
+import { formatValidationMessage } from '../utils/error-builder.js';
+import {
+  channelOf,
+  isMessageHandler,
+  messageCallsIn,
+  messageSignature,
+  ownMessages,
+  resolveMessage,
+} from '../utils/message-scope.js';
+import { messageTextAsHtml } from '../utils/message-text.js';
+import { getActions } from '../utils/program-helpers.js';
+import { runtimeValueIn } from '../utils/runtime-value.js';
+import { BaseValidator } from './base-validator.js';
+import { diagnosticCode } from './codes.js';
+import { argumentType, UNKNOWN_TYPES } from './operation-call/argument-type.js';
+
+const NO_CHANNEL =
+  'This program has no channel, so the message reaches nobody. Add one, the same in every presentation that belongs together: channel "<name>"';
+
+/** Validations of messages between presentations (spec 067). */
+export class MessageValidator extends BaseValidator {
+  private get scope(): EligianScopeProvider {
+    return this.services.references.ScopeProvider as EligianScopeProvider;
+  }
+
+  /** One channel per program, with a name. */
+  checkChannel(program: Program, accept: ValidationAcceptor): void {
+    const channels = program.statements.filter(isChannelDeclaration);
+    for (const channel of channels) {
+      if (channel.name !== undefined && channel.name.trim() === '') {
+        accept('error', 'A channel needs a name, such as "quiz-night"', {
+          node: channel,
+          property: 'name',
+          code: diagnosticCode('channel-name-empty'),
+        });
+      }
+    }
+    for (const channel of channels.slice(1)) {
+      accept('error', 'A program has one channel: remove the others', {
+        node: channel,
+        code: diagnosticCode('channel-duplicate'),
+      });
+    }
+  }
+
+  /** A message and an action cannot share a name: an import could not tell them apart. */
+  checkMessageNames(root: Program | Library, accept: ValidationAcceptor): void {
+    const actions = new Set(
+      (root.$type === 'Library' ? root.actions : getActions(root)).map(action => action.name)
+    );
+    const messages = ownMessages(root);
+    this.reportDuplicatesByName(
+      messages,
+      ({ name }) => `Duplicate message '${name}'. Message already declared.`,
+      diagnosticCode('message-duplicate'),
+      accept
+    );
+    for (const message of messages) {
+      if (!actions.has(message.name)) continue;
+      accept('error', `'${message.name}' is already the name of an action. Rename one of them.`, {
+        node: message,
+        property: 'name',
+        code: diagnosticCode('message-duplicate'),
+      });
+    }
+  }
+
+  checkMessageParameters(message: MessageDeclaration, accept: ValidationAcceptor): void {
+    this.reportDuplicatesByName(
+      message.parameters.filter(({ name }) => name !== undefined),
+      ({ name }) => `Duplicate parameter name '${name}'`,
+      diagnosticCode('duplicate_parameter'),
+      accept
+    );
+  }
+
+  /** A message that the program declares, and neither sends nor receives. */
+  checkUnusedMessages(program: Program, accept: ValidationAcceptor): void {
+    const own = program.statements.filter(isMessageDeclaration).filter(({ name }) => name);
+    if (own.length === 0) return;
+    const used = new Set(
+      AstUtils.streamAllContents(program)
+        .toArray()
+        .flatMap(node =>
+          isMessageCall(node) || isEventActionDefinition(node) ? (node.message?.$refText ?? []) : []
+        )
+    );
+    for (const message of own) {
+      if (used.has(message.name)) continue;
+      accept(
+        'warning',
+        `Message '${message.name}' is never used: nothing sends it, and no 'on message ${message.name}' receives it`,
+        { node: message, property: 'name', code: diagnosticCode('message-unused') }
+      );
+    }
+  }
+
+  /** The arguments of a `send` fit the declaration: the engine refuses others. */
+  checkMessageCall(call: MessageCall, accept: ValidationAcceptor): void {
+    const message = call.message?.ref;
+    if (!message) return; // unresolved-reference, or a syntax error
+    const name = call.message.$refText;
+    const { parameters } = message;
+    if (call.args.length !== parameters.length) {
+      const count = parameters.length;
+      accept(
+        'error',
+        `Message ${messageSignature(message, name)} takes ${count} argument${count === 1 ? '' : 's'}, but got ${call.args.length}`,
+        { node: call, code: diagnosticCode('message-argument-count') }
+      );
+      return;
+    }
+    for (const [index, parameter] of parameters.entries()) {
+      const actual = argumentType(this.services, call.args[index]);
+      if (actual === parameter.type || (UNKNOWN_TYPES.has(actual) && actual !== 'null')) continue;
+      accept(
+        'error',
+        `Parameter '${parameter.name}' of message '${name}' expects type '${parameter.type}' but got '${actual}'`,
+        { node: call, property: 'args', index, code: diagnosticCode('message-argument-type') }
+      );
+    }
+  }
+
+  /** `on click "#a" send vote("a")`: the listener stores the arguments, as those of `run`. */
+  checkSendInteraction(node: InteractionStatement, accept: ValidationAcceptor): void {
+    for (const argument of node.message?.args ?? []) {
+      const runtime = runtimeValueIn(argument);
+      if (!runtime) continue;
+      accept(
+        'error',
+        `The argument of this 'send' must be known when the listener is attached (a literal or constant): '${runtime.$cstNode?.text ?? '?'}' is a runtime value. Send it from an action`,
+        { node: runtime, code: diagnosticCode('send-runtime-argument') }
+      );
+    }
+  }
+
+  /** `send` and `on message` need a channel. A library has none: its programs are checked. */
+  checkHasChannel(
+    node: SendStatement | InteractionStatement | EventActionDefinition,
+    accept: ValidationAcceptor
+  ): void {
+    const uses =
+      node.$type === 'SendStatement' ||
+      (node.$type === 'InteractionStatement' ? node.verb === 'send' : isMessageHandler(node));
+    const program = uses ? this.getProgram(node) : undefined;
+    if (!program || channelOf(program)) return;
+    accept('error', NO_CHANNEL, { node, code: diagnosticCode('message-without-channel') });
+  }
+
+  /** What a handler can read: the arguments of its message. */
+  checkMessageHandler(node: EventActionDefinition, accept: ValidationAcceptor): void {
+    const message = node.message?.ref;
+    if (!message) return;
+    const signature = messageSignature(message, node.message?.$refText);
+    const count = message.parameters.length;
+    if (node.parameters.length > count) {
+      accept(
+        'warning',
+        `Message ${signature} has ${count} argument${count === 1 ? '' : 's'}: '${node.parameters[count].name}' will be undefined`,
+        {
+          node: node.parameters[count],
+          property: 'name',
+          code: diagnosticCode('event_argument_count_mismatch'),
+        }
+      );
+    }
+    for (const [index, { name, type }] of message.parameters.entries()) {
+      const parameter = node.parameters[index];
+      if (!parameter?.type || parameter.type === type) continue;
+      accept(
+        'error',
+        `Type mismatch for parameter '${parameter.name}': declared as '${parameter.type}', but '${name}' of message ${signature} is a ${type}`,
+        { node: parameter, property: 'type', code: diagnosticCode('event_type_mismatch') }
+      );
+    }
+  }
+
+  /** D5: the text of a message is not HTML. */
+  checkMessageAsHtml(node: EventActionDefinition, accept: ValidationAcceptor): void {
+    const message = node.message?.ref;
+    // `on event "message"` says nothing about the types
+    if (!message && node.eventName !== 'message') return;
+    const texts = node.parameters
+      .filter((_, index) => !message || message.parameters[index]?.type === 'string')
+      .map(({ name }) => name);
+    const findAction = (name: string, call: Parameters<typeof AstUtils.getDocument>[0]) =>
+      this.scope.findCallableAction(name, call);
+    for (const { argument, through } of messageTextAsHtml(node, texts, findAction)) {
+      const path =
+        through.length > 0 ? `, through ${through.map(n => `'${n}'`).join(' and ')}` : '';
+      accept(
+        'error',
+        formatValidationMessage(
+          `The text of a message ends up as HTML in setElementContent${path}. Whoever sends it can run a script in this page`,
+          through.length > 0
+            ? 'Use an action that writes it as plain text, with setElementText'
+            : 'Write it as plain text: setElementText'
+        ),
+        { node: argument, code: diagnosticCode('message-as-html') }
+      );
+    }
+  }
+
+  /** What library actions send, against the program that imports them. */
+  checkLibraryMessages(node: LibraryImport, accept: ValidationAcceptor): void {
+    const program = node.$container;
+    if (program.$type !== 'Program') return;
+    const { resolveLibrary } = this.scope;
+
+    if (!channelOf(program)) {
+      const reported = new Set<unknown>();
+      for (const { libraryImport, entry, action, libraryPath } of this.scope.getLibraryActions(
+        program
+      )) {
+        const [call] = libraryImport === node ? messageCallsIn(action) : [];
+        if (!call || reported.has(entry)) continue;
+        reported.add(entry);
+        accept(
+          'error',
+          `Action '${action.name}' (${libraryPath}) sends '${call.message?.$refText}'. ${NO_CHANNEL}`,
+          { node: entry, code: diagnosticCode('message-without-channel') }
+        );
+      }
+    }
+
+    // On the channel a message goes by its own name, whatever the alias
+    const first = new Map(ownMessages(program).map(message => [message.name, message]));
+    for (const libraryImport of program.statements.filter(isLibraryImport)) {
+      for (const entry of libraryImport.actions) {
+        const member = entry.action?.ref;
+        const messages = isMessageDeclaration(member)
+          ? [member]
+          : this.scope
+              .getLibraryActions(program)
+              .filter(reached => reached.entry === entry)
+              .flatMap(({ action }) => messageCallsIn(action))
+              .flatMap(call => resolveMessage(call, resolveLibrary) ?? []);
+        for (const message of new Set(messages)) {
+          const other = first.get(message.name);
+          if (!other) first.set(message.name, message);
+          if (!other || other === message || libraryImport !== node) continue;
+          accept(
+            'error',
+            `Two different messages are named '${message.name}': on the channel they cannot be told apart. Rename one of them.`,
+            { node: entry, code: diagnosticCode('message-name-conflict') }
+          );
+        }
+      }
+    }
+  }
+}

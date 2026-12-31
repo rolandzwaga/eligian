@@ -1,17 +1,12 @@
-import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
+import type { AstNode, ValidationAcceptor } from 'langium';
 import { hasOperation } from '../compiler/operations/index.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
 import { reportSelectorIssues } from '../css/selector-validation.js';
 import {
   type InteractionStatement,
   isActionDefinition,
-  isParameterReference,
-  isPropertyChainReference,
   isStringLiteral,
-  isSystemPropertyReference,
   isTimedEvent,
-  isVariableDeclaration,
-  isVariableReference,
   type TimedEvent,
   type WithStatement,
 } from '../generated/ast.js';
@@ -19,6 +14,7 @@ import { DOM_EVENTS, similarDomEvents } from '../utils/dom-events.js';
 import { invalidKeyName } from '../utils/key-names.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { getTimelines } from '../utils/program-helpers.js';
+import { runtimeValueIn } from '../utils/runtime-value.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 
@@ -167,22 +163,4 @@ export class NavigateValidator extends BaseValidator {
     reportSelectorIssues(selector, node, classes, ids, accept);
     reportNotInLayout(selector, node, this.services, program, documentUri, accept, 'selector');
   }
-}
-
-/**
- * The first part of `expression` that is only known at runtime: a parameter,
- * a loop item (`@@item`), a property chain, or a constant holding one.
- */
-function runtimeValueIn(expression: AstNode, visiting = new Set<AstNode>()): AstNode | undefined {
-  for (const node of AstUtils.streamAst(expression)) {
-    if (isParameterReference(node) || isSystemPropertyReference(node)) return node;
-    if (isPropertyChainReference(node)) return node;
-    if (isVariableReference(node)) {
-      const declaration = node.variable?.ref;
-      if (!isVariableDeclaration(declaration) || visiting.has(declaration)) continue;
-      visiting.add(declaration);
-      if (declaration.value && runtimeValueIn(declaration.value, visiting)) return node;
-    }
-  }
-  return undefined;
 }

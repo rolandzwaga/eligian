@@ -9,8 +9,9 @@ use_cases:
 see:
   - "events"
   - "map-events-and-interactions"
+  - "map-messages"
   - "map-timeline-and-providers"
-card: "on event … action → eventActions; broadcastEvent reaches them; auto-advance recipe."
+card: "on event … action → eventActions; broadcastEvent; auto-advance."
 ---
 
 ## Declaring an event action
@@ -29,7 +30,7 @@ no end operations.
 - **What it starts with.** Only `eventArgs`. A parameter receives the event argument at its
   position: the first parameter compiles to `$operationData.eventArgs.0`, the second to
   `.eventArgs.1`. Select the element you need inside the event action.
-- **Which events.** One of the Eligius events (the `events` chunk lists the 42 with their
+- **Which events.** One of the Eligius events (the `events` chunk lists them with their
   arguments), or an event the program broadcasts itself, also in a library action. Anything else is
   `unknown_event_name`.
 - **Topics.** With `topic "<t>"` the handler runs only for broadcasts that carry the same topic;
@@ -114,6 +115,7 @@ switches: put nothing after it that the viewer must see.
 - A user gesture on an element or a key: an interaction (`on click …`, `on key …`).
 - A reaction to the engine (`timeline-complete`, `language-change`) or to your own broadcast:
   an event action.
+- Something in **another window**, such as a phone or a second screen: a message (`map-messages`).
 - One action telling unrelated parts of the presentation that something happened: a broadcast
   with your own event name, and one event action per listener.
 - Calling one known action from another: a plain call, not a broadcast. A called action starts

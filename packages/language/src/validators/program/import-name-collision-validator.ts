@@ -133,7 +133,10 @@ export class ProgramImportNameValidator extends BaseValidator {
     const localActionNames = new Set(
       getElements(program)
         .filter(
-          el => el.$type === 'RegularActionDefinition' || el.$type === 'EndableActionDefinition'
+          el =>
+            el.$type === 'RegularActionDefinition' ||
+            el.$type === 'EndableActionDefinition' ||
+            el.$type === 'MessageDeclaration'
         )
         .map(action => action.name)
     );

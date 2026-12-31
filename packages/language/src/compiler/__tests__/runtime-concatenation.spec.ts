@@ -67,6 +67,7 @@ timeline "t" in ".c" using raf {}`);
     };
     const services: IEngineServices = {
       getAction: unused('getAction'),
+      sendMessage: unused('sendMessage'),
       getImport: unused('getImport'),
       createInstance: unused('createInstance'),
       onFrame: unused('onFrame'),

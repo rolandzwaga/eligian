@@ -360,6 +360,18 @@ describe('Runtime Bundler (Feature 040, Phase 3)', () => {
       expect(entryPoint).toContain('engine.start()');
     });
 
+    test('connects a program with messages, except when a video or a check is made of it', () => {
+      const config = {
+        ...createMinimalConfig(),
+        messages: { channel: 'night', declarations: [{ name: 'reset' }] },
+      };
+      expect(generateEntryPoint(config, [])).not.toContain('messages: false');
+      const alone = (of: Parameters<typeof generateEntryPoint>[0]) =>
+        generateEntryPoint(of, [], undefined, undefined, false);
+      expect(alone(config)).toContain("{ motion: 'system', messages: false }");
+      expect(alone(createMinimalConfig())).not.toContain('messages');
+    });
+
     test('should import and register position sources and controllers', () => {
       const config = createConfigWithSystemEntries();
       const entryPoint = generateEntryPoint(config, ['selectElement']);

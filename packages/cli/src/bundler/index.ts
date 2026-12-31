@@ -250,6 +250,7 @@ export function createBundle(
             usedOperations: extractUsedOperations(bundleConfig),
             host: compileResult.host,
             templates: compileResult.templates,
+            messages: resolvedOptions.messages,
             minify: resolvedOptions.minify,
             sourcemap: resolvedOptions.sourcemap,
             tempDir,

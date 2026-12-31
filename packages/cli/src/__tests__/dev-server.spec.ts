@@ -156,7 +156,9 @@ describe('eligian dev', () => {
     );
     const client = await get(`${server.url}__eligian/client.js`);
     expect(client.type).toContain('text/javascript');
-    expect(client.body).toContain("new EventSource('/__eligian/events?build=' + BUILD)");
+    expect(client.body).toContain(
+      "new EventSource('/__eligian/events?build=' + BUILD + '&page=' + PAGE)"
+    );
     expect((await get(`${server.url}bundle.js`)).status).toBe(200);
     expect((await get(`${server.url}missing.png`)).status).toBe(404);
   });

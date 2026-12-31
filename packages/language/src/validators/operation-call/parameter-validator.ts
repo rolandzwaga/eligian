@@ -1,5 +1,4 @@
 import type { AstNode, ValidationAcceptor } from 'langium';
-import { isPrimitiveType } from 'typir';
 import {
   getOperationSignature,
   hasOperation,
@@ -8,7 +7,6 @@ import {
 } from '../../compiler/index.js';
 import { controllerSignature } from '../../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../../compiler/operations/index.js';
-import { inferArgumentType } from '../../compiler/operations/validation/parameter-types.js';
 import type { ParameterTypeError } from '../../compiler/operations/validator.js';
 import {
   type ActionDefinition,
@@ -23,23 +21,13 @@ import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 import { findCallableActionByName } from './action-resolution.js';
+import { argumentType, UNKNOWN_TYPES } from './argument-type.js';
 
 /** Controller parameters with a literal check (and a code) of their own. */
 const SEPARATELY_CHECKED: Readonly<Record<string, string>> = {
   CanvasController: 'renderer', // renderer-not-literal
   PinnedLabelController: 'anchor', // invalid-pinned-label-anchor
 };
-
-/** The expressions whose type comes from what they refer to or what they compute */
-const INFERRED_EXPRESSIONS: ReadonlySet<string> = new Set([
-  'VariableReference',
-  'ParameterReference',
-  'BinaryExpression',
-  'UnaryExpression',
-]);
-
-/** What `typeOf` gives for a value that fits every annotation, as far as is known */
-const UNKNOWN_TYPES: ReadonlySet<string> = new Set(['property-chain', 'null', 'unknown']);
 
 /**
  * Validates operation/action call argument counts, parameter types, and
@@ -189,23 +177,13 @@ export class ParameterValidator extends BaseValidator {
   ): readonly { readonly error: ParameterTypeError; readonly severity: 'error' | 'warning' }[] {
     const errors = validateParameterTypes(signature, [...args]);
     const reported = new Set(errors.map(({ parameterIndex }) => parameterIndex));
-    const inferred = validateParameterTypes(signature, [...args], arg => this.typeOf(arg)).filter(
-      ({ parameterIndex }) => !reported.has(parameterIndex)
-    );
+    const inferred = validateParameterTypes(signature, [...args], arg =>
+      argumentType(this.services, arg)
+    ).filter(({ parameterIndex }) => !reported.has(parameterIndex));
     return [
       ...errors.map(error => ({ error, severity: 'error' as const })),
       ...inferred.map(error => ({ error, severity: 'warning' as const })),
     ];
-  }
-
-  /**
-   * The type of an argument; `property-chain` when it is only known while the presentation plays.
-   * Typir is only asked for what is not a literal: this runs for every call of a document.
-   */
-  private typeOf(arg: Expression): string {
-    if (!INFERRED_EXPRESSIONS.has(arg.$type)) return inferArgumentType(arg);
-    const type = this.services.typir.Inference.inferType(arg);
-    return isPrimitiveType(type) ? type.getName() : 'property-chain';
   }
 
   /**
@@ -223,7 +201,7 @@ export class ParameterValidator extends BaseValidator {
     if (call.args.length !== parameters.length) return; // checkParameterCount
     for (const [index, { name, type }] of parameters.entries()) {
       if (!type) continue;
-      const actual = this.typeOf(call.args[index]);
+      const actual = argumentType(this.services, call.args[index]);
       if (actual === type || UNKNOWN_TYPES.has(actual)) continue;
       accept(
         'warning',

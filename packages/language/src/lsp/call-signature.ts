@@ -15,6 +15,7 @@ import {
   type ActionDefinition,
   isActionDefinition,
   isStringLiteral,
+  type MessageCall,
   type OperationCall,
 } from '../generated/ast.js';
 import { translateParameterType } from '../hover/hover-builders.js';
@@ -31,9 +32,30 @@ export interface CallParameter {
 
 export interface CallSignature {
   readonly name: string;
-  readonly kind: 'action' | 'operation' | 'controller';
+  readonly kind: 'action' | 'operation' | 'controller' | 'message';
   readonly parameters: readonly CallParameter[];
   readonly documentation?: string;
+}
+
+/** What `send vote("a")` sends (spec 067), for the same help as a call. */
+export function messageCallSignature(
+  call: MessageCall,
+  comments?: CommentProvider
+): CallSignature | undefined {
+  const message = call.message?.ref;
+  if (!message) return undefined;
+  const jsdoc = comments ? extractJSDoc(message, comments) : null;
+  return {
+    name: message.name,
+    kind: 'message',
+    documentation: jsdoc?.description || undefined,
+    parameters: message.parameters.map(({ name, type }) => ({
+      name,
+      type,
+      optional: false,
+      description: jsdoc?.params.find(param => param.name === name)?.description,
+    })),
+  };
 }
 
 /** `string | number`, or `"a" | "b"` for constant values. */

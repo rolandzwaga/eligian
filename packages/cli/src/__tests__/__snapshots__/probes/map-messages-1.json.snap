@@ -1,0 +1,166 @@
+{
+  "actions": {
+    "ask": {
+      "startOperations": [
+        {
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#title"
+          }
+        },
+        {
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "Question ",
+                "$operationdata.index"
+              ]
+            }
+          }
+        },
+        {
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "systemName": "setElementText"
+        },
+        {
+          "systemName": "sendMessage",
+          "operationData": {
+            "messageName": "question",
+            "messageArgs": [
+              "$operationdata.index"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    "__send__vote": {
+      "startOperations": [
+        {
+          "systemName": "sendMessage",
+          "operationData": {
+            "messageName": "vote",
+            "messageArgs": [
+              "$operationdata.arg0"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  },
+  "timelines": {
+    "main": {
+      "type": "animation",
+      "duration": 10,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "DOMEventListenerController"
+              }
+            },
+            {
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "eventName": "click",
+                "actions": [
+                  "__send__vote"
+                ],
+                "actionOperationData": {
+                  "arg0": "A"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#panel"
+              }
+            },
+            {
+              "systemName": "removeControllerFromElement",
+              "operationData": {
+                "controllerName": "DOMEventListenerController"
+              }
+            }
+          ]
+        },
+        {
+          "name": "timeline-action-0-5",
+          "duration": {
+            "start": 0,
+            "end": 5
+          },
+          "startOperations": [
+            {
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "endOperations": []
+        },
+        {
+          "name": "timeline-action-5-10",
+          "duration": {
+            "start": 5,
+            "end": 10
+          },
+          "startOperations": [
+            {
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "endOperations": []
+        }
+      ]
+    }
+  }
+}

@@ -96,6 +96,7 @@ const CANONICAL: readonly (readonly [string, AnswerValue])[] = [
   ['I4', 'resume'],
   ['I5', false],
   ['I6', true],
+  ['I7', 'Phones send a vote to the stage.'],
   ['D1', 'none'],
   ['D2', 'Dark background, white text, orange accent; dark only.'],
   [

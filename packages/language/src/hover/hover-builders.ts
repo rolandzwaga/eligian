@@ -99,7 +99,10 @@ export function buildEventActionHoverMarkdown(eventAction: EventActionDefinition
 
   // Event information
   const topic = eventAction.eventTopic ? ` (topic: "${eventAction.eventTopic}")` : '';
-  builder.text(`**Listens to:** \`"${eventAction.eventName}"\`${topic}`).blank();
+  const source = eventAction.message
+    ? `\`${eventAction.message.$refText}\`, a message of another presentation`
+    : `\`"${eventAction.eventName}"\`${topic}`;
+  builder.text(`**Listens to:** ${source}`).blank();
 
   // Parameters section
   if (eventAction.parameters.length > 0) {

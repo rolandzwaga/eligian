@@ -30,7 +30,11 @@ import type {
   VariableDeclaration,
   VariableReference,
 } from '../generated/ast.js';
-import { isEndableActionDefinition, isRegularActionDefinition } from '../generated/ast.js';
+import {
+  isEndableActionDefinition,
+  isEventActionDefinition,
+  isRegularActionDefinition,
+} from '../generated/ast.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
 import { registerEventInference } from './inference/event-inference.js';
 import { registerImportInference } from './inference/import-inference.js';
@@ -242,6 +246,12 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
         if (param.type) {
           // Map type annotation to Typir type
           return this.resolveTypirPrimitiveType(param.type) ?? this.unknownType;
+        }
+        // The handler of a message knows the types from its declaration (spec 067)
+        const handler = param.$container;
+        if (isEventActionDefinition(handler)) {
+          const type = handler.message?.ref?.parameters[param.$containerIndex ?? 0]?.type;
+          if (type) return this.resolveTypirPrimitiveType(type) ?? this.unknownType;
         }
         // No annotation - let Typir infer from usage
         return InferenceRuleNotApplicable;

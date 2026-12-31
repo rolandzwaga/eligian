@@ -51,6 +51,13 @@ export interface BundleOptions {
    * @default true
    */
   optimize?: boolean;
+
+  /**
+   * Whether the presentation sends and receives messages. A video or a check of one page must
+   * not depend on another window.
+   * @default true
+   */
+  messages?: boolean;
 }
 
 /**
@@ -65,6 +72,7 @@ export const defaultBundleOptions: Required<BundleOptions> = {
   sourcemap: false,
   force: false,
   optimize: true,
+  messages: true,
 };
 
 /**
@@ -484,6 +492,8 @@ export interface RuntimeBundleConfig {
 
   /** Spec 060 FR-011: the program's shader templates */
   templates?: Readonly<Record<string, string>>;
+  /** See {@link BundleOptions.messages} */
+  messages?: boolean;
 
   /**
    * Whether to minify output

@@ -32,6 +32,7 @@ import type { EligianServices } from './eligian-module.js';
 import {
   type ActionDefinition,
   isActionDefinition,
+  isActionImport,
   isDefaultImport,
   isEndableActionDefinition,
   isEventActionDefinition,
@@ -40,6 +41,8 @@ import {
   isInteractionStatement,
   isLanguagesBlock,
   isMarkDeclaration,
+  isMessageCall,
+  isMessageDeclaration,
   isNamedImport,
   isOperationCall,
   isProgram,
@@ -58,6 +61,7 @@ import {
   buildOperationHoverMarkdown,
   buildShaderImportHover,
 } from './hover/hover-builders.js';
+import { buildMessageHover } from './hover/message-hover.js';
 import { buildMarkHover, buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
@@ -191,6 +195,27 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       const timeline = isTimeline(headerNode) ? headerNode : (headerNode.$container as Timeline);
       // Partial headers while typing (no name or provider yet) get no hover
       if (timeline.name && timeline.provider) return buildTimelineHover(timeline);
+    }
+
+    // 2.4a. A message: its declaration, and its name in `send`, `on message` and an import
+    const messageNode = cstNode.astNode;
+    const isAt = (property: string) => {
+      const name = GrammarUtils.findNodeForProperty(messageNode.$cstNode, property);
+      return name !== undefined && name.offset <= cstNode.offset && cstNode.end <= name.end;
+    };
+    const message = isMessageDeclaration(messageNode)
+      ? isAt('name') || cstNode.text === 'message'
+        ? messageNode
+        : undefined
+      : isMessageCall(messageNode) || isEventActionDefinition(messageNode)
+        ? isAt('message')
+          ? messageNode.message?.ref
+          : undefined
+        : isActionImport(messageNode)
+          ? messageNode.action?.ref
+          : undefined;
+    if (isMessageDeclaration(message)) {
+      return buildMessageHover(message, this.services.documentation.CommentProvider);
     }
 
     // 2.4b. A route's `route` keyword or name (spec 061 FR-030): position, timeline, URL, menu
