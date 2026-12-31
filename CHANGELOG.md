@@ -4,13 +4,13 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
-## CLI (unreleased)
+## CLI 1.15.1 (2026-12-31)
 
 ### Fixed
 
 - **`eligian dev` no longer reloads the page while `eligian render` writes a video beside the program.** Every part of the video counted as a change. A finished video still reloads the page when the program plays it.
 
-## Extension (unreleased)
+## Extension 1.11.0 (2026-12-31)
 
 ### Added
 
