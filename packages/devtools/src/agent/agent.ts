@@ -18,6 +18,9 @@ import {
   type EngineCommand,
   type EngineState,
   LISTENING_KEY,
+  MESSAGE_NOT_SENT,
+  MESSAGE_REFUSED,
+  MESSAGE_SENT,
   type PollResponse,
   parseCheckPlan,
   RECORDING_KEY,
@@ -324,21 +327,39 @@ export class Agent implements AgentHook {
   }
 
   private listenTo(registered: RegisteredEngine): void {
-    const { id, engine, eventbus } = registered;
-    registered.stopListening = eventbus.registerEventlistener({
-      handleEvent: (name, topic, args) => {
+    const { id, engine, eventbus, services } = registered;
+    const add = (
+      name: string,
+      topic: string | undefined,
+      args: readonly string[],
+      position = engine.position
+    ) =>
+      this.log.add({
+        engine: id,
+        time: performance.now(),
+        position: Number.isFinite(position) ? position : 0,
+        name,
+        topic: topic ?? null,
+        args,
+      });
+    const stopEvents = eventbus.registerEventlistener({
+      handleEvent: (name, topic, args) =>
         // The position it announces: `engine.position` can be a moment behind
-        const position = name === TIME_EVENT ? Number(args[0]) : engine.position;
-        this.log.add({
-          engine: id,
-          time: performance.now(),
-          position: Number.isFinite(position) ? position : 0,
-          name,
-          topic: topic ?? null,
-          args: args.map(preview),
-        });
-      },
+        add(name, topic, args.map(preview), name === TIME_EVENT ? Number(args[0]) : undefined),
     });
+    // Eligius 4.14. A message that arrives is an event already
+    services.messageObserver = {
+      messageSent: (name, args) => add(MESSAGE_SENT, name, args.map(preview)),
+      messageDropped: ({ direction, name, args, reason }) =>
+        add(direction === 'send' ? MESSAGE_NOT_SENT : MESSAGE_REFUSED, name, [
+          reason,
+          ...(Array.isArray(args) ? args : args === undefined ? [] : [args]).map(preview),
+        ]),
+    };
+    registered.stopListening = () => {
+      stopEvents();
+      services.messageObserver = undefined;
+    };
   }
 
   /** `sessionStorage` throws in a page that blocks it (a sandbox, blocked cookies). */

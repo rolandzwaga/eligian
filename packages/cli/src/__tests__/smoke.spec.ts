@@ -560,3 +560,38 @@ describe('route errors (spec 061 phase 3)', () => {
     expect(problems[0]).not.toHaveProperty('location');
   });
 });
+
+describe('scenario messages (spec 067)', () => {
+  const quiz = (name: string) =>
+    path.resolve(__dirname, '../../../../examples/live-quiz', `${name}.eligian`);
+
+  it('the big screen counts one vote of every phone, and none of them is there', async () => {
+    const vote = (answer: string, from?: string) => ({ message: 'vote', args: [answer], from });
+    const result = await smokeOne(quiz('stage'), {
+      scenario: {
+        steps: [vote('A'), vote('B', 'Ann'), vote('B', 'Bob'), vote('A', 'Ann')],
+        assertions: [
+          { after: 3, selector: '#a', text: 'The hare1' },
+          { after: 3, selector: '#b', text: 'The tortoise2' },
+        ],
+      },
+    });
+    expect(result.problems).toEqual([]);
+  });
+
+  it('a message that the program does not declare so is a problem of its step', async () => {
+    const steps = [
+      { message: 'vot', args: ['A'] },
+      { message: 'vote' },
+      { message: 'question', args: ['1'] },
+    ];
+    const { problems } = await smokeOne(quiz('stage'), { scenario: { steps } });
+    expect(problems.map(({ code, step }) => [code, step])).toEqual(
+      [0, 1, 2].map(step => ['scenario-message-invalid', step])
+    );
+    expect(problems[0].message).toContain("'vote'");
+    expect(
+      (await smokeOne('main.eligian', { scenario: { steps: steps.slice(0, 1) } })).problems
+    ).toMatchObject([{ message: expect.stringContaining('the program has no messages') }]);
+  });
+});

@@ -9,6 +9,7 @@
  * Constitution Principle VI: Functional Programming (immutable external API)
  */
 
+import { createMessageRelay, parseRelayedMessage } from '@eligian/shared-utils/message-relay';
 import * as vscode from 'vscode';
 import { PreviewPanel } from './PreviewPanel.js';
 
@@ -27,6 +28,8 @@ import { PreviewPanel } from './PreviewPanel.js';
 export class PreviewManager {
   private static instance: PreviewManager | null = null;
   private panels: Map<string, PreviewPanel> = new Map();
+  /** The messages between the presentations: webviews do not share a `BroadcastChannel` */
+  private messages = createMessageRelay();
   private context: vscode.ExtensionContext;
   private disposables: vscode.Disposable[] = [];
 
@@ -76,8 +79,17 @@ export class PreviewManager {
     const panel = new PreviewPanel(documentUri, this.context.extensionUri);
     this.panels.set(key, panel);
 
+    const leave = this.messages.join(key, ({ channel, data }) =>
+      panel.deliverMessage(channel, data)
+    );
+    panel.onPresentationMessage((channel, data) => {
+      const message = parseRelayedMessage({ from: key, channel, data });
+      if (message) this.messages.send(message);
+    });
+
     // Remove from map when panel is disposed
     panel.onDispose(() => {
+      leave();
       this.panels.delete(key);
     });
     return panel;

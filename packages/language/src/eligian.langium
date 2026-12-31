@@ -369,7 +369,8 @@ type LibraryMember = ActionDefinition | MessageDeclaration;
  * - At least one operation required (no empty bodies)
  *
  * With a message (spec 067), `on message vote action countVote(answer) [ … ]`: runs when
- * another presentation on the channel sends it; the parameters get its arguments, in order.
+ * another presentation on the channel sends it; the parameters get its arguments, in order, and
+ * then who sent it.
  */
 EventActionDefinition:
     'on' (

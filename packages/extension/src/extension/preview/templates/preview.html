@@ -144,6 +144,23 @@
             font-variant-numeric: tabular-nums;
             min-width: 90px;
         }
+        #eligian-preview-message-row:not([hidden]) {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 12px;
+        }
+        #eligian-preview-message-row input:not([type="checkbox"]) {
+            background-color: var(--vscode-input-background);
+            color: var(--vscode-input-foreground);
+            border: 1px solid var(--vscode-input-border);
+            font-family: var(--vscode-font-family);
+            font-size: 12px;
+            padding: 2px 4px;
+            width: 100px;
+        }
+        #eligian-preview-message-row select,
         #eligian-preview-scrub-row select {
             background-color: var(--vscode-dropdown-background);
             color: var(--vscode-dropdown-foreground);
@@ -289,6 +306,8 @@
             <span id="eligian-preview-time-readout">0.0s</span>
             <select id="eligian-preview-language-select" title="Language" aria-label="Language"></select>
         </div>
+        <!-- Filled by media/message-sender.ts when the presentation has messages -->
+        <form id="eligian-preview-message-row" title="Sends a message to this presentation and to the other previews on its channel, as if another presentation sent it" hidden></form>
     </div>
 
     <!-- EventBus Debug Viewer (floating, draggable panel) -->

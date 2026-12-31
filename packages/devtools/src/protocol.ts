@@ -285,6 +285,15 @@ export const CHECK_KEY = 'eligius-devtools-check';
 /** Broadcast about ten times a second while playing; the log keeps fewer of them */
 export const TIME_EVENT = 'timeline-time';
 
+/**
+ * Not events of the eventbus, but in the same list: what happens to the messages to and from other
+ * presentations. One that arrives is the event `message`. The topic is the name of the message.
+ */
+export const MESSAGE_SENT = 'message-sent';
+/** The first argument says why; so for {@link MESSAGE_REFUSED} */
+export const MESSAGE_NOT_SENT = 'message-not-sent';
+export const MESSAGE_REFUSED = 'message-refused';
+
 type Shape = Record<string, (value: unknown) => boolean>;
 
 const isString = (value: unknown) => typeof value === 'string';

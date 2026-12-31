@@ -4,7 +4,11 @@
  *
  *   eligian dev stage.eligian phone.eligian
  *
- * For now both have to be open in the same browser, in two windows.
+ * To let real phones in the room join, make a bundle of each and present them:
+ *
+ *   eligian stage.eligian --bundle -o dist/stage
+ *   eligian phone.eligian --bundle -o dist/phone
+ *   eligian present dist/stage --audience dist/phone
  */
 library quiz
 

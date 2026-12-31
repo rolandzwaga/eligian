@@ -7,8 +7,9 @@ A panel in the browser's developer tools for presentations that run on [Eligius]
 - **Element history**: choose an element in the browser's own *Elements* or *Inspector* panel and see which operations worked on it, and what each one changed.
 - **Seek check**: compare the page after a jump to a position with the page after playing to it, and see which operation makes the difference.
 - **Events**: what the presentation broadcasts, with arguments and position. Filter by a part of the name or topic; `-word` leaves events out.
+- **Messages** between presentations, among the events: `message` for one that arrived, `message-sent`, and with the reason `message-not-sent` and `message-refused`. Filter on `message` to see only those.
 
-It needs Eligius 4.8 or later in the page.
+It needs Eligius 4.8 or later in the page, and 4.14 for the messages that are sent or refused.
 
 ## Install
 

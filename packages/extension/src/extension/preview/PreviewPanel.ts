@@ -91,6 +91,8 @@ export class PreviewPanel {
   private isDisposed = false;
   private disposables: vscode.Disposable[] = [];
   private disposeCallbacks: Array<() => void> = [];
+  /** Gets the messages that the presentation sends (spec 067) */
+  private sendToOthers: (channel: unknown, data: unknown) => void = () => {};
   private compilationService: CompilationService;
   private fileWatcher: FileWatcher;
   private engineService: EligiusEngineService;
@@ -335,6 +337,19 @@ export class PreviewPanel {
    */
   public onDispose(callback: () => void): void {
     this.disposeCallbacks.push(callback);
+  }
+
+  /** `send` gets the messages of the presentation, for the other previews (spec 067). */
+  public onPresentationMessage(send: (channel: unknown, data: unknown) => void): void {
+    this.sendToOthers = send;
+  }
+
+  /** A message of another preview, for the presentation. */
+  public deliverMessage(channel: string, data: unknown): void {
+    void this.panel.webview.postMessage({
+      type: 'presentationMessage',
+      payload: { channel, data },
+    });
   }
 
   /**
@@ -681,6 +696,10 @@ export class PreviewPanel {
         // Spec 060 FR-021: a rejected init() (start) or destroy() (end), located in the init block
         console.error('[Preview] Init failure from Eligius:', message.payload?.message);
         this.reportInitFailure(message.payload ?? {});
+        break;
+
+      case 'presentationMessage':
+        this.sendToOthers(message.payload?.channel, message.payload?.data);
         break;
 
       case 'playhead':

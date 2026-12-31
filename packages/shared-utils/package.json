@@ -5,6 +5,7 @@
   "exports": {
     ".": "./dist/index.js",
     "./language-code": "./dist/language-code.js",
+    "./message-relay": "./dist/message-relay.js",
     "./program-scan": "./dist/program-scan.js",
     "./translation-keys": "./dist/translation-keys.js"
   },

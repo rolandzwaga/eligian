@@ -1,6 +1,7 @@
 /**
  * Live quiz, the big screen: it asks the questions and counts what the phones answer. A phone that
  * opens halfway, or reloads, gets the question that is on now, because `question` is `kept`.
+ * Every phone has one vote per question: `voters` has the senders that were counted.
  */
 import { vote, question, writeQuestion } from "./quiz.eligian"
 
@@ -17,22 +18,29 @@ action draw [
 ]
 
 action ask(index: number) [
-  setData({ "$globaldata.a": 0, "$globaldata.b": 0 })
+  setData({ "$globaldata.a": 0, "$globaldata.b": 0, "$globaldata.voters": "" })
   writeQuestion(index)
   draw()
   send question(index)
 ]
 
-on message vote action count(answer) [
-  if (answer == "A") {
-    calc($globaldata.a, 1, "+")
-    setData({ "$globaldata.a": $operationdata.calculationResult })
+on message vote action count(answer, sender) [
+  setOperationData({ textContent: $globaldata.voters })
+  splitString(" ")
+  setOperationData({ arrayData: $operationdata.resultArray, findValue: sender })
+  findInArray("item")
+  if ($operationdata.foundIndex == -1) {
+    setData({ "$globaldata.voters": $globaldata.voters + " " + sender })
+    if (answer == "A") {
+      calc($globaldata.a, 1, "+")
+      setData({ "$globaldata.a": $operationdata.calculationResult })
+    }
+    if (answer == "B") {
+      calc($globaldata.b, 1, "+")
+      setData({ "$globaldata.b": $operationdata.calculationResult })
+    }
+    draw()
   }
-  if (answer == "B") {
-    calc($globaldata.b, 1, "+")
-    setData({ "$globaldata.b": $operationdata.calculationResult })
-  }
-  draw()
 ]
 
 init [

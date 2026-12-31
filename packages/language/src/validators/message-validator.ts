@@ -18,6 +18,7 @@ import {
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   channelOf,
+  handlerArguments,
   isMessageHandler,
   messageCallsIn,
   messageSignature,
@@ -164,29 +165,30 @@ export class MessageValidator extends BaseValidator {
     accept('error', NO_CHANNEL, { node, code: diagnosticCode('message-without-channel') });
   }
 
-  /** What a handler can read: the arguments of its message. */
+  /** What a handler can read: the arguments of its message, and who sent it. */
   checkMessageHandler(node: EventActionDefinition, accept: ValidationAcceptor): void {
     const message = node.message?.ref;
     if (!message) return;
     const signature = messageSignature(message, node.message?.$refText);
-    const count = message.parameters.length;
-    if (node.parameters.length > count) {
+    const { length: count } = message.parameters;
+    const given = handlerArguments(message);
+    if (node.parameters.length > given.length) {
       accept(
         'warning',
-        `Message ${signature} has ${count} argument${count === 1 ? '' : 's'}: '${node.parameters[count].name}' will be undefined`,
+        `Message ${signature} has ${count} argument${count === 1 ? '' : 's'}, and after ${count === 1 ? 'it' : 'them'} comes the sender: '${node.parameters[given.length].name}' will be undefined`,
         {
-          node: node.parameters[count],
+          node: node.parameters[given.length],
           property: 'name',
           code: diagnosticCode('event_argument_count_mismatch'),
         }
       );
     }
-    for (const [index, { name, type }] of message.parameters.entries()) {
+    for (const [index, { name, type }] of given.entries()) {
       const parameter = node.parameters[index];
       if (!parameter?.type || parameter.type === type) continue;
       accept(
         'error',
-        `Type mismatch for parameter '${parameter.name}': declared as '${parameter.type}', but '${name}' of message ${signature} is a ${type}`,
+        `Type mismatch for parameter '${parameter.name}': declared as '${parameter.type}', but ${index < count ? `'${name}'` : name} of message ${signature} is a ${type}`,
         { node: parameter, property: 'type', code: diagnosticCode('event_type_mismatch') }
       );
     }
@@ -198,7 +200,7 @@ export class MessageValidator extends BaseValidator {
     // `on event "message"` says nothing about the types
     if (!message && node.eventName !== 'message') return;
     const texts = node.parameters
-      .filter((_, index) => !message || message.parameters[index]?.type === 'string')
+      .filter((_, index) => !message || handlerArguments(message)[index]?.type === 'string')
       .map(({ name }) => name);
     const findAction = (name: string, call: Parameters<typeof AstUtils.getDocument>[0]) =>
       this.scope.findCallableAction(name, call);

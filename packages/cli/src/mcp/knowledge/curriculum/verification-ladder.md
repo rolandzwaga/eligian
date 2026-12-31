@@ -72,7 +72,7 @@ Write **one scenario step per interaction** you wired (every `on click`, `on key
 }
 ```
 
-Steps: `seek` (seconds), `click`, `key` (with an optional `in`), `navigate` (a timeline name), `wait` (milliseconds) and `snapshot` (a label). Each step returns the active timeline, the position and a snapshot of every layout id (classes, text, visibility, controllers). Assertions name a snapshot label or step index in `after` and check `hasClass`, `notHasClass`, `text`, `visible`, `controllers`, `timeline` or `position` (seconds, `{ "sameAs": <step> }` or `{ "greaterThan": <step> }`); a failed one is `scenario-assertion-failed` with the expected and actual values. Asserting `controllers: []` after leaving a view proves its `on leave` unwired it.
+Steps: `seek` (seconds), `click`, `key` (with an optional `in`), `navigate` (a timeline name), `wait` (milliseconds), `message` (a name and `args`) and `snapshot` (a label). Each returns the timeline, the position and a snapshot of every layout id (classes, text, visibility, controllers). Assertions name a snapshot label or step index in `after` and check `hasClass`, `notHasClass`, `text`, `visible`, `controllers`, `timeline` or `position` (seconds, `{ "sameAs": <step> }` or `{ "greaterThan": <step> }`); a failed one is `scenario-assertion-failed` with both values. `controllers: []` after leaving a view proves that its `on leave` unwired it.
 
 Limits: a scenario applies to one program file; `timelines: ["Hub"]` (CLI `--timeline Hub`) narrows the walk of a long presentation, and `timeoutMs` stops it with `partial: true`.
 

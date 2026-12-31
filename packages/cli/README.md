@@ -102,7 +102,7 @@ deep link), and the browser's Back button returns to where a `navigate to route`
 
 - `-o <dir>` is the output directory (default `<input>.bundle` next to the input). An existing
   directory is an error (exit 1) unless you pass `--force`, which replaces the bundler's own
-  files (`index.html`, `bundle.js`, `speaker.html`, `assets/`) and leaves anything else.
+  files (`index.html`, `bundle.js`, `speaker.html`, `messages.json`, `assets/`) and leaves anything else.
 - `--inline-threshold <bytes>` (default 51200): smaller images are inlined as data URIs, larger
   ones copied to `assets/`; `0` inlines none.
 - `--minify` minifies the bundle's JS and CSS; `--sourcemap` adds an inline source map to
@@ -438,6 +438,42 @@ to the entry, so a coding agent can read them after loading the page:
 - When `dev` creates the `.eligian` directory it writes `.eligian/.gitignore` (`*`) into it, so
   the directory ignores itself; your own `.gitignore` files are not touched.
 
+### Give a Presentation, with Phones in the Room (`eligian present`)
+
+```bash
+eligian stage.eligian --bundle --speaker -o dist/stage
+eligian phone.eligian --bundle -o dist/phone
+eligian present dist/stage --audience dist/phone --speaker
+```
+
+`stage.eligian` is what the room sees, `phone.eligian` what everybody has on their phone; they send
+each other [messages](https://github.com/rolandzwaga/eligian/blob/main/LANGUAGE_SPEC.md). The
+command prints four addresses:
+
+- **The big screen**, on `localhost`: open it on this computer and drag it to the projector.
+- **The page with the QR code**, `/join` on `localhost`: show it before you start.
+- **The phones in the room**: what the QR code says. Everybody has to be on the network of this
+  computer. It has a secret part that differs every time, so an old QR code does not work.
+- **Your own phone**, with `--speaker`: your notes and the controls of the big screen. Its address
+  is not in the QR code of the room. Keep the terminal off the projector.
+
+What to know:
+
+- `--port <n>` (default 5190) is that of the big screen, and the phones use the next one; a port
+  that is taken is skipped. `--host <address>` when the QR code has the wrong address of this
+  computer. A firewall may ask whether Node.js may accept connections: it has to.
+- Networks of hotels and venues often keep devices apart, and then no phone gets through. Try it
+  there before the talk, or make a hotspot.
+- Only the bundles are served, never your sources. The network gets the bundle for the phones, and
+  the speaker view when you ask for it; the big screen is for this computer only.
+- A phone can only send the messages that `phone.eligian` sends, five a second, and they reach the
+  big screen only. What the code of a host module sends is not known here, so it is refused; the
+  terminal says so.
+- The connection is `http`, without encryption: who listens in on the network can read what is
+  sent, your notes too. Phones are told apart by a cookie that says nothing about them. One phone
+  can vote twice with another browser, and a script more often: fine for a quiz, not for an election.
+- A phone that was asleep, or lost the network, gets the last `kept` message when it is back.
+
 ### Play Every Timeline (`eligian smoke`)
 
 ```bash
@@ -528,6 +564,7 @@ Steps (one kind per step):
 | `{ "key": "<key>", "in"?: "<selector>" }` | `keydown` then `keyup` with that `key`, sent to the `in` element, else to the first element with a `KeyboardController`, else to the document |
 | `{ "navigate": "<timeline>" }` | switches to that timeline (by its source name) at 0 s |
 | `{ "wait": <ms> }` | waits `ms` milliseconds of real time (raf timelines keep playing) |
+| `{ "message": "<name>", "args"?: [ … ] }` | sends a [message](../../LANGUAGE_SPEC.md) as another presentation on the channel would, so `on message` runs; put a `seek` before it for the time |
 | `{ "snapshot": "<label>" }` | does nothing; names the snapshot for the assertions |
 
 After every step the run records the active timeline, the position and a snapshot of every
@@ -555,7 +592,7 @@ one or more fields:
 
 Problems, each with the index of its step (the scenario goes on after them; every one is an
 error, exit 1): `scenario-selector-not-found` (no element for a `click` or `in`, or an
-assertion on an id the layout does not have), `scenario-unknown-timeline` and
+assertion on an id the layout does not have), `scenario-unknown-timeline`, `scenario-message-invalid` (a message that is not declared, or not with these arguments) and
 `scenario-assertion-failed` (with the `expected` and `actual` values; a `domEquals` reports one
 per differing element and property). Steps on video / audio timelines run on the media clock.
 
@@ -1028,6 +1065,7 @@ Usage: eligian [compile] [options] <input>
        eligian check [options] <patterns...>
        eligian fmt [--check | --write] [--format text|github] <patterns...>
        eligian dev [--port <n>] [--open] <inputs...>
+       eligian present [--audience <bundle>] [--speaker] [--port <n>] [--host <address>] <bundle>
        eligian smoke [--strict] [--format pretty|github|json|ndjson] [--timeline <name>]...
                      [--step-timeout-ms <n>] [--scenario <file>] [--determinism]
                      [--trace <filter>] <patterns...>

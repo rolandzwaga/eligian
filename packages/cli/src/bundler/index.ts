@@ -13,6 +13,7 @@ import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { CompileError, compileFile } from '../compile-file.js';
 import { deriveDefaultOutputPath, isSamePath } from '../output-path.js';
+import { MESSAGES_FILE, messagesOfBundle } from '../present/bundle-messages.js';
 import { speakerData } from '../speaker/speaker-data.js';
 import { speakerHtml, speakerVersion, withStageAgent } from '../speaker/speaker-html.js';
 import { type CollectOptions, collectAssets, rewriteConfigAssetRefs } from './asset-collector.js';
@@ -54,7 +55,14 @@ export class BundleCompileError extends BundleError {
  * Entries of the output directory that the bundler creates and therefore may
  * delete when rebuilding with --force.
  */
-const BUNDLE_OWNED_ENTRIES = ['index.html', 'bundle.js', 'bundle.js.map', 'speaker.html', 'assets'];
+const BUNDLE_OWNED_ENTRIES = [
+  'index.html',
+  'bundle.js',
+  'bundle.js.map',
+  'speaker.html',
+  MESSAGES_FILE,
+  'assets',
+];
 
 /** True when `child` is `parent` or lies inside it (case-insensitive on Windows via path.relative). */
 function isInsideOrSame(child: string, parent: string): boolean {
@@ -361,6 +369,17 @@ export function createBundle(
       size: Buffer.byteLength(bundleJS, 'utf-8'),
       type: 'javascript',
     });
+
+    // What `eligian present` has to know about the messages of this presentation
+    const messages = messagesOfBundle(config);
+    if (messages) {
+      const text = JSON.stringify(messages, null, 2);
+      yield* Effect.tryPromise({
+        try: () => fs.writeFile(path.join(outputDir, MESSAGES_FILE), text, 'utf-8'),
+        catch: e => new BundleError(`Failed to write ${MESSAGES_FILE}: ${describeError(e)}`),
+      });
+      files.push({ path: MESSAGES_FILE, size: Buffer.byteLength(text, 'utf-8'), type: 'other' });
+    }
 
     // Copy non-inlined assets to assets/ directory
     let imagesInlined = 0;

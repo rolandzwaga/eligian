@@ -45,7 +45,8 @@ export const DESCRIPTION =
   '`trace` shows the recorded operations as in `eligian_smoke`: `{ "failed": true }` with what ' +
   'took the selected element away, `{ "element": "#title" }` for the history of an element, ' +
   '`timeline`, `from`, `to`, `action`, `operation`, `limit`. `events` shows the eventbus: ' +
-  '`{ "name"?, "topic"?, "limit"? }`; the time updates only with `"name": "timeline-time"`.\n' +
+  '`{ "name"?, "topic"?, "limit"? }`; the time updates only with `"name": "timeline-time"`, and messages between presentations as ' +
+  '`message` (arrived), `message-sent`, `message-not-sent` and `message-refused` (with the reason).\n' +
   'The seek check compares the page after a jump with the page after playing, at every start, end ' +
   'and route of one timeline, and names the operation behind each difference: the check of ' +
   'Eligius DevTools. It loads the page several times, then puts it back; in a background tab it needs a second or more per position. First let ' +

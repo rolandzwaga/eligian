@@ -11,6 +11,7 @@
  * Constitution Principle XIII: Eligius Domain Expert Consultation
  */
 
+import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
 import {
   EligiusResourceImporter,
   EngineFactory,
@@ -26,6 +27,7 @@ import $ from 'jquery';
 import { createEngineLifecycleQueue } from './engine-lifecycle-queue.js';
 import { type HostPayload, hostRegistrations, runHostSetup } from './host-registrations.js';
 import { isKeyboardTimeline } from './keyboard-timeline.js';
+import { showMessageSender } from './message-sender.js';
 import {
   capturePlayhead,
   jumpTo,
@@ -85,6 +87,15 @@ const previewElement = <T extends HTMLElement = HTMLElement>(id: string): T =>
 let engine: IEligiusEngine | null = null;
 let factory: EngineFactory | null = null;
 let factoryResult: IEngineFactoryResult | null = null;
+
+/**
+ * The messages of the presentation (spec 067). On it are the engine, what the user sends by hand,
+ * and the extension, which passes them on to the other previews.
+ */
+const messageRelay = createMessageRelay();
+messageRelay.join('extension', ({ channel, data }) =>
+  vscode.postMessage({ type: 'presentationMessage', payload: { channel, data } })
+);
 
 // Create shared eventbus for controlling playback
 const eventbus: IEventbus = new Eventbus();
@@ -204,6 +215,7 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     factory = new EngineFactory(new EligiusResourceImporter(registrations), window, {
       eventbus, // Pass our eventbus so we can control playback
       motion: 'system', // As the bundle does
+      messages: { transport: relayTransport(messageRelay, 'engine') },
     });
 
     // Create engine from config (Eligius 2.0.0: destructure IEngineFactoryResult)
@@ -244,6 +256,11 @@ async function initializeEngine({ config, host, templates }: EngineInit): Promis
     keptPlayhead = undefined;
     applyLanguage(config);
     refreshPlayhead();
+    showMessageSender(
+      previewElement('message-row'),
+      config.messages,
+      relayTransport(messageRelay, 'hand')
+    );
 
     // Scroll timelines: can the container actually scroll in the rendered layout?
     reportScrollContainer(config);
@@ -754,6 +771,11 @@ window.addEventListener('message', async event => {
         position: message.payload.position ?? 0,
         play: engine?.playState === 'playing',
       });
+      break;
+
+    case 'presentationMessage':
+      // From another preview
+      messageRelay.send({ ...message.payload, from: 'extension' });
       break;
 
     case 'setLanguage':

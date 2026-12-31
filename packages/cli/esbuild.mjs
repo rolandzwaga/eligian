@@ -39,6 +39,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/language/mcp': '../language/src/mcp.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
   '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
+  '@eligian/shared-utils/message-relay': '../shared-utils/src/message-relay.ts',
   '@eligian/shared-utils/translation-keys': '../shared-utils/src/translation-keys.ts',
   '@eligian/shared-utils/program-scan': '../shared-utils/src/program-scan.ts',
 };
@@ -169,10 +170,12 @@ const pageAgentCtx = await esbuild.context({
 });
 
 // The speaker view (spec 067): its page, and what answers it in the page of the presentation
+// ... and what connects a page of `eligian present` to its relay
 const speakerCtx = await esbuild.context({
   entryPoints: {
     'speaker-page': 'src/speaker/page/speaker-page.ts',
     'speaker-stage': 'src/speaker/page/stage-agent.ts',
+    'present-page': 'src/present/page/relay-client.ts',
   },
   outdir: 'dist',
   bundle: true,

@@ -2,7 +2,7 @@
   "name": "eligian",
   "mcpName": "io.github.rolandzwaga/eligian",
   "description": "Compiler and command line for Eligian, a concise DSL for Eligius presentations: check, compile, bundle, play and format .eligian files.",
-  "version": "1.16.0",
+  "version": "1.17.0",
   "type": "module",
   "license": "MIT",
   "author": "Roland Zwaga",
@@ -66,7 +66,7 @@
     "chalk": "6.0.1",
     "commander": "15.1.0",
     "effect": "4.2.2",
-    "eligius": "4.13.0",
+    "eligius": "4.14.0",
     "esbuild": "0.28.2",
     "jquery": "4.1.0",
     "jsdom": "31.3.0",
@@ -82,6 +82,7 @@
     "gsap": "3.15.1",
     "mediabunny": "1.66.8",
     "three": "0.188.0",
-    "tsx": "4.23.16"
+    "tsx": "4.23.16",
+    "uqr": "0.1.3"
   }
 }

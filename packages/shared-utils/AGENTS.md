@@ -10,6 +10,7 @@ Small cross-package utilities. Keep it dependency-light — it's imported by `la
 - `path-resolver.ts` — path resolution (mind the Windows path rule in root AGENTS.md).
 - `address.ts` — the address of a file as a URL: local or not, its file name and suffix. Use it for every address in CSS, HTML or a config.
 - `file-types.ts` — the one table of extension → MIME type and kind.
+- `message-relay.ts` — passes the messages of presentations on (`eligian dev`, the previews, `eligian smoke`); imported as `@eligian/shared-utils/message-relay`, also by the webview.
 - `tag-guard.ts` — tagged-union type guards.
 - `locale-guards.ts` — `isLocaleReference` etc., inlined from eligius (see gotcha below).
 - `index.ts` — package exports.

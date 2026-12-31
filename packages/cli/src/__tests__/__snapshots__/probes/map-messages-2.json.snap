@@ -1,0 +1,45 @@
+{
+  "actions": {},
+  "timelines": {
+    "main": {
+      "type": "animation",
+      "duration": 5,
+      "timelineActions": [
+        {
+          "name": "timeline-lifecycle",
+          "duration": {
+            "start": 0
+          },
+          "startOperations": [
+            {
+              "systemName": "setData",
+              "operationData": {
+                "properties": {
+                  "$globaldata.voters": "",
+                  "$globaldata.votes": 0
+                }
+              }
+            }
+          ],
+          "endOperations": []
+        },
+        {
+          "name": "timeline-action-0-5",
+          "duration": {
+            "start": 0,
+            "end": 5
+          },
+          "startOperations": [
+            {
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            }
+          ],
+          "endOperations": []
+        }
+      ]
+    }
+  }
+}

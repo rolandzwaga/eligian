@@ -113,6 +113,17 @@ export function messagesOfProgram(
   return [...new Set([...used, ...[...libraries].flatMap(ownMessages)])];
 }
 
+/**
+ * What a handler can read, in order: the arguments of the message, and then who sent it. The
+ * sender is an anonymous text of Eligius, which tells one presentation from another.
+ */
+export const handlerArguments = (
+  message: MessageDeclaration
+): readonly { readonly name: string; readonly type: string }[] => [
+  ...message.parameters,
+  { name: 'the sender', type: 'string' },
+];
+
 /** Whether `node` is an `on message …`, also while its message is not there yet. */
 export const isMessageHandler = (node: EventActionDefinition): boolean =>
   node.message !== undefined ||
