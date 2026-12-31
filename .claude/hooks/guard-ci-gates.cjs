@@ -65,6 +65,7 @@ const STEP_POLICY = {
   'Extension, shared-utils and DevTools tests': 'tests',
   'Build CLI': { skip: 'Build covers it' },
   'Build the website': { skip: CI_ONLY },
+  'Playground tests': 'tests',
   'MCP on the packed tarball': { skip: 'packs (rebuilds dist) and installs from the registry; CI only' },
 };
 

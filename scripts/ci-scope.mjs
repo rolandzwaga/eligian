@@ -21,7 +21,7 @@ export const PARTS = [
   'extension', // the extension, shared-utils and DevTools tests
   'cli', // the CLI tests, the MCP inspector, the startup timings, the packed tarball
   'soak', // the MCP soak test (3 to 8 min), at night only
-  'website', // website/build.mjs
+  'website', // website/build.mjs and the playground tests
 ];
 
 /** Compiled into the CLI and the extension, so everything built on it is tested. */
@@ -50,7 +50,16 @@ const RULES = [
   // ---- The extension ----
   // Language tests read the manifest and the snippets
   [/^packages\/extension\/(package\.json$|snippets\/)/, ['lint', 'language', 'extension']],
+  // The playground runs the language server in a browser
+  [
+    /^packages\/extension\/(src\/language\/(?!__tests__)|workspace-sources\.mjs$)/,
+    ['lint', 'extension', 'website'],
+  ],
   [/^packages\/extension\//, ['lint', 'extension']],
+
+  // ---- The playground ----
+  [/^packages\/playground\/[^/]+\.md$/, []],
+  [/^packages\/playground\//, ['lint', 'website']],
 
   // ---- The browser extension ----
   // It imports only Eligius. The CLI bundles its recorder: smoke, the MCP tools, the pages of dev

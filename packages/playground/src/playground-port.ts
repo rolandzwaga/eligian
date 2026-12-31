@@ -1,0 +1,33 @@
+/** The worker's side of protocol.ts */
+import { compileWithMap } from '@eligian/language';
+import { Cause, Effect, Exit } from 'effect';
+import { bytesOf, removeFile, setFile } from './node/files.js';
+import type { FromWorker, ToWorker } from './protocol.js';
+
+async function compile(path: string): Promise<Pick<FromWorker, 'compiled' | 'error'>> {
+  const exit = await Effect.runPromiseExit(
+    Effect.suspend(() => compileWithMap(bytesOf(path).toString('utf8'), { sourceUri: path }))
+  );
+  if (Exit.isSuccess(exit)) return { compiled: exit.value };
+  const failure = Cause.squash(exit.cause);
+  return { error: (failure as { message?: string } | null)?.message ?? String(failure) };
+}
+
+async function receive(message: ToWorker): Promise<void> {
+  if (message.playground === 'files') {
+    for (const [path, content] of Object.entries(message.set ?? {})) setFile(path, content);
+    for (const path of message.remove ?? []) removeFile(path);
+    return;
+  }
+  const { id, path } = message;
+  const answer: FromWorker = { playground: 'compiled', id, ...(await compile(path)) };
+  self.postMessage(answer);
+}
+
+// Imported before the language server, so this listener is the first and can keep its messages to
+// itself: the server's reader takes everything it gets for the protocol
+self.addEventListener('message', event => {
+  if (!event.data?.playground) return;
+  event.stopImmediatePropagation();
+  void receive(event.data);
+});

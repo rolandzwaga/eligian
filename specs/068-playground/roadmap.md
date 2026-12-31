@@ -62,7 +62,7 @@ A throwaway trial, not in the repository: the real source, bundled for a browser
 | D1 | Which compiler? | The real one, in the browser. Not a server, not a second version | Proposed, tried |
 | D2 | How does it read files? | The build replaces Node's modules by stand-ins on an in-memory file system. The source keeps `node:fs`: a layer through twenty files would change everything and give nothing extra | Proposed, tried |
 | D3 | Which language support? | The language server of the extension, in a worker, over the language server protocol. So the playground gets every improvement of VS Code by itself | Proposed, tried |
-| D4 | Which editor? | **CodeMirror 6**: small, and made to work on phones. Monaco is what VS Code uses, but it is many times larger, and its makers do not support phones (from memory; check) | Proposed |
+| D4 | Which editor? | **CodeMirror 6, everywhere.** Monaco is the editor of VS Code, but its documentation says that it does not support mobile browsers, and it is 1.2 MB compressed as it comes, against 0.2 MB (both measured, Monaco 0.58) | User, 2026-12-31 |
 | D5 | Where does the presentation run? | In a sandboxed frame without `allow-same-origin`: a link can hold anybody's code | Proposed, tried |
 | D6 | What does a link hold? | The files themselves, compressed, after the `#`. A browser does not send that part to a server, so nobody but the receiver gets it, and there is nothing to store or to clean up | Proposed |
 | D7 | Is your work kept? | Yes, in the browser, per example, with *Start again* | Proposed |
@@ -71,6 +71,8 @@ A throwaway trial, not in the repository: the real source, bundled for a browser
 ## 5. Phases
 
 ### Phase 1: the language server in a browser (G1)
+
+**Status: built on 2026-12-31.** The private package `packages/playground`: `dist/worker.js` is 682 KB compressed, with a limit of 800 KB in its test. The guard comes earlier than planned: a use of Node without a stand-in already fails the build. All programs of `examples/` compile to the config of the CLI, also the four with a host module (the config only names the module; playing it is phase 4). The import cycle is refused with its message. The one change of the source outside the package: a default import of `node:fs/promises` became a namespace, which the build can check.
 
 1. A build of the language server for a worker, with the stand-ins of D2. Not a package on npm; the website is its only user.
 2. A real implementation of what the trial faked: the hash of `node:crypto`, and listing a directory.

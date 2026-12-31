@@ -25,6 +25,13 @@ test('an extension change runs the lint and the extension tests', () => {
   assert.equal(pr('packages/devtools/store/amo.json'), 'lint extension website');
 });
 
+test('the playground runs the language server in a browser', () => {
+  assert.equal(pr('packages/extension/src/language/main.ts'), 'lint extension website');
+  assert.equal(pr('packages/extension/src/language/__tests__/a.spec.ts'), 'lint extension');
+  assert.equal(pr('packages/playground/src/worker.ts'), 'lint website');
+  assert.equal(pr('packages/playground/AGENTS.md'), '');
+});
+
 test('a change of the language, shared-utils or the CLI runs what is built on it', () => {
   const library = 'lint examples language extension cli website';
   assert.equal(pr('packages/language/src/eligian.langium'), library);
