@@ -6,7 +6,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## Unreleased
 
-Needs Eligius 4.13.0.
+Uses Eligius 4.13.0 (was 4.12.0).
 
 ### Added
 

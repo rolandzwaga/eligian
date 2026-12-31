@@ -196,8 +196,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.12.0
-        version: 4.12.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.13.0
+        version: 4.13.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.12
@@ -263,8 +263,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.12.0
-        version: 4.12.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.13.0
+        version: 4.13.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -322,8 +322,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       eligius:
-        specifier: 4.12.0
-        version: 4.12.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.13.0
+        version: 4.13.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       jquery:
         specifier: 4.1.0
         version: 4.1.0
@@ -2334,8 +2334,8 @@ packages:
   effect@4.2.2:
     resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
-  eligius@4.12.0:
-    resolution: {integrity: sha512-Ps4UGcXt4wQO02uIQx/jYjGrz4utBsxXr4fp1B7lEeSa+aG6l/gqm7bpl21PEaywRekN+IX5GIUqZ0/8FqDx3w==}
+  eligius@4.13.0:
+    resolution: {integrity: sha512-G3hRwtNym2nbF+JdRz5t7PIsRUS7jcqva0uKa48YzuyCIlXIAtbK5+EgLeXfiSdk9thJESV/WkHzFH8gXGpq1A==}
     engines: {node: '>=24'}
     peerDependencies:
       '@types/jquery': ^4.0.1
@@ -5459,7 +5459,7 @@ snapshots:
 
   effect@4.2.2: {}
 
-  eligius@4.12.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
+  eligius@4.13.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
     dependencies:
       hotkeys-js: 4.1.5
       jquery: 4.1.0
