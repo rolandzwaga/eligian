@@ -167,7 +167,7 @@ Exit: a talk from the slide deck example with two windows; reload each one halfw
 
 ### Phase 5: phones on the same network
 
-**Status: built on 2026-12-31**, needs Eligius 4.14.0. What came out different from the list below:
+**Status: built on 2026-12-31**, on Eligius 4.14.0. What came out different from the list below:
 
 - Nothing marks the messages for the audience in the program. What the program of the phones itself sends is what a phone may send: `--bundle` writes that in `messages.json`. A `send` in a host module is not seen there, so it is refused, and the terminal says so.
 - There are two servers. The stage and the page with the QR code are on `localhost`, so the one on the network has nothing of them.

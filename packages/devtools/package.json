@@ -1,6 +1,6 @@
 {
   "name": "@eligian/devtools",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Browser developer tools for presentations that run on Eligius",
   "license": "MIT",
   "private": true,
@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@types/jquery": "4.0.1",
-    "eligius": "4.13.0",
+    "eligius": "4.14.0",
     "jquery": "4.1.0",
     "jsdom": "31.3.0",
     "wxt": "0.21.5"
