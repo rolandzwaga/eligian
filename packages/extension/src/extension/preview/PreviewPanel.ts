@@ -297,6 +297,15 @@ export class PreviewPanel {
     return html;
   }
 
+  public get viewColumn(): vscode.ViewColumn | undefined {
+    return this.panel.viewColumn;
+  }
+
+  /** Whether the preview has the focus, and no text editor is the active one */
+  public get isActive(): boolean {
+    return this.panel.active;
+  }
+
   /**
    * Reveal the panel (bring to front).
    *

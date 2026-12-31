@@ -132,7 +132,7 @@ function registerClientIndependentFeatures(context: vscode.ExtensionContext): vo
   context.subscriptions.push(registerNewPresentationCommand());
 
   // Spec 066: "Eligian: Render Video…" (the `eligian render` of the project)
-  context.subscriptions.push(registerRenderVideoCommand());
+  context.subscriptions.push(registerRenderVideoCommand(() => PreviewManager.activeDocument()));
 
   // Spec 058 phase 4: register the Eligian MCP server for Copilot agent mode (and Cursor)
   context.subscriptions.push(registerEligianMcpServer(context));

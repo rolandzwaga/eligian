@@ -14,7 +14,11 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Added
 
-- **Eligian: Render Video…** makes an MP4 of the open presentation, without the options of `eligian render` to remember. It asks for the timeline (when there are several), whether the video starts where the preview is, the size, and in a save dialog where the video goes. The progress is in a terminal, where Ctrl+C stops it. It runs the `eligian` of the project (1.10 or later), offers to install it when it is not there, and needs a trusted workspace.
+- **Eligian: Render Video…** makes an MP4 of the open presentation, without the options of `eligian render` to remember. It asks for the timeline (when there are several), whether the video starts where the preview is, the size, and in a save dialog where the video goes. The progress is in a terminal, where Ctrl+C stops it. It runs the `eligian` of the project (1.10 or later), offers to install it when it is not there, and needs a trusted workspace. When the preview has the focus, it renders what the preview shows.
+
+### Fixed
+
+- **A program opened in the group of its preview stays visible.** The preview came to the front again and covered the editor.
 
 ## DevTools 0.2.1 (2026-12-30)
 

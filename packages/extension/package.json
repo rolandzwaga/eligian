@@ -256,7 +256,7 @@
         },
         {
           "command": "eligian.renderVideo",
-          "when": "editorLangId == eligian"
+          "when": "editorLangId == eligian || activeWebviewPanelId == 'eligianPreview'"
         },
         {
           "command": "eligian.openLabelEditor",

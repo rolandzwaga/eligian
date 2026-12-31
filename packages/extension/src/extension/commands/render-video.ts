@@ -31,8 +31,14 @@ export const SIZES = [
   { label: '1080x1080', description: 'Square' },
 ] as const;
 
-/** Register the `eligian.renderVideo` command. */
-export function registerRenderVideoCommand(): vscode.Disposable {
+/**
+ * Register the `eligian.renderVideo` command.
+ *
+ * @param previewed - The document of the preview that has the focus, if one has
+ */
+export function registerRenderVideoCommand(
+  previewed: () => vscode.Uri | undefined
+): vscode.Disposable {
   /** Of the previews that are open, by document */
   const playheads = new Map<string, PreviewPlayhead['playhead']>();
   const registrations = [
@@ -40,9 +46,13 @@ export function registerRenderVideoCommand(): vscode.Disposable {
       if (playhead) playheads.set(documentUri, playhead);
       else playheads.delete(documentUri);
     }),
-    vscode.commands.registerCommand('eligian.renderVideo', () =>
-      renderVideo(uri => playheads.get(uri))
-    ),
+    vscode.commands.registerCommand('eligian.renderVideo', async () => {
+      const uri = previewed();
+      const document = uri
+        ? await vscode.workspace.openTextDocument(uri)
+        : vscode.window.activeTextEditor?.document;
+      await renderVideo(document, key => playheads.get(key));
+    }),
   ];
   return {
     dispose() {
@@ -52,9 +62,9 @@ export function registerRenderVideoCommand(): vscode.Disposable {
 }
 
 export async function renderVideo(
+  document: vscode.TextDocument | undefined,
   playheadOf: (documentUri: string) => PreviewPlayhead['playhead'] | undefined
 ): Promise<void> {
-  const document = vscode.window.activeTextEditor?.document;
   if (document?.languageId !== 'eligian') {
     vscode.window.showErrorMessage('Please open an .eligian file to render.');
     return;
