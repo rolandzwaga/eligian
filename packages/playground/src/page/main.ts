@@ -232,6 +232,7 @@ async function open(): Promise<void> {
 
   const editors = openEditors(paths, {
     tabs: element('tabs'),
+    list: element('file-list'),
     panels: element('panels'),
     textOf: path => files[path]!,
     serverFor: path => worker.client.plugin(uriOf(path), 'eligian'),

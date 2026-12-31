@@ -18,6 +18,8 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
 .actions { display: flex; flex: none; }
 .actions button { flex: none; min-height: 44px; padding: 0 .9rem; background: none; font: 400 .9375rem system-ui, sans-serif; text-decoration: underline; text-underline-offset: .2em; }
 .actions button:focus-visible { outline-offset: -3px; }
+#tab-row { display: flex; flex: 1; min-width: 0; background: #181818; }
+#file-list { display: none; }
 [role="tablist"] { display: flex; flex: 1; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #4f4f4f transparent; }
 [role="tab"] { flex: none; min-height: 44px; padding: 0 1rem; border-top: 2px solid transparent; background: none; color: #a9a9a9; font: 400 .9375rem system-ui, sans-serif; }
 [role="tab"][aria-selected="true"] { border-top-color: var(--amber); background: #1f1f1f; color: #fff; }
@@ -73,9 +75,12 @@ main { display: grid; grid-template: "files stage" minmax(0, 3fr) "files wrong" 
   .controls select { max-width: 6.5rem; }
   .controls:has(select:not([style*="none"])) output { display: none; }
   #files { display: block; overflow: visible; border-radius: 0; }
-  .bar { flex-wrap: wrap; }
-  [role="tablist"], .actions { flex: 1 0 100%; }
-  .actions { justify-content: end; }
+  /* The row of files stays under the two buttons; the row with Format and the others scrolls away */
+  .bar { display: contents; }
+  #tab-row { position: sticky; z-index: 4; top: 52px; }
+  #file-list { display: block; flex: none; width: 5.75rem; min-height: 44px; margin: 0; padding: 0 .5rem; border: 0; border-left: 1px solid #4f4f4f; border-radius: 0; background: #181818; color: #fff; font: 400 1rem system-ui, sans-serif; }
+  .actions { justify-content: end; background: #181818; color: #fff; }
+  #panels { scroll-margin-top: 96px; }
   #panels { overflow: visible; }
   .file { height: auto; min-height: calc(100dvh - 60px - 52px - 88px); }
   #wrong { min-height: 4rem; border-radius: 0; }

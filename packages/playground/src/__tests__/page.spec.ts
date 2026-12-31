@@ -203,5 +203,23 @@ timeline "mine" in "#stage" using raf duration 4s {
     await tab.evaluate(`document.querySelector('#problems button').click()`);
     expect(await isVisible('#files')).toBe(true);
     expect(await tab.evaluate('document.documentElement.scrollWidth')).toBe(390);
+
+    // The files stay in reach in the middle of a long one, and another one starts at its top
+    await openPage('?example=film');
+    await tab.evaluate(`document.getElementById('view-code').click()`);
+    await isTrue('scrollTo(0, 900), scrollY > 500');
+    expect(
+      await tab.evaluate(`document.getElementById('tab-row').getBoundingClientRect().top`)
+    ).toBe(52);
+    await tab.evaluate(`(() => {
+      const list = document.getElementById('file-list');
+      list.value = [...list.options].find(({ text }) => text === 'film.locales.json').value;
+      list.dispatchEvent(new Event('change'));
+    })()`);
+    // Its first line is in sight, under the row of files
+    await isTrue(`(top => top >= 96 && top < 300)(
+      [...document.querySelectorAll('.file')].find(file => !file.hidden).getBoundingClientRect().top
+    )`);
+    expect(await textOf('[role="tab"][aria-selected="true"]')).toBe('film.locales.json');
   });
 });
