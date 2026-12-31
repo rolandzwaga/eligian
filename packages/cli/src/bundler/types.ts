@@ -7,11 +7,19 @@ import { fileType } from '@eligian/shared-utils';
  */
 
 import type { IEngineConfiguration } from 'eligius';
+import type { SpeakerData } from '../speaker/speaker-data.js';
 
 /**
  * Options for creating a standalone bundle
  */
 export interface BundleOptions {
+  /**
+   * Also write `speaker.html`, the speaker view (spec 067, phase 4), and let the presentation
+   * answer it. The notes are in that page
+   * @default false
+   */
+  speaker?: boolean;
+
   /**
    * Output directory path for the bundle
    * @default "<inputFile>.bundle" (same directory as input)
@@ -73,6 +81,7 @@ export const defaultBundleOptions: Required<BundleOptions> = {
   force: false,
   optimize: true,
   messages: true,
+  speaker: false,
 };
 
 /**
@@ -175,6 +184,11 @@ export interface BundleResult {
    * The compiled config, before asset rewriting
    */
   readonly config: IEngineConfiguration;
+
+  /**
+   * The stops and notes for the speaker view (spec 067, phase 4)
+   */
+  readonly speaker: SpeakerData;
 }
 
 /**

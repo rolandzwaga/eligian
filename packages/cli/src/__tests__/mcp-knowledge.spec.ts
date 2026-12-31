@@ -488,7 +488,7 @@ timeline "main" in "#stage" using custom {
     expect(chunkOf(read('generated/brief-questions.md')).id).toBe('brief-questions');
     const body = bodyOf('brief-questions');
     const lines = body.split('\n').filter(line => /^- [A-Z]\d?: /.test(line));
-    expect(lines).toHaveLength(68);
+    expect(lines).toHaveLength(69);
     expect(lines).toHaveLength(TREE.length);
     for (const q of TREE) {
       expect(

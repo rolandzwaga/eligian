@@ -362,6 +362,8 @@ describe('the eligian npm package', () => {
           'dist/page-agent.js',
           'dist/render-encoder.js',
           'dist/render-page.js',
+          'dist/speaker-page.js',
+          'dist/speaker-stage.js',
           'package.json',
           ...docs,
         ].sort()

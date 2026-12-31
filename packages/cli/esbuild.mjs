@@ -168,6 +168,21 @@ const pageAgentCtx = await esbuild.context({
   plugins,
 });
 
+// The speaker view (spec 067): its page, and what answers it in the page of the presentation
+const speakerCtx = await esbuild.context({
+  entryPoints: {
+    'speaker-page': 'src/speaker/page/speaker-page.ts',
+    'speaker-stage': 'src/speaker/page/stage-agent.ts',
+  },
+  outdir: 'dist',
+  bundle: true,
+  target: 'ES2022',
+  format: 'iife',
+  platform: 'browser',
+  minify: true,
+  plugins,
+});
+
 // The two pages of `eligian render` (spec 063): the clock of the presentation, and the encoder.
 // Mediabunny (MPL-2.0) is compiled into the second; its licence comment stays, minified too
 const renderCtx = await esbuild.context({
@@ -182,7 +197,7 @@ const renderCtx = await esbuild.context({
   plugins,
 });
 
-const contexts = [cliCtx, evalsCtx, pageAgentCtx, renderCtx];
+const contexts = [cliCtx, evalsCtx, pageAgentCtx, speakerCtx, renderCtx];
 if (watch) {
   await Promise.all(contexts.map(context => context.watch()));
 } else {

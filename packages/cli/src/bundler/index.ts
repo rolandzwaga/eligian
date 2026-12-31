@@ -13,6 +13,8 @@ import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { CompileError, compileFile } from '../compile-file.js';
 import { deriveDefaultOutputPath, isSamePath } from '../output-path.js';
+import { speakerData } from '../speaker/speaker-data.js';
+import { speakerHtml, speakerVersion, withStageAgent } from '../speaker/speaker-html.js';
 import { type CollectOptions, collectAssets, rewriteConfigAssetRefs } from './asset-collector.js';
 import { inlineCssImports } from './css-imports.js';
 import { processCSS } from './css-processor.js';
@@ -52,7 +54,7 @@ export class BundleCompileError extends BundleError {
  * Entries of the output directory that the bundler creates and therefore may
  * delete when rebuilding with --force.
  */
-const BUNDLE_OWNED_ENTRIES = ['index.html', 'bundle.js', 'bundle.js.map', 'assets'];
+const BUNDLE_OWNED_ENTRIES = ['index.html', 'bundle.js', 'bundle.js.map', 'speaker.html', 'assets'];
 
 /** True when `child` is `parent` or lies inside it (case-insensitive on Windows via path.relative). */
 function isInsideOrSame(child: string, parent: string): boolean {
@@ -269,8 +271,9 @@ export function createBundle(
     // Generate HTML with rewritten layout template URLs
     const containerSelector = config.containerSelector || '#app';
 
+    const title = deriveTitle(config, inputPath);
     const html = generateHTML({
-      title: deriveTitle(config, inputPath),
+      title,
       language: config.language,
       css: combinedCSS,
       layoutTemplate: bundleConfig.layoutTemplate ?? '',
@@ -320,15 +323,31 @@ export function createBundle(
 
     // Write files
     const files: BundleFile[] = [];
+    const speaker = speakerData(config, compileResult.map, title);
 
-    // Write index.html
+    // Write index.html, and the speaker view that it answers
+    const page = resolvedOptions.speaker
+      ? yield* Effect.tryPromise({
+          try: async () => {
+            const view = await speakerHtml(speaker, 'index.html');
+            await fs.writeFile(path.join(outputDir, 'speaker.html'), view, 'utf-8');
+            files.push({
+              path: 'speaker.html',
+              size: Buffer.byteLength(view, 'utf-8'),
+              type: 'html',
+            });
+            return withStageAgent(html, speakerVersion(speaker));
+          },
+          catch: e => new BundleError(`Failed to write speaker.html: ${describeError(e)}`),
+        })
+      : html;
     yield* Effect.tryPromise({
-      try: () => fs.writeFile(path.join(outputDir, 'index.html'), html, 'utf-8'),
+      try: () => fs.writeFile(path.join(outputDir, 'index.html'), page, 'utf-8'),
       catch: e => new BundleError(`Failed to write index.html: ${describeError(e)}`),
     });
     files.push({
       path: 'index.html',
-      size: Buffer.byteLength(html, 'utf-8'),
+      size: Buffer.byteLength(page, 'utf-8'),
       type: 'html',
     });
 
@@ -406,6 +425,13 @@ export function createBundle(
       inlineOverheadPercent: overheadResult.inlineOverheadPercent,
     };
 
-    return { outputDir, files, stats, map: compileResult.map, config: compileResult.config };
+    return {
+      outputDir,
+      files,
+      stats,
+      map: compileResult.map,
+      config: compileResult.config,
+      speaker,
+    };
   });
 }

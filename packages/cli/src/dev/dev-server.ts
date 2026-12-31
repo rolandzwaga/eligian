@@ -42,6 +42,8 @@ import {
   inFile,
   selectorLocation,
 } from '../smoke/engine-error-format.js';
+import type { SpeakerData } from '../speaker/speaker-data.js';
+import { speakerHtml, speakerVersion, withStageAgent } from '../speaker/speaker-html.js';
 import { DEV_CLIENT_SCRIPT } from './client-runtime.js';
 import { recordDevServer } from './dev-server-record.js';
 import { createInspection, MAX_ANSWER_BYTES, pageAgentScript } from './inspection.js';
@@ -79,6 +81,8 @@ export interface DevServerOptions {
 
 export interface DevServer {
   readonly url: string;
+  /** Whether the program has notes for the speaker, at `/speaker` */
+  readonly hasNotes: boolean;
   /** Wait for the build in progress (tests) */
   readonly idle: () => Promise<void>;
   readonly close: () => Promise<void>;
@@ -94,6 +98,8 @@ const SOURCES_PATH = '/__eligian/sources';
 const INSPECT_PATH = '/__eligian/inspect';
 /** The page posts the messages for the other presentations here (spec 067) */
 const MESSAGES_PATH = '/__eligian/messages';
+/** The speaker view (spec 067, phase 4) */
+const SPEAKER_PATH = '/speaker';
 /** The most builds kept for locating reports between two reloads (CSS-only builds) */
 const MAX_LIVE_BUILDS = 20;
 
@@ -143,6 +149,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const live = new Map<string, CurrentBuild>();
   /** The last identity minted; served while no build is current. */
   let lastBuildId = randomUUID();
+  /** What the speaker view shows; of the last build that worked */
+  let speaker: SpeakerData | undefined;
   /** Merge keys of the runtime lines printed for the current build (FR-038). */
   const printed = new Set<string>();
   /** What `.eligian/dev-errors.json` holds (FR-018); undefined until written. */
@@ -198,6 +206,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const serve = (result: BundleResult) => {
     const buildId = randomUUID();
     lastBuildId = buildId;
+    speaker = result.speaker;
     current = { buildId, map: result.map, config: result.config };
     live.set(buildId, current);
     // Only CSS-only builds accumulate between reloads; keep the most recent ones
@@ -446,6 +455,21 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       response.end(`${await pageAgentScript()}\n${DEV_CLIENT_SCRIPT}`);
       return;
     }
+    if (url.pathname === SPEAKER_PATH) {
+      // The notes are for this page only: no other host name (DNS rebinding)
+      const status = !isOwnHost(request) ? 403 : speaker ? 200 : 503;
+      response.writeHead(status, {
+        'Content-Type': MIME['.html'],
+        'Cache-Control': 'no-store',
+        ...(status === 503 ? { Refresh: '1' } : {}),
+      });
+      response.end(
+        status === 200 && speaker
+          ? await speakerHtml(speaker, './')
+          : 'The presentation has not been built yet.'
+      );
+      return;
+    }
     const pathname = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
     const file = path.resolve(outputDir, `.${pathname}`);
     if (file !== outputDir && !file.startsWith(outputDir + path.sep)) {
@@ -459,7 +483,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
           () => '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body></body></html>'
         );
       response.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-      response.end(withClient(html, current?.buildId ?? lastBuildId));
+      const page = withClient(html, current?.buildId ?? lastBuildId);
+      response.end(speaker ? await withStageAgent(page, speakerVersion(speaker)) : page);
       return;
     }
     await serveFile(file, request, response);
@@ -508,6 +533,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
 
   return {
     url,
+    hasNotes: speaker !== undefined && speaker.notes.length > 0,
     idle: async () => {
       // A change may still be waiting for the debounce
       while (timer && pending.size > 0) await new Promise(r => setTimeout(r, 20));

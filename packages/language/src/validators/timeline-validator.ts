@@ -3,8 +3,10 @@ import { type AstNode, AstUtils, type DiagnosticInfo, type ValidationAcceptor } 
 import { interactionLabelTimes } from '../compiler/transformers/navigate-operations.js';
 import {
   markTimeUnknownMessage,
+  NOTE_TIME_UNKNOWN_MESSAGE,
   outsideTimeline,
   reportedElsewhere,
+  resolveRouteTime,
 } from '../compiler/transformers/route-times.js';
 import {
   evaluateTimeAt,
@@ -29,6 +31,7 @@ import {
   isEventTimeReference,
   isInteractionStatement,
   isMarkDeclaration,
+  isNoteDeclaration,
   isProgram,
   isRouteDeclaration,
   isSequenceBlock,
@@ -686,11 +689,12 @@ export class TimelineValidator extends BaseValidator {
 
   /**
    * `2s / 0`, also through a constant or a sum; a division by a label is left to the compiler. For
-   * a mark or a route that time is "not known", which has a code of its own.
+   * a mark, a note or a route that time is "not known", which has a code of its own.
    */
   checkTimeDivision(node: BinaryTimeExpression, accept: ValidationAcceptor): void {
     const named =
       AstUtils.getContainerOfType(node, isMarkDeclaration) ??
+      AstUtils.getContainerOfType(node, isNoteDeclaration) ??
       AstUtils.getContainerOfType(node, isRouteDeclaration);
     if (!named && dividesByZero(node)) {
       accept('error', TIME_DIVISION_BY_ZERO_MESSAGE, {
@@ -787,6 +791,24 @@ export class TimelineValidator extends BaseValidator {
       }
     }
   }
+
+  /** The same for a note, or the speaker would never see it. */
+  checkNotes(timeline: Timeline, accept: ValidationAcceptor): void {
+    if (timeline.notes.length === 0) return;
+    const resolved = resolveTimelineTimes(timeline);
+    for (const note of timeline.notes) {
+      if (note.time === undefined) continue;
+      const time = resolveRouteTime(note, resolved);
+      const report = (message: string, code: DiagnosticCode) =>
+        accept('error', message, { node: note, property: 'time', code: diagnosticCode(code) });
+      if (time === undefined) {
+        if (!reportedElsewhere(note.time)) report(NOTE_TIME_UNKNOWN_MESSAGE, 'note-time-unknown');
+      } else {
+        const outside = outsideTimeline(time, timeline, resolved.duration);
+        if (outside) report(`This note ${outside}`, 'note-time-out-of-range');
+      }
+    }
+  }
 }
 
 /** Whether the time of `mark` uses a label that comes after it (reported at that label). */
@@ -811,6 +833,12 @@ function isTimeSlot(node: AstNode): boolean {
   if (isSequenceItem(container)) return property === 'duration';
   if (isInteractionStatement(container)) return property === 'position';
   if (isTimeline(container)) return property === 'duration' || property === 'step';
-  if (isRouteDeclaration(container) || isMarkDeclaration(container)) return property === 'time';
+  if (
+    isRouteDeclaration(container) ||
+    isMarkDeclaration(container) ||
+    isNoteDeclaration(container)
+  ) {
+    return property === 'time';
+  }
   return false;
 }

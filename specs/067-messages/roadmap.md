@@ -143,6 +143,14 @@ Exit: `examples/live-quiz` can be made and tried without leaving the editor.
 
 ### Phase 4: speaker view
 
+**Status: built on 2026-12-31**, before phase 3. What came out different from the list below:
+
+- The two windows talk over a `BroadcastChannel` of their own (`eligian-speaker:<directory>`), not over the messages of phase 1: those stay for programs, and a program without messages has a speaker view too.
+- The stage only answers. The timers of a hidden page hardly run, but it does get messages, so it can say that it is hidden.
+- *Next* goes on to the next timeline after the last stop of this one. A jump keeps a paused stage paused, and plays otherwise.
+- A timeline of the arrow keys or the scrollbar has no seconds that mean anything: there the view leaves out the time that is left and the play button.
+- Not tried: a real screen reader, two real screens, and a real presenter's remote (its keys are tested). axe-core finds nothing.
+
 1. **Notes in the program**: `note "Ask who has used it"` at a time in a timeline, written like `mark`. A `note` emits nothing in the config, so it is not in a bundle by accident.
 2. `eligian dev` serves `/speaker`: the notes, the clock, the time that is left, the next stop, and play, pause, next and back. Stops are the routes and marks of the timeline. *Open the stage* opens the second window.
 3. The stage leads. The speaker view asks and shows what the stage reports, so that a reload of either does no harm. It uses the messages of phase 1 under names of its own, which a program cannot declare.
@@ -173,7 +181,7 @@ Exit: the second half of the success criterion with a real phone, and a measurem
 
 ## 7. Risks
 
-- **A hidden window stops.** Browsers slow down or stop animation in a tab that is not visible, and with it a `raf` timeline. Two windows on two screens are fine; a stage behind another window may not be. The speaker view has to say when the stage no longer answers. Not measured: a headless browser does not show it.
+- **A hidden window stops.** Browsers slow down or stop animation in a tab that is not visible, and with it a `raf` timeline. Two windows on two screens are fine; a stage behind another window may not be. The speaker view has to say when the stage no longer answers. The speaker view says it when the stage is hidden or does not answer. Not measured: a headless browser does not show it.
 - **Two programs that answer each other for ever.** Eligian can warn when `on message a` sends `b` and `on message b` sends `a` within one program, but not across programs. The adapter needs a limit per second.
 - **Everyone on the same address shares the channel.** Two talks with the same `channel` name in one browser hear each other. Phase 1 has to decide whether the address of the page is part of the name.
 - **Networks at venues** often keep devices apart, and then phase 5 does not work there. That is the real reason for a hosted relay; try it at a venue before promising it.

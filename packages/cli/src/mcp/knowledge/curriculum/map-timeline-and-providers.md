@@ -68,6 +68,22 @@ no event: it does not count in the duration, and a relative time after it still 
 event before it. An event or a mark may only use names above it; `seek`, `navigate` and `route`
 may use any. A mark outside its timeline is `mark-time-out-of-range`.
 
+## Notes for the speaker
+
+`note "<text>" at <time>` in the timeline body is what a presenter reads in the speaker view, from
+that time to the next note of the timeline (`\n` starts a new line):
+
+```eligian fragment
+note "Ask who has used it" at 0s
+note "Wait for the laugh" at details
+```
+
+A note is not in the compiled configuration, so the audience never gets it. `eligian dev` serves the
+speaker view at `/speaker`: the notes, the time, and the stops (every route and mark) to jump to,
+with Next, Back and Play, which control the presentation in the other window. `eligian <file>
+--bundle --speaker` writes it as `speaker.html`, with the notes readable in it. So for a presenter:
+a `route` or `mark` at every moment they go to, and a `note` for what they say there.
+
 ## on enter / on leave
 
 `on enter [ ... ]` runs when the timeline becomes active (the first timeline at start, any other

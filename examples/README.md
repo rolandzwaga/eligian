@@ -76,7 +76,7 @@ Three programs that hand the timeline something else to move:
 
 ## Interaction and data
 
-- **[slide-deck/](slide-deck/)**: `using keyboard step 1s`, a `route` for every slide, and a
+- **[slide-deck/](slide-deck/)** (with notes for the speaker, at `/speaker` of `eligian dev`): `using keyboard step 1s`, a `route` for every slide, and a
   `NavigationController` that makes the menu of them.
 - **[quiz/](quiz/)**: a timeline for every screen, and buttons, a form, conditions, a shared score and
   `saveToStorage` for the best one. No host module.

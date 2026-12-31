@@ -48,6 +48,7 @@ import {
   isMessageCall,
   isMessageDeclaration,
   isNamedImport,
+  isNoteDeclaration,
   isOperationCall,
   isProgram,
   isRouteDeclaration,
@@ -60,6 +61,7 @@ import {
   type MarkDeclaration,
   type MessageDeclaration,
   type NamedImport,
+  type NoteDeclaration,
   type RouteDeclaration,
   type SequenceBlock,
   type SequenceItem,
@@ -117,16 +119,17 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     // A timeline without timed events (a hub waiting for a click) has no duration to show
     const duration = times.duration ? ` · 0s..${seconds(times.duration)}` : '';
     // Events and routes (spec 061) interleave in the body: merged back into source order
-    const body: Array<Timeline['events'][number] | RouteDeclaration | MarkDeclaration> = [
-      ...timeline.events,
-      ...timeline.routes,
-      ...timeline.marks,
-    ].sort((a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0));
+    const body: Array<
+      Timeline['events'][number] | RouteDeclaration | MarkDeclaration | NoteDeclaration
+    > = [...timeline.events, ...timeline.routes, ...timeline.marks, ...timeline.notes].sort(
+      (a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0)
+    );
     const children = [
       ...timeline.captions.flatMap(block => this.captions(block)),
       ...timeline.lifecycle.flatMap(block => this.lifecycle(block)),
       ...body.flatMap(node => {
         if (isRouteDeclaration(node)) return this.route(node, times);
+        if (isNoteDeclaration(node)) return this.note(node, times);
         return isMarkDeclaration(node) ? this.mark(node, times) : this.event(node, times);
       }),
     ];
@@ -166,6 +169,16 @@ export class EligianDocumentSymbolProvider implements DocumentSymbolProvider {
     return symbol(route, `route "${route.name}"`, SymbolKind.Key, {
       detail: position !== undefined ? seconds(position) : text(route.time),
       selection: property(route, 'name'),
+    });
+  }
+
+  /** `note "<text>"`, for the speaker. */
+  private note(note: NoteDeclaration, times: ResolvedTimes): DocumentSymbol[] {
+    if (note.text === undefined || note.time === undefined) return [];
+    const position = resolveRouteTime(note, times);
+    return symbol(note, `note "${note.text}"`, SymbolKind.String, {
+      detail: position !== undefined ? seconds(position) : text(note.time),
+      selection: property(note, 'text'),
     });
   }
 

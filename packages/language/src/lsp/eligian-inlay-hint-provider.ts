@@ -245,6 +245,11 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
         const position = resolveRouteTime(route, times);
         if (position !== undefined) after(route.time, `‹${seconds(position)}›`);
       }
+      for (const note of timeline.notes) {
+        if (note.time?.$type === 'TimeLiteral') continue;
+        const position = resolveRouteTime(note, times);
+        if (position !== undefined) after(note.time, `‹${seconds(position)}›`);
+      }
     }
   }
 }

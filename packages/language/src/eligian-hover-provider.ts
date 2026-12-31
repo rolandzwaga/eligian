@@ -44,6 +44,7 @@ import {
   isMessageCall,
   isMessageDeclaration,
   isNamedImport,
+  isNoteDeclaration,
   isOperationCall,
   isProgram,
   isRouteDeclaration,
@@ -62,7 +63,12 @@ import {
   buildShaderImportHover,
 } from './hover/hover-builders.js';
 import { buildMessageHover } from './hover/message-hover.js';
-import { buildMarkHover, buildRouteHover, buildRoutePlayHover } from './hover/route-hover.js';
+import {
+  buildMarkHover,
+  buildNoteHover,
+  buildRouteHover,
+  buildRoutePlayHover,
+} from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
@@ -233,6 +239,15 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
     const mark = isEventTimeReference(route) ? route.event?.ref : route;
     if (isMarkDeclaration(mark) && (mark !== route || ['mark', mark.name].includes(cstNode.text))) {
       return buildMarkHover(mark);
+    }
+
+    // 2.4b''. A note for the speaker: its keyword or text
+    if (
+      isNoteDeclaration(route) &&
+      (cstNode.text === 'note' ||
+        cstNode === GrammarUtils.findNodeForProperty(route.$cstNode, 'text'))
+    ) {
+      return buildNoteHover(route);
     }
 
     // 2.4c. A reference to a route by name (spec 061 FR-014); an unknown name, or one

@@ -78,6 +78,7 @@ const SPACED_KEYWORDS = [
   'mark',
   'message',
   'navigate',
+  'note',
   'on',
   'operation',
   'pause',

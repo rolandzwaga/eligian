@@ -47,6 +47,7 @@ describe('Emitter', () => {
         origins: new Map(),
         routes: [],
         marks: [],
+        notes: [],
       },
       metadata: {
         dslVersion: '1.0.0',

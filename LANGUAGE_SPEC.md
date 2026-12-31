@@ -1,10 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.17.0
+**Version**: 1.18.0
 **Last Updated**: 2026-12-31
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.17.0):
+**Recent Changes** (v1.18.0):
+- Notes for the speaker: `note "<text>" at <time>` in a timeline, for the speaker view of
+  `eligian dev` and `--bundle --speaker` (section 6.3)
+- Keyword `note` (contextual), grammar summary updated
+
+**Previous Changes** (v1.17.0):
 - Messages between presentations: `message`, `channel`, `send` and `on message` (section 5.13);
   the verb `send` of an interaction (section 6.1); messages in a library (section 3.1.2)
 - Keywords `channel`, `kept`, `message` and `send` (contextual), grammar summary updated
@@ -274,6 +279,7 @@ init
 renderer    shader      choreography            setup
 route       to          label       key         unlisted
 keyboard    step        mark        captions    shown
+note
 message     channel     send        kept
 ```
 
@@ -290,7 +296,7 @@ valid parameter, `const`, `for`-item and named-import names (`action f(event)`, 
 **Note**: Keywords are organized by category:
 - **Action keywords**: `action`, `endable`, `private`
 - **Control flow**: `for`, `if`, `else`, `break`, `continue`, `in`
-- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header), `mark`, `captions` and `shown` (contextual, in a timeline body)
+- **Timeline keywords**: `timeline`, `at`, `sequence`, `stagger`, `using`, `with`, `enter`, `leave` (`on enter` / `on leave`), `keyboard`, `step` (contextual, in a timeline header), `mark`, `note`, `captions` and `shown` (contextual, in a timeline body)
 - **Import keywords**: `import`, `layout`, `styles`, `provider`, `locales`, `library`, `from`, `as`, `renderer`, `choreography`, `setup` (contextual, inside an `extensions` block), `shader` (contextual, an asset type)
 - **Route keywords**: `route`, `label`, `key`, `unlisted` (contextual, in a `route` line of a timeline body; `key` also after `on`), `to` (contextual, after `navigate`)
 - **Event keywords**: `on`, `event`, `topic`
@@ -3028,11 +3034,25 @@ timeline "Tools" in "#stage" using raf duration closing.end + 1s {
   relative one. It must lie within the timeline (`mark-time-out-of-range`), one exactly at the
   end included. For `video` and `audio` timelines the end is the length of the file, when it can
   be read (see "Routes" in §6.1). A mark has no `.start` and `.end`: it is one moment.
+- **Notes for the speaker:** `note "<text>" at <time>` in a timeline body is what the speaker reads
+  from that time to the next note of the timeline. `\n` in the text starts a new line.
+
+  ```eligian fragment
+  note "Ask who has used it" at 0s
+  note "Wait for the laugh" at vscode
+  ```
+
+  Like a mark it is no event and changes no time. It is not in the compiled configuration, only in
+  the Eligian map (`notes`), so the audience never gets it. Its time follows the rules of a
+  `route`: it may be relative, and use any label or mark of the timeline. The codes are
+  `note-time-unknown` and `note-time-out-of-range`. The speaker view (`/speaker` of `eligian dev`,
+  `speaker.html` of `--bundle --speaker`) shows the notes and controls the presentation in another
+  window; its stops are the routes and marks of the timelines.
 - **Event labels:** `at <range> as <name> [ ... ]` names a timed event. `<name>.start` and
   `<name>.end` are its absolute times, and `<name>` on its own is its start.
 - **Which names a time can use:** in an event or a mark only marks and labels **earlier** in the
   same timeline (so times never depend on each other in a cycle); in the timeline header's
-  `duration`, a `route` and a `seek` or `navigate` position any of them. Marks and labels share
+  `duration`, a `route`, a `note` and a `seek` or `navigate` position any of them. Marks and labels share
   their names, which are unique within a timeline.
 - The editor's inlay hints and `▶ Preview from …` CodeLenses resolve constants, labels and
   anchors the same way the compiler does.
@@ -4769,12 +4789,14 @@ TypeAnnotation  := 'string' | 'number' | 'boolean' | 'object' | 'array'
 
 Timeline        := 'timeline' STRING 'in' STRING 'using' Provider STRING?
                    ('step' TimeExpression)? ('from' STRING)? 'loop'? ('duration' TimeExpression)?
-                   '{' (Lifecycle | TimelineEvent | RouteDeclaration | MarkDeclaration | CaptionsBlock)* '}'
+                   '{' (Lifecycle | TimelineEvent | RouteDeclaration | MarkDeclaration
+                        | NoteDeclaration | CaptionsBlock)* '}'
 Lifecycle       := 'on' ('enter' | 'leave') '[' OperationStatement* ']'
 RouteDeclaration := 'route' STRING 'at' TimeExpression
                    ('label' STRING | 'label' 'key' STRING | 'unlisted')?
 CaptionsBlock   := 'captions' 'shown'? '{' (STRING STRING)+ '}'   // language code, path
 MarkDeclaration := 'mark' Identifier 'at' TimeExpression
+NoteDeclaration := 'note' STRING 'at' TimeExpression
 Provider        := 'video' | 'audio' | 'raf' | 'scroll' | 'keyboard' | 'custom'
 
 TimelineEvent   := TimedEvent | SequenceBlock | StaggerBlock
@@ -4857,6 +4879,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |
 | 1.17.0 | 2026-12-31 | **Spec 067 - Messages between presentations** (Eligius 4.13; section 5.13): `message <name>(…) kept?` in a library or program, `channel "<name>"`, the statement and interaction verb `send`, `on message <name> action …`; a library exports its messages (section 3.1.2). The codes `channel-duplicate`, `channel-name-empty`, `message-argument-count`, `message-argument-type`, `message-as-html`, `message-duplicate`, `message-name-conflict`, `message-unused`, `message-without-channel` and `send-runtime-argument`. The operations `sendMessage` and `setElementText`. Keywords `channel`, `kept`, `message` and `send` (contextual). |
 | 1.16.0 | 2026-12-30 | **Eligius 4.10 - Captions and reduced motion** (spec 065): the block `captions` (section 6.1, "Captions") with the codes `captions-not-media`, `captions-duplicate`, `captions-file-missing` and `captions-not-webvtt`; `CaptionsToggleController` (section 8.1.1); `keepMotion` on `tween` and `runChoreography` (section 8.1.4). Keywords `captions` and `shown` (contextual). `setFocus` leaves the focus alone when a seek starts or ends its event. |
 | 1.15.0 | 2026-12-28 | **Eligius 4.9 - Player controls**: `PlayToggleController`, `ScrubberController`, `PositionTextController`, `CssParameterController` and `LanguageController` (section 8.1.1); a `CssParameterController` declares a parameter target (section 8.1.3) and a `PlayToggleController` counts as a start button (`media-timeline-first-without-start-gesture`); a bundle of a program with a `LanguageController` remembers the visitor's language (section 3.6). The event list of sections 5.5 and 5.10 has 34 events, with `timeline-play-state-request`. |

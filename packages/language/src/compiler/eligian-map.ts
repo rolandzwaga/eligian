@@ -65,6 +65,11 @@ export interface EligianMapMark {
   readonly location?: SourceLocation;
 }
 
+/** A note for the speaker (`note "Ask who has used it" at 39s`), likewise. */
+export interface EligianMapNote extends Omit<EligianMapMark, 'name'> {
+  readonly text: string;
+}
+
 export interface EligianMap {
   readonly version: 1;
   /** The compiled .eligian file; locations without a `file` are in it (set by the CLI) */
@@ -76,6 +81,7 @@ export interface EligianMap {
   /** Spec 061: one entry per config.routes[i], same order */
   readonly routes?: readonly EligianMapRoute[];
   readonly marks?: readonly EligianMapMark[];
+  readonly notes?: readonly EligianMapNote[];
 }
 
 /** Build the map for a compiled (optimized) IR. */
@@ -148,11 +154,15 @@ export function buildEligianMap(ir: EligiusIR): EligianMap {
   const marks = sourceMap.marks.map(
     ({ sourceLocation, ...mark }): EligianMapMark => ({ ...mark, location: sourceLocation })
   );
+  const notes = sourceMap.notes.map(
+    ({ sourceLocation, ...note }): EligianMapNote => ({ ...note, location: sourceLocation })
+  );
   return {
     version: 1,
     actions,
     ...(routes.length > 0 ? { routes } : {}),
     ...(marks.length > 0 ? { marks } : {}),
+    ...(notes.length > 0 ? { notes } : {}),
   };
 }
 

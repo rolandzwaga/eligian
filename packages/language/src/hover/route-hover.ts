@@ -8,7 +8,12 @@ import type { Hover } from 'vscode-languageserver';
 import { programRoutes, resolveRouteTime } from '../compiler/transformers/route-times.js';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
-import type { MarkDeclaration, Program, RouteDeclaration } from '../generated/ast.js';
+import type {
+  MarkDeclaration,
+  NoteDeclaration,
+  Program,
+  RouteDeclaration,
+} from '../generated/ast.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 
 /** The menu text: the label, the locale key, not in the menu, or (Eligius' default) the name. */
@@ -43,6 +48,21 @@ export function buildMarkHover(mark: MarkDeclaration): Hover {
       '',
       `- **Time:** ${time !== undefined ? formatSeconds(time) : 'not known at compile time'}`,
       `- **Timeline:** "${mark.$container.name}"`,
+    ].join('\n')
+  );
+}
+
+/** Hover on `note "Ask who has used it" at 39s`. */
+export function buildNoteHover(note: NoteDeclaration): Hover {
+  const time = resolveRouteTime(note);
+  return createMarkdownHover(
+    [
+      '### Note for the speaker',
+      '',
+      `- **Time:** ${time !== undefined ? formatSeconds(time) : 'not known at compile time'}`,
+      `- **Timeline:** "${note.$container.name}"`,
+      '',
+      'The speaker view shows it from this time to the next note. The audience never gets it.',
     ].join('\n')
   );
 }

@@ -572,7 +572,7 @@ ActionName returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown'
+    | 'keyboard' | 'step' | 'mark' | 'note' | 'captions' | 'shown'
     | 'message' | 'channel' | 'send' | 'kept';
 
 /**
@@ -692,7 +692,7 @@ OperationCall:
 Timeline:
     'timeline' name=STRING 'in' containerSelector=STRING 'using' provider=TimelineProvider
     (scrollSelector=STRING)? ('step' step=TimeExpression)? ('from' source=STRING)? (loop?='loop')? ('duration' duration=TimeExpression)?
-    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration | marks += MarkDeclaration | captions += CaptionsBlock)* '}';
+    '{' (lifecycle += TimelineLifecycle | events += TimelineEvent | routes += RouteDeclaration | marks += MarkDeclaration | notes += NoteDeclaration | captions += CaptionsBlock)* '}';
 
 /**
  * Route (spec 061): a named, addressable place on this timeline (an Eligius
@@ -719,6 +719,17 @@ RouteDeclaration:
  */
 MarkDeclaration:
     'mark' name=Identifier 'at' time=TimeExpression;
+
+/**
+ * Note (spec 067): what the speaker reads in the speaker view, from this time
+ * to the next note of the timeline. It is not in the compiled configuration,
+ * so the audience never gets it:
+ *
+ *   note "Ask who has used it" at 39s
+ *   note "Wait for the laugh" at intro.end
+ */
+NoteDeclaration:
+    'note' text=STRING 'at' time=TimeExpression;
 
 /**
  * Captions (spec 065): the WebVTT files of a video or audio timeline, one per
@@ -1179,7 +1190,7 @@ Identifier returns string:
     | 'extensions' | 'operation' | 'controller' | 'function' | 'init' | 'renderer' | 'shader'
     | 'choreography' | 'setup'
     | 'route' | 'label' | 'unlisted' | 'to'
-    | 'keyboard' | 'step' | 'mark' | 'captions' | 'shown'
+    | 'keyboard' | 'step' | 'mark' | 'note' | 'captions' | 'shown'
     | 'message' | 'channel' | 'send' | 'kept';
 
 /**
