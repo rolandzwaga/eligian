@@ -86,6 +86,7 @@ Eligian checks far more than syntax, and the checks are the main reason to write
 - **Types**: optional annotations on action parameters (`selector: string`), checked at every call. Types are `string`, `number`, `boolean`, `object`, `array`; a parameter without an annotation is not checked.
 - **Eligius lint**: the compiled configuration is linted by Eligius' own linter, findings mapped back to the source line.
 - **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) a class that is added and never removed (`class-never-removed`) or a state that a seek would leave wrong (`state-not-restored`).
+- **Project**: what nothing uses (`unused-*`, warnings), and as information what is written twice (`repeated-operations`, `same-action`), in the wrong place (`action-for-one-program`) or too big (`large-action`).
 
 Every diagnostic carries a code; `diagnostics` lists them all with the overlay that explains the fix.
 
@@ -93,11 +94,15 @@ Every diagnostic carries a code; `diagnostics` lists them all with the overlay t
 
 The `eligian` npm package is the compiler and command line; a project depends on it as a devDependency. The same commands back the MCP tools:
 
-- `eligian check main.eligian`: every error and warning, Eligius lint and review included; no output written. Tool: `eligian_check`, run after every edit.
+- `eligian check main.eligian`: every error and warning, Eligius lint, review, CSS, accessibility and what nothing uses included; no output written. Tool: `eligian_check`, run after every edit.
 - `eligian fmt --write main.eligian`: whitespace-only formatting. Tool: `eligian_fmt`.
 - `eligian main.eligian`: compile to `main.json`. `--bundle` writes a standalone `main.bundle/` directory (`index.html` + `bundle.js`) that runs in a browser.
 - `eligian smoke main.eligian`: plays every timeline headlessly on the real engine and reports runtime failures at their source line. Tool: `eligian_smoke`; `eligian_verify` runs check, fmt and smoke in one call.
 - `eligian look main.eligian`: pictures of a timeline at some positions, in the installed Chrome or Edge. Tool: `eligian_look`.
+- `eligian a11y main.eligian`: the accessibility of the page in that browser: WCAG 2.2 AA, the Tab key, reduced motion. `eligian_verify` runs it too.
+- `eligian project --touches <action or file>`: what a change reaches; without `--touches`, which program uses what, and the biggest actions. Tool: `eligian_project`.
+- `eligian render main.eligian`: an MP4 of a timeline, with its sound (`render-video`). No tool: run it in a terminal.
+- `eligian present <bundle>`: gives a talk from its bundle; with `--audience <bundle>` phones on the same network join by a QR code. For the user, in a terminal.
 - `eligian dev main.eligian`: serves the bundle in a browser and rebuilds it on change, keeping the playhead. A long-running process: run it in a terminal, not as a tool call.
 - `eligian init --template blank|chapters|video|library`: writes a starter project. Tool: `eligian_init`. The starters (`starter/blank`, `starter/chapters`, `starter/video`, `starter/library`) are known-good minimal projects; read one before writing a program from scratch.
 - `eligian mcp`: the MCP server these docs come from.

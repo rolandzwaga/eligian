@@ -37,13 +37,15 @@ The review pass reports mistakes that compile but misbehave at runtime:
 
 `css-*`: CSS a browser skips. `unused-*`, `css-unused-class`: unused. Remove it.
 
-The `a11y-*` codes (listed in `diagnostics`) are people who are left out: no text for an image, no name for a button, a click the keyboard cannot do.
+Information only: `repeated-operations`, `same-action`, `action-for-one-program`, `large-action`. Before you change a shared action: `eligian_project` with `touches`.
 
-Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well. Reach 0 / 0.
+The `a11y-*` codes are people who are left out: an image without text, a button without a name, a click without a key.
+
+Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well.
 
 ## 3. fmt
 
-Once check is clean: `eligian_fmt({ paths: ["main.eligian"], write: true })` (CLI: `npx eligian fmt --write main.eligian`). It changes whitespace only, so check stays clean.
+Once check is clean: `eligian_fmt({ paths: ["main.eligian"], write: true })` (CLI: `npx eligian fmt --write main.eligian`). It changes whitespace only.
 
 ## 4. smoke with scenarios
 
