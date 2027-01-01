@@ -69,7 +69,7 @@ import {
 import { OperationDataTracker } from '../operation-data-tracker.js';
 import { declaredType, typeOf } from '../typing/expression-types.js';
 import { loadedJsonType } from '../typing/json-type.js';
-import { stepTypeRecorder } from '../typing/step-types.js';
+import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -628,13 +628,18 @@ export class OperationDataflow {
     for (const chain of AstUtils.streamAst(node)) {
       if (!isPropertyChainReference(chain) || chain.scope !== 'operationdata') continue;
       const [property] = chain.properties;
+      if (!property) {
+        const fields = state.names().map(name => [name, { type: state.typeOf(name) ?? ANY }]);
+        recordNames(chain, Object.fromEntries(fields));
+        continue;
+      }
       const owner = AstUtils.getContainerOfType(
         chain,
         (each): each is ActionDefinition | EventActionDefinition =>
           isActionDefinition(each) || isEventActionDefinition(each)
       );
       // The compiler keeps the value of a parameter, and `readOf` has its type
-      if (!property || owner?.parameters.some(({ name }) => name === property)) continue;
+      if (owner?.parameters.some(({ name }) => name === property)) continue;
       const type = state.typeOf(property);
       if (!ctx.silent) this.recordStep(chain, type ?? ANY);
       if (type === undefined) this.unset(property, chain, state, ctx);

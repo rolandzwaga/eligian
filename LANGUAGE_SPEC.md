@@ -4047,6 +4047,10 @@ after the action wrote the parameter itself (`setOperationData`), does not count
 Annotations stay **optional**. They say what an action takes when its operations do not, and they
 name the fields of an object for whoever calls the action.
 
+The editor shows the type of a parameter, a constant, a loop item and a field on hover, completes
+fields and the values of a fixed list, and writes the inferred type of a parameter next to it with
+the code action *Add type*.
+
 ---
 
 ## 10. Scoping and References

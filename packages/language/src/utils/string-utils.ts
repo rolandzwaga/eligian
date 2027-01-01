@@ -120,3 +120,7 @@ export function openStringStart(fragment: string): number | undefined {
   }
   return quote === undefined ? undefined : start;
 }
+
+/** `text`, of which the end is left out when it has more than `length` characters */
+export const shortened = (text: string, length: number): string =>
+  text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;

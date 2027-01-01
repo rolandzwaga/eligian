@@ -235,6 +235,15 @@ Exit: a typo in a field of a loaded file is found, and a change of the file move
 
 Exit: the success criterion.
 
+**Steps 1 to 4 done on 2027-01-02. Step 5 waits for the release of Eligius 4.16.0 and the user.**
+
+- Hover: `(parameter) how: "overwrite" | "append" | "prepend"`, with a line that says when it is inferred; for a field the type up to the name at the cursor. Inside a call this came up as the hover of the operation before.
+- All uses of a parameter together are one type (`typing/inferred-types.ts`). A field that is only read under a condition is optional, and uses that contradict each other give `any`. The check of a call still looks at each use on its own.
+- Completion: the fields after `@@card.` and `$operationdata.dimensions.`, the names after `$operationdata.` at that step, and in a call the fields of an object and the values of a list, as deep as they are, also for an action without annotations.
+- *Add type* is a code action on the parameter. It is not offered when the type cannot be written (`any` in it), or when something takes the whole object, which may then have more fields.
+- Inlay hints show the same type, cut at 40 characters, on by default: `eligian.inlayHints.parameterTypes`.
+- The README is `packages/language/src/typing/README.md`; the one of Typir is only about what Typir still does.
+
 ## 5. Open questions
 
 None. Q1 to Q4 are D21 to D24.

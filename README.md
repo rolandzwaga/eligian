@@ -87,7 +87,7 @@ action fadeIn(selector, duration) [
 
 ### 🔒 Type-Safe Compilation
 - **Compile-time validation**: Catch errors before runtime
-- **Type checking**: Optional type annotations on action parameters, checked at every call (TypeScript-inspired)
+- **Type checking**: Types are inferred, and followed through actions, lists, objects and `$operationdata`; annotations on action parameters are optional
 - **Semantic validation**: Duplicate detection, scope checking, constraint validation
 - **Source location tracking**: Error messages show exact line/column with helpful hints
 
@@ -135,7 +135,8 @@ packages/
 │   │   ├── eligian.langium          # DSL grammar definition
 │   │   ├── eligian-validator.ts     # Semantic validation rules
 │   │   ├── eligian-completion-provider.ts  # Code completion
-│   │   ├── type-system-typir/       # Typir-based type system
+│   │   ├── typing/                  # Types of values, arguments and $operationdata
+│   │   ├── type-system-typir/       # Checks of imports, constants, if and for (Typir)
 │   │   ├── compiler/                # Effect-based compiler (AST → Eligius JSON)
 │   │   ├── completion/              # Completion modules
 │   │   ├── css/                     # CSS validation and hover
@@ -470,7 +471,7 @@ See the [complete list of Eligius operations](https://github.com/rolandzwaga/eli
 - ✅ **Hover Information**:
   - JSDoc documentation on action hover
   - CSS class/ID source locations with rule snippets
-  - Type information from Typir type system
+  - The type of a parameter, a constant, a loop item and a field, also when it is inferred
 - ✅ **CSS Support**:
   - Import CSS files with `styles "./file.css"`
   - Real-time class name validation with "Did you mean?" suggestions
@@ -603,7 +604,7 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 - **[Project Constitution](.specify/memory/constitution.md)**: Core principles and guidelines
 - **[DSL Grammar](packages/language/src/eligian.langium)**: Complete grammar definition
 - **[Language Specification](LANGUAGE_SPEC.md)**: Full language specification
-- **[Type System (Typir)](packages/language/src/type-system-typir/README.md)**: Type checking and inference
+- **[Type System](packages/language/src/typing/README.md)**: Type checking and inference
 - **[Completion System](packages/language/src/completion/)**: Code completion modules
 - **[CSS Validation](specs/013-css-class-and/)**: CSS class validation with Levenshtein suggestions
 - **[JSDoc Support](specs/020-jsdoc-style-comments/)**: JSDoc template generation and hover
@@ -631,7 +632,7 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 
 - ✅ **Core Language**: Grammar, parser, AST with Langium
 - ✅ **Validation**: Semantic validation, scope checking, duplicate detection
-- ✅ **Type System (Typir)**: Type annotations and type checking with Typir
+- ✅ **Type System**: Inferred types, optional annotations, and checks down to the field
 - ✅ **Compiler**: AST → JSON transformation with constant folding optimization
 - ✅ **Control Flow**: If/else, for loops, break/continue keywords
 - ✅ **Code Completion**: Operations, actions, event skeletons, JSDoc templates
@@ -691,7 +692,7 @@ action fadeOut(selector, duration) [
 ]
 ```
 
-See [Type System README](packages/language/src/type-system-typir/README.md) for details.
+See [Type System README](packages/language/src/typing/README.md) for details.
 
 ### Code Completion
 

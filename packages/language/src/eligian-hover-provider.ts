@@ -70,6 +70,7 @@ import {
 } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
+import { valueMarkdown } from './hover/value-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
 import { cssUseAt } from './lsp/css-navigation.js';
@@ -273,6 +274,10 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
     ) {
       return buildRoutePlayHover();
     }
+
+    // 2.4d. A value: its type (spec 070)
+    const value = valueMarkdown(cstNode);
+    if (value) return createMarkdownHover(value);
 
     // 2.5. Check if we're hovering over a languages block (Feature 037 US5)
     const languagesBlock = AstUtils.getContainerOfType(cstNode.astNode, isLanguagesBlock);

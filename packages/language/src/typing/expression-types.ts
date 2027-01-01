@@ -117,7 +117,7 @@ export function readOf(expression: Expression): Read | undefined {
 }
 
 /** What a chain starts with, and the names after that; undefined when that is not known */
-function chainOf(
+export function chainOf(
   expression: Expression,
   constants?: ReadonlySet<VariableDeclaration>
 ): { readonly start: Type; readonly fields: readonly string[] } | undefined {

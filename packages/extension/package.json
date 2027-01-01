@@ -164,6 +164,11 @@
           ],
           "description": "Show parameter names as inlay hints in operation and action calls, e.g. broadcastEvent(eventArgs: [...], eventName: \"go\")."
         },
+        "eligian.inlayHints.parameterTypes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show what an action uses a parameter for, after a parameter that has no type, e.g. `how: \"append\" | \"prepend\"`."
+        },
         "eligian.inlayHints.sequenceTimes": {
           "type": "boolean",
           "default": true,

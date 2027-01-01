@@ -42,6 +42,10 @@ VS Code extension for the Eligian DSL - providing language support for `.eligian
 - **Snippets**: `action`, `endable action`, `on event`, `timeline`, `chapter`, `route` (a route declaration in a timeline), `navigate to route` (a click that goes to a route and plays), `languages`, `library`, `init` (an `init [ … ] [ … ]` block) and `canvas` (a `CanvasController` and a `PinnedLabelController` attached in an `init` block) skeletons
 - **Signature help**: typing `(` or `,` in a call shows its parameters (types, optional ones, descriptions from the operation metadata or the action's JSDoc), including a controller's parameters in `addController`
 - **Parameter-name inlay hints**: `broadcastEvent(eventArgs: [...], eventName: "go")`; setting `eligian.inlayHints.parameterNames` = `literals` (default), `all` or `none`
+- **Types on hover**: of a parameter, a constant, a loop item and a field (`$operationdata.dimensions.width: number`). A parameter without a type shows what its action uses it for
+- **Completion from the types**: the fields after `@@card.` and `$operationdata.`, and in a call of an operation or an action of your own the values of a fixed list and the fields of an object
+- **Add type**: a code action on a parameter without a type, which writes down what the action uses it for
+- **Type inlay hints**: the same type after such a parameter, `place(text, how: "overwrite" | "append" | …)`; setting `eligian.inlayHints.parameterTypes`
 - **Time inlay hints**: absolute times the compiler computes, shown in place: `‹5s..15s›` after each sequence item, `‹22s..23.8s ×3›` after a stagger block, the resolved range of relative, computed or `for` ranges, and the inferred duration on a timeline header without `duration`. Times that depend on runtime values show no hint. Settings `eligian.inlayHints.sequenceTimes`, `staggerTimes`, `computedTimes` and `timelineDuration` (all on by default)
 - **Timeline event completion**: inside a timeline, `at … for … [ ]` (starting where the previous event ends), `sequence { }` and `stagger … with …`
 

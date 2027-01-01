@@ -133,7 +133,7 @@ describe('parameter-name inlay hints', () => {
   async function hintsFor(code: string, mode: 'none' | 'literals' | 'all' = 'literals') {
     const document = await ctx.parse(code);
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: false });
-    provider().setParameterNameHints(mode);
+    provider().applySettings({ parameterNames: mode, parameterTypes: false });
     try {
       const hints = (await provider().getInlayHints(document, {
         textDocument: { uri: document.uri.toString() },
@@ -147,7 +147,7 @@ describe('parameter-name inlay hints', () => {
         h => `${h.label}${code.slice(document.textDocument.offsetAt(h.position)).slice(0, 6)}`
       );
     } finally {
-      provider().setParameterNameHints('literals');
+      provider().applySettings({});
     }
   }
 
