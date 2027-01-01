@@ -11,18 +11,11 @@ import * as vscode from 'vscode';
 import { searchWorkspace } from '../LocaleUsageTracker.js';
 
 // Mock vscode module
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     findFiles: vi.fn(),
     openTextDocument: vi.fn(),
-  },
-  Uri: {
-    file: (path: string) => ({
-      scheme: 'file',
-      path,
-      fsPath: path,
-      toString: () => `file:///${path}`,
-    }),
   },
 }));
 

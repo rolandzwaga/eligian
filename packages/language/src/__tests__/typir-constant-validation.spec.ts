@@ -8,7 +8,7 @@
 
 import { beforeAll, describe, expect, test } from 'vitest';
 import { messageText } from '../utils/diagnostic-message.js';
-import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
+import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('US2: Reserved Keyword Validation (Integration)', () => {
   let ctx: TestContext;
@@ -17,24 +17,6 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
     ctx = createTestContext();
   });
 
-  /**
-   * Helper: Parse DSL code and return validation diagnostics
-   */
-  async function parseAndValidate(code: string) {
-    const document = await ctx.parse(code);
-
-    // Manually trigger validation
-    await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
-
-    return {
-      document,
-      program: document.parseResult.value,
-      diagnostics: document.diagnostics ?? [],
-      validationErrors:
-        document.diagnostics?.filter(d => d.severity === DiagnosticSeverity.Error) ?? [],
-    };
-  }
-
   test('T026-1: Parser error on const if = 5 (grammar keyword)', async () => {
     const code = `
       const if = 5
@@ -42,7 +24,7 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
       timeline "test" in "#app" using raf {}
     `;
 
-    const { document } = await parseAndValidate(code);
+    const { document } = await ctx.parseAndValidate(code);
 
     // Grammar keywords cause parser errors (which is correct behavior)
     expect(document.parseResult.parserErrors.length).toBeGreaterThan(0);
@@ -55,7 +37,7 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
       timeline "real" in "#app" using raf {}
     `;
 
-    const { document } = await parseAndValidate(code);
+    const { document } = await ctx.parseAndValidate(code);
 
     // Grammar keywords cause parser errors (which is correct behavior)
     expect(document.parseResult.parserErrors.length).toBeGreaterThan(0);
@@ -68,7 +50,7 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
       timeline "test" in "#app" using raf {}
     `;
 
-    const { document } = await parseAndValidate(code);
+    const { document } = await ctx.parseAndValidate(code);
 
     // Grammar keywords cause parser errors (which is correct behavior)
     expect(document.parseResult.parserErrors.length).toBeGreaterThan(0);
@@ -81,12 +63,10 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
       timeline "test" in "#app" using raf {}
     `;
 
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
     // Filter out non-related errors (e.g., timeline validation)
-    const reservedKeywordErrors = validationErrors.filter(e =>
-      messageText(e.message).includes('reserved')
-    );
+    const reservedKeywordErrors = errors.filter(e => messageText(e.message).includes('reserved'));
     expect(reservedKeywordErrors.length).toBe(0);
   });
 
@@ -97,12 +77,10 @@ describe('US2: Reserved Keyword Validation (Integration)', () => {
       timeline "test" in "#app" using raf {}
     `;
 
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
     // Filter out non-related errors
-    const reservedKeywordErrors = validationErrors.filter(e =>
-      messageText(e.message).includes('reserved')
-    );
+    const reservedKeywordErrors = errors.filter(e => messageText(e.message).includes('reserved'));
     expect(reservedKeywordErrors.length).toBe(0);
   });
 });

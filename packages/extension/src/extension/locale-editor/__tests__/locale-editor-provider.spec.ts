@@ -23,18 +23,11 @@ import {
 } from '../locale-editor-utils.js';
 
 // Mock vscode module
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (path: string) => ({ scheme: 'file', path, fsPath: path }),
-    joinPath: (...parts: unknown[]) => ({ fsPath: parts.join('/') }),
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     applyEdit: vi.fn().mockResolvedValue(true),
   },
-  WorkspaceEdit: vi.fn().mockImplementation(() => ({
-    replace: vi.fn(),
-  })),
-  Range: vi.fn(),
   window: {
     showErrorMessage: vi.fn(),
     showWarningMessage: vi.fn(),

@@ -14,6 +14,7 @@ import type { Diagnostic } from 'vscode-languageserver';
 import { locateConfigPath } from '../compiler/eligian-map.js';
 import { compileWithMap } from '../compiler/index.js';
 import { checkFiles } from '../compiler/pipeline/check.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   createTestContextWithMockFS,
@@ -203,8 +204,6 @@ function callLine(source: string): number {
   return lines[0];
 }
 
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
 const errorsIn = (diagnostics: readonly Diagnostic[]): string[] =>
   diagnostics.filter(d => d.severity === DiagnosticSeverity.Error).map(d => String(d.message));
 

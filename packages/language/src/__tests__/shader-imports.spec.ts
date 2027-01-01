@@ -21,6 +21,7 @@ import {
   type VariableReference,
 } from '../generated/ast.js';
 import { messageText } from '../utils/diagnostic-message.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import { getShaderImports, isShaderImport } from '../utils/program-helpers.js';
 import {
   buildShaderTemplates,
@@ -37,9 +38,6 @@ import {
 } from './test-helpers.js';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 describe('shader imports (spec 060 phase 4)', () => {
   let ctx: TestContext;
 

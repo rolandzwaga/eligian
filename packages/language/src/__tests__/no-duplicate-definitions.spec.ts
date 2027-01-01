@@ -107,9 +107,7 @@ describe('No Duplicate Error Definitions (Feature 018 - US3)', () => {
         }
       }
 
-      // After migration, should only have one definition (in unified namespace)
-      // Before migration, may have both (interface in old, type in new)
-      expect(definitionCount).toBeGreaterThan(0); // At least one definition exists
+      expect(definitionCount).toBe(1);
     });
   });
 

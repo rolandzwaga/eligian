@@ -11,6 +11,7 @@ import { AstUtils, type LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeAction, Diagnostic } from 'vscode-languageserver';
 import { isExtensionsImport, isHostRenderer } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   getErrors,
@@ -50,9 +51,6 @@ describe('renderer declaration', () => {
 });
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 const PREFIX = 'extensions "./h.ts" { ';
 
 /**

@@ -8,7 +8,6 @@
  */
 import { Effect } from 'effect';
 import { beforeAll, describe, expect, test } from 'vitest';
-import type { Diagnostic } from 'vscode-languageserver-protocol';
 import {
   createTestContext,
   createTestContextWithMockFS,
@@ -20,6 +19,7 @@ import {
 import { transformAST } from '../../compiler/ast-transformer.js';
 import { createEligianServices } from '../../eligian-module.js';
 import type { ActionDefinition, Program } from '../../generated/ast.js';
+import { codeOf } from '../../utils/diagnostic-record.js';
 import { createDataflow } from '../../validators/dataflow-validator.js';
 
 const CODES = new Set([
@@ -27,10 +27,6 @@ const CODES = new Set([
   'missing-action-dependency',
   'erased-property-access',
 ]);
-
-function codeOf(d: Diagnostic): unknown {
-  return d.code ?? (d.data as { code?: unknown } | undefined)?.code;
-}
 
 describe('operation-data dataflow (spec 047)', () => {
   let ctx: TestContext;

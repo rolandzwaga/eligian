@@ -12,36 +12,12 @@ const collection = vi.hoisted(() => ({
   dispose: vi.fn(),
 }));
 
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   languages: { createDiagnosticCollection: vi.fn(() => collection) },
-  Uri: { parse: (uri: string) => ({ toString: () => uri }) },
-  Range: class {
-    constructor(
-      public startLine: number,
-      public startCharacter: number,
-      public endLine: number,
-      public endCharacter: number
-    ) {}
-  },
-  Diagnostic: class {
-    source?: string;
-    code?: string | number;
-    constructor(
-      public range: unknown,
-      public message: string,
-      public severity: number
-    ) {}
-  },
-  DiagnosticSeverity: { Error: 0, Warning: 1 },
-  Disposable: {
-    from: (...items: Array<{ dispose(): void }>) => ({
-      dispose: () => {
-        for (const item of items) item.dispose();
-      },
-    }),
-  },
 }));
 
+const vscode = await import('vscode');
 const { FindingStore, registerAnalysisDiagnostics } = await import('../analysis-diagnostics.js');
 
 const finding = (line: number, code = 'eligius-E120', severity: 1 | 2 = 1) => ({
@@ -102,8 +78,8 @@ describe('registerAnalysisDiagnostics', () => {
     expect(client.onNotification).toHaveBeenCalledWith('eligian/analysis', expect.any(Function));
 
     listener({
-      programUri: 'a',
-      files: [{ uri: 'a', diagnostics: [finding(4, 'eligius-W151', 2)] }],
+      programUri: 'file:///a.eligian',
+      files: [{ uri: 'file:///a.eligian', diagnostics: [finding(4, 'eligius-W151', 2)] }],
     });
     expect(collection.set).toHaveBeenCalledWith(expect.objectContaining({}), [
       expect.objectContaining({
@@ -111,13 +87,13 @@ describe('registerAnalysisDiagnostics', () => {
         severity: 1, // DiagnosticSeverity.Warning
         source: 'Eligius lint',
         code: 'eligius-W151',
-        range: { startLine: 4, startCharacter: 2, endLine: 4, endCharacter: 9 },
+        range: new vscode.Range(4, 2, 4, 9),
       }),
     ]);
 
-    listener({ programUri: 'a', files: [] });
+    listener({ programUri: 'file:///a.eligian', files: [] });
     expect(collection.delete).toHaveBeenCalledTimes(1);
-    expect(String(collection.delete.mock.calls[0]?.[0])).toBe('a');
+    expect(String(collection.delete.mock.calls[0]?.[0])).toBe('file:///a.eligian');
 
     registration.dispose();
     expect(collection.dispose).toHaveBeenCalled();

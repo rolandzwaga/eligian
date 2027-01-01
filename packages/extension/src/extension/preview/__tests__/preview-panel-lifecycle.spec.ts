@@ -65,16 +65,7 @@ const h = vi.hoisted(() => ({
   onFileChange: (): void => {},
 }));
 
-vi.mock('vscode', async () => {
-  const nodePath = await import('node:path');
-
-  const file = (p: string): MockUri => ({
-    scheme: 'file',
-    fsPath: p,
-    path: p,
-    toString: () => `file:///${p.replace(/\\/g, '/')}`,
-  });
-
+vi.mock('vscode', async importOriginal => {
   const createWebviewPanel = (
     _viewType: string,
     _title: string,
@@ -129,17 +120,7 @@ vi.mock('vscode', async () => {
   };
 
   return {
-    Uri: {
-      file,
-      joinPath: (base: MockUri, ...parts: string[]) => file(nodePath.join(base.fsPath, ...parts)),
-    },
-    ViewColumn: { Beside: 2 },
-    RelativePattern: class {
-      constructor(
-        public base: string,
-        public pattern: string
-      ) {}
-    },
+    ...(await importOriginal<typeof import('vscode')>()),
     window: {
       createWebviewPanel,
       showWarningMessage: (text: string) => {
@@ -169,9 +150,6 @@ vi.mock('vscode', async () => {
     languages: {
       createDiagnosticCollection: () => ({ set: () => {}, dispose: () => {} }),
     },
-    Range: class {},
-    Diagnostic: class {},
-    DiagnosticSeverity: { Error: 0, Warning: 1 },
   };
 });
 

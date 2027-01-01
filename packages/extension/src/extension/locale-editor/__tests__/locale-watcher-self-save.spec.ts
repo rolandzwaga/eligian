@@ -9,19 +9,8 @@ const showInformationMessage = vi.fn();
 const applyEdit = vi.fn().mockResolvedValue(true);
 let watcherCallback: (() => void) | undefined;
 
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (path: string) => ({ scheme: 'file', path, fsPath: path }),
-    joinPath: (base: { path: string }, ...parts: string[]) => ({
-      scheme: 'file',
-      path: [base.path, ...parts].join('/'),
-      fsPath: [base.path, ...parts].join('/'),
-    }),
-  },
-  Range: class {},
-  WorkspaceEdit: class {
-    replace() {}
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     applyEdit: (...a: unknown[]) => applyEdit(...a),
     onDidChangeTextDocument: () => ({ dispose: () => {} }),
@@ -45,39 +34,7 @@ vi.mock('../LocaleFileWatcher.js', () => ({
 
 vi.mock('../locale-message-handler.js', () => ({ handleWebviewMessage: vi.fn() }));
 
-import * as path from 'node:path';
-import { LocaleEditorProvider } from '../LocaleEditorProvider.js';
-
-const packageRoot = path.resolve(__dirname, '..', '..', '..', '..');
-
-function setup(initialText: string) {
-  const state = { text: initialText };
-  const document = {
-    uri: { toString: () => 'file:///proj/locales.json', path: '/proj/locales.json' },
-    getText: () => state.text,
-    lineCount: 1,
-    save: vi.fn().mockResolvedValue(true),
-  };
-  const postMessage = vi.fn();
-  const panel = {
-    webview: {
-      options: {},
-      html: '',
-      postMessage,
-      onDidReceiveMessage: vi.fn(),
-      asWebviewUri: (u: { path: string }) => ({ toString: () => u.path }),
-      cspSource: 'csp',
-    },
-    onDidDispose: vi.fn(),
-    dispose: vi.fn(),
-  };
-  const provider = new LocaleEditorProvider({
-    path: packageRoot,
-    fsPath: packageRoot,
-    scheme: 'file',
-  } as never);
-  return { state, document, panel, postMessage, provider };
-}
+import { setupEditor } from './editor-setup.js';
 
 describe('LocaleEditorProvider file watcher', () => {
   beforeEach(() => {
@@ -87,8 +44,8 @@ describe('LocaleEditorProvider file watcher', () => {
 
   it('ignores watcher events caused by its own save', async () => {
     const initial = JSON.stringify({ 'en-US': { a: 'A' } }, null, 2);
-    const { state, document, panel, postMessage, provider } = setup(initial);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, postMessage, provider, open } = setupEditor(initial);
+    await open();
 
     // Simulate the webview saving an edit: the provider writes this exact text
     const edited = JSON.stringify({ 'en-US': { a: 'B' } }, null, 2);
@@ -106,8 +63,8 @@ describe('LocaleEditorProvider file watcher', () => {
   it('ignores its own save of a CRLF file (VS Code converts the inserted EOL)', async () => {
     const toCrlf = (text: string) => text.replace(/\n/g, '\r\n');
     const initial = toCrlf(JSON.stringify({ 'en-US': { a: 'A' } }, null, 2));
-    const { state, document, panel, postMessage, provider } = setup(initial);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, postMessage, provider, open } = setupEditor(initial);
+    await open();
 
     (provider as unknown as { saveConfig: (d: unknown, c: unknown) => void }).saveConfig(document, {
       'en-US': { a: 'B' },
@@ -123,8 +80,8 @@ describe('LocaleEditorProvider file watcher', () => {
 
   it('reloads and notifies when the content really changed externally', async () => {
     const initial = JSON.stringify({ 'en-US': { a: 'A' } }, null, 2);
-    const { state, document, panel, postMessage, provider } = setup(initial);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, postMessage, open } = setupEditor(initial);
+    await open();
 
     state.text = JSON.stringify({ 'en-US': { a: 'External' } }, null, 2);
     watcherCallback?.();

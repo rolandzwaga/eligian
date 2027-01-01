@@ -13,16 +13,12 @@
  * assertion goes through full validation.
  */
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import {
   createTestContext,
   DiagnosticSeverity,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 import { transformAST } from '../ast-transformer.js';
 import { syntheticNavActionName } from '../transformers/navigate-operations.js';
@@ -41,25 +37,14 @@ timeline "Chapter One" in "#stage" using raf {
 }`;
 
 describe('navigate sugar — transform shape', () => {
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
   beforeAll(() => {
-    const services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+    ctx = createTestContext();
   });
 
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
-
   test('expands the call site to a DOMEventListenerController click handler', async () => {
-    const program = await parseDSL(HUB_AND_CHAPTER);
+    const program = await ctx.parseOrThrow(HUB_AND_CHAPTER);
     const ir = await Effect.runPromise(transformAST(program));
     const hubAction = ir.config.timelines[0].timelineActions[0];
 
@@ -82,7 +67,7 @@ describe('navigate sugar — transform shape', () => {
   });
 
   test('emits one synthetic broadcast action per distinct target+position (deduped)', async () => {
-    const program = await parseDSL(HUB_AND_CHAPTER);
+    const program = await ctx.parseOrThrow(HUB_AND_CHAPTER);
     const ir = await Effect.runPromise(transformAST(program));
     const navActions = ir.config.actions.filter(a => a.name?.startsWith('__nav__'));
 
@@ -117,7 +102,7 @@ timeline "Hub" in "#stage" using raf {
 timeline "Chapter One" in "#stage" using raf {
   at 0s..30s [ selectElement("#x") ] []
 }`;
-    const program = await parseDSL(source);
+    const program = await ctx.parseOrThrow(source);
     const ir = await Effect.runPromise(transformAST(program));
     const navActions = ir.config.actions.filter(a => a.name?.startsWith('__nav__'));
     expect(navActions).toHaveLength(1);

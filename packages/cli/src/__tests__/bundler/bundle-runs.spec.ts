@@ -11,11 +11,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBundle } from '../../bundler/index.js';
 import { installCanvasContexts } from '../../smoke/canvas-contexts.js';
-import { stubMissingBrowserApis } from '../../smoke/dom-environment.js';
+import { openPage } from '../open-page.js';
 
 const PROGRAM = `layout "./layout.html"
 styles "./styles.css"
@@ -37,7 +36,6 @@ timeline "story" in "#stage" using scroll "#scroller" duration 10s {
 `;
 
 interface Bundled {
-  readonly ready: Promise<{ destroy(): Promise<void> }>;
   readonly CONFIG: { timelines: unknown[] };
 }
 
@@ -77,32 +75,18 @@ describe('a built bundle runs (createImporter from eligius/runtime)', () => {
   });
 
   it('initializes and starts, the scroll timeline included', async () => {
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    // The page without its script tag: the bundle is evaluated below
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    stubMissingBrowserApis(window);
+    const page = await openPage(html);
     try {
-      dom.window.eval(bundle);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      const bundled = (window as unknown as { EligiusBundled: Bundled }).EligiusBundled;
-      expect(bundled.CONFIG.timelines).toHaveLength(2);
+      const engine = page.start(bundle);
+      const { CONFIG } = (page.window as unknown as { EligiusBundled: Bundled }).EligiusBundled;
+      expect(CONFIG.timelines).toHaveLength(2);
 
-      const engine = await bundled.ready;
-      expect(errors).toEqual([]);
+      await engine.ready;
+      expect(page.errors).toEqual([]);
       // The raf timeline's first event ran
-      expect(window.document.querySelector('#a')?.classList.contains('on')).toBe(true);
-      await engine.destroy();
+      expect(page.window.document.querySelector('#a')?.classList.contains('on')).toBe(true);
     } finally {
-      dom.window.close();
+      await page.close();
     }
   }, 30000);
 });
@@ -143,30 +127,12 @@ timeline "deck" in "#stage" using keyboard step 5s {
       })
     );
     const html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    // The page without its script tag: the bundle is evaluated below
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
+    const page = await openPage(html);
+    const { window } = page;
     const classes = () =>
       ['#stage', '#a', '#b'].map(id => window.document.querySelector(id)?.className);
-    let engine: { destroy(): Promise<void> } | undefined;
     try {
-      // The page's own DOMContentLoaded has to be over: a second one would start a second engine
-      if (window.document.readyState !== 'complete') {
-        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-      }
-      stubMissingBrowserApis(window);
-      dom.window.eval(fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8'));
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
+      await page.start(fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8')).ready;
 
       await vi.waitFor(() => expect(classes()).toEqual(['open', 'on', '']));
       for (const type of ['keydown', 'keyup']) {
@@ -175,10 +141,9 @@ timeline "deck" in "#stage" using keyboard step 5s {
         );
       }
       await vi.waitFor(() => expect(classes()).toEqual(['open', '', 'on']));
-      expect(errors).toEqual([]);
+      expect(page.errors).toEqual([]);
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   }, 60000);
 });
@@ -219,20 +184,8 @@ timeline "voice" in "#stage" using audio from "./voice.mp3" {
       })
     );
     const html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    if (window.document.readyState !== 'complete') {
-      await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-    }
-    stubMissingBrowserApis(window);
+    const page = await openPage(html);
+    const { window } = page;
     const media = window.HTMLMediaElement.prototype;
     media.load = function load(this: HTMLMediaElement) {
       window.setTimeout(() => {
@@ -246,29 +199,26 @@ timeline "voice" in "#stage" using audio from "./voice.mp3" {
     media.play = () => Promise.reject(new window.DOMException('refused', refusal));
     Object.defineProperty(media, 'readyState', { get: () => 4 });
     Object.defineProperty(media, 'duration', { get: () => 10 });
-    dom.window.eval(fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8'));
-    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-    const { ready } = (window as unknown as { EligiusBundled: Bundled }).EligiusBundled;
-    return { ready, errors, window: dom.window };
+    const bundle = fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8');
+    return { page, ready: page.start(bundle).ready };
   }
 
   it('is ready, without an error, when the browser waits for a click', async () => {
-    const { ready, errors, window } = await runWith('NotAllowedError');
+    const { ready, page } = await runWith('NotAllowedError');
     try {
-      const engine = await ready;
-      expect(errors).toEqual([]);
-      await engine.destroy();
+      await ready;
+      expect(page.errors).toEqual([]);
     } finally {
-      window.close();
+      await page.close();
     }
   }, 60000);
 
   it('still fails when the recording cannot be played', async () => {
-    const { ready, window } = await runWith('NotSupportedError');
+    const { ready, page } = await runWith('NotSupportedError');
     try {
       await expect(ready).rejects.toThrow('refused');
     } finally {
-      window.close();
+      await page.close();
     }
   }, 60000);
 });
@@ -301,37 +251,17 @@ describe('a declared 2D renderer runs in the bundle (spec 060 phase 3)', () => {
   });
 
   it('runs the renderer', async () => {
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    // The page without its script tag: the bundle is evaluated below
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    let engine: { destroy(): Promise<void> } | undefined;
+    const page = await openPage(html);
+    const { window } = page;
     try {
-      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
-      // it, so the dispatch below starts exactly one engine
-      if (window.document.readyState !== 'complete') {
-        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-      }
-      stubMissingBrowserApis(window);
       installCanvasContexts(window);
-      dom.window.eval(bundle);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
+      await page.start(bundle).ready;
 
       expect((window as unknown as { __dotsSetup?: number }).__dotsSetup).toBe(1);
       expect(window.document.querySelectorAll('#stage > canvas.eligius-canvas')).toHaveLength(1);
-      expect(errors).toEqual([]);
+      expect(page.errors).toEqual([]);
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   }, 30000);
 });
@@ -366,33 +296,17 @@ describe('a shader reaches the renderer in the bundle (spec 060 phase 4)', () =>
     );
     const bundle = fs.readFileSync(path.join(result.outputDir, 'bundle.js'), 'utf-8');
     const html = fs.readFileSync(path.join(result.outputDir, 'index.html'), 'utf-8');
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    // The page without its script tag: the bundle is evaluated below
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    let engine: { destroy(): Promise<void> } | undefined;
+    const page = await openPage(html);
+    const { window } = page;
     try {
-      // The page's own DOMContentLoaded has to be over: a second one would start a second engine
-      if (window.document.readyState !== 'complete') {
-        await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-      }
-      stubMissingBrowserApis(window);
       installCanvasContexts(window);
-      dom.window.eval(bundle);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      engine = await (window as unknown as { EligiusBundled: Bundled }).EligiusBundled.ready;
-      return { frag: (window as unknown as { __dotsFrag?: string }).__dotsFrag, errors };
+      await page.start(bundle).ready;
+      return {
+        frag: (window as unknown as { __dotsFrag?: string }).__dotsFrag,
+        errors: page.errors,
+      };
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   };
 

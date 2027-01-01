@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import {
   createLibraryDocument,
   createTestContextWithMockFS,
+  programOf,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
 import type { Program } from '../../generated/ast.js';
@@ -69,13 +70,7 @@ describe('Library Compilation', () => {
     await ctx.services.shared.workspace.DocumentBuilder.build([document], {
       validation: true,
     });
-
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
+    return programOf(document);
   }
 
   // T038: Test imported action compiles identically to local action

@@ -194,6 +194,8 @@ export interface TestContext {
   parse: ReturnType<typeof import('langium/test').parseHelper<Program>>;
   /** Combined parse + validate helper (convenience method) */
   parseAndValidate: (code: string, cssFileUri?: string) => Promise<ValidationResult>;
+  /** The program of the code; throws when it does not parse */
+  parseOrThrow: (code: string) => Promise<Program>;
   /** Mock file system instance (only present if created with createTestContextWithMockFS) */
   mockFs?: MockFileSystemProvider;
 }
@@ -303,6 +305,14 @@ export const CSS_FIXTURES = {
   } as CSSFixture,
 } as const;
 
+/** The program of a document; throws when it does not parse */
+export function programOf({ parseResult }: LangiumDocument<Program>): Program {
+  if (parseResult.parserErrors.length > 0) {
+    throw new Error(`Parse errors: ${parseResult.parserErrors.map(e => e.message).join(', ')}`);
+  }
+  return parseResult.value;
+}
+
 // ============================================================================
 // Factory Functions
 // ============================================================================
@@ -389,6 +399,7 @@ export function createTestContext(): TestContext {
     services,
     parse,
     parseAndValidate,
+    parseOrThrow: async code => programOf(await parse(code)),
   };
 }
 
@@ -483,6 +494,7 @@ export function createTestContextWithMockFS(): TestContext {
     services,
     parse,
     parseAndValidate,
+    parseOrThrow: async code => programOf(await parse(code)),
     mockFs: fs,
   };
 }

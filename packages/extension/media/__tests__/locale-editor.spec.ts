@@ -20,16 +20,13 @@ const h = vi.hoisted(() => ({
   programs: {} as Record<string, string>,
 }));
 
-vi.mock('vscode', () => ({
-  Uri: { joinPath: (base: { fsPath: string }) => base },
-  Range: class {},
-  WorkspaceEdit: class {
-    replace = (_uri: unknown, _range: unknown, text: string) => {
-      h.text = text;
-    };
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
-    applyEdit: async () => true,
+    applyEdit: async (edit: { replaced: { text: string }[] }) => {
+      for (const { text } of edit.replaced) h.text = text;
+      return true;
+    },
     findFiles: async () => Object.keys(h.programs).map(fsPath => ({ fsPath })),
     openTextDocument: async ({ fsPath }: { fsPath: string }) => ({
       getText: () => h.programs[fsPath],
@@ -57,6 +54,7 @@ vi.mock('../../src/extension/locale-editor/LocaleFileWatcher.js', () => ({
   },
 }));
 
+import * as vscode from 'vscode';
 import { LocaleEditorProvider } from '../../src/extension/locale-editor/LocaleEditorProvider.js';
 
 const packageRoot = path.resolve(__dirname, '..', '..');
@@ -75,7 +73,7 @@ async function open(content: unknown): Promise<void> {
     /<script[\s\S]*?<\/script>/g,
     ''
   );
-  const uri = { toString: () => 'file:///p/locales.json', fsPath: '/p/locales.json' };
+  const uri = vscode.Uri.file('/p/locales.json');
   const textDocument = { uri, getText: () => h.text, lineCount: 1, save };
   const panel = {
     webview: {
@@ -88,7 +86,7 @@ async function open(content: unknown): Promise<void> {
     onDidDispose: () => {},
     dispose,
   };
-  const provider = new LocaleEditorProvider({ fsPath: packageRoot } as never);
+  const provider = new LocaleEditorProvider(vscode.Uri.file(packageRoot));
   await provider.resolveCustomTextEditor(textDocument as never, panel as never, {} as never);
   h.changedOutside = text => {
     h.text = text;

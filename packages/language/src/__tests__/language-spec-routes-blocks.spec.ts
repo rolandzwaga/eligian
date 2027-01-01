@@ -13,46 +13,8 @@ import { Effect } from 'effect';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkFiles } from '../compiler/pipeline/check.js';
 import { compileWithMap } from '../compiler/pipeline.js';
+import { fencesOf, isProgram, SPEC, sectionOf } from './language-spec.js';
 import { createTestContext } from './test-helpers.js';
-
-const SPEC = fs
-  .readFileSync(path.resolve(__dirname, '../../../../LANGUAGE_SPEC.md'), 'utf8')
-  .replace(/\r\n?/g, '\n');
-
-interface Fence {
-  readonly lang: string;
-  readonly body: string;
-}
-
-/** The fenced code blocks of `text`, in order. */
-function fencesOf(text: string): Fence[] {
-  return [...text.matchAll(/^```(\S*)[ \t]*\n([\s\S]*?)^```[ \t]*$/gm)].map(([, lang, body]) => ({
-    lang,
-    body,
-  }));
-}
-
-/**
- * The section from the line that starts with `headingPrefix` to the next heading of the same or a
- * higher level (lines inside code fences are not headings). Throws when the heading is missing.
- */
-function sectionOf(spec: string, headingPrefix: string): string {
-  const lines = spec.split('\n');
-  const start = lines.findIndex(line => line.startsWith(headingPrefix));
-  if (start < 0) throw new Error(`LANGUAGE_SPEC.md has no heading "${headingPrefix}"`);
-  const level = /^#+/.exec(headingPrefix)![0].length;
-  const heading = new RegExp(`^#{1,${level}} `);
-  let inFence = false;
-  let end = lines.length;
-  for (let i = start + 1; i < lines.length; i++) {
-    if (/^```/.test(lines[i])) inFence = !inFence;
-    else if (!inFence && heading.test(lines[i])) {
-      end = i;
-      break;
-    }
-  }
-  return lines.slice(start, end).join('\n');
-}
 
 /** The first block of `lang` in the section under `headingPrefix`. */
 function blockOf(headingPrefix: string, lang: string): string {
@@ -60,8 +22,6 @@ function blockOf(headingPrefix: string, lang: string): string {
   if (!fence) throw new Error(`"${headingPrefix}" has no ${lang} block`);
   return fence.body;
 }
-
-const isProgram = (block: string): boolean => /^timeline\s+"/m.test(block);
 
 // Computed at collection time (it.each needs the lists): a missing section throws, a red run
 const FENCES = fencesOf(sectionOf(SPEC, '#### Routes'));
@@ -130,7 +90,7 @@ describe('the examples of "Routes" (spec 061 phase 4)', () => {
 
   it.each(FRAGMENTS)('fragment %# parses in a timeline body', async fragment => {
     const { parseResult } = await createTestContext().parse(
-      `timeline "main" in "#app" using raf {\n${fragment}}\n`
+      `timeline "main" in "#app" using raf {\n${fragment}\n}\n`
     );
     expect(parseResult.lexerErrors).toEqual([]);
     expect(parseResult.parserErrors).toEqual([]);

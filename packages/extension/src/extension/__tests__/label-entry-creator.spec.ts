@@ -13,28 +13,12 @@ const mocks = vi.hoisted(() => ({
   showErrorMessage: vi.fn(),
   showWarningMessage: vi.fn(),
   showInformationMessage: vi.fn(),
-  edits: [] as { uri: unknown; range: unknown; text: string }[],
   fsReadFile: vi.fn(),
   fsWriteFile: vi.fn(),
 }));
 
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (p: string) => ({ scheme: 'file', fsPath: p, toString: () => `file:///${p}` }),
-  },
-  Range: class {
-    constructor(
-      public startLine: number,
-      public startChar: number,
-      public endLine: number,
-      public endChar: number
-    ) {}
-  },
-  WorkspaceEdit: class {
-    replace(uri: unknown, range: unknown, text: string) {
-      mocks.edits.push({ uri, range, text });
-    }
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     openTextDocument: (...a: unknown[]) => mocks.openTextDocument(...a),
     applyEdit: (...a: unknown[]) => mocks.applyEdit(...a),
@@ -51,6 +35,7 @@ vi.mock('vscode', () => ({
   commands: { executeCommand: (...a: unknown[]) => mocks.executeCommand(...a) },
 }));
 
+import * as vscode from 'vscode';
 import { LabelEntryErrorCode } from '../../../../language/src/types/code-actions.js';
 import {
   clearPendingSelections,
@@ -62,7 +47,10 @@ import {
 } from '../label-entry-creator.js';
 
 const FILE = 'F:\\proj\\locales.json';
-const FILE_URI = `file:///${FILE}`;
+const FILE_URI = vscode.Uri.file(FILE).toString();
+
+/** What the one edit puts in the document */
+const replaced = () => mocks.applyEdit.mock.calls[0][0].replaced[0];
 
 function makeDocument(text: string, saveResult = true) {
   return {
@@ -77,7 +65,6 @@ const args = (labelId = 'intro.title', languageCodes = ['en-US', 'nl-NL']) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.edits.length = 0;
   mocks.applyEdit.mockResolvedValue(true);
   mocks.executeCommand.mockResolvedValue(undefined);
   clearPendingSelections();
@@ -96,12 +83,12 @@ describe('createLabelEntry', () => {
     const result = await createLabelEntry(args());
 
     expect(result).toEqual({ success: true, labelId: 'intro.title', labelsFilePath: FILE });
-    expect(mocks.edits).toHaveLength(1);
-    expect(JSON.parse(mocks.edits[0].text)).toEqual({
+    expect(mocks.applyEdit).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(replaced().text)).toEqual({
       'en-US': { a: 'A', intro: { title: '' } },
       'nl-NL': { a: 'B', intro: { title: '' } },
     });
-    expect(mocks.edits[0].text).toContain('\n  "en-US"'); // 2-space indentation
+    expect(replaced().text).toContain('\n  "en-US"'); // 2-space indentation
     expect(doc.save).toHaveBeenCalledTimes(1);
     expect(mocks.fsWriteFile).not.toHaveBeenCalled();
   });
@@ -114,7 +101,7 @@ describe('createLabelEntry', () => {
 
     await createLabelEntry(args('intro.title', ['en-US']));
 
-    const written = JSON.parse(mocks.edits[0].text);
+    const written = JSON.parse(replaced().text);
     expect(written['en-US'].unsaved).toBe('U');
     expect(written['en-US'].onDisk).toBeUndefined();
     expect(written['en-US'].intro).toEqual({ title: '' });
@@ -125,9 +112,9 @@ describe('createLabelEntry', () => {
     const doc = makeDocument('{\n  "en-US": {}\n}');
     mocks.openTextDocument.mockResolvedValue(doc);
     await createLabelEntry(args('k', ['en-US']));
-    const range = mocks.edits[0].range as { startLine: number; endLine: number };
-    expect(range.startLine).toBe(0);
-    expect(range.endLine).toBe(doc.lineCount);
+    const { range } = replaced();
+    expect(range.start.line).toBe(0);
+    expect(range.end.line).toBe(doc.lineCount);
   });
 
   test('reports a read failure', async () => {
@@ -166,7 +153,7 @@ describe('createLabelEntry', () => {
     mocks.openTextDocument.mockResolvedValue(makeDocument('{"en-US":{}}'));
     const result = await createLabelEntry(args('toString', ['en-US']));
     expect(result.success).toBe(true);
-    expect(JSON.parse(mocks.edits[0].text)).toEqual({ 'en-US': { toString: '' } });
+    expect(JSON.parse(replaced().text)).toEqual({ 'en-US': { toString: '' } });
   });
 
   test.each(['__proto__.x', 'a..b', 'constructor'])(
@@ -186,7 +173,7 @@ describe('createLabelEntry', () => {
     mocks.openTextDocument.mockResolvedValue(makeDocument('{"en-US":{}}'));
     const result = await createLabelEntry(args('polluted', ['en-US', '__proto__']));
     expect(result.success).toBe(true);
-    expect(JSON.parse(mocks.edits[0].text)).toEqual({ 'en-US': { polluted: '' } });
+    expect(JSON.parse(replaced().text)).toEqual({ 'en-US': { polluted: '' } });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(mocks.showWarningMessage).toHaveBeenCalledWith(expect.stringContaining('__proto__'));
   });

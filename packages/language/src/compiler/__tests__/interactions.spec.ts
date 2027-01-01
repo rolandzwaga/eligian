@@ -17,6 +17,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
+import { codeOf } from '../../utils/diagnostic-record.js';
 import { transformAST } from '../ast-transformer.js';
 import { interactionActionName } from '../transformers/navigate-operations.js';
 
@@ -151,8 +152,6 @@ timeline "u" in "#stage" using raf {
   }
 
   // Langium puts the code of `accept(…, { code })` on the diagnostic, of `data: { code }` in data
-  const codeOf = (d: { code?: unknown; data?: unknown }) =>
-    d.code ?? (d.data as { code?: unknown } | undefined)?.code;
   const codes = (list: { code?: unknown; data?: unknown }[]) => list.map(codeOf);
 
   test('an unknown DOM event is a warning with suggestions', async () => {

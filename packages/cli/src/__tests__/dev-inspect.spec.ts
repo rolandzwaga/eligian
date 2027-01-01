@@ -9,13 +9,12 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
-import { JSDOM, VirtualConsole } from 'jsdom';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type DevServer, startDevServer } from '../dev/dev-server.js';
 import { readDevServerRecord } from '../dev/dev-server-record.js';
 import { handle, type Parameters } from '../mcp/tools/inspect.js';
-import { stubMissingBrowserApis } from '../smoke/dom-environment.js';
 import { requireFreshBundle } from './fresh-bundle.js';
+import { type OpenPage, openPage } from './open-page.js';
 
 const FIXTURE = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -61,7 +60,7 @@ const send = (url: string, { method = 'GET', headers = {}, body }: Sent = {}) =>
 /** The browser: one tab with the page of the dev server. */
 class Tab {
   loads = 0;
-  private dom!: JSDOM;
+  private page!: OpenPage;
   private stream: http.ClientRequest | undefined;
   private kept: Record<string, string> = {};
 
@@ -73,15 +72,8 @@ class Tab {
     const [page, client, bundle] = await Promise.all(
       ['', '__eligian/client.js', 'bundle.js'].map(async file => (await send(url + file)).text)
     );
-    this.dom = new JSDOM(page, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url,
-      virtualConsole: new VirtualConsole(),
-    });
-    const window = this.dom.window as unknown as Window & typeof globalThis;
-    await vi.waitFor(() => expect(window.document.readyState).toBe('complete'));
-    stubMissingBrowserApis(window);
+    this.page = await openPage(page, url);
+    const { window } = this.page;
     for (const [key, value] of Object.entries(this.kept)) window.sessionStorage.setItem(key, value);
     const listeners = new Map<string, (event: { data: string }) => void>();
     const globals = window as unknown as Record<string, unknown>;
@@ -91,9 +83,8 @@ class Tab {
     globals.fetch = (address: string, init: Sent) =>
       send(new URL(address, url).href, { ...init, headers: { origin: new URL(url).origin } });
     (window.navigator as unknown as { sendBeacon: () => boolean }).sendBeacon = () => true;
-    window.eval(client);
-    window.eval(bundle);
-    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+    this.page.run(client);
+    this.page.start(bundle);
 
     this.stream = http.get(`${url}__eligian/events`, response => {
       let text = '';
@@ -118,14 +109,14 @@ class Tab {
   }
 
   private async reload(): Promise<void> {
-    this.kept = { ...this.dom.window.sessionStorage };
+    this.kept = { ...this.page.window.sessionStorage };
     this.close();
     await this.load();
   }
 
   close(): void {
     this.stream?.destroy();
-    this.dom.window.close();
+    this.page.window.close();
   }
 }
 

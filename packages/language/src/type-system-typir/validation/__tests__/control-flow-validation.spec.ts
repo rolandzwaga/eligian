@@ -9,27 +9,12 @@
  * detect if the 'else' keyword was present in source code.
  */
 
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { describe, expect, test } from 'vitest';
-import { createEligianServices } from '../../../eligian-module.js';
-import type { Program } from '../../../generated/ast.js';
+import { createTestContext } from '../../../__tests__/test-helpers.js';
 import { messageText } from '../../../utils/diagnostic-message.js';
 
 describe('Control Flow Validation (Unit Tests)', () => {
-  const services = createEligianServices(EmptyFileSystem).Eligian;
-  const parse = parseHelper<Program>(services);
-
-  async function parseAndValidate(code: string) {
-    const document = await parse(code);
-    await services.shared.workspace.DocumentBuilder.build([document], { validation: true });
-
-    return {
-      diagnostics: document.diagnostics ?? [],
-      errors: document.diagnostics?.filter(d => d.severity === 1) ?? [],
-      warnings: document.diagnostics?.filter(d => d.severity === 2) ?? [],
-    };
-  }
+  const ctx = createTestContext();
 
   describe('IfStatement Validation', () => {
     test('should warn on string literal condition', async () => {
@@ -40,7 +25,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBeGreaterThan(0);
     });
@@ -53,7 +38,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBeGreaterThan(0);
     });
@@ -66,7 +51,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBe(0);
     });
@@ -80,7 +65,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const conditionWarnings = warnings.filter(w => messageText(w.message).includes('boolean'));
       expect(conditionWarnings.length).toBe(0);
     });
@@ -92,7 +77,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const emptyWarnings = warnings.filter(w => messageText(w.message).includes('empty'));
       expect(emptyWarnings.length).toBeGreaterThan(0);
     });
@@ -112,7 +97,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { errors } = await parseAndValidate(code);
+      const { errors } = await ctx.parseAndValidate(code);
       const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBeGreaterThan(0);
     });
@@ -125,7 +110,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { errors } = await parseAndValidate(code);
+      const { errors } = await ctx.parseAndValidate(code);
       const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBeGreaterThan(0);
     });
@@ -138,7 +123,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { errors } = await parseAndValidate(code);
+      const { errors } = await ctx.parseAndValidate(code);
       const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBe(0);
     });
@@ -151,7 +136,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { errors } = await parseAndValidate(code);
+      const { errors } = await ctx.parseAndValidate(code);
       const collectionErrors = errors.filter(e => messageText(e.message).includes('array'));
       expect(collectionErrors.length).toBe(0);
     });
@@ -163,7 +148,7 @@ describe('Control Flow Validation (Unit Tests)', () => {
           }
         ]
       `;
-      const { warnings } = await parseAndValidate(code);
+      const { warnings } = await ctx.parseAndValidate(code);
       const emptyWarnings = warnings.filter(w => messageText(w.message).includes('empty'));
       expect(emptyWarnings.length).toBeGreaterThan(0);
     });

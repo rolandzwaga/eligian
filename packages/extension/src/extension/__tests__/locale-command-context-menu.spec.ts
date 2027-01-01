@@ -9,12 +9,8 @@ const executeCommand = vi.fn();
 const showErrorMessage = vi.fn();
 const windowState: { activeTextEditor: unknown } = { activeTextEditor: undefined };
 
-vi.mock('vscode', () => ({
-  Uri: {
-    joinPath: (base: { path: string }, ...parts: string[]) => ({
-      path: [base.path, ...parts].join('/'),
-    }),
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   commands: { executeCommand: (...args: unknown[]) => executeCommand(...args) },
   window: {
     get activeTextEditor() {
@@ -24,10 +20,10 @@ vi.mock('vscode', () => ({
   },
 }));
 
-import type * as vscode from 'vscode';
+import * as vscode from 'vscode';
 import { isLocaleFileUri, openLocaleEditor } from '../commands/locale.js';
 
-const uri = (path: string) => ({ path, scheme: 'file' }) as unknown as vscode.Uri;
+const uri = (path: string) => vscode.Uri.file(path);
 
 function eligianEditor(lineText: string) {
   return {
@@ -66,8 +62,7 @@ describe('openLocaleEditor', () => {
     expect(executeCommand).toHaveBeenCalledTimes(1);
     const [command, opened, viewType] = executeCommand.mock.calls[0];
     expect(command).toBe('vscode.openWith');
-    expect((opened as { path: string }).path).toContain('locales.json');
-    expect((opened as { path: string }).path.endsWith('.eligian')).toBe(false);
+    expect(String(opened)).toBe('file:///proj/locales.json');
     expect(viewType).toBe('eligian.localeEditor');
   });
 

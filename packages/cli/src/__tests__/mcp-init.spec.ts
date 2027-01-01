@@ -43,11 +43,8 @@ import {
   type ToolContext,
 } from '../mcp/tools/init.js';
 import { type ApprovedBriefOptions, approvedBrief, confirmedBrief } from './brief-helpers.js';
-import {
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { expectFailure } from './mcp-project.js';
+import { type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 /** A stand-in for the generated `dist/docs/agents-block.md` (agents.spec.ts uses it too). */
 const DOCS_ROOT = path.join(import.meta.dirname, '__fixtures__', 'agents', 'docs');
@@ -55,17 +52,6 @@ const BLOCK = fs
   .readFileSync(path.join(DOCS_ROOT, 'agents-block.md'), 'utf-8')
   .replace(/\r\n/g, '\n');
 const cliPath = (dir: string) => path.join(dir, 'node_modules', 'eligian', 'bin', 'cli.js');
-
-/** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
-const expectFailure = (result: ToolCallResult, kind: string) => {
-  const raw = result.raw as { content: { type: string; text: string }[] };
-  const text = raw.content[0].text;
-  expect(result.isError).toBe(true);
-  expect(text.startsWith('{"header":')).toBe(true);
-  expect(JSON.parse(text).error.kind).toBe(kind);
-  expect(raw).not.toHaveProperty('structuredContent');
-  return result.payload.error as { kind: string; message: string; path?: string };
-};
 
 describe('eligian_init', () => {
   let ai: EffectAi;

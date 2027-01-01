@@ -30,12 +30,8 @@ import {
   resolveInputPatterns,
 } from '../mcp/paths.js';
 import type { TelemetryLine } from '../mcp/telemetry.js';
-import {
-  cliBin,
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { expectFailure } from './mcp-project.js';
+import { cliBin, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 const win32 = process.platform === 'win32';
 
@@ -232,15 +228,6 @@ const FIXTURES = path.join(HERE, '__fixtures__', 'mcp');
 const OUTSIDE = path.join(FIXTURES, 'outside');
 const INNER = path.join(OUTSIDE, 'inner');
 const ROOTS_CLIENT = path.join(FIXTURES, 'roots-client.mjs');
-
-/** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
-const expectFailure = (result: ToolCallResult, kind: string) => {
-  const raw = result.raw as { content: { type: string; text: string }[] };
-  expect(result.isError).toBe(true);
-  expect(raw.content[0].text.startsWith('{"header":')).toBe(true);
-  expect(result.payload.error.kind).toBe(kind);
-  return result.payload.error as { kind: string; message: string; path?: string };
-};
 
 /** Every file below `dir` (relative, `/`-separated) with the sha256 of its bytes, sorted. */
 const snapshotDir = (dir: string): [string, string][] =>

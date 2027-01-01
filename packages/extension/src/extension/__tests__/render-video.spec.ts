@@ -18,26 +18,8 @@ const ui = vi.hoisted(() => ({
   sendText: vi.fn(),
 }));
 
-vi.mock('vscode', () => ({
-  Uri: { file: (fsPath: string) => ({ scheme: 'file', fsPath }) },
-  TaskRevealKind: { Always: 1 },
-  TaskPanelKind: { Dedicated: 2 },
-  ProcessExecution: class {
-    constructor(
-      readonly process: string,
-      readonly args: string[],
-      readonly options: unknown
-    ) {}
-  },
-  Task: class {
-    constructor(
-      readonly definition: unknown,
-      readonly scope: unknown,
-      readonly name: string,
-      readonly source: string,
-      readonly execution: unknown
-    ) {}
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   tasks: { executeTask: ui.executeTask },
   commands: { registerCommand: ui.registerCommand },
   workspace: {

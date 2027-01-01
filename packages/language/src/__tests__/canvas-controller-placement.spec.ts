@@ -23,6 +23,7 @@ import {
 } from '../generated/ast.js';
 import { formatSource } from '../lsp/format-source.js';
 import { moveToInitCodeActions } from '../lsp/move-to-init-fix.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   getErrors,
@@ -34,9 +35,6 @@ import {
 const CODE = 'canvas-controller-in-timeline';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 const canvasWarnings = (document: LangiumDocument): Diagnostic[] =>
   getWarnings(document).filter(d => codeOf(d) === CODE);
 

@@ -13,25 +13,12 @@ import { makeRecordStore } from '../mcp/brief/known-programs.js';
 import { CompilerLockLive } from '../mcp/compiler-lock.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { DESCRIPTION, handle, KEYWORDS, NAME, type ToolContext } from '../mcp/tools/fmt.js';
-import {
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { whileUnwritable } from './failing-write.js';
+import { expectFailure } from './mcp-project.js';
+import { type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'fmt');
 const versions = getCompilerVersion();
-
-/** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
-const expectFailure = (result: ToolCallResult, kind: string) => {
-  const raw = result.raw as { content: { type: string; text: string }[] };
-  const text = raw.content[0].text;
-  expect(result.isError).toBe(true);
-  expect(text.startsWith('{"header":')).toBe(true);
-  expect(JSON.parse(text).error.kind).toBe(kind);
-  expect(raw).not.toHaveProperty('structuredContent');
-  return result.payload.error as { kind: string; message: string; path?: string };
-};
 
 const hash = (file: string): string =>
   createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -158,15 +145,12 @@ describe('eligian_fmt', () => {
 
   it('a failed write is ToolIoError with the path', async () => {
     const file = path.join(dir, 'unformatted.eligian');
-    fs.chmodSync(file, 0o444);
-    try {
-      const error = await failure({ paths: ['unformatted.eligian'], write: true });
+    const error = await whileUnwritable(file, () =>
+      failure({ paths: ['unformatted.eligian'], write: true })
+    );
 
-      expect(error._tag).toBe('ToolIoError');
-      expect(error.path).toBe(file);
-    } finally {
-      fs.chmodSync(file, 0o666);
-    }
+    expect(error._tag).toBe('ToolIoError');
+    expect(error.path).toBe(file);
   });
 
   describe('eligian_fmt on the wire', () => {
@@ -179,19 +163,17 @@ describe('eligian_fmt', () => {
 
     it('a failed write is kind io with the path', async () => {
       const file = path.join(dir, 'unformatted.eligian');
-      fs.chmodSync(file, 0o444);
-      try {
-        server = await startInMemoryServer({ cwd: dir, docsRoot: dir });
+      const started = await startInMemoryServer({ cwd: dir, docsRoot: dir });
+      server = started;
 
-        const error = expectFailure(
-          await server.callTool(NAME, { paths: ['unformatted.eligian'], write: true }),
-          'io'
-        );
+      const error = expectFailure(
+        await whileUnwritable(file, () =>
+          started.callTool(NAME, { paths: ['unformatted.eligian'], write: true })
+        ),
+        'io'
+      );
 
-        expect(error.path).toBe(file);
-      } finally {
-        fs.chmodSync(file, 0o666);
-      }
+      expect(error.path).toBe(file);
     });
   });
 });

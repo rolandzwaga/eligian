@@ -30,13 +30,8 @@ import { TREE, TREE_VERSION } from '../mcp/brief/tree.js';
 import { validateValue } from '../mcp/brief/values.js';
 import { compilerLockLayer } from '../mcp/compiler-lock.js';
 import { evaluateBriefFile, storyboardFor } from './brief-helpers.js';
-import {
-  type ElicitAnswer,
-  type ElicitRequest,
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { acceptDialog, closeServers, serveProject } from './mcp-project.js';
+import type { InMemoryServer, ToolCallResult } from './mcp-test-client.js';
 
 const HERE = import.meta.dirname;
 const EXAMPLES = path.resolve(HERE, '..', '..', '..', '..', 'examples');
@@ -89,7 +84,7 @@ beforeAll(async () => {
 }, SLOW);
 
 afterAll(async () => {
-  for (const server of servers.splice(0)) await server.close();
+  await closeServers();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -542,8 +537,6 @@ describe('conflictsOf', () => {
 // ---------------------------------------------------------------------------------------------
 // T034: `scope: 'adopt'` in `eligian_brief` (FR-041 to FR-049, SC-009).
 
-const servers: InMemoryServer[] = [];
-
 /** A served temp project and the dialog messages its client saw, in order. */
 interface Project {
   readonly root: string;
@@ -551,27 +544,16 @@ interface Project {
   readonly messages: string[];
 }
 
-/** The client's dialog accepts: its one boolean field is `true`. */
-const accept = (request: ElicitRequest): ElicitAnswer => {
-  const schema = request.requestedSchema as { readonly properties: Record<string, unknown> };
-  const [field] = Object.keys(schema.properties);
-  return { action: 'accept', content: { [field]: true } };
-};
-
 /** A server on `root` (its cwd) whose client announces elicitation and accepts every dialog. */
 async function serve(root: string, lock?: ReturnType<typeof compilerLockLayer>): Promise<Project> {
   const messages: string[] = [];
-  const server = await startInMemoryServer(
+  const server = await serveProject(
     { cwd: root, docsRoot: DOCS, brief: { stateDir }, ...(lock === undefined ? {} : { lock }) },
-    {
-      elicitation: true,
-      onElicit: request => {
-        messages.push(request.message);
-        return accept(request);
-      },
+    request => {
+      messages.push(request.message);
+      return acceptDialog(request);
     }
   );
-  servers.push(server);
   return { root, server, messages };
 }
 

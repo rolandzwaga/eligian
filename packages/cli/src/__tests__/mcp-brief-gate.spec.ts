@@ -24,13 +24,8 @@ import {
   storyboardFor,
 } from './brief-helpers.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
-import {
-  type ElicitAnswer,
-  type ElicitRequest,
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { callBrief, closeServers, serveProject } from './mcp-project.js';
+import type { InMemoryServer, ToolCallResult } from './mcp-test-client.js';
 
 const HERE = import.meta.dirname;
 const GATE = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'gate');
@@ -85,7 +80,6 @@ const TOOLS: readonly (readonly [GatedTool, Readonly<Record<string, unknown>>])[
 ];
 
 const temps: string[] = [];
-const servers: InMemoryServer[] = [];
 let stateDir: string;
 
 const tempDir = (prefix: string): string => {
@@ -99,7 +93,7 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  for (const server of servers.splice(0)) await server.close();
+  await closeServers();
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
 
@@ -117,13 +111,6 @@ const EMPTY_RECORD = `${JSON.stringify({ version: 1, programs: [] }, null, 2)}\n
 const readRecord = (root: string): { readonly programs: readonly Record<string, unknown>[] } =>
   JSON.parse(fs.readFileSync(path.join(root, RECORD), 'utf8'));
 
-/** The client's dialog accepts: its one boolean field (`confirmed`, `approved`) is `true`. */
-const accept = (request: ElicitRequest): ElicitAnswer => {
-  const schema = request.requestedSchema as { readonly properties: Record<string, unknown> };
-  const [field] = Object.keys(schema.properties);
-  return { action: 'accept', content: { [field]: true } };
-};
-
 interface Project {
   readonly root: string;
   readonly server: InMemoryServer;
@@ -137,17 +124,13 @@ interface Project {
 async function serve(root: string): Promise<Project> {
   let queued = 0;
   let spawns = 0;
-  const server = await startInMemoryServer(
-    {
-      cwd: root,
-      docsRoot: DOCS,
-      brief: { stateDir },
-      lock: compilerLockLayer({ onQueued: () => queued++ }),
-      smoke: { cliPath: STUB, onSpawn: () => spawns++ },
-    },
-    { elicitation: true, onElicit: accept }
-  );
-  servers.push(server);
+  const server = await serveProject({
+    cwd: root,
+    docsRoot: DOCS,
+    brief: { stateDir },
+    lock: compilerLockLayer({ onQueued: () => queued++ }),
+    smoke: { cliPath: STUB, onSpawn: () => spawns++ },
+  });
   return { root, server, queued: () => queued, spawns: () => spawns };
 }
 
@@ -157,9 +140,7 @@ async function brief(
   args: Readonly<Record<string, unknown>>,
   dir: string = project.root
 ): Promise<any> {
-  const result = await project.server.callTool('eligian_brief', { directory: dir, ...args });
-  if (result.isError) throw new Error(`eligian_brief failed: ${JSON.stringify(result.payload)}`);
-  return result.payload;
+  return callBrief(project.server, dir, args);
 }
 
 const persona = loadPersona('terse');

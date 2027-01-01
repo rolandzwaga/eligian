@@ -7,32 +7,17 @@
  */
 
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../ast-transformer.js';
 import { inputsOf } from './operation-inputs.js';
 
 describe('Action-Scoped Constant Folding', () => {
-  let services: ReturnType<typeof createEligianServices>;
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
-  beforeAll(async () => {
-    services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
-
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
 
   test('should inline action-scoped literal constant', async () => {
     const code = `
@@ -44,7 +29,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -68,7 +53,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -93,7 +78,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -117,7 +102,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -150,7 +135,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -174,7 +159,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -196,7 +181,7 @@ describe('Action-Scoped Constant Folding', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -227,7 +212,7 @@ describe('Action-Scoped Constant Folding', () => {
       ]
       timeline "t" in "#root" using raf {}
     `;
-    const result = await Effect.runPromise(transformAST(await parseDSL(code)));
+    const result = await Effect.runPromise(transformAST(await ctx.parseOrThrow(code)));
     const ops = result.config.actions[0].startOperations;
 
     // The const must NOT survive as a runtime setVariable.
@@ -246,7 +231,7 @@ describe('Action-Scoped Constant Folding', () => {
       ]
       timeline "t" in "#root" using raf {}
     `;
-    const result = await Effect.runPromise(transformAST(await parseDSL(code)));
+    const result = await Effect.runPromise(transformAST(await ctx.parseOrThrow(code)));
     const ops = result.config.actions[0].startOperations;
     expect(ops.filter(op => op.systemName === 'setVariable')).toHaveLength(0);
   });
@@ -271,7 +256,7 @@ describe('Action-Scoped Constant Folding', () => {
     `;
 
     test('plain reference resolves to the local runtime variable, not the global value', async () => {
-      const result = await Effect.runPromise(transformAST(await parseDSL(shadowingCode)));
+      const result = await Effect.runPromise(transformAST(await ctx.parseOrThrow(shadowingCode)));
       const ops = result.config.actions[0].startOperations;
 
       const setVarX = ops.find(
@@ -285,7 +270,7 @@ describe('Action-Scoped Constant Folding', () => {
     });
 
     test('derived const is not folded against the shadowed global', async () => {
-      const result = await Effect.runPromise(transformAST(await parseDSL(shadowingCode)));
+      const result = await Effect.runPromise(transformAST(await ctx.parseOrThrow(shadowingCode)));
       const ops = result.config.actions[0].startOperations;
 
       // y depends on the runtime local x, so it must stay a runtime variable
@@ -300,7 +285,7 @@ describe('Action-Scoped Constant Folding', () => {
     });
 
     test('a global const is still inlined in an action that does not shadow it', async () => {
-      const program = await parseDSL(`
+      const program = await ctx.parseOrThrow(`
         const x = 1
 
         action a() [

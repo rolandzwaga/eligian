@@ -221,7 +221,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
       expect(hoverText).toContain('button.submit');
     });
 
-    test('No hover if label ID invalid (T022)', async () => {
+    test('No label in the hover if the label ID is invalid (T022)', async () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
@@ -249,16 +249,13 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
         position,
       });
 
-      // Should return undefined or no label-specific hover (label doesn't exist)
-      if (hover) {
-        const hoverText = hoverContentsText(hover.contents);
-
-        // Should NOT show translation metadata
-        expect(hoverText).not.toContain('translations');
-      }
+      // The hover of the operation, without a label
+      expect(hoverContentsText(hover!.contents)).toMatch(
+        /^### addController\n(?![\s\S]*translations)/i
+      );
     });
 
-    test('No hover if no labels imported (T022)', async () => {
+    test('No label in the hover if no labels are imported (T022)', async () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
@@ -282,18 +279,15 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
         position,
       });
 
-      // Should return undefined or no label-specific hover
-      if (hover) {
-        const hoverText = hoverContentsText(hover.contents);
-
-        // Should NOT show translation metadata
-        expect(hoverText).not.toContain('translations');
-      }
+      // The hover of the operation, without a label
+      expect(hoverContentsText(hover!.contents)).toMatch(
+        /^### addController\n(?![\s\S]*translations)/i
+      );
     });
   });
 
   describe('Parameter Hover', () => {
-    test('Hovering over JSON parameter shows parameter description (T022)', async () => {
+    test('A JSON argument shows the hover of its operation (T022)', async () => {
       const code = minimalProgram({
         actionBody: `
           selectElement("#header")
@@ -316,14 +310,7 @@ describe('Controller Hover Documentation (Feature 035, User Story 3)', () => {
         position,
       });
 
-      // May or may not have hover (depends on implementation)
-      // If hover exists, should show parameter description
-      if (hover) {
-        const hoverText = hoverContentsText(hover.contents);
-
-        // Should show something about pages parameter
-        expect(hoverText.length).toBeGreaterThan(0);
-      }
+      expect(hoverContentsText(hover!.contents)).toMatch(/^### addController\n/);
     });
   });
 });

@@ -18,9 +18,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BASELINE_CALLS, normalizeBaseline } from '../../scripts/capture-tour-baseline.js';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
 import { approvedBrief, snapshotFiles, tempProject } from './brief-helpers.js';
+import { closeServers, serveProject } from './mcp-project.js';
 import {
-  type ElicitAnswer,
-  type ElicitRequest,
   type InMemoryServer,
   startInMemoryServer,
   type ToolCallResult,
@@ -44,7 +43,6 @@ const SLOW = 120_000;
 const RECORD = path.join('.eligian', 'programs.json');
 
 const temps: string[] = [];
-const servers: InMemoryServer[] = [];
 let stateDir: string;
 let docsRoot: string;
 
@@ -62,16 +60,9 @@ beforeAll(async () => {
 }, SLOW);
 
 afterAll(async () => {
-  for (const server of servers.splice(0)) await server.close();
+  await closeServers();
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
-
-/** The client's dialog accepts: its one boolean field is `true`. */
-const accept = (request: ElicitRequest): ElicitAnswer => {
-  const schema = request.requestedSchema as { readonly properties: Record<string, unknown> };
-  const [field] = Object.keys(schema.properties);
-  return { action: 'accept', content: { [field]: true } };
-};
 
 interface Project {
   readonly root: string;
@@ -80,11 +71,12 @@ interface Project {
 
 /** A server on `root` (its cwd) with the smoke stub and the accepting dialog. */
 async function serve(root: string): Promise<Project> {
-  const server = await startInMemoryServer(
-    { cwd: root, docsRoot, brief: { stateDir }, smoke: { cliPath: STUB } },
-    { elicitation: true, onElicit: accept }
-  );
-  servers.push(server);
+  const server = await serveProject({
+    cwd: root,
+    docsRoot,
+    brief: { stateDir },
+    smoke: { cliPath: STUB },
+  });
   return { root, server };
 }
 

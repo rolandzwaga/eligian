@@ -13,12 +13,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { approvedBrief, snapshotFiles } from './brief-helpers.js';
-import {
-  type ElicitAnswer,
-  type ElicitRequest,
-  type InMemoryServer,
-  startInMemoryServer,
-} from './mcp-test-client.js';
+import { callBrief, closeServers, serveProject } from './mcp-project.js';
+import type { InMemoryServer } from './mcp-test-client.js';
 
 const HERE = import.meta.dirname;
 const EXAMPLES = path.resolve(HERE, '..', '..', '..', '..', 'examples');
@@ -34,7 +30,6 @@ const EMPTY_RECORD = `${JSON.stringify({ version: 1, programs: [] }, null, 2)}\n
 const IDEA = 'A short presentation of the opening hours of the shop.';
 
 const temps: string[] = [];
-const servers: InMemoryServer[] = [];
 let stateDir: string;
 
 const tempDir = (prefix: string): string => {
@@ -48,16 +43,9 @@ beforeAll(() => {
 });
 
 afterAll(async () => {
-  for (const server of servers.splice(0)) await server.close();
+  await closeServers();
   for (const dir of temps.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
 });
-
-/** The client's dialog accepts: its one boolean field is `true`. */
-const accept = (request: ElicitRequest): ElicitAnswer => {
-  const schema = request.requestedSchema as { readonly properties: Record<string, unknown> };
-  const [field] = Object.keys(schema.properties);
-  return { action: 'accept', content: { [field]: true } };
-};
 
 interface Project {
   readonly root: string;
@@ -70,9 +58,7 @@ async function brief(
   args: Readonly<Record<string, unknown>>,
   dir: string = project.root
 ): Promise<any> {
-  const result = await project.server.callTool('eligian_brief', { directory: dir, ...args });
-  if (result.isError) throw new Error(`eligian_brief failed: ${JSON.stringify(result.payload)}`);
-  return result.payload;
+  return callBrief(project.server, dir, args);
 }
 
 /**
@@ -80,11 +66,7 @@ async function brief(
  * for the root's record (FR-003, FR-005), and a `status` with no idea writes no `BRIEF.md`.
  */
 async function serve(root: string): Promise<Project> {
-  const server = await startInMemoryServer(
-    { cwd: root, docsRoot: DOCS, brief: { stateDir } },
-    { elicitation: true, onElicit: accept }
-  );
-  servers.push(server);
+  const server = await serveProject({ cwd: root, docsRoot: DOCS, brief: { stateDir } });
   const project = { root, server };
   await brief(project, { action: 'status' });
   expect(fs.existsSync(path.join(root, RECORD))).toBe(true);

@@ -40,6 +40,7 @@ import {
   tempProject,
 } from './brief-helpers.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
+import { acceptDialog, briefCalls } from './mcp-project.js';
 import {
   type ElicitAnswer,
   type ElicitRequest,
@@ -424,18 +425,7 @@ describe('confirm by elicitation (FR-018 to FR-022)', () => {
     );
   };
 
-  const running = (): InMemoryServer => {
-    if (server === undefined) throw new Error('no server');
-    return server;
-  };
-
-  const call = (args: Record<string, unknown>) => running().callTool('eligian_brief', args);
-
-  const ok = async (args: Record<string, unknown>) => {
-    const result = await call(args);
-    expect(result.isError, JSON.stringify(result.payload)).toBe(false);
-    return result.payload;
-  };
+  const { running, call, ok } = briefCalls(() => server);
 
   /** The terse persona's brief, complete (no elicitation on the way). */
   const complete = async () => {
@@ -735,14 +725,6 @@ const APPROVAL_LINE =
   /^- approval: (elicitation|agent-reported|existing-storyboard) \S+ hmac-sha256:[0-9a-f]{64}$/m;
 const STORYBOARD_CHANGED_WHILE_ASKING = 'STORYBOARD.md changed while asking; call again';
 
-/** Accepts every form with its one boolean ticked (`confirmed`, `approved` or `accepted`). */
-const acceptAll = (request: ElicitRequest): ElicitAnswer => ({
-  action: 'accept',
-  content: Object.fromEntries(
-    Object.keys((request.requestedSchema as { properties: object }).properties).map(k => [k, true])
-  ),
-});
-
 /** The form's one field, `approved` for `approve-storyboard`. */
 const fieldOf = (request: ElicitRequest): string =>
   Object.keys((request.requestedSchema as { properties: object }).properties)[0];
@@ -762,7 +744,7 @@ describe('approve-storyboard (FR-028 to FR-031, P19, SC-007)', () => {
     stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-approve-state-'));
     briefFile = path.join(root, 'BRIEF.md');
     storyboardFile = path.join(root, 'STORYBOARD.md');
-    answer = acceptAll;
+    answer = acceptDialog;
     failRecord = false;
   });
 
@@ -798,18 +780,7 @@ describe('approve-storyboard (FR-028 to FR-031, P19, SC-007)', () => {
     );
   };
 
-  const running = (): InMemoryServer => {
-    if (server === undefined) throw new Error('no server');
-    return server;
-  };
-
-  const call = (args: Record<string, unknown>) => running().callTool('eligian_brief', args);
-
-  const ok = async (args: Record<string, unknown>) => {
-    const result = await call(args);
-    expect(result.isError, JSON.stringify(result.payload)).toBe(false);
-    return result.payload;
-  };
+  const { running, call, ok } = briefCalls(() => server);
 
   const approve = (extra: Record<string, unknown> = {}) =>
     ok({ action: 'approve-storyboard', ...extra });
@@ -1117,7 +1088,7 @@ describe('accept-existing (FR-009, FR-063, R-15)', () => {
   beforeEach(() => {
     root = tempProject();
     stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-accept-state-'));
-    answer = acceptAll;
+    answer = acceptDialog;
   });
 
   afterEach(async () => {
@@ -1127,18 +1098,7 @@ describe('accept-existing (FR-009, FR-063, R-15)', () => {
     fs.rmSync(stateDir, { recursive: true, force: true });
   });
 
-  const running = (): InMemoryServer => {
-    if (server === undefined) throw new Error('no server');
-    return server;
-  };
-
-  const call = (args: Record<string, unknown>) => running().callTool('eligian_brief', args);
-
-  const ok = async (args: Record<string, unknown>) => {
-    const result = await call(args);
-    expect(result.isError, JSON.stringify(result.payload)).toBe(false);
-    return result.payload;
-  };
+  const { running, call, ok } = briefCalls(() => server);
 
   /**
    * A server on the empty project; `status` waits for the first-run scan (an empty record), then

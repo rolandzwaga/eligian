@@ -1509,22 +1509,6 @@ describe('Eligian Grammar - Validation', () => {
         ).toBe(true);
       });
 
-      test('T044: should reject reserved keyword as import name', async () => {
-        // NOTE: Most reserved keywords ('if', 'else', 'layout', 'styles', etc.) are grammar keywords
-        // and will fail PARSING before validation runs. The validator's reserved keyword check
-        // is defensive but won't be reached in practice since Langium prevents these as IDs.
-        //
-        // This test is commented out because there are no keywords that:
-        // 1. Can be parsed as IDs (not grammar keywords)
-        // 2. Are in our RESERVED_KEYWORDS set
-        //
-        // All RESERVED_KEYWORDS are grammar keywords, so parser rejects them first.
-        //
-        // If we add future-reserved names (not yet grammar keywords), uncomment and update this test.
-        // Reserved keyword validation is still implemented for defensive programming,
-        // but in practice only catches cases if grammar changes.
-      });
-
       test('T045: should reject operation name conflict', async () => {
         const code = "import selectElement from './select.html'";
         const { errors } = await ctx.parseAndValidate(code);
@@ -1553,14 +1537,6 @@ describe('Eligian Grammar - Validation', () => {
             messageText(e.message).includes('reserved')
         );
         expect(nameErrors.length).toBe(0);
-      });
-
-      test('should reject multiple reserved keywords', async () => {
-        // NOTE: Same as T044 - this test is disabled because all RESERVED_KEYWORDS
-        // are grammar keywords and fail parsing before validation.
-        //
-        // Reserved keyword validation exists for defensive programming but won't
-        // trigger in practice with current grammar.
       });
     });
 

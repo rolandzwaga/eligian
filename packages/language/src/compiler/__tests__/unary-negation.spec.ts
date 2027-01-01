@@ -9,30 +9,16 @@
  */
 
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../ast-transformer.js';
 
 describe('Unary negation (!) in expressions', () => {
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
-  beforeAll(async () => {
-    const services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
-
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
 
   const actionWith = (params: string, body: string) => `
     const ON = true
@@ -46,13 +32,13 @@ describe('Unary negation (!) in expressions', () => {
   `;
 
   async function setDataProperties(code: string) {
-    const result = await Effect.runPromise(transformAST(await parseDSL(code)));
+    const result = await Effect.runPromise(transformAST(await ctx.parseOrThrow(code)));
     const ops = result.config.actions[0].startOperations;
     return ops.find(op => op.systemName === 'setData')?.operationData?.properties;
   }
 
   async function transformError(code: string) {
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(Effect.result(transformAST(program)));
     if (result._tag !== 'Failure') {
       throw new Error(`Expected a transform failure, got ${JSON.stringify(result.success)}`);

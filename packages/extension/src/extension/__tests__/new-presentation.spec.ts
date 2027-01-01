@@ -17,14 +17,8 @@ const showWarningMessage = vi.fn();
 const showInformationMessage = vi.fn();
 const showTextDocument = vi.fn();
 
-vi.mock('vscode', () => ({
-  Uri: {
-    joinPath: (base: { path: string }, ...parts: string[]) => ({
-      scheme: 'file',
-      path: [base.path, ...parts].join('/'),
-      fsPath: [base.path, ...parts].join('/'),
-    }),
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     fs: {
       stat: (...a: unknown[]) => stat(...a),
@@ -48,9 +42,10 @@ vi.mock('vscode', () => ({
   },
 }));
 
+import * as vscode from 'vscode';
 import { newPresentation, titleFromFolder } from '../commands/new-presentation.js';
 
-const folder = { scheme: 'file', path: '/work/my-talk', fsPath: '/work/my-talk' };
+const folder = vscode.Uri.file('/work/my-talk');
 const written = () =>
   Object.fromEntries(
     writeFile.mock.calls.map(([uri, bytes]) => [

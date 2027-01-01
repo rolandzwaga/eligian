@@ -4,7 +4,9 @@
 import type { EligianMap } from '@eligian/language';
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('vscode', () => ({}));
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
+}));
 
 import { activeEventLines } from '../playhead-decoration-provider.js';
 
