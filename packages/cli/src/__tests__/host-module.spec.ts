@@ -5,12 +5,12 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { pickHostModule } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBundle } from '../bundler/index.js';
 import { generateEntryPoint } from '../bundler/runtime-bundler.js';
 import { compileFile } from '../compile-file.js';
-import { registrationsOf } from '../dev/host-module.js';
 import { runSmoke } from '../smoke/smoke-command.js';
 import { smokeConfig } from '../smoke/smoke-runner.js';
 
@@ -60,6 +60,31 @@ describe('host modules in the CLI', () => {
 
   afterAll(() => {
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('smoke finds the packages that the CLI brings, as the bundle does (F143)', async () => {
+    fs.writeFileSync(
+      path.join(dir, 'own.ts'),
+      `import $ from 'jquery';
+import { Eventbus } from 'eligius';
+export const operations = {
+  trackEvent(data: unknown) {
+    if (typeof new Eventbus().on !== 'function' || $('#a').length !== 1) throw new Error('no page');
+    return data;
+  },
+};`
+    );
+    const file = path.join(dir, 'own.eligian');
+    fs.writeFileSync(
+      file,
+      program('intro')
+        .replace('./host.ts', './own.ts')
+        .replace(/ {2}(controller|function) .*\n/g, '')
+        .replace(' addController("Confetti")', '')
+    );
+    const { config, map, host } = await compileFile(file);
+    const { problems } = await smokeConfig(config, map, { host, sourceDir: dir });
+    expect(problems).toEqual([]);
   });
 
   it('the compile result names the host module', async () => {
@@ -124,10 +149,9 @@ describe('host modules in the CLI', () => {
       `the extensions module ${path.join(dir, 'host.ts')} does not export functions.nowhere`
     );
     expect(
-      registrationsOf(
+      pickHostModule(
         { operations: { a: (() => {}) as never } },
         {
-          path: 'x',
           operations: ['a', 'b'],
           controllers: [],
           functions: [],
@@ -139,12 +163,11 @@ describe('host modules in the CLI', () => {
     ).toEqual(['operations.b']);
   }, 30000);
 
-  it('registrationsOf picks renderers', () => {
+  it('pickHostModule picks renderers', () => {
     class G {}
-    const { registrations, missing } = registrationsOf(
+    const { registrations, missing } = pickHostModule(
       { renderers: { Globe: G as never } },
       {
-        path: './h.ts',
         operations: [],
         controllers: [],
         functions: [],
@@ -159,10 +182,9 @@ describe('host modules in the CLI', () => {
 
   it('a missing renderer export', () => {
     class G {}
-    const { missing } = registrationsOf(
+    const { missing } = pickHostModule(
       { renderers: { Globe: G as never } },
       {
-        path: './h.ts',
         operations: [],
         controllers: [],
         functions: [],

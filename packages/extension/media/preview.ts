@@ -12,6 +12,7 @@
  */
 
 import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
+import * as eligius from 'eligius';
 import {
   EligiusResourceImporter,
   EngineFactory,
@@ -66,6 +67,9 @@ import lottie from 'lottie-web';
 
 // Make lottie available globally for Eligius operations
 (window as any).lottie = lottie;
+
+// For a host module in a project that has not installed them (host-bundler-worker.ts)
+(window as any).__eligianPackages = { eligius, jquery: $ };
 
 // VS Code API (injected by webview)
 declare function acquireVsCodeApi(): {

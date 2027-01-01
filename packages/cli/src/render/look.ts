@@ -6,37 +6,22 @@
  * waits for a click, or that a viewer moves. After the seek the page's own time runs on a little,
  * for the CSS transitions; the presentation is paused.
  */
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
 import { inflateSync } from 'node:zlib';
-import { namedTimelines, type Timeline } from '../timeline-choice.js';
-import { findBrowser, launchBrowser } from './browser.js';
+import type { Timeline } from '../timeline-choice.js';
+import { findBrowser } from './browser.js';
 import type { LayoutFinding } from './page/layout-findings.js';
 import type { LookAnswer, StartAnswer } from './page/render-page.js';
-import {
-  buildBundle,
-  createReporter,
-  openPresentation,
-  orRefuse,
-  RenderError,
-  serveDirectory,
-} from './render.js';
-import { chooseLanguage, chooseTimeline } from './render-options.js';
+import { chooseTimeline } from './render-options.js';
+import { orRefuse, type SessionOptions, waitUntilShown, withSession } from './session.js';
 
-export interface LookOptions {
+export interface LookOptions extends SessionOptions {
   /** In seconds of the timeline; without them, where its events start ({@link defaultPositions}) */
   readonly at?: readonly number[];
-  readonly width: number;
-  readonly height: number;
   /** The name of the timeline, or its uri (default: the first) */
   readonly timeline?: string;
   readonly route?: string;
-  readonly language?: string;
   readonly browser?: string;
   readonly type: 'png' | 'jpeg';
-  readonly signal?: AbortSignal;
-  readonly onWarning?: (text: string) => void;
 }
 
 export interface Picture {
@@ -55,8 +40,6 @@ export const MAX_PICTURES = 6;
 const JPEG_QUALITY = 80;
 /** A raf timeline moves in ticks of 100 ms, a video to a frame */
 const POSITION_TOLERANCE = 0.11;
-/** The browser gets this long to show the page */
-const SHOWN_LIMIT_MS = 30_000;
 
 /** Where the events of the timeline start, at most {@link MAX_PICTURES}, spread evenly. */
 export function defaultPositions(timeline: Pick<Timeline, 'timelineActions'>): number[] {
@@ -72,31 +55,15 @@ export function defaultPositions(timeline: Pick<Timeline, 'timelineActions'>): n
 
 export async function lookAt(entry: string, options: LookOptions): Promise<LookResult> {
   const executable = findBrowser(options.browser);
-  const stopIfAborted = () => {
-    if (options.signal?.aborted) throw new RenderError('stopped');
-  };
-  const undo: (() => Promise<unknown>)[] = [];
-  try {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-look-'));
-    undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
-    const bundle = await buildBundle(entry, directory);
+  return withSession(entry, options, async session => {
     const { timeline, index, name, from } = orRefuse(
-      chooseTimeline(bundle.config, namedTimelines(bundle.config, bundle.map), options)
+      chooseTimeline(session.bundle.config, session.timelines, options)
     );
     const positions = options.at ?? (from === undefined ? defaultPositions(timeline) : [from]);
-    const language =
-      options.language === undefined
-        ? undefined
-        : orRefuse(chooseLanguage(bundle.config, options.language)).code;
-    stopIfAborted();
+    const { check, stopIfAborted } = session;
 
-    const site = await serveDirectory(directory);
-    undo.push(site.close);
-    const browser = await launchBrowser(executable);
-    undo.push(browser.close);
-    const check = createReporter(bundle, entry, options.onWarning);
-    const pageOptions = { timeline: index, language, instantScroll: true };
-    const page = await openPresentation(browser, site.url, options, pageOptions, check);
+    const { open } = await session.start(executable);
+    const page = await open({ timeline: index, instantScroll: true });
     check.answer(await page.evaluate<StartAnswer>('__eligianRender.start()'));
 
     const capture = async (format: 'png' | 'jpeg') => {
@@ -106,14 +73,7 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
       });
       return Buffer.from(data, 'base64');
     };
-    // After a navigation a browser can show the page before it a little longer
-    await page.evaluate('__eligianRender.cover(true)');
-    const limit = Date.now() + SHOWN_LIMIT_MS;
-    while (!startsGreen(await capture('png'))) {
-      stopIfAborted();
-      if (Date.now() > limit) throw new RenderError('the browser does not show the presentation');
-    }
-    await page.evaluate('__eligianRender.cover(false)');
+    await waitUntilShown(page, session, async () => startsGreen(await capture('png')));
 
     const pictures: Picture[] = [];
     for (const wanted of positions) {
@@ -133,9 +93,7 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
       });
     }
     return { timeline: name, pictures };
-  } finally {
-    for (const step of undo.reverse()) await step().catch(() => {});
-  }
+  });
 }
 
 /**

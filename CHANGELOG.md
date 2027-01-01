@@ -25,6 +25,9 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **What a script moves looks in `eligian render`, `look` and `a11y` as it does in a browser**: animations that it pauses, reverses, finishes or gives another speed, `scrollTop = …` with a smooth scroll, and the captions of an audio timeline. A background image is in the video from its first frame on.
+- **`eligian a11y` walks long pages to their end**: date fields, players and areas that scroll take more than one press of Tab, and the controls after them were reported as not reached.
+- **Host modules work in the same way everywhere**: `eligian smoke`, the preview and the bundle read the same exports, and a module may import `eligius` and `jquery` in a project that has not installed them.
 - **`eligian present` works from the npm package.** One file was missing in it, so the command stopped at once.
 - **A compiled file never replaces a file of the program.** `locales "./talk.json"` in `talk.eligian` was overwritten by the default output, and a layout by `-o layout.html`. The command line, `--bundle`, the MCP server and VS Code now refuse it, and a brief does not replace text of yours when only one of its two markers is there.
 - **`event` and the details of an event are there in the whole handler.** After `selectElement` in an `on event` action they were gone.

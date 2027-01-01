@@ -8,37 +8,23 @@
  * so what only a click brings on the page is not looked at.
  */
 import { readFileSync } from 'node:fs';
-import * as fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { programFiles } from '@eligian/language';
 import { timelineHeader } from '@eligian/shared-utils/program-scan';
 import type { IEngineConfiguration } from 'eligius';
-import { type NamedTimeline, namedTimelines } from '../timeline-choice.js';
+import type { NamedTimeline } from '../timeline-choice.js';
 import { type AccessibilityFeatures, accessibilityFeatures } from './a11y-features.js';
-import { BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
+import { BrowserError, findBrowser, type Tab } from './browser.js';
 import type { AuditAnswer, Focused, RuleHit, TabStop } from './page/accessibility.js';
 import type { LookAnswer, StartAnswer } from './page/render-page.js';
-import {
-  buildBundle,
-  createReporter,
-  openPresentation,
-  orRefuse,
-  RenderError,
-  serveDirectory,
-} from './render.js';
-import { chooseLanguage, chooseTimeline } from './render-options.js';
+import { chooseTimeline } from './render-options.js';
+import { orRefuse, type SessionOptions, type Stage, withSession } from './session.js';
 
-export interface AccessibilityOptions {
-  readonly width: number;
-  readonly height: number;
+export interface AccessibilityOptions extends SessionOptions {
   /** The uris of the timelines (default: all) */
   readonly timelines?: readonly string[];
-  readonly language?: string;
   readonly browser?: string;
-  readonly signal?: AbortSignal;
-  readonly onWarning?: (text: string) => void;
 }
 
 export interface Place {
@@ -81,8 +67,10 @@ const TICK = 0.1;
 const QUICK = 1;
 /** Timelines that are visited at the same time, each in two tabs */
 const LANES = 2;
-/** More tab stops than this are not walked */
-const MAX_TABS = 200;
+/** So many presses, at most, for one walk */
+const MAX_PRESSES = 2000;
+/** A date field or the controls of a video take a few presses; after this many it does not let go */
+const MAX_STAY = 50;
 const TAB = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 };
 
 /**
@@ -121,36 +109,54 @@ const ruleHit = ({ rule, ...hit }: RuleHit): Hit => ({ ...hit, code: `a11y-${rul
 
 // --- The walk with the Tab key ------------------------------------------------
 
-/** Presses Tab until the focus is back where it was first; every element it was on, in order. */
-async function walk(page: Tab, stops: number): Promise<Focused[]> {
+export interface Walk {
+  /** Every element the focus was on, in order, one for each press */
+  readonly path: readonly Focused[];
+  /**
+   * How it ended: the focus went around (or left the page), one element kept it, or there were too
+   * many presses, and then nothing is known about what was not reached
+   */
+  readonly end: 'around' | 'stuck' | 'cut';
+}
+
+/** Presses Tab until the focus is somewhere for the second time. */
+async function walk(page: Tab): Promise<Walk> {
   await page.evaluate('__eligianRender.accessibility.leaveFocus()');
   const path: Focused[] = [];
+  const seen = new Set<string>();
   const press = async () => {
     await page.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...TAB });
     await page.send('Input.dispatchKeyEvent', { type: 'keyUp', ...TAB });
     return page.evaluate<Focused | undefined>('__eligianRender.accessibility.focused()');
   };
-  for (let left = Math.min(stops, MAX_TABS) + 5; left > 0; left--) {
-    const focused = await press();
-    // Past the last control the focus leaves the page
-    if (!focused || focused.selector === path[0]?.selector) break;
-    path.push(focused);
-  }
+  const steps = async (): Promise<Walk['end']> => {
+    let stayed = 0;
+    while (path.length < MAX_PRESSES) {
+      const focused = await press();
+      // Past the last control the focus leaves the page
+      if (!focused) return 'around';
+      const stays = focused.selector === path[path.length - 1]?.selector;
+      if (!stays && seen.has(focused.selector)) return 'around';
+      stayed = stays ? stayed + 1 : 0;
+      if (stayed >= MAX_STAY) return 'stuck';
+      seen.add(focused.selector);
+      path.push(focused);
+    }
+    return 'cut';
+  };
+  const end = await steps();
   await page.evaluate('__eligianRender.accessibility.leaveFocus()');
-  return path;
+  return { path, end };
 }
 
-export function walkHits(stops: readonly TabStop[], path: readonly Focused[]): Hit[] {
+export function walkHits(stops: readonly TabStop[], { path, end }: Walk): Hit[] {
   const reached = new Set(path.map(({ selector }) => selector));
   const missed = stops.filter(stop => stop.expected && !reached.has(stop.selector));
   const hidden = new Map(
     path.filter(({ shown, frame }) => !shown && !frame).map(focused => [focused.selector, focused])
   );
   const last = path[path.length - 1];
-  const trapped =
-    last !== undefined &&
-    missed.length > 0 &&
-    path.filter(({ selector }) => selector === last.selector).length > 1;
+  const trapped = end === 'stuck' && last !== undefined && missed.length > 0;
   return [
     ...[...hidden.keys()].map(selector => ({
       code: 'a11y-focus-not-visible',
@@ -160,7 +166,7 @@ export function walkHits(stops: readonly TabStop[], path: readonly Focused[]): H
       wcag: ['2.4.7', '2.4.11'],
     })),
     // A frame has tab stops of its own, which can take the rest of the walk
-    ...(path.some(({ frame }) => frame)
+    ...(end === 'cut' || path.some(({ frame }) => frame)
       ? []
       : trapped
         ? [
@@ -258,58 +264,30 @@ function createPlaces(entry: string): (selector: string, timeline: string) => Pl
   };
 }
 
-async function startBrowser(wanted: string | undefined) {
-  try {
-    return await launchBrowser(findBrowser(wanted));
-  } catch (error) {
-    if (error instanceof BrowserError) return { skipped: error.message };
-    throw error;
-  }
-}
-
 export async function checkAccessibility(
   entry: string,
   options: AccessibilityOptions
 ): Promise<AccessibilityResult> {
-  const stopIfAborted = () => {
-    if (options.signal?.aborted) throw new RenderError('stopped');
-  };
-  const undo: (() => Promise<unknown>)[] = [];
-  try {
-    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-a11y-'));
-    undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
-    const bundle = await buildBundle(entry, directory);
-    const { config } = bundle;
-    const all = namedTimelines(config, bundle.map);
+  return withSession(entry, options, async session => {
+    const { check, stopIfAborted } = session;
+    const { config } = session.bundle;
+    const all = session.timelines;
     const timelines = options.timelines
       ? options.timelines.map(name => orRefuse(chooseTimeline(config, all, { timeline: name })))
       : all;
-    const language =
-      options.language === undefined
-        ? undefined
-        : orRefuse(chooseLanguage(config, options.language)).code;
-    stopIfAborted();
 
     const features = accessibilityFeatures(config, all);
-    const browser = await startBrowser(options.browser);
-    if ('skipped' in browser) {
-      return { skipped: browser.skipped, features, timelines: [], findings: [], review: [] };
+    let stage: Stage;
+    try {
+      stage = await session.start(findBrowser(options.browser));
+    } catch (error) {
+      if (!(error instanceof BrowserError)) throw error;
+      return { skipped: error.message, features, timelines: [], findings: [], review: [] };
     }
-    undo.push(browser.close);
-    const site = await serveDirectory(directory);
-    undo.push(site.close);
-    const check = createReporter(bundle, entry, options.onWarning);
     const axe = axeSource();
 
     const open = async ({ index }: NamedTimeline, motion: 'no-preference' | 'reduce') => {
-      const page = await openPresentation(
-        browser,
-        site.url,
-        options,
-        { timeline: index, language, instantScroll: true },
-        check,
-        motion
-      );
+      const page = await stage.open({ timeline: index, instantScroll: true }, motion);
       // Only the tab in front has the focus otherwise
       await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
       check.answer(await page.evaluate<StartAnswer>('__eligianRender.start()'));
@@ -336,15 +314,14 @@ export async function checkAccessibility(
         );
         const stops = await page.evaluate<TabStop[]>('__eligianRender.accessibility.tabStops()');
         const signature = JSON.stringify(stops);
-        const path =
-          stops.length === 0 || walked.has(signature) ? undefined : await walk(page, stops.length);
+        const keys = stops.length === 0 || walked.has(signature) ? undefined : await walk(page);
         walked.add(signature);
         const calmContent = new Set(still.content);
         visits.push({
           position,
           findings: [
             ...violations.map(ruleHit),
-            ...(path ? walkHits(stops, path) : []),
+            ...(keys ? walkHits(stops, keys) : []),
             ...content
               .filter(selector => !calmContent.has(selector))
               // What it is in stands for it
@@ -393,7 +370,5 @@ export async function checkAccessibility(
       findings: hitsOf('findings'),
       review: hitsOf('review'),
     };
-  } finally {
-    for (const step of undo.reverse()) await step().catch(() => {});
-  }
+  });
 }

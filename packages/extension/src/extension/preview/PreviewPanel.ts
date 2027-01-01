@@ -22,6 +22,7 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { usesGsap } from '@eligian/shared-utils/gsap';
+import { NO_HOST_NAMES } from '@eligian/shared-utils/host-module';
 import * as vscode from 'vscode';
 import type { HostPayload } from '../../../media/host-registrations.js';
 import { collectCSSImporters, extractCSSFiles } from '../css-loader.js';
@@ -737,12 +738,8 @@ export class PreviewPanel {
     const programDir = path.dirname(this.documentUri.fsPath);
     const absolute = host && path.resolve(programDir, host.path);
     const payload: HostPayload = {
+      ...(host ?? NO_HOST_NAMES),
       path: host?.path ?? 'gsap',
-      operations: host?.operations ?? [],
-      controllers: host?.controllers ?? [],
-      functions: host?.functions ?? [],
-      renderers: host?.renderers ?? [],
-      choreographies: host?.choreographies ?? [],
       setup: host?.setup ?? false,
     };
     if (!vscode.workspace.isTrusted) {

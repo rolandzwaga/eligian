@@ -66,6 +66,25 @@ export const functions = { formatPrice: (n: number) => euro(twoDecimals(n)) };
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('the packages of the engine come from the preview when the project has none (F143)', async () => {
+    const entry = path.join(dir, 'engine.ts');
+    fs.writeFileSync(
+      entry,
+      "import $, { jQuery } from 'jquery';\nimport { Eventbus } from 'eligius';\nexport const functions = { mine: () => [$, jQuery, Eventbus] };\n"
+    );
+    const result = await bundler.bundle(entry);
+    if ('errors' in result) throw new Error(result.errors.join());
+    const packages = { jquery: () => {}, eligius: { Eventbus: class {} } };
+    (globalThis as Record<string, unknown>).__eligianPackages = packages;
+    const code = fs.readFileSync(result.file, 'utf-8');
+    const module = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    expect(module.functions.mine()).toEqual([
+      packages.jquery,
+      packages.jquery,
+      packages.eligius.Eventbus,
+    ]);
+  });
+
   it('bundles TypeScript with its relative imports into a content-addressed file', async () => {
     const first = await bundler.bundle(path.join(dir, 'host.ts'));
     expect(first).toEqual({ file: expect.any(String) });

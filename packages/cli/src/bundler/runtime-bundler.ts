@@ -9,9 +9,16 @@ import { existsSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { type HostModule, operationLists } from '@eligian/language';
+import {
+  HOST_KINDS,
+  type HostKind,
+  type HostNames,
+  NO_HOST_NAMES,
+} from '@eligian/shared-utils/host-module';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import type * as esbuild from 'esbuild';
+import { HOST_BUILD_OPTIONS } from './host-build-options.js';
 import { type RuntimeBundleConfig, RuntimeBundleError } from './types.js';
 
 /**
@@ -126,14 +133,10 @@ export function generateEntryPoint(
   messages = true
 ): string {
   // Idea #24: host operations and controllers come from the extensions module, not eligius
-  const hostOperations = host?.operations ?? [];
-  const hostControllers = host?.controllers ?? [];
-  const hostFunctions = host?.functions ?? [];
-  const hostRenderers = host?.renderers ?? [];
-  const hostChoreographies = host?.choreographies ?? [];
-  const operations = allOperations.filter(op => !hostOperations.includes(op));
+  const hostNames: HostNames = host ?? NO_HOST_NAMES;
+  const operations = allOperations.filter(op => !hostNames.operations.includes(op));
   const used = extractUsedSystemEntries(config);
-  const controllers = used.controllers.filter(name => !hostControllers.includes(name));
+  const controllers = used.controllers.filter(name => !hostNames.controllers.includes(name));
   const providers = used.providers;
   const lines: string[] = [];
 
@@ -174,12 +177,12 @@ export function generateEntryPoint(
   // createImporter's message (`resources.operations.<name> must be a function`).
   const hostEntries = (kind: string, names: readonly string[]) =>
     names.map(name => `    ${JSON.stringify(name)}: host.${kind}?.[${JSON.stringify(name)}],`);
-  const map = (kind: string, builtIn: readonly string[], hostNames: readonly string[]) => {
-    if (hostNames.length === 0) return [`  ${kind}: ${shorthand(builtIn)},`];
+  const map = (kind: HostKind, builtIn: readonly string[] = []) => {
+    if (hostNames[kind].length === 0) return [`  ${kind}: ${shorthand(builtIn)},`];
     return [
       `  ${kind}: {`,
       ...(builtIn.length > 0 ? [`    ${builtIn.join(', ')},`] : []),
-      ...hostEntries(kind, hostNames),
+      ...hostEntries(kind, hostNames[kind]),
       '  },',
     ];
   };
@@ -187,16 +190,16 @@ export function generateEntryPoint(
   lines.push('function createBundleImporter() {');
   lines.push('  return createImporter({');
   for (const line of [
-    ...map('operations', operations, hostOperations),
-    ...map('controllers', controllers, hostControllers),
+    ...map('operations', operations),
+    ...map('controllers', controllers),
     `  providers: ${shorthand(providers)},`,
-    ...map('functions', [], hostFunctions),
-    // spec 060 FR-014: every declared renderer (a renderer name is operation data, so
-    // extractUsedSystemEntries cannot see it); no key at all without one, so the entry of a
-    // program without renderers is byte-identical to before
-    ...(hostRenderers.length > 0 ? map('renderers', [], hostRenderers) : []),
-    // Eligius 4.7: the declared choreographies, by the same rule
-    ...(hostChoreographies.length > 0 ? map('choreographies', [], hostChoreographies) : []),
+    ...map('functions'),
+    // Kinds that Eligius has none of itself: everything declared (a renderer's name is operation
+    // data, so extractUsedSystemEntries cannot see it); no key without one, so the entry of a
+    // program without them is byte-identical to before
+    ...HOST_KINDS.filter(kind => !['operations', 'controllers', 'functions'].includes(kind))
+      .filter(kind => hostNames[kind].length > 0)
+      .flatMap(kind => map(kind)),
     // spec 060 FR-011: the program's shader templates (`template:shader/<path>` options resolve
     // against them); no key without a shader, so every other entry is byte-identical
     ...templateLines(templates),
@@ -361,36 +364,17 @@ export function bundleRuntime(
       catch: error => new RuntimeBundleError(`Failed to write entry point: ${error}`),
     });
 
-    // Run esbuild
-    // Using ESM format for modern browsers (94.58% global support per caniuse.com)
-    // Benefits: smaller bundles, code splitting support, top-level await, native browser optimization
     const result = yield* Effect.tryPromise({
       try: async () =>
         (await import('esbuild')).build({
           entryPoints: [entryPointPath],
-          bundle: true,
-          // ESM format for modern browsers - loaded via <script type="module">
-          format: 'esm',
-          platform: 'browser',
-          target: 'ES2020',
+          ...HOST_BUILD_OPTIONS,
           minify,
           sourcemap: sourcemap ? 'inline' : false,
           write: false,
-          define: {
-            'process.env.NODE_ENV': '"production"',
-          },
-          // Exclude Node.js built-ins that eligius includes but doesn't need for browser runtime
-          // These are used by eligius utility functions that will be deprecated
-          external: ['node:fs', 'node:path'],
-          loader: {
-            '.js': 'js',
-          },
           // Additional paths to search for node_modules (like NODE_PATH env var)
           nodePaths: nodePaths ?? [],
           alias: gsapAlias(nodePaths ?? []),
-          // Errors are returned in RuntimeBundleError and warnings printed below;
-          // esbuild's own console output would report each of them twice
-          logLevel: 'silent',
         }),
       catch: error => {
         const esbuildError = error as esbuild.BuildFailure;

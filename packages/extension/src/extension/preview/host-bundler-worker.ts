@@ -39,6 +39,20 @@ const LOADERS: Record<string, 'ts' | 'tsx' | 'js' | 'jsx' | 'json' | 'css'> = {
 /** A namespace of our own: the browser build only accepts POSIX paths in 'file'. */
 const NAMESPACE = 'eligian-host';
 
+/**
+ * What a project may leave out, because the CLI has it: `--bundle` then takes the CLI's. Here it is
+ * the preview's own (`media/preview.ts`), so the module shares them with the engine.
+ */
+const ENGINE_PACKAGES: ReadonlyMap<string, string> = new Map([
+  ['eligius', 'module.exports = globalThis.__eligianPackages.eligius;'],
+  ['eligius/runtime', 'module.exports = globalThis.__eligianPackages.eligius;'],
+  [
+    'jquery',
+    'const { jquery } = globalThis.__eligianPackages;\nexport { jquery as $, jquery as jQuery, jquery as default };',
+  ],
+]);
+const ENGINE_NAMESPACE = 'eligian-engine';
+
 let ready: Promise<Esbuild> | undefined;
 
 function esbuild(): Promise<Esbuild> {
@@ -115,10 +129,17 @@ async function bundle({
                 from,
                 args.kind === 'require-call' ? 'require' : 'import'
               );
+              if (!file && ENGINE_PACKAGES.has(args.path)) {
+                return { path: args.path, namespace: ENGINE_NAMESPACE };
+              }
               return file
                 ? { path: file, namespace: NAMESPACE }
                 : { errors: [{ text: `Cannot find package '${args.path}' (from ${from})` }] };
             });
+            build.onLoad({ filter: /.*/, namespace: ENGINE_NAMESPACE }, args => ({
+              contents: ENGINE_PACKAGES.get(args.path),
+              loader: 'js',
+            }));
             build.onLoad({ filter: /.*/, namespace: NAMESPACE }, args =>
               args.path === JOINED_ENTRY
                 ? { contents: joined, loader: 'js' }
