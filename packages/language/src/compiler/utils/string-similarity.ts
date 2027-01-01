@@ -1,14 +1,10 @@
 /**
  * Shared string-similarity utilities for the compiler.
  *
- * Re-exports the canonical {@link levenshteinDistance} (with its `maxDistance`
- * early-exit optimization) from the CSS module — the single source of truth —
- * and provides a generic {@link findSimilar} used by the action/operation
- * "did you mean?" suggestion helpers.
+ * A generic {@link findSimilar}, used by the action/operation "did you mean?"
+ * suggestion helpers.
  */
 import { levenshteinDistance } from '../../css/levenshtein.js';
-
-export { levenshteinDistance };
 
 /**
  * Find names similar to `query` by Levenshtein distance.

@@ -3,8 +3,6 @@
  * presentation, and a program with errors leaves the last one that worked. Needs the build; without
  * a browser it is skipped, but not in CI.
  */
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { readLink, writeLink } from '../page/link.js';
@@ -17,9 +15,8 @@ import {
   textOf,
   type,
   usePage,
+  violations,
 } from './page-in-browser.js';
-
-const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 
 describe.skipIf(!hasBrowser)('the page of the playground', () => {
   usePage();
@@ -103,11 +100,7 @@ describe.skipIf(!hasBrowser)('the page of the playground', () => {
     await tab.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
     await tab.send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
     expect(await tab.evaluate(`document.activeElement.closest('.cm-editor') === null`)).toBe(true);
-    await tab.evaluate(`${readFileSync(axe, 'utf8')};undefined`);
-    // The presentation is the program's own: `eligian a11y` is for that
-    const violations = await tab.evaluate<unknown[]>(`axe.run(document, { iframes: false }).then(
-      ({ violations }) => violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]))`);
-    expect(violations).toEqual([]);
+    expect(await violations()).toEqual([]);
   });
 
   const SHARED = {

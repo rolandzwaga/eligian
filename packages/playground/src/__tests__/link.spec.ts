@@ -20,12 +20,19 @@ describe('the link of a program', () => {
     expect(await readLink(linkOf(PROJECT))).toEqual(PROJECT);
   });
 
+  it('can have a second program', async () => {
+    const files = { ...PROJECT.files, 'phone.eligian': '' };
+    const project = { ...PROJECT, second: 'phone.eligian', files };
+    expect(await readLink(await writeLink(project))).toEqual(project);
+  });
+
   it.each([
     ['nothing', ''],
     ['another version', '2.abc'],
     ['no base64', '1.%%%'],
     ['no program', linkOf({ ...PROJECT, program: 'other.eligian' })],
     ['a program that is no program', linkOf({ ...PROJECT, program: 'styles.css' })],
+    ['a second program that is not there', linkOf({ ...PROJECT, second: 'phone.eligian' })],
     ['a path out of the project', linkOf({ ...PROJECT, files: { ...PROJECT.files, '../a': '' } })],
     ['a path from the root', linkOf({ ...PROJECT, media: ['/etc/passwd'] })],
     ['an address as media', linkOf({ ...PROJECT, media: ['https://example.com/a.mp4'] })],

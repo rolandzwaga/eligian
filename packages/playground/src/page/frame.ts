@@ -3,6 +3,7 @@
  * program is somebody's code, and it cannot reach the website from there. It has no address (the
  * page makes it with `srcdoc`), so nobody can open it outside that sandbox.
  */
+import * as eligius from 'eligius';
 import {
   EligiusResourceImporter,
   EngineFactory,
@@ -13,6 +14,11 @@ import {
 import $ from 'jquery';
 import lottie from 'lottie-web';
 import { createEngineLifecycleQueue } from '../../../extension/media/engine-lifecycle-queue.js';
+import {
+  type HostPayload,
+  hostRegistrations,
+  runHostSetup,
+} from '../../../extension/media/host-registrations.js';
 import { isKeyboardTimeline } from '../../../extension/media/keyboard-timeline.js';
 import {
   capturePlayhead,
@@ -22,8 +28,10 @@ import {
 } from '../../../extension/media/playhead.js';
 import { initialLanguage, timelinesOf } from '../../../extension/media/preview-controls.js';
 import { scrollSelectorOf } from '../../../extension/media/scroll-check.js';
+import { createMessageRelay, relayTransport } from '../../../shared-utils/src/message-relay.js';
 import type { FromFrame, MovedBy, ToFrame } from '../frame-protocol.js';
 import type { Compiled } from '../protocol.js';
+import { gsapFor } from './gsap.js';
 
 /** Storage for as long as the frame is there: without an origin, a browser gives it none */
 function memoryStorage(): Storage {
@@ -95,15 +103,41 @@ function setLanguage(code: string | undefined): void {
   if (code) eventbus.broadcast('language-change', [code as TLanguageCode]);
 }
 
-const queue = createEngineLifecycleQueue<Compiled>({
-  initialize: async ({ config, templates }) => {
+/** The presentation has no `BroadcastChannel` in common with another one: the page passes them on */
+const relay = createMessageRelay();
+relay.join('page', message => post({ type: 'relay', message }));
+
+/** With what gsap.ts loads: HOST_PACKAGES of ../packages.ts */
+const packages = {
+  eligius,
+  jquery: $,
+  'lottie-web': lottie,
+};
+
+const queue = createEngineLifecycleQueue<Compiled & { readonly host?: HostPayload }>({
+  initialize: async ({ config, templates, host }) => {
+    // First, so that a module that fails leaves the last version that worked
+    const gsapPackages = await gsapFor(config, host?.url);
+    const { registrations, setup } = await hostRegistrations(host, async code =>
+      new Function('packages', code)({ ...packages, ...gsapPackages })
+    );
+    // What media/gsap-shim.cjs hands to Eligius
+    Object.assign(window, { __eligianGsap: (window as { gsap?: unknown }).gsap });
     playhead = capturePlayhead(running?.engine ?? null) ?? playhead;
     await running?.destroy().catch(report);
     running = undefined;
-    const importer = new EligiusResourceImporter({ templates: { ...templates } });
-    const factory = new EngineFactory(importer, window, { eventbus, motion: 'system' });
+    const importer = new EligiusResourceImporter({
+      ...registrations,
+      templates: { ...templates },
+    });
+    const factory = new EngineFactory(importer, window, {
+      eventbus,
+      motion: 'system',
+      messages: { transport: relayTransport(relay, 'engine') },
+    });
     const next: Running = { ...factory.createEngine(config), config };
     next.engine.on('error', report);
+    if (setup) runHostSetup(setup, next.engine, eventbus);
     await next.engine.init();
     running = next;
     const wanted = initialLanguage(config, language);
@@ -137,7 +171,9 @@ async function receive(message: ToFrame): Promise<void> {
   switch (message.type) {
     case 'show':
       setStyles(message.css);
-      return queue.initialize(message.compiled);
+      return queue.initialize({ ...message.compiled, host: message.host });
+    case 'relay':
+      return relay.send({ ...message.message, from: 'page' });
     case 'css':
       return setStyles(message.css);
     case 'play':

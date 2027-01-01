@@ -13,7 +13,7 @@
  * import { AssetError, CssImportError, HtmlImportError } from '@eligian/language/errors';
  * ```
  *
- * The remaining types here (validation results, SourceLocation) are still in
+ * The remaining types here (validation results) are still in
  * use; they will be migrated to the unified namespace in a future version.
  */
 
@@ -43,17 +43,6 @@ export interface CssValidationError {
   line: number;
   column: number;
   hint: string;
-}
-
-/**
- * Source location
- *
- * @deprecated Use SourceLocation from '@eligian/language/errors' instead
- */
-export interface SourceLocation {
-  file: string;
-  line: number;
-  column: number;
 }
 
 /**

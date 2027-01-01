@@ -12,7 +12,7 @@
  * - Support for required/optional parameters with defaults
  */
 
-import type { IEngineConfiguration, IEventActionConfiguration, metadata } from 'eligius';
+import type { IEngineConfiguration, metadata } from 'eligius';
 
 /**
  * Rich parameter types from Eligius metadata.
@@ -185,7 +185,6 @@ export function getDefaultConstantValue(constants: ConstantValue[]): string | un
  * Re-exported from Eligius for compiler use.
  *
  * - IEngineConfiguration: Top-level Eligius configuration object
- * - IEventActionConfiguration: Event actions triggered by eventbus
  * - IOperationConfiguration: Individual operation configuration
  */
-export type { IEngineConfiguration, IEventActionConfiguration };
+export type { IEngineConfiguration };

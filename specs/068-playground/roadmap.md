@@ -66,7 +66,7 @@ A throwaway trial, not in the repository: the real source, bundled for a browser
 | D5 | Where does the presentation run? | In a sandboxed frame without `allow-same-origin`: a link can hold anybody's code | Proposed, tried |
 | D6 | What does a link hold? | The files themselves, compressed, after the `#`. A browser does not send that part to a server, so nobody but the receiver gets it, and there is nothing to store or to clean up | Proposed |
 | D7 | Is your work kept? | Yes, in the browser, per example, with *Start again* | Proposed |
-| D8 | Host modules? | Not in the first version: such a program says so and links to its source. Phase 4 decides | Proposed |
+| D8 | Host modules? | Since phase 4, with a small converter and without packages from npm | Built |
 
 ## 5. Phases
 
@@ -98,7 +98,7 @@ Exit: a test in a browser changes an example, sees the change, breaks it, reads 
 
 ### Phase 3: on a phone, and sharing (the success criterion)
 
-**Status: built on 2026-12-31**, waiting for the exit: the success criterion on the user's phone. The two buttons are *Code* and *Result*, because *Play* is already the button under the presentation; the presentation pauses while the code is shown. *Share* gives a warning above 8,000 characters. The starter gives a link of about 1,000 and the examples of 2,800 to 8,100, because their stylesheets go along. Media are not in a link, only their names: they come from the website.
+**Status: built on 2026-12-31**. The user tried it on a phone the same day, and it works. The two buttons are *Code* and *Result*, because *Play* is already the button under the presentation; the presentation pauses while the code is shown. *Share* gives a warning above 8,000 characters. The starter gives a link of about 1,000 and the examples of 2,800 to 8,100, because their stylesheets go along. Media are not in a link, only their names: they come from the website.
 
 1. On a narrow screen: one view at a time, *Code* or *Play*, with the number of errors on the button.
 2. A row of keys for what is far away on a touch keyboard: `[`, `]`, `{`, `}`, `"`, `#`, `@`, `..`.
@@ -109,6 +109,13 @@ Exit: a test in a browser changes an example, sees the change, breaks it, reads 
 Exit: the success criterion, by the user, on a phone.
 
 ### Phase 4: more examples (G4), if wanted
+
+**Status: built on 2026-12-31**. All thirteen examples open in it.
+
+- Host modules: a small converter (Sucrase, MIT, 55 KB compressed) instead of `esbuild-wasm` (3.8 MB). It has no packages from npm except the three that are in the frame anyway, `eligius`, `jquery` and `lottie-web`, and GSAP. A mistake in a module is in the list of problems, with its line.
+- `live-quiz`: two frames, and the page passes their messages on. `Project.second` is the second program; a link can have one too.
+- Pictures: made smaller when they are large, kept in the browser, and in the download. They are not in a link: one photo is already far longer than what apps accept. A photo is drawn again, which leaves out the place where it was taken.
+- GSAP, for the example Cards: loaded from jsDelivr, and only when a program uses it. The user decided this on 2027-01-01. The licence forbids it in tools that make animations *without code* and compete with Webflow's; the playground is for writing code.
 
 1. Host modules in TypeScript and JavaScript. Weigh `esbuild-wasm` (3.8 MB, loaded only then) against a small converter that only removes types and joins the files.
 2. **GSAP is not copied** into the website's files (its licence), as everywhere in this repository. Whether loading it from its own CDN is allowed and wanted is a question for then.

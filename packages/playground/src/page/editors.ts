@@ -1,6 +1,7 @@
 /** The files as tabs, each with an editor of its own from the moment that it is opened */
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
+import { javascript } from '@codemirror/lang-javascript';
 import { json } from '@codemirror/lang-json';
 import { syntaxHighlighting } from '@codemirror/language';
 import { EditorState, type Extension } from '@codemirror/state';
@@ -13,6 +14,8 @@ const LANGUAGES: Readonly<Record<string, () => Extension>> = {
   html: () => html(),
   css: () => css(),
   json: () => json(),
+  ts: () => javascript({ typescript: true }),
+  js: () => javascript(),
 };
 export const extensionOf = (path: string): string => path.slice(path.lastIndexOf('.') + 1);
 
@@ -40,6 +43,7 @@ const betweenTheBars = EditorView.scrollMargins.of(() => ({
 export interface Editors {
   readonly open: (path: string) => EditorView;
   readonly current: () => EditorView;
+  readonly currentPath: () => string;
 }
 
 interface EditorsOptions {
@@ -133,5 +137,5 @@ export function openEditors(paths: readonly string[], options: EditorsOptions): 
     });
   }
   open(current);
-  return { open, current: () => views.get(current)! };
+  return { open, current: () => views.get(current)!, currentPath: () => current };
 }

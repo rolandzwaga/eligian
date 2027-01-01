@@ -11,16 +11,17 @@
   },
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
-    "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-css": "^6.3.1",
     "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-json": "^6.0.2",
     "@codemirror/language": "^6.13.1",
-    "@codemirror/lint": "^6.9.8",
     "@codemirror/lsp-client": "^6.3.2",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.5",
     "@eligian/language": "workspace:*",
+    "@eligian/shared-utils": "workspace:*",
+    "@lezer/highlight": "^1.2.5",
     "@noble/hashes": "^2.0.0",
     "@types/jquery": "4.0.1",
     "axe-core": "4.14.1",
@@ -33,6 +34,7 @@
     "jquery": "4.1.0",
     "lottie-web": "5.13.0",
     "path-browserify": "^1.0.1",
+    "sucrase": "^3.35.1",
     "vscode-languageserver": "10.1.2"
   }
 }

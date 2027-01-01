@@ -105,6 +105,12 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: pnpm run check:duplication "${BASE:-origin/main}"
 
+      # Fallow (.fallowrc.jsonc): files, exports and dependencies that nothing uses, and packages that
+      # are imported but not declared
+      - name: No unused code (Fallow)
+        if: needs.scope.outputs.lint == 'true'
+        run: pnpm run check:unused
+
       - name: Build
         run: pnpm run build
 

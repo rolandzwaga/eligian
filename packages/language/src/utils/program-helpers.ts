@@ -15,7 +15,6 @@ import type {
   ImportStatement,
   InitBlock,
   InteractionStatement,
-  LibraryImport,
   NamedImport,
   Program,
   ProgramElement,
@@ -33,7 +32,6 @@ import {
   isActionDefinition,
   isEventActionDefinition,
   isImportStatement,
-  isLibraryImport,
   isNamedImport,
   isProgramElement,
 } from './ast-helpers.js';
@@ -136,15 +134,6 @@ export function getShaderImports(program: Program): NamedImport[] {
   return getImports(program).filter(isNamedImport).filter(isShaderImport);
 }
 
-/**
- * Get all library imports from a program (Feature 023 - User Story 2)
- *
- * @param program - Program AST node
- * @returns Array of LibraryImport nodes
- */
-export function getLibraryImports(program: Program): LibraryImport[] {
-  return program.statements.filter(isLibraryImport);
-}
 /**
  * Get all event action definitions from a program (Feature 028)
  *

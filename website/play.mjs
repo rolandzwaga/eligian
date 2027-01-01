@@ -2,10 +2,18 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** The playground has neither a bundler for a host module, nor room for a second program */
-const canRun = ({ phone }, program) => !phone && !/^\s*extensions\s/m.test(program);
+/** A stylesheet that is not there gives no error in the playground: only a presentation that looks wrong */
+function checkImports(id, files) {
+  for (const [file, text] of Object.entries(files)) {
+    if (!file.endsWith('.css')) continue;
+    for (const [, address] of text.matchAll(/@import\s+(?:url\()?["']?(\.[^"')]+)/g)) {
+      const target = path.posix.join(path.posix.dirname(file), address);
+      if (!(target in files)) throw new Error(`examples.mjs: ${target}, which ${file} imports, is not in the files of "${id}"`);
+    }
+  }
+}
 
-const TEXT = /\.(eligian|html|css|json|vtt)$/;
+const TEXT = /\.(eligian|html|css|json|vtt|ts|js|frag|vert|glsl)$/;
 const MEDIA = /\.(svg|png|jpe?g|webp|mp4|webm|mp3|ogg)$/;
 
 /**
@@ -21,17 +29,17 @@ export function playgroundProjects(examples, folder) {
     readdirSync(path.join(folder, directory))
       .filter(name => MEDIA.test(name))
       .map(name => `${directory}/${name}`);
-  return examples
-    .filter(example => canRun(example, read(example.file)))
-    .map(({ id, name, file, files }) => {
+  return examples.map(({ id, name, file, files, phone }) => {
       const directory = path.posix.dirname(file);
       const paths = [file, ...files.map(other => path.posix.join(directory, other))].filter(other => TEXT.test(other));
       return {
         id,
         name,
         program: file,
+        ...(phone ? { second: phone } : {}),
         files: Object.fromEntries(paths.map(other => [other, read(other)])),
         media: [...mediaIn(directory), ...mediaIn('cast')],
       };
-    });
+    })
+
 }

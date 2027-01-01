@@ -23,10 +23,8 @@ interface ErrorInfo {
 /**
  * Read a CSS file and rewrite its url() references to webview URIs.
  *
- * Rewrites in a single pass with the webview converter. (`loadCSSFile` from
- * css-loader already rewrites with a pass-through converter, turning every
- * url() into a `file://` URL that a second `rewriteCSSUrls` pass then skips
- * because it has a scheme, so url() assets never got webview URIs.)
+ * Rewrites in a single pass with the webview converter: a second pass skips what the first one
+ * made a URL with a scheme.
  *
  * @throws Error if the file cannot be read
  */

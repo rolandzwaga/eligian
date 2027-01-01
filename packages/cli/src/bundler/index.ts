@@ -34,8 +34,8 @@ import {
 } from './types.js';
 
 // Re-export types for consumers
-export type { BundleFile, BundleOptions, BundleResult, BundleStats } from './types.js';
-export { AssetNotFoundError, BundleError, OutputExistsError, RuntimeBundleError } from './types.js';
+export type { BundleOptions, BundleResult } from './types.js';
+export { BundleError, OutputExistsError } from './types.js';
 
 /**
  * Bundle failure caused by the Eligian compile step.

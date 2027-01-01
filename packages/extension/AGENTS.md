@@ -5,7 +5,7 @@ Local context for the extension package. Root rules in [`../../AGENTS.md`](../..
 VS Code extension: LSP client + webview preview, plus on-the-fly compile, CSS/HTML/label hot-reload, and locale editing.
 
 ## Layout (`src/`)
-- `language/` — LSP language server entry (`main.ts`), `import-processor.ts`, `test-helpers.ts`, `__tests__/`. Wraps `@eligian/language` services.
+- `language/` — LSP language server entry (`main.ts`), `import-processor.ts`, `__tests__/`. Wraps `@eligian/language` services.
 - `extension/` — extension host + UI:
   - `main.ts` — activation entry point. `commands/` — registered commands (`compile`, `preview`, `render-video`, `locale`, `jsdoc`).
   - Watchers/hot-reload: `base-watcher-manager.ts`, `css-watcher.ts`, `css-loader.ts`, `html-watcher.ts`, `labels-watcher.ts`, `debounce-util.ts`.

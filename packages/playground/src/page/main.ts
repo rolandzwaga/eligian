@@ -17,7 +17,8 @@ import { extensionOf, openEditors } from './editors.js';
 import { openKeyRow } from './key-row.js';
 import { connectWorker } from './language-client.js';
 import { writeLink } from './link.js';
-import { openPresentation } from './presentation.js';
+import { keepPictures, keptPictures, openPictures, type Pictures } from './pictures.js';
+import { openPresentation, type Screen } from './presentation.js';
 import { type Problem, showProblems } from './problems.js';
 import { openProject, type Project } from './project.js';
 import { openViews } from './views.js';
@@ -62,23 +63,27 @@ async function askFirst(name: string): Promise<void> {
 const LONG_LINK = 8000;
 
 /** A phone has a menu for it; elsewhere the link goes to the clipboard */
-async function share(project: Project): Promise<void> {
+async function share(project: Project, hasPictures: boolean): Promise<void> {
   const url = `${location.origin}${location.pathname}#${await writeLink(project)}`;
-  const isLong = url.length > LONG_LINK;
-  const warning = isLong
-    ? ` It has ${url.length.toLocaleString('en')} characters, and some apps cut off long links. Download the program to be sure.`
-    : '';
+  const warning = [
+    hasPictures ? 'Your own pictures are not in the link. Send the download to include them.' : '',
+    url.length > LONG_LINK
+      ? `The link has ${url.length.toLocaleString('en')} characters, and some apps cut off long links. The download always works.`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
   if (matchMedia('(pointer: coarse)').matches && navigator.share) {
-    if (warning) say(warning.trim().replace('It has', 'This link has'));
+    say(warning);
     // Closing the menu is an error here, and no reason for a message
     return navigator.share({ title: project.name, url }).catch(() => {});
   }
   await navigator.clipboard.writeText(url);
-  say(`The link is copied.${warning}`);
+  say(`The link is copied. ${warning}`.trim());
 }
 
-async function download(project: Project): Promise<void> {
-  const { fileName, bytes } = await zipOf(project, media);
+async function download(project: Project, pictures: Pictures): Promise<void> {
+  const { fileName, bytes } = await zipOf(project, pictures, media);
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
   link.download = fileName;
@@ -94,21 +99,24 @@ async function open(): Promise<void> {
   if (project.from === 'link') await askFirst(project.name);
   if (project.from === 'broken link')
     say('That link is not complete. Some apps cut off long ones.');
-  const { program } = project;
+  const { program, second } = project;
+  const programs = [program, ...(second ? [second] : [])];
+  let pictures = await keptPictures(project.key);
   if (project.name !== document.title) document.title = `${project.name}: Eligian playground`;
   const files: Record<string, string> = { ...project.files };
-  const paths = [program, ...Object.keys(files).filter(path => path !== program)];
+  const paths = [...programs, ...Object.keys(files).filter(path => !programs.includes(path))];
 
   // ---- What is wrong ----
 
   const found = new Map<string, readonly Problem[]>();
-  let failed: readonly Problem[] = [];
-  let map: EligianMap | undefined;
+  /** By program */
+  const failed = new Map<string, readonly Problem[]>();
+  const maps = new Map<string, EligianMap>();
   const showAll = () =>
     showProblems(
       element('problems'),
       element('summary'),
-      [...[...found.values()].flat(), ...failed],
+      [...found.values(), ...failed.values()].flat(),
       {
         program,
         counter: element('count'),
@@ -145,9 +153,13 @@ async function open(): Promise<void> {
 
   // ---- The presentation ----
 
-  const presentation = openPresentation(
+  const presentation = openPresentation({
     folder,
-    ({ type: _, message, actionId, phase = 'start', ...operation }) => {
+    hasSecond: second !== undefined,
+    onError: ({ type: _, message, actionId, phase = 'start', ...operation }, isSecond) => {
+      const path = isSecond && second ? second : program;
+      const map = maps.get(path);
+      const known = failed.get(path) ?? [];
       const located =
         map &&
         (actionId === undefined
@@ -157,16 +169,16 @@ async function open(): Promise<void> {
       const problem: Problem = {
         kind: 'While playing',
         message,
-        file: paths.find(path => pathOf(path) === place?.file) ?? program,
+        file: paths.find(other => pathOf(other) === place?.file) ?? path,
         position: place && { line: place.line - 1, character: place.column - 1 },
       };
       // A loop can fail in every round
       const text = JSON.stringify(problem);
-      if (failed.some(other => JSON.stringify(other) === text)) return;
-      failed = [...failed, problem];
+      if (known.some(other => JSON.stringify(other) === text)) return;
+      failed.set(path, [...known, problem]);
       showAll();
-    }
-  );
+    },
+  });
 
   const showView = openViews(
     element('views'),
@@ -174,22 +186,37 @@ async function open(): Promise<void> {
     presentation
   );
 
-  let latest = 0;
-  let isShown = false;
   /** A program with errors leaves the last version that worked where it is */
-  async function compile(onlyCss: boolean): Promise<void> {
-    const version = ++latest;
-    const { compiled, css = [] } = await worker.compile(pathOf(program), media);
-    if (version !== latest) return;
-    if (compiled && onlyCss && isShown) presentation.setCss(css);
-    else if (compiled) {
-      map = compiled.map;
-      failed = [];
+  function compiler(path: string, screen: Screen): (onlyCss: boolean) => Promise<void> {
+    let latest = 0;
+    let isShown = false;
+    return async onlyCss => {
+      const version = ++latest;
+      const answer = await worker.compile(pathOf(path), media);
+      if (version !== latest) return;
+      const { compiled, css = [], host, hostProblem, error } = answer;
+      if (compiled && onlyCss && isShown) screen.setCss(css);
+      else if (compiled) {
+        maps.set(path, compiled.map);
+        failed.delete(path);
+        screen.show({ compiled, css, host });
+      } else if (hostProblem) {
+        const file = paths.find(other => pathOf(other) === hostProblem.path);
+        failed.set(path, [{ ...hostProblem, kind: 'Error', file }]);
+      } else if (error && !found.has(path)) {
+        // The server reports only on a file that has been opened
+        failed.set(path, [{ kind: 'Error', message: error, file: path }]);
+      } else failed.delete(path);
       showAll();
-      presentation.show(compiled, css);
-    }
-    isShown = compiled !== undefined;
+      isShown = compiled !== undefined;
+    };
   }
+  const compilers = programs.map((path, i) =>
+    compiler(path, i === 0 ? presentation : presentation.second)
+  );
+  const compile = (onlyCss: boolean) => {
+    for (const each of compilers) void each(onlyCss);
+  };
 
   // ---- The files ----
 
@@ -199,13 +226,15 @@ async function open(): Promise<void> {
     // Of the media only the names: the program can refer to them, and the frame loads them
     set: Object.fromEntries([
       ...project.media.map(path => [pathOf(path), ''] as const),
+      ...Object.entries(pictures).map(([path, bytes]) => [pathOf(path), bytes] as const),
       ...paths.map(path => [pathOf(path), files[path]!] as const),
     ]),
   });
 
   const again = element<HTMLButtonElement>('again');
   const showAgain = () => {
-    again.hidden = paths.every(path => files[path] === project.original[path]);
+    const isAsItWas = paths.every(path => files[path] === project.original[path]);
+    again.hidden = isAsItWas && Object.keys(pictures).length === 0;
   };
 
   /** Files that changed since the last time the worker heard of it */
@@ -227,7 +256,7 @@ async function open(): Promise<void> {
     }
     worker.client.sync();
     project.save(files);
-    void compile(changed.every(path => extensionOf(path) === 'css'));
+    compile(changed.every(path => extensionOf(path) === 'css'));
   }
 
   const editors = openEditors(paths, {
@@ -252,20 +281,42 @@ async function open(): Promise<void> {
   });
   const now = (): Project => ({ ...project, files });
   element('share').addEventListener('click', () => {
-    share(now()).catch(error => say(`The link could not be copied: ${reason(error)}`));
+    share(now(), Object.keys(pictures).length > 0).catch(error =>
+      say(`The link could not be copied: ${reason(error)}`)
+    );
   });
   element('download').addEventListener('click', () => {
-    download(now()).catch(error => say(`The download failed: ${reason(error)}`));
+    download(now(), pictures).catch(error => say(`The download failed: ${reason(error)}`));
+  });
+  openPictures({
+    folder: program.slice(0, program.lastIndexOf('/') + 1),
+    pictures,
+    taken: [...paths, ...project.media],
+    editor: () => ({ view: editors.current(), path: editors.currentPath() }),
+    onChange: next => {
+      const gone = Object.keys(pictures).filter(path => !(path in next));
+      pictures = next;
+      worker.send({
+        playground: 'files',
+        set: Object.fromEntries(
+          Object.entries(pictures).map(([path, bytes]) => [pathOf(path), bytes])
+        ),
+        remove: gone.map(pathOf),
+      });
+      void keepPictures(project.key, pictures);
+      showAgain();
+      compile(false);
+    },
   });
   openKeyRow(element('keys'), editors.current);
   again.addEventListener('click', () => {
-    if (!confirm('Start again? Your changes to these files are lost.')) return;
+    if (!confirm('Start again? Your changes and your pictures are lost.')) return;
     clearTimeout(timer);
     project.save(project.original);
-    location.reload();
+    void keepPictures(project.key, {}).then(() => location.reload());
   });
   showAgain();
-  void compile(false);
+  compile(false);
 }
 
 // Another link in the same tab

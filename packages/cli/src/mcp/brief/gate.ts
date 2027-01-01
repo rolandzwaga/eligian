@@ -109,8 +109,6 @@ export type Verdict =
       readonly triggers?: readonly Trigger[];
     };
 
-export const EMPTY_SET: ApprovedSet = { timelines: [], languages: [], extensions: false };
-
 const union = (...sets: readonly ApprovedSet[]): ApprovedSet => ({
   timelines: sets.flatMap(s => s.timelines),
   languages: sets.flatMap(s => s.languages),

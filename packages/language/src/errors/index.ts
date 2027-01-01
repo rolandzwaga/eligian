@@ -76,13 +76,6 @@ export {
 
 import type { IOError } from './io-errors.js';
 
-// Also export individual I/O error types for convenience
-export type {
-  FileNotFoundError,
-  PermissionError,
-  ReadError,
-  SecurityError,
-} from '@eligian/shared-utils';
 // Note: I/O error type guards are exported from type-guards.js (see below)
 export type { IOError } from './io-errors.js';
 

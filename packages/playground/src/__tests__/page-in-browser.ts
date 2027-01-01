@@ -1,6 +1,7 @@
 /** The page of the playground in a browser, served as the website does it. Needs the build */
 import { existsSync, readFileSync } from 'node:fs';
 import * as http from 'node:http';
+import { createRequire } from 'node:module';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, expect, vi } from 'vitest';
@@ -16,6 +17,7 @@ import {
 
 const DIST = resolve(import.meta.dirname, '../../dist');
 const WEBSITE = resolve(import.meta.dirname, '../../../../website');
+const GSAP_FOLDER = resolve(WEBSITE, '../node_modules/gsap');
 const EXAMPLES_FOLDER = resolve(WEBSITE, '../examples');
 export const hasBrowser = browserCandidates().some(file => existsSync(file)) || !!process.env.CI;
 
@@ -31,7 +33,7 @@ const page =
 let server: http.Server;
 let browser: Browser;
 export let tab: Tab;
-/** The media that the page asked for */
+/** The media and the files of GSAP that the page asked for */
 export const requested: string[] = [];
 
 export const textOf = (selector: string) =>
@@ -94,11 +96,21 @@ export function usePage(): void {
       const { pathname } = new URL(request.url ?? '/', 'http://localhost');
       const script = /^\/scripts\/(\w+\.js)$/.exec(pathname)?.[1];
       const example = /^\/scripts\/examples\/(\w+)\.json$/.exec(pathname)?.[1];
+      const gsap = /^\/npm\/gsap@[\d.]+\/(dist\/\w+\.min\.js)$/.exec(pathname)?.[1];
       const media = /^\/media\/(.+)$/.exec(pathname)?.[1];
       response.setHeader('Access-Control-Allow-Origin', '*');
       if (script) {
         response.setHeader('Content-Type', 'text/javascript');
-        response.end(readFileSync(resolve(DIST, script)));
+        // GSAP comes from the npm package: a test does not depend on the CDN
+        response.end(
+          readFileSync(resolve(DIST, script), 'utf8').replaceAll(
+            'https://cdn.jsdelivr.net',
+            `http://${request.headers.host}`
+          )
+        );
+      } else if (gsap) {
+        requested.push(gsap);
+        response.end(readFileSync(resolve(GSAP_FOLDER, gsap)));
       } else if (example) response.end(JSON.stringify(projects.find(({ id }) => id === example)));
       else if (media) {
         requested.push(media);
@@ -127,4 +139,13 @@ export function usePage(): void {
     server?.close();
     server?.closeAllConnections();
   });
+}
+
+const axe = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+/** What axe-core finds in the page. The presentation is the program's own: `eligian a11y` is for that */
+export async function violations(): Promise<unknown[]> {
+  await tab.evaluate(`${readFileSync(axe, 'utf8')};undefined`);
+  return tab.evaluate(`axe.run(document, { iframes: false }).then(
+    ({ violations }) => violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)]))`);
 }
