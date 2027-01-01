@@ -8,7 +8,6 @@
 import { type EligianMap, type InitFailureInfo, locateInitFailure } from '@eligian/language';
 import { engineErrorText, inFile } from './engine-error-format.js';
 import type { SmokeProblem } from './smoke-runner.js';
-import { isTeardownReport } from './teardown.js';
 
 /** A rejection of `engine.init()` (start) or `destroy()` (end), marked with its phase. */
 export class InitPhaseFailure extends Error {
@@ -41,14 +40,13 @@ export function innerErrors(error: unknown): readonly unknown[] {
 
 /**
  * The problems of an init failure (C-6, C-7): each located inner error is a smoke-engine-error;
- * the unlocated ones are one smoke-run-failed; teardown reports are dropped.
+ * the unlocated ones are one smoke-run-failed.
  */
 export function initFailureProblems(failure: InitPhaseFailure, map: EligianMap): SmokeProblem[] {
   const problems: SmokeProblem[] = [];
   const unlocated: string[] = [];
   for (const inner of innerErrors(failure.failure)) {
     const message = messageOf(inner);
-    if (isTeardownReport(message)) continue;
     const located = locateInitFailure(map, { phase: failure.phase, ...operationContext(inner) });
     if (!located) {
       unlocated.push(message);

@@ -5,7 +5,6 @@
  */
 import { type AstNode, AstUtils, type LangiumDocuments } from 'langium';
 import { constantsReferencedBy, evaluateExpression } from '../compiler/expression-evaluator.js';
-import { findSimilar } from '../compiler/utils/string-similarity.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
   type ActionDefinition,
@@ -21,6 +20,7 @@ import {
 } from '../generated/ast.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { actionsStartedBy } from '../utils/started-actions.js';
 
 /** A route name in the source: the verb's string or `navigateToRoute`'s first argument. */

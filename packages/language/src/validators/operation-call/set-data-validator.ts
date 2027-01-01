@@ -1,3 +1,4 @@
+import { isPropertyChain } from 'eligius/metadata';
 import type { ValidationAcceptor } from 'langium';
 import { isActionDefinition, isObjectLiteral, type OperationCall } from '../../generated/ast.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
@@ -13,9 +14,6 @@ export interface InvalidSetDataTargetData {
   /** The key with the missing `$` added, when that is the only problem. */
   readonly fixedKey?: string;
 }
-
-/** The targets Eligius's setData accepts (eligius set-data.ts `knownTargets`). */
-const TARGETS = ['operationdata', 'globaldata', 'scope'];
 
 /**
  * Validates the keys of `setData({ "$operationdata.name": value, ... })`.
@@ -35,14 +33,9 @@ export class SetDataValidator extends BaseValidator {
 
     for (const property of properties.properties) {
       const key = String(property.key);
-      const [head, ...path] = key.split('.');
-      const target = head.toLowerCase();
+      if (isPropertyChain(key)) continue;
 
-      if (target.startsWith('$') && TARGETS.includes(target.slice(1)) && path.length > 0) {
-        continue;
-      }
-
-      const missingDollar = TARGETS.includes(target) && path.length > 0;
+      const missingDollar = isPropertyChain(`$${key}`);
       const data: InvalidSetDataTargetData = missingDollar
         ? { code: INVALID_SET_DATA_TARGET_CODE, fixedKey: `$${key}` }
         : { code: INVALID_SET_DATA_TARGET_CODE };

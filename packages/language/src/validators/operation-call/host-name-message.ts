@@ -1,4 +1,4 @@
-import { findSimilar } from '../../compiler/utils/string-similarity.js';
+import { findSimilar } from '../../utils/similar-names.js';
 
 /** The host declarations an operation or controller names by a string. */
 export type NamedHostKind = 'renderer' | 'choreography' | 'controller' | 'function' | 'operation';

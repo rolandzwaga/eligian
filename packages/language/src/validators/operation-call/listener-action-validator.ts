@@ -1,8 +1,8 @@
 import type { ValidationAcceptor } from 'langium';
-import { findSimilarClasses } from '../../css/levenshtein.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import type { OperationCall } from '../../generated/ast.js';
 import { findCallableAction } from '../../utils/action-scope.js';
+import { findSimilar } from '../../utils/similar-names.js';
 import { actionListOf } from '../../utils/started-actions.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
@@ -28,7 +28,10 @@ export class ListenerActionValidator extends BaseValidator {
       const { element, name } = listed;
       if (findCallableAction(name, callables)) continue;
 
-      const suggestions = findSimilarClasses(name, new Set(callables.map(c => c.name)), 2, 3);
+      const suggestions = findSimilar(
+        name,
+        callables.map(c => c.name)
+      );
       accept(
         'error',
         `Unknown action "${name}" in the ${list.controller} action list: no action with that name is declared or imported`,

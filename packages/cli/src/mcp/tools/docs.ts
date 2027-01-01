@@ -14,7 +14,7 @@
  * `Tool` is `@stability unstable` (roadmap decision 1: `effect` is pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
-import { findSimilarClasses } from '@eligian/language';
+import { editDistance } from '@eligian/language';
 import { Effect, Schema } from 'effect';
 import type { ToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
@@ -202,7 +202,9 @@ const answer = (params: Params, knowledge: Knowledge, head: string): Payload => 
     .filter(([, found]) => found === undefined)
     .map(([id]) => ({
       id,
-      closest: findSimilarClasses(id, new Set(byId.keys()), Number.POSITIVE_INFINITY, CLOSEST),
+      closest: [...byId.keys()]
+        .sort((a, b) => editDistance(id, a) - editDistance(id, b) || a.localeCompare(b))
+        .slice(0, CLOSEST),
     }));
 
   const detail =

@@ -46,7 +46,6 @@ export * from './css/css-parser.js';
 export * from './css/css-registry.js';
 // CSS service exports (Feature 017 - Phase 2)
 export * from './css/css-service.js';
-export * from './css/levenshtein.js';
 export * from './css/selector-parser.js';
 // LSP/Langium exports (only needed for extension language server)
 export * from './eligian-module.js';
@@ -121,6 +120,7 @@ export {
   stripImportQuotes,
 } from './utils/path-utils.js';
 export { programFileIn, programFiles, programInputs, readFromDisk } from './utils/program-files.js';
+export { editDistance, findSimilar } from './utils/similar-names.js';
 // Spec 058 (FR-001a): the diagnostic code registry
 export {
   DIAGNOSTIC_CODES,

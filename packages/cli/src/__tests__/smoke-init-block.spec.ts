@@ -20,7 +20,6 @@ import {
 } from '../smoke/init-failure.js';
 import { parseScenario, type Scenario } from '../smoke/scenario.js';
 import { type SmokeOptions, type SmokeResult, smokeConfig } from '../smoke/smoke-runner.js';
-import { TEARDOWN_MESSAGE } from '../smoke/teardown.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__', 'init-block');
 
@@ -50,10 +49,10 @@ describe('initFailureProblems', () => {
     expect(innerErrors(notAnError)).toEqual([notAnError]);
   });
 
-  it('a teardown inner error is dropped', async () => {
+  it('a located inner error is a problem at its place', async () => {
     const { map } = await compileFile(path.join(FIXTURES, 'boom-end.eligian'));
-    const aggregate = Object.assign(new Error('2 errors'), {
-      errors: [located('boom', 'boom', 0), new Error(TEARDOWN_MESSAGE)],
+    const aggregate = Object.assign(new Error('1 error'), {
+      errors: [located('boom', 'boom', 0)],
     });
 
     const problems = initFailureProblems(new InitPhaseFailure('end', aggregate), map);

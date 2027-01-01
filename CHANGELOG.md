@@ -26,10 +26,14 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A file or pattern that matches nothing is an error** (exit 2) in `eligian check`, `smoke`, `fmt` and `a11y`, and in the tools for agents, also next to others that match. Before, a program that was renamed was no longer checked, and nothing said so. **A script that names files that are not there stops now.**
 - **Every selector and class name is checked in the same way**, also that of `using scroll "…"` and of `on click "…"`: with suggestions, a quick fix, the setting `eligian.validation.selectorNotInLayout`, and only the string underlined. The code `unknown_scroll_container` is gone: it is `unknown_css_id_in_selector` or `unknown_css_class_in_selector` now.
 - **Selectors and class names in the actions of a library** are checked too, against each program that uses them: a warning at the import. `--max-warnings 0` can fail for one that was always wrong.
+- **Eligius 4.15.0** (was 4.14.0), which changes how two operations work. **`validateForm`**: a field that is left empty only has to pass `required`, as in HTML, so give `required: true` to a field that `minLength`, `email` or `pattern` had to refuse when it was empty. **`setFormValue`** with a text chooses the radio button or checkbox with that value, where it overwrote the value of each. See its [change log](https://github.com/rolandzwaga/eligius/blob/main/CHANGELOG.md).
+- ***Did you mean* follows one rule**, that of Eligius: case does not count, a longer name may have more mistakes, and a name of three letters or fewer only one.
 - In VS Code the codes of Eligius' lint are the same as on the command line: `eligius-E140`, not `E140`.
 
 ### Fixed
 
+- **With Eligius 4.15.0** the engine pauses when the browser pauses or fails to play the film or sound of a timeline, a switch of timelines starts and ends every action once, and `eligian render`, `look`, `dev` and the preview no longer report an error for a canvas that is removed while it still loads.
+- A `setData` to a read-only field of `$scope`, such as `$scope.action`, is an error of `eligian check` (`eligius-E161`). It was a warning, and the action stopped there.
 - The documentation says what the checks do: which event names are known, that a parameter without a type is not checked, that libraries also hold messages, and that **`eligian smoke`** plays media timelines. Its examples compile, and a test keeps them that way.
 - `eligian smoke --determinism` no longer fails on something that always moves, such as a clock of a host module. It waits up to 3 s for the page to come to rest, leaves out what never does and says so in a warning (`position-not-compared`). It also waits for operations that still run.
 - The preview shows times just below a full minute as `2:00.0`, not `1:60.0`.

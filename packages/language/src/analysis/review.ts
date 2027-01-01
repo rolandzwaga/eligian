@@ -38,10 +38,12 @@
  * - `asset-address-computed`: the address is put together while playing (`"./img/" + name + ".png"`),
  *   so the bundler and the preview cannot know which file it is.
  */
+
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { splitAddress } from '@eligian/shared-utils';
 import { GSAP_OPERATIONS } from '@eligian/shared-utils/gsap';
+import { isPropertyChain } from 'eligius/metadata';
 import type { CompiledProgram } from '../a11y/a11y-check.js';
 import { configFiles } from '../compiler/config-files.js';
 import { type WalkEvent, walkOperations } from '../compiler/config-walk.js';
@@ -62,9 +64,6 @@ import type { ReviewCode } from './codes.js';
 type Compiled = Pick<CompiledProgram, 'config' | 'map' | 'program'>;
 type Timeline = Compiled['config']['timelines'][number];
 type MapLocation = NonNullable<EligianMapAction['location']>;
-
-/** A value the engine resolves at runtime: not a compile-time literal. */
-const RUNTIME_CHAIN = /\$(?:operationdata|globaldata|scope)\./;
 
 /** Review warnings over one compiled program, located at source. */
 export function reviewConfig(compiled: Compiled, file: string): CheckDiagnostic[] {
@@ -250,7 +249,7 @@ function removalFix(
   text: string
 ): QuickFix | undefined {
   const controllers = missing.map(splitControllerKey);
-  if (controllers.some(({ selector }) => selector === 'undefined' || RUNTIME_CHAIN.test(selector)))
+  if (controllers.some(({ selector }) => selector === 'undefined' || isPropertyChain(selector)))
     return undefined;
   const { indent } = point;
   const removals = controllers.flatMap(({ selector, name }) => [
@@ -279,7 +278,7 @@ type StateEvent = Extract<WalkEvent, { readonly values: unknown }>;
 const isClassEvent = (event: WalkEvent): event is ClassEvent => 'className' in event;
 const isStateEvent = (event: WalkEvent): event is StateEvent => 'values' in event;
 const isLiteral = (value: unknown): value is string =>
-  typeof value === 'string' && !RUNTIME_CHAIN.test(value);
+  typeof value === 'string' && !isPropertyChain(value);
 /** The selector + class of a class event, when both are literals. */
 const classKey = (event: ClassEvent): string | undefined =>
   isLiteral(event.selector) && isLiteral(event.className)

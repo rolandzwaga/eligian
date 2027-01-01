@@ -17,7 +17,6 @@ import {
   type Range,
   type TextEdit,
 } from 'vscode-languageserver-protocol';
-import { levenshteinDistance } from '../css/levenshtein.js';
 import {
   type InteractionStatement,
   isInteractionStatement,
@@ -27,6 +26,7 @@ import {
   type Timeline,
 } from '../generated/ast.js';
 import { getTimelines } from '../utils/program-helpers.js';
+import { findSimilar } from '../utils/similar-names.js';
 
 /** The timeline name under the cursor: a timeline's own name or a navigate target. */
 export interface TimelineSymbol {
@@ -199,16 +199,12 @@ export function navigateTargetCompletions(
   ];
 }
 
-/** Timeline names of `program` close to `name` (Levenshtein), nearest first. */
-export function similarTimelineNames(program: Program, name: string, max = 3): string[] {
-  const threshold = Math.max(2, Math.floor(name.length / 3));
-  return getTimelines(program)
-    .map(timeline => ({ name: timeline.name, distance: levenshteinDistance(name, timeline.name) }))
-    .filter(candidate => candidate.distance <= threshold)
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, max)
-    .map(candidate => candidate.name);
-}
+/** Timeline names of `program` close to `name`, nearest first. */
+export const similarTimelineNames = (program: Program, name: string): string[] =>
+  findSimilar(
+    name,
+    getTimelines(program).map(timeline => timeline.name)
+  );
 
 /**
  * Quick fixes for `unknown_navigate_target`: 'Change to "<closest>"' and

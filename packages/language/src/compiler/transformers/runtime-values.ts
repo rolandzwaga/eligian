@@ -29,7 +29,9 @@
  *    surrounding code uses `$operationdata.result` itself, its value is saved and
  *    restored around the concatenations.
  */
+
 import { Effect } from 'effect';
+import { isPropertyChain, RESOLVING_FIELDS } from 'eligius/metadata';
 import { type AstNode, AstUtils } from 'langium';
 import {
   isActionDefinition,
@@ -96,23 +98,14 @@ export const SAVED_RESULT_KEY = '__eligianSavedResult';
  * strings are expressions or targets, not values (`when`, `setData` keys), or it
  * is the resolving operation itself (`setOperationData`).
  *
- * Kept in sync with the Eligius operations that call resolvePropertyValues /
- * resolveExternalPropertyChain (eligius src/operation).
+ * The fields are those of Eligius itself.
  */
 export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> = {
-  broadcastEvent: new Set(['eventArgs']),
-  calc: new Set(['left', 'right', 'operator']),
-  createElement: new Set(['elementName', 'attributes', 'text']),
-  // One string only, not the items of an array literal (resolvesItself)
-  forEach: new Set(['collection']),
-  math: new Set(['args', 'functionName']),
-  runChoreography: new Set(['options']),
-  selectElement: new Set(['selector']),
-  sendMessage: new Set(['messageArgs']),
-  setStyle: new Set(['properties']),
+  ...Object.fromEntries(
+    Object.entries(RESOLVING_FIELDS).map(([operation, fields]) => [operation, new Set(fields)])
+  ),
   setData: '*',
   setOperationData: '*',
-  tween: new Set(['from', 'to']),
   when: '*',
   otherwise: '*',
 };
@@ -124,17 +117,9 @@ function resolvesItself(systemName: string, property: string, value: JsonValue):
   return resolved === '*' || (resolved?.has(property) ?? false);
 }
 
-const CHAIN_PREFIXES = ['$operationdata.', '$globaldata.', '$scope.'];
-
-/** Same test as Eligius's isExternalProperty (case-insensitive prefix). */
-export function isPropertyChainString(value: string): boolean {
-  const lower = value.toLowerCase();
-  return CHAIN_PREFIXES.some(prefix => lower.startsWith(prefix));
-}
-
 /** True when `value` is, or contains (in objects and arrays), a property-chain string. */
 export function containsPropertyChain(value: JsonValue | undefined): boolean {
-  if (typeof value === 'string') return isPropertyChainString(value);
+  if (typeof value === 'string') return isPropertyChain(value);
   if (Array.isArray(value)) return value.some(containsPropertyChain);
   if (value !== null && typeof value === 'object') {
     return Object.values(value).some(containsPropertyChain);

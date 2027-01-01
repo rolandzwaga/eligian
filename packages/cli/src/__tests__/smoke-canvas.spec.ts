@@ -1,24 +1,17 @@
 /**
  * Spec 060 phase 1 (FR-019, SC-008, SC-008b registration order): a `CanvasController` attaches
  * under `eligian smoke`, with a renderer given through the test-only `SmokeOptions.registrations`.
- * FR-020 / SC-009: a detach while the renderer's setup is pending is a teardown, never a problem,
- * on all four report routes.
+ * FR-020 / SC-009: a detach while the renderer's setup is pending is no problem; a failure of a
+ * renderer is one, on all four report routes.
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import type { IRendererContext } from 'eligius';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { loadEligius, smokeWindow } from '../smoke/dom-environment.js';
 import { type SmokeCode, type SmokeResult, smokeConfig } from '../smoke/smoke-runner.js';
-import { isTeardownReport, TEARDOWN_MESSAGE } from '../smoke/teardown.js';
-
-// SC-009(a)/(b): the predicate is observed (a) and stubbed (b); it lives in its own module (C-7)
-vi.mock('../smoke/teardown.js', async importOriginal => {
-  const real = await importOriginal<typeof import('../smoke/teardown.js')>();
-  return { ...real, isTeardownReport: vi.fn(real.isTeardownReport) };
-});
 
 /** The host fixture: `X` is declared in an extensions block and added in `on enter`. */
 const HOST_DIR = path.join(__dirname, '__fixtures__', 'frame-parameters', 'host');
@@ -160,7 +153,6 @@ timeline "main" in "#stage" using raf {
 }
 `;
 
-/** Another `CanvasController:` message: still a problem on every route. */
 const CONTROL_MESSAGE = "CanvasController: could not create a '2d' context for the canvas";
 
 /** A 2D renderer whose setup runs `body`; registered under the name canvas.eligian uses. */
@@ -177,7 +169,6 @@ function rendererWith(body: (context: IRendererContext) => unknown) {
 
 describe('teardown', () => {
   let cwd: string;
-  const teardownCheck = vi.mocked(isTeardownReport);
 
   beforeAll(() => {
     cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-smoke-teardown-'));
@@ -189,13 +180,6 @@ describe('teardown', () => {
 
   afterAll(() => {
     fs.rmSync(cwd, { recursive: true, force: true });
-  });
-
-  beforeEach(async () => {
-    const real =
-      await vi.importActual<typeof import('../smoke/teardown.js')>('../smoke/teardown.js');
-    teardownCheck.mockReset();
-    teardownCheck.mockImplementation(real.isTeardownReport);
   });
 
   /** Run canvas.eligian with `Test2D` set to `renderer`. */
@@ -236,31 +220,11 @@ describe('teardown', () => {
     return { result, aborted };
   };
 
-  const withTeardown = (result: SmokeResult) =>
-    result.problems.filter(problem => problem.message.includes(TEARDOWN_MESSAGE));
-
-  it('(a) a detach from another action during setup is not a problem', async () => {
+  it('a detach from another action during setup is not a problem', async () => {
     const { result, aborted } = await runTeardown();
 
     expect(aborted).toBe(true);
-    // The engine's report reached the filter while the run lasted, and the filter took it
-    const index = teardownCheck.mock.calls.findIndex(([message]) =>
-      message.includes('detached before renderer setup finished')
-    );
-    expect(index).toBeGreaterThanOrEqual(0);
-    expect(teardownCheck.mock.results[index]).toEqual({ type: 'return', value: true });
-    expect(withTeardown(result)).toEqual([]);
-    expect(result.problems.filter(problem => problem.code === 'smoke-step-timeout')).toEqual([]);
-  });
-
-  it('(b) control: with the filter off it is reported', async () => {
-    teardownCheck.mockReturnValue(false);
-
-    const { result } = await runTeardown();
-
-    const reported = withTeardown(result);
-    expect(reported).toHaveLength(1);
-    expect(reported[0].code).toBe('smoke-engine-error');
+    expect(result.problems).toEqual([]);
   });
 
   interface Route {
@@ -274,15 +238,12 @@ describe('teardown', () => {
       'engine error event',
       {
         code: 'smoke-engine-error',
-        // The teardown case is (a)'s run; another message is a rejecting setup
-        run: async message =>
-          message === TEARDOWN_MESSAGE
-            ? (await runTeardown()).result
-            : runCanvas(
-                rendererWith(() => {
-                  throw new Error(message);
-                })
-              ),
+        run: message =>
+          runCanvas(
+            rendererWith(() => {
+              throw new Error(message);
+            })
+          ),
       },
     ],
     [
@@ -326,17 +287,7 @@ describe('teardown', () => {
     ],
   ];
 
-  it.each(routes)('(c) route %s', async (name, route) => {
-    const teardown = await route.run(TEARDOWN_MESSAGE);
-    expect(teardown.problems).toEqual([]);
-
-    if (name === 'step rejection') {
-      // The rejected step counts as settled: the run went on to every boundary
-      const plain = await runCanvas(rendererWith(() => {}));
-      expect(plain.timelines).toHaveLength(1);
-      expect(teardown.timelines).toEqual(plain.timelines);
-    }
-
+  it.each(routes)('a failure by way of %s is reported', async (_, route) => {
     const control = await route.run(CONTROL_MESSAGE);
     const reported = control.problems.filter(problem => problem.code === route.code);
     expect(reported).toHaveLength(1);

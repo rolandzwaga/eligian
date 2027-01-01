@@ -7,7 +7,7 @@
  */
 
 import { PARAMETER_JSON_TYPES } from 'eligius/metadata';
-import { findSimilar } from '../../utils/string-similarity.js';
+import { findSimilar } from '../../../utils/similar-names.js';
 import type { OperationSignature } from '../index.js';
 import { isConstantValueArray } from '../types.js';
 import type { ParameterTypeError } from './errors.js';

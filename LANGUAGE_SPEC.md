@@ -2096,7 +2096,7 @@ timeline "main" in "#app" using raf {
 The compiler validates event names against the events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
 
 **Validation Features**:
-- Unknown event names are errors with "Did you mean?" suggestions (Levenshtein distance ≤ 2); an event that the program broadcasts itself is known, and one that a host module may broadcast is a warning (section 5.5)
+- Unknown event names are errors with "Did you mean?" suggestions; an event that the program broadcasts itself is known, and one that a host module may broadcast is a warning (section 5.5)
 - Argument count: a warning when the action has more parameters than the event has arguments, because the extra ones are undefined. Fewer parameters are fine: the other arguments are not read
 - Type annotations (opt-in): the Eligius argument type is mapped to its DSL annotation (`string`, `number`, `boolean` as-is; `TLanguageCode` → `string`; `T[]` / `Array<T>` → `array`; `Record<...>` and object literal types → `object`) and compared with the declared annotation. Arguments typed `any` or as callbacks have no DSL annotation; annotating them is an error, leave them untyped.
 
@@ -4485,10 +4485,9 @@ action highlight(selector: string) [
 ```
 
 **"Did you mean?" Logic**:
-- Uses Levenshtein distance algorithm
-- Suggests classes with edit distance ≤ 2
-- Ranks suggestions by similarity
-- Maximum 3 suggestions shown
+- The same rule for all names, that of Eligius itself: case does not count, and a name may have two
+  mistakes, or one in three letters of a longer name; a name of three letters or fewer, one
+- The closest first, three at most
 
 ### 12.3 CSS Selector Validation
 
@@ -4621,10 +4620,9 @@ The page can take that into account with two attributes:
 - `css-parser.ts` - PostCSS-based parser for extracting classes, IDs, and locations
 - `css-registry.ts` - Centralized registry tracking CSS file metadata per document
 - `selector-parser.ts` - Complex selector parsing with combinator/pseudo-class handling
-- `levenshtein.ts` - Edit distance algorithm for "Did you mean?" suggestions
 
 **Validator Integration**:
-- `validators/operation-call/css-parameter-validator.ts` - Validates className and selector parameters
+- `validators/css-validator.ts` - Validates the class names and selectors of a program (`css/css-strings.ts` finds them)
 - `validators/program/asset-import-validator.ts` - Validates CSS file syntax
 
 **Extension Integration**:

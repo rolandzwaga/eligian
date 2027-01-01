@@ -28,7 +28,7 @@
     "buffer": "^6.0.3",
     "codemirror": "^6.0.2",
     "effect": "4.2.2",
-    "eligius": "4.14.0",
+    "eligius": "4.15.0",
     "esbuild": "0.28.2",
     "fflate": "^0.8.4",
     "jquery": "4.1.0",

@@ -31,8 +31,8 @@ import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { isBelow } from '../utils/path-utils.js';
 import { type ReadText, readFromDisk } from '../utils/program-files.js';
+import { editDistance, findSimilar, letters } from '../utils/similar-names.js';
 import type { CssCode } from './css-check-codes.js';
-import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
 import { isInPackage, programStylesheets } from './program-stylesheets.js';
 import { unusedNames } from './unused-classes.js';
 
@@ -63,14 +63,12 @@ const readable = (syntax: string): boolean =>
     syntax
   );
 
-const letters = (name: string): string => [...name].sort().join('');
-
 /** The names that `name` was probably meant to be, the closest first */
 function meant(name: string, names: ReadonlySet<string>): string[] {
   const plain = [...names].filter(known => !known.startsWith('-'));
   // Two letters in the wrong order: that is the one
   const swapped = plain.filter(known => letters(known) === letters(name));
-  return swapped.length > 0 ? swapped : findSimilarClasses(name, new Set(plain));
+  return swapped.length > 0 ? swapped : findSimilar(name, plain);
 }
 
 const isSupports = (node: ChildNode): boolean =>
@@ -138,8 +136,7 @@ export function checkCss(
     const certain =
       name !== undefined &&
       first !== undefined &&
-      (second === undefined ||
-        levenshteinDistance(name, first) < levenshteinDistance(name, second));
+      (second === undefined || editDistance(name, first) < editDistance(name, second));
     found.push({
       file,
       severity: 'warning',
