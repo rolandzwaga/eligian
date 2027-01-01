@@ -20,7 +20,7 @@ import { isDiagnosticCode } from '../../validators/codes.js';
 import { compileErrorCode } from '../compile-diagnostic.js';
 import { checkFiles } from '../pipeline/check.js';
 import { getOrCreateServices } from '../pipeline/services.js';
-import type { CompileError } from '../pipeline.js';
+import { type CompileError, compile } from '../pipeline.js';
 
 describe('checkFiles', () => {
   let dir: string;
@@ -225,14 +225,38 @@ timeline "t" in ".c" using raf {
       ]);
     });
 
-    it('a library without such a diagnostic adds no result, whatever else is wrong in it', async () => {
-      // The duplicate action is the library's own finding
-      const lib = write('lib.eligian', `library lib\n\n${goTo('y')}\n${goTo('y')}`);
+    it('a library with only warnings of its own adds no result', async () => {
+      const lib = write(
+        'lib.eligian',
+        `library lib\n\n${goTo('y')}\naction mark() [ selectElement("#a") addClss("on") ]`
+      );
       const main = writeMain();
 
       expect((await check(main)).map(r => r.file)).toEqual([main]);
       const [checkedItself] = await check(lib);
-      expect(checkedItself.diagnostics.length).toBeGreaterThan(0);
+      expect(checkedItself.diagnostics.map(d => d.severity)).toEqual(['warning']);
+    });
+
+    it('errors of the library are reported once, and its programs are not compiled', async () => {
+      const lib = write(
+        'lib.eligian',
+        `library lib\n\n${goTo('y')}\naction pause() [ wait("long") ]`
+      );
+      const main = writeMain();
+      const outcome = await Effect.runPromise(
+        Effect.result(compile(fs.readFileSync(main, 'utf-8'), { sourceUri: main }))
+      );
+
+      const results = await check(main);
+
+      expect(results.map(r => [r.file, r.diagnostics.map(d => [d.code, d.line])])).toEqual([
+        [main, []],
+        [lib, [['parameter_type', 7]]],
+      ]);
+      expect(outcome).toMatchObject({
+        _tag: 'Failure',
+        failure: { _tag: 'ValidationError', location: { file: lib, line: 7 } },
+      });
     });
 
     it('a library that is checked itself keeps its one result', async () => {

@@ -18,7 +18,7 @@
     },
     {
       "code": "syntax-error",
-      "count": 33
+      "count": 35
     },
     {
       "code": "unknown_css_class_in_selector",
@@ -61,12 +61,20 @@
       "count": 8
     },
     {
+      "code": "circular_library_import",
+      "count": 7
+    },
+    {
       "code": "timeline-required",
       "count": 7
     },
     {
       "code": "unknown_event_name",
       "count": 7
+    },
+    {
+      "code": "recursive_action_call",
+      "count": 6
     },
     {
       "code": "media-timeline-first-without-start-gesture",
@@ -91,10 +99,6 @@
     {
       "code": "unresolved-reference",
       "count": 4
-    },
-    {
-      "code": "circular_library_import",
-      "count": 3
     },
     {
       "code": "locales-import-error",
@@ -126,10 +130,6 @@
     },
     {
       "code": "missing-action-dependency",
-      "count": 2
-    },
-    {
-      "code": "recursive_action_call",
       "count": 2
     },
     {
@@ -347,17 +347,17 @@
     "host-operation-in-block-without-select",
     "css-unused-class",
     "timeline-provider-invalid",
+    "circular_library_import",
     "timeline-required",
     "unknown_event_name",
+    "recursive_action_call",
     "media-timeline-first-without-start-gesture",
     "unknown_operation",
     "timeline-source-required",
     "timeline-source-unused",
     "unknown-listener-action",
     "unresolved-reference",
-    "circular_library_import",
     "locales-import-error",
-    "parameter_count",
-    "constant-cycle"
+    "parameter_count"
   ]
 }

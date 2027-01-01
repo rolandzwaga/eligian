@@ -22,6 +22,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Changed
 
+- **An error in an imported library stops the programs that use it**: `eligian`, `--bundle`, `check`, `smoke`, `dev` and the preview report it in the library, at its line. Before, such a program passed every check, and the presentation got the wrong values. **A program that compiled until now can fail for an error that was always there.**
 - **A file or pattern that matches nothing is an error** (exit 2) in `eligian check`, `smoke`, `fmt` and `a11y`, and in the tools for agents, also next to others that match. Before, a program that was renamed was no longer checked, and nothing said so. **A script that names files that are not there stops now.**
 - In VS Code the codes of Eligius' lint are the same as on the command line: `eligius-E140`, not `E140`.
 

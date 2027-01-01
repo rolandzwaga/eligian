@@ -128,8 +128,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   globs. Quote globs so the shell does not expand them. A pattern starting with
   `!` excludes files. `node_modules` is always skipped. A pattern that matches
   nothing is an error (exit 2), also next to others that match.
-- **Imports:** imported libraries are loaded for linking even when they are not
-  in the checked set. Library files in the set are checked too.
+- **Imports:** the errors of imported libraries are reported too, also when they
+  are not in the checked set. Add a library to the set for its warnings.
 - **Compile errors:** programs without validation errors are also compiled, so
   errors only the compiler finds are reported as well.
 - **Eligius lint:** each program without errors is also checked by Eligius' own
