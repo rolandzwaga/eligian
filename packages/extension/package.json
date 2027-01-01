@@ -89,6 +89,11 @@
           "default": "off",
           "description": "Warn about selectors that only match elements an operation creates at runtime: ids (and classes) that the CSS defines but the layout HTML does not contain."
         },
+        "eligian.validation.types": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when a call gives a value of a wrong type, also through a constant or the parameters of actions. A value that an operation cannot do anything with stays an error."
+        },
         "eligian.validation.eligiusLint": {
           "type": "boolean",
           "default": true,

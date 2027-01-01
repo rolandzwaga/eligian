@@ -31,16 +31,24 @@ const { Warning, Error: ErrorSeverity } = DiagnosticSeverity;
 
 describe('operations', () => {
   test('a literal is an error, the same value through a constant a warning', async () => {
-    const [literal] = await findings('action f() [ selectElement(5) ]');
-    const [constant, ...rest] = await findings('action f() [ selectElement(@n) ]');
+    const [literal] = await findings('action f() [ selectElement("#a") addClass(5) ]');
+    const [constant, ...rest] = await findings('action f() [ selectElement("#a") addClass(@n) ]');
     expect(literal.severity).toBe(ErrorSeverity);
     expect(constant).toEqual({ ...literal, severity: Warning });
     expect(rest).toEqual([]);
   });
 
   test.each([
+    ['finds nothing', 'action f() [ selectElement(@n) ]'],
+    ['throws', 'action f() [ broadcastEvent(@n, "x") ]'],
+    ['has a fixed list', 'action f() [ announceToScreenReader("a", @text) ]'],
+  ])('a constant is an error when the operation %s', async (_what, statements) => {
+    expect(await findings(statements)).toMatchObject([{ severity: ErrorSeverity }]);
+  });
+
+  test.each([
     ['an annotated parameter', 'action f(x: number) [ selectElement(x) ]'],
-    ['an operator', 'action f(x) [ selectElement(@n * 2) ]'],
+    ['an operator', 'action f(x) [ selectElement("#a") addClass(@n * 2) ]'],
     ['a controller', 'action f() [ selectElement("#a") addController("LabelController", @n) ]'],
   ])('%s', async (_what, statements) => {
     expect(await findings(statements)).toMatchObject([{ severity: Warning }]);
@@ -80,9 +88,7 @@ describe('action calls', () => {
     expect(await findings('', body)).toEqual([
       {
         severity: Warning,
-        message: expect.stringMatching(
-          /^Parameter 'x' of action '\w+' expects type 'number' but got 'string'$/
-        ),
+        message: expect.stringMatching(/^Parameter 'x' of action '\w+' expects number; got "a"$/),
       },
     ]);
   });

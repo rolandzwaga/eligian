@@ -10,7 +10,6 @@
 import type { CommentProvider } from 'langium';
 import { controllerMetadata } from '../compiler/operations/host-operations.js';
 import { getOperationSignature } from '../compiler/operations/index.js';
-import { parameterRoles } from '../css/parameter-roles.js';
 import {
   type ActionDefinition,
   isActionDefinition,
@@ -20,6 +19,8 @@ import {
 } from '../generated/ast.js';
 import { translateParameterType } from '../hover/hover-builders.js';
 import { extractJSDoc } from '../jsdoc/jsdoc-extractor.js';
+import { textKinds } from '../typing/parameter-uses.js';
+import { TEXT_KIND_NAMES } from '../typing/types.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 export interface CallParameter {
@@ -73,10 +74,10 @@ function displayType(
 function actionSignature(action: ActionDefinition, comments?: CommentProvider): CallSignature {
   const jsdoc = comments ? extractJSDoc(action, comments) : null;
   // Idea #18: parameters that end up as a CSS selector / class name
-  const roles = parameterRoles(action);
+  const kinds = textKinds(action);
   const roleNote = (name: string) => {
-    const role = roles.get(name);
-    return role === 'selector' ? 'CSS selector' : role === 'className' ? 'CSS class name' : '';
+    const kind = kinds.get(name);
+    return kind ? TEXT_KIND_NAMES[kind] : '';
   };
   return {
     name: action.name,

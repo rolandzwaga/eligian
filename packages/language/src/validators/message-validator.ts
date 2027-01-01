@@ -8,6 +8,7 @@ import {
   isLibraryImport,
   isMessageCall,
   isMessageDeclaration,
+  isNullLiteral,
   type Library,
   type LibraryImport,
   type MessageCall,
@@ -15,6 +16,8 @@ import {
   type Program,
   type SendStatement,
 } from '../generated/ast.js';
+import { typeOf } from '../typing/expression-types.js';
+import { annotated, fits, jsonType, showType } from '../typing/types.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   channelOf,
@@ -30,7 +33,6 @@ import { getActions } from '../utils/program-helpers.js';
 import { runtimeValueIn } from '../utils/runtime-value.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
-import { argumentType, UNKNOWN_TYPES } from './operation-call/argument-type.js';
 
 const NO_CHANNEL =
   'This program has no channel, so the message reaches nobody. Add one, the same in every presentation that belongs together: channel "<name>"';
@@ -129,8 +131,10 @@ export class MessageValidator extends BaseValidator {
       return;
     }
     for (const [index, parameter] of parameters.entries()) {
-      const actual = argumentType(this.services, call.args[index]);
-      if (actual === parameter.type || (UNKNOWN_TYPES.has(actual) && actual !== 'null')) continue;
+      const argument = call.args[index];
+      const value = typeOf(argument);
+      if (!isNullLiteral(argument) && fits(value, annotated(parameter.type))) continue;
+      const actual = isNullLiteral(argument) ? 'null' : (jsonType(value) ?? showType(value));
       accept(
         'error',
         `Parameter '${parameter.name}' of message '${name}' expects type '${parameter.type}' but got '${actual}'`,

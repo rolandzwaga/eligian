@@ -45,6 +45,8 @@ export interface CheckOptions {
   readonly css?: boolean;
   /** Also check the accessibility of the programs (default: on) */
   readonly a11y?: boolean;
+  /** Also the warnings of the type check (default: on) */
+  readonly types?: boolean;
   /** The kinds of findings about the files together (default: all) */
   readonly kinds?: readonly FindingKind[];
   /** Only errors and findings of these kinds (default: everything) */
@@ -90,6 +92,7 @@ export async function runCheck(
     review: options.review ?? false,
     css: options.css,
     a11y: options.a11y,
+    types: options.types,
     analysis: { ...projectOf(patterns, options.cwd), kinds: options.kinds },
   });
   const results = options.only ? onlyKinds(checked, options.only) : checked;
@@ -142,10 +145,11 @@ export async function checkPaths(
   files: readonly string[],
   options: {
     readonly selectorNotInLayout?: SelectorNotInLayout;
+    readonly types?: boolean;
     readonly analysis?: CheckFilesOptions['analysis'];
   } & CompiledChecks
 ): Promise<readonly CheckFileResult[]> {
-  const { selectorNotInLayout, analysis, lint, review, css = true, a11y = true } = options;
+  const { selectorNotInLayout, types, analysis, lint, review, css = true, a11y = true } = options;
   const isOn = { lint, review, css, a11y };
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
@@ -159,6 +163,7 @@ export async function checkPaths(
   return Effect.runPromise(
     checkFiles(files, {
       selectorNotInLayout,
+      types,
       analysis,
       programs: checks.length > 0 ? { checks, find } : undefined,
     })

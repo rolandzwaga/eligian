@@ -32,17 +32,6 @@ export interface ParameterCountError extends ValidationError {
 }
 
 /**
- * Parameter type error (argument type doesn't match expected type)
- */
-export interface ParameterTypeError extends ValidationError {
-  code: 'PARAMETER_TYPE';
-  parameterIndex: number;
-  parameterName: string;
-  expectedType: string;
-  actualType: string;
-}
-
-/**
  * Missing dependency error (required dependency not available)
  */
 export interface MissingDependencyError extends ValidationError {
@@ -55,4 +44,4 @@ export interface MissingDependencyError extends ValidationError {
  * Union of all validation error types
  */
 export type OperationValidationError =
-  UnknownOperationError | ParameterCountError | ParameterTypeError | MissingDependencyError;
+  UnknownOperationError | ParameterCountError | MissingDependencyError;

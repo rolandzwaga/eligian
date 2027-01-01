@@ -28,7 +28,7 @@ const PROGRAM = `layout "./layout.html"
 styles "./styles.css"
 
 action go(name) [ navigateToRoute(name) ]
-action other(name) [ navigateToRoute(name) ]
+action other(name) [ navigateToRoute($operationdata.name) ]
 action emit() [ broadcastEvent(["gone"], "dom-mutation") ]
 action toFar() [ broadcastEvent(["far"], "dom-mutation") ]
 on event "dom-mutation" action jump(name) [ navigateToRoute(name) ]
@@ -62,7 +62,7 @@ function positionOf(text: string, after = ''): { line: number; column: number } 
   const before = PROGRAM.slice(0, offset).split('\n');
   return { line: before.length, column: before[before.length - 1].length + 1 };
 }
-const callOf = (action: string) => positionOf('navigateToRoute(name)', `action ${action}(`);
+const callOf = (action: string) => positionOf('navigateToRoute(', `action ${action}(`);
 
 describe("route errors in the installed Eligius' wording (spec 061 phase 3)", () => {
   let cwd: string;

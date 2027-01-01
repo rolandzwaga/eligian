@@ -6,12 +6,17 @@ card: "Renders the text of a translation key from the locales file in the select
 
 ## Call
 
-The program needs a `languages` block and a `locales "./locales.json"` import; a literal key is
-then checked against that file. An action that takes the key as a parameter keeps the call short:
+The program needs a `languages` block and a `locales "./locales.json"` import. A literal key is
+checked against that file, also through the parameter of an action, which keeps the call short:
 
 ```eligian probe
+languages {
+  * "en-US" "English"
+}
+
 styles "./probe.css"
 layout "./probe-layout.html"
+locales "./probe-locales.json"
 
 action label(selector: string, key: string) [
   selectElement(selector)
@@ -31,7 +36,7 @@ timeline "Labels" in "#stage" using raf {
 ## Idioms
 
 - One `LabelController` per element that shows text; change the language and every label
-  re-renders, without any timeline operation.
+  re-renders, without a timeline operation.
 - `addController("LabelController", "nav.next", "aria-label")` fills an attribute instead of
   the element's content.
 - Translations may hold simple markup (`<br>`, `<strong>`, `<em>`, `<span>`, links); it is
@@ -39,7 +44,7 @@ timeline "Labels" in "#stage" using raf {
 
 ## Pitfalls
 
-- A literal key missing from the locales file is `unknown_label_id`, with a quick fix that adds
-  it; without a `locales` import it is `no_labels_import`.
+- A literal key missing from the locales file is `unknown_label_id` (a quick fix adds it); without
+  a `locales` import it is `no_labels_import`.
 - An event-handler attribute (`onclick`, …) as `attributeName` fails at runtime.
-- Remove it in `on leave` like any controller.
+- Remove it in `on leave`.

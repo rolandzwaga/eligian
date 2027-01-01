@@ -12,7 +12,7 @@ import { formatSeconds } from '../compiler/transformers/time-schedule.js';
 import { isProgram, type Program } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
 import { stringTokenRange } from '../lsp/timeline-symbols.js';
-import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { argumentTextKind } from '../typing/parameter-uses.js';
 import { getTimelines } from '../utils/program-helpers.js';
 import { endsInOpenString } from '../utils/string-utils.js';
 
@@ -38,14 +38,15 @@ function verbNameRange(document: LangiumDocument, offset: number): Range | undef
 }
 
 /**
- * What a name replaces in the first argument of `navigateToRoute(…)`: the
+ * What a name replaces in the first argument of `navigateToRoute(…)`, or in an argument that an
+ * action gives to it: the
  * string the cursor is in, or the bare word typed so far. Any other expression
  * there (`@constant`) keeps the default list.
  */
 function callNameRange(document: LangiumDocument, offset: number): Range | undefined {
   const active = findActiveCall(document, offset);
-  if (active?.activeParameter !== 0) return undefined;
-  if (getOperationCallName(active.call) !== 'navigateToRoute') return undefined;
+  if (!active || argumentTextKind(active.call, active.activeParameter) !== 'route')
+    return undefined;
 
   const argument = document.textDocument.getText().slice(active.argumentStart, offset);
   if (endsInOpenString(argument)) {

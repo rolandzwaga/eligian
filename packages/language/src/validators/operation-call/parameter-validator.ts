@@ -1,29 +1,28 @@
-import type { AstNode, ValidationAcceptor } from 'langium';
-import { controllerSignature } from '../../compiler/operations/host-operations.js';
-import type { OperationSignature } from '../../compiler/operations/index.js';
+import type { AstNode, DiagnosticInfo, ValidationAcceptor } from 'langium';
 import { getOperationSignature, hasOperation } from '../../compiler/operations/index.js';
-import type { ParameterTypeError } from '../../compiler/operations/validator.js';
-import {
-  validateParameterCount,
-  validateParameterTypes,
-} from '../../compiler/operations/validator.js';
+import { validateParameterCount } from '../../compiler/operations/validator.js';
 import {
   type ActionDefinition,
-  type Expression,
   isForStatement,
   isIfStatement,
   isSequenceItem,
   isStaggerBlock,
-  isStringLiteral,
   isTimedEvent,
   type OperationCall,
 } from '../../generated/ast.js';
+import {
+  type ArgumentProblem,
+  actionArgumentProblem,
+  operationArgumentProblem,
+} from '../../typing/check-arguments.js';
+import { itemsOf } from '../../typing/expression-types.js';
+import { implicitArguments } from '../../typing/parameter-uses.js';
+import { receiverOf } from '../../typing/signature-types.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 import { findCallableActionByName } from './action-resolution.js';
-import { argumentType, UNKNOWN_TYPES } from './argument-type.js';
 
 /** Controller parameters with a literal check (and a code) of their own. */
 const SEPARATELY_CHECKED: Readonly<Record<string, string>> = {
@@ -107,10 +106,7 @@ export class ParameterValidator extends BaseValidator {
       return;
     }
 
-    // A `stagger … with action()` call has its first parameter auto-filled with
-    // the current item, so one fewer explicit argument is expected.
-    const implicitArgs =
-      isStaggerBlock(operation.$container) && operation.$containerProperty === 'actionCall' ? 1 : 0;
+    const implicitArgs = implicitArguments(operation);
 
     // Check if this is an action call (local, library, or imported by name or
     // alias), in Program and Library files alike
@@ -149,115 +145,57 @@ export class ParameterValidator extends BaseValidator {
   }
 
   /**
-   * Validate the types of the arguments of a call, as far as they are known before the
-   * presentation plays: `$operationdata` chains and the like are not checked.
+   * The types of the arguments of a call, as far as they are known before the presentation plays
+   * (spec 070): `$operationdata` chains and the like fit everything. An action call is checked
+   * against what the action does with the argument.
    */
-  checkParameterTypes(operation: OperationCall, accept: ValidationAcceptor): void {
-    const opName = getOperationCallName(operation);
-
-    if (opName === 'addController') {
-      this.checkControllerArgumentTypes(operation, accept);
-      return;
-    }
-
-    const action = findCallableActionByName(this.services, opName, operation);
+  checkParameterTypes(call: OperationCall, accept: ValidationAcceptor): void {
+    const action = findCallableActionByName(this.services, getOperationCallName(call), call);
     if (action) {
-      this.checkActionArguments(action, operation, accept);
+      this.checkActionArguments(action, call, accept);
       return;
     }
-
-    // Only validate if operation exists (avoid duplicate errors)
-    if (!hasOperation(opName, operation)) {
-      return;
-    }
-
-    const signature = getOperationSignature(opName, operation)!;
-
-    for (const { error, severity } of this.parameterTypeErrors(signature, operation.args)) {
-      this.reportParameterTypeError(error, error.parameterIndex, operation, accept, severity);
-    }
+    const receiver = receiverOf(call);
+    if (!receiver) return; // Unknown: reported by the checks of names
+    const { signature, from } = receiver;
+    call.args.slice(from).forEach((argument, index) => {
+      if (signature.parameters[index]?.name === SEPARATELY_CHECKED[signature.systemName]) return;
+      const problem = operationArgumentProblem(signature, index, argument);
+      if (problem)
+        this.report(problem, { node: call, property: 'args', index: index + from }, accept);
+    });
   }
 
-  /**
-   * A literal of a wrong type is an error. A type that is inferred, through a constant, a parameter
-   * with an annotation or an operator, only gives a warning (audit F140): such calls compiled
-   * without a message before, and the engine converts some of the values.
-   */
-  private parameterTypeErrors(
-    signature: OperationSignature,
-    args: readonly Expression[]
-  ): readonly { readonly error: ParameterTypeError; readonly severity: 'error' | 'warning' }[] {
-    const errors = validateParameterTypes(signature, [...args]);
-    const reported = new Set(errors.map(({ parameterIndex }) => parameterIndex));
-    const inferred = validateParameterTypes(signature, [...args], arg =>
-      argumentType(this.services, arg)
-    ).filter(({ parameterIndex }) => !reported.has(parameterIndex));
-    return [
-      ...errors.map(error => ({ error, severity: 'error' as const })),
-      ...inferred.map(error => ({ error, severity: 'warning' as const })),
-    ];
-  }
-
-  /**
-   * The arguments of an action call. A wrong type is an error when the call is an event itself,
-   * and a warning in a block, in an action, in `stagger … with` and in `run`. A parameter without
-   * an annotation takes anything.
-   */
   private checkActionArguments(
     action: ActionDefinition,
     call: OperationCall,
     accept: ValidationAcceptor
   ): void {
-    const implicitArgs =
-      isStaggerBlock(call.$container) && call.$containerProperty === 'actionCall' ? 1 : 0;
-    const parameters = action.parameters.slice(implicitArgs);
+    const implicit = implicitArguments(call);
+    const parameters = action.parameters.slice(implicit);
     if (call.args.length !== parameters.length) return; // checkParameterCount
-    const severity = isEventCall(call) ? 'error' : 'warning';
-    for (const [index, { name, type }] of parameters.entries()) {
-      if (!type) continue;
-      const actual = argumentType(this.services, call.args[index]);
-      if (actual === type || UNKNOWN_TYPES.has(actual)) continue;
-      accept(
-        severity,
-        `Parameter '${name}' of action '${action.name}' expects type '${type}' but got '${actual}'`,
-        { node: call, property: 'args', index, code: diagnosticCode('parameter_type') }
-      );
-    }
-  }
-
-  /**
-   * The arguments after the controller name, against the controller's parameters
-   * (spec 061 FR-041). An unknown controller and a wrong number of arguments are
-   * left to `checkControllerCall`.
-   */
-  private checkControllerArgumentTypes(operation: OperationCall, accept: ValidationAcceptor): void {
-    const controller = operation.args[0];
-    if (!isStringLiteral(controller)) return;
-    const signature = controllerSignature(controller.value, operation);
-    if (!signature) return;
-
-    for (const { error, severity } of this.parameterTypeErrors(
-      signature,
-      operation.args.slice(1)
-    )) {
-      if (error.parameterName === SEPARATELY_CHECKED[signature.systemName]) continue;
-      // Argument 0 is the controller name
-      this.reportParameterTypeError(error, error.parameterIndex + 1, operation, accept, severity);
-    }
-  }
-
-  private reportParameterTypeError(
-    error: ParameterTypeError,
-    index: number,
-    operation: OperationCall,
-    accept: ValidationAcceptor,
-    severity: 'error' | 'warning'
-  ): void {
-    accept(severity, formatValidationMessage(error.message, error.hint), {
-      node: operation,
-      property: 'args',
-      index,
-      code: error.code.toLowerCase(),
+    const isEvent = isEventCall(call);
+    parameters.forEach((parameter, index) => {
+      const problem = actionArgumentProblem(action, parameter, call.args[index], isEvent);
+      if (problem) this.report(problem, { node: call, property: 'args', index }, accept);
     });
+    const stagger = call.$container;
+    const [item] = action.parameters;
+    if (implicit === 0 || !item || !isStaggerBlock(stagger)) return;
+    for (const { value, node } of itemsOf(stagger.items)) {
+      const problem = actionArgumentProblem(action, item, value, false);
+      if (problem) this.report(problem, { node }, accept);
+    }
+  }
+
+  private report(
+    { severity, message, suggestions }: ArgumentProblem,
+    place: DiagnosticInfo<AstNode>,
+    accept: ValidationAcceptor
+  ): void {
+    if (severity === 'warning' && !this.services.validation.Settings.types) return;
+    const code = diagnosticCode('parameter_type');
+    const data = suggestions.length > 0 ? { data: { code, suggestions } } : {};
+    accept(severity, message, { ...place, code, ...data });
   }
 }

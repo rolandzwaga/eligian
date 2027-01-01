@@ -46,10 +46,10 @@ import {
   hostRenderers,
   LIFECYCLE_ACTION_NAME,
   layoutElementsOf,
-  parameterRoles,
   programRoutes,
   resolveRouteTime,
   selectorNames,
+  textKinds,
   timelineFindings,
   timelineNamed,
   timelineNames,
@@ -424,13 +424,13 @@ function outlineNode(symbol: Symbol, program: Program, topLevel: boolean): Outli
       ].find(definition => definition.name === symbol.name)
     : undefined;
   if (action) {
-    const roles = parameterRoles(action);
+    const kinds = textKinds(action);
     return {
       ...base,
       parameters: action.parameters
         .filter(({ name }) => name)
         .map(parameter => {
-          const role = roles.get(parameter.name);
+          const role = kinds.get(parameter.name);
           return role === undefined ? { name: parameter.name } : { name: parameter.name, role };
         }),
       ...withChildren,

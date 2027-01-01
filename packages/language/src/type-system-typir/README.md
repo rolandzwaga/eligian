@@ -109,19 +109,7 @@ timeline "test" in "#app" using raf {
 }
 ```
 
-The parameter validator (`validators/operation-call/parameter-validator.ts`) checks the arguments of all calls: actions, operations and controllers. It asks Typir for the type of the argument; there are no function types, because Typir would keep them past the document that they are from. Errors are a wrong type in an action call that is an event itself (an `at` event, also inside its `for` / `if`, and a `sequence` item) and a literal of a wrong type for an operation; everything else is a warning (`parameter_type`).
-
-### Gradual Typing
-
-Type checking is **opt-in**. Untyped code works unchanged:
-
-```eligian
-// No annotations - no type checking
-action demo(selector, duration) [
-  selectElement($operationdata.selector)
-  animate({opacity: 1}, $operationdata.duration)
-]
-```
+The arguments of all calls are checked by `src/typing/` (spec 070), not by Typir: a parameter has the type of what the action does with it, also without an annotation. Typir would keep a type per action past the document that it is from, and gives one type to a node.
 
 ---
 

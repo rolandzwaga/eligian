@@ -157,7 +157,9 @@ describe('Operation Validation', () => {
 
       const errors = diagnostics.filter(d => d.severity === 1);
       expect(errors.map(e => e.message)).toEqual([
-        expect.stringMatching(/Parameter 'template' expects type .*Element.* but got 'object'/),
+        expect.stringMatching(
+          /Parameter 'template' of 'setElementContent' expects .*Element.*; got a value of type object/
+        ),
       ]);
     });
   });

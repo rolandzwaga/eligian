@@ -1,10 +1,10 @@
-// dev-routes/errors (spec 061 phase 3, SC-005): unknown route names that reach navigateToRoute
-// through a parameter, behind a click, in an event action and in a timeline event
+// dev-routes/errors (spec 061 phase 3, SC-005): unknown route names that reach navigateToRoute through a
+// parameter (a chain: check does not follow it), behind a click, in an event action and in a timeline event
 layout "./layout.html"
 styles "./styles.css"
 
-action go(name) [ navigateToRoute(name) ]
-action other(name) [ navigateToRoute(name) ]
+action go(name) [ navigateToRoute($operationdata.name) ]
+action other(name) [ navigateToRoute($operationdata.name) ]
 action emit() [ broadcastEvent(["gone"], "dom-mutation") ]
 on event "dom-mutation" action jump(name) [ navigateToRoute(name) ]
 

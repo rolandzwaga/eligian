@@ -10,11 +10,10 @@
 
 import { AstUtils, CstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import type { CompletionList, CompletionParams } from 'vscode-languageserver';
-import { controllerMetadata } from '../compiler/operations/host-operations.js';
 import type { EligianServices } from '../eligian-module.js';
-import { isRouteDeclaration, isStringLiteral } from '../generated/ast.js';
+import { isRouteDeclaration } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
-import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { argumentTextKind } from '../typing/parameter-uses.js';
 import { endsInOpenString } from '../utils/string-utils.js';
 import { detectContext } from './context.js';
 import { getControllerNameCompletions, getLabelIDCompletions } from './controllers.js';
@@ -65,7 +64,7 @@ export function resolveStringLiteralCompletion(
   }
 
   if (isAtLabelIdParameter(document, offset)) {
-    // Label ID completion at every `ParameterType:labelId` controller parameter (spec 060 FR-030):
+    // Label ID completion at every translation-key parameter (spec 060 FR-030):
     // addController("LabelController", "|"), addController("PinnedLabelController", t, a, "|")
     const documentUri = document.uri.toString();
     const labelRegistry = services.labels.LabelRegistry;
@@ -91,8 +90,8 @@ export function resolveStringLiteralCompletion(
 }
 
 /**
- * Whether the cursor is inside a string-literal argument of `addController` whose controller
- * parameter is a `ParameterType:labelId` (spec 060 FR-030).
+ * Whether the cursor is inside a string that is a translation key (spec 060 FR-030): the argument
+ * of a controller, an operation or an action.
  *
  * Works from the AST ({@link findActiveCall}) rather than {@link detectContext}'s
  * `controllerName` / `controllerParameterIndex`: those are undefined in an unterminated string at
@@ -101,23 +100,11 @@ export function resolveStringLiteralCompletion(
  */
 function isAtLabelIdParameter(document: LangiumDocument, offset: number): boolean {
   const active = findActiveCall(document, offset);
-  if (
-    !active ||
-    active.activeParameter < 1 ||
-    getOperationCallName(active.call) !== 'addController'
-  ) {
-    return false;
-  }
-  const first = active.call.args[0];
-  const name = isStringLiteral(first) ? first.value : undefined;
-  const param = name
-    ? controllerMetadata(name, active.call)?.parameters[active.activeParameter - 1]
-    : undefined;
-  if (param?.type !== 'ParameterType:labelId') {
-    return false;
-  }
-  const text = document.textDocument.getText();
-  return endsInOpenString(text.slice(active.argumentStart, offset));
+  return (
+    active !== undefined &&
+    argumentTextKind(active.call, active.activeParameter) === 'labelId' &&
+    endsInOpenString(document.textDocument.getText().slice(active.argumentStart, offset))
+  );
 }
 
 /** `route "<name>" at <time> label key "<typed so far>` up to the cursor, string not closed. */

@@ -1,6 +1,6 @@
 /**
- * Selectors and class names through action parameters, checked against the
- * CSS and the layout HTML (audit idea #18).
+ * Texts through action parameters: selectors and class names, checked against the CSS and the
+ * layout HTML (audit idea #18), translation keys and route names (spec 070).
  */
 import type { LangiumDocument } from 'langium';
 import { expectCompletion } from 'langium/test';
@@ -14,7 +14,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { isActionDefinition, type Program } from '../../generated/ast.js';
 import { messageText } from '../../utils/diagnostic-message.js';
-import { parameterRoles } from '../parameter-roles.js';
+import { textKinds } from '../parameter-uses.js';
 
 const LAYOUT =
   '<div id="stage"><code id="tok-timeline" class="tok"></code><div id="hub"></div></div>';
@@ -64,7 +64,7 @@ action again(sel) [ again(sel) ]`;
     const roles = Object.fromEntries(
       program.statements
         .filter(isActionDefinition)
-        .map(action => [action.name, Object.fromEntries(parameterRoles(action))])
+        .map(action => [action.name, Object.fromEntries(textKinds(action))])
     );
 
     expect(roles).toEqual({

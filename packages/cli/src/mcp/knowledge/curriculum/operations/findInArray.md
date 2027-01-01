@@ -41,8 +41,6 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- A string or number literal as `findValue` is `parameter_type` (the registry types it
-  `object`); a constant, a parameter or `setOperationData` pass.
 - At runtime it throws when `arrayData` is not an array, and when `findProperty` or
   `findValue` is missing, for a list of plain values too.
 - No match is not an error: `foundItem` is undefined, so guard what reads it.

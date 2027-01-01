@@ -3,7 +3,6 @@ import {
   type BottomType,
   type CustomKind,
   InferenceRuleNotApplicable,
-  isType,
   type PrimitiveType,
   type TopType,
   type Type,
@@ -13,7 +12,6 @@ import type {
   ArrayLiteral,
   BinaryExpression,
   BooleanLiteral,
-  Expression,
   NullLiteral,
   NumberLiteral,
   ObjectLiteral,
@@ -28,6 +26,8 @@ import type {
   VariableReference,
 } from '../generated/ast.js';
 import { isEventActionDefinition } from '../generated/ast.js';
+import { typeOf } from '../typing/expression-types.js';
+import { jsonType } from '../typing/types.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
 import { registerImportInference } from './inference/import-inference.js';
@@ -229,78 +229,18 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
       PropertyChainReference: (_node: PropertyChainReference) => this.dynamicType,
       SystemPropertyReference: (_node: SystemPropertyReference) => this.dynamicType,
 
-      // Unary: `-x` is numeric negation, `!x` is logical negation
-      UnaryExpression: (node: UnaryExpression) =>
-        node.op === '!' ? this.booleanType : this.numberType,
-
-      // Binary: result type follows JavaScript semantics where it is statically known
-      BinaryExpression: (node: BinaryExpression) => this.inferBinaryExpressionType(node),
+      // Operators: what is known of their result (spec 070)
+      UnaryExpression: (node: UnaryExpression) => this.operatorType(node),
+      BinaryExpression: (node: BinaryExpression) => this.operatorType(node),
     });
 
     // Note: Variables don't have type annotations in Eligian grammar. The arguments of
     // calls are checked by the Langium operation-call validator, which infers their types here.
   }
 
-  /**
-   * Infer the result type of a binary expression.
-   *
-   * - Comparison/equality operators always yield `boolean`.
-   * - `-`, `*`, `/`, `%`, `**` always yield `number`.
-   * - `+` yields `string` when either operand is a string (concatenation), `number` when both
-   *   operands are numbers, and the dynamic type otherwise (e.g. `$globaldata.x + 1`).
-   * - `&&` / `||` return one of their operands in JavaScript, so they yield `boolean` only
-   *   when both operands are booleans, and the dynamic type otherwise
-   *   (e.g. `$globaldata.name || "default"`).
-   */
-  private inferBinaryExpressionType(node: BinaryExpression): Type {
-    switch (node.op) {
-      case '==':
-      case '!=':
-      case '<':
-      case '<=':
-      case '>':
-      case '>=':
-        return this.booleanType;
-
-      case '-':
-      case '*':
-      case '/':
-      case '%':
-      case '**':
-        return this.numberType;
-
-      case '+': {
-        const left = this.inferExpressionType(node.left);
-        const right = this.inferExpressionType(node.right);
-        if (left === this.stringType || right === this.stringType) {
-          return this.stringType;
-        }
-        if (left === this.numberType && right === this.numberType) {
-          return this.numberType;
-        }
-        return this.dynamicType;
-      }
-
-      case '&&':
-      case '||': {
-        const left = this.inferExpressionType(node.left);
-        const right = this.inferExpressionType(node.right);
-        return left === this.booleanType && right === this.booleanType
-          ? this.booleanType
-          : this.dynamicType;
-      }
-
-      default:
-        return this.dynamicType;
-    }
-  }
-
-  /** Infer an operand's type, or `undefined` when Typir cannot infer it. */
-  private inferExpressionType(expression: Expression | undefined): Type | undefined {
-    // While somebody types, the right operand is not there yet
-    if (!expression) return undefined;
-    const result = this.typirServices.Inference.inferType(expression);
-    return isType(result) ? result : undefined;
+  private operatorType(node: UnaryExpression | BinaryExpression): Type {
+    const name = jsonType(typeOf(node));
+    return (name && this.resolveTypirPrimitiveType(name)) ?? this.dynamicType;
   }
 
   /**

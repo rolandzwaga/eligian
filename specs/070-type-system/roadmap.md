@@ -121,7 +121,7 @@ What the engine does with a wrong value, for 55 operations that run alone in jsd
 
 The table is code with a test that runs the engine again, so it cannot get old: `typing/engine-failures.ts` (phase 2).
 
-### Phase 2: values and parameters (G1, G2, G5)
+### Phase 2: values and parameters (G1, G2, G5) (done 2027-01-01)
 
 1. Literal types and unions. The fixed lists of the registry become unions of literals.
 2. The type of a parameter, from all its uses in the action: what fits every use. Uses that contradict each other are a finding in the action itself.
@@ -130,6 +130,13 @@ The table is code with a test that runs the engine again, so it cannot get old: 
 5. `E120` moves (D9, D10).
 
 Exit: the first two nothings of §2 are findings. A recording of all findings over the examples and the fixtures, made before step 4, is the same after it, apart from what is new.
+
+**Outcome.** `packages/language/src/typing/`. The recording over the 352 programs of the repository was the same, apart from four unknown routes that go through a parameter, which were real.
+
+- A parameter that is only used under an `if` that looks at a parameter is not checked there: `if (mode != "none") { setElementContent(text, mode) }` allows `"none"`.
+- A value outside a fixed list is always an error, as it was in the lint. So `E120` never comes on top of it: a program with an error is not linted.
+- Of the kinds of text, translation keys and routes now go through parameters as well, for the check and the completion. No operation takes the name of a timeline, so that kind is not there.
+- The arguments of a `broadcastEvent` are not checked against the event actions: also the page around the presentation can send those events.
 
 ### Phase 3: fields and items (G3)
 

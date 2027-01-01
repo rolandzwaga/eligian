@@ -87,14 +87,18 @@ export interface Ran {
   /** The rules of the analysis, by code */
   readonly rules: ReadonlySet<string>;
   readonly selectorNotInLayout: SelectorNotInLayout;
+  /** The warnings of the type check */
+  readonly types: boolean;
 }
 
-function hasRun(code: string, { isProgram, checks, rules, selectorNotInLayout }: Ran): boolean {
+function hasRun(code: string, ran: Ran): boolean {
+  const { isProgram, checks, rules, selectorNotInLayout, types } = ran;
   const check = programCheckOf(code);
   // What these find in a library, they find through the programs that use it: not all may be here
   if (check) return isProgram && checks.includes(check);
   if (IMPORTER_DRIVEN_CODES.has(code)) return isProgram;
   if (ANALYSIS.has(code)) return rules.has(code);
+  if (code === 'parameter_type') return types;
   return code !== 'selector_not_in_layout' || selectorNotInLayout !== 'off';
 }
 

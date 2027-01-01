@@ -1436,7 +1436,7 @@ const positionOf = (text: string, after = '') => {
   return { line: before.length, column: before[before.length - 1].length + 1 };
 };
 /** The navigateToRoute call of the action or event action `name`. */
-const callOf = (name: string) => positionOf('navigateToRoute(name)', `action ${name}(`);
+const callOf = (name: string) => positionOf('navigateToRoute(', `action ${name}(`);
 const placeOf = ({ line, column }: { line: number; column: number }) =>
   `main.eligian:${line}:${column}`;
 

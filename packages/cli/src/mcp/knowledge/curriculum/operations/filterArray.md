@@ -40,8 +40,6 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- A string or number literal as `filterValue` is `parameter_type` (the registry types it
-  `object`); `@kind`, a parameter or `setOperationData({ filterValue: "veg" })` pass.
 - Only objects match: on a list of plain strings or numbers the result is empty.
 - At runtime it throws when `arrayData` is not an array, and when `filterProperty` or
   `filterValue` is missing.
