@@ -7,6 +7,7 @@
  */
 
 import { posix } from 'node:path';
+import { stripBom } from '@eligian/shared-utils';
 import type { AstNode } from 'langium';
 import {
   isArrayLiteral,
@@ -34,11 +35,6 @@ const NAME_PREFIX = 'shader/';
  */
 export function shaderTemplateName(importPath: string): string {
   return NAME_PREFIX + posix.normalize(importPath.replace(/\\/g, '/'));
-}
-
-/** FR-010: one leading U+FEFF removed; every other character kept. */
-export function stripBom(text: string): string {
-  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
 /**

@@ -10,6 +10,7 @@
  * @module validators/locale-import-validator
  */
 
+import { parseJsonFile } from '@eligian/shared-utils';
 import type { AnySchema, ErrorObject } from 'ajv';
 import { Ajv } from 'ajv';
 import localesSchema from '../schemas/locales-schema.json' with { type: 'json' };
@@ -125,7 +126,7 @@ export function validateLocalesJSON(
   // Step 1: Parse JSON (catch syntax errors)
   let data: unknown;
   try {
-    data = JSON.parse(jsonContent);
+    data = parseJsonFile(jsonContent);
   } catch (error) {
     const parseError = error as SyntaxError;
     return {

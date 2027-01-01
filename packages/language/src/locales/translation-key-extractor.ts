@@ -79,6 +79,24 @@ export function extractTranslationKeys(locales: ILocalesConfiguration): LabelGro
   return result.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** Eligius splits a key at its dots and looks for nested names, so it never finds such a name. */
+const hasDot = (name: string): boolean => name.includes('.');
+
+/** The names with a dot in them, each once and with the names it is nested in. */
+export function findDottedNames(locales: ILocalesConfiguration): string[] {
+  const below = (data: unknown, prefix: string): string[] =>
+    isPlainObject(data)
+      ? Object.entries(data).flatMap(([name, value]) =>
+          hasDot(name) ? [`${prefix}${name}`] : below(value, `${prefix}${name}.`)
+        )
+      : [];
+  return [
+    ...new Set(
+      Object.values(locales).flatMap(entry => (isLocaleReference(entry) ? [] : below(entry, '')))
+    ),
+  ];
+}
+
 /**
  * Whether a value is a non-null, non-array object (the only valid shape of locale data).
  */
@@ -97,6 +115,7 @@ function extractKeysFromLocaleData(data: TLocaleData, prefix: string): string[] 
   const keys: string[] = [];
 
   for (const [key, value] of Object.entries(data)) {
+    if (hasDot(key)) continue;
     const fullKey = prefix ? `${prefix}.${key}` : key;
 
     if (typeof value === 'string') {

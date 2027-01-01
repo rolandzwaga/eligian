@@ -153,6 +153,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { type LocaleTexts, withTranslation } from '@eligian/shared-utils/translation-keys';
 import type { LangiumDocument } from 'langium';
 import { EmptyFileSystem } from 'langium';
 import { parseHelper } from 'langium/test';
@@ -931,9 +932,9 @@ export function besideLabelsFile(labels: readonly LabelGroupMetadata[]): string 
   const locales = Object.fromEntries(
     codes.map(code => [
       code,
-      Object.fromEntries(
-        labels.filter(label => label.languageCodes.includes(code)).map(label => [label.id, 'text'])
-      ),
+      labels
+        .filter(label => label.languageCodes.includes(code))
+        .reduce<LocaleTexts>((data, { id }) => withTranslation(data, id, 'text'), {}),
     ])
   );
   fs.writeFileSync(path.join(directory, 'labels.json'), JSON.stringify(locales));

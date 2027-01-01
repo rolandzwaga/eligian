@@ -9,7 +9,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { extensionOf, fileType } from '@eligian/shared-utils';
+import { extensionOf, fileType, parseJsonFile } from '@eligian/shared-utils';
 import { readLocaleKeys } from '../locales/locales-file.js';
 import { programFiles, type ReadText } from '../utils/program-files.js';
 import type { ProjectRule } from './rule.js';
@@ -42,7 +42,7 @@ function filesBelow(directory: string): string[] {
 function isLocales(file: string, text: string): boolean {
   try {
     const { keys } = readLocaleKeys(text, file, () => '{}');
-    const languages = Object.keys(JSON.parse(text) as object);
+    const languages = Object.keys(parseJsonFile(text) as object);
     return keys.length > 0 && languages.every(code => /^[a-z]{2,3}-[A-Z]{2}$/.test(code));
   } catch {
     return false;

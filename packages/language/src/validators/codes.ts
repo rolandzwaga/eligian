@@ -50,6 +50,8 @@ const SOURCES = {
   duplicate_extensions_import: 'validator',
   duplicate_host_declaration: 'validator',
   duplicate_host_parameter: 'validator',
+  'required-after-optional': 'validator',
+  'locale-name-with-dot': 'validator',
   duplicate_language_code: 'validator',
   duplicate_lifecycle_block: 'validator',
   duplicate_parameter: 'validator',

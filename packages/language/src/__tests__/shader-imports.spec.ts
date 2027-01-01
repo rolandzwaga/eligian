@@ -5,6 +5,7 @@
  * this way is delivered to a renderer as an Eligius template.
  */
 
+import { stripBom } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import { AstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -25,7 +26,6 @@ import {
   buildShaderTemplates,
   isInRendererOptions,
   shaderTemplateName,
-  stripBom,
 } from '../utils/shader-imports.js';
 import { shaderOutsideRendererOptionsMessage } from '../validators/shader-validator.js';
 import {

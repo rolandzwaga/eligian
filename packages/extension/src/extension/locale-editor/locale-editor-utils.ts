@@ -5,6 +5,7 @@
  * All functions are immutable - they return new objects rather than mutating.
  */
 
+import { parseJsonFile } from '@eligian/shared-utils';
 import {
   findBlockingKey,
   findUnsafeKeySegment,
@@ -43,7 +44,7 @@ interface ParseResult {
  */
 export function parseLocalesConfiguration(text: string): ParseResult {
   try {
-    const parsed = JSON.parse(text);
+    const parsed = parseJsonFile(text);
 
     if (Array.isArray(parsed)) {
       return {

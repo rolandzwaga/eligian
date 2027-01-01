@@ -65,6 +65,41 @@ describe('operation-data dataflow (spec 047)', () => {
     return { errors, program };
   }
 
+  describe('an action that clears what its caller gave it (F032)', () => {
+    const erased = ['erased-property-access'];
+    test.each([
+      ['everything', 'clearOperationData() addClass("on")', erased],
+      [
+        'one property',
+        'removePropertiesFromOperationData(["selectedElement"]) addClass("on")',
+        erased,
+      ],
+      ['by override', 'setOperationData({a: 1}, true) addClass("on")', erased],
+      ['another property', 'removePropertiesFromOperationData(["other"]) addClass("on")', []],
+      ['and selects again', 'clearOperationData() selectElement("#a") addClass("on")', []],
+      [
+        'in one branch',
+        'if ($globaldata.x) { clearOperationData() } else { log("x") } addClass("on")',
+        erased,
+      ],
+      [
+        'in one branch, which selects again',
+        'if ($globaldata.x) { clearOperationData() selectElement("#a") } else { log("x") } addClass("on")',
+        [],
+      ],
+      [
+        'in both branches, which both select again',
+        'if ($globaldata.x) { clearOperationData() selectElement("#a") } else { clearOperationData() selectElement("#b") } addClass("on")',
+        [],
+      ],
+    ])('%s', async (_name, body, codes) => {
+      const { errors } = await check(
+        `action a() [ ${body} ] ${timeline('at 0s..1s [ selectElement("#a") a() ] [ ]')}`
+      );
+      expect(errors.map(e => e.code)).toEqual(codes);
+    });
+  });
+
   describe('the body of a `for`', () => {
     const erased = ['erased-property-access'];
     test.each([

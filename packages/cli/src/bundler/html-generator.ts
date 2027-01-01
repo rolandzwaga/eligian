@@ -24,6 +24,9 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, char => escapeMap[char] || char);
 }
 
+/** The HTML parser ends a `<style>` at the first end tag, also in a string; `\/` is a `/` in CSS. */
+const insideStyleElement = (css: string): string => css.replace(/<\/(style)/gi, '<\\/$1');
+
 /**
  * Extract ID from a CSS selector
  * @example "#container" -> "container"
@@ -118,7 +121,7 @@ export function generateHTML(config: HTMLGeneratorConfig): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${safeTitle}</title>
   <style>
-${css}
+${insideStyleElement(css)}
   </style>
 </head>
 <body>

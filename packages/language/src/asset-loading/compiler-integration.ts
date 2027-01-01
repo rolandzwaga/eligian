@@ -9,6 +9,7 @@
  */
 
 import { dirname, resolve } from 'node:path';
+import { parseJsonFile } from '@eligian/shared-utils';
 import type { ILocalesConfiguration } from 'eligius';
 import type { AssetError, SourceLocation } from '../errors/index.js';
 import {
@@ -245,7 +246,7 @@ export function loadProgramAssets(
               );
             } else {
               // Schema validation guarantees this parses successfully.
-              result.locales = JSON.parse(content) as ILocalesConfiguration;
+              result.locales = parseJsonFile(content) as ILocalesConfiguration;
               result.importMap.locales = content;
             }
           } else if (importInfo.type === 'named' && importInfo.name) {

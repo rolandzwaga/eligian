@@ -47,6 +47,31 @@ describe('translation keys of a $ref locale', () => {
   });
 });
 
+test('a byte order mark, also in a referenced file, is no part of the text (F021)', async () => {
+  const put = (file: string, data: unknown) =>
+    fs.writeFileSync(path.join(dir, file), `\uFEFF${JSON.stringify(data)}`);
+  put('locales.json', { 'en-US': { $ref: './en.json' }, 'nl-NL': { title: 'Hoi' } });
+  put('en.json', { title: 'Hi' });
+  expect(await codes(IMPORT)).toEqual([]);
+  expect(await codes(IMPORT, 'titel')).toEqual(['unknown_label_id']);
+});
+
+test('a name with a dot is no key (F014)', async () => {
+  write('locales.json', { 'en-US': { 'nav.home': 'Home' }, 'nl-NL': { 'nav.home': 'Thuis' } });
+  expect((await codes(IMPORT, 'nav.home')).sort()).toEqual([
+    'locale-name-with-dot',
+    'unknown_label_id',
+  ]);
+  const nested = { nav: { home: 'Home' } };
+  write('locales.json', { 'en-US': nested, 'nl-NL': nested });
+  expect(await codes(IMPORT, 'nav.home')).toEqual([]);
+});
+
+test('a locales file without keys: the key is what is missing (F034)', async () => {
+  write('locales.json', { 'en-US': {} });
+  expect(await codes(IMPORT)).toEqual(['unknown_label_id']);
+});
+
 test('a removed locales import is noticed by the next check in the same process', async () => {
   write('locales.json', { 'en-US': { title: 'Hi' }, 'nl-NL': { title: 'Hoi' } });
   expect(await codes('')).toEqual(['no_labels_import']);

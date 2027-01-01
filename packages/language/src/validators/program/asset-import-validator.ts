@@ -340,8 +340,20 @@ export class ProgramAssetImportValidator extends BaseValidator {
           report(fault.message, fault.hint);
           continue;
         }
-        const { keys, complete } = readLocaleKeys(content, absolutePath);
+        const { keys, complete, dottedNames } = readLocaleKeys(content, absolutePath);
         labelRegistry.updateLabelsFile(fileUri, keys, complete);
+        if (dottedNames.length > 0) {
+          const [name] = dottedNames;
+          const more = dottedNames.length > 1 ? ` (and ${dottedNames.length - 1} more)` : '';
+          accept(
+            'warning',
+            `'${name}'${more} in '${localesPath}' has a dot in its name, and a translation key is split at its dots, so the text is never found. Nest the names: { ${name
+              .split('.')
+              .map(part => JSON.stringify(part))
+              .join(': { ')}: "…"${' }'.repeat(name.split('.').length)}`,
+            { node: localesImport, property: 'path', code: diagnosticCode('locale-name-with-dot') }
+          );
+        }
       } catch (e) {
         report(`Failed to load asset: ${e instanceof Error ? e.message : String(e)}`);
       }

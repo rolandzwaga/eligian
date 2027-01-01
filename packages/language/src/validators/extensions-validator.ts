@@ -171,6 +171,20 @@ export class ExtensionsValidator extends BaseValidator {
           }
           names.add(parameter.name);
         }
+        const optional = declaration.parameters.findIndex(parameter => parameter.optional);
+        const after = declaration.parameters.slice(optional + 1).find(({ optional }) => !optional);
+        // Not an error: calls that give every argument work
+        if (optional >= 0 && after) {
+          accept(
+            'warning',
+            `Parameter '${after.name}' is required and comes after '${declaration.parameters[optional].name}', which is optional. Arguments go by position, so a call cannot leave out '${declaration.parameters[optional].name}' alone: put the optional parameters last`,
+            {
+              node: after,
+              property: 'name',
+              code: diagnosticCode('required-after-optional'),
+            }
+          );
+        }
       }
     }
   }

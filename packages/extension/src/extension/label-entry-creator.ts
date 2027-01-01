@@ -10,6 +10,7 @@
  */
 
 import { isSafeTranslationKey, mergeLocaleEntryWithSkipped } from '@eligian/language';
+import { parseJsonFile } from '@eligian/shared-utils';
 import { findBlockingKey, getTranslation } from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration } from 'eligius';
 import * as vscode from 'vscode';
@@ -200,7 +201,7 @@ export async function createLabelEntry(
     // Parse JSON as ILocalesConfiguration
     let localesConfig: ILocalesConfiguration;
     try {
-      localesConfig = JSON.parse(existingContent);
+      localesConfig = parseJsonFile(existingContent) as ILocalesConfiguration;
 
       // Validate it's an object (not array - that's the old format)
       if (

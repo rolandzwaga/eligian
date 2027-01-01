@@ -21,3 +21,5 @@ export * from './package-manager.js';
 export * from './path-resolver.js';
 // Shared `_tag` discriminator guard
 export * from './tag-guard.js';
+// The text of a file without its byte order mark
+export * from './text.js';

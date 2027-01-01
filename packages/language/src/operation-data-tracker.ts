@@ -16,6 +16,28 @@
 
 import { getOperationSignature } from './compiler/operations/index.js';
 
+/** See `OperationDataTracker.cleared`. Never changed, so clones share it. */
+interface Cleared {
+  /** By name: the operation that cleared it */
+  readonly properties: ReadonlyMap<string, string>;
+  /** The operation that cleared everything, except what was set after it */
+  readonly all: { readonly operation: string; readonly except: ReadonlySet<string> } | undefined;
+}
+
+const withSet = ({ properties, all }: Cleared, property: string): Cleared => ({
+  properties: new Map([...properties].filter(([name]) => name !== property)),
+  all: all && { ...all, except: new Set([...all.except, property]) },
+});
+
+/** After a join a property is there only when both sides have it */
+const clearedInEither = (a: Cleared, b: Cleared): Cleared => ({
+  properties: new Map([...a.properties, ...b.properties]),
+  all:
+    a.all && b.all
+      ? { ...a.all, except: new Set([...a.all.except].filter(name => b.all?.except.has(name))) }
+      : (a.all ?? b.all),
+});
+
 /**
  * Tracks which properties are available on operationData at a given point
  * in an operation sequence.
@@ -39,6 +61,12 @@ export class OperationDataTracker {
    * and a join takes the other side as it is.
    */
   private unreachable = false;
+
+  /**
+   * What an operation cleared that was not known to be there: in an action the caller may have set
+   * it. Not for what was set again since.
+   */
+  private cleared: Cleared = { properties: new Map(), all: undefined };
 
   /**
    * History of property additions/removals for debugging and error messages.
@@ -128,6 +156,7 @@ export class OperationDataTracker {
    */
   assume(property: string): void {
     this.availableProperties.add(property);
+    this.cleared = withSet(this.cleared, property);
   }
 
   /** Add properties written by an operation with dynamic outputs (e.g. setOperationData). */
@@ -142,6 +171,13 @@ export class OperationDataTracker {
     for (const property of properties) {
       this.remove(operation, property);
     }
+    this.cleared = {
+      ...this.cleared,
+      properties: new Map([
+        ...this.cleared.properties,
+        ...properties.map(property => [property, operation] as const),
+      ]),
+    };
   }
 
   /** Replace the whole state with `properties` (setOperationData with override). */
@@ -153,6 +189,7 @@ export class OperationDataTracker {
   /** Remove every property (clearOperationData without a property list). */
   clearAll(operation: string): void {
     this.removeProperties(operation, Array.from(this.availableProperties));
+    this.cleared = { properties: new Map(), all: { operation, except: new Set() } };
     this.unknown = false;
   }
 
@@ -173,6 +210,7 @@ export class OperationDataTracker {
 
   private add(operation: string, property: string): void {
     this.availableProperties.add(property);
+    this.cleared = withSet(this.cleared, property);
     this.history.push({ operation, action: 'added', property });
   }
 
@@ -224,6 +262,17 @@ export class OperationDataTracker {
   }
 
   /**
+   * The operation that cleared a property which was not known to be there, and is not set since
+   * (see {@link cleared}).
+   */
+  findClearing(propertyName: string): { operation: string } | undefined {
+    const { properties, all } = this.cleared;
+    const operation =
+      properties.get(propertyName) ?? (all?.except.has(propertyName) ? undefined : all?.operation);
+    return operation === undefined ? undefined : { operation };
+  }
+
+  /**
    * Clone the tracker (useful for control flow branches).
    */
   clone(): OperationDataTracker {
@@ -231,6 +280,7 @@ export class OperationDataTracker {
     cloned.availableProperties = new Set(this.availableProperties);
     cloned.history = [...this.history];
     cloned.unknown = this.unknown;
+    cloned.cleared = this.cleared;
     cloned.unreachable = this.unreachable;
     return cloned;
   }
@@ -245,6 +295,7 @@ export class OperationDataTracker {
       this.availableProperties = new Set(other.availableProperties);
       this.history = [...other.history];
       this.unknown = other.unknown;
+      this.cleared = other.cleared;
       this.unreachable = false;
       return;
     }
@@ -258,6 +309,8 @@ export class OperationDataTracker {
     this.availableProperties = intersection;
     // Unknown in either branch: any property may be present after the join.
     this.unknown = this.unknown || other.unknown;
+
+    this.cleared = clearedInEither(this.cleared, other.cleared);
 
     // Merge histories. Branch trackers are clones of the same pre-branch
     // tracker, so they share its history entries (same objects) as a prefix:
