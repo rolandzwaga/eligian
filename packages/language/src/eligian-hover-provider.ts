@@ -4,7 +4,7 @@
  * Provides rich hover information for:
  * - Operations (showing their descriptions from the operation registry)
  * - CSS classes and IDs (showing definitions and rules from imported CSS)
- * - Import statements (showing inferred Typir types)
+ * - Import statements (what they bring in)
  *
  * The markdown/Hover builders live in `hover/hover-builders.ts`; this class
  * keeps the `getHoverContent` orchestration (AST detection + dispatch) and
@@ -73,8 +73,8 @@ import { buildTimelineHover } from './hover/timeline-hover.js';
 import { valueMarkdown } from './hover/value-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
+import type { LabelRegistryService } from './locales/label-registry.js';
 import { cssUseAt } from './lsp/css-navigation.js';
-import type { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
 import { textKinds } from './typing/parameter-uses.js';
 import { showAnnotation, TEXT_KIND_NAMES, type TextKind } from './typing/types.js';
 import { createMarkdownHover } from './utils/hover-utils.js';

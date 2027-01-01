@@ -4,12 +4,12 @@
  * Pure validation functions for label ID parameters using registry lookup
  * and Levenshtein-based suggestions for typos.
  *
- * @module type-system-typir/validation/label-id-validation
+ * @module validators/operation-call/label-id-validation
  */
 
+import type { LabelRegistryService } from '../../locales/label-registry.js';
 import { findSimilar } from '../../utils/similar-names.js';
-import { diagnosticCode } from '../../validators/codes.js';
-import type { LabelRegistryService } from '../utils/label-registry.js';
+import { diagnosticCode } from '../codes.js';
 
 /**
  * Validation error for unknown label ID

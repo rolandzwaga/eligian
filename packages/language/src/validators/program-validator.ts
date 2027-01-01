@@ -45,6 +45,10 @@ export class ProgramValidator extends BaseValidator {
     this.duplicates.checkDuplicateConstants(program, accept);
   }
 
+  checkDuplicateDefaultImports(program: Program, accept: ValidationAcceptor): void {
+    this.duplicates.checkDuplicateDefaultImports(program, accept);
+  }
+
   checkDuplicateEventActions(program: Program, accept: ValidationAcceptor): void {
     this.duplicates.checkDuplicateEventActions(program, accept);
   }

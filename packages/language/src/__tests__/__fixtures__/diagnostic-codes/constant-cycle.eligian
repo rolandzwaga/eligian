@@ -1,4 +1,4 @@
-// constant-validation.ts (Typir): a constant that refers to itself
+// constant-validator.ts: a constant that refers to itself
 styles "./styles.css"
 const a = @b
 const b = @a

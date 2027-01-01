@@ -170,7 +170,7 @@ describe('Eligian Grammar - Validation', () => {
       const code = loadFixture('invalid-time-range.eligian');
       const { errors } = await ctx.parseAndValidate(code);
 
-      // Exactly one rule (Typir TimedEvent validation) reports an inverted range
+      // Exactly one rule reports an inverted range
       const timeRangeErrors = errors.filter(
         e =>
           messageText(e.message).includes('end time') &&

@@ -15,7 +15,7 @@ import type { AstNode, LangiumDocument } from 'langium';
 import { URI } from 'langium';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from '../locales/label-registry.js';
 import { animateParameterPlacement } from '../validators/operation-call/frame-parameter-validator.js';
 import {
   createTestContext,

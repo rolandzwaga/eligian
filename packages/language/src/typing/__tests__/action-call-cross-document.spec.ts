@@ -43,7 +43,7 @@ function timelineProgram(body: string, preamble = ''): string {
   `;
 }
 
-describe('Typir action call matching across documents', () => {
+describe('arguments of an action call across documents', () => {
   const otherDoc = {
     uri: OTHER_URI,
     content: `
@@ -101,27 +101,23 @@ describe('after edits', () => {
     timeline "t" in "#c" using raf { at 0s..3s ${name}(5) }
   `;
 
-  test('an edit of one document keeps the error in the other, and no types pile up', async () => {
+  test('an edit of one document keeps the error in the other', async () => {
     const ctx = createTestContextWithMockFS();
     const docs = await setupDocuments(ctx, [
       { uri: OTHER_URI, content: program('show') },
       { uri: MAIN_URI, content: program('show') },
     ]);
     const builder = ctx.services.shared.workspace.DocumentBuilder;
-    const types = () =>
-      ctx.services.Eligian.typir.infrastructure.Graph.getAllRegisteredTypes().length;
-    const before = types();
     for (const text of ['show', 'hide', 'show']) {
       ctx.mockFs!.writeFile(OTHER_URI, program(text));
       await builder.update([URI.parse(OTHER_URI)], []);
     }
     const errors = (docs.get(MAIN_URI)!.diagnostics ?? []).filter(d => d.code === 'parameter_type');
     expect(errors).toHaveLength(1);
-    expect(types()).toBe(before);
   });
 });
 
-describe('Typir action call matching for imported actions', () => {
+describe('arguments of a call of an imported action', () => {
   const lib = { uri: LIB_URI, content: LIBRARY };
 
   test('an aliased import call is type-checked against the library action', async () => {

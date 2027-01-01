@@ -1,7 +1,7 @@
 /**
  * Unit tests for import validation rules
  *
- * Tests verify that Typir validation rules correctly detect:
+ * Tests verify that the import checks correctly detect:
  * - Duplicate default imports (layout/styles/provider)
  * - Asset type mismatches (file extension vs explicit type)
  *
@@ -11,8 +11,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createTestContext } from '../../../__tests__/test-helpers.js';
-import { messageText } from '../../../utils/diagnostic-message.js';
+import { createTestContext } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('Import Validation Rules (Unit)', () => {
   const ctx = createTestContext();

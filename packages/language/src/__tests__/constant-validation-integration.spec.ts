@@ -1,5 +1,5 @@
 /**
- * Integration tests for Typir-based constant validation (User Story 2)
+ * Integration tests for constant validation (User Story 2)
  *
  * Tests cover:
  * - Reserved keyword detection in constant declarations

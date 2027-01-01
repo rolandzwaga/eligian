@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from 'vitest';
-import { inferAssetType } from '../asset-type-inference.js';
+import { DEFAULT_IMPORT_TYPES, inferAssetType } from '../asset-type-inference.js';
 
 describe('inferAssetType() - T054-T056', () => {
   describe('T054: All supported extensions', () => {
@@ -122,5 +122,14 @@ describe('inferAssetType() - T054-T056', () => {
     test('should return undefined for hidden files without extension', () => {
       expect(inferAssetType('./.gitignore')).toBeUndefined();
     });
+  });
+});
+
+test('what a default import brings in', () => {
+  expect(DEFAULT_IMPORT_TYPES).toEqual({
+    layout: 'html',
+    styles: 'css',
+    provider: 'media',
+    locales: 'json',
   });
 });

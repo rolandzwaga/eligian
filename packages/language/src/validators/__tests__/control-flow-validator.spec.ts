@@ -10,8 +10,8 @@
  */
 
 import { describe, expect, test } from 'vitest';
-import { createTestContext } from '../../../__tests__/test-helpers.js';
-import { messageText } from '../../../utils/diagnostic-message.js';
+import { createTestContext } from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('Control Flow Validation (Unit Tests)', () => {
   const ctx = createTestContext();

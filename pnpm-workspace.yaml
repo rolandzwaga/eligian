@@ -45,8 +45,6 @@ minimumReleaseAgeExclude:
   - '@effect/tsgo'
   - '@effect/tsgo-*'
   - eligius
-  - typir-langium@0.3.4
-  - typir@0.3.4
 
 # linkedom (of WXT, which builds Eligius DevTools) asks for htmlparser2 10, whose domutils 3 has
 # known vulnerabilities; domutils is fixed from 4.1.0, which htmlparser2 12 uses. Remove this once

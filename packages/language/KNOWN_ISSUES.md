@@ -316,8 +316,7 @@ addController("DOMEventListenerController", { eventName: "click", actions: ["pin
 At runtime the controller gets `eventName = { … }` and no `actions`: nothing
 happens, and neither `check` (lint included) nor `smoke` reports it.
 
-**Fix to make:** a validator (or the typir type of the controller's metadata
-parameters) that rejects an object literal where a controller's positional
+**Fix to make:** a validator that rejects an object literal where a controller's positional
 parameter expects a string / array, with a message pointing at the positional form;
 `eligian smoke` could additionally flag an `addControllerToElement` whose required
 controller inputs are missing. Reproduce with the snippet above in a scratch

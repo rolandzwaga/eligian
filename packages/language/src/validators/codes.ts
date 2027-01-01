@@ -208,7 +208,7 @@ const SOURCES = {
   'route-navigation-stays-stopped': 'validator',
   'route-menu-unknown-route': 'validator',
 
-  // Eligian Typir rule codes (type-system-typir/validation/**)
+  // Constants, `if` and `for`, imports and times
   'constant-reserved-name': 'type',
   'constant-cycle': 'type',
   'if-condition-not-boolean': 'type',

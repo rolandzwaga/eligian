@@ -1,19 +1,11 @@
 /**
- * Const Reference Cycle Detection
- *
- * A const's value can reference other consts (`const a = @b`), and the scope provider
- * makes every program-level const visible regardless of declaration order, including to
- * itself. A cyclic chain (`const a = @a`, `const a = @b` + `const b = @a`) has no value
- * and would make Typir's recursive inference (VariableDeclaration -> value ->
- * VariableReference -> VariableDeclaration) loop: Typir throws "There is a recursion loop
- * for inferring the type" instead of returning a problem. These helpers find such cycles
- * so inference can opt out and validation can report them.
- *
- * @module type-system-typir/utils/const-cycles
+ * Constants that refer to themselves: `const a = @a`, or `const a = @b` with `const b = @a`. The
+ * scope provider makes every constant of a program visible, whatever the order, so the grammar
+ * allows them. They have no value.
  */
 
 import { AstUtils } from 'langium';
-import { isVariableReference, type VariableDeclaration } from '../../generated/ast.js';
+import { isVariableReference, type VariableDeclaration } from '../generated/ast.js';
 
 /** Consts directly referenced (anywhere) in the value of `decl`. */
 function referencedConsts(decl: VariableDeclaration): VariableDeclaration[] {

@@ -1,30 +1,17 @@
 /**
- * Regression tests for the low-severity Typir findings of the 2026-10-22 audit:
- *
- * - #18 Cyclic or self-referencing consts crashed inference with an uncaught Typir
- *   "recursion loop for inferring the type" exception, surfaced only as the generic
- *   "An error occurred during validation" diagnostic.
- * - #19 An arity mismatch on a timeline action call was reported twice: once by the
- *   Langium ParameterValidator and once as a long nested Typir message that exposed the
- *   internal signature `foo(a: any, b: any)`.
- * - #20 Unresolved variable/parameter references inferred as Typir's Top type ('any'),
- *   adding a second, misleading diagnostic next to the linking error.
- * - #21 Every built-in operation had an unused Typir function type, so Typir's call
- *   validation inferred the arguments of every built-in call for nothing.
- * - #22 Test gap: const cycles and InlineEndableAction call contexts.
+ * Constants that refer to themselves, references to nothing, and where the arguments of a call are
+ * checked: one clear diagnostic each, and none on top of it (the audit of 2026-10-22, #18 to #22).
  */
 
-import type { AstNode } from 'langium';
 import { beforeAll, describe, expect, test } from 'vitest';
 import {
   createTestContext,
   DiagnosticSeverity,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
-import { isOperationCall } from '../../generated/ast.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 
-describe('Typir low-severity audit findings', () => {
+describe('constants and calls', () => {
   let ctx: TestContext;
 
   beforeAll(() => {
@@ -32,7 +19,6 @@ describe('Typir low-severity audit findings', () => {
   });
 
   let counter = 0;
-  /** Unique action name per test (action types of earlier documents stay registered). */
   const uniqueName = (base: string) => `${base}_${++counter}`;
 
   const GENERIC_VALIDATION_ERROR = 'An error occurred during validation';
@@ -78,9 +64,8 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(@a)
         }
       `);
-      // Typir prefixes its diagnostics with "While validating the AstNode ..., this error is found:"
       const messages = errors.map(e => messageText(e.message));
-      const reported = (text: string) => messages.some(m => m.endsWith(text));
+      const reported = (text: string) => messages.includes(text);
       expect(reported("Constant 'a' refers to itself (a -> b -> a)")).toBe(true);
       expect(reported("Constant 'b' refers to itself (b -> a -> b)")).toBe(true);
     });
@@ -195,7 +180,7 @@ describe('Typir low-severity audit findings', () => {
       expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
-    test('correct arity with a wrong type is still reported by Typir', async () => {
+    test('correct arity with a wrong type is still reported', async () => {
       const name = uniqueName('foo');
       const { errors } = await ctx.parseAndValidate(`
         action ${name}(a: string, b: number) [
@@ -241,7 +226,7 @@ describe('Typir low-severity audit findings', () => {
       `);
       // the linking error is still there ...
       expect(errors.length).toBeGreaterThan(0);
-      // ... but no Typir call mismatch on top of it
+      // ... but no mismatch on top of it
       expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
@@ -263,7 +248,7 @@ describe('Typir low-severity audit findings', () => {
   });
 
   describe('#22 action call contexts', () => {
-    test('a call inside an inline endable action block is not type-checked by Typir', async () => {
+    test('a call inside an inline endable action block is not checked', async () => {
       const name = uniqueName('foo');
       const { errors } = await ctx.parseAndValidate(`
         action ${name}(a: string) [
@@ -276,7 +261,7 @@ describe('Typir low-severity audit findings', () => {
       expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
-    test('a call inside an action body is not type-checked by Typir', async () => {
+    test('a call inside an action body is not checked', async () => {
       const name = uniqueName('foo');
       const caller = uniqueName('caller');
       const { errors } = await ctx.parseAndValidate(`
@@ -306,38 +291,6 @@ describe('Typir low-severity audit findings', () => {
       const mismatch = errors.filter(e => e.code === 'parameter_type');
       expect(mismatch.length).toBeGreaterThan(0);
       expect(mismatch[0].severity).toBe(DiagnosticSeverity.Error);
-    });
-  });
-
-  describe('#21 built-in operation calls are not type-checked by Typir', () => {
-    test('validation infers none of the arguments of built-in operation calls', async () => {
-      const inference = ctx.services.Eligian.typir.Inference;
-      const original = inference.inferType;
-      const inferred: AstNode[] = [];
-      inference.inferType = (node: AstNode) => {
-        inferred.push(node);
-        return original.call(inference, node);
-      };
-      try {
-        const name = uniqueName('foo');
-        const { errors } = await ctx.parseAndValidate(`
-          action ${name}() [
-            selectElement("#box")
-            wait(5)
-            setStyle({ opacity: 1 })
-          ]
-          timeline "t" in "#c" using raf {
-            at 0s..3s ${name}()
-          }
-        `);
-        expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
-      } finally {
-        inference.inferType = original;
-      }
-      const operationArguments = inferred.filter(
-        node => isOperationCall(node.$container) && node.$containerProperty === 'args'
-      );
-      expect(operationArguments).toEqual([]);
     });
   });
 });

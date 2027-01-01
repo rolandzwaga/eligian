@@ -1,7 +1,7 @@
 /**
  * Regression tests: timeline container selector syntax.
  *
- * The Typir timeline rule used to validate the container selector with an ASCII-only
+ * A former rule validated the container selector with an ASCII-only
  * character whitelist, so valid selectors with non-ASCII identifiers (`#café`), backslash
  * escapes (Tailwind `.sm\:flex`) or `/` / `%` in attribute values were rejected with
  * "Invalid CSS selector", blocking compilation. Selector syntax is decided by the real
@@ -13,8 +13,8 @@ import {
   createTestContext,
   setupCSSRegistry,
   type TestContext,
-} from '../../../__tests__/test-helpers.js';
-import { messageText } from '../../../utils/diagnostic-message.js';
+} from '../../__tests__/test-helpers.js';
+import { messageText } from '../../utils/diagnostic-message.js';
 
 describe('Timeline container selector syntax', () => {
   let ctx: TestContext;

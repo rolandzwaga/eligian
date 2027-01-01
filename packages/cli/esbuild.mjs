@@ -3,7 +3,7 @@
 //
 // The workspace packages (@eligian/language, @eligian/shared-utils) are not
 // published: they are bundled in, from their TypeScript sources, together with
-// their own dependencies (Langium, Typir, PostCSS, ...). Only this package's
+// their own dependencies (Langium, PostCSS, ...). Only this package's
 // `dependencies` stay external: npm installs them, and some must be real files
 // at runtime (esbuild's binary; eligius and jquery, which `--bundle` bundles
 // into a presentation).

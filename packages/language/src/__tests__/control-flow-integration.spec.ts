@@ -1,7 +1,7 @@
 /**
  * Integration Tests: Control Flow Type Checking (US4)
  *
- * Tests Typir integration for validating control flow statements:
+ * Control flow statements:
  * - IfStatement: Condition must be boolean (warning if not)
  * - ForStatement: Collection must be array (error if not)
  *

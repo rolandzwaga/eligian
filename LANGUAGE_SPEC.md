@@ -4125,7 +4125,7 @@ action fadeIn(selector: string, duration: number) [
 
 1. **Parse**: Langium parses `.eligian` source to AST
 2. **Validate**: Semantic validation (scoping, name resolution)
-3. **Type Check**: Typir validates type annotations (if present)
+3. **Type Check**: what each value is, and whether it fits where it is used
 4. **Transform**: AST → Eligius JSON configuration
 5. **Optimize**: Dead code elimination, constant folding
 6. **Emit**: Output JSON file
@@ -4441,7 +4441,7 @@ The Eligian DSL provides comprehensive CSS support with real-time validation, ho
 
 ### 12.1 CSS File Imports
 
-Import a CSS file with the `styles` keyword. A document has **one** `styles` import: a second one is an error (`import-duplicate-default`, from the Typir rule in `type-system-typir/validation/import-validation.ts`):
+Import a CSS file with the `styles` keyword. A document has **one** `styles` import: a second one is an error (`import-duplicate-default`):
 
 ```text
 Duplicate 'styles' import. Only one styles import is allowed per document.

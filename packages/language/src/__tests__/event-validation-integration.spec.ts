@@ -1,7 +1,7 @@
 /**
  * Integration tests for User Story 3 (US3): Timeline Event Validation
  *
- * Tests Typir-based validation of timeline events:
+ * Validation of timeline events:
  * - TimedEvent: startTime ≥ 0, endTime > startTime
  * - SequenceEvent: duration > 0
  * - StaggerEvent: delay > 0

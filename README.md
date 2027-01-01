@@ -117,7 +117,7 @@ action fadeIn(selector, duration) [
 - Vitest suites across all packages
 - Grammar parsing tests
 - Semantic validation tests
-- Type system tests (Typir integration)
+- Type system tests
 - Compiler pipeline tests
 - Code completion tests
 - CSS validation tests
@@ -136,7 +136,6 @@ packages/
 │   │   ├── eligian-validator.ts     # Semantic validation rules
 │   │   ├── eligian-completion-provider.ts  # Code completion
 │   │   ├── typing/                  # Types of values, arguments and $operationdata
-│   │   ├── type-system-typir/       # Checks of imports, constants, if and for (Typir)
 │   │   ├── compiler/                # Effect-based compiler (AST → Eligius JSON)
 │   │   ├── completion/              # Completion modules
 │   │   ├── css/                     # CSS validation and hover
@@ -187,7 +186,7 @@ packages/
 - **Language**: TypeScript 7 (compiled to JavaScript for Node.js runtime)
 - **Grammar Framework**: [Langium](https://langium.org/) 4 - TypeScript-based language workbench
 - **Compiler Runtime**: [Effect](https://effect.website/) 4 (typed errors, services and layers)
-- **Type System**: [Typir](https://github.com/TypeFox/typir) (with `typir-langium`)
+- **Type System**: our own ([`packages/language/src/typing`](packages/language/src/typing/README.md))
 - **Build Tools**: esbuild (fast bundling), Vitest (testing), Biome 2 (linting/formatting), pnpm (workspaces)
 - **Target Platform**: Node.js 22.12+ (CLI), VS Code 1.146+ (extension)
 

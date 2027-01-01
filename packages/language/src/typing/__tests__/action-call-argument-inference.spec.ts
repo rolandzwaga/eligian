@@ -11,7 +11,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 
-describe('Typir inference for timeline action call arguments', () => {
+describe('types of the arguments of an action call', () => {
   let ctx: TestContext;
 
   beforeAll(() => {

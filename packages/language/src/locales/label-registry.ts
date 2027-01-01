@@ -7,7 +7,7 @@
  * - Query API for validation and hover information
  * - Hot-reload support (updates when labels file changes)
  *
- * @module type-system-typir/utils/label-registry
+ * @module locales/label-registry
  */
 
 /**

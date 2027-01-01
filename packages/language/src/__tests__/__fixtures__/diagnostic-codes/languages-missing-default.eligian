@@ -1,4 +1,4 @@
-// languages-validation.ts (Typir): several languages, none marked default
+// languages-validator.ts: several languages, none marked default
 languages {
   "en-US" "English"
   "nl-NL" "Nederlands"

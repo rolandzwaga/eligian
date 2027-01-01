@@ -1,12 +1,4 @@
-/**
- * LanguagesType Typir Integration Tests
- *
- * Tests for the LanguagesType Typir integration to verify that type inference
- * works correctly for languages blocks.
- *
- * Feature 037: User Story 5 - Typir Type Integration
- * Tasks: T047-T050, T058
- */
+/** The languages block (Feature 037). */
 
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import {
@@ -18,7 +10,7 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 
-describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
+describe('languages block', () => {
   let ctx: TestContext;
 
   beforeAll(() => {
@@ -31,7 +23,7 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
     setupCSSRegistry(ctx, 'file:///styles.css', CSS_FIXTURES.common);
   });
 
-  describe('T047-T050: Languages block type inference', () => {
+  describe('entries', () => {
     test('should parse and validate single language block without errors', async () => {
       const code = `
         languages {
@@ -90,7 +82,7 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
       expect(defaultEntry.code).toBe('nl-NL');
     });
 
-    test('should validate language code format via Langium validator', async () => {
+    test('should validate language code format', async () => {
       const code = `
         languages {
           "EN-US" "English"
@@ -106,14 +98,14 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
 
       const { errors } = await ctx.parseAndValidate(code);
 
-      // Should have format validation error (from Langium validator, not Typir)
+      // Should have format validation error
       const formatErrors = errors.filter(e =>
         messageText(e.message).includes('Invalid language code format')
       );
       expect(formatErrors.length).toBeGreaterThan(0);
     });
 
-    test('should validate duplicate language codes via Langium validator', async () => {
+    test('should validate duplicate language codes', async () => {
       const code = `
         languages {
           * "en-US" "English"
@@ -130,14 +122,14 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
 
       const { errors } = await ctx.parseAndValidate(code);
 
-      // Should have duplicate code error (from Langium validator, not Typir)
+      // Should have duplicate code error
       const dupErrors = errors.filter(e =>
         messageText(e.message).includes('Duplicate language code')
       );
       expect(dupErrors.length).toBeGreaterThan(0);
     });
 
-    test('should validate default marker rules via Langium validator', async () => {
+    test('should validate default marker rules', async () => {
       const code = `
         languages {
           "en-US" "English"
@@ -154,7 +146,7 @@ describe('LanguagesType Typir Integration (Feature 037 US5)', () => {
 
       const { errors } = await ctx.parseAndValidate(code);
 
-      // Should have missing default marker error (from Langium validator, not Typir)
+      // Should have missing default marker error
       const markerErrors = errors.filter(
         e =>
           messageText(e.message).includes('Multiple languages') &&

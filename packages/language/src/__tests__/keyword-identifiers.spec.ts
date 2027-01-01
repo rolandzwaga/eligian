@@ -19,9 +19,8 @@ import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { CompletionList } from 'vscode-languageserver-protocol';
 import { transformAST } from '../compiler/ast-transformer.js';
 import { compile } from '../compiler/pipeline.js';
-import { RESERVED_KEYWORDS } from '../type-system-typir/types/typir-types.js';
 import { messageText } from '../utils/diagnostic-message.js';
-import { RESERVED_KEYWORDS as VALIDATION_RESERVED_KEYWORDS } from '../validators/validation-constants.js';
+import { RESERVED_KEYWORDS } from '../validators/validation-constants.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -334,21 +333,6 @@ describe('Keywords as names', () => {
 
     test('RESERVED_KEYWORDS are unchanged', () => {
       expect([...RESERVED_KEYWORDS].sort()).toEqual([
-        'action',
-        'break',
-        'const',
-        'continue',
-        'else',
-        'endable',
-        'for',
-        'if',
-        'import',
-        'on',
-        'sequence',
-        'stagger',
-        'timeline',
-      ]);
-      expect([...VALIDATION_RESERVED_KEYWORDS].sort()).toEqual([
         'action',
         'break',
         'const',

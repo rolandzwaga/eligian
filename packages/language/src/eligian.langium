@@ -1191,7 +1191,7 @@ ArrayLiteral:
  * prefers the time-unit reading, which is what it did before.
  *
  * Keep the reserved list in sync with RESERVED_KEYWORDS in
- * type-system-typir/types/typir-types.ts and validators/validation-constants.ts.
+ * validators/validation-constants.ts.
  * eligian-completion-provider.ts (NAME_RULES) never offers the keywords listed
  * in this rule or in FeatureName as keyword completions.
  */

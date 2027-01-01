@@ -25,14 +25,15 @@ action place(text, how) [ selectElement("#a") setElementContent(text, how) ]
 | `parameter-uses.ts` | `usesOf` an action: what it does with each parameter, also through the actions that it calls. From it comes the kind of a text too (selector, class name, translation key, route) |
 | `inferred-types.ts` | All the uses of a parameter as one type, for the editor |
 | `misfits.ts`, `check-arguments.ts` | Where a value does not fit, and what to say about it |
+| `check-control-flow.ts` | Whether a value fits as the condition of an `if`, and as the list of a `for` |
 | `engine-failures.ts` | With which values an operation throws or does nothing |
 | `step-types.ts` | What `$operationdata.<name>` is at each step. `../dataflow/operation-dataflow.ts` writes it down while it walks through the operations |
 | `tween-vars.ts` | The settings of a `tween`, by Eligius' own rules |
 | `json-type.ts` | The type of a file that `loadJson` reads |
 | `host-types.ts`, `read-host-types.ts` | The types of a host module, read with TypeScript 7. The second is a bundle of its own, for Node only |
 
-Who uses them: `../validators/operation-call/parameter-validator.ts` (arguments), `../validators/dataflow-validator.ts` (`$operationdata`), `../validators/host-types-validator.ts`, and in the editor `../hover/value-hover.ts`, `../completion/field-completion.ts`, `../lsp/add-type-action.ts` and the inlay hints.
+Who uses them: `../validators/operation-call/parameter-validator.ts` (arguments), `../validators/dataflow-validator.ts` (`$operationdata`), `../validators/host-types-validator.ts`, `../validators/control-flow-validator.ts` (`if` and `for`), and in the editor `../hover/value-hover.ts`, `../completion/field-completion.ts`, `../lsp/add-type-action.ts` and the inlay hints.
 
 ## Why not Typir
 
-[Typir](../type-system-typir/README.md) has the checks of imports, constants, `if` and `for`. A trial of both (phase 1 of the spec) chose a module of our own for the rest: `$operationdata.x` is something else at each step, while Typir gives a node one type, and types that depend on the action that is called stayed in Typir's graph after their document had changed.
+Until spec 070 the types came from [Typir](https://github.com/TypeFox/typir). A trial of both (phase 1 of the spec) chose a module of our own: `$operationdata.x` is something else at each step, while Typir gives a node one type, and types that depend on the action that is called stayed in Typir's graph after their document had changed. `if` and `for` came over too. What else was there does not ask for a type, so it is in ordinary validators: names and cycles of constants, imports, empty timelines.

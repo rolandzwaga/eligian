@@ -52,13 +52,10 @@ describe('eligian check --format json codes', () => {
     expect(duplicate[0].code).toBe('import-duplicate-default');
   });
 
-  it('video without from → one coded diagnostic, no Typir prefix', () => {
+  it('video without from → one coded diagnostic', () => {
     const diagnostics = check('video-without-from.eligian');
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].code).toBe('timeline-source-required');
-    expect(diagnostics.filter(d => d.message.startsWith('While validating the AstNode'))).toEqual(
-      []
-    );
   });
 
   it('undeclared label → unresolved-reference', () => {

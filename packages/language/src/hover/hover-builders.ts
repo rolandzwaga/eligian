@@ -23,10 +23,9 @@ import type {
   NamedImport,
 } from '../generated/ast.js';
 import { isDefaultImport, isOperationCall, isStringLiteral } from '../generated/ast.js';
-import { inferAssetTypeFromKeyword } from '../type-system-typir/inference/import-inference.js';
-import type { LabelRegistryService } from '../type-system-typir/utils/label-registry.js';
+import type { LabelRegistryService } from '../locales/label-registry.js';
 import { showAnnotation } from '../typing/types.js';
-import { inferAssetType } from '../utils/asset-type-inference.js';
+import { DEFAULT_IMPORT_TYPES, inferAssetType } from '../utils/asset-type-inference.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -333,13 +332,7 @@ export function buildControllerHover(
   return undefined;
 }
 
-/**
- * Build hover content for import statements
- *
- * Note: We don't use Typir.inferType() here because hover is called outside
- * the validation cycle and the AST nodes may not have $document links yet.
- * Instead, we replicate the same logic as the Typir inference rules.
- */
+/** Build hover content for import statements: `Import<css>` and the file */
 export function buildImportHover(importNode: DefaultImport | NamedImport): Hover | undefined {
   // Get the file path from the import
   const path = importNode.path;
@@ -347,9 +340,7 @@ export function buildImportHover(importNode: DefaultImport | NamedImport): Hover
   // Get asset type from the import node
   let assetType: string;
   if (isDefaultImport(importNode)) {
-    // Default imports share the Typir keyword mapping
-    // (layout→html, styles→css, provider→media, locales→json)
-    assetType = inferAssetTypeFromKeyword(importNode.type);
+    assetType = DEFAULT_IMPORT_TYPES[importNode.type];
   } else {
     // Named imports: use explicit type or infer from extension
     if (importNode.assetType) {

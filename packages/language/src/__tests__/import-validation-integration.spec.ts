@@ -1,5 +1,5 @@
 /**
- * Integration tests for Typir-based import validation (User Story 1)
+ * Integration tests for import validation (User Story 1)
  *
  * Tests cover:
  * - Import type inference and hover display
@@ -39,7 +39,6 @@ describe('US1: Import Statement Type Checking (Integration)', () => {
     const cleanCode = code.replace('|', '');
     const document = await ctx.parse(cleanCode);
 
-    // Build the document with validation to ensure Typir types are inferred
     await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
 
     const position = document.textDocument.positionAt(cursorIndex);

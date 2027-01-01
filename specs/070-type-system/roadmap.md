@@ -62,7 +62,7 @@ Tried with small programs, `eligian check`:
 
 | # | Question | Decision | Status |
 |---|---|---|---|
-| D1 | Where do the types live? | In a module of our own: plain values and pure functions (`packages/language/src/typing/`). Typir keeps what it does now. Chosen by the trial of phase 1 | User: a trial, 2027-01-01; outcome of phase 1 |
+| D1 | Where do the types live? | In a module of our own: plain values and pure functions (`packages/language/src/typing/`). Typir keeps what it does now; **changed after phase 8: Typir is gone** (section 4, *After phase 8*). Chosen by the trial of phase 1 | User: a trial, 2027-01-01; outcome of phase 1; without Typir, 2027-01-02 |
 | D2 | A parameter without an annotation? | Its type comes from how the action uses it, always, also through nested and library actions | User, 2027-01-01 |
 | D3 | New syntax? | Lists of values, lists of items and objects with fields: `"append" \| "prepend"`, `string[]`, `{title: string, year?: number}` | User, 2027-01-01 |
 | D4 | How strict? | An error when it is certain, otherwise a warning | User, 2027-01-01 |
@@ -242,7 +242,11 @@ Exit: the success criterion.
 - Completion: the fields after `@@card.` and `$operationdata.dimensions.`, the names after `$operationdata.` at that step, and in a call the fields of an object and the values of a list, as deep as they are, also for an action without annotations.
 - *Add type* is a code action on the parameter. It is not offered when the type cannot be written (`any` in it), or when something takes the whole object, which may then have more fields.
 - Inlay hints show the same type, cut at 40 characters, on by default: `eligian.inlayHints.parameterTypes`.
-- The README is `packages/language/src/typing/README.md`; the one of Typir is only about what Typir still does.
+- The README is `packages/language/src/typing/README.md`.
+
+### After phase 8: without Typir
+
+**Done on 2027-01-02.** `typir` and `typir-langium` are no longer dependencies. The check of `if` and `for` is part of `typing/` (`check-control-flow.ts`); what does not ask for a type (constants, imports, empty timelines) is in ordinary validators. The findings over the 352 `.eligian` files of the repository are the same as before: 600.
 
 ## 5. Open questions
 

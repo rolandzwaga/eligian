@@ -1,7 +1,7 @@
 /**
  * Integration Tests: Timeline Configuration Validation (US5)
  *
- * Tests Typir integration for validating timeline configurations:
+ * Timeline configurations:
  * - Video/audio providers require source
  * - RAF/custom providers should not have source (warning)
  * - Container selector must be valid CSS syntax
@@ -123,10 +123,7 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
   // Regression: an incomplete timeline (mid-edit) has no container selector.
   // `containerSelector` is mandatory in the grammar, but Langium error-recovery
   // produces a partial Timeline node with `containerSelector === undefined`.
-  // The Typir selector rule used to call `selector.trim()` on it and throw a
-  // TypeError (aborting the rest of the Timeline validation), and the Langium
-  // CSS validator emitted a spurious "Invalid CSS selector syntax" error.
-  // Both must now skip the CSS check on an absent selector.
+  // The checks skip a selector that is not there.
   test('should not throw or emit a CSS error for a timeline missing its container selector', async () => {
     const code = `
       timeline "Test" in using raf {

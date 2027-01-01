@@ -3,7 +3,7 @@
  * SC-001, SC-017).
  *
  * Every diagnostic `checkFiles` reports carries a code from the diagnostic code registry. Set (c)
- * is `__fixtures__/diagnostic-codes/`: one fixture per validator site, Typir rule file, parser and
+ * is `__fixtures__/diagnostic-codes/`: one fixture per validator site, parser and
  * linker case, each yielding its exact code.
  *
  * `checkFiles` shares one Langium workspace (check.ts: the selectorNotInLayout setting, the added
@@ -124,12 +124,12 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   // The data-variable sites, with their existing codes
   ['label-id-without-locales.eligian', 'no_labels_import', 'validator'], // label-parameter-validator.ts:206
   ['set-data-target.eligian', 'invalid_setdata_target', 'validator'], // set-data-validator.ts:52
-  // One per Eligian Typir rule file
-  ['constant-cycle.eligian', 'constant-cycle', 'type'], // constant-validation.ts
-  ['if-condition-not-boolean.eligian', 'if-condition-not-boolean', 'type'], // control-flow-validation.ts
+  // Constants, `if` and `for`, imports and times
+  ['constant-cycle.eligian', 'constant-cycle', 'type'], // constant-validator.ts
+  ['if-condition-not-boolean.eligian', 'if-condition-not-boolean', 'type'], // control-flow-validator.ts
   ['event-start-negative.eligian', 'event-start-negative', 'validator'],
-  ['import-duplicate-default.eligian', 'import-duplicate-default', 'type'], // import-validation.ts
-  ['timeline-empty.eligian', 'timeline-empty', 'type'], // timeline-validation.ts
+  ['import-duplicate-default.eligian', 'import-duplicate-default', 'type'], // duplicate-validator.ts
+  ['timeline-empty.eligian', 'timeline-empty', 'type'], // timeline-validator.ts
   // Linker, lexer, parser
   ['unresolved-reference.eligian', 'unresolved-reference', 'linker'],
   ['lexer-error.eligian', 'syntax-error', 'parser'],
@@ -192,16 +192,4 @@ describe('coded fixtures', () => {
     expect(diagnostics[0].severity).toBe('warning');
     expect(diagnostics[0].code).toBe('timeline-source-unused');
   });
-
-  it(
-    'no Typir prefix in any set-(c) message',
-    async () => {
-      for (const file of setCFiles()) {
-        for (const d of await fixtureDiagnostics(path.basename(file))) {
-          expect(d.message, describeDiagnostic(d)).not.toMatch(/^While validating /);
-        }
-      }
-    },
-    CORPUS_TIMEOUT
-  );
 });

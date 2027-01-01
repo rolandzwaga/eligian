@@ -1,14 +1,7 @@
 /**
  * Time ranges are validated by exactly one rule.
  *
- * Regression tests for the audit finding "Contradictory and duplicate
- * diagnostics: Langium start<=end rule vs Typir end>start rule, plus
- * double-reported errors". The Langium checkValidTimeRange rule accepted
- * zero-length ranges that the Typir rule rejected, every inverted range was
- * reported twice, and a partial range (`at 0s.. [`) got a false
- * "end time (0s) must be greater than start time (0s)" error.
- *
- * The single definition now: a timed event must have end > start, so a
+ * A timed event must have end > start, so a
  * zero-length range is an error, reported once.
  */
 import { beforeAll, describe, expect, test } from 'vitest';

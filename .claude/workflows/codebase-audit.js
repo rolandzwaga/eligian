@@ -59,7 +59,7 @@ const ALL_AREAS = [
   { key: 'lang-completion', what: 'completion, labels, locales, HTML, starters', paths: [`${L}/completion/**`, `${L}/labels/**`, `${L}/locales/**`, `${L}/html/**`, `${L}/starters/**`] },
   { key: 'lang-css-a11y', what: 'CSS checks, accessibility checks, asset loading', paths: [`${L}/css/**`, `${L}/a11y/**`, `${L}/asset-loading/**`] },
   { key: 'lang-validators', what: 'semantic validators', paths: [`${L}/validators/**`] },
-  { key: 'lang-types', what: 'the analysis of the folder (unused, duplicates, structure, complexity, project graph) and the list of program checks; Typir type system, dataflow, errors, schemas', paths: [`${L}/analysis/**`, `${L}/type-system-typir/**`, `${L}/dataflow/**`, `${L}/errors/**`, `${L}/types/**`, `${L}/schemas/**`] },
+  { key: 'lang-types', what: 'the analysis of the folder (unused, duplicates, structure, complexity, project graph) and the list of program checks; type system, dataflow, errors, schemas', paths: [`${L}/analysis/**`, `${L}/typing/**`, `${L}/dataflow/**`, `${L}/errors/**`, `${L}/types/**`, `${L}/schemas/**`] },
   { key: 'lang-utils', what: 'shared helpers, operation registry', paths: [`${L}/utils/**`, `${L}/timeline/**`, `${L}/compiler/operations/**`] },
   { key: 'compiler-core', what: 'compiler pipeline, folding, map, lint, review', paths: [`${L}/compiler/*`, `${L}/compiler/effects/**`, `${L}/compiler/pipeline/**`, `${L}/compiler/types/**`, `${L}/compiler/utils/**`] },
   { key: 'compiler-transformers', what: 'AST to Eligius config', paths: [`${L}/compiler/transformers/**`] },

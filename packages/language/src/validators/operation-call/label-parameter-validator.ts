@@ -5,13 +5,13 @@ import {
 } from '../../compiler/operations/host-operations.js';
 import { isArrayLiteral, isStringLiteral, type OperationCall } from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
-import { validateLabelID } from '../../type-system-typir/validation/label-id-validation.js';
 import type { MissingLabelIDData } from '../../types/code-actions.js';
 import { argumentTextKind } from '../../typing/parameter-uses.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
+import { validateLabelID } from './label-id-validation.js';
 
 /**
  * Validates `addController` calls and label-ID parameters of operation calls
