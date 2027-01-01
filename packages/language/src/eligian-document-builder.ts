@@ -51,7 +51,7 @@ import {
   type LangiumSharedCoreServices,
   URI,
 } from 'langium';
-import { resolveLibraryPath } from './compiler/pipeline.js';
+import { resolveLibraryPath } from './compiler/pipeline/library-path.js';
 import { isLibrary, isOperationCall, isProgram } from './generated/ast.js';
 import { getLibraryImportsOf } from './utils/action-scope.js';
 

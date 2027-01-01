@@ -11,7 +11,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { checkFiles } from '../../compiler/pipeline.js';
+import { checkFiles } from '../../compiler/pipeline/check.js';
 import { declaresVerticalScroll } from '../../css/css-parser.js';
 
 describe('scroll timeline container checks (Feature 049)', () => {

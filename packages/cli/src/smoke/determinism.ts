@@ -36,10 +36,11 @@ import {
 } from '@eligian/devtools/agent';
 import type { EligianMap, SourceLocation } from '@eligian/language';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
+import { boundaries } from './boundaries.js';
 import { finishFreeAnimations, injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
 import { initPhase } from './init-failure.js';
-import { boundaries, type SmokeProblem } from './smoke-runner.js';
+import type { SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
 
 /** The paths that walk one engine over many positions */

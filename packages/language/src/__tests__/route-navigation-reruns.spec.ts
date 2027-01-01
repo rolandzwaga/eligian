@@ -13,7 +13,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver';
 import { locateConfigPath } from '../compiler/eligian-map.js';
 import { compileWithMap } from '../compiler/index.js';
-import { checkFiles } from '../compiler/pipeline.js';
+import { checkFiles } from '../compiler/pipeline/check.js';
 import {
   createTestContext,
   createTestContextWithMockFS,

@@ -75,7 +75,7 @@ export interface GateResult {
   readonly metrics: RunMetrics;
 }
 
-/** The part of the eval bundle the gate uses (packages/cli/src/mcp/evals/assert.ts and its re-exports). */
+/** The part of the eval bundle the gate uses (packages/cli/src/mcp/evals/index.ts). */
 interface EvalBundle {
   runGateSteps(options: {
     dir: string;

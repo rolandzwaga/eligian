@@ -17,11 +17,8 @@ import type { ParseError, ValidationError } from '../../errors/index.js';
 import { isLibrary, type Program } from '../../generated/ast.js';
 import { resolveImportRelativePath } from '../../utils/path-utils.js';
 import { extractDocumentErrors } from './document-errors.js';
-import {
-  extractLibraryImports,
-  loadLibraryRecursive,
-  resolveLibraryPath,
-} from './library-loader.js';
+import { extractLibraryImports, loadLibraryRecursive } from './library-loader.js';
+import { resolveLibraryPath } from './library-path.js';
 import { exclusively, getOrCreateServices } from './services.js';
 
 /**

@@ -19,7 +19,6 @@ import { CodeActionKind } from 'vscode-languageserver-protocol';
 import { CSSCodeActionProvider } from './css/css-code-actions.js';
 import { didYouMeanCodeActions } from './css/did-you-mean-fix.js';
 import type { EligianServices } from './eligian-module.js';
-import { MISSING_LABELS_FILE_CODE } from './eligian-validator.js';
 import type { Program } from './generated/ast.js';
 import { LanguageBlockCodeActionProvider } from './labels/language-block-code-actions.js';
 import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
@@ -34,6 +33,7 @@ import type {
   MissingLabelsFileData,
 } from './types/code-actions.js';
 import { uriToFsPath } from './utils/path-utils.js';
+import { MISSING_LABELS_FILE_CODE } from './validators/codes.js';
 import {
   INVALID_SET_DATA_TARGET_CODE,
   type InvalidSetDataTargetData,

@@ -11,7 +11,7 @@ import { Effect } from 'effect';
 import { type AstNode, AstUtils } from 'langium';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver';
-import { checkFiles } from '../compiler/pipeline.js';
+import { checkFiles } from '../compiler/pipeline/check.js';
 import { isOperationCall } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import {

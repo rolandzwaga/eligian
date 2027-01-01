@@ -17,9 +17,9 @@ import {
 } from '../../errors/index.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
 import { isDiagnosticCode } from '../../validators/codes.js';
-import { compileErrorCode } from '../pipeline/check.js';
+import { checkFiles, compileErrorCode } from '../pipeline/check.js';
 import { getOrCreateServices } from '../pipeline/services.js';
-import { type CompileError, checkFiles } from '../pipeline.js';
+import type { CompileError } from '../pipeline.js';
 
 describe('checkFiles', () => {
   let dir: string;

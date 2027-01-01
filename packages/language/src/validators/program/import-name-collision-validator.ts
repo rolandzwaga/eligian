@@ -1,5 +1,5 @@
 import type { ValidationAcceptor } from 'langium';
-import { OPERATION_REGISTRY } from '../../compiler/index.js';
+import { OPERATION_REGISTRY } from '../../compiler/operations/index.js';
 import type { ActionImport, LibraryImport, Program } from '../../generated/ast.js';
 import { isLibraryImport } from '../../generated/ast.js';
 import { isNamedImport } from '../../utils/ast-helpers.js';

@@ -16,7 +16,8 @@ import * as path from 'node:path';
 import { Effect } from 'effect';
 import { URI } from 'langium';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { loadLibraryRecursive, resolveLibraryPath } from '../library-loader.js';
+import { loadLibraryRecursive } from '../library-loader.js';
+import { resolveLibraryPath } from '../library-path.js';
 import { parseSource, toDocumentUri } from '../parser.js';
 
 const isWindows = process.platform === 'win32';

@@ -9,8 +9,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { MISSING_LABELS_FILE_CODE } from '../eligian-validator.js';
-import { DIAGNOSTIC_CODES, type DiagnosticSource, isDiagnosticCode } from '../validators/codes.js';
+import {
+  DIAGNOSTIC_CODES,
+  type DiagnosticSource,
+  isDiagnosticCode,
+  MISSING_LABELS_FILE_CODE,
+} from '../validators/codes.js';
 import {
   END_BLOCK_RUNTIME_CONST_CODE,
   INVALID_CONSTANT_CODE,

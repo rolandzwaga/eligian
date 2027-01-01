@@ -47,6 +47,7 @@ import {
   loadHostModule,
 } from '../dev/host-module.js';
 import type { Trace, TraceFilter } from '../trace/trace.js';
+import { boundaries } from './boundaries.js';
 import { describe } from './describe.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import {
@@ -588,18 +589,6 @@ function readCssFiles(cssFiles: readonly string[], sourceDir = process.cwd()): P
   return Promise.all(
     cssFiles.map(async file => (await inlineCssImports(nodePath.resolve(sourceDir, file))).css)
   );
-}
-
-/** 0, every start and end of the timeline's events, and its end, in order. */
-export function boundaries(timeline: TimelineConfig): number[] {
-  const times = new Set<number>([0]);
-  for (const action of timeline.timelineActions) {
-    const { start, end } = action.duration;
-    if (start >= 0) times.add(start);
-    if (end !== undefined && end >= 0) times.add(end);
-  }
-  if (timeline.duration > 0) times.add(timeline.duration);
-  return [...times].sort((a, b) => a - b);
 }
 
 /**

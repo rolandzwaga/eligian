@@ -3,7 +3,6 @@ import * as path from 'node:path';
 import type { ValidationAcceptor } from 'langium';
 import { URI } from 'vscode-uri';
 import { hasImports, loadProgramAssets } from '../../asset-loading/compiler-integration.js';
-import { MISSING_LABELS_FILE_CODE } from '../../eligian-validator.js';
 import type { AssetError } from '../../errors/index.js';
 import type { Program } from '../../generated/ast.js';
 import { readLocaleKeys } from '../../locales/locales-file.js';
@@ -17,7 +16,7 @@ import {
 } from '../../utils/path-utils.js';
 import { getImports } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
-import { type DiagnosticCode, diagnosticCode } from '../codes.js';
+import { type DiagnosticCode, diagnosticCode, MISSING_LABELS_FILE_CODE } from '../codes.js';
 import { validateLocalesJSON } from '../locale-import-validator.js';
 
 /** The diagnostic code of each asset error (total over `AssetError['_tag']`). */

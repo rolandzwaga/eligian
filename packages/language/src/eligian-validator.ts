@@ -2,7 +2,6 @@ import type { ValidationChecks } from 'langium';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianAstType } from './generated/ast.js';
 import { ActionValidator } from './validators/action-validator.js';
-import { diagnosticCode } from './validators/codes.js';
 import { DataflowValidator } from './validators/dataflow-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
@@ -17,12 +16,6 @@ import { OperationSequenceValidator } from './validators/operation-sequence-vali
 import { ProgramValidator } from './validators/program-validator.js';
 import { RouteValidator } from './validators/route-validator.js';
 import { TimelineValidator } from './validators/timeline-validator.js';
-
-/**
- * Diagnostic code for missing labels file
- * Feature 039: Label File Creation Quick Fix
- */
-export const MISSING_LABELS_FILE_CODE = diagnosticCode('missing_labels_file');
 
 /**
  * Implementation of custom validations for Eligian DSL.

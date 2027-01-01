@@ -269,3 +269,9 @@ void ([] as (
   | ImportNameError['code']
   | TypeInferenceError['code']
 )[] satisfies readonly DiagnosticCode[]);
+
+/**
+ * Diagnostic code for missing labels file
+ * Feature 039: Label File Creation Quick Fix
+ */
+export const MISSING_LABELS_FILE_CODE = diagnosticCode('missing_labels_file');

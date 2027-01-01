@@ -15,7 +15,7 @@ import {
   materialiseFixtures,
   runGateSteps,
   smokeStepArgs,
-} from '../mcp/evals/assert.js';
+} from '../mcp/evals/index.js';
 import { requireFreshBundle } from './fresh-bundle.js';
 
 const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');

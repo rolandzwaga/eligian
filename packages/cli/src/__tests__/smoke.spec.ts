@@ -6,6 +6,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { boundaries } from '../smoke/boundaries.js';
 import { loadEligius } from '../smoke/dom-environment.js';
 import {
   isLibrary,
@@ -13,7 +14,7 @@ import {
   type SmokeCommandOptions,
   smokeFile,
 } from '../smoke/smoke-command.js';
-import { boundaries, SMOKE_CODES, type SmokeResult } from '../smoke/smoke-runner.js';
+import { SMOKE_CODES, type SmokeResult } from '../smoke/smoke-runner.js';
 
 /** The FR-033 fixture: a host operation that returns undefined, called twice after a selectElement. */
 const HOST_UNDEFINED = path.join(__dirname, '__fixtures__', 'mcp', 'scenario', 'host-undefined');

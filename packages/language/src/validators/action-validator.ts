@@ -1,5 +1,5 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
-import { hasOperation } from '../compiler/index.js';
+import { hasOperation } from '../compiler/operations/index.js';
 import type {
   ActionDefinition,
   BreakStatement,

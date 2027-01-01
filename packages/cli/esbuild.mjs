@@ -136,7 +136,7 @@ const cliCtx = await esbuild.context({
 // harness under evals/mcp/: built with the CLI in every mode, never packed (`files`
 // does not list dist/evals). main.ts never imports src/mcp/evals/.
 const evalsCtx = await esbuild.context({
-  entryPoints: ['src/mcp/evals/assert.ts'],
+  entryPoints: ['src/mcp/evals/index.ts'],
   outfile: 'dist/evals/assert.mjs',
   bundle: true,
   target: 'ES2022',
