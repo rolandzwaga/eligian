@@ -193,12 +193,17 @@ async function open(): Promise<void> {
   function compiler(path: string, screen: Screen): (onlyCss: boolean) => Promise<void> {
     let latest = 0;
     let isShown = false;
-    return async onlyCss => {
+    /** Since the last answer: one that was overtaken by another is not looked at */
+    let onlyCss = true;
+    return async isCss => {
       const version = ++latest;
+      onlyCss &&= isCss;
       const answer = await worker.compile(pathOf(path), media);
       if (version !== latest) return;
       const { compiled, css = [], host, hostProblem, error } = answer;
-      if (compiled && onlyCss && isShown) screen.setCss(css);
+      const isStyle = onlyCss;
+      onlyCss = true;
+      if (compiled && isStyle && isShown) screen.setCss(css);
       else if (compiled) {
         maps.set(path, compiled.map);
         failed.delete(path);

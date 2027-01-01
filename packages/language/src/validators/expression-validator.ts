@@ -20,7 +20,6 @@ import {
   isExpression,
   isIfStatement,
   isObjectProperty,
-  isStaggerBlock,
   isUnaryExpression,
   isVariableDeclaration,
   type SystemPropertyReference,
@@ -28,7 +27,7 @@ import {
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
-import { loopsAround } from '../utils/loops.js';
+import { isEngineScopeName, itemNamesAt } from '../utils/scope-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 
@@ -72,29 +71,6 @@ export const END_BLOCK_RUNTIME_CONST_CODE = diagnosticCode('end_block_runtime_co
 
 /** Diagnostic code for `@@name` where nothing sets that name. */
 export const UNKNOWN_SCOPE_NAME_CODE = diagnosticCode('unknown-scope-name');
-
-/** What Eligius has on the scope of an operation (`IOperationScope`), readable as `@@name`. */
-const ENGINE_SCOPE_NAMES: ReadonlySet<string> = new Set([
-  'action',
-  'automatic',
-  'bySeek',
-  'currentIndex',
-  'currentItem',
-  'eventbus',
-  'loopEndIndex',
-  'loopIndex',
-  'loopLength',
-  'loopStartIndex',
-  'newIndex',
-  'operations',
-  'owner',
-  'parent',
-  'rootAction',
-  'runId',
-  'services',
-  'variables',
-  'whenEvaluation',
-]);
 
 /** End-block property → start-block property of the same node (see eligian-scope-provider.ts). */
 const START_LIST_OF_END_LIST: Readonly<Record<string, string>> = {
@@ -153,11 +129,8 @@ export class ExpressionValidator extends BaseValidator {
    * runtime. A warning: a custom operation may put more on the scope.
    */
   checkScopeName(node: SystemPropertyReference, accept: ValidationAcceptor): void {
-    if (!node.name || ENGINE_SCOPE_NAMES.has(node.name)) return;
-    const available = [
-      ...loopsAround(node).map(loop => loop.itemName),
-      ...(AstUtils.getContainerOfType(node, isStaggerBlock) ? ['item'] : []),
-    ];
+    if (!node.name || isEngineScopeName(node.name)) return;
+    const available = itemNamesAt(node);
     if (available.includes(node.name)) return;
     const hint =
       available.length > 0

@@ -376,13 +376,36 @@ export function sectionTreeVersion(
  * An addition section evaluated over its scoped tree (P11): its own answers and signed lines, the
  * fixed view list of a view addition, its heading as the HMAC section and its tree version
  * (`sectionTreeVersion`).
+ *
+ * Which questions apply depends on the rest of the presentation, and the lines sign the answers to
+ * those. So a section that was approved while less was known is judged by that too: when its lines
+ * hold for every question that an addition can be asked, it stays approved. A changed answer does
+ * not pass either way.
  */
 export function evaluateAddition(
   brief: BriefState,
   addition: AdditionState,
   facts: Facts,
   context: ScopeContext
-): { readonly tree: readonly Question[]; readonly evaluation: Evaluation } {
+): AdditionEvaluation {
+  const now = evaluateIn(brief, addition, facts, context);
+  if (addition.approval === undefined || now.evaluation.state === 'approved') return now;
+  const nothingKnown: ScopeContext = { ...context, get: () => undefined };
+  const signed = evaluateIn(brief, addition, facts, nothingKnown);
+  return signed.evaluation.state === 'approved' ? signed : now;
+}
+
+interface AdditionEvaluation {
+  readonly tree: readonly Question[];
+  readonly evaluation: Evaluation;
+}
+
+function evaluateIn(
+  brief: BriefState,
+  addition: AdditionState,
+  facts: Facts,
+  context: ScopeContext
+): AdditionEvaluation {
   const scope: AdditionScope = { addition: addition.kind, name: addition.name };
   const tree = scopedTree(scope, context);
   const section: BriefState = {

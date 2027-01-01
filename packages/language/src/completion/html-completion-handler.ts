@@ -69,6 +69,8 @@ export function handleHtmlCompletion(
         };
         acceptor(context, itemWithQuotes);
       }
+      // A parameter or constant can go there too
+      return { status: 'fallthrough' };
     }
     return { status: 'done' }; // Return early - we've provided all completions
   } else if (htmlContext.type === HTMLCompletionContextType.AttributeName) {
@@ -135,12 +137,9 @@ export function handleHtmlCompletion(
       return { status: 'done' };
     }
 
-    // No string boundaries or no enum values - let default completions handle it
+    // Not in a string: the values with their quotes, next to the default completions
     for (const item of valueCompletions) {
-      acceptor(context, item);
-    }
-    if (valueCompletions.length > 0) {
-      return { status: 'done' };
+      acceptor(context, { ...item, insertText: `"${item.insertText ?? item.label}"` });
     }
   }
 

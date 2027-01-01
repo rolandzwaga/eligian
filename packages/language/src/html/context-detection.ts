@@ -20,15 +20,15 @@ import { type AstNode, AstUtils, CstUtils, GrammarUtils } from 'langium';
 import type { CompletionContext } from 'langium/lsp';
 import {
   isObjectLiteral,
-  isObjectProperty,
   isOperationCall,
+  type ObjectLiteral,
   type ObjectProperty,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { type HTMLCompletionContext, HTMLCompletionContextType } from './context-types.js';
 
 /** Leaves after which whitespace may still be a createElement completion position. */
-const WHITESPACE_CONTEXT_LEAVES = new Set(['(', '{', ',']);
+const WHITESPACE_CONTEXT_LEAVES = new Set(['(', '{', ',', ':']);
 
 /**
  * Detect if cursor is in an HTML completion context for createElement
@@ -51,8 +51,8 @@ export function detectHTMLCompletionContext(context: CompletionContext): HTMLCom
     // Whitespace is hidden, so it is a gap between leaves and no leaf matches.
     // Typical typing states are `{ | }`, `{ type: "text", | }` and a newline
     // inside the braces: use the closest leaf before the cursor, but only when
-    // it is an opening delimiter or separator (`(`, `{`, `,`) so that e.g.
-    // whitespace after a property value or colon is not misread as a new key.
+    // it is an opening delimiter or separator (`(`, `{`, `,`, `:`) so that e.g.
+    // whitespace after a property value is not misread as a new key.
     const before = CstUtils.findLeafNodeBeforeOffset(cstNode, offset);
     if (before && WHITESPACE_CONTEXT_LEAVES.has(before.text)) {
       leafNode = before;
@@ -124,7 +124,7 @@ export function detectHTMLCompletionContext(context: CompletionContext): HTMLCom
         const elementName = extractElementName(args[0], text);
 
         // Check if cursor is inside a property of this object
-        const objectProperty = findPropertyOf(astNode, thirdArg);
+        const objectProperty = findPropertyAt(offset, thirdArg);
         if (objectProperty) {
           // String key (`{ "aria-label": ... }`, `{ "data-x": ... }`): complete inside the quotes
           const keyNode = GrammarUtils.findNodeForProperty(objectProperty.$cstNode, 'key');
@@ -147,6 +147,16 @@ export function detectHTMLCompletionContext(context: CompletionContext): HTMLCom
           }
 
           const valueNode = objectProperty.value?.$cstNode;
+          const colon = GrammarUtils.findNodeForKeyword(objectProperty.$cstNode, ':');
+          if (colon && offset >= colon.end && (!valueNode || offset < valueNode.offset)) {
+            // The place of a value that is not there yet
+            return {
+              type: HTMLCompletionContextType.AttributeValue,
+              elementName,
+              attributeName: objectProperty.key,
+              partialText: '',
+            };
+          }
           if (valueNode) {
             const valueStart = valueNode.offset;
             const valueEnd = valueNode.end;
@@ -196,15 +206,16 @@ export function detectHTMLCompletionContext(context: CompletionContext): HTMLCom
 }
 
 /**
- * Find the property of `object` that contains `node` (a nested object literal's own
- * properties resolve to the outer property that holds it).
+ * The property of `object` at `offset`: from its key to the comma or brace behind it. By offsets,
+ * because the leaf at the cursor can be that comma or brace, which belongs to the object.
  */
-function findPropertyOf(node: AstNode, object: AstNode): ObjectProperty | undefined {
-  let current: AstNode | undefined = node;
-  while (current && current.$container !== object) {
-    current = current.$container;
-  }
-  return current && isObjectProperty(current) ? current : undefined;
+function findPropertyAt(offset: number, object: ObjectLiteral): ObjectProperty | undefined {
+  const separators = GrammarUtils.findNodesForKeyword(object.$cstNode, ',');
+  return object.properties.find(({ $cstNode }) => {
+    if (!$cstNode || offset < $cstNode.offset) return false;
+    const next = separators.find(separator => separator.offset >= $cstNode.end);
+    return offset <= (next?.offset ?? object.$cstNode?.end ?? $cstNode.end);
+  });
 }
 
 /**

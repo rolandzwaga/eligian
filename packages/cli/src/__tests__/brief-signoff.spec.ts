@@ -220,6 +220,28 @@ describe('checkStoryboard (pure)', () => {
     expect(problems[0].message.length).toBeGreaterThan(0);
   });
 
+  it('assets: an address with a comma in it is one asset (F073)', () => {
+    const font = 'https://fonts.example.com/css2?family=Inter:ital,wght@0,400;1,700&display=swap';
+    const asset = (key: string): Evaluation['assets'][number] => ({
+      key,
+      kind: 'font',
+      state: 'remote',
+    });
+    const withFont = { ...EVALUATION, assets: [asset(font), asset('a.woff2')] };
+    const text = fs.readFileSync(path.join(STORYBOARDS, 'pass.md'), 'utf8');
+    const problemsOf = (assets: string) =>
+      codes(
+        checkStoryboard(
+          readStoryboard(text.replace('- assets: none', `- assets: ${assets}`)),
+          withFont
+        )
+      );
+    expect(problemsOf(`a.woff2, ${font}`)).toEqual([]);
+    expect(problemsOf(`${font}, a.woff2`)).toEqual([]);
+    expect(problemsOf(font)).toEqual(['storyboard-header']);
+    expect(problemsOf(`${font}x, a.woff2`)).toEqual(['storyboard-header']);
+  });
+
   it('the problems come in FR-029 order, one per check', () => {
     const text = fs
       .readFileSync(path.join(STORYBOARDS, 'pass.md'), 'utf8')

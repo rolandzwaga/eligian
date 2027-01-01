@@ -70,6 +70,11 @@ const NAME_RULES: ReadonlySet<string> = new Set([
   'DomEventName',
 ]);
 
+/** The `key` of `on key "…"`: it is also a name, and the word of `label key "…"`. */
+const isKeyInteraction = (keyword: GrammarAST.Keyword): boolean =>
+  keyword.value === 'key' &&
+  AstUtils.getContainerOfType(keyword, GrammarAST.isParserRule)?.name === 'InteractionStatement';
+
 /** Cached custom-action completion items and the names they are offered under. */
 interface ActionCompletionData {
   readonly items: readonly CompletionItem[];
@@ -251,7 +256,7 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
       }
       // … and `key` (on key "ArrowRight"), the only keyword that follows `on`
       // in an operation list: only the keyword, not the statement completions
-      if (GrammarAST.isKeyword(next.feature) && next.feature.value === 'key') {
+      if (GrammarAST.isKeyword(next.feature) && isKeyInteraction(next.feature)) {
         acceptor(context, {
           label: 'key',
           kind: CompletionItemKind.Keyword,

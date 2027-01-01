@@ -171,6 +171,9 @@ describe('the servers of eligian present', () => {
       `${pathname}assets/../../main.eligian`,
       `${pathname}assets/..%2f..%2fmain.eligian`,
       `${pathname}assets/%2e%2e/%2e%2e/main.eligian`,
+      `${pathname}assets/..%2fmessages.json`,
+      `${pathname}assets/..%5cmessages.json`,
+      `${pathname}assets/..%252fmessages.json`,
       `${pathname}assets/film.mp4%00`,
       `${pathname}assets/../messages.json`,
     ]) {

@@ -19,6 +19,7 @@ import { hostModuleOf, type Program, withLoadedDocuments } from '@eligian/langua
 import {
   calledAction,
   type navigatesTo,
+  programRoutes,
   timelineNamed,
   timelineNames,
 } from '@eligian/language/mcp';
@@ -36,7 +37,9 @@ export interface CodeFacts {
   readonly views: readonly string[];
   /** S4: one row per `navigate` interaction a timeline reaches. */
   readonly navigation: readonly { view: string; target: string; trigger: string }[];
-  /** S6: one row per timeline; `source` is `-` when the timeline has none. */
+  /** A view leads to more than `navigation` has: a route menu, or a route that is not there (S4). */
+  readonly unclearNavigation: boolean;
+  /** S6: one row per timeline; `source` is `-` when the timeline has none, or does not use it. */
   readonly providers: readonly { view: string; provider: string; source: string }[];
   /** L1: absent when the program has no `languages` block. */
   readonly languages?: readonly { code: string; default: 'yes' | 'no' }[];
@@ -170,7 +173,10 @@ function interactionText(s: Interaction): string {
   return `on ${on} ${verb}`;
 }
 
+const MEDIA_PROVIDERS: readonly string[] = ['video', 'audio'];
 const TRANSPORT_CONTROLLERS: readonly string[] = ['PlayToggleController', 'ScrubberController'];
+/** Leads to every route that is listed */
+const ROUTE_MENU = 'NavigationController';
 /** What it does is in the action it names */
 const LISTENER = 'DOMEventListenerController';
 const TRANSPORT_VERBS: readonly string[] = ['play', 'pause', 'toggle', 'stop', 'seek'];
@@ -190,6 +196,10 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     .map(name => timelineNamed(program, name))
     .filter((timeline): timeline is Timeline => timeline !== undefined);
   const navigation: { view: string; target: string; trigger: string }[] = [];
+  let unclearNavigation = false;
+  const viewOfRoute = new Map(
+    programRoutes(program).map(route => [route.name, (route.$container as Timeline).name])
+  );
   const providers: { view: string; provider: string; source: string }[] = [];
   const transport: string[] = [];
   const keys: { key: string; action: string }[] = [];
@@ -209,12 +219,18 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
   for (const timeline of timelines) {
     const view = timeline.name;
     const source = timeline.source === undefined ? undefined : posixPath(timeline.source);
-    providers.push({ view, provider: timeline.provider, source: source ?? '-' });
+    // `check` warns about a source that the provider does not use
+    const used = MEDIA_PROVIDERS.includes(timeline.provider) ? source : undefined;
+    providers.push({ view, provider: timeline.provider, source: used ?? '-' });
     const reactions: string[] = [];
     const { interactions, controllers } = reached(timeline as unknown as AstObject);
     for (const s of interactions) {
-      if (s.verb === 'navigate' && s.target !== undefined) {
-        navigation.push({ view, target: s.target, trigger: triggerOf(s) });
+      if (s.verb === 'navigate') {
+        const target = s.routeName === undefined ? s.target : viewOfRoute.get(s.routeName);
+        if (target === undefined) unclearNavigation = true;
+        // A route of the view itself leads to no other view
+        else if (s.routeName === undefined || target !== view)
+          navigation.push({ view, target, trigger: triggerOf(s) });
       }
       if (TRANSPORT_VERBS.includes(s.verb)) addTransport(`${view}: ${interactionText(s)}`);
       if (s.keys === undefined) reactions.push(interactionText(s));
@@ -223,15 +239,12 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     for (const { name, text } of controllers) {
       if (TRANSPORT_CONTROLLERS.includes(name)) addTransport(`${view}: ${text}`);
       if (name === LISTENER) reactions.push(text);
+      unclearNavigation ||= name === ROUTE_MENU;
       const isOfHost = hostControllers.includes(name);
       unclearTransport ||= isOfHost || name === LISTENER;
       if (isOfHost) unclearReactions.add(view);
     }
-    const media =
-      (timeline.provider === 'video' || timeline.provider === 'audio') && source !== undefined
-        ? source
-        : undefined;
-    perView.set(view, { ...(media === undefined ? {} : { media }), reactions });
+    perView.set(view, { ...(used === undefined ? {} : { media: used }), reactions });
   }
 
   // The init block belongs to no view: its reactions are asked about
@@ -265,13 +278,15 @@ function astFacts(program: Program, file: string, root: string): CodeFacts {
     program: posixPath(path.relative(root, file)),
     views,
     navigation,
+    unclearNavigation,
     providers,
     ...(entries.length === 0
       ? {}
       : {
           languages: entries.map(entry => ({
             code: entry.code,
-            default: entry.isDefault ? ('yes' as const) : ('no' as const),
+            // The only one is the default, also without a `*`
+            default: entry.isDefault || entries.length === 1 ? ('yes' as const) : ('no' as const),
           })),
         }),
     transport,
@@ -396,7 +411,7 @@ export function factAnswers(facts: CodeFacts, round: number): readonly Answer[] 
     facts.views.map(name => ({ name, purpose: '-' }))
   );
   if (facts.views.length > 1) add('S3', facts.views[0]);
-  if (facts.navigation.length > 0)
+  if (facts.navigation.length > 0 && !facts.unclearNavigation)
     add(
       'S4',
       facts.navigation.map(row => ({ ...row }))

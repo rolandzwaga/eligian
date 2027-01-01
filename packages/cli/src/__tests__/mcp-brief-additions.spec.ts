@@ -17,7 +17,7 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BASELINE_CALLS, normalizeBaseline } from '../../scripts/capture-tour-baseline.js';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
-import { approvedBrief, snapshotFiles } from './brief-helpers.js';
+import { approvedBrief, snapshotFiles, tempProject } from './brief-helpers.js';
 import {
   type ElicitAnswer,
   type ElicitRequest,
@@ -417,6 +417,51 @@ describe('a language', () => {
       expect(gate.code).toBe('addition-not-briefed');
       expect(gate.scope).toEqual(SPANISH);
       expect(gate.round.map((item: { id: string }) => item.id)).toContain('L2');
+    },
+    SLOW
+  );
+});
+
+describe('an approved addition (F075)', () => {
+  it(
+    'stays approved when the program is adopted later, and not when an answer changes',
+    async () => {
+      const root = tempProject({
+        'main.eligian':
+          'languages { "en-US" "English" }\nlayout "./page.html"\ntimeline "Main" in "#a" using raf { at 0s..5s [ selectElement("#a") ] }\n',
+        'page.html': '<p id="a">x</p>',
+      });
+      const state = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-state-'));
+      const server = await startInMemoryServer({ cwd: root, brief: { stateDir: state } });
+      try {
+        const scope = { addition: 'language', name: 'nl-NL' };
+        const call = async (args: object): Promise<{ state: string }> =>
+          (await server.callTool('eligian_brief', { scope, ...args })).payload;
+        await call({
+          action: 'answer',
+          answers: [
+            { id: 'L2', value: { supplier: 'me', when: 'now' } },
+            { id: 'L3', value: 'top right' },
+            { id: 'L4', value: 'none' },
+          ],
+        });
+        await call({ action: 'confirm', confirmation: 'yes' });
+        fs.writeFileSync(
+          path.join(root, 'STORYBOARD.md'),
+          '# Storyboard\n- provider: raf\n- languages: en-US (default), nl-NL\n- assets: none\n- host module: none\n'
+        );
+        expect(await call({ action: 'approve-storyboard', confirmation: 'yes' })).toMatchObject({
+          state: 'approved',
+        });
+        // Now it is known that there are no assets, so L4 is not asked any more
+        await call({ action: 'status', scope: 'adopt' });
+        expect((await call({ action: 'status' })).state).toBe('approved');
+        await call({ action: 'answer', answers: [{ id: 'L3', value: 'bottom left' }] });
+        expect((await call({ action: 'status' })).state).not.toBe('approved');
+      } finally {
+        await server.close();
+        for (const dir of [root, state]) fs.rmSync(dir, { recursive: true, force: true });
+      }
     },
     SLOW
   );

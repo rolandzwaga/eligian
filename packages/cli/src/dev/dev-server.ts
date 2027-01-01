@@ -106,7 +106,10 @@ const INSPECT_PATH = '/__eligian/inspect';
 const MESSAGES_PATH = '/__eligian/messages';
 /** The speaker view (spec 067, phase 4) */
 const SPEAKER_PATH = '/speaker';
-/** The most builds kept for locating reports between two reloads (CSS-only builds) */
+/**
+ * The most builds kept for locating reports between two reloads (CSS-only builds), besides those that
+ * an open page runs
+ */
 const MAX_LIVE_BUILDS = 20;
 
 /** The build the browsers run: its identity, and the map and config its reports are located with */
@@ -134,7 +137,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   const input = path.resolve(entry);
   const root = path.dirname(input);
   const { path: outputDir, alone } = await createOutputDirectory(input);
-  const clients = new Set<http.ServerResponse>();
+  /** The event streams of the open pages, each with the build that its page runs */
+  const clients = new Map<http.ServerResponse, string | undefined>();
   const inspection = createInspection();
   const relay = options.relay ?? createMessageRelay();
   /** The page itself, not another host name that leads here (DNS rebinding) */
@@ -153,6 +157,8 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
    * each report is located with the map of its own build. Cleared by a reload build or a failure.
    */
   const live = new Map<string, CurrentBuild>();
+  /** The build of the last reload: a page that loads it may not have its event stream yet */
+  let reloadBuildId: string | undefined;
   /** The last identity minted; served while no build is current. */
   let lastBuildId = randomUUID();
   /** What the speaker view shows; of the last build that worked */
@@ -215,8 +221,11 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     speaker = result.speaker;
     current = { buildId, map: result.map, config: result.config };
     live.set(buildId, current);
-    // Only CSS-only builds accumulate between reloads; keep the most recent ones
-    if (live.size > MAX_LIVE_BUILDS) live.delete(live.keys().next().value as string);
+    // Only CSS-only builds accumulate between reloads; keep the most recent ones, and those that
+    // an open page runs
+    const inUse = new Set([...clients.values(), reloadBuildId]);
+    const unused = [...live.keys()].filter(id => id !== buildId && !inUse.has(id));
+    for (const id of unused.slice(0, Math.max(0, live.size - MAX_LIVE_BUILDS))) live.delete(id);
   };
 
   /** A new identity for a build the browsers will load (the first one, or a reload). */
@@ -225,6 +234,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
     serve(result);
     printed.clear();
     const { buildId } = current!;
+    reloadBuildId = buildId;
     // FR-018: reset an existing file only; the directory appears with the first error (P12)
     void enqueue(() => emptyFile(buildId), true);
   };
@@ -243,7 +253,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   };
 
   const send = (event: string, data: unknown = {}) => {
-    for (const client of clients)
+    for (const client of clients.keys())
       client.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
 
@@ -400,13 +410,13 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
         Connection: 'keep-alive',
       });
       response.write('retry: 1000\n\n');
-      clients.add(response);
+      const build = url.searchParams.get('build') ?? undefined;
+      clients.set(response, build);
       if (isOwnHost(request)) inspection.connect(response);
       if (lastError !== undefined) {
         response.write(`event: build-error\ndata: ${JSON.stringify({ message: lastError })}\n\n`);
       } else {
         // A page of an earlier run of this command
-        const build = url.searchParams.get('build');
         if (build && !live.has(build)) response.write('event: reload\ndata: {}\n\n');
       }
       const page = url.searchParams.get('page');
@@ -533,7 +543,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
   }
   openWrites();
   const keepAlive = setInterval(() => {
-    for (const client of clients) client.write(': keep-alive\n\n');
+    for (const client of clients.keys()) client.write(': keep-alive\n\n');
   }, 15000);
   if (options.open) openBrowser(url, log);
 
@@ -554,7 +564,7 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       if (timer) clearTimeout(timer);
       watcher?.close();
       for (const outsideWatcher of outsideWatchers.values()) outsideWatcher.close();
-      for (const client of clients) client.end();
+      for (const client of clients.keys()) client.end();
       clients.clear();
       const gone = new Promise<void>(resolve => server.close(() => resolve()));
       // A page that connects at this moment would be waited for without an end

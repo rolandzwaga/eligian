@@ -5,7 +5,7 @@
 import { posix } from 'node:path';
 import { mapConfigFiles, rewriteCssAddresses } from '@eligian/language';
 import { fileType, isLocalAddress, resolvePath, splitAddress } from '@eligian/shared-utils';
-import { bytesOf, exists } from './node/files.js';
+import { bytesOf, isFile } from './node/files.js';
 import type { Compiled } from './protocol.js';
 
 const asData = (mime: string, text: Uint8Array | string) =>
@@ -21,10 +21,10 @@ function addressFor(address: string, directory: string, media: string): string |
   const { file, suffix } = splitAddress(address);
   const path = resolvePath(file, directory);
   // Of an example the worker has only the names of the media, and of your own pictures the content
-  const isHere = exists(path) && bytesOf(path).length > 0;
+  const isHere = isFile(path) && bytesOf(path).length > 0;
   if (isMedia(path) && !isHere) return `${media}${path}${suffix}`;
   // Captions load only from the origin of the page, which a data URI has
-  return exists(path) ? asData(fileType(path)?.mime ?? 'text/plain', bytesOf(path)) : undefined;
+  return isFile(path) ? asData(fileType(path)?.mime ?? 'text/plain', bytesOf(path)) : undefined;
 }
 
 /** A stylesheet with everything it imports; `importers` stops two that import each other */
@@ -35,7 +35,7 @@ function stylesheet(path: string, media: string, importers: readonly string[] = 
     const target = resolvePath(splitAddress(address).file, directory);
     if (!target.endsWith('.css')) return addressFor(address, directory, media);
     const above = [...importers, path];
-    return exists(target) && !above.includes(target)
+    return isFile(target) && !above.includes(target)
       ? asData('text/css', stylesheet(target, media, above))
       : asData('text/css', '');
   });
@@ -51,7 +51,7 @@ export function forPage(compiled: Compiled, program: string, media: string) {
     },
     css: (compiled.config.cssFiles ?? [])
       .map(file => resolvePath(file, directory))
-      .filter(exists)
+      .filter(isFile)
       .map(file => stylesheet(file, media)),
   };
 }

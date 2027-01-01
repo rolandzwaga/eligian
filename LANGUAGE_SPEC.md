@@ -3875,7 +3875,7 @@ action processItems(items: array) [
 
 **Compilation**: Compiles to `forEach()` / `endForEach()` operations.
 
-**Iterator Access**: Inside loop, use `@@<itemName>` (`@@item` above) or `@@currentItem` for the item, and `@@loopIndex` and `@@loopLength`.
+**Iterator Access**: Inside loop, use `@@<itemName>` (`@@item` above) or `@@currentItem` for the item, and `@@loopIndex` and `@@loopLength`. `@@loopLength` is the index of the last item, one less than the number of items, so `@@loopIndex == @@loopLength` is true for the last one. In a `stagger` it is the number of items.
 
 **Nested loops**: a loop inside another loop can use the item of both, by the names of their variables. `@@currentItem`, `@@loopIndex` and `@@loopLength` are those of the innermost loop.
 
@@ -4897,7 +4897,7 @@ System property names (used with `@@` prefix):
 
 - `currentItem` - Current loop item
 - `loopIndex` - Current loop index
-- `loopLength` - Total loop length
+- `loopLength` - Index of the last item in a `for` loop, number of items in a `stagger`
 
 Standard scope names (used with `$` prefix):
 

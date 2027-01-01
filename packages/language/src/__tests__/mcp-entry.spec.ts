@@ -37,6 +37,7 @@ describe('@eligian/language/mcp', () => {
       'argumentRole',
       'calledAction',
       'controllerBalance',
+      'decodeEntities',
       'eligiusTypeToDslAnnotation',
       'getController',
       'getElementAttributes',

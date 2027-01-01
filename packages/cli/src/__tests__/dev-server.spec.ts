@@ -496,6 +496,25 @@ describe('eligian dev build identity', () => {
     expect(b2).not.toBe(b1);
   }, 20000);
 
+  it('the build of an open page outlives every stylesheet change, also without a reload since (F064)', async () => {
+    const page = (await buildIdOf())!;
+    const stream = http.get(`${project.server!.url}__eligian/events?build=${page}`);
+    try {
+      await new Promise(resolve => stream.once('response', resolve));
+      for (let edit = 0; edit < 22; edit++) {
+        const wait = next('css');
+        write('styles.css', `#stage {}\n#a {}\n.on { color: rgb(${edit}, 0, 0); }\n`);
+        await wait();
+      }
+      const sources = (id: string) =>
+        fetch(`${project.server!.url}__eligian/sources?build=${id}`).then(({ status }) => status);
+      expect(await sources(page)).toBe(200);
+      expect(await sources((await buildIdOf())!)).toBe(200);
+    } finally {
+      stream.destroy();
+    }
+  }, 60000);
+
   it('a program change mints a new buildId', async () => {
     const b1 = await buildIdOf();
     const wait = next('reload');

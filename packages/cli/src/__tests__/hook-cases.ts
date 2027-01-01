@@ -229,6 +229,23 @@ const rule2: HookCase[] = [
     expect: 0,
   },
   {
+    name: 'rule 2: an Edit that creates a program (F076)',
+    input: edit(PROGRAM, '', PROGRAM_SOURCE),
+    expect: 2,
+    rule: 'new-program',
+  },
+  {
+    name: 'rule 2: a MultiEdit that creates a program',
+    input: multiEdit(PROGRAM, [{ old_string: '', new_string: PROGRAM_SOURCE }]),
+    expect: 2,
+    rule: 'new-program',
+  },
+  {
+    name: 'rule 2: an Edit that creates a library',
+    input: edit('<tmp>/talk/lib.eligian', '', LIBRARY),
+    expect: 0,
+  },
+  {
     name: 'rule 2: an Edit of an existing program',
     input: edit(PROGRAM, '"A"', '"B"'),
     files: { 'talk/main.eligian': PROGRAM_SOURCE },

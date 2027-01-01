@@ -8,6 +8,9 @@ import type { FromWorker, ToWorker } from './protocol.js';
 
 type Answer = Omit<FromWorker, 'playground' | 'id'>;
 
+const messageOf = (failure: unknown): string =>
+  (failure as { message?: string } | null)?.message ?? String(failure);
+
 async function compile(path: string, media?: string): Promise<Answer> {
   const exit = await Effect.runPromiseExit(
     Effect.suspend(() => compileWithMap(bytesOf(path).toString('utf8'), { sourceUri: path }))
@@ -17,8 +20,7 @@ async function compile(path: string, media?: string): Promise<Answer> {
     const { host, hostProblem } = await hostFor(path);
     return hostProblem ? { hostProblem } : { ...forPage(exit.value, path, media), host };
   }
-  const failure = Cause.squash(exit.cause);
-  return { error: (failure as { message?: string } | null)?.message ?? String(failure) };
+  return { error: messageOf(Cause.squash(exit.cause)) };
 }
 
 async function receive(message: ToWorker): Promise<void> {
@@ -28,8 +30,9 @@ async function receive(message: ToWorker): Promise<void> {
     return;
   }
   const { id, path, media } = message;
-  const answer: FromWorker = { playground: 'compiled', id, ...(await compile(path, media)) };
-  self.postMessage(answer);
+  // The page waits for an answer, whatever goes wrong
+  const answer = await compile(path, media).catch(error => ({ error: messageOf(error) }));
+  self.postMessage({ playground: 'compiled', id, ...answer } satisfies FromWorker);
 }
 
 // Imported before the language server, so this listener is the first and can keep its messages to

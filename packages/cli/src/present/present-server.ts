@@ -258,12 +258,10 @@ export async function startPresentServer(options: PresentOptions): Promise<Prese
       response.end(withRelay(html, base, role, speaker && role !== 'audience'));
       return;
     }
-    if (role === 'speaker' || !BUNDLE_FILE.test(file)) {
-      answer(response, 404, 'Not found');
-      return;
-    }
+    // The list is for the file that is served: an encoded slash can hide a `..` from the address
     const target = path.resolve(directory, file);
-    if (!target.startsWith(directory + path.sep) || file.includes('\0')) {
+    const own = path.relative(directory, target).split(path.sep).join('/');
+    if (role === 'speaker' || !BUNDLE_FILE.test(own) || file.includes('\0')) {
       answer(response, 404, 'Not found');
       return;
     }

@@ -211,6 +211,16 @@ describe('what the program has for the brief', () => {
     expect(briefMismatches(id => no[id], program)).toEqual([]);
   });
 
+  it.each([
+    ['Load < 5 ms', '<img alt="Load &lt; 5 ms">'],
+    ['A café', '<img alt="A caf&eacute;">'],
+    ['A café', '{ "alt": "A caf\\u00e9" }'],
+    ["The team's desk", '<img alt="The team&#x27;s desk">'],
+  ])('finds the alt text %s in %s (F079)', (alt, text) => {
+    const value = (id: string) => (id === 'A5' ? [{ image: 'x.png', alt }] : undefined);
+    expect(briefMismatches(value, { ...program, text })).toEqual([]);
+  });
+
   it('is fine when the brief asks for nothing, or the program has it', () => {
     expect(briefMismatches(() => undefined, program)).toEqual([]);
     expect(

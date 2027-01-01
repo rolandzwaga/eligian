@@ -38,7 +38,7 @@ async function found(files: Readonly<Record<string, string>>, only: string) {
 
 const timeline = (body: string) => `timeline "t" in "body" using raf {\n${body}\n}\n`;
 const row = (selector: string, text = 'on') =>
-  `  selectElement("${selector}")\n  setElementContent("${text}", false)\n  wait(1)\n`;
+  `  selectElement("${selector}")\n  setElementContent("${text}", "append")\n  wait(1)\n`;
 const action = (title: string, body: string) => `action ${title}() [\n${body}]\n`;
 const use = (...names: string[]) =>
   timeline(names.map((each, index) => `  at ${index}s..${index + 1}s ${each}()`).join('\n'));
@@ -187,7 +187,7 @@ describe('actions that are too big', () => {
 });
 
 describe('files that no program uses', () => {
-  const PROGRAM = `layout "./layout.html"\nstyles "./s.css"\n${action('a', "  selectElement('p')\n  setElementContent(\"<img src='./shown.png' alt=''>\", false)\n")}${use('a')}`;
+  const PROGRAM = `layout "./layout.html"\nstyles "./s.css"\n${action('a', "  selectElement('p')\n  setElementContent(\"<img src='./shown.png' alt=''>\", 'append')\n")}${use('a')}`;
   const unused = async (files: Record<string, string>, program = PROGRAM) =>
     (
       await found(

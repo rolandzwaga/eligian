@@ -25,6 +25,15 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- - **`eligian dev`** keeps the files of a build as long as a page shows it, and a page that was away for some builds loads the newest one.
+- - **`eligian present`** tests the files that phones may ask for after the address is resolved.
+- - **The playground** finds the packages that a host module really imports, always answers a request of the page, and does not lose a change that is made during a build.
+- - **The brief interview** takes over from an existing program what it says: its one language, its routes, its keys. An addition is no longer refused because of an answer that the program already gives.
+- - **The checks of `eligian_verify`** read alt texts with HTML entities in them, and the plugin's hook also guards files that a tool would create.
+- - **Quick fixes** leave a program that compiles: *Insert selectElement* is only offered where there is a list to insert into, and *Move to init* keeps an emptied event that other times count on, and the comments of the `init` block.
+- - **Rename** keeps an import alias (`import { go as run }`) when the action is renamed, and renames only the alias when the cursor is on it.
+- - **Completion** offers what fits at the cursor, no longer what belongs to the action, block or call that ended before it. After `@@` it knows the item of a `stagger` and of every loop around the cursor. In `createElement` it gives the values of an attribute with their quotes, the parameters of the action, and the attributes `list` and `form`.
+- - The documentation says what `@@loopLength` is: in a `for` loop the index of the last item, in a `stagger` the number of items.
 - **What a script moves looks in `eligian render`, `look` and `a11y` as it does in a browser**: animations that it pauses, reverses, finishes or gives another speed, `scrollTop = …` with a smooth scroll, and the captions of an audio timeline. A background image is in the video from its first frame on.
 - **`eligian a11y` walks long pages to their end**: date fields, players and areas that scroll take more than one press of Tab, and the controls after them were reported as not reached.
 - **Host modules work in the same way everywhere**: `eligian smoke`, the preview and the bundle read the same exports, and a module may import `eligius` and `jquery` in a project that has not installed them.

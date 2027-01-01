@@ -7,8 +7,15 @@
 
 import type { CompletionContext } from 'langium/lsp';
 import { type CompletionItem, CompletionItemKind } from 'vscode-languageserver';
+import { engineNamesAt, itemNamesAt, type ScopeName } from '../utils/scope-names.js';
 import type { CursorContext } from './context.js';
-import { getAvailableVariables } from './variable-metadata.js';
+
+const AVAILABLE_IN: Readonly<Record<ScopeName['availableIn'], string>> = {
+  always: 'all contexts',
+  action: 'action',
+  loop: 'loop',
+  item: 'loop and stagger',
+};
 
 /**
  * Get variable completions for the current context
@@ -26,31 +33,21 @@ export function getVariableCompletions(
 ): CompletionItem[] {
   const completions: CompletionItem[] = [];
 
-  // Add loop variable name (e.g., 'item' from 'for (item in items)')
-  // This is an alias for @@currentItem in the current loop
-  if (cursorContext.loop?.itemName) {
-    const loopVarName = cursorContext.loop.itemName;
+  const { node } = cursorContext;
+  for (const name of itemNamesAt(node)) {
     completions.push({
-      label: loopVarName,
+      label: name,
       kind: CompletionItemKind.Variable,
-      sortText: `3_${loopVarName}`, // Sort with other variables
+      sortText: `3_${name}`, // Sort with other variables
       detail: 'any (loop variable)',
       documentation: {
         kind: 'markdown',
-        value: `**${loopVarName}** (any)
-
-Loop variable - alias for \`@@currentItem\` in this loop.
-
-Current item being iterated in the \`for (${loopVarName} in ...)\` loop.`,
+        value: `**${name}** (any)\n\nThe current item of the \`for (${name} in ...)\` loop or the \`stagger\` around it.`,
       },
     });
   }
 
-  // Get standard system variables available in current context
-  const availableVariables = getAvailableVariables(
-    cursorContext.isInsideLoop,
-    cursorContext.isInsideAction
-  );
+  const availableVariables = engineNamesAt(node, cursorContext.isInsideAction);
 
   // Map each variable to a CompletionItem
   for (const variable of availableVariables) {
@@ -59,7 +56,7 @@ Current item being iterated in the \`for (${loopVarName} in ...)\` loop.`,
 
 ${variable.description}
 
-**Available in:** ${variable.availableIn === 'always' ? 'all contexts' : variable.availableIn}`;
+**Available in:** ${AVAILABLE_IN[variable.availableIn]}`;
 
     completions.push({
       label: variable.name,

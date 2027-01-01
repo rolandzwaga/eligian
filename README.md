@@ -403,7 +403,7 @@ Access system properties with `@@` prefix:
 - `@@item` - Current loop variable (alias for `@@currentItem` in loops)
 - `@@currentItem` - Current item in a loop
 - `@@loopIndex` - Current loop index (0-based)
-- `@@loopLength` - Total loop iterations
+- `@@loopLength` - In a `for` loop the index of the last item (one less than the number of items), in a `stagger` the number of items
 
 ### Built-in Operations
 

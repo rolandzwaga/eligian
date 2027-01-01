@@ -13,17 +13,25 @@ import {
 } from '@eligian/language';
 import { moduleFileCandidates } from '@eligian/shared-utils';
 import { transform } from 'sucrase';
+import { parse } from 'sucrase/dist/esm/parser/index.js';
 import type { HostPayload } from '../../extension/media/host-registrations.js';
-import { bytesOf, exists, statOf } from './node/files.js';
+import { bytesOf, isFile } from './node/files.js';
 import { HOST_PACKAGES } from './packages.js';
 import type { HostProblem } from './protocol.js';
 
 const textOf = (path: string) => bytesOf(path).toString('utf8');
 
-const isFile = (path: string) => exists(path) && statOf(path).isFile();
-
-/** The imports in what the converter writes */
-const REQUIRED = /\brequire\((['"])(.+?)\1\)/g;
+/** The imports in what the converter writes; comments and texts can have the same words in them */
+const requiredBy = (code: string): readonly string[] => {
+  const words = parse(code, false, false, false).tokens.map(({ start, end }) =>
+    code.slice(start, end)
+  );
+  return words.flatMap((word, i) => {
+    const name = /^(['"])(.+)\1$/.exec(words[i + 2] ?? '')?.[2];
+    const isCall = word === 'require' && words[i - 1] !== '.' && words[i + 1] === '(';
+    return isCall && name !== undefined && words[i + 3] === ')' ? [name] : [];
+  });
+};
 
 class Unusable extends Error {
   constructor(readonly problem: HostProblem) {
@@ -63,7 +71,7 @@ function join(entry: string): string {
     // Before its imports, for two files that import each other
     joined.set(path, '');
     const code = convert(path);
-    const targets = [...code.matchAll(REQUIRED)].map(([, , name]) => {
+    const targets = requiredBy(code).map(name => {
       if (!name.startsWith('.')) {
         if (HOST_PACKAGES.includes(name)) return [name, name];
         const message = `The playground does not have the package "${name}": download the program to use it`;

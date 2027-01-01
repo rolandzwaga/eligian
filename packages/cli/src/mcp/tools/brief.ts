@@ -47,6 +47,7 @@ import {
 } from '../brief/brief-file.js';
 import {
   type AdditionState,
+  type Answer,
   applyAnswers,
   approve,
   type BriefState,
@@ -76,12 +77,7 @@ import {
   sectionTreeVersion,
 } from '../brief/gate.js';
 import { entryFor, type ProgramRecord, type RecordEntry } from '../brief/known-programs.js';
-import {
-  type AdditionScope,
-  additionHeading,
-  type ScopeContext,
-  scopedTree,
-} from '../brief/scoped.js';
+import { type AdditionScope, additionHeading, type ScopeContext } from '../brief/scoped.js';
 import {
   ensureKey,
   makeSigner,
@@ -1401,14 +1397,23 @@ const stableJson = (value: unknown): string =>
  * whose value is unchanged keeps its answer and round, a changed or new one gets the call's
  * round, so its dependents reopen (Phase 1 FR-015). Unchanged, the same object is returned.
  */
-function adoptedBrief(brief: BriefState, facts: CodeFacts): BriefState {
+function adoptedBrief(brief: BriefState, code: CodeFacts, facts: Facts): BriefState {
   const previous = new Map(brief.answers.filter(a => a.by === 'code').map(a => [a.id, a]));
-  const fresh = factAnswers(facts, nextRound(brief)).map(fact => {
+  const fresh = factAnswers(code, nextRound(brief)).map(fact => {
     const known = previous.get(fact.id);
     return known !== undefined && stableJson(known.value) === stableJson(fact.value) ? known : fact;
   });
-  const ids = new Set(fresh.map(answer => answer.id));
-  const answers = [...brief.answers.filter(a => a.by !== 'code' && !ids.has(a.id)), ...fresh];
+  const withFacts = (known: readonly Answer[]) => {
+    const ids = new Set(known.map(answer => answer.id));
+    return [...brief.answers.filter(a => a.by !== 'code' && !ids.has(a.id)), ...known];
+  };
+  // A fact that its question does not accept settles nothing: then the question is asked
+  const refused = new Set(
+    evaluate(TREE, { ...brief, scope: 'adopt', answers: withFacts(fresh) }, facts)
+      .instances.filter(({ status, answer }) => status === 'stale' && answer?.by === 'code')
+      .map(({ id }) => id)
+  );
+  const answers = withFacts(fresh.filter(({ id }) => !refused.has(id)));
   const unchanged =
     brief.scope === 'adopt' &&
     answers.length === brief.answers.length &&
@@ -1570,7 +1575,8 @@ function additionFrame(
     ...(state.confirmation === undefined ? {} : { confirmation: state.confirmation }),
     ...(state.approval === undefined ? {} : { approval: state.approval }),
   });
-  const tree = scopedTree(scope, context);
+  // The same tree as the gate: an approved section keeps the questions that it was signed with
+  const { tree } = evaluateAddition(brief, section, withSigner(plain, signer), context);
   const factsOf = (key: Signer | undefined): Facts => ({
     ...withSigner(plain, key),
     section: heading,
@@ -1831,7 +1837,7 @@ const section = (
         const next = adoptBriefedNext(file);
         return { reply: replyOf(context, file, main, round, refused, parsed.ignored, next) };
       }
-      const brief = adoptedBrief(parsed.brief, adoption);
+      const brief = adoptedBrief(parsed.brief, adoption, plain);
       adopted = brief !== parsed.brief;
       frame = mainFrame(brief, plain);
     }
