@@ -3,7 +3,7 @@
 ## Summary
 
 Audited: Eligian 69ba43f, Eligius b40455e.
-Confirmed 109 (high: 11, medium: 61, low: 37; bug: 86, duplication: 9, performance: 5, security: 2, architecture: 2, docs: 1, dead-code: 4). Not proven 1. Refuted 2. Not checked 51. Agents: 40.
+Confirmed 160 (high: 11, medium: 61, low: 88; bug: 111, duplication: 24, dead-code: 9, docs: 7, performance: 5, security: 2, architecture: 2). Not proven 1. Refuted 2. Not checked 0: the 51 that the run left open were checked afterwards. Agents: 40.
 
 The five findings that matter most:
 
@@ -15,7 +15,7 @@ The five findings that matter most:
 
 ## Fix plan
 
-109 findings: 43 ordinary batches in Eligian, 4 in Eligius (one release), 4 findings that break something and need a decision. Nothing here has been implemented. Sizes: S is under 200 changed lines, M under 800, L more; they are estimates from the code involved, not measurements.
+160 findings: 50 ordinary batches in Eligian, 6 in Eligius (one release), 4 findings that break something and need a decision, and one that needs a choice (D1). Nothing here has been implemented. Sizes: S is under 200 changed lines, M under 800, L more; they are estimates from the code involved, not measurements.
 
 **Before CLI 1.18.0 and extension 1.14.0 are published.** The version is already in the repository, and on 2027-01-01 npm still had 1.17.0. Batches 1 and 2 should go in before it: 1 because `eligian present` cannot pass on a message from the package, 2 because the analysis that crashes `eligian check` is new in 1.18.0. Batches 11 and 12 and the `"end:x"` part of batch 8 repair false warnings of checks that are new in this release, one of which advises to delete files that are in use; they are worth having in it too. Batch 9 repairs *Render Video* for video and audio timelines, but that fault is older.
 
@@ -36,6 +36,8 @@ The five findings that matter most:
 | 27 | 26 | uses `stripBom` from its new place |
 | 40 | 5, 39 | `determinism.ts` gets the whole config in 5; 39 changes the agent code of DevTools |
 | 41, 42 | 10 | the helpers go next to the path of the CLI that 10 makes |
+| 47 | 29, 31 | the session of render and the files of present change there first |
+| 50 | 10 | test helpers, as 41 and 42 |
 | B1 | 15, 16 | the error of a library needs its place, and validating libraries is cheap once a program is parsed once |
 | B3 | 17 | one class check and one set of names first |
 
@@ -61,6 +63,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** the readers of `$refText` in `packages/language/src/analysis/` skip a reference or call without a name. `eligian_project` leaves out nameless declarations and a missing container or provider, and a reply that cannot be encoded becomes a declared internal failure for every tool (`mcp/errors.ts`). The completion lists leave out declarations without a name. `inferExpressionType` accepts a missing operand.
 - **Must keep working:** the same findings for programs without a syntax error. `half-typed-programs.spec.ts`, `partial-ast-scope.spec.ts`, `mcp-project.spec.ts`, `mcp-errors.spec.ts`. New: one spec that takes one token at a time out of a program that uses most of the language, and runs the validators, `analyze`, completion and the project overview on each result. That covers all four, and the next one.
 - **Risk:** low. **Size:** S to M, most of it the spec. Before the release of 1.18.0.
+
+Added after the check of the remaining findings:
+
+- **F080** eligian_operations with a path fails with an opaque server error while a host operation or controller has no name yet
+
+- **Changes:** the functions that list host declarations leave out those without a name, for `eligian_operations` and `eligian_project` alike.
 
 ### Batch 3: A stylesheet with an error hides nothing else
 
@@ -93,6 +101,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** `captureRuntime` also collects `uncaughtException` and the errors that jsdom catches, with a code for them in `codes`. `--timeline` gives the engine the whole config and walks the chosen timelines only. The media clock takes the longest duration per file. The time of a `wait` step does not count for its limit.
 - **Must keep working:** canvas "not implemented" messages stay silent; the handlers are removed after each file, also when one fails. `smoke.spec.ts`, `smoke-media.spec.ts` (one expectation there is the bug itself), `smoke-clean-page.spec.ts`, `smoke-determinism.spec.ts`, `canvas-contexts.spec.ts`, examples; new: `smoke --timeline Hub` on the tour.
 - **Risk:** medium: programs whose host module throws pass today and will fail, which is the purpose; say so in the changelog. **Size:** M.
+
+Added after the check of the remaining findings:
+
+- **F065** A scenario cannot press a shortcut with a modifier: `{ "key": "ctrl+b" }` does nothing, without a message
+
+- **Changes:** the step `key` of a scenario splits the modifiers off with the key names of the language package and sets the flags of the event; a name that is no key is refused.
 
 ### Batch 6: Event actions keep their parameters
 
@@ -168,6 +182,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Must keep working:** the extension and the CLI build. `pnpm typecheck:tests`, `pnpm run check:unused`, `error-type-checking.spec.ts`, and the three specs of the extension about errors.
 - **Risk:** low. **Size:** L in lines (1,400 of them specs in `errors/__tests__`), small to review.
 
+Added after the check of the remaining findings:
+
+- **F053** buildNavigateOperations is only used by its own test
+
+- **Changes:** `buildNavigateOperations` goes; its tests use `buildInteractionOperations`.
+
 ### Batch 14: Dead code of the type system and the registries
 
 - **F035** The Typir types for languages, events and timelines are only inferred by tests, and the README says that hovers show them
@@ -206,6 +226,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** the layout is read once per validation, and the sets of classes and ids are kept per document until its stylesheets, imports or layout change. Both copies of the class check use one function, which splits the string on white space and reports each unknown name; Go to Definition splits in the same way.
 - **Must keep working:** hot reload of a stylesheet or layout in the editor, and two checks in a row by the MCP server with a changed layout between them. `css-registry-update.spec.ts`, `css-state-isolation.spec.ts`, `unknown-classname.spec.ts`, `css-navigation.spec.ts`. New: a count of the reads of the layout during one validation.
 - **Risk:** medium: a stale set gives stale errors. **Size:** M. F003 and F030 are two measurements of one cause; measure both again afterwards.
+
+Added after the check of the remaining findings:
+
+- **F139** The check whether a scroll container scrolls asks every name in the selector, not the element it ends at, so it stays silent for a container that cannot scroll
+
+- **Changes:** 'the element a selector ends at' is one function in `css/selector-parser.ts`, for the stylesheet reader, the scroll container and the accessibility check.
 
 ### Batch 18: The arguments of action calls are checked in one place
 
@@ -252,6 +278,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Must keep working:** `controller-balance.spec.ts`, `tour-controllers.spec.ts`, `a11y-check.spec.ts`, `render-controls.spec.ts`, `smoke-determinism.spec.ts`, the specs of the evals, examples. New: a list of the operations that change an element, each with an event or a reason why not.
 - **Mind:** `state-not-restored` appears for texts set with `setElementText`, also in programs of users. It is a warning, but `--max-warnings 0` fails on it.
 - **Risk:** medium. **Size:** L. **After:** 9.
+
+Added after the check of the remaining findings:
+
+- **F149** Which operations need GSAP is listed five times, and two of the lists differ
+
+- **Changes:** one list of the operations that need GSAP and one `usesGsap(config)`, in a module without Node imports, on the shared walker.
 
 ### Batch 23: The gate of the fix cases sees what was deleted
 
@@ -313,6 +345,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Must keep working:** the project's own copy wins over the fallback, GSAP comes from the project only, and a module shares one instance of Eligius and jQuery with the engine. `host-module.spec.ts`, `host-bundler.spec.ts`, `gsap-example.spec.ts`, `build-output.spec.ts` (the size and the allow-list of the `.vsix`).
 - **Risk:** medium: a second copy of jQuery or Eligius works differently without an error. **Size:** M.
 
+Added after the check of the remaining findings:
+
+- **F146** The list of what a host module can register, and the code that picks it from the exports, is written out in five places
+
+- **Changes:** one function in shared-utils picks what a host module registers and reports what is missing; smoke, the preview and the playground use it, and the bundle takes the kinds from its list.
+
 ### Batch 29: The page of render, look and a11y
 
 - **F067** `eligian a11y` reports controls that Tab reaches as `a11y-control-not-reached`, because its walk stops too early
@@ -323,6 +361,13 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** in `packages/cli/src/render/page/`: a medium without a picture follows the position when it has text tracks; `playbackRate`, `updatePlaybackRate`, `reverse` and `finish` work on the speed that the clock keeps, and a paused animation keeps its position; the setters of `scrollTop` and `scrollLeft` go through the clock's scroll. In `a11y.ts` the walk with Tab ends when the focus leaves, comes back or stays, and a walk that was cut short says nothing about controls that were not reached.
 - **Must keep working:** two renders of one program give the same frames. `render-clock.spec.ts`, `render-media.spec.ts`, `render-scroll.spec.ts`, `a11y-page.spec.ts`, `pnpm run a11y:examples`; new: the programs of the four findings.
 - **Risk:** medium: these replace functions of the browser. **Size:** M.
+
+Added after the check of the remaining findings:
+
+- **F071** `eligian render` does not wait for background images, so the first frames are without them and differ per run
+- **F145** render, look and a11y each set up the same browser session by hand
+
+- **Changes:** images that only a stylesheet names are loaded before the first frame. Render, look and a11y get their session (bundle, server, browser, clean-up) from one function; that refactor comes last in the batch.
 
 ### Batch 30: eligian dev keeps the build that a page runs
 
@@ -348,6 +393,13 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Must keep working:** the tests of the playground in the website part of CI; new: an address of a directory.
 - **Risk:** low. **Size:** S.
 
+Added after the check of the remaining findings:
+
+- **F108** Playground: a host module that only mentions require("…") in a comment or a text is refused
+- **F109** Playground: a change of the program is lost when a stylesheet is edited while its compile still runs
+
+- **Changes:** imports of a host module are looked for outside comments and texts. An answer that was overtaken with more than CSS in it makes the next one show the whole program.
+
 ### Batch 33: The brief accepts what the program says
 
 - **F072** Adoption records facts that the rules of the brief reject, and only a change of a correct program closes the brief
@@ -358,6 +410,13 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** adoption records the only language as the default and `-` for an unused source, resolves the route of `navigate to route` to its timeline, and checks every fact by the rule of its question: one that does not pass is not recorded, so the question is asked. The line of assets in a storyboard is matched with the known addresses first, longest first. A signed addition is judged by what applied when it was signed.
 - **Must keep working:** a changed answer still closes the approval, and existing `BRIEF.md` files keep their signature. `mcp-brief-adopt.spec.ts`, `brief-signature.spec.ts`, `brief-signoff.spec.ts`, `mcp-brief-gate.spec.ts`, `mcp-brief-additions.spec.ts`.
 - **Risk:** medium for F075, which touches the signature: make it a commit of its own. **Size:** M.
+
+Added after the check of the remaining findings:
+
+- **F076** The plugin's hook lets an agent create a new program with Edit before the brief is approved
+- **F079** eligian_verify reports an alt text as missing when the source writes it with an entity or escape outside a short list
+
+- **Changes:** the gate treats an Edit that creates a file as a new program, in the prefilter too. The alt texts of the brief are compared with decoded values.
 
 ### Batch 34: Quick fixes and rename leave a program that compiles
 
@@ -381,6 +440,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** `detectContext` leaves every node that is closed before the cursor, before it computes its flags. One module gives the scope names at a node (loops, stagger, and the engine's own with their description), used by completion and by `checkScopeName`. README, LANGUAGE_SPEC and that description say that `@@loopLength` in a `for` is the index of the last item, and the number of items in a `stagger`. `createElement` completion finds its property by offsets and adds to the default list. The special case for `key` is for an interaction only.
 - **Must keep working:** completion in half-typed code. `completion.spec.ts`, `completion-in-strings.spec.ts`, `html-completion-boundaries.spec.ts`, `whitespace-attribute-completion.spec.ts`, `controller-completion.spec.ts`. New: the cursor on the line after each construct.
 - **Risk:** low. **Size:** M.
+
+Added after the check of the remaining findings:
+
+- **F107** Completion and the agent docs do not know the HTML attributes `form` and `list`
+
+- **Changes:** `form` and `list` come in the generated table as attributes of the elements that have them.
 
 ### Batch 36: Escapes in strings, and toggle as an event
 
@@ -411,6 +476,15 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Decide in review:** whether events are recorded while the panel is closed.
 - **Risk:** low. **Size:** S to M.
 
+Added after the check of the remaining findings:
+
+- **F092** The preview blocks web fonts and fonts in a data URI, which the bundle shows
+- **F095** Locale editor reads a locales file with its own rules: a null gives an empty editor without a message, and strings and arrays become keys 0, 1, …
+- **F096** Locale editor: Ctrl+S within 100 ms of the last keystroke saves the file without the last typed text
+- **F098** Changing one translation writes the whole locales file again with 2 spaces and without the newline at the end
+
+- **Changes:** the preview allows fonts as it allows pictures (decide together with F090). Ctrl+S sends the waiting text first. One function writes a locales file with its own indentation and final newline, also for the quick fix. Strings, lists and null in a locales file are read by the rules of the compiler, with a message for what is not right.
+
 ### Batch 39: The element history names the right operation
 
 - **F099** The element history and the seek check name the wrong operation when an older operation that still runs makes the last change
@@ -419,6 +493,12 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Changes:** every change has the number of its last write; `lastWriters` and the sidebar go by it. When a recording stops, operations that still run get a status of their own, and no later change is credited to them.
 - **Must keep working:** `element-history.spec.ts`, `seek-check.spec.tsx`. The CLI uses this code for the trace of smoke and for `eligian_inspect`, so also its specs of those. The public types of the agent get one status more.
 - **Risk:** low. **Size:** S to M.
+
+Added after the check of the remaining findings:
+
+- **F102** The seek check blames an older operation for a text that a later operation changed in an inner element without an id
+
+- **Changes:** for a text, the last change of the elements inside counts too; it uses the number per write of this batch.
 
 ### Batch 40: One seek check for smoke and DevTools
 
@@ -452,9 +532,79 @@ Everything else can be done in any order, also next to each other. The Eligius b
 - **Must keep working:** the specs of the extension. A spec that fails with the real Uri is a finding of its own.
 - **Risk:** low. **Size:** L, tests only. Last, and it can be done file by file: no fault in the extension is known from it.
 
+### Batch 44: Dead code of the bundler and the evals
+
+- **F059** The bundler computes statistics and manifest fields that nobody reads, and SecurityError is never created
+- **F086** The promotion evidence answers a question that is settled: about 500 lines and a script that decide nothing any more
+
+- **Changes:** the statistics and manifest fields that nobody reads go, with `inline-overhead.ts`, `extractCSSUrls`, `html-src` and `SecurityError`. The promotion evidence goes, with its script and tests; the roadmap of spec 058 says that spec 069 settled it.
+- **Must keep working:** bundles stay the same, byte for byte, on the examples.
+- **Risk:** low. **Size:** M, nearly all of it removal.
+
+### Batch 45: The evals measure what they say
+
+- **F082** channelChars misses half of the CLI commands, so arm A0 passes a budget that it broke
+- **F083** On Windows with a claude.cmd the judges start but the agent does not (F087 was fixed only for the calls without tools)
+- **F084** The rubric of the judge describes an older storyboard: no `keyboard` provider and no `open` end
+- **F085** Two questions that start with the same six words get the same label, and the simulated user's first answer is replaced by the second
+
+- **Changes:** every command of the CLI and docs read through Bash count as the teaching channel. All calls of `claude` go through `claudeInvocation`. The judge gets the template of `storyboard.md` itself. Labels of questions are unique within a reply.
+- **Must keep working:** `mcp-eval-*.spec.ts`. Old budgets of arm A0 can be too low afterwards.
+- **Risk:** low. F083 was read, not run on Windows. **Size:** M.
+
+### Batch 46: The panel of DevTools after a change of engine
+
+- **F101** Choosing another engine and back before the next poll leaves the panel without timelines for good
+- **F103** The action details stay open with the action of another engine after the engine is changed
+- **F104** Times just below a full minute are shown as 1:60.00 and 60s, and the preview's own formatter has the same fault
+
+- **Changes:** the description is asked for again whenever the timelines are emptied. The chosen action is kept as an id and looked up. Times are rounded first and split afterwards, in the preview too.
+- **Must keep working:** the specs of the panel; new: the two tests of `repro/devtools/repro.spec.tsx`. Not before the version of DevTools that is waiting for the Chrome Web Store is accepted.
+- **Risk:** low. **Size:** S.
+
+### Batch 47: One way to start the CLI, and one way to find a file to serve
+
+- **F147** eligian_smoke and eligian_look each have their own code to run the CLI as a child process
+- **F148** dev, present and render each resolve a request to a file below their directory in their own way
+
+- **Changes:** one `runCli` for `eligian_smoke`, `eligian_look` and `eligian_verify`. One `fileBelow` beside `serveFile` for dev, render and present; dev then answers 400 and not 500 for an address that cannot be decoded.
+- **Must keep working:** no process left after an interrupted call, and nothing outside the directory is served. `mcp-smoke.spec.ts`, `mcp-look.spec.ts`, `present-server.spec.ts`, `dev-server.spec.ts`.
+- **Risk:** low. **Size:** S to M. **After:** 29 and 31.
+
+### Batch 48: The documentation says what the code does
+
+- **F130** The event action rules in LANGUAGE_SPEC and one curriculum page do not match the validator
+- **F131** The docs promise inference of parameter types and a type `unknown`; neither works
+- **F132** LANGUAGE_SPEC has examples that do not parse and lists controllers that do not exist
+- **F133** Curriculum pages for agents contradict the tools on smoke, selectors and libraries
+- **F134** AGENTS.md, README, the package READMEs and LANGUAGE_SPEC name moved files, old versions and incomplete lists
+
+- **Changes:** the sections, pages and lists named in the findings. Every complete program in LANGUAGE_SPEC is parsed by a spec, and the number of events comes from the generated list.
+- **Must keep working:** `mcp-knowledge.spec.ts`, and the limit of 1500 words per curriculum page.
+- **Risk:** low. **Size:** M. The curriculum pages (F133) first: agents follow them.
+
+### Batch 49: One setup of pnpm and Node in the workflows
+
+- **F110** The setup steps of CI are copied beside the shared action, and Dependabot only updates the copies
+
+- **Changes:** the publish and Pages workflows use the shared action, and Dependabot also reads `/.github/actions/setup`. The names of the publish workflows stay.
+- **Must keep working:** the jobs with the login to npm and the stores still install nothing; a run of *Deploy website* and a dry run of *Publish DevTools*.
+- **Risk:** low. **Size:** S.
+
+### Batch 50: Tests that can fail, with shared helpers
+
+- **F167** Several tests cannot fail for what their names say
+- **F168** Language specs define their own parse, validate and codeOf helpers next to the shared ones
+- **F169** Four LANGUAGE_SPEC specs each have their own Markdown reader, with two rules for where a section ends
+- **F141** The compiler and the editor each walk a timeline to compute its times
+
+- **Changes:** the tests of F167 assert what their names say. `parseOrThrow`, `parseAndValidate` and `codeOf` come from the shared helpers, and the four specs of LANGUAGE_SPEC share one reader. For F141 no refactor: the two walks agree on everything that was tried, and share the evaluator. One spec compares their times on all examples, so that they cannot drift apart unseen.
+- **Must keep working:** the same number of tests, without the empty ones.
+- **Risk:** low. **Size:** M, tests only. **After:** 10.
+
 ### Eligius first
 
-Four pull requests in Eligius and one release, 4.15.0. They do not depend on each other. Eligian has the fixes only after the upgrade (the exact version stands in the package.json files of the root, cli, devtools and playground).
+Six pull requests in Eligius and one release, 4.15.0. They do not depend on each other. Eligian has the fixes only after the upgrade (the exact version stands in the package.json files of the root, cli, devtools and playground).
 
 #### Batch E1: Stop, seek and navigation while a timeline is being left
 
@@ -465,6 +615,12 @@ Four pull requests in Eligius and one release, 4.15.0. They do not depend on eac
 - **Changes:** in `eligius-engine.ts`: the loop that ends actions stops when a newer command has reconciled the timeline. A switch that will resume playback counts as playing when `navigate()` takes the play state, unless a pause or stop came after it. The queued part of `stop()` also resets the source that is active when it runs, and forgets the last position.
 - **Must keep working:** the order of end operations, which is why the other solution of F111 (end all at once) is not chosen. `eligius-engine-navigate.spec.ts`, `eligius-engine-navigate-play.spec.ts`, `eligius-engine-transport.spec.ts`, `eligius-engine-jump.spec.ts`. New: the five cases of `repro/eligius-engine/engine.mts`. In Eligian afterwards: `smoke:examples:determinism`.
 - **Risk:** high: the order of commands in the engine. **Size:** M.
+
+Added after the check of the remaining findings:
+
+- **F115** A navigation that fails drops starts that were waiting, so the action never appears
+
+- **Changes:** waiting starts are cancelled when the navigation begins to move the position, not at the call. New: case 4 of `repro/eligius-engine/engine.mts`.
 
 #### Batch E2: Controllers and media tell the truth
 
@@ -497,9 +653,38 @@ Four pull requests in Eligius and one release, 4.15.0. They do not depend on eac
 - **Must keep working:** `lint-configuration.spec.ts`; in Eligian afterwards `check:examples`, and the docs of the codes get the new one. Eligian needs no list of its own.
 - **Risk:** low. **Size:** S.
 
+Added after the check of the remaining findings:
+
+- **F124** E001 gets a cut-off JSON path when a key has a hyphen
+- **F126** A null entry in a list of the configuration gives a raw TypeError without a path
+
+- **Changes:** the resolver gives its errors the path itself, written by the function of the lint rules, and checks that the entries of a list are objects.
+
+#### Batch E5: Small repairs, and a generator instead of two
+
+- **F116** The route history writes the wrong address on a page with a <base> element
+- **F125** ConfigurationFactory.getConfiguration(callback) returns the state from before the change, and throws when the callback returns nothing
+- **F127** The metadata generators for operations and controllers are two copies of one generator
+- **F128** htmlTagNames is used nowhere, and the list is wrong
+
+- **Changes:** the route history builds its address from `location.href`, as LanguagePreference does. `getConfiguration(callback)` gives the state after the change and accepts a callback that returns nothing. The shared half of the metadata generators goes to `shared.ts`. `html-tag-names.ts` goes.
+- **Must keep working:** the generated metadata stay the same. New: a page with a `<base>` element.
+- **Risk:** low. **Size:** M.
+
+#### Batch E6: Eligian takes the rules of the engine from the engine
+
+- **F154** Did-you-mean suggestions follow one rule in Eligius and several in Eligian, which give unrelated names for short typos and none for long ones
+- **F155** The table of operation fields in which the engine resolves property chains is copied by hand, and no test compares the copies
+- **F156** The key names and the shortcut parser of KeyboardController are written again in Eligian
+- **F157** Whether a text is a runtime property chain is tested in five places in Eligian with two rules, and three differ from the engine on upper case
+
+- **Changes:** Eligius exports, without the DOM, `findClosestNames`, the table of fields that resolve themselves, the key names with `findInvalidKeyName`, and the test for a property chain. After the upgrade Eligian uses them and its copies go.
+- **Must keep working:** the findings of `check:examples`, apart from better suggestions. In short names fewer edits are allowed than now.
+- **Risk:** low. **Size:** S in Eligius, M in Eligian.
+
 ### Breaking changes (your decision)
 
-None of these waits in an ordinary batch. Each is a pull request of its own.
+None of these waits in an ordinary batch. Each but the last is a pull request of its own.
 
 #### B1: Errors in a library stop the program that imports it
 
@@ -536,6 +721,14 @@ None of these waits in an ordinary batch. Each is a pull request of its own.
 - **Breaks:** a form with `minLength`, `pattern` or `email` and without `required` refuses an empty field today and accepts it afterwards; whoever relied on that has to add `required: true`.
 - **Worth:** without it an optional email field cannot be made. It is what HTML does. Advice: do it, in the same release as E1 to E4, with the change named in the changelogs of Eligius and Eligian. Without a decision by then, the release goes without it.
 - **Risk:** low. **Size:** S.
+
+#### D1: Deleting and renaming a key in the locale editor
+
+- **F097** Deleting and renaming a key cannot be reached in the locale editor; about 600 lines there are used by nothing or only by tests
+
+- **The choice:** finish it (two controls on the selected key; the code behind them is there) or remove it. Breaks nothing either way: nobody can reach it today.
+- **Advice:** finish deleting and renaming, and remove only the modules that nothing would use even then.
+- **Risk:** low. **Size:** M.
 
 ### Not worth it
 
@@ -1757,328 +1950,566 @@ These findings were not triggered by a real run.
 - **Proof:** Not proven: VS Code is not available here, so a webview that serves the file was not seen. What was run, in .audit/2027-01-01/repro/F090: (1) `eligian check ws/main.eligian` has no error. (2) `pnpm exec vitest run --config .audit/2027-01-01/repro/vitest.verify.config.ts F090` (real PreviewPanel, stubbed `vscode` with `isTrusted: false`; F090/out.txt): after the compile `localResourceRoots` also has the directory `secret` outside the workspace, and the config has the webview address of secret/config.json. (3) `node .audit/2027-01-01/repro/F090/browser.cjs`: the bundle of the same program in Chrome, under the preview's policy with the local server in place of the webview's resources, requests `https://evil.example/?SECRET-123` (the script stops the request). Missing: the same in a VS Code window in Restricted Mode.
 - **Direction:** Extend the resource roots beyond the workspace folders and the document's directory only in a trusted workspace, and say so in the message about the file. Captions are read by the extension itself (MediaResolver.ts), so they need the same check. In an untrusted workspace the policy can also leave out `https:` for pictures and media.
 
-## Not checked
+## Confirmed in the second check
 
-- **F053** (dead-code, low): buildNavigateOperations is only used by its own test. Locations: `packages/language/src/compiler/transformers/navigate-operations.ts:246`
-- **F059** (dead-code, low): The bundler computes statistics and manifest fields that nobody reads, and SecurityError is never created. Locations: `packages/cli/src/bundler/inline-overhead.ts:43`, `packages/cli/src/bundler/index.ts:384`, `packages/cli/src/bundler/index.ts:421`, `packages/cli/src/bundler/index.ts:431`, `packages/cli/src/bundler/types.ts:124`, `packages/cli/src/bundler/types.ts:144`, `packages/cli/src/bundler/types.ts:358`, `packages/cli/src/bundler/types.ts:373`, `packages/cli/src/bundler/types.ts:423`, `packages/cli/src/bundler/types.ts:428`, `packages/cli/src/bundler/asset-collector.ts:91`, `packages/cli/src/bundler/asset-collector.ts:403`, `packages/shared-utils/src/errors.ts:48`, `packages/shared-utils/src/errors.ts:115`, `packages/shared-utils/src/errors.ts:161`
-- **F065** (bug, low): A scenario cannot press a shortcut with a modifier: `{ "key": "ctrl+b" }` does nothing, without a message. Locations: `packages/cli/src/smoke/scenario.ts:27`, `packages/cli/src/smoke/scenario.ts:309`, `packages/cli/src/smoke/scenario.ts:321`
-- **F071** (bug, low): `eligian render` does not wait for background images, so the first frames are without them and differ per run. Locations: `packages/cli/src/render/page/clock.ts:166`, `packages/cli/src/render/page/clock.ts:324`
-- **F076** (bug, low): The plugin's hook lets an agent create a new program with Edit before the brief is approved. Locations: `packages/cli/src/mcp/brief/hook-gate.ts:104`, `packages/cli/src/mcp/brief/hook-gate.ts:66`, `plugins/claude/eligian/hooks/prefilter.cjs:50`
-- **F079** (bug, low): eligian_verify reports an alt text as missing when the source writes it with an entity or escape outside a short list. Locations: `packages/cli/src/mcp/tools/verify-accessibility.ts:51`, `packages/cli/src/mcp/tools/verify-accessibility.ts:60`, `packages/cli/src/mcp/tools/verify-accessibility.ts:88`
-- **F080** (bug, low): eligian_operations with a path fails with an opaque server error while a host operation or controller has no name yet. Locations: `packages/cli/src/mcp/tools/operations.ts:236`, `packages/cli/src/mcp/tools/operations.ts:288`
-- **F082** (bug, low): channelChars misses half of the CLI commands, so arm A0 passes a budget that it broke. Locations: `packages/cli/src/mcp/evals/transcript.ts:152`, `packages/cli/src/mcp/evals/transcript.ts:160`, `packages/cli/src/mcp/evals/transcript.ts:171`, `packages/cli/src/mcp/evals/transcript.ts:243`, `packages/cli/src/mcp/evals/harness.ts:451`
-- **F083** (bug, low): On Windows with a claude.cmd the judges start but the agent does not (F087 was fixed only for the calls without tools). Locations: `evals/mcp/run.ts:310`, `evals/mcp/run.ts:557`, `evals/mcp/run.ts:772`, `evals/mcp/run.ts:398`, `evals/mcp/claude.cjs:54`
-- **F084** (docs, low): The rubric of the judge describes an older storyboard: no `keyboard` provider and no `open` end. Locations: `evals/mcp/rubric.md:23`, `evals/mcp/rubric.md:34`, `evals/mcp/rubric.md:50`, `packages/cli/src/mcp/knowledge/curriculum/storyboard.md:36`, `packages/cli/src/mcp/knowledge/curriculum/storyboard.md:64`
-- **F085** (bug, low): Two questions that start with the same six words get the same label, and the simulated user's first answer is replaced by the second. Locations: `packages/cli/src/mcp/evals/interview.ts:1192`, `packages/cli/src/mcp/evals/interview.ts:1225`, `packages/cli/src/mcp/evals/interview.ts:1257`
-- **F086** (dead-code, low): The promotion evidence answers a question that is settled: about 500 lines and a script that decide nothing any more. Locations: `packages/cli/src/mcp/evals/promotion-evidence.ts:1`, `packages/cli/src/mcp/evals/promotion-evidence.ts:86`, `evals/mcp/promotion-evidence.ts:1`, `package.json:33`, `packages/cli/src/mcp/evals/index.ts:8`, `packages/cli/src/__tests__/mcp-promotion-evidence.spec.ts:1`, `packages/cli/src/__tests__/package-bin.spec.ts:439`
-- **F092** (bug, low): The preview blocks web fonts and fonts in a data URI, which the bundle shows. Locations: `packages/extension/src/extension/preview/templates/preview.html:6`, `packages/language/src/css/css-service.ts:148`
-- **F095** (bug, low): Locale editor reads a locales file with its own rules: a null gives an empty editor without a message, and strings and arrays become keys 0, 1, . Locations: `packages/extension/src/extension/locale-editor/key-tree-builder.ts:24`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:39`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:49`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:65`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:76`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:44`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:170`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:189`, `packages/shared-utils/src/translation-keys.ts:31`, `packages/shared-utils/src/translation-keys.ts:38`
-- **F096** (bug, low): Locale editor: Ctrl+S within 100 ms of the last keystroke saves the file without the last typed text. Locations: `packages/extension/media/locale-editor.ts:145`, `packages/extension/media/locale-editor.ts:148`, `packages/extension/media/locale-editor.ts:154`, `packages/extension/media/locale-editor.ts:428`
-- **F097** (dead-code, low): Deleting and renaming a key cannot be reached in the locale editor; about 600 lines there are used by nothing or only by tests. Locations: `packages/extension/src/extension/locale-editor/locale-message-handler.ts:168`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:179`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:221`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:229`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:318`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:94`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:122`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:158`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:167`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:113`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:235`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:192`, `packages/extension/src/extension/locale-editor/locale-serializer.ts:1`, `packages/extension/media/dom-reconciliation.ts:1`, `packages/extension/media/locale-editor.ts:541`, `packages/extension/media/locale-editor.ts:553`, `packages/extension/media/locale-editor-core.ts:33`, `packages/extension/media/locale-editor-core.ts:84`, `packages/extension/media/locale-editor-core.ts:118`, `packages/extension/media/locale-editor-core.ts:145`, `packages/extension/CHANGELOG.md:213`
-- **F098** (bug, low): Changing one translation writes the whole locales file again with 2 spaces and without the newline at the end. Locations: `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:243`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:248`, `packages/extension/src/extension/label-entry-creator.ts:290`, `packages/extension/src/extension/label-entry-creator.ts:293`
-- **F101** (bug, low): Choosing another engine and back before the next poll leaves the panel without timelines for good. Locations: `packages/devtools/src/panel/session.ts:202`, `packages/devtools/src/panel/session.ts:206`, `packages/devtools/src/panel/session.ts:151`, `packages/devtools/src/panel/session.ts:127`
-- **F102** (bug, low): The seek check blames an older operation for a text that a later operation changed in an inner element without an id. Locations: `packages/devtools/src/agent/element-history.ts:150`, `packages/devtools/src/agent/element-history.ts:361`, `packages/devtools/src/agent/seek-check.ts:88`, `packages/devtools/src/agent/dom-state.ts:36`, `packages/devtools/src/agent/check-timeline.ts:208`
-- **F103** (bug, low): The action details stay open with the action of another engine after the engine is changed. Locations: `packages/devtools/src/panel/timeline-view.tsx:11`, `packages/devtools/src/panel/timeline-view.tsx:24`, `packages/devtools/src/panel/session.ts:202`
-- **F104** (bug, low): Times just below a full minute are shown as 1:60.00 and 60s, and the preview's own formatter has the same fault. Locations: `packages/devtools/src/panel/layout.ts:51`, `packages/devtools/src/panel/layout.ts:54`, `packages/devtools/src/panel/layout.ts:59`, `packages/extension/media/preview-controls.ts:24`, `packages/extension/media/preview-controls.ts:29`
-- **F107** (bug, low): Completion and the agent docs do not know the HTML attributes `form` and `list`. Locations: `scripts/generate-html-metadata.ts:125`, `scripts/generate-html-metadata.ts:130`, `packages/language/src/completion/html-elements.ts:57`
-- **F108** (bug, low): Playground: a host module that only mentions require("…") in a comment or a text is refused. Locations: `packages/playground/src/host-module.ts:26`, `packages/playground/src/host-module.ts:66`
-- **F109** (bug, low): Playground: a change of the program is lost when a stylesheet is edited while its compile still runs. Locations: `packages/playground/src/page/main.ts:199`, `packages/playground/src/page/main.ts:201`, `packages/playground/src/page/main.ts:268`
-- **F110** (duplication, low): The setup steps of CI are copied beside the shared action, and Dependabot only updates the copies. Locations: `.github/actions/setup/action.yml:11`, `.github/workflows/pages.yml:53`, `.github/workflows/publish.yml:47`, `.github/workflows/publish.yml:99`, `.github/workflows/publish-cli.yml:61`, `.github/workflows/publish-devtools.yml:76`, `.github/workflows/publish-devtools.yml:139`, `.github/workflows/publish-devtools.yml:192`, `.github/dependabot.yml:119`
-- **F115** (bug, low): A navigation that fails drops starts that were waiting, so the action never appears. Locations: `eligius:src/eligius-engine.ts:1437`, `eligius:src/eligius-engine.ts:1440`, `eligius:src/eligius-engine.ts:1864`, `eligius:src/eligius-engine.ts:1872`, `eligius:src/eligius-engine.ts:1501`
-- **F116** (bug, low): The route history writes the wrong address on a page with a <base> element. Locations: `eligius:src/adapters/route-history-adapter.ts:517`, `eligius:src/adapters/route-history-adapter.ts:519`
-- **F124** (bug, low): E001 gets a cut-off JSON path when a key has a hyphen. Locations: `eligius:src/lint/lint-configuration.ts:205`, `eligius:src/lint/lint-configuration.ts:212`, `eligius:src/configuration/configuration-resolver.ts:926`, `eligius:src/lint/rules.ts:150`
-- **F125** (bug, low): ConfigurationFactory.getConfiguration(callback) returns the state from before the change, and throws when the callback returns nothing. Locations: `eligius:src/configuration/api/configuration-factory.ts:342`, `eligius:src/configuration/api/action-creator-factory.ts:171`, `eligius:src/configuration/api/action-editor.ts:65`, `eligius:src/configuration/api/action-editor.ts:468`
-- **F126** (bug, low): A null entry in a list of the configuration gives a raw TypeError without a path. Locations: `eligius:src/configuration/configuration-resolver.ts:614`, `eligius:src/configuration/configuration-resolver.ts:521`, `eligius:src/configuration/configuration-resolver.ts:114`
-- **F127** (duplication, low): The metadata generators for operations and controllers are two copies of one generator. Locations: `eligius:src/tools/code-generator/metadata-generator.ts:109`, `eligius:src/tools/code-generator/metadata-generator.ts:214`, `eligius:src/tools/code-generator/metadata-generator.ts:253`, `eligius:src/tools/code-generator/metadata-generator.ts:264`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:108`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:197`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:236`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:245`
-- **F128** (dead-code, low): htmlTagNames is used nowhere, and the list is wrong. Locations: `eligius:src/tools/schema-tools/html-tag-names.ts:1`, `eligius:src/tools/schema-tools/html-tag-names.ts:40`
-- **F130** (docs, low): The event action rules in LANGUAGE_SPEC and one curriculum page do not match the validator. Locations: `LANGUAGE_SPEC.md:110`, `LANGUAGE_SPEC.md:1778`, `LANGUAGE_SPEC.md:1903`, `LANGUAGE_SPEC.md:1926`, `LANGUAGE_SPEC.md:1949`, `LANGUAGE_SPEC.md:2090`, `LANGUAGE_SPEC.md:2093`, `LANGUAGE_SPEC.md:2094`, `LANGUAGE_SPEC.md:2108`, `LANGUAGE_SPEC.md:2122`, `LANGUAGE_SPEC.md:2163`, `LANGUAGE_SPEC.md:2174`, `LANGUAGE_SPEC.md:2200`, `LANGUAGE_SPEC.md:2202`, `packages/cli/src/mcp/knowledge/curriculum/map-events-and-interactions.md:100`, `packages/language/src/validators/event-action-validator.ts:124`
-- **F131** (docs, low): The docs promise inference of parameter types and a type `unknown`; neither works. Locations: `README.md:90`, `README.md:198`, `README.md:361`, `README.md:630`, `README.md:674`, `README.md:683`, `AGENTS.md:128`, `packages/cli/src/mcp/knowledge/curriculum/what-is-eligian.md:86`, `LANGUAGE_SPEC.md:3973`
-- **F132** (docs, low): LANGUAGE_SPEC has examples that do not parse and lists controllers that do not exist. Locations: `LANGUAGE_SPEC.md:827`, `LANGUAGE_SPEC.md:837`, `LANGUAGE_SPEC.md:860`, `LANGUAGE_SPEC.md:876`, `LANGUAGE_SPEC.md:923`, `LANGUAGE_SPEC.md:980`, `LANGUAGE_SPEC.md:2217`, `LANGUAGE_SPEC.md:2249`, `LANGUAGE_SPEC.md:2252`, `LANGUAGE_SPEC.md:2253`, `LANGUAGE_SPEC.md:2255`, `LANGUAGE_SPEC.md:2256`
-- **F133** (docs, low): Curriculum pages for agents contradict the tools on smoke, selectors and libraries. Locations: `packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md:51`, `packages/cli/src/mcp/knowledge/curriculum/runtime-state-pitfalls.md:38`, `packages/cli/src/mcp/knowledge/curriculum/what-is-eligian.md:71`, `packages/cli/src/mcp/knowledge/curriculum/project-layout.md:63`, `packages/cli/src/mcp/knowledge/curriculum/not-eligian.md:34`, `packages/cli/src/mcp/knowledge/curriculum/map-imports-and-assets.md:48`, `packages/cli/src/mcp/knowledge/curriculum/diagnostics/library_invalid_content.md:5`, `LANGUAGE_SPEC.md:412`, `LANGUAGE_SPEC.md:426`, `LANGUAGE_SPEC.md:4557`
-- **F134** (docs, low): AGENTS.md, README, the package READMEs and LANGUAGE_SPEC name moved files, old versions and incomplete lists. Locations: `AGENTS.md:32`, `AGENTS.md:46`, `AGENTS.md:113`, `AGENTS.md:159`, `README.md:129`, `README.md:332`, `packages/language/README.md:212`, `packages/cli/README.md:604`, `LANGUAGE_SPEC.md:4210`, `LANGUAGE_SPEC.md:4627`, `LANGUAGE_SPEC.md:4628`, `LANGUAGE_SPEC.md:4629`, `LANGUAGE_SPEC.md:4644`
-- **F139** (duplication, low): The check whether a scroll container scrolls asks every name in the selector, not the element it ends at, so it stays silent for a container that cannot scroll. Locations: `packages/language/src/validators/timeline-validator.ts:541`, `packages/language/src/css/css-parser.ts:334`, `packages/language/src/a11y/markup.ts:38`, `packages/language/src/css/selector-parser.ts:111`
-- **F141** (duplication, low): The compiler and the editor each walk a timeline to compute its times. Locations: `packages/language/src/compiler/transformers/timeline-transformer.ts:94`, `packages/language/src/compiler/transformers/timeline-transformer.ts:674`, `packages/language/src/compiler/transformers/time-resolver.ts:103`, `packages/language/src/compiler/transformers/time-resolver.ts:214`
-- **F145** (duplication, low): render, look and a11y each set up the same browser session by hand. Locations: `packages/cli/src/render/render.ts:96`, `packages/cli/src/render/render.ts:187`, `packages/cli/src/render/look.ts:75`, `packages/cli/src/render/look.ts:110`, `packages/cli/src/render/a11y.ts:269`
-- **F146** (duplication, low): The list of what a host module can register, and the code that picks it from the exports, is written out in five places. Locations: `packages/cli/src/dev/host-module.ts:92`, `packages/extension/media/host-registrations.ts:45`, `packages/extension/media/host-registrations.ts:114`, `packages/extension/src/extension/preview/PreviewPanel.ts:760`, `packages/cli/src/bundler/runtime-bundler.ts:129`, `packages/cli/src/smoke/smoke-runner.ts:557`
-- **F147** (duplication, low): eligian_smoke and eligian_look each have their own code to run the CLI as a child process. Locations: `packages/cli/src/mcp/tools/smoke.ts:326`, `packages/cli/src/mcp/tools/smoke.ts:284`, `packages/cli/src/mcp/tools/look.ts:146`
-- **F148** (duplication, low): dev, present and render each resolve a request to a file below their directory in their own way. Locations: `packages/cli/src/dev/dev-server.ts:479`, `packages/cli/src/render/render.ts:275`, `packages/cli/src/present/present-server.ts:266`, `packages/cli/src/present/present-server.ts:389`
-- **F149** (duplication, low): Which operations need GSAP is listed five times, and two of the lists differ. Locations: `packages/language/src/analysis/review.ts:650`, `packages/language/src/compiler/transformers/gsap-init.ts:13`, `packages/extension/src/extension/preview/PreviewPanel.ts:61`, `packages/extension/src/extension/preview/PreviewPanel.ts:64`, `packages/playground/src/page/gsap.ts:36`, `packages/cli/src/smoke/smoke-runner.ts:554`
-- **F154** (duplication, low): Did-you-mean suggestions follow one rule in Eligius and several in Eligian, which give unrelated names for short typos and none for long ones. Locations: `packages/language/src/compiler/utils/string-similarity.ts:24`, `packages/language/src/css/levenshtein.ts:20`, `packages/language/src/css/levenshtein.ts:93`, `packages/language/src/lsp/timeline-symbols.ts:202`, `packages/language/src/utils/dom-events.ts:63`, `packages/language/src/validators/operation-call/action-resolution.ts:39`, `packages/language/src/validators/route-references.ts:124`, `eligius:src/util/find-closest-names.ts:12`
-- **F155** (duplication, low): The table of operation fields in which the engine resolves property chains is copied by hand, and no test compares the copies. Locations: `packages/language/src/compiler/transformers/runtime-values.ts:102`, `packages/language/src/compiler/transformers/runtime-values.ts:124`, `eligius:src/lint/resolving-fields.ts:11`
-- **F156** (duplication, low): The key names and the shortcut parser of KeyboardController are written again in Eligian. Locations: `packages/language/src/utils/key-names.ts:14`, `packages/language/src/utils/key-names.ts:67`, `packages/language/src/utils/key-names.ts:100`, `packages/language/src/utils/key-names.ts:116`, `eligius:src/util/keyboard-input-registry.ts:17`, `eligius:src/util/keyboard-input-registry.ts:85`
-- **F157** (duplication, low): Whether a text is a runtime property chain is tested in five places in Eligian with two rules, and three differ from the engine on upper case. Locations: `packages/language/src/compiler/config-files.ts:51`, `packages/language/src/a11y/program-effects.ts:21`, `packages/language/src/analysis/review.ts:71`, `packages/language/src/compiler/transformers/runtime-values.ts:124`, `packages/language/src/validators/operation-call/set-data-validator.ts:18`, `eligius:src/operation/helper/chain-cache.ts:216`
-- **F167** (bug, low): Several tests cannot fail for what their names say. Locations: `packages/language/src/__tests__/controller-hover.spec.ts:224`, `packages/language/src/__tests__/controller-hover.spec.ts:261`, `packages/language/src/__tests__/controller-hover.spec.ts:296`, `packages/language/src/__tests__/error-type-checking.spec.ts:470`, `packages/language/src/__tests__/error-type-checking.spec.ts:495`, `packages/language/src/__tests__/error-type-checking.spec.ts:513`, `packages/language/src/__tests__/no-duplicate-definitions.spec.ts:24`, `packages/language/src/__tests__/no-duplicate-definitions.spec.ts:35`, `packages/language/src/__tests__/validation.spec.ts:1512`, `packages/language/src/__tests__/validation.spec.ts:1558`, `packages/language/src/__tests__/hover-provider.spec.ts:273`, `packages/language/src/compiler/__tests__/type-checker.spec.ts:113`
-- **F168** (duplication, low): Language specs define their own parse, validate and codeOf helpers next to the shared ones. Locations: `packages/language/src/__tests__/test-helpers.ts:90`, `packages/language/src/utils/diagnostic-record.ts:16`, `packages/language/src/__tests__/integration/constant-folding.spec.ts:26`, `packages/language/src/__tests__/integration/unified-action-syntax.spec.ts:25`, `packages/language/src/compiler/__tests__/action-scoped-constants.spec.ts:27`, `packages/language/src/compiler/__tests__/transformer.spec.ts:22`, `packages/language/src/compiler/__tests__/navigate.spec.ts:51`, `packages/language/src/compiler/__tests__/operator-folding-audit.spec.ts:40`, `packages/language/src/compiler/__tests__/unary-negation.spec.ts:27`, `packages/language/src/compiler/__tests__/library-compilation.spec.ts:67`, `packages/language/src/compiler/__tests__/library-merging.spec.ts:81`, `packages/language/src/__tests__/typir-constant-validation.spec.ts:23`, `packages/language/src/__tests__/typir-control-flow.spec.ts:22`, `packages/language/src/__tests__/typir-event-validation.spec.ts:27`, `packages/language/src/__tests__/typir-timeline-config.spec.ts:24`, `packages/language/src/type-system-typir/validation/__tests__/control-flow-validation.spec.ts:23`, `packages/language/src/type-system-typir/validation/__tests__/import-validation.spec.ts:24`, `packages/language/src/__tests__/did-you-mean-data.spec.ts:27`, `packages/language/src/dataflow/__tests__/operation-dataflow.spec.ts:31`, `packages/language/src/__tests__/shader-imports.spec.ts:40`, `packages/language/src/__tests__/shader-imports-assets.spec.ts:26`, `packages/language/src/__tests__/route-declaration.spec.ts:202`, `packages/language/src/__tests__/route-declaration.spec.ts:306`, `packages/language/src/__tests__/route-validation.spec.ts:30`, `packages/language/src/__tests__/route-navigation-reruns.spec.ts:206`, `packages/language/src/__tests__/host-renderers.spec.ts:52`, `packages/language/src/__tests__/host-renderers-library.spec.ts:25`, `packages/language/src/__tests__/host-choreographies.spec.ts:21`, `packages/language/src/__tests__/canvas-controller-placement.spec.ts:35`, `packages/language/src/__tests__/action-event-validators-low.spec.ts:20`, `packages/language/src/compiler/__tests__/interactions.spec.ts:154`
-- **F169** (duplication, low): Four LANGUAGE_SPEC specs each have their own Markdown reader, with two rules for where a section ends. Locations: `packages/language/src/__tests__/language-spec-canvas.spec.ts:16`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:28`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:57`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:76`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:85`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:20`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:27`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:39`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:56`, `packages/language/src/__tests__/language-spec-routes.spec.ts:13`, `packages/language/src/__tests__/language-spec-routes.spec.ts:25`, `packages/language/src/__tests__/language-spec-routes.spec.ts:54`, `packages/language/src/__tests__/language-spec-routes.spec.ts:73`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:18`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:28`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:39`
+The run is capped at 40 agents, so 51 findings with a low severity were left unchecked. They were checked afterwards, one by one: 29 by running the case again, the others by reading the code that they name. All 51 are right.
 
-### Did not fit
+### F053: buildNavigateOperations is only used by its own test
 
-- lang-core: bug, low: libraries that the language server loads on demand (packages/language/src/eligian-document-builder.ts:78-94) are only built after the importing program was validated, so the dataflow check resolves references in a library that is only parsed (dataflow/operation-dataflow.ts:610); opening examples/eligian-tour/tour.eligian without its folder logs 1914 lines 'Attempted reference resolution before document reached ComputedScopes state'; the diagnostics were the same as after a second build for all examples (repro/lang-core/first.ts)
-- lang-core: dead-code, low: packages/language/src/eligian-scope-computation.ts (79 lines) gives exactly what Langium's DefaultScopeComputation gives for a library (compared on a library with an action and a message, repro/lang-core/a.ts); its comment that the default does not export the actions is not true, and every reference except a parameter outside an action has its own scope
-- lang-core: dead-code, low: eligian-completion-provider.ts:505 createCompletionItem has no caller, and :530 fillCompletionItem only calls super ('to add debugging')
-- lang-core: bug, low: the completion filter drops every keyword that is also the name of an action (eligian-completion-provider.ts:307): with an action called mark or route, `mark` / `route` is no longer offered in a timeline body (confirmed)
-- lang-core: bug, low: at `action f(|)` completion offers 87 items, all operations among them, where only a new parameter name can stand (confirmed)
-- lang-core: bug, low: the JSDoc on-type formatter also fires in a string or a // comment that ends in /** (`import x from "./a/**"`), and then inserts a template in the middle of the string (eligian-formatter.ts:74, confirmed; formatOnType is off by default in VS Code)
-- lang-core: docs, low: packages/language/KNOWN_ISSUES.md V2 'OPEN: addController with an object argument miscompiles silently' is no longer true: check gives a parameter_type error and compile stops; the message itself says "expects type 'ParameterType:eventName'"
-- lang-core: docs, low: LANGUAGE_SPEC.md:4864 DomEventName misses message, channel, send and kept, which the grammar has (eligian.langium:583)
-- lang-core: docs, low: packages/language/README.md:212 says Eligius 4.9, package.json has 4.14.0
-- lang-core: docs, low: the syntax error for a wrong word in a timeline body lists event, mark, note, route and on enter / on leave, but not captions (eligian-parser-error-provider.ts:87)
-- lang-core: docs, low: the JSDoc of createLabelsFileActions still stands above createSetDataTargetActions (eligian-code-action-provider.ts:158-172)
-- lang-core: duplication, low: the get-from-cache-or-compute-without-URI shape is written six times in eligian-scope-provider.ts (211, 226, 238, 257, 290, 297); the newer three already have a shorter form
-- lang-core: duplication, low: still there from the earlier list: NAME_RULES twice (eligian-parser-error-provider.ts:27, eligian-completion-provider.ts:66), the timeline of a time label twice (eligian-scope-provider.ts:404, eligian-document-validator.ts:75), and the lookup of a public library action in getScopeForActionImport (eligian-scope-provider.ts:525) next to resolveLibrary of its own class
-- lang-lsp: bug, low: a timeline with only open ranges (`at 0s.. show()`) gets duration 0 from timelineItems (packages/language/src/lsp/timeline-gantt.ts:147), and the view then draws no bars and says 'no timed events' (packages/extension/media/timeline-view-render.ts:153, :163; the view was read, not run)
-- lang-lsp: bug, low: rename of actions, constants, labels, marks and parameters does not check the new name (packages/language/src/lsp/eligian-timeline-providers.ts:150 passes it to Langium unchecked), so `foo bar` or a taken name is written everywhere; only timeline names are checked (read, not run)
-- lang-lsp: bug, low: hover on a host controller in addController("Confetti", 3) shows the generic addController text, while signature help knows its declared parameters (packages/language/src/hover/hover-builders.ts:256 uses only the built-in table, packages/language/src/lsp/call-signature.ts:110 uses controllerMetadata)
-- lang-lsp: bug, low: 'Insert selectElement' in an event action with a parameter `target` or `selector` inserts an empty string, because guessSelector looks only at ActionDefinition (packages/language/src/lsp/select-element-fix.ts:39)
-- lang-lsp: bug, low: the keyboard timeline hover does not round the step: `step 0.1s * 3` shows 0.30000000000000004s (packages/language/src/hover/timeline-hover.ts:17)
-- lang-lsp: bug, low: completion after `navigate '` with a single quote offers no timeline names (regex in packages/language/src/lsp/timeline-symbols.ts:175, read, not run)
-- lang-lsp: bug, low: 'Move to init' leaves a comment line that belonged to the moved call behind in the event (packages/language/src/lsp/move-to-init-fix.ts:183)
-- lang-lsp: duplication, low: what to delete for a node (whole lines when alone, else one adjacent space) is written twice: packages/language/src/lsp/move-to-init-fix.ts:183 and packages/language/src/analysis/removal.ts:14; only the second handles tabs, JSDoc and empty lines
-- lang-lsp: duplication, low: `seconds` in packages/language/src/lsp/eligian-code-lens-provider.ts:25 is a copy of formatSeconds (packages/language/src/compiler/transformers/time-schedule.ts:41)
-- lang-lsp: docs, low: packages/language/src/lsp/format-rules.ts:146-147 has two doc comments above bringsOwnSpace; the first belongs to lineBreakAfter (line 155), which has none
-- lang-completion: bug, low: detectControllerContext (completion/context.ts:333) still counts quoted strings instead of arguments: `addController(n, "|")` with n a parameter offers the controller names for the second argument (reproduced); findActiveCall, used beside it in controller-completion-handler.ts:103, has the right index
-- lang-completion: bug, low: completion in strings with single quotes, which the grammar allows, gives 0 items after `on key '`, `navigate '`, `navigate to route '` and `on event '` (reproduced), because the patterns know only double quotes: key-completions.ts:16, route-name-completion.ts:36, event-completion-handler.ts:13, lsp/timeline-symbols.ts
-- lang-completion: bug, low: a timeline without a name gives the navigate completion an item without a label that inserts "undefined" (lsp/timeline-symbols.ts:178, outside the area; reproduced)
-- lang-completion: bug, low: F111 of the December report (listed there under Not checked) is still there: scripts/generate-html-metadata.ts:125 and 130 leave out the attributes `form` and `list`, and completion for input does not offer them
-- lang-completion: dead-code, low: isController in the generated controllers table (generator: completion/generate-metadata.ts:205) is called only by generate-metadata.spec.ts
-- lang-completion: duplication, low: the title from a folder name is written twice, equal today: packages/cli/src/init.ts titleFromDirectory and packages/extension/src/extension/commands/new-presentation.ts titleFromFolder; it belongs next to packageNameFor in starters.ts
-- lang-completion: duplication, low: isLocaleRef (labels/label-entry-generator.ts:91) next to isLocaleReference of shared-utils; the first also accepts a $ref that is not a string
-- lang-completion: duplication, low: layoutForProgram (html/layout-base.ts:31) splits ?query and #fragment itself next to splitAddress of shared-utils (which also decodes)
-- lang-css-a11y: bug, low: a11y-motion-without-reduced reports a change that takes no time: in `transition: opacity .3s, left 0s linear .3s` the delay counts as a duration, because any time in the part is enough (packages/language/src/a11y/css-a11y.ts:78 and :85); reproduced in repro/css/t3.ts
-- lang-css-a11y: bug, low: the quick fix 'Create .md:flex' writes the class name without escapes (`.md:flex {` is class md with a pseudo-class), so the error stays (packages/language/src/css/code-action-helpers.ts:144); reproduced with createCSSIdentifierEdit
-- lang-css-a11y: bug, low: parseSelectorIdentifiers gives the end of an escaped name (`.md\\:flex`) from its unescaped length, so the span is too short (packages/language/src/css/selector-parser.ts:90 and :98); by reading
-- lang-css-a11y: bug, low: css-invalid-value is still reported for newer syntax: `container-type: scroll-state`, and `offset-path: shape(...)` with the wrong suggestion scale() (packages/language/src/css/css-check.ts:56 and :160); reproduced in repro/css/t1.ts
-- lang-css-a11y: bug, low: a half-typed selector such as `:not(` or `.a:nth-child(` gives the message "Invalid CSS selector syntax: Cannot read properties of undefined (reading '1')", an internal error of postcss-selector-parser (packages/language/src/css/selector-parser.ts:137); reproduced with parseSelector
-- lang-css-a11y: duplication, low: the switch from asset type to error constructor is written twice, buildLoadError and buildMissingFileError (packages/language/src/asset-loading/compiler-integration.ts:105, packages/language/src/asset-loading/asset-validation-service.ts:113)
-- lang-css-a11y: dead code, low: IAssetLoader.resolvePath and NodeAssetLoader.resolvePath have no caller outside tests (packages/language/src/asset-loading/interfaces.ts:49, node-asset-loader.ts:84); found with grep on .resolvePath( in packages/*/src
-- lang-css-a11y: dead code, low: the contents in AssetLoadingResult.importMap are never used in non-test code, only the number of its keys (packages/cli/src/compile-file.ts:310); a named import called `layout` or `styles` would overwrite the default one in it
-- lang-css-a11y: performance, low: loadProgramAssets reads every html, css and locales file twice, once in validateAsset and once for its content (packages/language/src/asset-loading/compiler-integration.ts:195 and :220)
-- lang-validators: bug, low: five emitted codes are missing from the registry that says it has every code (validators/codes.ts:4): duplicate_action, duplicate_constant, duplicate_event_action (program/duplicate-validator.ts:136, :153, :83), duplicate_timeline (:40) and library_duplicate_action (import-validator.ts:116). reportDuplicatesByName takes `code: string` (base-validator.ts:55), so the compiler does not see it. They have no documentation page: eligian_check gives only the generic diagnostic/source-validator text (tried with dup.eligian). Type the parameter as DiagnosticCode
-- lang-validators: bug, low: two half-typed constants, actions or named imports add a false error next to the syntax errors: "Duplicate constant declaration 'undefined'", "Duplicate action definition 'undefined'" and "Duplicate import name 'from'" (program/duplicate-validator.ts:128, :146, program/import-name-collision-validator.ts:92); timelines and event actions are filtered on a missing name, these are not (tried with half.eligian)
-- lang-validators: bug, low: checkDuplicateEventActions still joins event and topic with `|` and splits again (program/duplicate-validator.ts:182, :196), so topic "a|b" is reported as topic 'a' (tried; noted in the previous audit without a status)
-- lang-validators: bug or docs, low: a library import with an absolute path or without ./ is accepted and compiles (`from "/abs/lib.eligian"`, `from "lib.eligian"`, tried), while LANGUAGE_SPEC.md:552 says import paths must be relative and every other import reports ABSOLUTE_PATH; checkImportPath is registered for DefaultImport and NamedImport only (eligian-validator.ts:114-120)
-- lang-validators: performance, low: constants that use an earlier constant twice are evaluated in exponential time: const c1 = @c0 + @c0 … c20 takes 6 s and c22 takes 24.6 s in `eligian check` (tried; classifyConstness expression-validator.ts:314-320 and constantsReferencedBy compiler/expression-evaluator.ts:245 both forget what they visited)
-- lang-validators: performance, low: checkScrollContainer (timeline-validator.ts:511-515) still reads and scans the layout itself instead of using the cached layoutElementsOf
-- lang-validators: duplication, low: the reserved-word and duplicate-parameter check is written for actions (action-validator.ts:59), event actions (event-action-validator.ts:76) and, duplicates only, host declarations (extensions-validator.ts:159); they agree today
-- lang-validators: duplication, low: the language-code format and duplicate checks with their messages are in languages-validator.ts:62-97 and again in timeline-validator.ts:182-197 (captions)
-- lang-validators: duplication, low: checkParameterTarget and checkProjectionTarget (operation-call/frame-parameter-validator.ts:228, :264) are the same check with another list and subject
-- lang-validators: duplication, low: the relative-path test ./ or ../ is in import-path-validator.ts:59 and extensions-validator.ts:64, with other messages and codes
-- lang-validators: duplication, low: checkTimelineContainerSelector (timeline-validator.ts:594-611) checks the syntax itself with code invalid_css_selector_syntax before it calls reportSelectorIssues, which reports the same as invalid_css_selector
-- lang-validators: dead-code, low: ERROR_MESSAGES.INVALID_PATH_FORMAT and its code (validation-errors.ts:72, codes.ts) are never emitted; 'locales_file_not_found' (locale-import-validator.ts:21) is never returned; searched by text in packages
-- lang-validators: docs, low: the comment 'its lazy locales registration is shared' (eligian-validator.ts:50) is no longer true: label-parameter-validator.ts registers nothing
-- lang-types: docs, low: packages/language/src/type-system-typir/README.md lists validation/event-validation.ts (and time range, sequence and stagger checks as Typir's, plus duplicate language codes), but that file is gone and those rules are in the Langium validators
-- lang-types: duplication, low: RESERVED_KEYWORDS exists twice (type-system-typir/types/typir-types.ts:27 with 13 words, validators/validation-constants.ts:18 with the same 13 plus true, false and null)
-- lang-types: duplication, low: the asset type of a named import with an unknown extension has two fallbacks (import-inference.ts:126 gives media, hover-builders.ts has its own table in fallbackAssetType); it goes away with the unused Typir types
-- lang-utils: bug, low: isBelow (packages/language/src/utils/path-utils.ts:148) tests the relative path with startsWith('..'), so a directory or file whose name starts with two dots counts as outside: isBelow('/p', '/p/..styles/a.css') is false (run). Users: css/css-check.ts:298, analysis/unused-locale-keys.ts:53. The same test is written again in packages/cli/src/check/reporters.ts:38, packages/cli/src/mcp/evals/harness.ts:203 and packages/cli/src/render/render.ts:291.
-- lang-utils: performance, low: programFiles (packages/language/src/utils/program-files.ts:72 and :63) reads every text file that it finds twice, first to see whether it exists and then for its text. By reading; not measured.
-- lang-utils: performance, low: libraryCalls / libraryActions (packages/language/src/utils/library-host-names.ts:88, :104) compute callsOf twice for each reached action, each time with a new list of callable actions, and start over for every import entry. By reading; not measured.
-- lang-utils: duplication, low: importedMessagesOf (packages/language/src/utils/message-scope.ts:48) repeats the 'by path first, else the linked reference' rule of resolveActionImport (packages/language/src/utils/action-scope.ts:85), and libraryActions (packages/language/src/utils/library-host-names.ts:119) has the action rule inline without the fallback to the linked reference.
-- lang-utils: duplication, low: operationCalls in packages/language/src/utils/automatic-lists.ts:196 and operationCallsIn in packages/language/src/utils/operation-lists.ts:112 are two walks with the same rule: calls in order through nested blocks, without interactions.
-- lang-utils: still there from the 'did not fit' list of 2026-12-30, seen in the code now: controllerMetadata keeps only the first type of a host controller parameter (packages/language/src/compiler/operations/host-operations.ts:183); isOffsetInStringLiteral does not know strings over several lines (packages/language/src/utils/string-utils.ts:32); UNIT_SECONDS repeats the factors of convertTimeToSeconds (packages/language/src/timeline/time-range-actions.ts:29).
-- lang-utils: still there from F040 and F042 of 2026-12-30, which have no status there: mp3Length reads a whole unknown file into memory (packages/language/src/utils/media-length.ts:183); wrapParameters, getDefaultConstantValue and isParameterTypeArray have no user beyond the re-exports, validateRegistry only a test, and generate-registry.ts ends with a loop that does nothing.
-- compiler-core: compiler-core: timeline-review.ts:78: media-timeline-first-without-start-gesture also warns when the start is `on key "Space" play` or `on pointerdown "#b" play`, which are user gestures for a browser too (reproduced with repro/compiler-core/g.eligian); the docs describe only click, so it can be a choice.
-- compiler-core: compiler-core: parser.ts:212-219: when a library fails to load, the libraries above it in the same chain stay in the shared workspace and index, although parser.ts:99 says that a failed parse releases everything (reproduced: leak.ts; already in the previous audit's list of left-over points, no visible effect found).
-- compiler-core: compiler-core: expression-evaluator.ts:355: comparing a constant list or object with null (`if (@list != null)`) is an error, although the answer is certain (reproduced with consts.eligian).
-- compiler-core: compiler-core: document-errors.ts:155 severityLabel is a second copy of severityOf in utils/diagnostic-record.ts (small).
-- compiler-core: compiler-core: three walks over the operation lists of a config: operation-lists.ts:19, eligian-map.ts:119-145 and config-files.ts:246-271; a new kind of list needs a change in each.
-- compiler-core: compiler-core: the name 'timeline-lifecycle' is written out in eight places (timeline-transformer.ts:307, eligian-map.ts:473, controller-balance.ts:70, review.ts:69, and in the CLI a11y-features.ts:32, determinism.ts:70, project.ts:649, assert.ts:313).
-- compiler-core: compiler-core: pipeline.ts:261-339 repeats the result type and its assembly for compileWithMap, compileProgramWithMap and tryCompileProgramWithMap; 'Cannot compile library files directly' is built twice (pipeline.ts:205, parser.ts:192).
-- compiler-core: compiler-core: extension/src/language/analysis.ts:61: an error that only the compiler finds (for example a wrong number of arguments in an imported library) gives undefined there, so the editor says nothing where `eligian check` reports compile-transform-error (read, not run).
-- compiler-core: compiler-core: compileString, compileWithDefaults and compileToJSON (pipeline.ts:346, 356, 408) are only used by tests; the options `sourcemap` and `target` of CompileOptions (pipeline.ts:86, 98) are read by nothing in pipeline.ts.
-- compiler-transformers: duplication, low: the loop 'transform each statement of a block with one scope and push the operations' is written out about 16 times (action-transformer.ts:57-80 and 174, init-transformer.ts:42-52, timeline-transformer.ts:289-299, 361-370, 634-654, 734-753, operation-transformer.ts:406, 636, 663, 761); one helper would remove about 80 lines
-- compiler-transformers: duplication, low: buildSourceMap (config-builder.ts:424-473) writes the same indexing of start and end operations four times
-- compiler-transformers: duplication, low: buildTimelineConfig (timeline-transformer.ts:94-163), resolveTimelineTimes (time-resolver.ts:116-141) and routeBase (route-times.ts:44) each walk the events with their own 'end of the previous event' rule; no input was found on which they disagree
-- compiler-transformers: duplication, low (F159 of the last audit, 'Did not fit'): SELF_RESOLVED (runtime-values.ts:102) is still a hand-written table of what Eligius resolves itself; compared by operation name with the operations in ../eligius 4.14 it is complete today
-- compiler-transformers: duplication, low: the map of visible constants is built inline in condition-transformer.ts:64 and operation-transformer.ts:860 next to constantsInScope (expression-transformer.ts:317)
-- compiler-transformers: performance, low, not measured: usesOperationDataResult (runtime-values.ts:172) walks the whole action or timeline again for every statement with a runtime concatenation
-- cli-core: duplication, low: 'is this path inside that directory' is written at least eight times, and the copies disagree on a directory whose name starts with two dots: packages/cli/src/bundler/index.ts:68, packages/cli/src/dev/outside-files.ts:14, packages/cli/src/mcp/paths.ts:81 and packages/extension/src/extension/preview/resource-roots.ts:23 accept `..drafts/main.eligian`; packages/cli/src/check/reporters.ts:38, packages/cli/src/render/render.ts:291, packages/cli/src/mcp/evals/harness.ts:203 and packages/language/src/utils/path-utils.ts:150 do not (`check --format json` then shows the absolute path, run)
-- cli-core: bug, low: packages/cli/src/cli-options.ts:55 still has the unescaped dot in /.json$/i: `-o myjson --eligian-map` loses a letter of the name (already under 'Did not fit' in the previous audit; read, not run again)
-- cli-core: bug, low, Windows and macOS: generateUniqueOutputPath (packages/cli/src/bundler/asset-collector.ts:164) still compares names case-sensitively, so a/Hero.png and b/hero.png become one file there (already under 'Did not fit')
-- cli-core: bug, low: `eligian x.eligian --bundle -o -` creates a directory with the name `-` (run); validateOptionCombination (packages/cli/src/cli-options.ts:28) does not refuse it
-- cli-core: bug, low: `-o nodir/x.json` with a directory that does not exist prints 'Unexpected error:' with a stack trace instead of an I/O message (packages/cli/src/main.ts:290, run)
-- cli-core: bug, low: listen (packages/cli/src/http.ts:47) tries port 65536 when 65535 is taken; server.listen throws inside the event handler, so the process ends with an uncaught RangeError instead of a rejected promise (run)
-- cli-core: bug, low: a layout file of unknown type below the inline threshold becomes data:application/octet-stream, for example `<embed src="./doc.pdf">` (packages/cli/src/bundler/types.ts:305, run; not looked at in a browser)
-- cli-core: bug, low: a local `<a href="./doc.pdf">` in a layout is not copied to the bundle and gives no warning (packages/language/src/html/html-addresses.ts:14, run)
-- cli-core: bug, low: formatSarif writes file names with spaces unescaped in `uri` (packages/cli/src/check/reporters.ts:161, run), which is not a valid URI reference
-- cli-core: bug, low: a locales JSON file with a byte order mark is refused as invalid JSON, and the message shows text that looks valid (run; outside the area)
-- cli-core: bug, low: extensionOf (packages/shared-utils/src/file-types.ts:59) takes the first dot before a `#` or `?`, also when it gets a file path: in a directory `v1.b#2` a video is served as octet-stream (read, not run)
-- cli-core: bug, low: writeFileAtomic writes the temp file outside its try (packages/cli/src/atomic-write.ts:48), so a write that fails halfway leaves the temp file behind, which its comment excludes (read, not run)
-- cli-core: duplication, low: the output line of an agent file is written in packages/cli/src/agents.ts:279 and again in packages/cli/src/init.ts:101
-- cli-core: duplication, low: isRecord is defined separately in about eleven files and parseJson in three (packages/cli/src/http.ts:28, packages/shared-utils/src/package-manager.ts:37, packages/extension/src/extension/mcp/install-state.ts:56)
-- cli-run: bug, low: packages/cli/src/dev/dev-server.ts:370 and :379: the file watcher starts only after the first build, so an edit during that build (0.6 to 1 s for a tiny program) is never built until the next change; reproduced with .audit/2027-01-01/repro/cli-run/early.mts at 300, 450 and 600 ms
-- cli-run: bug, low: packages/cli/src/dev/host-module.ts:67-87: when a host module imports a .css file, esbuild writes eligian-host-*.css beside the temporary module, and only the .mjs is removed: one file stays in the temp directory per smoke run (reproduced with repro/cli-run/hcss)
-- cli-run: security, low: packages/cli/src/dev/dev-server.ts:405 and :479: the last build error (source snippets, file paths) and the bundle are served for any Host header, while sources, speaker, inspect and messages refuse another host name; read in the code, a DNS rebinding attack was not tried
-- cli-run: bug, low: packages/cli/src/dev/client-runtime.ts:60 against packages/cli/src/smoke/describe.ts:4: console.error({a:1}) is `[object Object]` in the terminal of eligian dev and `{"a":1}` in smoke; read in the code, not run
-- cli-run: bug, low: packages/cli/src/smoke/smoke-runner.ts:219 and :427: an error in `on leave` of timeline A during the switch to B is reported with the name of A and the time 0 of B, because the time comes from the context and the name from the map; read in the code, not run
-- cli-run: dead code, low: packages/cli/src/dev/client-runtime.ts:288 (and the header comments of client-runtime.ts and dev-server.ts:14) handle an `ok` event that the server never sends; recovery goes through `reload`
-- cli-run: bug, low: packages/cli/src/dev/dev-server-record.ts:55: with two servers of one program, closing the one started last removes the record, and eligian_inspect no longer finds the other one that still runs; read in the code, not run
-- cli-render: duplication, low (known from the last audit, still there): the browser session (temp directory, undo stack, bundle, timeline and language, server, browser, page, reporter, abort) is written three times, about 40 lines each: packages/cli/src/render/render.ts:96, look.ts:75, a11y.ts:269; the wait for the test colour twice (render.ts:187, look.ts:110); the --size check three times (render-command.ts:18, look-command.ts:33, a11y-command.ts:94)
-- cli-render: bug, low (seen in the output of repro many): a11y groups findings by code and message, and axe-core's message has measured sizes in it, so one problem of 230 buttons becomes six a11y-target-size findings: packages/cli/src/render/a11y.ts:210
-- cli-render: bug, low (still there, tried again): look replaces every character outside [A-Za-z0-9_.-] in a file name by a dash, so timelines with names in another script overwrite each other's pictures: packages/cli/src/render/look-command.ts:79
-- cli-render: bug, low (still there, read): look and a11y have no signal handler, so a stop leaves eligian-look-* / eligian-a11y-* and eligian-browser-* in the temp directory
-- cli-render: bug, low (still there, read): launchBrowser waits for ever for a program that does not speak the protocol: packages/cli/src/render/browser.ts:136
-- cli-render: bug, low (read, not tried): only one round of a loop is counted per frame, so a looping sound or video shorter than a frame stops being in step: packages/cli/src/render/page/media.ts:258
-- cli-render: bug, low (read, not tried): the replaced fetch waits for the whole body before it answers, so a response that streams without an end never reaches the page in a render: packages/cli/src/render/page/clock.ts:146
-- cli-render: bug, low (read, not tried): an <img> with only srcset has an empty src and is not waited for: packages/cli/src/render/page/clock.ts:171
-- cli-render: dead-code, low (still there): main() of packages/cli/scripts/capture-tour-baseline.ts:127 refuses to run on today's sources; capture-bundle-baseline.ts and capture-smoke-baseline.ts belong to finished phases and no script, workflow or test names them, and the default directory bundle-before of the first does not exist; measure-heap.ts is run by nothing either (only comments and its own header name it)
-- cli-render: duplication, low: isMain (8 lines) is copied in four scripts of packages/cli/scripts (generate-knowledge.ts:1311, capture-tour-baseline.ts:177, rank-diagnostic-codes.ts:97, rank-operations.ts:121), and the example globs in capture-smoke-baseline.ts:40 and rank-operations.ts:53 repeat those of the root package.json
-- cli-brief: bug, low: `on key " " toggle` (accepted by `eligian check`) is adopted as an I2 row with an empty key after BRIEF.md is read back (seen in repro/cli-brief/adopt.ts, case spaceKey); from reading, every later adopt call then sees a changed fact, and the storyboard check looks for the trigger `key ` that a trimmed cell never has (storyboard-check.ts:251)
-- cli-brief: bug, low: a named import that lies outside the project root becomes a V3 fact that is rejected ("lies outside the project") and cannot be answered (adopt.ts:255, references.ts:77; seen with a program whose import also had check errors)
-- cli-brief: bug, low: S4 of a main brief needs at least one row and does not accept `none` (tree.ts:400), so several views that only advance by themselves have no true answer, while S4 of an addition accepts `none` (scoped.ts:237)
-- cli-brief: bug, low: adding a view with video or audio never asks S7 (Start button), X4 (captions or a transcript) or X5 (pause control), because they are not in the scope list (scoped.ts:49); spec 059 FR-036 lists the questions, from before accessibility became a requirement
-- cli-brief: bug, low: answers of one call for views that the same call names in S2 are handled after all other questions and in input order (engine.ts:1099), so A3 to A5 sent together with S2 and V3 are rejected as waiting (from reading)
-- cli-brief: dead-code, low: verifyBriefFile and verifyBrief (signature.ts:172, signature.ts:205) are still used only by tests (F077 of 2026-12-30, still there)
-- cli-brief: duplication, low: tools/brief.ts:1080 and tools/brief.ts:1096 still repeat gate.ts:405 and gate.ts:461 (F076, still there)
-- cli-brief: duplication, low: the URL test is still case-sensitive in tree.ts:156 and adopt.ts:470 but not in engine.ts:476 and references.ts:42, and isRow / rowsOf exist in seven files (listed on 2026-12-30, still there)
-- cli-brief: bug, low: the provider line of a storyboard is still cut at the first `(` (storyboard-check.ts:70; listed on 2026-12-30, still there)
-- cli-brief: performance, low: cliBriefWarnings reads, parses and evaluates the same BRIEF.md again for every program of a directory (gate.ts:854), while the gate keeps it per directory (gate.ts:576); not measured
-- cli-mcp: bug, low (read, not tried): telemetryText keeps a line under 1,000 characters only by cutting result.codes; a long `query` or `ids` of eligian_docs in `args` goes over the limit (packages/cli/src/mcp/telemetry.ts:93)
-- cli-mcp: docs, low: eligian_init always tells the agent to write STORYBOARD.md, also when the gate has just accepted an approved brief and storyboard (packages/cli/src/mcp/tools/init.ts:102)
-- cli-mcp: bug, low (read, not tried): eligian_docs with two `#section` ids of one chunk and no `detail` gives the same card twice (packages/cli/src/mcp/tools/docs.ts:232)
-- cli-mcp: bug, low (read, not tried): readStoryboard also counts tables inside code fences as beats (packages/cli/src/mcp/storyboard.ts:108)
-- cli-mcp: bug, low (reproduced): the gate's text scan reads languages by position, so with a missing code (`languages { * "English" "nl-NL" "Nederlands" }`) eligian_check, fmt and compile refuse a known program with `addition-not-briefed` for a language called "English", instead of showing the syntax error (packages/shared-utils/src/program-scan.ts:181)
-- cli-mcp: duplication, low: looking up the actions and timelines of a selection in the compiled config is written three times: packages/cli/src/mcp/config-fragment.ts:113, packages/cli/src/mcp/tools/compile.ts:358 and :413
-- cli-mcp: duplication, low: the diagnostic sources are written as a type and again as a list (packages/cli/src/mcp/diagnostics.ts:28 and :73), and so are the error kinds (packages/cli/src/mcp/errors.ts:13 and :39)
-- cli-mcp: duplication, low, known leftovers that are still there: spawnSmoke (tools/smoke.ts:326) and spawnWithBrowser (tools/look.ts:146); `comparable`, `plural` and the header text in many files of packages/cli/src/mcp
-- cli-mcp: dead-code, low, known as F083 and still there: the server instructions of phases 1 to 3 (packages/cli/src/mcp/instructions.ts:147)
-- cli-mcp: duplication, low: isInside in packages/cli/src/mcp/evals/harness.ts:201 treats a directory named `..foo` as outside, packages/cli/src/mcp/paths.ts:81 does not (evals only)
-- cli-evals: dead-code, low: the assertion kinds replay.resetThenSeek, origins.present and source.labelSeek are used by no case, only by mcp-evals-assert.spec.ts; `inlined`, SELECT_OR_CALL and MAX_DEPTH exist only for the first (packages/cli/src/mcp/evals/assert.ts:87, 89, 101, 320, 444, 937, 1179, 1221, 1367)
-- cli-evals: bug, low: no case file has a `budget`, so `pnpm evals:mcp` with its default `--call-budget enforce` fails every case with 'no tool-call budget'; spec 058 FR-008 wanted this until the first full run, which has not been recorded in the cases (harness.ts:455, run.ts:603)
-- cli-evals: bug, low: a storyboard row with the DSL's own key list, `key Space, Enter`, never matches the listener of `on key "Space, Enter"`: triggerOf compares the whole text with single shortcuts (assert.ts:688; tried with .audit/2027-01-01/repro/cli-evals/s.mts)
-- cli-evals: bug, low (read, not run): storyboard rows for a key of a `using keyboard` timeline, a ScrubberController or a CaptionsToggleController have no listener that interactionProblem knows; only PlayToggleController and NavigationController are handled (assert.ts:808)
-- cli-evals: bug, low: dataflow.selectedBeforeAddClass also passes for an action that nothing calls, because 'every caller selects' holds without callers (assert.ts:1473)
-- cli-evals: bug, low: measure 2 and 6 use the round count of the first script entry, so a sheet with two entries that fire at different times would be measured without the second; no persona has two (interview.ts:643, 1691)
-- cli-evals: bug, low: a question id listed by two questions of one message uses up two entries of a `values` list, so the persona gives two different answers in one reply (S3 of vague; interview.ts:1160)
-- cli-evals: duplication, low: isolationLine is the same function in harness.ts:583 and interview.ts:1773; finalResult (run.ts:427), lastResult (interview.ts:1524) and replyText (elicitation-hook.cjs:66) all take the last result event; knownCases is written twice (run.ts:279, evals/mcp/promotion-evidence.ts:79)
-- cli-evals: architecture, low: run.ts:72-262 and gate.ts:26-95 repeat the types of the eval bundle by hand, outside every tsconfig
-- cli-evals: bug, low: gate.ts on its own always measures as arm A1 and reads <dir>/mcp.log, while run.ts writes the log outside the project; there is no option for either (gate.ts:139, 141, 178)
-- ext-core: dead-code, low (also in the 'did not fit' list of 2026-12-30, still there): EligiusEngineService play / pause / stop / restart / seek / switchTimeline / setLanguage (packages/extension/src/extension/preview/EligiusEngineService.ts:141-220) and their cases in media/preview.ts:723-784; injectCSS and getLoadedFiles (webview-css-injector.ts:93, :154); templates/error.html, which .vscodeignore packs; CSS_ERROR_NOTIFICATION, which nobody sends (language/main.ts:100, asset-update-handlers.ts:92)
-- ext-core: bug / security, low: the host bundle goes to the fixed directory <tmp>/eligian-preview-host (host-bundler.ts:29). On a shared Linux machine the second user cannot write in the directory of the first, so a preview with a host module fails with EACCES; another local user can also replace the script; the files are never removed (by reading)
-- ext-core: bug, low: after a CSS hot reload, a new @import is not watched and a new url() outside the resource roots does not load until the next compile: handleCSSFileChange (PreviewPanel.ts:1009) never runs updateCSSWatching or ensureResourceRoots, and reloadCSS (webview-css-injector.ts:193) does not record the files it refers to (by reading)
-- ext-core: bug, low: a failed 'Create labels file' shows its error twice: createLabelsFile shows it (label-file-creator.ts:138, :215) and main.ts:143 shows it again (by reading)
-- ext-core: bug, low: mapErrorCode (label-file-creator.ts:23) looks for EACCES / EPERM, but vscode.workspace.fs reports NoPermissions, so the 'Permission denied' message never appears (by reading)
-- ext-core: bug, low: validatePath (label-file-creator.ts:48) applies Windows' rules on every system, so on Linux or macOS the quick fix refuses a project in a directory whose name has a ':' or ends with a dot, or a path over 260 characters
-- ext-core: bug, low: clearRuntimeErrors (PreviewPanel.ts:915) deletes all runtime diagnostics of a library file, also those that the preview of another program put there
-- ext-core: bug, low: eligian/blockLabels and eligian/generateJSDoc (language/main.ts:252, :277) do not wait for the build of the current text, as builtProgram does for the timeline requests (known, still there)
-- ext-core: performance, low: css-reference-features.ts:29 refreshes the CSS CodeLenses on every diagnostics change of any language, without debounce or filter (known, still there)
-- ext-core: duplication, low: the relative path of a `locales` import is found and resolved in locale-link-provider.ts:48, :78 and again in commands/locale.ts:71, :80; isRecord and isFile are written out twice each (mcp/install-state.ts, preview/resolve-package.ts, preview/host-bundler-worker.ts)
-- ext-core: docs, low: packages/extension/TESTING.md and langium-quickstart.md are out of date: npm commands, examples/presentation.eligian, compile output in the Output panel (known, still there)
-- ext-webview: bug, low: the preview's language picker does not follow a `language-change` that the presentation itself broadcasts, e.g. by a LanguageController: preview.ts only broadcasts it (packages/extension/media/preview.ts:403, :413) and never listens, so the picker shows the old language and choosing that one again does nothing (by reading)
-- ext-webview: bug, low: after a switch to another timeline the status line keeps the scroll container problem of the former timeline until the next play: the timelineChange handler (packages/extension/media/preview.ts:304) does not call reportScrollContainer (by reading)
-- ext-webview: bug, low: formatTime shows 119.97 s as 1:60.0 and 59.96 s as 60.0s (packages/extension/media/preview-controls.ts:24); the same as F107 of 2026-12-30, still there
-- ext-webview: bug, low: applyWebviewEdit ignores that applyEdit can resolve to false (packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:77), and its flag is a Set and not a count, so of two overlapping edits the first one's end clears the flag of the second (by reading)
-- ext-webview: bug, low: '+ Key' checks the new segment but not the parent key, so a parent with spaces is accepted (packages/extension/media/locale-editor.ts:628), and adding a key that exists already changes nothing and says nothing (packages/extension/src/extension/locale-editor/locale-editor-utils.ts:204) (by reading)
-- ext-webview: bug, low: a key that is a text in one locale and a group in another shows only as a group, so the text cannot be seen or edited (packages/extension/src/extension/locale-editor/key-tree-builder.ts:124; tried)
-- ext-webview: bug, low: a flat key {"nav.home": "Home"} is listed as nav.home with an empty text (packages/extension/src/extension/locale-editor/key-tree-builder.ts:127; tried)
-- ext-webview: bug, low: dragging the scrubber away and back to the value it had may give no `change` event, and then `scrubbing` stays true and the scrubber stops following (packages/extension/media/preview.ts:1027, :1038; not tried)
-- ext-webview: dead code, low: the cases play, pause, stop, restart, seek, switchTimeline and setLanguage in packages/extension/media/preview.ts:723-783 have no caller: the methods of EligiusEngineService that send them are not called outside tests
-- ext-webview: duplication, low: restart (stop, 50 ms, play) is written twice (packages/extension/media/preview.ts:735 and :1002), and opening the parents of a dotted key twice (packages/extension/media/locale-editor-core.ts:216 and packages/extension/media/locale-editor.ts:305)
-- devtools: packages/devtools/src/agent/dom-state.ts:50: isVisible counts an element with `visibility: visible` inside a parent with `visibility: hidden` as not visible, although a browser shows it; `eligian look` and `eligian a11y` (packages/cli/src/render/page/layout-findings.ts:70, accessibility.ts:78) use checkVisibility for the same question. Effect on the seek check is small: the parent is reported (read, not run)
-- devtools: packages/devtools/src/panel/session.ts:37 and :106: the panel drops events and operations beyond 5000 itself without setting `missed` / `operationsMissed`, so 'older … were dropped' is not shown then (read, not run; also in the last audit's list)
-- devtools: packages/devtools/src/agent/agent.ts:39: the comment says a hidden page's timers run once a second at best, but Chrome can slow them to once a minute; whether the 5 s lease then ends a recording was not tried in a browser
-- devtools: packages/devtools/src/agent/selection.ts:23 with recorder.ts:80: an operation whose configured data was refused has no values, so an earlier drop of selectedElement can be blamed although an element was selected again since (read, not run)
-- devtools: packages/devtools/src/agent/agent.ts:384: stateOf sends `engine.position` without the check for a finite number that listenTo has at line 340; a position source that gives NaN would make every answer invalid and leave the panel on 'Connecting to the page…' (no built-in source found that does)
-- devtools: packages/devtools/src/panel/seek-check.ts:17: the report of the seek check stays after the user goes to another page; its 'Go there' then asks for a timeline that is not there (read, not run)
-- devtools: packages/devtools/src/agent/agent.ts:42 and packages/cli/src/dev/client-runtime.ts write the route hash `#/` by hand next to the rule in Eligius' route history adapter; they agree for the default prefix
-- infra-web: dead-code (low): test-import.eligian in the root and packages/language/__test-fixtures-constant-folder-html__/* are still there; git grep finds them only in specs/032 (F113 of 2026-12-30, not checked there)
-- infra-web: performance (low): packages/language/src/analysis/duplicates.ts:150 repeatsIn is cubic in the length of one operation list; measured 110 ms for 200 operations, 0.7 s for 400, 5.4 s for 800; the editor runs it 300 ms after the validation, but lists that long are rare
-- infra-web: duplication (low): .github/workflows/pages.yml:12 and the website parts of scripts/ci-scope.mjs still differ: packages/extension/workspace-sources.mjs and packages/devtools/src/agent are in the second only, so a change there passes the website job but is not deployed
-- infra-web: duplication (low): the names of the GSAP operations are in packages/language/src/analysis/review.ts:650, packages/extension/src/extension/preview/PreviewPanel.ts:61, packages/playground/src/page/gsap.ts:36, packages/playground/src/page/download.ts:31, and two of them in packages/language/src/compiler/transformers/gsap-init.ts:13
-- infra-web: bug (low): .claude/hooks/guard-ci-gates.cjs:118 a commit whose message has --dry-run in it still skips the gate (noted on 2026-12-30)
-- infra-web: bug (low): website/build.mjs --serve: decodeURIComponent is still outside the try, so a request for /% stops the preview server (by reading, noted on 2026-12-30)
-- infra-web: bug (low): website/build.mjs:159 askMcpServer waits for ever when eligian mcp ends before it answers: nothing listens to the exit of the process (by reading)
-- infra-web: duplication (low): the span of a name in its declaration is searched twice, packages/language/src/analysis/places.ts:27 and packages/language/src/analysis/unused.ts:40; lineOf too, places.ts:7 and graph.ts:101
-- infra-web: duplication (low): the choice of a page script beside the CLI bundle or in ../../dist is in packages/cli/src/present/present-server.ts:418 and packages/cli/src/speaker/speaker-html.ts:10
-- infra-web: duplication (low): website/specs.mjs:50 and website/devtools.mjs:10 slugOf, website/host.mjs:178 PageLanguage and examples/eligian-tour/host.js:21 PageText are still copies (noted on 2026-12-30)
-- infra-web: docs (low): scripts/release-notes.cjs:1 still says that .pnpmfile.cjs uses it; it is scripts/pack-hooks.cjs
-- infra-web: docs (low): the comment in .github/dependabot.yml says that only the actions of ci.yml are tracked
-- eligius-engine: By reading, not run: a kept message that falls over the limit of 200 per second (eligius:src/adapters/message-adapter.ts:171-184) is stored by the sender but never sent afterwards, so connected presentations keep an older value until the next send
-- eligius-engine: eligius/runtime does not export the types IDroppedMessage and IMessageObserver that the main entry has (eligius:src/index.ts against eligius:src/runtime.ts), although it exports IDevtoolsHook and IOperationObserver
-- eligius-engine: The primary part of a language code is taken in three places: eligius:src/locale/find-language.ts:12, eligius:src/timelineproviders/position-sources/video-position-source.ts:150 and eligius:src/adapters/locale-eventbus-adapter.ts:175; for captions nl-BE finds nl-NL, but findLanguage('nl-BE') does not (named before in the last report under 'Did not fit')
-- eligius-engine: eligius:src/adapters/locale-eventbus-adapter.ts:170 writes only the primary language as lang, so zh-Hant becomes zh and the script is lost; the attribute is also not set for the first language, only after a change
-- eligius-engine: describeType in eligius:src/messages/message-declarations.ts:152 is one more copy of describeKind (eligius:src/importer/registration-shape.ts:100)
-- eligius-engine: isSeekable still exists twice: eligius:src/eligius-engine.ts:181 and eligius:src/timelineproviders/types.ts:234
-- eligius-engine: By reading, not run: after a seek of a scroll timeline, a resize that changes the scroll range but not scrollTop leaves the old position in place (eligius:src/timelineproviders/position-sources/scroll-position-source.ts:269)
-- eligius-engine: The deprecated static methods sortTimelines and sortActionsPerPosition (eligius:src/eligius-engine.ts:2674 and :2689) are unused by the engine and wait for the next major version
-- eligius-operations: bug, low: one DOMEventListenerController instance added to a second element gets no listener there, because attach skips when actionInstanceInfos is already set (src/controllers/dom-event-listener-controller.ts:87; seen in the repro). KeyboardController.attach (:163) has the same guard by reading, not run.
-- eligius-operations: bug, low: scrollToElement and scrollToPosition with behavior 'smooth' do not follow services.prefersReducedMotion(), while animate does (src/operation/scroll-to-element.ts, scroll-to-position.ts; read only).
-- eligius-operations: bug, low: a percentage with `*` or `/` in a dimensions modifier multiplies by a part of the size: `*50%` of 200 x 100 gives 20000 x 5000. The unit tests fix this behaviour for `*100%`, so it may be deliberate (src/operation/helper/modify-dimensions.ts:187).
-- eligius-operations: bug, low: ProgressbarController ignores an infinite duration in _durationHandler but accepts it in _refreshDuration, so after a switch to an unbounded timeline it would use the old duration (src/controllers/progressbar-controller.ts:85, :95; not run).
-- eligius-operations: duplication, low: http-post.ts and http-put.ts are the same code apart from the method and the names. http-delete.ts has its own version, which returns null for JSON types such as application/vnd.api+json that the other two parse (src/operation/http-delete.ts; read only).
-- eligius-operations: dead-code, low: assertSafePropertyChain in src/operation/helper/assert-safe-property-chain.ts:32 has no caller in src. The only uses found by grep are in the reference interpreter of the tests, which has its own copy.
-- eligius-operations: dead-code, low: src/operation/helper/set-global.ts and remove-global.ts are only used by unit tests (grep over src and the Eligian packages).
-- eligius-operations: dead-code, low: LottieController.serializedIEData (src/controllers/lottie-controller.ts:179) is written but only read by a test.
-- eligius-operations: dead-code, low: SubtitlesController.actionLookup and subtitleDurations (src/controllers/subtitles-controller.ts:62, :69) are only read by tests, but they are public fields.
-- eligius-operations: duplication, low: 'eventbus.reportError, else console.error' is written out in about six places (controller-actions.ts:106, canvas-controller.ts:1154, navigation-controller.ts:571, pinned-label-controller.ts:421, bind-gsap-layer.ts:143, load-gsap.ts:50).
-- eligius-operations: duplication, low: FORBIDDEN_ATTRIBUTE_PATTERN stands in both label-controller.ts:37 and operation/helper/assert-safe-attribute.ts:3, and a change of one requires the other.
-- eligius-operations: docs, low: getFormData says that hidden fields are skipped, but it reads the form with serializeArray, which includes input type=hidden (src/operation/get-form-data.ts:28, :58; not run).
-- eligius-config: duplication, low: describeValue is the same 22 lines in eligius:src/configuration/configuration-resolver.ts:243 and eligius:src/configuration/route-resolution.ts:303; lint/lint-configuration.ts:177 describeKind is a shorter version that writes 'a object', while eligius:src/importer/registration-shape.ts:100 has the right article (also messages/message-declarations.ts:152, locale/locale-loader.ts:102)
-- eligius-config: duplication, low: isPlainObject in eligius:src/configuration/api/sync-in-place.ts:146 refuses objects of another realm, eligius:src/util/guards/is-plain-object.ts:15 accepts them, so unsafe keys inside such objects are not removed (not run)
-- eligius-config: duplication, low: childPath stands in eligius:src/lint/rules.ts:150 and eligius:src/util/gsap/tween-vars.ts:800; primaryLanguage in eligius:src/locale/find-language.ts:12 and eligius:src/timelineproviders/position-sources/video-position-source.ts:150; the $ref test in eligius:src/locale/types.ts:53 and eligius:src/locale/locale-loader.ts:443
-- eligius-config: docs, low: the JSDoc of lintConfiguration (eligius:src/lint/lint-configuration.ts:59-64) says that W331 does not report event actions, but eligius:src/lint/automatic-lists.ts:19 reports those on timeline-time, timeline-route-change, timeline-current-timeline-change and timeline-firstframe, as README.md:2136 says
-- eligius-config: bug, low: two timelines with the same uri give no error and no lint finding; the last one wins in the routes (eligius:src/configuration/route-resolution.ts:93) and in the engine (eligius:src/eligius-engine.ts:2591), so the first is never played (lint tried, engine only read)
-- eligius-config: bug, low: SubtitleImporter gives NaN for a malformed time line without an error (eligius:src/configuration/api/subtitle-converter.ts:87) and drops a caption text line that starts with @ (:71); read, not run
-- eligius-config: bug, low: a constant that is false, 0 or empty is dropped from an operation schema (eligius:src/tools/schema-tools/generate-schemas.ts:405); read, not run
-- eligius-config: performance, low: LocaleLoader loads nested references one after the other (eligius:src/locale/locale-loader.ts:415)
-- docs: LANGUAGE_SPEC.md:4465 and 4500 mention hasClass, selectElements and querySelector, which are not in the installed operation registry (the second line says so itself)
-- docs: packages/cli/AGENTS.md:35 lists verifyBriefFile as part of the signature module; only specs use it
-- docs: Appendix A of LANGUAGE_SPEC: IfStatement has no `else if`, and the parentheses of action definitions are shown as mandatory (compared with the grammar by reading only)
-- docs: packages/language/src/completion/events.ts has a comment with an event count of 43; there are 38
-- docs: packages/cli/src/mcp/knowledge/curriculum/verification-ladder.md describes the scenario step `message` with a name and args only; map-messages.md also documents `from`
-- docs: The source list of the language package in AGENTS.md leaves out a11y/, analysis/, dataflow/, starters/ and timeline/
-- compare-language: bug, low (run, repro dup-lang/d): `const tpl` from an HTML import is a string for the constant folder, but isStringTyped (packages/language/src/compiler/runtime-concat.ts:50) does not know imports, so `setElementContent(@tpl + name)` is the error runtime_operator_operand, while the same with `const pre = "a "` compiles
-- compare-language: bug, low (run, repro dup-lang/d; was under 'Did not fit' in the audit of 2026-12-30): addClass("on big") is one unknown class for css-parameter-validator.ts:140, and css-navigation.ts usesIn skips it
-- compare-language: duplication, low (read): the pattern RUNTIME_CHAIN is written in compiler/config-files.ts:51, a11y/program-effects.ts:21 and analysis/review.ts:71 and is case-sensitive, as is OPERATION_DATA_PREFIX in controller-balance.ts:68, while runtime-values.ts isPropertyChainString ignores case as Eligius does; no program tried on which it matters
-- compare-language: duplication, low (read): 'the public action of this name in a library' is in utils/action-scope.ts resolveActionImport, utils/library-host-names.ts:119 and eligian-scope-provider.ts getScopeForActionImport; only the first falls back to the linked reference
-- compare-language: duplication, low (read): a source location to a diagnostic, with 1:1 when there is none, is in a11y/a11y-check.ts atSource, analysis/review.ts diagnostic and analysis/program-checks.ts toDiagnostic; offset to line and column is written separately in a11y-check.ts place, review.ts locationOf, css-parser.ts position and css-navigation.ts position
-- compare-language: duplication, low (read): the name 'timeline-lifecycle' is a constant or literal of its own in timeline-transformer.ts:307, eligian-map.ts:473, controller-balance.ts:70, review.ts:69 and four files of packages/cli (a11y-features.ts:32, smoke/determinism.ts:70, mcp/tools/project.ts:649, mcp/evals/assert.ts:313)
-- compare-language: duplication, low (read): operationCalls in utils/automatic-lists.ts and operationCallsIn in utils/operation-lists.ts are the same walk
-- compare-language: duplication, low (read): eventLists in utils/automatic-lists.ts and analyzeTimelineEvent in dataflow/operation-dataflow.ts both decide the start and end list of each kind of event, next to the compiler
-- compare-language: duplication, low (read): reserved-word and duplicate checks of parameters in action-validator.ts, event-action-validator.ts and extensions-validator.ts, and the count and type rules of a handler in event-action-validator.ts and message-validator.ts
-- compare-language: duplication, low (read): the import hover has an extension table of its own (hover/hover-builders.ts fallbackAssetType): an import with an unknown extension is 'unknown' there and 'media' for the asset loader and Typir; the validator already refuses such an import
-- compare-language: duplication, low (read): rounding and writing seconds is repeated in completion/timeline-events.ts tidy, timeline/time-range-actions.ts tidy and lsp/eligian-code-lens-provider.ts seconds next to roundTime / formatSeconds of time-schedule.ts
-- compare-runtime: duplication, low: a stand-in for window.BroadcastChannel is written twice (packages/cli/src/dev/client-runtime.ts:244, packages/cli/src/present/page/relay-client.ts:97), each with its own ordered queue of posts; present retries and warns when a post fails, dev drops the message without a word
-- compare-runtime: duplication, low: the operation context of a failed init and the inner errors of an aggregate error are read in three places: packages/cli/src/smoke/init-failure.ts:37 and :75, packages/extension/media/preview.ts:455 and :472, packages/playground/src/page/frame.ts:60
-- compare-runtime: duplication, low: the page hook that collects engine errors, with the wrapped engine.init(), exists in packages/cli/src/dev/client-runtime.ts:137 and packages/cli/src/render/page/render-page.ts:157; by reading, the render copy sends no cause and operation of an unhandled rejection (:152), so a route error has a source place in dev and none in render
-- compare-runtime: duplication, low: 'a built script beside dist/cli.mjs, or in ../../dist from the sources' is written four times: packages/cli/src/render/render.ts:88, packages/cli/src/dev/inspection.ts:122, packages/cli/src/present/present-server.ts:418, packages/cli/src/speaker/speaker-html.ts:10
-- compare-runtime: duplication, low: packages/extension/src/extension/mcp/install-state.ts:40-65 repeats readText, isFile, parseJson and isRecord of packages/shared-utils/src/package-manager.ts:24-46 word for word (jscpd's largest source copy)
-- compare-runtime: duplication, low: the header line of an MCP answer is the same template in nine tools (check.ts:128, compile.ts:200, fmt.ts:79, init.ts:96, look.ts:135, operations.ts:128, project.ts:320, smoke.ts:180, verify.ts:120 in packages/cli/src/mcp/tools), with a shorter form in docs.ts:105
-- compare-runtime: duplication, low: a failed compile becomes text in four ways: packages/cli/src/dev/dev-server.ts:585, packages/cli/src/main.ts:208 (from the inventory, not read), packages/cli/src/smoke/smoke-command.ts:140, packages/extension/src/extension/preview/CompilationService.ts:178; smoke's GitHub annotation for it has no line
-- compare-runtime: duplication, low: GitHub annotations are built in four places (packages/cli/src/check/reporters.ts:188, packages/cli/src/fmt.ts:86, packages/cli/src/smoke/smoke-command.ts:246, packages/cli/src/render/a11y-command.ts:79); they share the escaping, so they agree
-- compare-runtime: bug, low, by reading: with a host module that has its own gsap in a directory above it, the preview takes that copy for the module and the program's copy for Eligius (packages/extension/src/extension/preview/host-bundler-worker.ts:79 and :112), while the bundle aliases all to one copy
-- compare-runtime: performance, low, noted in the audit of 2026-12-30 and still there: packages/cli/src/compile-file.ts parses, validates and loads the assets of a program twice (parseSource, then compileWithMap), although compileProgramWithMap could take the parsed program
-- compare-eligius: low, agrees: route name pattern and route rules, packages/language/src/validators/route-validator.ts:51 and eligius:src/configuration/route-resolution.ts:17
-- compare-eligius: low, agrees: walk over the operation lists of a config and the test for an open end, packages/language/src/compiler/operation-lists.ts:19 and eligius:src/lint/operation-lists.ts:57,67; an export of collectOperationLists would end the copy
-- compare-eligius: low, agrees: operators and quoting rules of when conditions, packages/language/src/compiler/transformers/condition-transformer.ts:39 and eligius:src/operation/helper/parse-expression.ts
-- compare-eligius: low, guarded by a contract spec: smoke recognises engine errors by their English text, packages/cli/src/smoke/engine-error-format.ts:20 and eligius:src/operation/select-element.ts:11, eligius:src/engine-services.ts:526; error codes in Eligius would remove it
-- compare-eligius: low, agrees: the BroadcastChannel stand-ins know the channel prefix 'eligius:' and support only onmessage, packages/cli/src/dev/client-runtime.ts, packages/cli/src/present/page/relay-client.ts:97 and eligius:src/messages/broadcast-channel-transport.ts:4
-- compare-eligius: low: clock text without the 1e-6 tolerance of Eligius, packages/cli/src/speaker/page/place.ts:53 and eligius:src/controllers/helper/time-text.ts; 2.9999999 s gives 0:02 against 0:03
-- compare-eligius: low: the route hash '#/' is written by hand in packages/cli/src/dev/client-runtime.ts:201 and packages/devtools/src/agent/agent.ts:42, next to parseRouteHash in eligius:src/adapters/route-history-adapter.ts, which is not exported
-- compare-eligius: low, guarded by a spec: list of lint rules kept by hand, packages/cli/src/mcp/knowledge/lint-rules.ts:8; eligius/lint exports no rule list
-- compare-eligius: low: event names are parsed from the first line of a description, packages/language/src/completion/generate-metadata.ts:76, because the event metadata of Eligius has no field for the name
-- compare-eligius: low: private jQuery data key 'eligiusEngineControllers' repeated in packages/cli/src/smoke/scenario.ts:241, from eligius:src/operation/helper/get-element-data.ts:3
-- compare-eligius: low, on purpose: isLocaleReference in packages/shared-utils/src/locale-guards.ts copies eligius:src/locale/types.ts:53, because the main entry loads jQuery; an export from eligius/metadata would end it
-- compare-eligius: low, agrees: kinds of host resources in packages/cli/src/smoke/smoke-runner.ts:557, packages/extension/media/host-registrations.ts:66 and eligius:src/importer/create-importer.ts:15
-- compare-eligius: low, agrees: limits and declarations of messages, packages/language/src/validators/message-validator.ts and eligius:src/messages/message-declarations.ts
-- compare-eligius: no finding: FOLLOWS_MOTION in smoke-runner.ts:554 leaves out animateWithClass, and its documentation leaves reduced motion to CSS
-- compare-structure: Duplication, low: the browser session (bundle, server, browser, page) is written three times: packages/cli/src/render/render.ts:96, look.ts:75, a11y.ts:269. No disagreement found.
-- compare-structure: Duplication, low: the registration of a host module exists nearly identically in packages/cli/src/dev/host-module.ts:92 and packages/extension/media/host-registrations.ts:45, and a third time as generated code in packages/cli/src/bundler/runtime-bundler.ts:121, which has no check of its own for a missing setup.
-- compare-structure: Duplication, low: packages/cli/src/mcp/tools/brief.ts:1077-1110 repeats the reading of a directory's brief in packages/cli/src/mcp/brief/gate.ts:405 and :461 (F076 of 2026-12-30, 'Not checked', still there). No disagreement shown.
-- compare-structure: Duplication, low: the walk over a timeline's times is written in transformers/time-resolver.ts:103 and again in transformers/timeline-transformer.ts:94. No disagreement found.
-- compare-structure: Low: an import with an unknown file type is 'unknown' in the hover (packages/language/src/hover/hover-builders.ts:341) but 'media' in the asset loader (asset-loading/compiler-integration.ts:287).
-- compare-structure: Low: media-timeline-first-without-start-gesture (packages/language/src/compiler/timeline-review.ts) also warns when a click runs an action with broadcastEvent([], "timeline-play-request"), which the docs say plays the timeline (repro/arch/gesture.eligian; only check was run, not a browser).
-- compare-tests: duplication, low: createMinimalIR (about 47 lines) is defined three times, packages/language/src/compiler/__tests__/optimizer.spec.ts:11, type-checker.spec.ts:15 and emitter.spec.ts:11 (emitter with fixed ids); a new field of the source map (routes, marks, notes) has to be added to all three; createTimelineAction is also in optimizer.spec.ts:62 and type-checker.spec.ts:66
-- compare-tests: duplication, low: packages/language/src/__tests__/error-type-checking.spec.ts and errors/__tests__/exhaustive-matching.spec.ts test the same error unions through formatters that the specs define themselves (about 50 equal lines); exhaustive-matching checks no product formatter except one formatError call, and type-guards.spec.ts already covers the guards
-- compare-tests: duplication, low: createTempDir is defined in five CLI specs (bundler-index:22, asset-collector:30, runtime-bundler:43, css-processor:21, cli:27) and 157 specs call mkdtemp, mostly with their own clean-up and about 35 with their own write helper, while tempProject exists in packages/cli/src/__tests__/brief-helpers.ts:25
-- compare-tests: duplication, low: reading the server-sent events of eligian dev is written out at packages/cli/src/__tests__/dev-server.spec.ts:117, :403, :1000, :2059 and dev-inspect.spec.ts:98; the `next(event)` helper is also there twice (about :136 and :2078)
-- compare-tests: duplication, low: css-registry.spec.ts has the seven-field CSS metadata object written out by hand for most of its 34 updateCSSFile calls, also invalid-css.spec.ts and css-registry-update.spec.ts, while createEmptyCSSMetadata exists in packages/language/src/css/css-parser.ts:85
-- compare-tests: duplication, low: the list of lockfile markers, markerAboveTmpdir and the write / dir helpers are in both packages/shared-utils/__tests__/package-manager.spec.ts:21-62 and packages/extension/src/extension/__tests__/mcp-install-state.spec.ts:32-246
-- compare-tests: duplication, low: eight language specs define completeAt (completion at a marked cursor: pinned-label-target:50, event-name-completion:21, renderer-completion:53, label-id-completion:25, route-completion:61, completion-core-low:15, constant-list-completion:76, navigate-to-route-completion:57); completion-core-low builds and validates the document first, the others that were read only parse
-- compare-tests: duplication, low: hover-provider.spec.ts defines hoverAt four times (:432, :469, :522, :600), and controller-hover.spec.ts repeats the same position and getHoverContent lines in all eight tests
-- compare-tests: duplication, low: errorsOf and callNamed are defined separately in aliased-duplicate-imports, transitive-import-scoping, on-demand-library-loading and library-action-scoping specs; they filter CSS messages in different ways (includes 'CSS', startsWith 'Unknown CSS', or not at all)
-- compare-tests: dead-code, low: createLibraryDocuments in packages/language/src/__tests__/test-helpers.ts is only a wrapper of setupDocuments and only one other file names it
-- compare-tests: bug, low: html-import-utils.spec.ts:52 (backslashes in an HTML path) is skipped with the note that it fails on Unix; it passes on Linux when the skip is removed
-- compare-tests: bug, low: html-import-utils.spec.ts 'should throw PermissionError if file is not readable' fails when the tests run as root, because chmod does not stop root from reading
+- **Kind:** dead-code, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/compiler/transformers/navigate-operations.ts:246`
+
+The exported function wraps buildInteractionOperations with a DOM event listener. The compiler calls buildInteractionOperations directly for every interaction, so the wrapper has no caller in the product. Its spec therefore tests a path that no program takes.
+
+**Case:** grep for buildNavigateOperations in packages/, website/, scripts/ and tools/ (dist and out left out) finds only its definition and packages/language/src/compiler/transformers/__tests__/navigate-operations.spec.ts (import at line 13, use from line 64).
+
+**Direction:** Remove the function and point its tests at buildInteractionOperations with the listener that interactionListener returns.
+
+### F059: The bundler computes statistics and manifest fields that nobody reads, and SecurityError is never created
+
+- **Kind:** dead-code, low. **Checked by:** reading the code.
+- **Where:** `packages/cli/src/bundler/inline-overhead.ts:43`, `packages/cli/src/bundler/index.ts:384`, `packages/cli/src/bundler/index.ts:421`, `packages/cli/src/bundler/index.ts:431`, `packages/cli/src/bundler/types.ts:124`, `packages/cli/src/bundler/types.ts:144`, `packages/cli/src/bundler/types.ts:358`, `packages/cli/src/bundler/types.ts:373`, `packages/cli/src/bundler/types.ts:423`, `packages/cli/src/bundler/types.ts:428`, `packages/cli/src/bundler/asset-collector.ts:91`, `packages/cli/src/bundler/asset-collector.ts:403`, `packages/shared-utils/src/errors.ts:48`, `packages/shared-utils/src/errors.ts:115`, `packages/shared-utils/src/errors.ts:161`
+
+calculateInlineOverhead and the counts imagesInlined, imagesCopied, cssFilesCombined, inlinedOriginalSize, inlinedEncodedSize and inlineOverheadPercent are computed for every bundle, but the CLI prints only the number of files, the size and the time. In the manifest, combinedCSS is always an empty string (its comment says css-processor fills it, which it does not), and cssSourceFiles and originalRef are written and never read. extractCSSUrls and the source type 'html-src' have no use either. SecurityError and createSecurityError describe a rule (no paths outside the project) that the path resolver explicitly does not have. The previous audit listed most of these under 'Did not fit'; they are still there.
+
+**Case:** A word search for each name over packages/*/src, packages/shared-utils, evals, scripts, tools and website, without tests and build output, gives only the definitions and the places that write them; for SecurityError also re-exports, type guards and a comment in packages/language/src/errors. Only specs read or create them, among them base64-overhead.spec.ts (258 lines).
+
+**Direction:** Remove inline-overhead.ts with its spec, the unused counts and manifest fields, extractCSSUrls and 'html-src'. Remove SecurityError with its guard and re-exports.
+
+### F065: A scenario cannot press a shortcut with a modifier: `{ "key": "ctrl+b" }` does nothing, without a message
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/smoke/scenario.ts:27`, `packages/cli/src/smoke/scenario.ts:309`, `packages/cli/src/smoke/scenario.ts:321`
+
+The DSL accepts shortcuts such as `on key "ctrl+b"`, and the same names without a modifier (`r`, `Space`) work in a scenario step. The `key` step puts its whole text in KeyboardEvent.key and never sets ctrlKey, shiftKey, altKey or metaKey. The step is accepted and does nothing, so an assertion after it blames the program. There is no other step form to test such an interaction.
+
+**Case:** `smoke key.eligian --scenario key.json` (.audit/2027-01-01/repro/cli-run), with `on key "ctrl+b" run mark2()` which adds a class to #box: after the steps `Ctrl+B` and `ctrl+b` #box has no class, and no problem is reported. A keydown with key `b` and ctrlKey true, sent from a host operation (key2.eligian), does add the class.
+
+**Direction:** Split the modifiers from the key in the step, with the key names that the language package already has, and set the flags of the event. Refuse a name that is not a key.
+
+### F071: `eligian render` does not wait for background images, so the first frames are without them and differ per run
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/render/page/clock.ts:166`, `packages/cli/src/render/page/clock.ts:324`
+
+A step waits for fetches, XHR, fonts and `<img>` elements. An image that only the stylesheet names (`background-image`, `mask-image`, `border-image`) is not among them. When a class brings one on the page, the frame is captured while the browser still loads and decodes it. The number of frames without the picture depends on the computer, and no note says so.
+
+**Case:** .audit/2027-01-01/repro/cli-render/bg: at 1 s `addClass("on")` sets a background of 3000 x 2000 pixels. `render main.eligian --size 160x90 --fps 30`, three runs: the picture appears in frame 32, 30 and 32, and should be in frame 30 each time.
+
+**Direction:** Preload the images that the stylesheets of the bundle name before the first frame, or wait for the image addresses in the computed style of elements that changed.
+
+### F076: The plugin's hook lets an agent create a new program with Edit before the brief is approved
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/brief/hook-gate.ts:104`, `packages/cli/src/mcp/brief/hook-gate.ts:66`, `plugins/claude/eligian/hooks/prefilter.cjs:50`
+
+The rule for a new program looks only at the tool `Write`. Claude Code's `Edit` also creates a file, when the file does not exist and `old_string` is empty; `applyEdit` in the same file knows that an empty `old_string` creates the text of an empty file. Spec 059 phase 3 FR-017 exempts an Edit of an existing program only, so a new file made by Edit is a gap and not a decision. The prefilter of the plugin has the same condition, so the gate is not even started. The server still refuses the program at the first `eligian_check`.
+
+**Case:** An empty project without BRIEF.md. The hook input `{tool_name: "Write", tool_input: {file_path: ".../main.eligian", content: "timeline ..."}}` is blocked with `brief-required`. The input `{tool_name: "Edit", tool_input: {file_path: ".../main.eligian", old_string: "", new_string: "timeline ..."}}` gives `{block: false}`. Run: `pnpm exec tsx .audit/2027-01-01/repro/cli-brief/sb.ts` (the lines `OUT Write` and `OUT Edit`). Not tried in a running Claude Code.
+
+**Direction:** Treat Edit and MultiEdit of an `.eligian` file that does not exist as a new program, with the text after the edit as its source, in the gate and in the prefilter. An edit of an existing file stays free.
+
+### F079: eligian_verify reports an alt text as missing when the source writes it with an entity or escape outside a short list
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/tools/verify-accessibility.ts:51`, `packages/cli/src/mcp/tools/verify-accessibility.ts:60`, `packages/cli/src/mcp/tools/verify-accessibility.ts:88`
+
+The check of question A5 looks for the alt text of the brief in the raw text of the program and its files. It decodes only `&quot;`, `&#39;`, `&apos;`, `&amp;` and escaped quotes. `&lt;`, `&gt;`, `&nbsp;`, named letters, other numeric entities and `\u` escapes in JSON stay as written. A correct presentation then gets the line that its alt text "is nowhere" in the accessibility step.
+
+**Case:** Brief A5 has the alt text `Load < 5 ms` for x.png and the layout has `<img src="x.png" alt="Load &lt; 5 ms">`. `briefMismatches` returns `A5 (alt text): "Load < 5 ms", of x.png, is nowhere`. The same for `A café` written as `A caf&eacute;`, or as `A caf\u00e9` in a locale JSON, and for `The team&#x27;s desk`. Reproduced with .audit/2027-01-01/repro/cli-mcp/a5.ts.
+
+**Direction:** Compare with the decoded values: the alt attributes as the HTML parser that is already used for layouts reads them, and the strings of parsed JSON and programs.
+
+### F080: eligian_operations with a path fails with an opaque server error while a host operation or controller has no name yet
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/tools/operations.ts:236`, `packages/cli/src/mcp/tools/operations.ts:288`
+
+The tool reads the declarations of the `extensions` block and looks them up by name, also when the name is undefined after a syntax error. The nameless card or entry then breaks the encoding of the reply. The agent gets no reason, although it asks for the list of operations just while it writes that block. The earlier report had a related case of this as a leftover (`reading 'length'`); it now ends as a failed encoding.
+
+**Case:** p.eligian ends in `extensions "./host.ts" { setup operation `. `eligian_operations {path: "p.eligian"}` answers only "Tool execution failed due to an internal server error." The same for `{path, kind: "controller"}` after `controller `. Reproduced with .audit/2027-01-01/repro/cli-mcp/fuzz.mjs.
+
+**Direction:** Let the shared functions that list host declarations leave out those without a name, which also serves eligian_project.
+
+### F082: channelChars misses half of the CLI commands, so arm A0 passes a budget that it broke
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/evals/transcript.ts:152`, `packages/cli/src/mcp/evals/transcript.ts:160`, `packages/cli/src/mcp/evals/transcript.ts:171`, `packages/cli/src/mcp/evals/transcript.ts:243`, `packages/cli/src/mcp/evals/harness.ts:451`
+
+`CLI_COMMAND` is a written list of subcommands: check, compile, dev, smoke, init, agents, fmt, mcp. The CLI also has a11y, look, render, project, present and brief, and the docs tell an agent without the server to run `npx eligian a11y` and `npx eligian look`. Their output does not count as the teaching channel of arms A0 and A-none, while the same tools do count for A1. Docs that are read through Bash (`cat node_modules/eligian/dist/docs/…`) are not counted either, although `readIndexFile` does accept Bash. The report of 2026-12-30 listed the command list as F088 but did not check it; it is still there.
+
+**Case:** A transcript of arm A0 with `npx eligian a11y main.eligian` and a result of 90,000 characters gives channelChars 0 and no budget failure. The same result from `npx eligian smoke main.eligian` gives 90000 and `channelChars 90000 > 80000`. `isCliBashCall` is false for a11y, look, render, project, present and brief (.audit/2027-01-01/repro/cli-evals/t.mts).
+
+**Direction:** Recognise any word after the CLI name as a subcommand, or take the list from the commands that main.ts registers. Count a Bash command that names the docs directory as the docs channel.
+
+### F083: On Windows with a claude.cmd the judges start but the agent does not (F087 was fixed only for the calls without tools)
+
+- **Kind:** bug, low. **Checked by:** reading the code.
+- **Where:** `evals/mcp/run.ts:310`, `evals/mcp/run.ts:557`, `evals/mcp/run.ts:772`, `evals/mcp/run.ts:398`, `evals/mcp/claude.cjs:54`
+
+`claudeInvocation` finds `claude.cmd` over PATH and starts it through cmd.exe, because Node cannot start a .cmd without a shell. Only `askWithoutTools` and the hook use it. The agent of a case, the agent of an interview turn and `claude plugin list` still call `spawnSync('claude', …)` directly. F087 is marked fixed and named this difference on Windows; it remains for these three calls. I read this in the code and did not run it on Windows.
+
+**Case:** Windows with Claude Code installed through npm, so PATH has only claude.cmd; `pnpm evals:mcp --case title-card`. The plugin list fails, so no plugin is switched off and the run only warns. The agent does not start, there is no result event and every run is ABORTED, after the CLI was packed and installed for each one.
+
+**Direction:** Start all four through `claudeInvocation`. If a prompt with several lines cannot go through cmd.exe, pass it on stdin as the judges do, or stop before packing with a message that claude.exe is needed.
+
+### F084: The rubric of the judge describes an older storyboard: no `keyboard` provider and no `open` end
+
+- **Kind:** docs, low. **Checked by:** reading the code.
+- **Where:** `evals/mcp/rubric.md:23`, `evals/mcp/rubric.md:34`, `evals/mcp/rubric.md:50`, `packages/cli/src/mcp/knowledge/curriculum/storyboard.md:36`, `packages/cli/src/mcp/knowledge/curriculum/storyboard.md:64`
+
+The rubric says that it judges against the taught template, but it was last changed on 2026-11-15. The template now allows `provider: keyboard`, and an `end` of `open` for what stays until the view is left. It also says that what shows for the whole view is no row. The rubric allows only raf, video, audio or scroll, and gives a 5 only when every beat is a range in seconds. The gate's own assertion does accept `open` (assert.ts:607), so the two judges of a run disagree.
+
+**Case:** An agent writes the storyboard as the docs teach it, with beat rows that end in `open`, or with `provider: keyboard (…)`. The gate passes the rows, but the text of the rubric makes the same storyboard miss the conditions for a 5, so the rubric mean in summary.md drops for following the docs. The score does not gate. What a real judge model does with it was not measured.
+
+**Direction:** Update the rubric to the current template. Better: put the template section of storyboard.md into the judge's prompt, so that there is one description.
+
+### F085: Two questions that start with the same six words get the same label, and the simulated user's first answer is replaced by the second
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/evals/interview.ts:1192`, `packages/cli/src/mcp/evals/interview.ts:1225`, `packages/cli/src/mcp/evals/interview.ts:1257`
+
+A question outside the numbered items is labelled with its first six words. `withFixedAnswers` finds the line of each fixed answer by that label and always takes the first match. Questions per view often start alike, so two of them share a label. Then the second answer overwrites the line of the first. It only happens when the simulated user words the reply, so when at least one question of the message has no id.
+
+**Case:** An agent message with one untagged numbered question, and outside the numbers "What is the one thing the intro view says?" and "What is the one thing the outro view says?". The fixed lines are `… AAA` and `… BBB`. When the model copies them as told, the reply that is sent has `BBB` twice and never `AAA`. The agent records a wrong answer for the intro, and measure 2 (nothing assumed) fails the agent for it (.audit/2027-01-01/repro/cli-evals/t.mts).
+
+**Direction:** Make the labels unique within a reply, for example with more words until they differ, and never match a line that was already replaced.
+
+### F086: The promotion evidence answers a question that is settled: about 500 lines and a script that decide nothing any more
+
+- **Kind:** dead-code, low. **Checked by:** reading the code.
+- **Where:** `packages/cli/src/mcp/evals/promotion-evidence.ts:1`, `packages/cli/src/mcp/evals/promotion-evidence.ts:86`, `evals/mcp/promotion-evidence.ts:1`, `package.json:33`, `packages/cli/src/mcp/evals/index.ts:8`, `packages/cli/src/__tests__/mcp-promotion-evidence.spec.ts:1`, `packages/cli/src/__tests__/package-bin.spec.ts:439`
+
+This code counts how often agents hit a review code, to decide which review codes should also be shown in the editor. Since spec 069 phase 2 the review runs in the editor for every code, through `checkProgram` in packages/extension/src/language/analysis.ts, with its own setting. The cost column ("one in-memory compile per clean program after validation") describes work that the editor now does anyway. The table CHECK_NEEDS still has to be extended by hand for every new review code, because its type demands it. Its own comment still says 9 codes, while it lists 15.
+
+**Case:** I searched the repository for promotionEvidence, promotion-evidence, isFullRun and roundsWhileReported, without specs and docs. The only uses are the script `evals:mcp:evidence`, the library itself and two spec files. The committed output counts no run and says "rule not applied" for every code. Whoever adds a review code has to fill in a row here that nothing reads.
+
+**Direction:** Remove the module, the script, its package.json entry and its tests, and note in the roadmap of spec 058 that spec 069 settled the promotions. Keep it only if the user still wants to turn review codes into validators.
+
+### F092: The preview blocks web fonts and fonts in a data URI, which the bundle shows
+
+- **Kind:** bug, low. **Checked by:** reading the code.
+- **Where:** `packages/extension/src/extension/preview/templates/preview.html:6`, `packages/language/src/css/css-service.ts:148`
+
+The Content-Security-Policy of the preview allows pictures and media from https: and data:, but fonts and stylesheets only from the webview's own resources. The CSS rewriting leaves https: and data: addresses as they are on purpose, and the bundler keeps a remote `@import` in its CSS. So a presentation with a web font, or with a font inlined in its stylesheet, gets a fallback font in the preview only. Nothing tells the author why.
+
+**Case:** styles.css with `@import "https://fonts.googleapis.com/css2?family=Inter";` or `@font-face { font-family: X; src: url(data:font/woff2;base64,…) }`. In `eligian dev` and the bundle the text has the font; in the preview `style-src ${cspSource}` and `font-src ${cspSource}` refuse it, with only a message in the webview's developer tools. Found by reading, not run in VS Code.
+
+**Direction:** Allow `https:` and `data:` in font-src and `https:` in style-src, as img-src and media-src do. Decide it together with the finding about untrusted workspaces.
+
+### F095: Locale editor reads a locales file with its own rules: a null gives an empty editor without a message, and strings and arrays become keys 0, 1, …
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/extension/src/extension/locale-editor/key-tree-builder.ts:24`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:39`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:49`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:65`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:76`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:44`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:170`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:189`, `packages/shared-utils/src/translation-keys.ts:31`, `packages/shared-utils/src/translation-keys.ts:38`
+
+Run again: a language or a text that is null gives an empty editor and a TypeError; a text instead of a language gives the keys 0 and 1, a list gives `a.0` and `a.1`.
+
+### F096: Locale editor: Ctrl+S within 100 ms of the last keystroke saves the file without the last typed text
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/extension/media/locale-editor.ts:145`, `packages/extension/media/locale-editor.ts:148`, `packages/extension/media/locale-editor.ts:154`, `packages/extension/media/locale-editor.ts:428`
+
+What is typed in a field is sent to the extension 100 ms after the last keystroke. The Ctrl+S handler sends `request-save` at once and does not send the waiting update first. The extension validates and saves the old text, answers that the save succeeded, and the update then arrives and makes the document dirty again. Only leaving the field sends a waiting update early.
+
+**Case:** Run in jsdom with the real webview and provider: {"en-US":{"a":"x"}}, select `a`, change the field to `xyz`, press Ctrl+S 50 ms later. The text at the moment document.save() is called is still {"en-US":{"a":"x"}}; only afterwards does the document become `xyz`, unsaved.
+
+**Direction:** Keep the waiting update in one place with a function that sends it now, and call that from the Ctrl+S handler before `request-save` (and from blur, which has its own copy of it).
+
+### F097: Deleting and renaming a key cannot be reached in the locale editor; about 600 lines there are used by nothing or only by tests
+
+- **Kind:** dead-code, low. **Checked by:** reading the code.
+- **Where:** `packages/extension/src/extension/locale-editor/locale-message-handler.ts:168`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:179`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:221`, `packages/extension/src/extension/locale-editor/locale-message-handler.ts:229`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:318`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:94`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:122`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:158`, `packages/extension/src/extension/locale-editor/LocaleUsageTracker.ts:167`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:113`, `packages/extension/src/extension/locale-editor/locale-editor-utils.ts:235`, `packages/extension/src/extension/locale-editor/key-tree-builder.ts:192`, `packages/extension/src/extension/locale-editor/locale-serializer.ts:1`, `packages/extension/media/dom-reconciliation.ts:1`, `packages/extension/media/locale-editor.ts:541`, `packages/extension/media/locale-editor.ts:553`, `packages/extension/media/locale-editor-core.ts:33`, `packages/extension/media/locale-editor-core.ts:84`, `packages/extension/media/locale-editor-core.ts:118`, `packages/extension/media/locale-editor-core.ts:145`, `packages/extension/CHANGELOG.md:213`
+
+The delete flow starts with the message `check-usage`, and nothing in the webview sends it; the template has buttons for adding only. So the usage search, the confirmation dialog, `delete-confirmed`, performKeyDelete and removeKeyFromTree never run, and nothing sends `rename-key` either. The changelog still says that the editor finds every use of a key before it deletes it. Besides that, dom-reconciliation.ts, locale-serializer.ts, serializeToLocalesConfiguration, serializableToKeyTree, getKeyUsageDetails, the two format functions, createInitialLocaleState, updateTranslationValue and addKeyToTree have only tests as users, and keyExists has none. The report of 2026-12-30 listed part of this as F101, not checked; the legacy panels are gone since then, the rest is still there.
+
+**Case:** Searched each name as text in the src and media folders of all packages, the docs and the esbuild config. `check-usage` occurs only in locale-message-handler.ts and types.ts; `rename-key` only there and in tests; the functions named above only in their own file and in __tests__. Fallow does not report them because tests import them. For a user: there is no way to delete or rename a key in the editor.
+
+**Direction:** Decide whether the editor should delete and rename keys. If so, add the two controls to the selected key, so that the existing flow is used; if not, remove the flow. Remove the modules and functions that only tests use in both cases.
+
+### F098: Changing one translation writes the whole locales file again with 2 spaces and without the newline at the end
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:243`, `packages/extension/src/extension/locale-editor/LocaleEditorProvider.ts:248`, `packages/extension/src/extension/label-entry-creator.ts:290`, `packages/extension/src/extension/label-entry-creator.ts:293`
+
+The locale editor replaces the complete document by JSON.stringify(config, null, 2). The quick fix that creates a missing key has the same code. The file's own indentation (tabs, four spaces), its blank lines and its final newline are lost at the first keystroke. In a repository this turns a change of one word into a diff of every line, and a formatter check fails on it. The report of 2026-12-30 named this under 'Did not fit'; it is unchanged.
+
+**Case:** Tried in jsdom: a file with tabs and a final newline, `{\n\t"en-US": {\n\t\t"a": "x"\n\t}\n}\n`. Change `a` to `y` in the editor. The document becomes `{\n  "en-US": {\n    "a": "y"\n  }\n}`: every indented line has changed and the final newline is gone.
+
+**Direction:** One shared function that writes a locales file with the indentation and the final newline of the text it replaces, used by the editor and the quick fix.
+
+### F101: Choosing another engine and back before the next poll leaves the panel without timelines for good
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/devtools/src/panel/session.ts:202`, `packages/devtools/src/panel/session.ts:206`, `packages/devtools/src/panel/session.ts:151`, `packages/devtools/src/panel/session.ts:127`
+
+`chooseEngine` empties `timelines`, but does not reset `describedEngine`. The poll asks for a description only when the chosen engine is not the described one. When the user is back at the described engine before a poll ran, that condition stays false, so the timelines never come back. Without timelines the panel has no tracks, no routes and no Check button until another engine is chosen or the page is reloaded. This was F105 in the audit of 2026-12-30, listed there as not checked; it is still there.
+
+**Case:** A page with two engines, with engine 2 chosen and described. Choose 1 and then 2 within one poll (100 ms plus the time of an evaluation; easy with the arrow keys in the select, or while the page is busy). After 20 more polls the status is `connected` and `timelines.length` is 0. Shown by test 'engines' in .audit/2027-01-01/repro/devtools/repro.spec.tsx.
+
+**Direction:** Set `describedEngine` to null wherever `timelines` is emptied (`chooseEngine`, and the change of engine in `accept`), or do nothing when the chosen engine is the current one.
+
+### F102: The seek check blames an older operation for a text that a later operation changed in an inner element without an id
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/devtools/src/agent/element-history.ts:150`, `packages/devtools/src/agent/element-history.ts:361`, `packages/devtools/src/agent/seek-check.ts:88`, `packages/devtools/src/agent/dom-state.ts:36`, `packages/devtools/src/agent/check-timeline.ts:208`
+
+The compared text of an element is its whole `textContent`, so a change in any element inside it counts. `lastWriters` looks only at the history of the element itself. When an operation filled the element and a later one changed an inner element without an id, the difference is reported on the outer element, with the first operation as its author. `withoutEchoes` does not help here, because it only knows inner elements that have an id. The rule of `lastWriters` is 'nothing for what is not known', but here it gives a wrong answer.
+
+**Case:** `setElementContent` on `#box` with `<p>one <b>x</b></p>`, then `setElementText` on the `b` inside. `lastWriters(#box).get('text')` gives setElementContent, although setElementText made the text what it is. Shown by test 'writers' in .audit/2027-01-01/repro/devtools/repro.spec.tsx, output `INNER text writer of #box (setElementText wrote last): setElementContent`. In the seek check the value 'After playing' then links to the wrong operation.
+
+**Direction:** For the key `text`, also take the text and content changes of the elements inside it and use the latest of all. This needs the same number per write as the finding about `lastWriters`.
+
+### F103: The action details stay open with the action of another engine after the engine is changed
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/devtools/src/panel/timeline-view.tsx:11`, `packages/devtools/src/panel/timeline-view.tsx:24`, `packages/devtools/src/panel/session.ts:202`
+
+The chosen action is a whole `ActionDescription` in a signal of `TimelineView`. Nothing clears it when the engine changes, because the view stays mounted. The details then show an action that the timelines above it may not have. With two engines of the same bundle, whose action ids are the same, a bar of the new engine also looks selected. This was F106 in the audit of 2026-12-30, listed there as not checked; it is still there.
+
+**Case:** A page with two engines: click the bar 'show title' of engine 1, then choose engine 2 in the toolbar. The details still say 'show title 0s to 4s', with the operations of engine 1. Shown by test 'engines' in .audit/2027-01-01/repro/devtools/repro.spec.tsx.
+
+**Direction:** Keep the id of the action and of its engine instead of the object, and look the action up in `session.timelines`; no details when it is not there.
+
+### F104: Times just below a full minute are shown as 1:60.00 and 60s, and the preview's own formatter has the same fault
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/devtools/src/panel/layout.ts:51`, `packages/devtools/src/panel/layout.ts:54`, `packages/devtools/src/panel/layout.ts:59`, `packages/extension/media/preview-controls.ts:24`, `packages/extension/media/preview-controls.ts:29`
+
+`formatPosition` chooses the minute first and rounds the seconds afterwards, so a rest of 59.995 or more becomes `60.00`. `formatShort` has the same fault, and also shows two useless decimals when a time has a rounding error of a sum (`seconds % 1`). `formatTime` in the preview is a second copy of the rule with one decimal, where the fault shows from 59.95. The clock of the panel and of the preview pass through these values in every presentation longer than a minute. This was F107 in the audit of 2026-12-30, listed there as not checked; it is still there.
+
+**Case:** formatPosition(119.999) gives `1:60.00` instead of `2:00.00`; formatPosition(59.999) gives `60.00s`; formatShort(59.999) gives `60s`; formatShort(90.000000001) gives `1:30.00` instead of `1:30`. Run in test 'format' of .audit/2027-01-01/repro/devtools/repro.spec.tsx. For the preview, read and not run: formatTime(119.97) takes the same steps and gives `1:60.0`.
+
+**Direction:** Round to the wanted number of digits first and split in minutes and seconds afterwards, in both packages (DevTools imports no other package, so each keeps its own function).
+
+### F107: Completion and the agent docs do not know the HTML attributes `form` and `list`
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `scripts/generate-html-metadata.ts:125`, `scripts/generate-html-metadata.ts:130`, `packages/language/src/completion/html-elements.ts:57`
+
+The generator leaves out the DOM properties `form` and `list`, because as properties they are read-only. As content attributes they are ordinary HTML: `list` ties an input to a datalist, `form` ties a control to a form elsewhere in the page. The generated table therefore has neither for any element. This is F111 of the 2026-12-30 report, which was listed there as not checked; it is there now.
+
+**Case:** Run now (.audit/2027-01-01/repro/infra-web/d.ts): `getAttributeNameCompletions('input', '')` gives 64 names, with formaction, formenctype, formmethod, formnovalidate and formtarget, but neither `list` nor `form`. `button` gives 41 names without `form`. So an author who creates an input for a datalist is never offered `list`.
+
+**Direction:** Take `form` and `list` out of the excluded properties and add them as string attributes for the elements that have them in HTML, then generate again.
+
+### F108: Playground: a host module that only mentions require("…") in a comment or a text is refused
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/playground/src/host-module.ts:26`, `packages/playground/src/host-module.ts:66`
+
+The joiner finds the imports of a module with a regular expression over the converted code. The converter keeps comments and texts, so a `require("x")` in them counts as an import. The module is then refused because the playground does not have that package. The CLI and VS Code bundle with esbuild, which parses the code and accepts the same file.
+
+**Case:** Run with the built worker (.audit/2027-01-01/repro/infra-web/c.ts): put `// was: const d3 = require("d3")` on top of examples/canvas-globe/host.ts. The compile answers `The playground does not have the package "d3": download the program to use it`, and the presentation does not change. A line `const help = 'use require("d3")';` does the same. Without the line the example compiles.
+
+**Direction:** Take the imports from tokens instead of from text, or skip comments and quoted texts before the search. An unknown package could also become an error only when the running code really asks for it.
+
+### F109: Playground: a change of the program is lost when a stylesheet is edited while its compile still runs
+
+- **Kind:** bug, low. **Checked by:** reading the code.
+- **Where:** `packages/playground/src/page/main.ts:199`, `packages/playground/src/page/main.ts:201`, `packages/playground/src/page/main.ts:268`
+
+Each round of changes says whether only stylesheets changed, and the answer of a compile that was overtaken is dropped. When a round with a program change is overtaken by a round with only CSS, the second answer has the new program in it, but only its CSS is passed on with `setCss`. The frame then plays the old program with the new styles, and `maps` still has the old places for runtime errors. Nothing repairs this until the next edit of another kind of file. Found by reading; the lost state follows from lines 197 to 205.
+
+**Case:** Change a text in main.eligian, wait 300 ms so that the compile starts, then type in styles.css while the worker is still busy. That needs a worker that is busy longer than the 300 ms pause, as on a phone or while the language server checks a large example in the same worker; a compile alone takes 35 to 200 ms on this machine. The first answer has `version !== latest` and is dropped. The second has `onlyCss` true and `isShown` true, so `screen.show` is never called and the new text does not appear.
+
+**Direction:** Remember that an answer which was not shown had more than CSS in it, and show the whole program with the next answer.
+
+### F110: The setup steps of CI are copied beside the shared action, and Dependabot only updates the copies
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `.github/actions/setup/action.yml:11`, `.github/workflows/pages.yml:53`, `.github/workflows/publish.yml:47`, `.github/workflows/publish.yml:99`, `.github/workflows/publish-cli.yml:61`, `.github/workflows/publish-devtools.yml:76`, `.github/workflows/publish-devtools.yml:139`, `.github/workflows/publish-devtools.yml:192`, `.github/dependabot.yml:119`
+
+The composite action sets up pnpm and Node and installs the packages. pages.yml, publish.yml and publish-cli.yml have the same three steps with the same settings written out, and other publish jobs have most of them. The copies already differ: the composite action pins actions/setup-node v7.1.0, all the workflows v7.2.0. The reason is that Dependabot's github-actions entry has only the directory `/`, which covers .github/workflows and not .github/actions/setup. This is F110 of the 2026-12-30 report, listed there as not checked; it is there now.
+
+**Case:** `grep -rn setup-node@ .github` shows 949feb24 (v7.1.0) in .github/actions/setup/action.yml and 8fccf151 (v7.2.0) in the eight other places. So the pull request is tested with another version of the action than the one that builds and publishes, and a security fix of setup-node or pnpm/action-setup would never reach the jobs of ci.yml.
+
+**Direction:** Use the composite action in the jobs that do the full install, and add `/.github/actions/setup` to the directories of the github-actions entry in dependabot.yml.
+
+### F115: A navigation that fails drops starts that were waiting, so the action never appears
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `eligius:src/eligius-engine.ts:1437`, `eligius:src/eligius-engine.ts:1440`, `eligius:src/eligius-engine.ts:1864`, `eligius:src/eligius-engine.ts:1872`, `eligius:src/eligius-engine.ts:1501`
+
+navigate() cancels at the call every start that waits for end operations, because the navigation would replace them by its own reconciliation. That reconciliation never comes when the new timeline cannot be prepared or the route cannot be reached. The documentation says that in the case of an unreachable route nothing changes, and a failed load is meant to leave the current timeline running. The timeline does run on, but without the action whose start was dropped. While a slow video loads the action is missing as well.
+
+**Case:** Timeline A: `x` from 0 to 1 with an end operation of 400 ms, `y` from 1 to 20. At about 1.15 s, while x is ending, navigate to a route on a timeline whose source fails to load. The promise rejects, A plays on, and at 2.0 s `shown=[]`; without the navigation it is `shown=[y]`. Reproduced with .audit/2027-01-01/repro/eligius-engine/engine.mts (case 4).
+
+**Direction:** Cancel the waiting starts only when the navigation begins to move the position (at seekStart or when the switch deactivates the old source); both places already do that.
+
+### F116: The route history writes the wrong address on a page with a <base> element
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `eligius:src/adapters/route-history-adapter.ts:517`, `eligius:src/adapters/route-history-adapter.ts:519`
+
+The adapter passes only the hash (`#/one`) to pushState and replaceState. A browser resolves that address against the base address of the document, not against the current address. With a <base href> in the host page, the path of the page changes too, so a reload or a shared link opens the wrong page. LanguagePreference does it right: it starts from location.href.
+
+**Case:** A page http://localhost/talk.html with `<base href="http://localhost/assets/">` and an engine with routeHistory: true. At initialized the address becomes `http://localhost/assets/#/one` instead of `http://localhost/talk.html#/one`. Reproduced in jsdom with .audit/2027-01-01/repro/eligius-engine/video.mts (last line). A base on another origin gives a SecurityError, and the address is not updated at all.
+
+**Direction:** Build the full address from location.href with the new hash, as LanguagePreference._writeAddress does, and pass that to the history calls.
+
+### F124: E001 gets a cut-off JSON path when a key has a hyphen
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `eligius:src/lint/lint-configuration.ts:205`, `eligius:src/lint/lint-configuration.ts:212`, `eligius:src/configuration/configuration-resolver.ts:926`, `eligius:src/lint/rules.ts:150`
+
+The linter reads the path of an E001 diagnostic back out of the text of the resolver's message. The resolver joins path parts with a plain dot, whatever the key is. The pattern in the linter only accepts identifiers after a dot, so the path ends at the first hyphen. The other rules write such a key as ['data-src'] through childPath, so the notations differ too.
+
+**Case:** Run `.audit/2027-01-01/repro/eligius-config/v1.ts`: setElementAttributes with `attributes: {'data-src': 'template:nope'}` and `templates: []`. The diagnostic's path is `...operationData.attributes.data`, which does not exist in the configuration. With the key `src` the path is right. `config:a.b` under `data-src` gives the same wrong path.
+
+**Direction:** Let the resolver build its placeholder paths with the same function as the lint rules, with brackets for keys that are not identifiers. Better still, put the path on the error, so the linter need not parse it from the message.
+
+### F125: ConfigurationFactory.getConfiguration(callback) returns the state from before the change, and throws when the callback returns nothing
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `eligius:src/configuration/api/configuration-factory.ts:342`, `eligius:src/configuration/api/action-creator-factory.ts:171`, `eligius:src/configuration/api/action-editor.ts:65`, `eligius:src/configuration/api/action-editor.ts:468`
+
+The documentation says the method returns a copy of the current state and that the callback can return a changed version. The copy is made before the callback runs and is returned as it is, so a callback that returns a new object changes the factory but not the result. A callback without a return value makes syncInPlace throw a raw TypeError. The three sibling methods of the action and operation editors accept a callback that returns nothing.
+
+**Case:** Run `.audit/2027-01-01/repro/eligius-config/v1.ts`: with containerSelector '#old', `factory.getConfiguration(c => ({...c, containerSelector: '#new'}))` returns '#old' while the factory now holds '#new'. `getConfiguration(c => { c.containerSelector = '#m' })` from JavaScript throws `TypeError: Cannot convert undefined or null to object`.
+
+**Direction:** Skip the update when the callback returns nothing, as the sibling methods do, and return a copy that is made after the update.
+
+### F126: A null entry in a list of the configuration gives a raw TypeError without a path
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `eligius:src/configuration/configuration-resolver.ts:614`, `eligius:src/configuration/configuration-resolver.ts:521`, `eligius:src/configuration/configuration-resolver.ts:114`
+
+The resolver promises errors that name the JSON path. It checks that lists are arrays, but not that the entries are objects. A null entry in `timelines`, `actions` or `startOperations` is destructured or read at once. The linter then reports E001 with an empty path, so the user does not learn which entry is wrong.
+
+**Case:** Run `.audit/2027-01-01/repro/eligius-config/v1.ts`: lintConfiguration with `startOperations: [null]` gives E001 at path '' with `Cannot destructure property 'systemName' of 'operationConfig' as it is null.` With `timelines: [null]` the message is `Cannot read properties of null (reading 'timelineActions')`, and with `actions: [null]` it is `(reading 'id')`.
+
+**Direction:** Check that each entry of these lists is an object before it is read, and throw the usual `Invalid configuration at <path>` error.
+
+### F127: The metadata generators for operations and controllers are two copies of one generator
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `eligius:src/tools/code-generator/metadata-generator.ts:109`, `eligius:src/tools/code-generator/metadata-generator.ts:214`, `eligius:src/tools/code-generator/metadata-generator.ts:253`, `eligius:src/tools/code-generator/metadata-generator.ts:264`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:108`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:197`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:236`, `eligius:src/tools/code-generator/ctrls-metadata-generator.ts:245`
+
+The two scripts of about 300 lines each share their frame: writing the source file, collecting dependent, input and output properties, writing the index file, and the main loop with failed files. A diff shows more than 100 identical lines. They already differ in rules that are not about operations or controllers: only the operation version writes `erased`, and only it strips generics from the type name. A helper file, shared.ts, already exists for both.
+
+**Case:** An `@erased` tag on a property of a controller's data type is dropped without a message, while the same tag on an operation ends up in the metadata. A fix in the index file or the property output of one script has to be made by hand in the other.
+
+**Direction:** Move the source file frame, the property functions, the index writer and the main loop to shared.ts. Leave only the finding of the data type and the naming in each script.
+
+### F128: htmlTagNames is used nowhere, and the list is wrong
+
+- **Kind:** dead-code, low. **Checked by:** reading the code.
+- **Where:** `eligius:src/tools/schema-tools/html-tag-names.ts:1`, `eligius:src/tools/schema-tools/html-tag-names.ts:40`
+
+The file exports a list of HTML tag names that nothing imports. The list has the entry 'h1,' with a comma in it, and h2 to h6 are missing. Whoever starts to use it gets wrong results.
+
+**Case:** Searched for `htmlTagNames` and `html-tag-names` in all .ts, .js, .mjs, .json and .md files of Eligius (without node_modules and dist), and in the packages' src, scripts and tools of Eligian. Only the definition and two texts under specs/ match. No package.json script names the file.
+
+**Direction:** Delete the file.
+
+### F130: The event action rules in LANGUAGE_SPEC and one curriculum page do not match the validator
+
+- **Kind:** docs, low. **Checked by:** running it.
+- **Where:** `LANGUAGE_SPEC.md:110`, `LANGUAGE_SPEC.md:1778`, `LANGUAGE_SPEC.md:1903`, `LANGUAGE_SPEC.md:1926`, `LANGUAGE_SPEC.md:1949`, `LANGUAGE_SPEC.md:2090`, `LANGUAGE_SPEC.md:2093`, `LANGUAGE_SPEC.md:2094`, `LANGUAGE_SPEC.md:2108`, `LANGUAGE_SPEC.md:2122`, `LANGUAGE_SPEC.md:2163`, `LANGUAGE_SPEC.md:2174`, `LANGUAGE_SPEC.md:2200`, `LANGUAGE_SPEC.md:2202`, `packages/cli/src/mcp/knowledge/curriculum/map-events-and-interactions.md:100`, `packages/language/src/validators/event-action-validator.ts:124`
+
+The specification says every name outside the 34 Eligius events is a compile error, but an event that the program broadcasts itself is accepted, and an unknown name is only a warning when a host module may broadcast it. map-events-and-interactions.md has the same wrong rule, against map-event-actions.md. The installed Eligius 4.14 has 38 events; captions-change, captions-state-request, captions-toggle-request and message are missing. The specification also promises a warning when a handler has fewer parameters than the event, and says any warning blocks compilation; neither is true, and the quoted text for an empty name differs from the code. Section 5.11 names a function and a file that do not exist. This is F136 of the 2026-12-30 audit, which was left under 'Not checked'; it is still there.
+
+**Case:** A program with `on event "my-own" action own() [ ... ]` and `broadcastEvent([1], "my-own")` gets no event diagnostic from `eligian check`. The 'Argument Count Mismatch' example (timeline-seek with two parameters) gives no warning. `eligian h.eligian -o h.json` on a program with four warnings prints 'Compiled' and exits 0. An agent or author who follows the documents avoids events of their own, or looks for an error that never comes.
+
+**Direction:** Rewrite sections 5.1, 5.5, 5.6, 5.10 and 5.11 and the curriculum paragraph from the validator. Point to the generated event list, or check the count with a spec, so that an Eligius upgrade cannot leave it behind.
+
+### F131: The docs promise inference of parameter types and a type `unknown`; neither works
+
+- **Kind:** docs, low. **Checked by:** running it.
+- **Where:** `README.md:90`, `README.md:198`, `README.md:361`, `README.md:630`, `README.md:674`, `README.md:683`, `AGENTS.md:128`, `packages/cli/src/mcp/knowledge/curriculum/what-is-eligian.md:86`, `LANGUAGE_SPEC.md:3973`
+
+README says the compiler infers the types of action parameters from the operations that use them. AGENTS.md and what-is-eligian.md say the same and list `unknown` as a type to write. LANGUAGE_SPEC section 9.4 says a parameter without an annotation is not validated and calls inference a future feature, and that is what the code does. The grammar accepts only string, number, boolean, object and array. This is F137 of the 2026-12-30 audit, which was left under 'Not checked'; it is still there.
+
+**Case:** `action f(selector) [ selectElement(selector) ]` with `at 0s..2s f(42)` gives 0 errors and 0 warnings in `eligian check`, where README says 'Infers selector: string'. `action f(x: unknown) [ log(x) ]` is a syntax error: Expected 'string', 'number', 'boolean', 'object' or 'array' here, but found 'unknown'.
+
+**Direction:** Say everywhere that parameters without an annotation are not checked, and leave `unknown` out of the types an author can write.
+
+### F132: LANGUAGE_SPEC has examples that do not parse and lists controllers that do not exist
+
+- **Kind:** docs, low. **Checked by:** running it.
+- **Where:** `LANGUAGE_SPEC.md:827`, `LANGUAGE_SPEC.md:837`, `LANGUAGE_SPEC.md:860`, `LANGUAGE_SPEC.md:876`, `LANGUAGE_SPEC.md:923`, `LANGUAGE_SPEC.md:980`, `LANGUAGE_SPEC.md:2217`, `LANGUAGE_SPEC.md:2249`, `LANGUAGE_SPEC.md:2252`, `LANGUAGE_SPEC.md:2253`, `LANGUAGE_SPEC.md:2255`, `LANGUAGE_SPEC.md:2256`
+
+Every program example of the library import section declares `timeline "Demo" at 0s {`, without the required container and provider. Most of them also write `at 0s fadeIn(...)` without an end or a `for`. The label completion example of section 5.12 puts an operation with a block directly in a timeline. The same section lists VideoController, AudioController and CarouselController and a total of 18; Eligius has 16 controllers and none of those three, as section 8.1.1 says correctly. This is F135 of the 2026-12-30 audit, which was left under 'Not checked'; it is still there.
+
+**Case:** Copy the example of section 3.3.1 and run `eligian check`: Expected 'in' here, but found 'at' (syntax-error) and timeline-provider-invalid. `at 0s fadeIn("#box")` in a correct timeline gives: Expected '..' or 'for' here, but found 'fadeIn'. `at 0s selectElement("#title") { ... }` gives a syntax error and operation-in-timeline-event.
+
+**Direction:** Rewrite these examples and the controller list. A spec that parses the complete example programs of LANGUAGE_SPEC, as the curriculum probes already are, would keep them right.
+
+### F133: Curriculum pages for agents contradict the tools on smoke, selectors and libraries
+
+- **Kind:** docs, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/mcp/knowledge/curriculum/assets-and-host-modules.md:51`, `packages/cli/src/mcp/knowledge/curriculum/runtime-state-pitfalls.md:38`, `packages/cli/src/mcp/knowledge/curriculum/what-is-eligian.md:71`, `packages/cli/src/mcp/knowledge/curriculum/project-layout.md:63`, `packages/cli/src/mcp/knowledge/curriculum/not-eligian.md:34`, `packages/cli/src/mcp/knowledge/curriculum/map-imports-and-assets.md:48`, `packages/cli/src/mcp/knowledge/curriculum/diagnostics/library_invalid_content.md:5`, `LANGUAGE_SPEC.md:412`, `LANGUAGE_SPEC.md:426`, `LANGUAGE_SPEC.md:4557`
+
+assets-and-host-modules.md says smoke skips media timelines; smoke plays them on a media clock, as verification-ladder.md says. runtime-state-pitfalls.md says a selector that is only in the CSS is not caught by default and that `--selector-not-in-layout` is opt-in, and LANGUAGE_SPEC gives `off` as the default; the default of `eligian check` is `ids`, only the editor setting is off. Five pages say a library holds only actions, although it can also declare messages, which is the pattern map-messages.md recommends. The library grammar in LANGUAGE_SPEC section 3.1.2 leaves out library imports, which Appendix A has.
+
+**Case:** `eligian smoke --strict` on a `using video` timeline whose file does not exist reports '2 positions' and a selector miss, so it was played. `eligian check` without options on a selector that is in the CSS but not in the layout warns selector_not_in_layout. `eligian check` on a library with an `import { a }` line, a `message vote(answer: string)` and an action gives 0 errors. An agent that reads not-eligian.md puts the messages in the program, where a second program cannot import them.
+
+**Direction:** Correct these sentences; name both defaults of the selector check, and say 'library imports, actions and messages' everywhere.
+
+### F134: AGENTS.md, README, the package READMEs and LANGUAGE_SPEC name moved files, old versions and incomplete lists
+
+- **Kind:** docs, low. **Checked by:** reading the code.
+- **Where:** `AGENTS.md:32`, `AGENTS.md:46`, `AGENTS.md:113`, `AGENTS.md:159`, `README.md:129`, `README.md:332`, `packages/language/README.md:212`, `packages/cli/README.md:604`, `LANGUAGE_SPEC.md:4210`, `LANGUAGE_SPEC.md:4627`, `LANGUAGE_SPEC.md:4628`, `LANGUAGE_SPEC.md:4629`, `LANGUAGE_SPEC.md:4644`
+
+AGENTS.md puts the message relay in `dev/message-relay.ts` (it is in packages/shared-utils/src) and gsap-not-installed in `check/review.ts` (it is packages/language/src/analysis/review.ts), gives Biome 2.5 (2.6.12 is installed), and lists nine of the twelve MCP tools (look, inspect and verify are missing). README says five packages (there are six: playground is missing) and its command hint leaves out project and present. The README of the language package gives Eligius 4.9 (4.14.0 is installed). The README of the CLI leaves `from` out of the `message` step of a smoke scenario, although the scenario code accepts it. LANGUAGE_SPEC names the command `Eligian: Open Preview` (it is `Eligian: Preview Timeline`), puts three CSS checks in eligian-validator.ts (they are in validators/), and cites operation-transformer.ts:132-145 for a rule that is not at those lines.
+
+**Case:** Search the command palette of VS Code for 'Eligian: Open Preview': no result. Open packages/cli/src/dev/message-relay.ts or packages/cli/src/check/review.ts, as AGENTS.md says: neither file exists. An author who wants to test one vote per phone finds no way to give a sender in the scenario table of the CLI README.
+
+**Direction:** Correct these places. Leave versions and line numbers out of the prose where package.json or a symbol name already says it.
+
+### F139: The check whether a scroll container scrolls asks every name in the selector, not the element it ends at, so it stays silent for a container that cannot scroll
+
+- **Kind:** duplication, low. **Checked by:** running it.
+- **Where:** `packages/language/src/validators/timeline-validator.ts:541`, `packages/language/src/css/css-parser.ts:334`, `packages/language/src/a11y/markup.ts:38`, `packages/language/src/css/selector-parser.ts:111`
+
+The stylesheet side records a rule with overflow only for the last compound of its selector, which is the element the rule is for. The timeline side takes all classes and ids of the container's selector from parseSelector and is satisfied when one of them scrolls, also when that is a parent. The accessibility check has a third version of 'the last compound of a selector'. Two halves of one comparison use different rules.
+
+**Case:** Run, in .audit/2027-01-01/repro/dup-lang/c: the layout has `<div id="page" style="overflow:auto"><div class="box">` and the stylesheet `.box { overflow: hidden }`. `timeline "T" in "#app" using scroll "#page .box" duration 5s` passes `eligian check` without scroll_container_not_scrollable, although .box does not scroll and the timeline never moves.
+
+**Direction:** Put 'the subject of a selector' in css/selector-parser.ts and use it in css-parser.ts, in checkScrollContainer and in a11y/markup.ts.
+
+### F141: The compiler and the editor each walk a timeline to compute its times
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/compiler/transformers/timeline-transformer.ts:94`, `packages/language/src/compiler/transformers/timeline-transformer.ts:674`, `packages/language/src/compiler/transformers/time-resolver.ts:103`, `packages/language/src/compiler/transformers/time-resolver.ts:214`
+
+buildTimelineConfig and the transformers it calls decide which event is the base of relative times, what an open range leaves alone, which labels and marks exist and what counts for the duration. resolveTimelineTimes makes the same decisions again for the validators, outline, code lenses, hover, routes and timeline view. They share the evaluator and the functions for spans since the last audit, but the order and the rules between events are written twice. I found no input on which they disagree today.
+
+**Case:** Read, not run: a new rule, such as another base after a stagger or a new kind of event, that is only added to one of them makes the outline, the route times and the check for late events show other times than the compiled config plays. Routes in the config come from the resolver and events from the compiler, so one config could even hold both.
+
+**Direction:** Let the compiler take its spans, labels and duration from resolveTimelineTimes, and only evaluate a time itself to find the reason when one is not resolved.
+
+### F145: render, look and a11y each set up the same browser session by hand
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/cli/src/render/render.ts:96`, `packages/cli/src/render/render.ts:187`, `packages/cli/src/render/look.ts:75`, `packages/cli/src/render/look.ts:110`, `packages/cli/src/render/a11y.ts:269`
+
+The three commands repeat the same steps: abort check, undo stack, temporary directory, bundle, choice of timeline and language, static server, browser, reporter, opening the page, starting the engine, and cleaning up in reverse order. That is about 35 to 45 lines in each, about 110 in total. render and look also have the same loop that waits until the browser shows the page, with its own copy of the 30 s limit. The helpers are shared already, the order and the clean-up are not.
+
+**Case:** A change of the session has to be made three times: a new choice such as another option for the language, a limit on starting the browser, or another order of cleaning up. The order differs already: render and look start the server before the browser, a11y the browser before the server.
+
+**Direction:** One function `withPresentation(entry, options, use)` that makes and cleans up the session and gives the bundle, the chosen language, the browser, the site and the reporter. Put the wait for the first picture beside it, with the test for the cover colour as a parameter.
+
+### F146: The list of what a host module can register, and the code that picks it from the exports, is written out in five places
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/cli/src/dev/host-module.ts:92`, `packages/extension/media/host-registrations.ts:45`, `packages/extension/media/host-registrations.ts:114`, `packages/extension/src/extension/preview/PreviewPanel.ts:760`, `packages/cli/src/bundler/runtime-bundler.ts:129`, `packages/cli/src/smoke/smoke-runner.ts:557`
+
+registrationsOf (smoke) and hostRegistrations (preview, playground) are the same code: pick the declared operations, controllers, functions, renderers and choreographies, note the missing ones as `kind.name`, and check that `setup` is a function. The bundle generates a third version as text. The preview's payload and its stand-ins list the five kinds again. Together it is about 100 lines that follow one concept.
+
+**Case:** Renderers and choreographies were each added later, in all of these places. When Eligius gets another kind of resource and one place is forgotten, the program works in the bundle and its name is unknown in smoke or in the preview. Nothing in the types catches it, because every place lists the kinds itself.
+
+**Direction:** One module without Node or VS Code imports (in shared-utils) with the list of kinds and the function that picks and reports. Smoke and the preview import it; the payload, the stand-ins and the generated entry go over the same list.
+
+### F147: eligian_smoke and eligian_look each have their own code to run the CLI as a child process
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/cli/src/mcp/tools/smoke.ts:326`, `packages/cli/src/mcp/tools/smoke.ts:284`, `packages/cli/src/mcp/tools/look.ts:146`
+
+spawnSmoke and spawnWithBrowser have the same lifecycle: start node with the CLI, collect both streams, pass stderr on with a prefix, stop after a timeout, turn a start error into a tool error, clear the timer on every way out, and kill and wait when the call is interrupted. Only the handling of stdout (lines or one text) and the environment differ. It is about 90 lines in two places.
+
+**Case:** The subtle parts are in both: what happens after a timeout, and no process left behind after an interruption. A repair in one, for example for a child that ignores the kill signal or for its own child processes on Windows, leaves the other as it was. eligian_verify uses both at once, so it would then behave differently per step.
+
+**Direction:** One `runCli(args, { cwd, env, timeoutMs, onSpawn, onLine? })` in the mcp directory that gives exit code, timedOut, stdout and stderr. smoke reads its lines through the callback, look and a11y use the text.
+
+### F148: dev, present and render each resolve a request to a file below their directory in their own way
+
+- **Kind:** duplication, low. **Checked by:** running it.
+- **Where:** `packages/cli/src/dev/dev-server.ts:479`, `packages/cli/src/render/render.ts:275`, `packages/cli/src/present/present-server.ts:266`, `packages/cli/src/present/present-server.ts:389`
+
+Decoding the path, adding index.html and refusing what lies outside the directory is a security rule, and it is written three times with three tests: a prefix with separator (dev), path.relative that starts with '..' (render), and a prefix plus a test for a NUL byte (present). serveFile, listen and readBody are shared already; this step is not. The copies already answer differently.
+
+**Case:** By reading: a request for `/%E0` gets 400 from render and present, and 500 with the text of the exception from dev, whose decodeURIComponent is not guarded. render also answers 403 for a file whose own name starts with two dots, which the two others serve (present only under assets/). A hole found in one test would have to be closed in three places.
+
+**Direction:** One `fileBelow(directory, requestUrl)` beside serveFile, that gives the file or the status to answer. present keeps its allow-list on top of it.
+
+### F149: Which operations need GSAP is listed five times, and two of the lists differ
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/analysis/review.ts:650`, `packages/language/src/compiler/transformers/gsap-init.ts:13`, `packages/extension/src/extension/preview/PreviewPanel.ts:61`, `packages/extension/src/extension/preview/PreviewPanel.ts:64`, `packages/playground/src/page/gsap.ts:36`, `packages/cli/src/smoke/smoke-runner.ts:554`
+
+The review, the preview and the playground each have the list tween, loadGsap, runChoreography, and the last two also their own search through the compiled config. The compiler has the two without loadGsap, which is right there, because it adds loadGsap itself. Smoke has a related regular expression for the operations that follow the motion option (animate, tween, runChoreography).
+
+**Case:** When Eligius gets another GSAP operation: if the preview's list is not extended, the preview does not bundle the project's GSAP and the operation fails only there; if the list of gsap-init.ts is forgotten, no init-gsap action is made; if the one of the review is forgotten, gsap-not-installed stays silent; if the one of smoke is forgotten, the run with reduced motion is left out.
+
+**Direction:** Export one list and one `usesGsap(config)` over operationLists from the language package, in a module without Node imports so that the playground page can use it. Better still: let the metadata of Eligius say which operations need GSAP and which follow motion, and read it from the generated registry.
+
+### F154: Did-you-mean suggestions follow one rule in Eligius and several in Eligian, which give unrelated names for short typos and none for long ones
+
+- **Kind:** duplication, low. **Checked by:** running it.
+- **Where:** `packages/language/src/compiler/utils/string-similarity.ts:24`, `packages/language/src/css/levenshtein.ts:20`, `packages/language/src/css/levenshtein.ts:93`, `packages/language/src/lsp/timeline-symbols.ts:202`, `packages/language/src/utils/dom-events.ts:63`, `packages/language/src/validators/operation-call/action-resolution.ts:39`, `packages/language/src/validators/route-references.ts:124`, `eligius:src/util/find-closest-names.ts:12`
+
+Eligius allows max(2, a third of the length) edits and ignores case. Eligian has a fixed 3 without case (routes, parameter targets), a fixed 2 with case (events, classes, DOM events), the rule of Eligius but with case (timelines), and 1, 2 or 3 by length (calls). So the same typo gets a hint from the engine and none from the checker, or the other way round. This is F161 of the 2026-12-30 report, listed there as not checked; it is still open.
+
+**Case:** Run in this session: routes `end` and `map`, and `navigateToRoute("faq")`. `eligian check` says "Unknown route 'faq'. Did you mean: 'map', 'end'?"; the rule of Eligius allows 2 edits here and leaves out `end`, which shares no letter with `faq`. And `on event "timeline-playtoggle-req"` gets no suggestion, although `timeline-playtoggle-request` is 4 edits away and the rule of Eligius allows 7.
+
+**Direction:** Export findClosestNames from a DOM-free entry of Eligius and use it for all names, with one stricter limit for names of three letters or fewer.
+
+### F155: The table of operation fields in which the engine resolves property chains is copied by hand, and no test compares the copies
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/compiler/transformers/runtime-values.ts:102`, `packages/language/src/compiler/transformers/runtime-values.ts:124`, `eligius:src/lint/resolving-fields.ts:11`
+
+Eligius keeps a table of the operations that resolve `$operationdata`, `$scope` and `$globaldata` chains in some of their fields themselves. Eligian's SELF_RESOLVED is a copy, and the compiler decides with it whether it has to resolve a chain before the operation. Both agree for 4.14.0. Eligius tests its table against its operations; for the copy I found only a comment, no spec in packages/language that compares it. This is F159 of the 2026-12-30 report, listed there as not checked; it is still open.
+
+**Case:** Eligius lets an operation resolve one more field, or stops resolving one, and updates its own table. Eligian keeps compiling for the old behaviour: in the second case the operation receives the text `$operationdata.name` instead of its value, and no check or test of Eligian reports it on the upgrade.
+
+**Direction:** Export RESOLVING_FIELDS from `eligius/metadata` and derive SELF_RESOLVED from it, with the deliberate extra entries (setData, setOperationData, when, otherwise) in Eligian.
+
+### F156: The key names and the shortcut parser of KeyboardController are written again in Eligian
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/utils/key-names.ts:14`, `packages/language/src/utils/key-names.ts:67`, `packages/language/src/utils/key-names.ts:100`, `packages/language/src/utils/key-names.ts:116`, `eligius:src/util/keyboard-input-registry.ts:17`, `eligius:src/util/keyboard-input-registry.ts:85`
+
+`on key` checks its text with a copy of the key list of hotkeys-js, its modifiers and the way Eligius splits shortcuts. Eligius has the same check in findInvalidKeyName and reads the names from hotkeys-js itself. I compared the lists with the installed hotkeys-js 4.1.5: only `+` is missing, which neither parser can reach, so they agree now. This is F160 of the 2026-12-30 report, listed there as not checked; it is still open.
+
+**Case:** Eligius upgrades hotkeys-js to a version with a further key name. The engine then accepts it, and `eligian check` reports an unknown key for a program that works. If a name is removed, the check passes and the controller fails when it starts.
+
+**Direction:** Export the list of valid key names and findInvalidKeyName from a DOM-free entry of Eligius; Eligian keeps only the descriptions for completion.
+
+### F157: Whether a text is a runtime property chain is tested in five places in Eligian with two rules, and three differ from the engine on upper case
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/compiler/config-files.ts:51`, `packages/language/src/a11y/program-effects.ts:21`, `packages/language/src/analysis/review.ts:71`, `packages/language/src/compiler/transformers/runtime-values.ts:124`, `packages/language/src/validators/operation-call/set-data-validator.ts:18`, `eligius:src/operation/helper/chain-cache.ts:216`
+
+The engine reads the prefixes `$operationdata.`, `$globaldata.` and `$scope.` without regard to case. The compiler's CHAIN_PREFIXES and the setData validator do the same. The file list, the accessibility check and the review each have the same regular expression, which does regard case and matches anywhere in the text. So a chain in another case is a value to the compiler and a literal to these three.
+
+**Case:** An operation argument written by hand as `"$OperationData.picture"` is resolved by the engine, but config-files.ts:51 takes it for the address of a file with that name. The other way round, a literal file name that contains `$scope.` in the middle is taken for a computed value. Derived from reading the code, not run; a new prefix in Eligius would need all five changed.
+
+**Direction:** Export the prefix test from `eligius/metadata` and use that one function in all five places.
+
+### F167: Several tests cannot fail for what their names say
+
+- **Kind:** bug, low. **Checked by:** running it.
+- **Where:** `packages/language/src/__tests__/controller-hover.spec.ts:224`, `packages/language/src/__tests__/controller-hover.spec.ts:261`, `packages/language/src/__tests__/controller-hover.spec.ts:296`, `packages/language/src/__tests__/error-type-checking.spec.ts:470`, `packages/language/src/__tests__/error-type-checking.spec.ts:495`, `packages/language/src/__tests__/error-type-checking.spec.ts:513`, `packages/language/src/__tests__/no-duplicate-definitions.spec.ts:24`, `packages/language/src/__tests__/no-duplicate-definitions.spec.ts:35`, `packages/language/src/__tests__/validation.spec.ts:1512`, `packages/language/src/__tests__/validation.spec.ts:1558`, `packages/language/src/__tests__/hover-provider.spec.ts:273`, `packages/language/src/compiler/__tests__/type-checker.spec.ts:113`
+
+The tests 'No hover if label ID invalid' and 'No hover if no labels imported' accept any hover that does not contain `translations`, but the real text is `**Translations:**` with a capital, so a wrong hover passes. The parameter hover test checks only that a hover, if there is one, is not empty. In error-type-checking.spec.ts three narrowing tests have every expect inside nested ifs. The test for several definitions of AssetError in no-duplicate-definitions.spec.ts only asks for more than zero. Two tests in validation.spec.ts have an empty body and count as passed; type-checker.spec.ts has eight empty skipped ones, and hover-provider.spec.ts:273 is skipped with syntax that does not exist.
+
+**Case:** With `MUT=label vitest run --config .audit/2027-01-01/repro/tests/mut.config.mts controller-hover`, every label, also `invalid.label` and `any.label`, gets a hover with 'Translations: 7'; both 'No hover' tests still pass. With `MUT=guards`, where `isEligianError` always returns false, the three 'narrows type' tests still pass (type-guards.spec.ts does catch that one).
+
+**Direction:** Assert that the hover is undefined in the two label tests and say what the parameter hover must contain. Put the guards themselves in an expect, expect exactly one definition, and delete the empty and outdated tests.
+
+### F168: Language specs define their own parse, validate and codeOf helpers next to the shared ones
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/__tests__/test-helpers.ts:90`, `packages/language/src/utils/diagnostic-record.ts:16`, `packages/language/src/__tests__/integration/constant-folding.spec.ts:26`, `packages/language/src/__tests__/integration/unified-action-syntax.spec.ts:25`, `packages/language/src/compiler/__tests__/action-scoped-constants.spec.ts:27`, `packages/language/src/compiler/__tests__/transformer.spec.ts:22`, `packages/language/src/compiler/__tests__/navigate.spec.ts:51`, `packages/language/src/compiler/__tests__/operator-folding-audit.spec.ts:40`, `packages/language/src/compiler/__tests__/unary-negation.spec.ts:27`, `packages/language/src/compiler/__tests__/library-compilation.spec.ts:67`, `packages/language/src/compiler/__tests__/library-merging.spec.ts:81`, `packages/language/src/__tests__/typir-constant-validation.spec.ts:23`, `packages/language/src/__tests__/typir-control-flow.spec.ts:22`, `packages/language/src/__tests__/typir-event-validation.spec.ts:27`, `packages/language/src/__tests__/typir-timeline-config.spec.ts:24`, `packages/language/src/type-system-typir/validation/__tests__/control-flow-validation.spec.ts:23`, `packages/language/src/type-system-typir/validation/__tests__/import-validation.spec.ts:24`, `packages/language/src/__tests__/did-you-mean-data.spec.ts:27`, `packages/language/src/dataflow/__tests__/operation-dataflow.spec.ts:31`, `packages/language/src/__tests__/shader-imports.spec.ts:40`, `packages/language/src/__tests__/shader-imports-assets.spec.ts:26`, `packages/language/src/__tests__/route-declaration.spec.ts:202`, `packages/language/src/__tests__/route-declaration.spec.ts:306`, `packages/language/src/__tests__/route-validation.spec.ts:30`, `packages/language/src/__tests__/route-navigation-reruns.spec.ts:206`, `packages/language/src/__tests__/host-renderers.spec.ts:52`, `packages/language/src/__tests__/host-renderers-library.spec.ts:25`, `packages/language/src/__tests__/host-choreographies.spec.ts:21`, `packages/language/src/__tests__/canvas-controller-placement.spec.ts:35`, `packages/language/src/__tests__/action-event-validators-low.spec.ts:20`, `packages/language/src/compiler/__tests__/interactions.spec.ts:154`
+
+`parseDSL`, which parses and throws on a syntax error, is written out in nine specs, seven times with the same lines. Six specs write their own `parseAndValidate`, although the test context has one; four of these already use that context. `codeOf`, the code of a diagnostic, is defined fourteen times in specs, while the product code has it in utils/diagnostic-record.ts. Together this is well over 200 lines. The parse part was F174 in the previous report, listed there as not checked.
+
+**Case:** The copies of codeOf disagree: for a diagnostic with `code: 'a'` and `data.code: 'b'`, did-you-mean-data.spec.ts says 'b' and the others and the product say 'a'. No diagnostic with two different codes was found today. When the place of the code changes, as it did from data.code to code, every copy has to follow.
+
+**Direction:** Add `parseOrThrow` to the test context, use its `parseAndValidate`, and import `codeOf` from utils/diagnostic-record.ts in the specs.
+
+### F169: Four LANGUAGE_SPEC specs each have their own Markdown reader, with two rules for where a section ends
+
+- **Kind:** duplication, low. **Checked by:** reading the code.
+- **Where:** `packages/language/src/__tests__/language-spec-canvas.spec.ts:16`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:28`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:57`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:76`, `packages/language/src/__tests__/language-spec-canvas.spec.ts:85`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:20`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:27`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:39`, `packages/language/src/__tests__/language-spec-canvas-blocks.spec.ts:56`, `packages/language/src/__tests__/language-spec-routes.spec.ts:13`, `packages/language/src/__tests__/language-spec-routes.spec.ts:25`, `packages/language/src/__tests__/language-spec-routes.spec.ts:54`, `packages/language/src/__tests__/language-spec-routes.spec.ts:73`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:18`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:28`, `packages/language/src/__tests__/language-spec-routes-blocks.spec.ts:39`
+
+Loading LANGUAGE_SPEC.md, finding a section and reading its code blocks is written four times, about 180 lines in total; canvas and routes are the same for 60 lines. Three copies of `sectionOf` know that a line inside a code block is not a heading, the one in language-spec-canvas-blocks.spec.ts does not. There are also three ways to read the code blocks. This was F175 in the previous report, listed there as not checked.
+
+**Case:** Add a shell block with a comment line `# install` before the program of section 8.1.2: language-spec-canvas-blocks.spec.ts ends the section there and no longer finds the program, while language-spec-canvas.spec.ts still reads it all. In 3.2.2, 3.2.5, 3.2.6 or 8.1.3 a program after such a line would silently no longer be checked. None of these sections has such a line today (checked with a script).
+
+**Direction:** One helper file with the text of the specification, `sectionOf`, `fencesOf`, `paragraphOf` and `isProgram`, with the rule that respects code blocks; the four specs import it.
 
 ## Refuted
 
