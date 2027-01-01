@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { reporters } from '../../scripts/vitest-reporters.js';
 
 /**
  * The brief's state directory for every test run (spec 059 phase 2, P15): a spec that forgets to
@@ -35,6 +36,7 @@ const SOAK = ['src/__tests__/mcp-soak-check.spec.ts', 'src/__tests__/mcp-soak-mi
 
 export default defineConfig({
   test: {
+    reporters,
     // CLI tests spawn child processes which are slow
     // Increase timeout to prevent failures when running in parallel with other packages
     testTimeout: 30000, // 30 seconds per test
