@@ -162,12 +162,12 @@ Exit: `titel` is found, in a loop over a literal list, a constant and a typed pa
 
 Exit: `requird` and `delay: "x"` are found. `onComplete` in a `tween` is reported at that field.
 
-**Done on 2027-01-01**, on the branch `type-system`, with Eligius 4.16.0 from its branch until the user releases it.
+**Done on 2027-01-01**, on the branch `type-system`.
 
 - Eligius writes a `shape` in its metadata, generated from its own TypeScript types, so it cannot run behind: the fields of an object, the values under any name, the items of a list. Controllers have it too. It is only there when it says more than the type did. The vars of a `tween` are an open shape: its settings have a type, every other key is a property to animate.
 - `eligius/metadata` exports `findTweenProblems`, and Eligius' lint uses the same function. Eligian calls it on what is written in the program and reports each problem at its key, also through the parameter of an action. What the lint still has of `E341` is a `tween` without a `duration` in an event without an end: that is known in the compiled program.
 - `E342` (a `tween` with neither side) moves in phase 5: an operation before it can leave a `to`.
-- `vendor/eligius-4.16.0.tgz` and the override in `pnpm-workspace.yaml` are temporary. **After the release: remove both, and set 4.16.0 in the `package.json` files.**
+- Eligius 4.16.0 is on npm since 2027-01-01; the local copy that was used until then is gone.
 
 ### Phase 5: `$operationdata` per step (G4) (done 2027-01-01)
 
@@ -235,7 +235,7 @@ Exit: a typo in a field of a loaded file is found, and a change of the file move
 
 Exit: the success criterion.
 
-**Steps 1 to 4 done on 2027-01-02. Step 5 waits for the release of Eligius 4.16.0 and the user.**
+**Steps 1 to 4 done on 2027-01-02. Step 5 waits for the user.**
 
 - Hover: `(parameter) how: "overwrite" | "append" | "prepend"`, with a line that says when it is inferred; for a field the type up to the name at the cursor. Inside a call this came up as the hover of the operation before.
 - All uses of a parameter together are one type (`typing/inferred-types.ts`). A field that is only read under a condition is optional, and uses that contradict each other give `any`. The check of a call still looks at each use on its own.
