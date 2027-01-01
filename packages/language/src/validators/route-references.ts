@@ -21,13 +21,6 @@ import {
 } from '../generated/ast.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
-import { diagnosticCode } from './codes.js';
-
-/** The codes a library gets only from the programs that import it. */
-export const IMPORTER_DRIVEN_CODES: ReadonlySet<string> = new Set([
-  diagnosticCode('route-unknown'),
-  diagnosticCode('route-navigation-reruns'),
-]);
 
 /** A route name in the source: the verb's string or `navigateToRoute`'s first argument. */
 export interface RouteReference {

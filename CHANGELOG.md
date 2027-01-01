@@ -10,6 +10,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **`eligian check` reports what nothing uses**: imports, actions, constants, parameters, event labels, declarations of a host module and translations, over the whole folder that you check. They are warnings, so **a build with `--max-warnings 0` can fail now on code that passed before**: remove what it names, keep one with `// eligian-ignore unused-action -- <reason>` on the line above, or turn them all off with `--no-unused`. An action of a library that no program in the folder uses is only a hint. `--only unused` shows nothing else.
 - **In VS Code it fades out**, with a quick fix that removes it (setting `eligian.validation.unused`). The playground lists it too, and agents get it from `eligian_check` and `eligian_verify`.
+- **VS Code shows the review** that `eligian check` already had: classes and controllers that nothing removes, changes that a seek does not undo, and pictures, films and captions that do not exist (setting `eligian.validation.review`).
+- **The playground lists every error and warning**, also those about stylesheets, accessibility, Eligius' lint and the review. It showed only the errors of the language and what nothing uses.
+- **`// eligian-ignore <code>` works for every warning** in an `.eligian` file. An error cannot be ignored.
+
+### Changed
+
+- In VS Code the codes of Eligius' lint are the same as on the command line: `eligius-E140`, not `E140`.
 
 ### Fixed
 

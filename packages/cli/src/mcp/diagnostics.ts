@@ -19,9 +19,9 @@ import {
   CSS_CODES,
   DIAGNOSTIC_CODES,
   type QuickFix,
+  REVIEW_CODES,
 } from '@eligian/language';
 import { Schema } from 'effect';
-import { REVIEW_CODES } from '../check/review.js';
 import { SMOKE_CODES, type SmokeProblem } from '../smoke/smoke-runner.js';
 import type { Overlay, Overlays } from './knowledge/types.js';
 

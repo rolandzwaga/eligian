@@ -6,8 +6,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { reviewConfig } from '@eligian/language/program-checks';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { reviewConfig } from '../check/review.js';
 import { compileFile } from '../compile-file.js';
 import { runSmoke } from './smoke-state-helpers.js';
 

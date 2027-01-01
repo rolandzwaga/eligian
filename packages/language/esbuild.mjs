@@ -40,33 +40,17 @@ const ctxErrors = await esbuild.context({
   plugins,
 });
 
-// Eligius' configuration lint as a separate bundle: it brings the resolver of
-// eligius/lint (about 150 KB), which only `eligian check` and the language
-// server use. The main bundle is CommonJS, so its consumers (the extension host
-// among them) could not tree-shake it.
-const ctxLint = await esbuild.context({
-  entryPoints: ['src/compiler/eligius-lint.ts'],
-  outfile: 'dist/eligius-lint/index.cjs',
-  bundle: true,
-  target: 'ES2017',
-  format: 'cjs',
-  loader: { '.ts': 'ts', '.json': 'json' },
-  external: ['vscode'],
-  platform: 'node',
-  sourcemap: !minify,
-  minify,
-  plugins,
-});
-
-// The CSS check as a separate bundle: it brings css-tree (about 200 KB), which
-// only `eligian check` and the language server use.
-const ctxCssCheck = await esbuild.context({
-  entryPoints: ['src/css/css-check.ts'],
-  outfile: 'dist/css-check/index.cjs',
+// The checks of one program as a separate bundle: they bring the resolver of eligius/lint (about
+// 150 KB) and css-tree (about 200 KB), which only `eligian check` and the language server use. The
+// main bundle is CommonJS, so its consumers (the extension host among them) could not tree-shake it.
+const ctxProgramChecks = await esbuild.context({
+  entryPoints: ['src/analysis/program-checks.ts'],
+  outfile: 'dist/program-checks/index.cjs',
   bundle: true,
   // css-tree has lookbehinds and Object.hasOwn of its own
   target: 'ES2018',
   format: 'cjs',
+  loader: { '.ts': 'ts', '.json': 'json' },
   external: ['vscode'],
   platform: 'node',
   sourcemap: !minify,
@@ -90,7 +74,7 @@ const ctxMcp = await esbuild.context({
   plugins,
 });
 
-const contexts = [ctxCjs, ctxErrors, ctxLint, ctxCssCheck, ctxMcp];
+const contexts = [ctxCjs, ctxErrors, ctxProgramChecks, ctxMcp];
 if (watch) {
   await Promise.all(contexts.map(ctx => ctx.watch()));
 } else {

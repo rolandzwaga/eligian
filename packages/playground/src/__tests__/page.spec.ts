@@ -58,7 +58,7 @@ describe.skipIf(!hasBrowser)('the page of the playground', () => {
   });
 
   it('knows the classes of a stylesheet that is being changed', async () => {
-    await type(0, 14, '\n  addClass("shiny")');
+    await type(0, 14, '\n  removeClass("shiny")');
     await isTrue(`document.getElementById('problems').textContent.includes('shiny')`);
     await tab.evaluate(`document.getElementById('tab-2').click()`);
     await type(2, 0, '\n.shiny { color: red; }');
@@ -72,6 +72,15 @@ describe.skipIf(!hasBrowser)('the page of the playground', () => {
       `document.getElementById('problems').textContent.includes("Nothing uses the constant 'left'")`
     );
     await type(0, 1, '', '\nconst left = 1'.length);
+    await isTrue(NO_PROBLEMS);
+  });
+
+  it('lists what the checks of a program find, and a comment keeps it quiet', async () => {
+    await type(0, 14, '\n  setElementAttributes({ src: "./none.png" })');
+    await isTrue(
+      `/^Warning, line 16 .*none.png/.test(document.getElementById('problems').textContent)`
+    );
+    await type(0, 14, '\n  // eligian-ignore asset-file-missing');
     await isTrue(NO_PROBLEMS);
   });
 

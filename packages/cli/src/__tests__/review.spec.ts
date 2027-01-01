@@ -6,12 +6,12 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { type CheckDiagnostic, checkFiles, type QuickFix } from '@eligian/language';
+import { type CheckDiagnostic, checkFiles, type QuickFix, REVIEW_CODES } from '@eligian/language';
 import { TIMELINE_REVIEW_CODES } from '@eligian/language/mcp';
+import { packageInstalled, reviewConfig } from '@eligian/language/program-checks';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkPaths, isLibrary } from '../check/check-command.js';
-import { packageInstalled, REVIEW_CODES, reviewConfig } from '../check/review.js';
 import { compileFile } from '../compile-file.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');

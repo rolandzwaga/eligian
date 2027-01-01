@@ -212,10 +212,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `unused-host-declaration`: a name in `extensions` that the program does not use.
   - `unused-locale-key`: a translation that nothing names. A key that is put together
     counts by its fixed part (`"menu." + id`).
-  - Keep one on purpose with a comment on the line above:
-    `// eligian-ignore unused-action -- the host starts it`. A comment that ignores
-    nothing is a warning too (`ignore-unused`), and so is one without a code
-    (`ignore-invalid`).
+- **Keep one on purpose** with a comment on the line above, for any warning in an
+  `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. Errors
+  cannot be ignored. A comment that ignores nothing is a warning too (`ignore-unused`),
+  and so is one without a code (`ignore-invalid`).
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor

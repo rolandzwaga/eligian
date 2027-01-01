@@ -18,10 +18,7 @@ const h = vi.hoisted(() => ({
   clientCtor: vi.fn(),
   onNotification: vi.fn(),
   watchers: [] as string[],
-  eligiusLint: vi.fn(),
-  cssCheck: vi.fn(),
-  accessibilityCheck: vi.fn(),
-  unusedCheck: vi.fn(),
+  analysis: vi.fn(),
   registerEligianMcpServer: vi.fn(),
   mcpDisposable: { dispose() {} },
 }));
@@ -140,21 +137,9 @@ vi.mock('../decorations/block-label-decoration-provider.js', () => ({
     updateDecorations() {}
   },
 }));
-vi.mock('../eligius-lint-diagnostics.js', () => ({
-  registerAccessibilityDiagnostics: (client: unknown) => {
-    h.accessibilityCheck(client);
-    return disposable();
-  },
-  registerUnusedDiagnostics: (client: unknown) => {
-    h.unusedCheck(client);
-    return disposable();
-  },
-  registerCssCheckDiagnostics: (client: unknown) => {
-    h.cssCheck(client);
-    return disposable();
-  },
-  registerEligiusLintDiagnostics: (client: unknown) => {
-    h.eligiusLint(client);
+vi.mock('../analysis-diagnostics.js', () => ({
+  registerAnalysisDiagnostics: (client: unknown) => {
+    h.analysis(client);
     return disposable();
   },
 }));
@@ -205,10 +190,7 @@ describe('activate', () => {
     h.clientStop.mockReset();
     h.clientStop.mockResolvedValue(undefined);
     h.onNotification.mockReset();
-    h.eligiusLint.mockReset();
-    h.cssCheck.mockReset();
-    h.accessibilityCheck.mockReset();
-    h.unusedCheck.mockReset();
+    h.analysis.mockReset();
     h.registerEligianMcpServer.mockReset();
   });
 
@@ -229,10 +211,7 @@ describe('activate', () => {
     expect(h.watchers.sort()).toEqual(['css', 'html', 'labels']);
     expect(h.onNotification).toHaveBeenCalledTimes(3);
     // The language server's Eligius lint findings
-    expect(h.eligiusLint).toHaveBeenCalledTimes(1);
-    expect(h.cssCheck).toHaveBeenCalledTimes(1);
-    expect(h.accessibilityCheck).toHaveBeenCalledTimes(1);
-    expect(h.unusedCheck).toHaveBeenCalledTimes(1);
+    expect(h.analysis).toHaveBeenCalledTimes(1);
     expect(h.showErrorMessage).not.toHaveBeenCalled();
   });
 
@@ -274,10 +253,7 @@ describe('activate', () => {
 
     expect(h.watchers).toEqual([]);
     expect(h.onNotification).not.toHaveBeenCalled();
-    expect(h.eligiusLint).not.toHaveBeenCalled();
-    expect(h.cssCheck).not.toHaveBeenCalled();
-    expect(h.accessibilityCheck).not.toHaveBeenCalled();
-    expect(h.unusedCheck).not.toHaveBeenCalled();
+    expect(h.analysis).not.toHaveBeenCalled();
   });
 
   it('keeps eligian.generateJSDoc registered as a command that explains the failure', async () => {

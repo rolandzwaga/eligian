@@ -29,15 +29,19 @@ export function playgroundProjects(examples, folder) {
     readdirSync(path.join(folder, directory))
       .filter(name => MEDIA.test(name))
       .map(name => `${directory}/${name}`);
+  const hasOthers = (directory, files) =>
+    readdirSync(path.join(folder, directory)).some(name => name.endsWith('.eligian') && !(`${directory}/${name}` in files));
   return examples.map(({ id, name, file, files, phone }) => {
       const directory = path.posix.dirname(file);
       const paths = [file, ...files.map(other => path.posix.join(directory, other))].filter(other => TEXT.test(other));
+      const texts = Object.fromEntries(paths.map(other => [other, read(other)]));
       return {
         id,
         name,
         program: file,
         ...(phone ? { second: phone } : {}),
-        files: Object.fromEntries(paths.map(other => [other, read(other)])),
+        ...(hasOthers(directory, texts) ? { isPart: true } : {}),
+        files: texts,
         media: [...mediaIn(directory), ...mediaIn('cast')],
       };
     })

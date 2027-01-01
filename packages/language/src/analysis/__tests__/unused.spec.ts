@@ -39,6 +39,12 @@ async function analysis(
 const found = async (...args: Parameters<typeof analysis>) =>
   (await analysis(...args)).map(({ file, line, code }) => [path.basename(file), line, code]);
 
+/** Every finding in one program */
+async function checkText(text: string): Promise<readonly CheckDiagnostic[]> {
+  write({ 'p.eligian': text });
+  return (await checkFiles([path.join(dir, 'p.eligian')], { unused: 'file' }))[0].diagnostics;
+}
+
 /** The text after the quick fix */
 const repaired = (text: string, { data }: CheckDiagnostic): string => {
   const fix = data!.quickFix!;
@@ -304,6 +310,18 @@ describe('the comment that keeps one', () => {
       ['p.eligian', 1, code],
       ['p.eligian', 2, 'unused-action'],
     ]);
+  });
+
+  test('works for a warning of the validation too, and never for an error', async () => {
+    const empty = `timeline "t" in "body" using raf {\n}\n`;
+    const [loud] = await checkText(empty);
+    expect(loud.severity).toBe('warning');
+    expect(await checkText(`// eligian-ignore ${loud.code}\n${empty}`)).toEqual([]);
+
+    const wrong = timeline('  at 0s..1s nothingLikeIt()');
+    const error = (await checkText(wrong)).find(({ severity }) => severity === 'error')!;
+    const silenced = wrong.replace('  at', `  // eligian-ignore ${error.code}\n  at`);
+    expect((await checkText(silenced)).map(({ code }) => code)).toContain(error.code);
   });
 
   test('says nothing when the rule did not run', async () => {

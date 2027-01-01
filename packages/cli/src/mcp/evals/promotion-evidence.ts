@@ -7,7 +7,7 @@
  * Which runs count is pinned by the caller (`pinned`), never inferred: only full runs named there
  * are counted. Every output is sorted and carries no timestamp, so a regeneration diffs cleanly.
  */
-import { REVIEW_CODES, type ReviewCode } from '../../check/review.js';
+import { REVIEW_CODES, type ReviewCode } from '@eligian/language';
 import { CHECK_TOOLS, type TelemetryLike } from './transcript.js';
 
 export { REVIEW_CODES };

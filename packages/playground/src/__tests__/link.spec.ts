@@ -20,9 +20,9 @@ describe('the link of a program', () => {
     expect(await readLink(linkOf(PROJECT))).toEqual(PROJECT);
   });
 
-  it('can have a second program', async () => {
+  it('can have a second program, and say that it is a part', async () => {
     const files = { ...PROJECT.files, 'phone.eligian': '' };
-    const project = { ...PROJECT, second: 'phone.eligian', files };
+    const project = { ...PROJECT, second: 'phone.eligian', isPart: true, files };
     expect(await readLink(await writeLink(project))).toEqual(project);
   });
 

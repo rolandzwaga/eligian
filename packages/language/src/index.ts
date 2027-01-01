@@ -11,15 +11,19 @@ export {
   isReadError,
   isSecurityError,
 } from '@eligian/shared-utils';
-export { checkProgramAccessibility } from './a11y/a11y-check.js';
 export * from './a11y/a11y-codes.js';
-export { analyze } from './analysis/analyze.js';
+export { analyze, rulesRun } from './analysis/analyze.js';
 export {
   ANALYSIS_CODES,
   FINDING_KINDS,
   type FindingKind,
   findingKind,
+  PROGRAM_CHECKS,
+  programCheckOf,
+  REVIEW_CODES,
+  type ReviewCode,
 } from './analysis/codes.js';
+export { ignoreFindings, ignoresIn, isSilenced } from './analysis/ignore.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
 export {
@@ -29,7 +33,7 @@ export {
 } from './compiler/config-files.js';
 // Compiler exports (all compiler functionality is now part of language package)
 export * from './compiler/index.js';
-export { type OperationList, operationLists } from './compiler/operation-lists.js';
+export { operationLists } from './compiler/operation-lists.js';
 export { isBuiltInOperation } from './compiler/operations/index.js';
 export * from './css/css-addresses.js';
 export * from './css/css-check-codes.js';
@@ -66,14 +70,11 @@ export {
 } from './labels/label-entry-generator.js';
 export { type LocaleKeys, NO_LOCALE_KEYS, readLocaleKeys } from './locales/locales-file.js';
 export { extractTranslationKeys } from './locales/translation-key-extractor.js';
-// Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
-export * from './lsp/a11y-check-notifications.js';
 export * from './lsp/analysis-notifications.js';
 // Shared asset notification base types (D7)
 export * from './lsp/asset-notifications.js';
 // Block-label detection (parse-free core + LSP request contract)
 export * from './lsp/block-labels.js';
-export * from './lsp/css-check-notifications.js';
 // Idea #22: navigation between .eligian, CSS and the layout HTML
 export {
   CSS_REFERENCE_LENSES_REQUEST,
@@ -85,7 +86,6 @@ export {
 } from './lsp/css-navigation.js';
 // CSS validation exports
 export * from './lsp/css-notifications.js';
-export * from './lsp/eligius-lint-notifications.js';
 // Idea #15: format .eligian text headlessly (`eligian fmt`)
 export { formatSource } from './lsp/format-source.js';
 // HTML validation exports
@@ -110,6 +110,9 @@ export { isDefaultImport } from './utils/ast-helpers.js';
 // AST navigation exports (for JSDoc generation)
 export { findActionBelow } from './utils/ast-navigation.js';
 export { messageText } from './utils/diagnostic-message.js';
+// Re-export everything from AST except TimeExpression to avoid conflict
+// Export AstTimeExpression explicitly to avoid conflict with compiler's TimeExpression
+export { codeAndLine } from './utils/diagnostic-record.js';
 // Path resolution utilities (shared import-path resolution - D4)
 export {
   resolveImportPathToUri,
@@ -129,6 +132,3 @@ export {
   parseSelectorNotInLayout,
   type SelectorNotInLayout,
 } from './validators/validation-settings.js';
-
-// Re-export everything from AST except TimeExpression to avoid conflict
-// Export AstTimeExpression explicitly to avoid conflict with compiler's TimeExpression

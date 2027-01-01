@@ -24,7 +24,6 @@ export { getOrCreateServices } from './compiler/pipeline/services.js';
 export {
   ASSET_REVIEW_CODES,
   TIMELINE_REVIEW_CODES,
-  type TimelineFinding,
   timelineFindings,
   timelineNames,
 } from './compiler/timeline-review.js';

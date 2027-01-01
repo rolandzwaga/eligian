@@ -10,7 +10,7 @@ import {
 } from '@codemirror/lsp-client';
 import { keymap } from '@codemirror/view';
 import type { Diagnostic } from 'vscode-languageserver';
-import type { EligiusLintParams } from '../../../language/src/lsp/eligius-lint-notifications.js';
+import type { AnalysisParams } from '../../../language/src/lsp/analysis-notifications.js';
 import type { FromWorker, ToWorker } from '../protocol.js';
 
 export interface WorkerConnection {
@@ -26,8 +26,8 @@ const answerTo = ({ method, params }: { method: string; params?: { items?: unkno
 export function connectWorker(
   address: string,
   onDiagnostics: (uri: string, diagnostics: readonly Diagnostic[]) => void,
-  /** What nothing uses, in a file and the translations that it reaches */
-  onUnused: (uri: string, files: EligiusLintParams['files']) => void
+  /** What the checks after the validation find for a program, per file */
+  onFindings: (uri: string, files: AnalysisParams['files']) => void
 ): WorkerConnection {
   const worker = new Worker(address);
   const compiling = new Map<number, (answer: FromWorker) => void>();
@@ -61,8 +61,8 @@ export function connectWorker(
         // The editor marks them as well
         return false;
       },
-      'eligian/analysis': (_, { programUri, files }: EligiusLintParams) => {
-        onUnused(programUri, files);
+      'eligian/analysis': (_, { programUri, files }: AnalysisParams) => {
+        onFindings(programUri, files);
         return true;
       },
     },

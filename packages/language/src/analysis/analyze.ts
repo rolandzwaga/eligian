@@ -6,7 +6,6 @@ import { type LangiumDocument, TextDocument } from 'langium';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import type { ReadText } from '../utils/program-files.js';
 import type { AnalysisCode } from './codes.js';
-import { ignoresIn } from './ignore.js';
 import { openProject, type ProjectFile } from './project.js';
 import type { Found, Rule, Span } from './rule.js';
 import { UNUSED_RULES } from './unused.js';
@@ -29,6 +28,25 @@ export interface AnalysisOptions {
 const parsed = ({ parseResult }: LangiumDocument): boolean =>
   parseResult.lexerErrors.length === 0 && parseResult.parserErrors.length === 0;
 
+/** The codes of which `analyze` runs every rule: two can have the same code */
+export function rulesRun({
+  documents,
+  wholeProject,
+}: Pick<AnalysisOptions, 'documents' | 'wholeProject'>): ReadonlySet<string> {
+  const rules = rulesFor(documents, wholeProject);
+  return new Set(
+    RULES.filter(({ code }) => RULES.every(rule => rule.code !== code || rules.includes(rule))).map(
+      ({ code }) => code
+    )
+  );
+}
+
+function rulesFor(documents: readonly LangiumDocument[], wholeProject: boolean): readonly Rule[] {
+  // What does not parse can have any import
+  const certain = wholeProject && documents.every(parsed);
+  return RULES.filter(({ needsProject }) => certain || !needsProject);
+}
+
 export function analyze({
   documents,
   targets = documents,
@@ -38,9 +56,7 @@ export function analyze({
 }: AnalysisOptions): CheckDiagnostic[] {
   const sound = (document: LangiumDocument) => parsed(document) && !hasErrors(document);
   const project = openProject(documents, read);
-  // What does not parse can have any import
-  const isCertain = wholeProject && documents.every(parsed);
-  const rules = RULES.filter(({ needsProject }) => isCertain || !needsProject);
+  const rules = rulesFor(documents, wholeProject);
   // Two programs with the same locales both find what is unused in them
   const reported = new Set<string>();
 
@@ -50,43 +66,17 @@ export function analyze({
   });
 
   function findingsOf({ document, root, nodes }: ProjectFile): CheckDiagnostic[] {
-    const ignores = ignoresIn(document);
-    const silencing = new Set<string>();
-    const found = rules.flatMap(rule =>
-      rule.find({ document, root, nodes, project }).flatMap(found => {
-        const diagnostic = toDiagnostic(document, rule.code, rule.severity, found);
-        const key = `${diagnostic.file} ${diagnostic.line}:${diagnostic.column} ${rule.code}`;
-        if (reported.has(key)) return [];
-        reported.add(key);
-        if (found.file) return [diagnostic];
-        const ignored = ignores.filter(
-          ({ codes, line, problem }) =>
-            !problem && line === diagnostic.line - 1 && codes.includes(rule.code)
-        );
-        for (const { at } of ignored) silencing.add(`${at.offset} ${rule.code}`);
-        return ignored.length > 0 ? [] : [diagnostic];
-      })
-    );
-    const comments = ignores.flatMap(({ at, codes, problem }): CheckDiagnostic[] => {
-      if (problem) {
-        return [toDiagnostic(document, 'ignore-invalid', 'warning', { message: problem, at })];
-      }
-      // A rule that did not run says nothing about the comment for it
-      const idle = codes.find(
-        code =>
-          !silencing.has(`${at.offset} ${code}`) &&
-          RULES.every(rule => rule.code !== code || rules.includes(rule))
-      );
-      return idle
-        ? [
-            toDiagnostic(document, 'ignore-unused', 'warning', {
-              message: `There is no '${idle}' to ignore here: remove the comment`,
-              at,
-            }),
-          ]
-        : [];
-    });
-    return [...found, ...comments].sort((a, b) => a.line - b.line || a.column - b.column);
+    return rules
+      .flatMap(rule =>
+        rule.find({ document, root, nodes, project }).flatMap(found => {
+          const diagnostic = toDiagnostic(document, rule.code, rule.severity, found);
+          const key = `${diagnostic.file} ${diagnostic.line}:${diagnostic.column} ${rule.code}`;
+          if (reported.has(key)) return [];
+          reported.add(key);
+          return [diagnostic];
+        })
+      )
+      .sort((a, b) => a.line - b.line || a.column - b.column);
   }
 }
 

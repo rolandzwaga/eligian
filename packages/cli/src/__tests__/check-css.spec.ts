@@ -1,4 +1,4 @@
-/** The CSS check in `eligian check` and `eligian_check` (`@eligian/language/css-check`) */
+/** The CSS check in `eligian check` and `eligian_check` (`@eligian/language/program-checks`) */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';

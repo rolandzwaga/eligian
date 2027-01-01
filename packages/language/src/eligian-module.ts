@@ -49,6 +49,7 @@ import { ValidationSettings } from './validators/validation-settings.js';
 export type EligianAddedServices = {
   validation: {
     EligianValidator: EligianValidator;
+    DocumentValidator: EligianDocumentValidator;
     /** User-configurable validation options (`eligian.validation.*`) */
     Settings: ValidationSettings;
   };
