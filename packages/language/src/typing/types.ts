@@ -21,11 +21,15 @@ export type Type =
   | { readonly kind: 'any' }
   | { readonly kind: 'base'; readonly name: BaseName; readonly text?: TextKind }
   | { readonly kind: 'literal'; readonly value: string | number | boolean }
-  /** Without `fields` any object. `open`: it may have more fields than these. */
+  /**
+   * Without `fields` any object. `open`: it may have more fields than these. `values`: a field can
+   * have any name, and this is what each of them is.
+   */
   | {
       readonly kind: 'object';
       readonly fields?: Readonly<Record<string, Field>>;
       readonly open?: boolean;
+      readonly values?: Type;
     }
   /** `of`: what each item can be. `items`: a written list, of which each item is known. */
   | { readonly kind: 'list'; readonly of?: Type; readonly items?: readonly Type[] }
@@ -114,7 +118,12 @@ export type FieldRead =
 
 /** The type of the field `name` of a value of this type */
 export function fieldOf(type: Type, name: string): FieldRead {
-  const objects = members(type).map(each =>
+  const types = members(type);
+  // A field of which only the type is known: it can be absent, which the caller cannot see
+  if (types.length === 1 && types[0].kind === 'object' && types[0].values) {
+    return { found: true, type: types[0].values };
+  }
+  const objects = types.map(each =>
     each.kind === 'object' && each.fields && !each.open ? each.fields : undefined
   );
   const found = objects.flatMap(fields => (fields && has(fields, name) ? [fields[name].type] : []));
@@ -169,6 +178,11 @@ type ObjectType = Extract<Type, { kind: 'object' }>;
 
 function objectFits(from: ObjectType, to: ObjectType): boolean {
   const { fields } = from;
+  const { values } = to;
+  if (values) {
+    const own = [...Object.values(fields ?? {}).map(({ type }) => type), from.values ?? ANY];
+    return own.every(type => fits(type, values));
+  }
   if (!fields || !to.fields) return true;
   return Object.entries(to.fields).every(([name, { type, optional }]) =>
     has(fields, name) ? fits(fields[name].type, type) : optional || from.open === true
@@ -198,6 +212,7 @@ export function showType(type: Type): string {
     case 'literal':
       return JSON.stringify(type.value);
     case 'object':
+      if (type.values) return `{ [name]: ${showType(type.values)} }`;
       return type.fields ? showFields(type.fields) : 'object';
     case 'list': {
       const item = showType(type.of ?? union((type.items ?? []).map(widened)));

@@ -155,12 +155,19 @@ Exit: `titel` is found, in a loop over a literal list, a constant and a typed pa
 - `E350` and `E351` have nothing left to find: a program only sends with `send`, whose message is a reference and whose arguments were checked already. A message argument can now also be a list of values (`"A" | "B"`); the engine gets its kind, `string`.
 - The type of a parameter of a host operation can be written in full too, which was planned for phase 6.
 
-### Phase 4: what Eligius describes (G6)
+### Phase 4: what Eligius describes (G6), done
 
 1. In Eligius: fields for the results (`dimensions`, and the others that always have the same ones) and for the settings (`validateForm`, `tween`). Its lint can use them too. **A release of Eligius**, made by the user.
 2. In Eligian: the registry carries them. `E341` and `E342` move.
 
 Exit: `requird` and `delay: "x"` are found. `onComplete` in a `tween` is reported at that field.
+
+**Done on 2027-01-01**, on the branch `type-system`, with Eligius 4.16.0 from its branch until the user releases it.
+
+- Eligius writes a `shape` in its metadata, generated from its own TypeScript types, so it cannot run behind: the fields of an object, the values under any name, the items of a list. Controllers have it too. It is only there when it says more than the type did. The vars of a `tween` are an open shape: its settings have a type, every other key is a property to animate.
+- `eligius/metadata` exports `findTweenProblems`, and Eligius' lint uses the same function. Eligian calls it on what is written in the program and reports each problem at its key, also through the parameter of an action. What the lint still has of `E341` is a `tween` without a `duration` in an event without an end: that is known in the compiled program.
+- `E342` (a `tween` with neither side) moves in phase 5: an operation before it can leave a `to`.
+- `vendor/eligius-4.16.0.tgz` and the override in `pnpm-workspace.yaml` are temporary. **After the release: remove both, and set 4.16.0 in the `package.json` files.**
 
 ### Phase 5: `$operationdata` per step (G4)
 

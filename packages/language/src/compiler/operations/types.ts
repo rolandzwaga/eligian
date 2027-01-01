@@ -114,6 +114,8 @@ export interface OutputInfo {
   name: string;
   /** Type of the output value - array for consistency with parameters */
   type: ParameterType[] | ParameterType;
+  /** The same, and more exact: the fields of an object, the items of a list (spec 070) */
+  shape?: Type;
   /** Whether this output is erased from operation scope after execution (Eligius 1.2.1+) */
   erased?: boolean;
 }

@@ -161,7 +161,7 @@ export class ParameterValidator extends BaseValidator {
     call.args.slice(from).forEach((argument, index) => {
       if (signature.parameters[index]?.name === SEPARATELY_CHECKED[signature.systemName]) return;
       const place = { node: call, property: 'args', index: index + from };
-      for (const problem of operationArgumentProblems(signature, index, argument)) {
+      for (const problem of operationArgumentProblems(signature, index, argument, call)) {
         this.report(problem, place, accept);
       }
     });

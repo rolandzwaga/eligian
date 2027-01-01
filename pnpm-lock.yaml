@@ -182,6 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  eligius: file:vendor/eligius-4.16.0.tgz
   linkedom>htmlparser2: ^12.0.0
   '@vscode/vsce>minimatch': ^11.0.31
 
@@ -196,8 +197,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.15.0
-        version: 4.15.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: file:vendor/eligius-4.16.0.tgz
+        version: file:vendor/eligius-4.16.0.tgz(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.12
@@ -272,8 +273,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.15.0
-        version: 4.15.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: file:../../vendor/eligius-4.16.0.tgz
+        version: file:vendor/eligius-4.16.0.tgz(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -337,8 +338,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       eligius:
-        specifier: 4.15.0
-        version: 4.15.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: file:../../vendor/eligius-4.16.0.tgz
+        version: file:vendor/eligius-4.16.0.tgz(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       jquery:
         specifier: 4.1.0
         version: 4.1.0
@@ -510,8 +511,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.15.0
-        version: 4.15.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: file:../../vendor/eligius-4.16.0.tgz
+        version: file:vendor/eligius-4.16.0.tgz(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -2566,8 +2567,9 @@ packages:
   effect@4.2.2:
     resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
-  eligius@4.15.0:
-    resolution: {integrity: sha512-kAvqU4xCarSecBdZGdHgDvjORCjg1dZxqSBJxSU7ASYp/v6COaWdvutunq8zYXKKDydiouyEF2U6WCvr8cDhrA==}
+  eligius@file:vendor/eligius-4.16.0.tgz:
+    resolution: {integrity: sha512-28k6vKZFGl7celbQHu0BFNeupxdwmJYdSz5HbrO+B3ABoIc9hqEk6wjdOs3Bedi8nxZ15pPxjLNwuOKNo8pZXw==, tarball: file:vendor/eligius-4.16.0.tgz}
+    version: 4.16.0
     engines: {node: '>=24'}
     peerDependencies:
       '@types/jquery': ^4.0.1
@@ -5972,7 +5974,7 @@ snapshots:
 
   effect@4.2.2: {}
 
-  eligius@4.15.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
+  eligius@file:vendor/eligius-4.16.0.tgz(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
     dependencies:
       hotkeys-js: 4.1.5
       jquery: 4.1.0

@@ -8,6 +8,7 @@ import {
   isPropertyChainReference,
   isSystemPropertyReference,
   isVariableReference,
+  type OperationCall,
   type Parameter,
 } from '../generated/ast.js';
 import { findSimilar } from '../utils/similar-names.js';
@@ -16,6 +17,7 @@ import { declaredType } from './expression-types.js';
 import { type Misfit, misfits, type Place } from './misfits.js';
 import { type ParameterUse, usesOfParameter } from './parameter-uses.js';
 import { parameterTypes } from './signature-types.js';
+import { givesTo, type TweenProblem, tweenProblems } from './tween-vars.js';
 import { fits, fixedValues, jsonType, showType, type Type } from './types.js';
 
 export interface ArgumentProblem {
@@ -116,16 +118,35 @@ function problemOf(
   }
 }
 
+/** The error of a field that `tween` refuses; `owner`: the action that hands it over */
+const refused = (name: string, { path, message, place }: TweenProblem, owner?: string) =>
+  ({
+    severity: 'error',
+    message: owner
+      ? `Parameter '${name}${path}' of ${owner} is refused by 'tween': ${message}`
+      : `Parameter '${name}${path}' of 'tween' is refused: ${message}`,
+    suggestions: [],
+    ...(place && { place }),
+  }) satisfies ArgumentProblem;
+
+const isSide = (name: string): name is 'from' | 'to' => name === 'from' || name === 'to';
+
 /** What is wrong with the argument for the input at `index` of an operation or a controller. */
 export function operationArgumentProblems(
   signature: OperationSignature,
   index: number,
-  argument: Expression
+  argument: Expression,
+  call?: OperationCall
 ): readonly ArgumentProblem[] {
   const input = signature.parameters[index];
   if (!input) return [];
   const { systemName } = signature;
-  return misfits(argument, parameterTypes(signature)[index]).map(misfit => {
+  const to = signature.parameters.findIndex(({ name }) => name === 'to');
+  const tween =
+    systemName === 'tween' && isSide(input.name)
+      ? tweenProblems(input.name, argument, call !== undefined && givesTo(call, to))
+      : [];
+  const inType = misfits(argument, parameterTypes(signature)[index]).map(misfit => {
     const certain =
       misfit.kind === 'value' &&
       misfit.depth === 0 &&
@@ -136,6 +157,7 @@ export function operationArgumentProblems(
             fails(misfit.value, misfit.type, systemName, input.name))));
     return problemOf(misfit, certain ? 'error' : 'warning', input.name, `'${systemName}'`);
   });
+  return [...tween.map(problem => refused(input.name, problem)), ...inType];
 }
 
 /**
@@ -184,8 +206,18 @@ export function actionArgumentProblems(
     const before = byPath.get(key);
     if (!before || (each.fails && !before.fails)) byPath.set(key, each);
   }
+  const tweens = new Map(
+    usesOfParameter(parameter).flatMap(({ receiver, input, depends, depth }) =>
+      receiver === 'tween' && isSide(input) && !depends && depth === 0
+        ? tweenProblems(input, argument).map(problem => [problem.path, problem] as const)
+        : []
+    )
+  );
   return [
     ...problems,
+    ...[...tweens.values()].map(problem =>
+      refused(parameter.name, { ...problem, place: problem.place ?? place }, owner)
+    ),
     ...[...byPath.values()].map(each =>
       problemOf(
         each.misfit,

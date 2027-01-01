@@ -55,7 +55,7 @@ anything is shown. A `loadGsap()` in your own `init` block replaces it.
 - The clock is the number of seconds since the event starts. Without `duration` the tween lasts as
   long as the event. An open event (`at 5s..`) needs a `duration` (`eligius-E341`).
 - With both sides, the timing keys go in `to`: `duration`, `delay`, `ease`, `repeat`,
-  `repeatDelay`, `yoyo`, `stagger`, `keyframes`, … One in `from` is an error (`eligius-E341`).
+  `repeatDelay`, `yoyo`, `stagger`, `keyframes`, … One in `from` is an error (`parameter_type`).
 - Allowed vars: the timing keys, GSAP's transform names (`x`, `y`, `scale`, `rotation`, …),
   `autoAlpha`, camelCase CSS properties, CSS variables (`"--size"`) and `attr`. Callbacks and
   plugin keys such as `motionPath` are refused: those need a choreography.

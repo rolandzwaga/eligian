@@ -27,7 +27,7 @@ timeline "main" in "#stage" using raf {
 ## Pitfalls
 
 - Not in an `action` (also not one that a timed event calls) and not in end operations: `eligius-E340`.
-- With both sides, `duration`, `ease` and the other timing keys belong in `to`: `eligius-E341`.
+- With both sides, `duration`, `ease` and the other timing keys belong in `to`: `parameter_type`.
 - An open event (`at 5s..`) needs a `duration`.
 - The tween is undone when its event ends; keep a lasting state in a class.
 - `duration` is in seconds here, unlike `animate`.

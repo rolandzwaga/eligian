@@ -7,6 +7,7 @@
 
 import type { metadata } from 'eligius/metadata';
 
+import { shapeType } from '../../typing/metadata-shapes.js';
 import type {
   ConstantValue,
   DependencyInfo,
@@ -78,6 +79,9 @@ function isSimpleParameterType(prop: metadata.TPropertyMetadata): prop is metada
   return typeof prop === 'string';
 }
 
+/** What is in the object or the list, when Eligius says it */
+const shapeOf = ({ shape }: metadata.THasShape) => (shape ? { shape: shapeType(shape) } : {});
+
 /**
  * Convert a single Eligius property metadata to our OperationParameter.
  */
@@ -99,6 +103,7 @@ function convertParameter(
     return {
       name,
       type: ['ParameterType:array'],
+      ...shapeOf(propertyMetadata),
       required: propertyMetadata.required ?? false,
       description: propertyMetadata.description,
       erased: propertyMetadata.erased,
@@ -125,6 +130,7 @@ function convertParameter(
     return {
       name,
       type: convertParameterType(type as metadata.TParameterTypes),
+      ...shapeOf(propertyMetadata),
       required: required ?? false,
       defaultValue,
       description,
@@ -187,6 +193,7 @@ function convertOutputs(
         outputs.push({
           name,
           type: convertParameterType(type as metadata.TParameterTypes),
+          ...shapeOf(metadata),
           erased,
         });
       }
@@ -194,6 +201,7 @@ function convertOutputs(
       outputs.push({
         name,
         type: ['ParameterType:array'],
+        ...shapeOf(metadata),
         erased: metadata.erased,
       });
     }

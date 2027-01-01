@@ -85,7 +85,10 @@ export function misfits(
   }
   const object = isObjectLiteral(expression) ? only(type, 'object') : undefined;
   if (object && isObjectLiteral(expression)) {
-    const { fields } = object;
+    const { fields, values } = object;
+    if (values) {
+      return expression.properties.flatMap(({ key, value }) => inner(value, `.${key}`, values));
+    }
     if (!fields) return [];
     return [
       ...misfitsOfNames(expression, object, at, elsewhere),

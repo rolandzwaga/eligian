@@ -3728,7 +3728,8 @@ timeline "intro" in "#stage" using raf {
   event (`at 5s..`) needs one. With both sides, the timing keys (`duration`, `delay`, `ease`,
   `repeat`, `repeatDelay`, `yoyo`, `stagger`, `keyframes`, …) belong in `to`.
 - **Vars** are plain data: the timing keys, GSAP's transform names, `autoAlpha`, camelCase CSS
-  properties, CSS variables and `attr`. Callbacks and plugin keys are refused (`eligius-E341`). A
+  properties, CSS variables and `attr`. Callbacks and plugin keys are refused, at the
+  key itself (`parameter_type`). An open event without a `duration` is `eligius-E341`, and a
   tween with neither side is `eligius-E342`. Runtime values may be used in them, also nested.
 - **At the end of the event** the elements get back the style they had, before the end operations
   run. An exit animation is therefore an event of its own, and a lasting state is a class.
