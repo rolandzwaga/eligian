@@ -62,3 +62,12 @@ export function requireFreshBundle(root: string = REPO_ROOT): void {
     }
   }
 }
+
+let checked = false;
+
+/** The launcher `bin/cli.js`, for a spec that starts the CLI: throws when the bundle is missing or stale. */
+export function builtCli(): string {
+  if (!checked) requireFreshBundle();
+  checked = true;
+  return path.join(REPO_ROOT, 'packages', 'cli', 'bin', 'cli.js');
+}

@@ -238,11 +238,11 @@ describe('mediaDurations with routes (spec 061 phase 3)', () => {
     expect(durationOf([long, short], routes)).toBe(70);
   });
 
-  it('a shared source without routes keeps the duration of the last timeline', () => {
+  it('a shared source without routes gets the largest duration too', () => {
     const short = timeline('short', 2);
     const long = timeline('long', 5);
     expect(durationOf([short, long])).toBe(5);
-    expect(durationOf([long, short])).toBe(2);
+    expect(durationOf([long, short])).toBe(5);
   });
 });
 

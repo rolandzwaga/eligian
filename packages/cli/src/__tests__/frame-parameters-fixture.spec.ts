@@ -13,14 +13,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { smokeFile } from '../smoke/smoke-command.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..', '..');
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const FIXTURE_DIR = path.join(HERE, '__fixtures__', 'frame-parameters');
 const MAIN = path.join(FIXTURE_DIR, 'main.eligian');
 const BAD_EASING = path.join(FIXTURE_DIR, 'bad-easing.eligian');
@@ -95,8 +94,6 @@ describe('the frame-parameters fixture', () => {
 });
 
 describe('the built CLI', () => {
-  beforeAll(() => requireFreshBundle());
-
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-frame-parameters-'));
   afterAll(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -105,7 +102,7 @@ describe('the built CLI', () => {
   /** Run `eligian <args>` on the built CLI from the repo root: stdout, stderr and the exit code. */
   const cli = (args: readonly string[]) =>
     new Promise<{ stdout: string; stderr: string; exitCode: number | null }>((resolve, reject) => {
-      const child = spawn(process.execPath, [BIN, ...args], { cwd: REPO_ROOT });
+      const child = spawn(process.execPath, [builtCli(), ...args], { cwd: REPO_ROOT });
       let stdout = '';
       let stderr = '';
       child.stdout.setEncoding('utf-8').on('data', (chunk: string) => {

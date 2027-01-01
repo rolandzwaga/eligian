@@ -12,9 +12,9 @@ import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { templatesPath } from '../cli-options.js';
 import { compileFile } from '../compile-file.js';
+import { builtCli } from './fresh-bundle.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__');
-const CLI = path.join(__dirname, '../../bin/cli.js');
 
 const tempDirs: string[] = [];
 
@@ -47,7 +47,7 @@ describe('compileFile templates', () => {
 
 /** Runs the real entry in `cwd`. */
 function cli(cwd: string, args: readonly string[]) {
-  return spawnSync('node', [CLI, ...args], { cwd, encoding: 'utf-8' });
+  return spawnSync('node', [builtCli(), ...args], { cwd, encoding: 'utf-8' });
 }
 
 /** Every file under `dir`, relative, sorted. */

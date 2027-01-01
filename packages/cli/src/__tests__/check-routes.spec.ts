@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { type CheckOptions, runCheck } from '../check/check-command.js';
+import { builtCli } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = path.resolve(
@@ -70,12 +71,11 @@ describe('eligian check: routes (spec 061)', () => {
   });
 });
 
-const CLI = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const CHECKS_DIR = path.join(HERE, '__fixtures__', 'route-checks');
 
 /** Runs the real CLI (the lint is on by default) on `files`, in the directory `cwd`. */
 const runCli = (files: string[], cwd: string) => {
-  const result = spawnSync(process.execPath, [CLI, 'check', ...files, '--format', 'json'], {
+  const result = spawnSync(process.execPath, [builtCli(), 'check', ...files, '--format', 'json'], {
     cwd,
     encoding: 'utf8',
   });

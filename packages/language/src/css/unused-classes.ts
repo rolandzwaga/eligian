@@ -53,13 +53,18 @@ function mentionOf(name: string, separators: string): RegExp {
 }
 
 /**
- * Tells which class names nothing uses that `program` or another program below its directory
- * reaches. The other programs are only read when a name is not in the first one.
+ * Tells which class names nothing uses that `program` reaches, or another program below its
+ * directory, or one of `others` with a stylesheet of `program`. The other programs are only read
+ * when a name is not in the first one.
  */
 export function unusedNames(
   program: string,
   read: ReadText,
-  { separators = '-_', isRead = (file: string) => !file.endsWith('.css') } = {}
+  {
+    separators = '-_',
+    isRead = (file: string) => !file.endsWith('.css'),
+    others = [] as readonly string[],
+  } = {}
 ): (name: string) => boolean {
   const files = programFiles(program, read);
   let all = false;
@@ -73,6 +78,13 @@ export function unusedNames(
     if (SET_BY_ELIGIUS.has(name) || mentioned(name)) return false;
     if (all) return true;
     all = true;
+    const stylesheets = [...files.keys()].filter(file => file.endsWith('.css'));
+    for (const other of others) {
+      if (other === program) continue;
+      const reached = programFiles(other, read);
+      if (!stylesheets.some(file => reached.has(file))) continue;
+      for (const [file, text] of reached) files.set(file, text);
+    }
     for (const other of programsBelow(path.dirname(program))) programFiles(other, read, files);
     return !mentioned(name);
   };

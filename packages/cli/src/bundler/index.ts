@@ -9,6 +9,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { programInputs } from '@eligian/language';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { CompileError, compileFile } from '../compile-file.js';
@@ -289,6 +290,37 @@ export function createBundle(
       bundlePath: 'bundle.js',
     });
 
+    const nonInlinedAssets = [...manifest.assets.values()].filter(asset => !asset.inline);
+    const messages = messagesOfBundle(config);
+
+    // Nothing of the program may be replaced, also not with --force
+    const inputs = [
+      ...programInputs(inputPath),
+      ...cssSourcePaths,
+      ...[...manifest.assets.values()].map(asset => asset.sourcePath),
+    ];
+    const replaced = [
+      'index.html',
+      'bundle.js',
+      ...(resolvedOptions.speaker ? ['speaker.html'] : []),
+      ...(messages ? [MESSAGES_FILE] : []),
+      // An asset that is already in its place stays what it is
+      ...nonInlinedAssets
+        .filter(
+          ({ sourcePath, outputPath }) => !isSamePath(sourcePath, path.join(outputDir, outputPath))
+        )
+        .map(({ outputPath }) => outputPath),
+    ]
+      .map(file => path.join(outputDir, file))
+      .find(file => inputs.some(source => isSamePath(source, file)));
+    if (replaced) {
+      return yield* Effect.fail(
+        new BundleError(
+          `The bundle would replace ${replaced}, a file that the program uses. Choose another directory with -o.`
+        )
+      );
+    }
+
     // Under --force the directory may hold an earlier bundle: remove only what the
     // bundler owns so dropped or renamed assets are not shipped again. Everything
     // else in the directory is left alone (the user may have pointed --output at
@@ -297,11 +329,7 @@ export function createBundle(
     // The cleanup is skipped when it would delete project sources (`-o .`, or an
     // asset/CSS file that lives in `<outputDir>/assets`): files are then only overwritten.
     const unsafeCleanup = resolvedOptions.force
-      ? unsafeForceCleanupReason(outputDir, basePath, [
-          path.resolve(inputPath),
-          ...absoluteCssPaths,
-          ...[...manifest.assets.values()].map(asset => asset.sourcePath),
-        ])
+      ? unsafeForceCleanupReason(outputDir, basePath, inputs)
       : undefined;
     if (unsafeCleanup) {
       yield* Effect.sync(() =>
@@ -371,7 +399,6 @@ export function createBundle(
     });
 
     // What `eligian present` has to know about the messages of this presentation
-    const messages = messagesOfBundle(config);
     if (messages) {
       const text = JSON.stringify(messages, null, 2);
       yield* Effect.tryPromise({
@@ -384,8 +411,6 @@ export function createBundle(
     // Copy non-inlined assets to assets/ directory
     let imagesInlined = 0;
     let imagesCopied = 0;
-
-    const nonInlinedAssets = [...manifest.assets.values()].filter(asset => !asset.inline);
 
     if (nonInlinedAssets.length > 0) {
       // Create assets directory

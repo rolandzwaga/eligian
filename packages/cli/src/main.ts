@@ -12,6 +12,7 @@ import {
   FINDING_KINDS,
   getCompilerVersion,
   parseSelectorNotInLayout,
+  programFileIn,
   STARTERS,
 } from '@eligian/language';
 import { createMessageRelay } from '@eligian/shared-utils/message-relay';
@@ -270,6 +271,21 @@ async function compileFileCLI(inputPath: string, options: CLIOptions): Promise<v
       console.error(
         chalk.red(
           `Output path '${outputPath}' is the same as the input file; refusing to overwrite.`
+        )
+      );
+      process.exit(EXIT_IO_ERROR);
+    }
+
+    const written = [
+      outputPath,
+      ...(options.eligianMap ? [eligianMapPath(outputPath)] : []),
+      ...(result.templates ? [templatesPath(outputPath)] : []),
+    ];
+    const own = outputPath === '-' ? undefined : programFileIn(inputPath, written);
+    if (own) {
+      console.error(
+        chalk.red(
+          `The output would replace '${own}', a file that the program uses; refusing to overwrite. Choose another file with -o.`
         )
       );
       process.exit(EXIT_IO_ERROR);
@@ -678,6 +694,8 @@ export default function main(): void {
         format === 'ndjson'
           ? (await import('./mcp/stdio.js')).redirectConsoleToStderr()
           : undefined;
+      // A timer of a host module can still throw when its file is done: reported, or too late to be
+      process.on('uncaughtException', () => {});
       const outcome = await runSmoke(patterns, {
         format,
         strict: cmdOptions.strict === true,

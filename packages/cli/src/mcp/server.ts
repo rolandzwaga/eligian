@@ -12,13 +12,13 @@
 // @effect-diagnostics unstableApiUsage:off
 import { fileURLToPath } from 'node:url';
 import { getCompilerVersion } from '@eligian/language';
-import { Array as Arr, Cause, Effect, Exit, Layer, Result, type Stdio } from 'effect';
+import { Array as Arr, Cause, Effect, Exit, Layer, Result, type Schema, type Stdio } from 'effect';
 import type { McpProtocol } from 'effect/ai';
 import type { BriefNote, GateContext } from './brief/gate.js';
 import { makeRecordStore } from './brief/known-programs.js';
 import { stateDirectory } from './brief/signature.js';
 import { CompilerLock, CompilerLockLive } from './compiler-lock.js';
-import { catchDefects, type ToolError, toToolFailure } from './errors.js';
+import { catchDefects, encodable, type ToolError, toToolFailure } from './errors.js';
 import { INSTRUCTIONS, MCP_PHASE } from './instructions.js';
 import { loadIndex } from './knowledge/load.js';
 import type { EffectAi } from './paths.js';
@@ -169,6 +169,8 @@ export async function makeServerLayer(
   const handlers = toolkit.toLayer(
     Effect.gen(function* () {
       const lock = yield* CompilerLock;
+      const tools: Readonly<Record<string, { readonly successSchema: Schema.Top }>> = toolkit.tools;
+      const successOf = (tool: string) => tools[tool].successSchema;
       const call = <A, R>(
         tool: string,
         args: Readonly<Record<string, unknown>>,
@@ -178,7 +180,11 @@ export async function makeServerLayer(
         boundary(
           tool,
           args,
-          requestId => Effect.provideService(run(requestId), CompilerLock, lock),
+          requestId =>
+            Effect.provideService(run(requestId), CompilerLock, lock).pipe(
+              // A reply that does not fit its schema would end as an error without a reason
+              Effect.tap(value => encodable(successOf(tool), value))
+            ),
           summarizeResult
         );
       return {

@@ -137,7 +137,7 @@ export function sourceOf(code: string): McpDiagnosticSource {
   const registered = REGISTRY_SOURCES.get(code);
   if (registered) return registered;
   if (code.startsWith('eligius-')) return 'eligius-lint';
-  if (code === 'compile-failed') return 'compiler';
+  if (code === 'compile-failed' || code === 'check-failed') return 'compiler';
   if (REVIEW.has(code)) return 'review';
   if (CSS.has(code)) return 'css';
   // Those of `eligian a11y` too: a rule of axe-core is `a11y-<rule>`

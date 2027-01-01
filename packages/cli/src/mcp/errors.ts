@@ -7,7 +7,7 @@
  * FR-005's `{"header":…}` text. `catchDefects` turns a defect into `ToolInternal` (logged
  * to the server's stderr logger) so a bug still answers in that shape; interruption passes.
  */
-import { Data, Effect, Schema } from 'effect';
+import { Data, Effect, Result, Schema } from 'effect';
 import { type GateRefusal, GateRefusalSchema } from './brief/wire.js';
 
 export type ToolErrorKind = 'not-found' | 'io' | 'timeout' | 'cancelled' | 'internal' | 'gate';
@@ -109,3 +109,12 @@ export const catchDefects = <A, R>(
       )
     )
   );
+
+/** Fails with ToolInternal when the value cannot be sent as what the tool declares to answer. */
+export const encodable = (schema: Schema.Top, value: unknown): Effect.Effect<void, ToolInternal> =>
+  Effect.suspend(() => {
+    const encoded = Schema.encodeUnknownResult(schema as Schema.Codec<unknown, unknown>)(value);
+    return Result.isSuccess(encoded)
+      ? Effect.void
+      : Effect.fail(new ToolInternal({ message: `internal error: ${describe(encoded.failure)}` }));
+  });

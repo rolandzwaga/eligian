@@ -170,11 +170,19 @@ export function mergeTomlTable(
 export function mergeMarkedBlock(
   existing: string | undefined,
   block: string
-): { content: string; status: AgentFileStatus } {
+): { content?: string; status: AgentFileStatus; message?: string } {
   const marked = block.includes(BEGIN) ? block : `${BEGIN}\n${block.trimEnd()}\n${END}\n`;
   if (existing === undefined) return { content: marked, status: 'written' };
   const eol = eolOf(existing);
   const text = withEol(marked, eol);
+  const marks = [...existing.matchAll(new RegExp(`${BEGIN}|${END}`, 'g'))].map(([mark]) => mark);
+  if (marks.some((mark, i) => mark !== (i % 2 === 0 ? BEGIN : END)) || marks.length % 2 !== 0) {
+    // Whatever is between two blocks is the user's own
+    return {
+      status: 'refused',
+      message: `"${BEGIN}" and "${END}" do not belong together; left untouched`,
+    };
+  }
   const begin = existing.indexOf(BEGIN);
   const end = begin < 0 ? -1 : existing.indexOf(END, begin);
   const content =

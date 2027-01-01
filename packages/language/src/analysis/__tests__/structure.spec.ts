@@ -255,6 +255,16 @@ describe('how a project hangs together', () => {
   const places = ({ programs }: Touches) =>
     programs.map(({ file, places }) => [name(file), ...places.map(({ line }) => line)]);
 
+  test('an action whose end a click starts', async () => {
+    const files = write({
+      'p.eligian': `endable action glow() [ ] [ selectElement("p") ]\n${timeline('  on enter [ selectElement("p") addController("DOMEventListenerController", "click", ["end:glow"]) ]')}`,
+    });
+    const touches = await withLoadedDocuments(files, ({ documents }) =>
+      touchesOf(documents.values(), { name: 'glow' })
+    );
+    expect(places(touches)).toEqual([['p.eligian', 3]]);
+  });
+
   test('the programs with their libraries and files, and who uses each action', async () => {
     const { programs, libraries, actions, timelines } = await withLoadedDocuments(
       write(FILES),

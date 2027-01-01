@@ -1036,7 +1036,6 @@ describe('server', () => {
 // ---------------------------------------------------------------------------------------------
 // T030 (SC-002 server half, SC-020): the record across processes, announced roots and restarts.
 
-const BUILT = fs.existsSync(path.resolve(SRC, '..', 'dist', 'cli.mjs'));
 const DOCS_MINI = path.join(import.meta.dirname, '__fixtures__', 'mcp', 'docs-mini');
 const SPAWNED = 60_000;
 
@@ -1125,7 +1124,7 @@ describe('the record across processes, roots and restarts (T030)', () => {
   });
 
   describe('across processes', () => {
-    it.skipIf(!BUILT)(
+    it(
       "A answers initialize and one eligian_check on a.eligian, programs.json exists before A's stdin closes; b.eligian is written; B's check on b.eligian fails brief-required and on a.eligian runs",
       async () => {
         const root = dir('eligian-t030-across-');
@@ -1162,7 +1161,7 @@ describe('the record across processes, roots and restarts (T030)', () => {
   });
 
   describe('announced roots', () => {
-    it.skipIf(!BUILT)(
+    it(
       'cwd empty dir A, roots [B, C]: the first check on b.eligian runs, B/.eligian/programs.json lists b.eligian via first-run, neither C/.eligian nor A/.eligian/programs.json exists',
       async () => {
         const a = dir('eligian-t030-cwd-');
@@ -1314,7 +1313,7 @@ describe('the record across processes, roots and restarts (T030)', () => {
       expect(fs.existsSync(path.join(home, '.eligian'))).toBe(false);
     });
 
-    it.skipIf(!BUILT)(
+    it(
       'announced root B scanned at first call (spawned)',
       async () => {
         const home = dir('eligian-t030-home-spawned-');

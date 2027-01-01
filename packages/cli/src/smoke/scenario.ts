@@ -10,7 +10,7 @@ import {
   sameText,
 } from '@eligian/devtools/agent';
 import { activeTimelineActions, type EligianMap } from '@eligian/language';
-import { scanLayoutElements } from '@eligian/language/mcp';
+import { keyPressOf, scanLayoutElements } from '@eligian/language/mcp';
 import { Result, Schema } from 'effect';
 import type { IEligiusEngine, IEngineConfiguration } from 'eligius';
 import { describe } from './describe.js';
@@ -130,7 +130,7 @@ const ELEMENT_FIELDS = [
 ] as const;
 
 const STEP_FORMS =
-  '{ "seek": <seconds> }, { "click": "<selector>" }, { "key": "<key>", "in"?: "<selector>" }, ' +
+  '{ "seek": <seconds> }, { "click": "<selector>" }, { "key": "<key or ctrl+key>", "in"?: "<selector>" }, ' +
   '{ "navigate": "<timeline>" }, { "wait": <ms> }, ' +
   '{ "message": "<name>", "args"?: [<text, number or boolean>], "from"?: "<who>" }, { "snapshot": "<label>" }';
 
@@ -146,7 +146,7 @@ export function parseScenario(json: unknown): ParsedScenario {
   const decoded = Schema.decodeUnknownResult(Scenario)(json, STRICT);
   if (Result.isFailure(decoded))
     return { ok: false, message: decodeFailure(json, decoded.failure) };
-  const problem = crossFieldProblem(decoded.success);
+  const problem = keyProblem(decoded.success) ?? crossFieldProblem(decoded.success);
   return problem === undefined
     ? { ok: true, scenario: decoded.success }
     : { ok: false, message: `invalid scenario: ${problem}` };
@@ -179,6 +179,14 @@ const isStep = (input: unknown): boolean =>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A `key` step that presses nothing: `ctrl+` or `contrl+b` */
+function keyProblem({ steps }: Scenario): string | undefined {
+  const index = steps.findIndex(step => 'key' in step && !keyPressOf(step.key));
+  return index < 0
+    ? undefined
+    : `step ${index} ${JSON.stringify(steps[index])}: that is no key; write a key as KeyboardEvent.key has it, such as "ArrowRight" or "b", with modifiers in front ("ctrl+shift+b")`;
+}
 
 /** The first cross-field rule an assertion breaks (plan C2 step 4), or undefined. */
 function crossFieldProblem(scenario: Scenario): string | undefined {
@@ -229,8 +237,8 @@ export interface ScenarioContext {
   /** Source names by config timeline index */
   readonly names: readonly string[];
   readonly scenario: Scenario;
-  /** Runs one step under the step timeout (smoke-step-timeout), then lets it settle */
-  readonly step: (what: string, run: () => unknown) => Promise<void>;
+  /** Runs one step under the step timeout (smoke-step-timeout), plus the ms it `waits`, then lets it settle */
+  readonly step: (what: string, run: () => unknown, waits?: number) => Promise<void>;
   readonly report: (problem: SmokeProblem) => void;
   readonly onStep: (result: ScenarioStepResult) => void;
   /** Sends a message as another presentation would; throws when the program does not declare it so */
@@ -308,6 +316,8 @@ export async function runScenario(
       }
     } else if ('key' in current) {
       // The `in` element; else the element a KeyboardController is attached to; else the document
+      // parseScenario refuses what is no key
+      const press = keyPressOf(current.key) ?? { key: current.key };
       const target =
         current.in !== undefined
           ? select(current.in, index)
@@ -318,7 +328,7 @@ export async function runScenario(
         await step(`${what}: key ${current.key}`, () => {
           for (const type of ['keydown', 'keyup']) {
             target.dispatchEvent(
-              new window.KeyboardEvent(type, { key: current.key, bubbles: true, cancelable: true })
+              new window.KeyboardEvent(type, { ...press, bubbles: true, cancelable: true })
             );
           }
         });
@@ -339,7 +349,11 @@ export async function runScenario(
       }
     } else if ('wait' in current) {
       const ms = current.wait;
-      await step(`${what}: wait ${ms} ms`, () => new Promise(resolve => setTimeout(resolve, ms)));
+      await step(
+        `${what}: wait ${ms} ms`,
+        () => new Promise(resolve => setTimeout(resolve, ms)),
+        ms
+      );
     } else if ('message' in current) {
       const { message, args = [], from } = current;
       await step(`${what}: message ${message}`, () => {

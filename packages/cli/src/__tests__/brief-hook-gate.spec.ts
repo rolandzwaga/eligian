@@ -21,7 +21,7 @@ import {
 import { findRecordFile, RECORD_FILE, writeRecordText } from '../mcp/brief/known-programs.js';
 import { snapshotFiles, tempProject } from './brief-helpers.js';
 import { HOOK_CASES, type HookCase, prepareHookCase } from './hook-cases.js';
-import { BIN } from './mcp-test-client.js';
+import { cliBin } from './mcp-test-client.js';
 
 const HERE = import.meta.dirname;
 const PROGRAM = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'gate', 'program');
@@ -284,7 +284,6 @@ describe('applyEdit is literal (P11)', () => {
 
 const CLI_ROOT = path.resolve(HERE, '..', '..');
 /** The spawned cases need a CLI build (`pnpm -C packages/cli build`). */
-const built = fs.existsSync(path.join(CLI_ROOT, 'dist', 'cli.mjs'));
 const PLUGIN_LINE = 'This hook comes from the eligian Claude Code plugin.\n';
 
 /** The first case of each rule, one allow and the Q5 no-record case (SC-007, SC-009). */
@@ -308,12 +307,12 @@ describe('spawned', () => {
     expect(SPAWNED.some(c => c.name.endsWith('(Q5)'))).toBe(true);
   });
 
-  test.skipIf(!built).each(SPAWNED.map(hookCase => [hookCase.name, hookCase] as const))(
+  test.each(SPAWNED.map(hookCase => [hookCase.name, hookCase] as const))(
     'eligian brief gate: %s',
     async (_name: string, hookCase: HookCase) => {
       const prepared = await prepareHookCase(hookCase);
       try {
-        const result = spawnSync(process.execPath, [BIN, 'brief', 'gate'], {
+        const result = spawnSync(process.execPath, [cliBin(), 'brief', 'gate'], {
           input:
             typeof prepared.input === 'string' ? prepared.input : JSON.stringify(prepared.input),
           env: { ...process.env, ELIGIAN_STATE_DIR: prepared.stateDir },

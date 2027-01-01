@@ -9,16 +9,14 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   type GateCase,
   materialiseFixtures,
   runGateSteps,
   smokeStepArgs,
 } from '../mcp/evals/index.js';
-import { requireFreshBundle } from './fresh-bundle.js';
-
-const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
+import { builtCli } from './fresh-bundle.js';
 
 const LAYOUT = '<div id="stage"><div id="a"></div></div>\n';
 const STYLES = '#stage {}\n#a {}\n.on {}\n';
@@ -115,8 +113,6 @@ describe('gate steps', () => {
   });
 
   describe('runGateSteps (spawns the bundle)', () => {
-    beforeAll(() => requireFreshBundle());
-
     it('a case whose scenario file is missing fails with a named message', () => {
       const dir = project(CLEAN);
       const casesDir = path.join(tmp, 'cases');
@@ -125,7 +121,7 @@ describe('gate steps', () => {
       expect(() => {
         result = runGateSteps({
           dir,
-          cli: CLI,
+          cli: builtCli(),
           casesDir,
           evalCase: gateCase({ scenario: 'nope.scenario.json' }),
         });
@@ -139,7 +135,7 @@ describe('gate steps', () => {
       fs.mkdirSync(casesDir);
       const result = runGateSteps({
         dir,
-        cli: CLI,
+        cli: builtCli(),
         casesDir,
         evalCase: gateCase({ assertions: [{ kind: 'timelines.count', equals: 1 }] }),
       });
@@ -169,8 +165,6 @@ describe('evals/mcp/gate.ts --call-budget (FR-008: the gate defaults to enforce)
   const CASE = 'title-card';
   const NO_BUDGET = 'step 6 (budget): no tool-call budget';
   let dir: string;
-
-  beforeAll(() => requireFreshBundle());
 
   beforeEach(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-gate-budget-'));

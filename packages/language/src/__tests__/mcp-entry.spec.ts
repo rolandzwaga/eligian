@@ -45,6 +45,7 @@ describe('@eligian/language/mcp', () => {
       'hostFunctions',
       'hostRenderers',
       'interactionActionName',
+      'keyPressOf',
       'layoutElementsOf',
       'lifecycleInsertionPoints',
       'navigatesTo',

@@ -60,9 +60,9 @@ function shapeOf(node: AstNode): Shape {
   const visit = (visited: AstNode): string => {
     if (isOperationCall(visited) || isMessageCall(visited)) {
       const name = isOperationCall(visited)
-        ? visited.operationName.$refText
-        : visited.message.$refText;
-      const action = isOperationCall(visited) ? visited.operationName.ref : visited.message.ref;
+        ? visited.operationName?.$refText
+        : visited.message?.$refText;
+      const action = isOperationCall(visited) ? visited.operationName?.ref : visited.message?.ref;
       const parameters =
         action?.parameters ?? getOperationSignature(name, visited)?.parameters ?? [];
       const args = visited.args.map((arg, i) => ofExpression(arg, parameters[i]?.name ?? name));

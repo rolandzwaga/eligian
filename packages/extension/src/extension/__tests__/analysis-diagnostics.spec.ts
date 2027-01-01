@@ -82,6 +82,13 @@ describe('FindingStore', () => {
   });
 });
 
+test('two findings with one code at one place are both there', () => {
+  const store = new FindingStore();
+  const diagnostics = ['one.png', 'two.png'].map(file => ({ ...finding(1), message: file }));
+  store.update({ programUri: 'a', files: [{ uri: 'a', diagnostics }] });
+  expect(store.get('a').map(({ message }) => message)).toEqual(['one.png', 'two.png']);
+});
+
 describe('registerAnalysisDiagnostics', () => {
   test('sets the findings of each file, deletes a file without any', () => {
     let listener: (params: AnalysisParams) => void = () => {};

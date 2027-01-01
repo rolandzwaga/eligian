@@ -21,6 +21,7 @@ import {
 } from '../generated/ast.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { actionsStartedBy } from '../utils/started-actions.js';
 
 /** A route name in the source: the verb's string or `navigateToRoute`'s first argument. */
 export interface RouteReference {
@@ -73,7 +74,7 @@ export function routeReferencesIn(root: AstNode): RouteReference[] {
 /**
  * The actions the compiler emits for `program` (the set of
  * `resolveActionScopes`): its own and imported actions, called or not, and
- * transitively the actions those call, each call resolved in the scope of the
+ * transitively the actions those start, each call resolved in the scope of the
  * document it is in.
  */
 export function reachedActions(
@@ -84,8 +85,8 @@ export function reachedActions(
   const reached = new Set(scope.getCallableActions(program).map(({ action }) => action));
   for (const action of reached) {
     for (const call of AstUtils.streamAst(action).filter(isOperationCall)) {
-      const callee = scope.findCallableAction(getOperationCallName(call), call);
-      if (callee) reached.add(callee);
+      const started = actionsStartedBy(call, name => scope.findCallableAction(name, call));
+      for (const callee of started) reached.add(callee);
     }
   }
   return reached;

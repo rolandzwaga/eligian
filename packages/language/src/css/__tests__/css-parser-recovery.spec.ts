@@ -97,6 +97,15 @@ describe('parseCSS recovery with @import', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it.each([
+    ['in a value', '.a { width: calc(100% ; }\n.b { color: red }\n.c {}'],
+    ['in a selector', '.a:not(.x { color: red }\n.b {}\n.c {}'],
+  ])('a missing parenthesis %s hides no rule after it', (_where, content) => {
+    const { classes } = parseCSS(content, path.join(dir, 'main.css'), { followImports: false });
+
+    expect([...classes]).toEqual(expect.arrayContaining(['b', 'c']));
+  });
+
   it('still merges @imported stylesheets when the importing file has a syntax error', () => {
     writeFileSync(path.join(dir, 'base.css'), '.base { color: red; }');
     const content = '@import "./base.css";\n.local { color: blue; }\n.broken {';

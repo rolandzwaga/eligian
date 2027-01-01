@@ -17,8 +17,8 @@ import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const FIXTURES_PATH = path.join(__dirname, '__fixtures__');
 
 /**
@@ -49,7 +49,7 @@ describe('CLI - Basic Compilation', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
     const outputFile = path.join(tmpdir, 'output.json');
 
-    const result = execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}"`, {
+    const result = execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}"`, {
       encoding: 'utf-8',
     });
 
@@ -66,7 +66,7 @@ describe('CLI - Basic Compilation', () => {
   it('should use --check flag to validate without output', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
 
-    const result = execSync(`node "${CLI_PATH}" "${inputFile}" --check`, { encoding: 'utf-8' });
+    const result = execSync(`node "${builtCli()}" "${inputFile}" --check`, { encoding: 'utf-8' });
 
     expect(result).toContain('is valid');
     expect(fs.existsSync(path.join(tmpdir, 'output.json'))).toBe(false);
@@ -75,7 +75,7 @@ describe('CLI - Basic Compilation', () => {
   it('should output to stdout when output is "-"', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
 
-    const result = execSync(`node "${CLI_PATH}" "${inputFile}" -o -`, { encoding: 'utf-8' });
+    const result = execSync(`node "${builtCli()}" "${inputFile}" -o -`, { encoding: 'utf-8' });
 
     // Result should be valid JSON
     expect(() => JSON.parse(result)).not.toThrow();
@@ -104,7 +104,7 @@ describe('CLI - Error Handling', () => {
     const outputFile = path.join(tmpdir, 'output.json');
 
     try {
-      execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}"`, {
+      execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}"`, {
         encoding: 'utf-8',
         stdio: 'pipe',
       });
@@ -122,7 +122,7 @@ describe('CLI - Error Handling', () => {
     const outputFile = path.join(tmpdir, 'output.json');
 
     try {
-      execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}"`, {
+      execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}"`, {
         encoding: 'utf-8',
         stdio: 'pipe',
       });
@@ -140,7 +140,7 @@ describe('CLI - Error Handling', () => {
     const outputFile = path.join(tmpdir, 'output.json');
 
     try {
-      execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}"`, {
+      execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}"`, {
         encoding: 'utf-8',
         stdio: 'pipe',
       });
@@ -171,7 +171,7 @@ describe('CLI - Flags and Options', () => {
     const outputFile = path.join(tmpdir, 'output.json');
 
     // Progress ("Compiling ...") goes to stderr so it never mixes with stdout data
-    const run = spawnSync('node', [CLI_PATH, inputFile, '-o', outputFile, '--verbose'], {
+    const run = spawnSync('node', [builtCli(), inputFile, '-o', outputFile, '--verbose'], {
       encoding: 'utf-8',
     });
 
@@ -183,7 +183,7 @@ describe('CLI - Flags and Options', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
     const outputFile = path.join(tmpdir, 'output.json');
 
-    const result = execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}" --quiet`, {
+    const result = execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}" --quiet`, {
       encoding: 'utf-8',
     });
 
@@ -194,7 +194,7 @@ describe('CLI - Flags and Options', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
     const outputFile = path.join(tmpdir, 'output.json');
 
-    execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}" --minify`, {
+    execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}" --minify`, {
       encoding: 'utf-8',
     });
 
@@ -207,7 +207,7 @@ describe('CLI - Flags and Options', () => {
     const inputFile = path.join(FIXTURES_PATH, 'valid-simple.eligian');
     const outputFile = path.join(tmpdir, 'output.json');
 
-    execSync(`node "${CLI_PATH}" "${inputFile}" -o "${outputFile}" --no-optimize`, {
+    execSync(`node "${builtCli()}" "${inputFile}" -o "${outputFile}" --no-optimize`, {
       encoding: 'utf-8',
     });
 
@@ -219,7 +219,7 @@ describe('CLI - Flags and Options', () => {
 
 describe('CLI - Version and Help', () => {
   it('should display version with --version', () => {
-    const result = execSync(`node "${CLI_PATH}" --version`, {
+    const result = execSync(`node "${builtCli()}" --version`, {
       encoding: 'utf-8',
     });
 
@@ -227,7 +227,7 @@ describe('CLI - Version and Help', () => {
   });
 
   it('should display help with --help', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -239,7 +239,7 @@ describe('CLI - Version and Help', () => {
   });
 
   it('lists the compile and check commands in the top-level help', () => {
-    const result = execSync(`node "${CLI_PATH}" --help`, {
+    const result = execSync(`node "${builtCli()}" --help`, {
       encoding: 'utf-8',
     });
 
@@ -251,7 +251,7 @@ describe('CLI - Version and Help', () => {
   });
 
   it('should display bundle options in help', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -282,7 +282,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
 
   // Test that --bundle flag is recognized and parsed correctly
   it('should recognize --bundle flag in help output', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -292,7 +292,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
 
   // Test that -o/--output option works with --bundle
   it('should recognize -o option for bundle output directory', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -301,7 +301,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
 
   // Test --inline-threshold option parsing
   it('should recognize --inline-threshold option', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -311,7 +311,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
 
   // Test --sourcemap option parsing
   it('should recognize --sourcemap option', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -321,7 +321,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
 
   // Test --force option parsing
   it('should recognize --force option', () => {
-    const result = execSync(`node "${CLI_PATH}" compile --help`, {
+    const result = execSync(`node "${builtCli()}" compile --help`, {
       encoding: 'utf-8',
     });
 
@@ -335,7 +335,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
     const outputDir = path.join(tmpdir, 'bundle-output');
 
     try {
-      execSync(`node "${CLI_PATH}" "${inputFile}" --bundle -o "${outputDir}"`, {
+      execSync(`node "${builtCli()}" "${inputFile}" --bundle -o "${outputDir}"`, {
         encoding: 'utf-8',
         stdio: 'pipe',
       });
@@ -355,7 +355,7 @@ describe('CLI - Bundle Options (Feature 040, Phase 6)', () => {
     await fsp.mkdir(outputDir, { recursive: true });
 
     try {
-      execSync(`node "${CLI_PATH}" "${inputFile}" --bundle -o "${outputDir}"`, {
+      execSync(`node "${builtCli()}" "${inputFile}" --bundle -o "${outputDir}"`, {
         encoding: 'utf-8',
         stdio: 'pipe',
       });

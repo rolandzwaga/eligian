@@ -66,9 +66,13 @@ import {
 import { OperationDataTracker } from '../operation-data-tracker.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import {
+  type ActionPhase,
+  actionListOf,
+  DOM_EVENT_CONTROLLER,
+  KEYBOARD_CONTROLLER,
+} from '../utils/started-actions.js';
 import { diagnosticCode } from '../validators/codes.js';
-
-export type ActionPhase = 'start' | 'end';
 
 /** A property an action needs from whoever starts it. */
 export interface Requirement {
@@ -98,20 +102,6 @@ export interface DataflowEnvironment {
    */
   resolveAction(context: AstNode, name: string): ActionDefinition | undefined;
 }
-
-/** Name of the controller that starts actions listed by name on a DOM event. */
-const DOM_EVENT_CONTROLLER = 'DOMEventListenerController';
-
-/**
- * Controllers that start actions listed by name, with the same parameter
- * positions (event or keys, actions, actionOperationData): the DOM event
- * listener and (Eligius 3.1) the KeyboardController.
- */
-const KEYBOARD_CONTROLLER = 'KeyboardController';
-export const ACTION_CONTROLLERS: ReadonlySet<string> = new Set([
-  DOM_EVENT_CONTROLLER,
-  KEYBOARD_CONTROLLER,
-]);
 
 /**
  * What these controllers give the actions they start, besides
@@ -472,9 +462,9 @@ export class OperationDataflow {
     call: OperationCall,
     report: (d: DataflowDiagnostic) => void
   ): void {
-    const [controller, , actions, data] = call.args;
-    if (!isStringLiteral(controller) || !ACTION_CONTROLLERS.has(controller.value)) return;
-    if (!isArrayLiteral(actions)) return;
+    const list = actionListOf(call);
+    if (!list) return;
+    const { controller, actions, data } = list;
 
     const state = new OperationDataTracker();
     for (const property of DOM_EVENT_CONTROLLER_PROVIDES) state.assume(property);
@@ -487,20 +477,20 @@ export class OperationDataflow {
       }
     }
 
-    for (const element of actions.elements) {
-      if (!isStringLiteral(element)) return; // dynamic list from here on: unknown
-      const isEnd = element.value.startsWith('end:');
-      const name = isEnd ? element.value.slice('end:'.length) : element.value;
+    for (const listed of actions) {
+      if (!listed) return; // dynamic list from here on: unknown
+      const { element, name } = listed;
       const action = this.env.resolveAction(call, name);
       if (!action) continue; // reported by the controller validators
-      const phase: ActionPhase = isEnd && isEndableActionDefinition(action) ? 'end' : 'start';
+      const phase: ActionPhase =
+        listed.phase === 'end' && isEndableActionDefinition(action) ? 'end' : 'start';
 
       for (const requirement of this.contractOf({ action, phase }).values()) {
         if (state.hasProperty(requirement.property)) continue;
         report({
           node: element,
           code: diagnosticCode('missing-action-dependency'),
-          message: `Action '${name}' requires '${requirement.property}' (${usedBy(requirement)}), which ${controller.value} does not provide: it starts its actions with only eventTarget, eventKey and actionOperationData${providerHint(requirement.property)}`,
+          message: `Action '${name}' requires '${requirement.property}' (${usedBy(requirement)}), which ${controller} does not provide: it starts its actions with only eventTarget, eventKey and actionOperationData${providerHint(requirement.property)}`,
         });
       }
       // This action's result is the next one's starting data

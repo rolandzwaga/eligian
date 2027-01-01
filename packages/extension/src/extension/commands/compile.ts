@@ -11,7 +11,13 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { type CompilerError, compile, formatErrors } from '@eligian/language';
+import {
+  type CompilerError,
+  compile,
+  formatErrors,
+  programFileIn,
+  readFromDisk,
+} from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import * as vscode from 'vscode';
@@ -141,6 +147,16 @@ export function registerCompileCommand(): vscode.Disposable {
     if (!outputPath) {
       vscode.window.showErrorMessage(
         'Cannot compile: the output file would overwrite the source file. Rename the source file.'
+      );
+      return;
+    }
+
+    const own = programFileIn(document.uri.fsPath, [outputPath], file =>
+      file === document.uri.fsPath ? document.getText() : readFromDisk(file)
+    );
+    if (own) {
+      vscode.window.showErrorMessage(
+        `Cannot compile: the output would replace ${path.basename(own)}, a file that the program uses. Rename one of them.`
       );
       return;
     }

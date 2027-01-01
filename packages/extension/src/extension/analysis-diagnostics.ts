@@ -35,7 +35,7 @@ export class FindingStore {
     for (const files of this.programs.values()) {
       for (const diagnostic of files.get(uri) ?? []) {
         const { start, end } = diagnostic.range;
-        const key = `${start.line}:${start.character}-${end.line}:${end.character} ${diagnostic.code}`;
+        const key = `${start.line}:${start.character}-${end.line}:${end.character} ${diagnostic.code} ${messageText(diagnostic.message)}`;
         if (seen.has(key)) continue;
         seen.add(key);
         result.push(diagnostic);

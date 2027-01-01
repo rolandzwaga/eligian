@@ -2316,7 +2316,9 @@ What to know:
   types). Anything else is dropped, with a warning in the console.
 - **The text of a message is somebody else's.** `setElementContent` and the other operations that
   read HTML would run a script in it, so a text argument that ends up there is an error
-  (`message-as-html`), also through a `+`, a constant or an action. Use `setElementText`.
+  (`message-as-html`), also through a `+`, a constant,
+  the operation data (`concatenateStrings`, `setOperationData`), a loop or an action. Text that is
+  first stored in global data or broadcast to another event is not followed. Use `setElementText`.
 - A message is part of the library it is declared in: an import of one message or action tells
   the program about the others of that library, so a message it ignores is not a mistake.
 - Bundles hear each other in windows of one browser, on one address (`BroadcastChannel`).

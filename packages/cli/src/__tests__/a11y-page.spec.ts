@@ -15,6 +15,7 @@ import {
 import { runA11y, whereFound } from '../render/a11y-command.js';
 import { accessibilityFeatures } from '../render/a11y-features.js';
 import type { Focused, TabStop } from '../render/page/accessibility.js';
+import { namedTimelines } from '../timeline-choice.js';
 import { canRender, RENDER_LIMIT_MS } from './render-helpers.js';
 
 let directory: string;
@@ -94,6 +95,8 @@ describe('the walk with the Tab key', () => {
 });
 
 describe('what the program has for the brief', () => {
+  const featuresOf = (config: IEngineConfiguration) =>
+    accessibilityFeatures(config, namedTimelines(config, {}));
   const operation = (systemName: string, operationData = {}) => ({ systemName, operationData });
   const view = (uri: string, ...startOperations: object[]) => ({
     uri,
@@ -116,7 +119,7 @@ describe('what the program has for the brief', () => {
       view('two', operation('fromTheHostModule')),
     ],
   } as unknown as IEngineConfiguration;
-  const features = accessibilityFeatures(config);
+  const features = featuresOf(config);
 
   it('follows the actions of on enter, and leaves alone what a host operation may do', () => {
     expect(features).toEqual({
@@ -132,7 +135,7 @@ describe('what the program has for the brief', () => {
 
   it('takes a timed event on a video timeline for a caption', () => {
     const film = (...names: string[]) =>
-      accessibilityFeatures({
+      featuresOf({
         actions: [],
         timelines: [
           {
@@ -148,7 +151,7 @@ describe('what the program has for the brief', () => {
 
   it('counts caption files that a visitor can see', () => {
     const film = (settings: object, initActions: readonly object[] = []) =>
-      accessibilityFeatures({
+      featuresOf({
         actions: [],
         initActions,
         timelines: [

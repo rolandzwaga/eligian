@@ -25,7 +25,8 @@
  *   qualified name never collides with a program-level name, and the helpers of
  *   different libraries never collide with each other (spec 023 US3: renaming
  *   or adding a private helper never breaks a consumer).
- * The `requestAction` calls in each library body are rewritten to these
+ * The `requestAction` calls in each library body, and the actions it lists for a controller
+ * (`utils/started-actions.ts`), are rewritten to these
  * emitted names (see {@link ActionToEmit.systemNames}).
  */
 import { Effect } from 'effect';
@@ -41,7 +42,7 @@ import {
   getCallableActions,
   type LibraryResolver,
 } from '../../utils/action-scope.js';
-import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { namesStartedBy } from '../../utils/started-actions.js';
 import { resolveLibraryPath } from '../pipeline/library-path.js';
 import { getOrCreateServices } from '../pipeline/services.js';
 import { getSourceLocation } from './source-location.js';
@@ -120,8 +121,8 @@ function findProgramImportNode(program: Program, name: string) {
 /**
  * T044/T045: Resolve the program's action scopes (Feature 023 US2, FR-010; Feature 032 US3).
  *
- * Walks from the actions the program can call through every action call in
- * their bodies, resolving each call in the scope of the document that defines
+ * Walks from the actions the program can call through every action that
+ * their bodies start, resolving each call in the scope of the document that defines
  * the calling action. Unresolved names are left alone: they are built-in
  * operations, or unknown operations the operation transformer reports.
  *
@@ -268,9 +269,9 @@ export function resolveActionScopes(
       // Follow the actions this body calls (resolved in its own scope).
       const rootCallables = callablesOf(root);
       for (const call of AstUtils.streamAst(callable.action).filter(isOperationCall)) {
-        const target = findCallableAction(getOperationCallName(call), rootCallables);
-        if (target) {
-          enqueue(target, root);
+        for (const name of namesStartedBy(call)) {
+          const target = findCallableAction(name, rootCallables);
+          if (target) enqueue(target, root);
         }
       }
     }

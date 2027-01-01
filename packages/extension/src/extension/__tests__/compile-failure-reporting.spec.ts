@@ -61,6 +61,7 @@ vi.mock('node:fs/promises', () => ({
 
 vi.mock('@eligian/language', () => ({
   compile: (...a: unknown[]) => (h.compileImpl as (...x: unknown[]) => unknown)(...a),
+  programFileIn: () => undefined,
   formatErrors: (errors: { _tag: string; message: string }[]) =>
     errors.map(e => ({ message: `formatted:${e._tag}:${e.message}` })),
 }));

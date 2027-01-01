@@ -78,6 +78,20 @@ describe('Library action scoping (compiler)', () => {
       'file:///scoping/priv.eligian'
     );
 
+    // Nobody calls `glow`: a controller starts and ends it
+    await createLibraryDocument(
+      ctx,
+      `
+        library listening
+        private endable action glow() [ selectElement("#a") ] [ selectElement("#b") ]
+        action arm() [
+          selectElement("#a")
+          addController("DOMEventListenerController", "click", ["glow", "end:glow", "other"])
+        ]
+      `,
+      'file:///scoping/listening.eligian'
+    );
+
     // Bottom of a nested chain
     await createLibraryDocument(
       ctx,
@@ -120,6 +134,24 @@ describe('Library action scoping (compiler)', () => {
     expect(document.parseResult.parserErrors).toHaveLength(0);
     return document.parseResult.value;
   }
+
+  test('the actions that a library lists for a controller are its own', async () => {
+    const program = await parseProgram(
+      `
+        import { arm } from "./listening.eligian"
+        action glow() [ selectElement("#c") ]
+        timeline "T" in ".container" using raf { at 0s..1s arm() }
+      `,
+      'file:///scoping/main-listening.eligian'
+    );
+
+    const ir = await Effect.runPromise(transformAST(program));
+
+    expect(ir.config.actions.map(({ name }) => name)).toEqual(['glow', 'arm', 'listening.glow']);
+    expect(actionNamed(ir, 'arm')?.startOperations[2]?.operationData).toMatchObject({
+      actions: ['listening.glow', 'end:listening.glow', 'other'],
+    });
+  });
 
   test('a public library action can call a private helper and a public sibling', async () => {
     const program = await parseProgram(

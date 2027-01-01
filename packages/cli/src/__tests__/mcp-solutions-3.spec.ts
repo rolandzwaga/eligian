@@ -7,11 +7,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { smokeStepArgs } from '../mcp/evals/index.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 import {
   CASE_IDS,
   CASES_DIR,
-  CLI,
   describeSolutions,
   readCase,
   SOLUTION_PARTS,
@@ -81,7 +80,7 @@ describe('negative controls', () => {
     // The step-3 failure line carries the messages; the codes are in the smoke report it read
     const smoke = spawnSync(
       process.execPath,
-      [CLI, 'smoke', evalCase.entry, ...smokeStepArgs(evalCase, CASES_DIR)],
+      [builtCli(), 'smoke', evalCase.entry, ...smokeStepArgs(evalCase, CASES_DIR)],
       { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
     );
     const report = JSON.parse(smoke.stdout) as { problems?: { code?: string }[] }[];

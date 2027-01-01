@@ -183,6 +183,19 @@ describe('a11y-control-without-name', () => {
     ).toEqual([]);
   });
 
+  it('counts what a click writes at the end of an action', async () => {
+    const body = `endable action name() [ selectElement("#go") addClass("x") ] [ selectElement("#play") setElementContent("Play") ]\n`;
+    const click = (name: string) =>
+      body +
+      enter(
+        'selectElement("#go")',
+        `addController("DOMEventListenerController", "click", ["${name}"])`
+      );
+    const twoButtons = `${layout}<button id="go">Go</button>`;
+    expect(await found(click('end:name'), { layout: twoButtons })).toEqual([]);
+    expect(await found(click('name'), { layout: twoButtons })).toHaveLength(1);
+  });
+
   it('leaves what the host module names alone', async () => {
     const body = `extensions "./host.ts" { operation label() }\n${EMPTY}`;
     const code = (selector: string) => `document.querySelector('${selector}').textContent = 'x';`;

@@ -337,6 +337,7 @@ describe('generated docs', () => {
       'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
+      'check-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
     ];
     const diagnostics = read('generated/diagnostics.md');

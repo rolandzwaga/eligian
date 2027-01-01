@@ -407,6 +407,7 @@ export function generateLayoutTemplate(timelines: TimelineConfigIR[]): string {
  */
 export function buildSourceMap(
   rootLocation: SourceLocation,
+  timelineNames: readonly string[],
   initActions: EndableActionIR[],
   actions: EndableActionIR[],
   eventActions: EventActionIR[],
@@ -476,6 +477,7 @@ export function buildSourceMap(
     root: rootLocation,
     actions: actionMap,
     operations: operationMap,
+    timelineNames,
     timelines: timelineMap,
     timelineActions: timelineActionMap,
     origins: originMap,

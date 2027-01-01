@@ -14,11 +14,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CONTROLLERS } from '@eligian/language/mcp';
 import { JSDOM } from 'jsdom';
-import { beforeAll, describe, expect, it } from 'vitest';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { describe, expect, it } from 'vitest';
+import { builtCli } from './fresh-bundle.js';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
-const CLI = path.resolve(import.meta.dirname, '..', '..', 'bin', 'cli.js');
 const TOUR = path.join(REPO_ROOT, 'examples', 'eligian-tour');
 const SCENARIO = path.join(import.meta.dirname, '__fixtures__', 'tour-canvas.scenario.json');
 const STORYBOARD = path.join('storyboards', 'chapter-06-engine-reach.md');
@@ -28,12 +27,10 @@ const read = (file: string): string =>
 const isComment = (line: string): boolean => /^\s*\/\//.test(line);
 
 describe('the tour canvas (chapter 6)', () => {
-  beforeAll(() => requireFreshBundle());
-
   it('the scenario reaches the canvas beats; controllers attached', () => {
     const result = spawnSync(
       process.execPath,
-      [CLI, 'smoke', path.join(TOUR, 'tour.eligian'), '--scenario', SCENARIO],
+      [builtCli(), 'smoke', path.join(TOUR, 'tour.eligian'), '--scenario', SCENARIO],
       { cwd: REPO_ROOT, encoding: 'utf8' }
     );
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);

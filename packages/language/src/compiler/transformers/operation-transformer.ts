@@ -27,6 +27,7 @@ import {
 import { loopsAround } from '../../utils/loops.js';
 import { messageSignature, resolveMessage } from '../../utils/message-scope.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { actionListOf, renameListedAction } from '../../utils/started-actions.js';
 import { constantValueType, evaluateExpression } from '../expression-evaluator.js';
 import { findActionByName } from '../name-resolver.js';
 import { controllerMetadata, isKnownController } from '../operations/host-operations.js';
@@ -300,7 +301,7 @@ const transformStatement = (
           operations.push({
             id: crypto.randomUUID(),
             systemName: 'addControllerToElement',
-            operationData: parameterData,
+            operationData: withEmittedActionNames(parameterData, stmt, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'source',
           });
@@ -473,6 +474,23 @@ const transformStatement = (
         });
     }
   });
+
+/** The parameters of a controller, its list of actions with the names that helpers are emitted under. */
+function withEmittedActionNames(
+  parameters: Record<string, JsonValue>,
+  call: OperationCall,
+  scope: ScopeContext
+): Record<string, JsonValue> {
+  const { actions } = parameters;
+  if (!scope.actionSystemNames || !Array.isArray(actions) || !actionListOf(call)) return parameters;
+  const emitted = (name: string) => scope.actionSystemNames?.get(name) ?? name;
+  return {
+    ...parameters,
+    actions: actions.map(text =>
+      typeof text === 'string' ? renameListedAction(text, emitted) : text
+    ),
+  };
+}
 
 /** The message of a `send`, by the name it has on the channel, and its arguments (spec 067). */
 const transformMessageCall = (
@@ -720,7 +738,7 @@ export const transformForStatement = (
     const bodyStart = endOf(stmt.collection);
     const kept = keepParameters(
       stmt,
-      [
+      lowerNodeOperations(stmt, createRuntimeConcatCollector(), [
         {
           id: crypto.randomUUID(),
           systemName: 'forEach',
@@ -728,7 +746,7 @@ export const transformForStatement = (
           sourceLocation: getSourceLocation(stmt),
           origin: 'source',
         },
-      ],
+      ]),
       scope,
       bodyStart
     );

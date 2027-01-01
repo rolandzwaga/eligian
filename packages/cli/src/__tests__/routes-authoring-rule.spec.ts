@@ -13,10 +13,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const CURRICULUM = path.join(HERE, '..', 'mcp', 'knowledge', 'curriculum');
 const LANGUAGE_SPEC = path.resolve(HERE, '..', '..', '..', '..', 'LANGUAGE_SPEC.md');
 
@@ -106,7 +105,7 @@ describe.each(DOCUMENTS)(
 
     /** Runs the built CLI in the example's project, whatever its exit status. */
     const cli = (verdict: Verdict, ...args: string[]) => {
-      const result = spawnSync(process.execPath, [BIN, ...args], {
+      const result = spawnSync(process.execPath, [builtCli(), ...args], {
         cwd: path.join(tmp, verdict),
         encoding: 'utf8',
       });

@@ -8,7 +8,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { VerifySuccess } from '../mcp/tools/verify.js';
 import { approvedBrief } from './brief-helpers.js';
-import { BIN, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
+import { cliBin, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 import { canRender } from './render-helpers.js';
 
 const DOCS = path.join(import.meta.dirname, '__fixtures__', 'mcp', 'docs-mini');
@@ -32,7 +32,7 @@ let server: InMemoryServer | undefined;
 const write = (name: string, text: string) => fs.writeFileSync(path.join(cwd, name), text);
 /** The files are there before the server starts, so its record of known programs has them. */
 const call = async <T = VerifySuccess>(args: object, tool = 'eligian_verify'): Promise<T> => {
-  server ??= await startInMemoryServer({ cwd, docsRoot: DOCS, smoke: { cliPath: BIN } });
+  server ??= await startInMemoryServer({ cwd, docsRoot: DOCS, smoke: { cliPath: cliBin() } });
   const { payload, isError } = await server.callTool(tool, args);
   expect(isError, JSON.stringify(payload)).toBe(false);
   return payload as T;
@@ -209,7 +209,7 @@ describe('eligian_verify', () => {
       server = await startInMemoryServer({
         cwd,
         docsRoot: DOCS,
-        smoke: { cliPath: BIN },
+        smoke: { cliPath: cliBin() },
         brief: { stateDir },
       });
       // Its D7 is `remove`, and its one view is "hours"

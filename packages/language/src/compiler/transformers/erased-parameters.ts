@@ -24,6 +24,9 @@
  * when the block still uses it (later in the same start / end block, or anywhere
  * in an enclosing loop).
  *
+ * The parameters of an event action are in one property, `eventArgs`, which `broadcastEvent` has as
+ * an input of its own. That one is kept the same way, for all of them together.
+ *
  * Copying is done by `setOperationData`, which has the inputs `properties` and
  * `override` itself, so parameters with these names cannot be copied that way.
  * A call passes them under their private name as well ({@link withPrivateCopies}).
@@ -31,6 +34,7 @@
 import { type AstNode, AstUtils } from 'langium';
 import {
   isActionDefinition,
+  isEventActionDefinition,
   isForStatement,
   isParameterReference,
   isPropertyChainReference,
@@ -39,6 +43,9 @@ import { getOperationSignature } from '../operations/index.js';
 import type { JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import type { OperationOrigin } from '../types/operation-origin.js';
 import type { ScopeContext } from './scope.js';
+
+/** The property of the operation data that has the parameters of an event action. */
+const EVENT_ARGUMENTS = 'eventArgs';
 
 /** Where a parameter is kept while an operation takes it away. */
 export const preservedParameterKey = (name: string) => `__eligian_param_${name}`;
@@ -216,14 +223,11 @@ export function keepParameters(
   scope: ScopeContext,
   from: number = endOf(statement)
 ): KeptParameters {
-  const parameters = scope.actionParameters;
-  if (
-    !scope.inActionBody ||
-    // The parameters of an event action are not in the operation data by name
-    scope.eventActionParameters !== undefined ||
-    parameters.length === 0 ||
-    operations.length === 0
-  ) {
+  const parameters =
+    scope.eventActionParameters && scope.actionParameters.length > 0
+      ? [EVENT_ARGUMENTS]
+      : scope.actionParameters;
+  if (!scope.inActionBody || parameters.length === 0 || operations.length === 0) {
     return { operations, restore: () => [] };
   }
   const passedTwice = parameters.filter(name => PASSED_TWICE.has(name));
@@ -373,7 +377,11 @@ export function usedAgain(
   name: string,
   offset: number = endOf(statement)
 ): boolean {
-  const action = AstUtils.getContainerOfType(statement, isActionDefinition);
+  const action = AstUtils.getContainerOfType(
+    statement,
+    node => isActionDefinition(node) || isEventActionDefinition(node)
+  );
+  const inEventAction = isEventActionDefinition(action);
   if (!action) return false;
   let top: AstNode = statement;
   let loop: AstNode | undefined;
@@ -386,7 +394,7 @@ export function usedAgain(
   const block = (action as unknown as Record<string, unknown>)[top.$containerProperty ?? ''];
   if (!Array.isArray(block)) return false;
   for (const node of (block as AstNode[]).flatMap(s => [...AstUtils.streamAst(s)])) {
-    if (!refersTo(node, name)) continue;
+    if (!refersTo(node, name) && !(inEventAction && isParameterReference(node))) continue;
     if ((node.$cstNode?.offset ?? -1) >= offset) return true;
     if (loop && isInside(node, loop)) return true;
   }

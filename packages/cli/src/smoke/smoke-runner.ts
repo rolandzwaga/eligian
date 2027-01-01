@@ -46,6 +46,7 @@ import {
   type LoadedHostModule,
   loadHostModule,
 } from '../dev/host-module.js';
+import { findTimeline, namedTimelines } from '../timeline-choice.js';
 import type { Trace, TraceFilter } from '../trace/trace.js';
 import { boundaries } from './boundaries.js';
 import { describe } from './describe.js';
@@ -81,6 +82,7 @@ export const SMOKE_CODES = [
   'smoke-console-error',
   'smoke-console-warn',
   'smoke-unhandled-rejection',
+  'smoke-uncaught-exception',
   'smoke-selector-miss',
   'smoke-step-timeout',
   'smoke-run-failed',
@@ -227,14 +229,14 @@ export async function smokeConfig(
   };
 
   // A report names a timeline as the source does: the uri of a video or audio timeline is its file
-  const nameOf = (index: number) => options.names?.[index] ?? config.timelines[index].uri;
-  const names = config.timelines.map((_, index) => nameOf(index));
+  const named = namedTimelines(config, { timelineNames: options.names });
+  const names = named.map(({ name }) => name);
   const uris = config.timelines.map(({ uri }) => uri);
   const nameOfUri = (uri: string) => names[uris.indexOf(uri)] ?? uri;
   // --timeline: only the listed timelines
-  const selected = options.timelines;
+  const selected = options.timelines?.map(name => findTimeline(named, name)?.index ?? name);
   if (selected) {
-    for (const name of selected.filter(name => !names.includes(name))) {
+    for (const name of selected.filter(name => typeof name === 'string')) {
       report({
         code: 'smoke-unknown-timeline',
         severity: 'error',
@@ -243,38 +245,28 @@ export async function smokeConfig(
     }
   }
   const walked = config.timelines.filter(
-    (_, index) => selected === undefined || selected.includes(nameOf(index))
+    (_, index) => selected === undefined || selected.includes(index)
   );
   // Skips the walk only: a scenario still runs
   if (walked.length === 0 && options.scenario === undefined) return { timelines, problems };
 
-  // The provider settings of the timeline types left out (--timeline) go too, and the routes of the
-  // timelines left out: Eligius refuses provider settings without a timeline of their type and a
-  // route without its timeline
-  const { routes = [], ...withoutRoutes } = config;
-  const runnableWith = (timelines: TimelineConfig[]) => {
-    const kept = routes.filter(route =>
-      timelines.some(timeline => timeline.uri === route.timelineUri)
-    );
-    return {
-      ...withoutRoutes,
-      ...(kept.length > 0 ? { routes: kept } : {}),
-      containerSelector: `#${ROOT_ID}`,
-      cssFiles: [],
-      timelines,
-      timelineProviderSettings: Object.fromEntries(
-        Object.entries(config.timelineProviderSettings ?? {}).filter(([type]) =>
-          timelines.some(timeline => timeline.type === type)
-        )
-      ),
-    } as IEngineConfiguration;
-  };
-  const runnable = runnableWith(walked);
+  // With --timeline the others are still there, because a menu or a navigation can name them. The
+  // engine starts on the first one, so those that are walked come first.
+  const runnableWith = (timelines: TimelineConfig[]): IEngineConfiguration => ({
+    ...config,
+    containerSelector: `#${ROOT_ID}`,
+    cssFiles: [],
+    timelines,
+  });
+  const runnable = runnableWith([
+    ...walked,
+    ...config.timelines.filter(timeline => !walked.includes(timeline)),
+  ]);
 
   // FR-035: the media clock, only while this run lasts (FR-038)
   const durations = mediaDurations(config);
   const restoreClock = installMediaClock(window, src => durations.get(src));
-  const restore = captureRuntime(report, config, map, options.strict === true);
+  const restore = captureRuntime(window, report, config, map, options.strict === true);
   const timeout = options.stepTimeoutMs ?? 10000;
   let steps: ScenarioStepResult[] | undefined;
   let recording: ReturnType<typeof startSmokeTrace> | undefined;
@@ -391,8 +383,8 @@ export async function smokeConfig(
           resolve();
         });
       });
-    const step = async (what: string, run: () => unknown) => {
-      await withTimeout(Promise.resolve(run()).catch(settleTeardown), timeout, what);
+    const step = async (what: string, run: () => unknown, waits = 0) => {
+      await withTimeout(Promise.resolve(run()).catch(settleTeardown), timeout + waits, what);
       await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
       await nextFrame();
       recording?.sample();
@@ -497,9 +489,7 @@ export async function smokeConfig(
           scenario,
           collected,
           async (timelineName, kind, at) => {
-            const timeline =
-              config.timelines[names.indexOf(timelineName)] ??
-              config.timelines.find(candidate => candidate.uri === timelineName);
+            const timeline = findTimeline(named, timelineName)?.timeline;
             if (!timeline) throw new Error(`domEquals: no timeline '${timelineName}'`);
             const states = await pathStates(env, timeline, kind, [at]);
             return states.get(at) ?? {};
@@ -592,11 +582,12 @@ function readCssFiles(cssFiles: readonly string[], sourceDir = process.cwd()): P
 }
 
 /**
- * Collect `console.error`, unhandled rejections and (strict) `selectElement`
+ * Collect `console.error`, uncaught exceptions, unhandled rejections and (strict) `selectElement`
  * misses while the presentation runs, and mute its `console.log` output;
  * returns the function that stops it.
  */
 function captureRuntime(
+  window: Window,
   report: (problem: SmokeProblem) => void,
   config: IEngineConfiguration,
   map: EligianMap,
@@ -647,10 +638,28 @@ function captureRuntime(
       message: `unhandled rejection: ${describe(reason)}`,
     });
   };
+  // A timer can throw the same again and again
+  const thrown = new Set<string>();
+  const onException = (error: unknown) => {
+    const text = describe(error);
+    if (thrown.has(text) || isTeardownReport(text)) return;
+    thrown.add(text);
+    report({
+      code: 'smoke-uncaught-exception',
+      severity: 'error',
+      message: `uncaught exception: ${text}`,
+    });
+  };
+  // jsdom catches what a listener or an animation frame throws, and tells the window
+  const onWindowError = ({ error }: ErrorEvent) => onException(error);
   process.on('unhandledRejection', onRejection);
+  process.on('uncaughtException', onException);
+  window.addEventListener('error', onWindowError);
   return () => {
     Object.assign(console, { error, warn, log, info, debug });
     process.off('unhandledRejection', onRejection);
+    process.off('uncaughtException', onException);
+    window.removeEventListener('error', onWindowError);
   };
 }
 

@@ -17,8 +17,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const WARNING_FIXTURE = path.join(__dirname, '__fixtures__', 'warning-only.eligian');
 const VALID_FIXTURE = path.join(__dirname, '__fixtures__', 'valid-simple.eligian');
 
@@ -59,7 +59,7 @@ describe('CLI - warnings do not abort compilation', () => {
   it('exits 0, writes output and prints the warning to stderr', () => {
     const outputFile = path.join(tmpdir, 'output.json');
 
-    const run = spawnSync('node', [CLI_PATH, WARNING_FIXTURE, '-o', outputFile], {
+    const run = spawnSync('node', [builtCli(), WARNING_FIXTURE, '-o', outputFile], {
       encoding: 'utf-8',
     });
 
@@ -72,7 +72,7 @@ describe('CLI - warnings do not abort compilation', () => {
   });
 
   it('keeps stdout pure JSON when writing to stdout with warnings present', () => {
-    const run = spawnSync('node', [CLI_PATH, WARNING_FIXTURE, '-o', '-'], { encoding: 'utf-8' });
+    const run = spawnSync('node', [builtCli(), WARNING_FIXTURE, '-o', '-'], { encoding: 'utf-8' });
 
     expect(run.status).toBe(0);
     expect(() => JSON.parse(run.stdout)).not.toThrow();
@@ -80,7 +80,7 @@ describe('CLI - warnings do not abort compilation', () => {
   });
 
   it('suppresses warnings with --quiet', () => {
-    const run = spawnSync('node', [CLI_PATH, WARNING_FIXTURE, '--check', '--quiet'], {
+    const run = spawnSync('node', [builtCli(), WARNING_FIXTURE, '--check', '--quiet'], {
       encoding: 'utf-8',
     });
 

@@ -76,7 +76,7 @@ export interface EligianMap {
   readonly source?: string;
   /** By action id (the ids in the compiled configuration) */
   readonly actions: Readonly<Record<string, EligianMapAction>>;
-  /** Spec 058 Phase 3 (P5): the program's timeline names (set by the CLI) */
+  /** The names of the timelines in the source, in the order of `config.timelines` */
   readonly timelineNames?: readonly string[];
   /** Spec 061: one entry per config.routes[i], same order */
   readonly routes?: readonly EligianMapRoute[];
@@ -160,6 +160,7 @@ export function buildEligianMap(ir: EligiusIR): EligianMap {
   return {
     version: 1,
     actions,
+    timelineNames: sourceMap.timelineNames,
     ...(routes.length > 0 ? { routes } : {}),
     ...(marks.length > 0 ? { marks } : {}),
     ...(notes.length > 0 ? { notes } : {}),

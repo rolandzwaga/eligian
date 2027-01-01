@@ -84,7 +84,7 @@ export const DESCRIPTION =
   'slower, plus one engine per route position, so pass `timelines` for a subset. ' +
   'A scenario is an array of steps, `{ steps, assertions }`, or the path of ' +
   'a scenario JSON file, and applies to one program file. Steps: `{ "seek": <s> }`, ' +
-  '`{ "click": "<selector>" }`, `{ "key": "<key>", "in"?: "<selector>" }`, ' +
+  '`{ "click": "<selector>" }`, `{ "key": "<key or ctrl+key>", "in"?: "<selector>" }`, ' +
   '`{ "navigate": "<timeline>" }`, `{ "wait": <ms> }`, ' +
   '`{ "message": "<name>", "args"?: [ … ] }` (as another presentation sends it), ' +
   '`{ "snapshot": "<label>" }`. Each step ' +

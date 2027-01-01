@@ -31,7 +31,9 @@ import { type Disposable, DocumentState, type LangiumDocument, URI } from 'langi
 /** Milliseconds between the last validation and the analysis */
 export const ANALYSIS_DELAY = 300;
 
-const isEligian = ({ uri }: LangiumDocument) => uri.path.endsWith('.eligian');
+/** The left side of a diff (`git:`) is the same file once more, not another program. */
+const isEligian = ({ uri }: LangiumDocument) =>
+  uri.scheme === 'file' && uri.path.endsWith('.eligian');
 const fileUri = (file: string) => URI.file(file).toString();
 const hasErrors = ({ diagnostics, parseResult }: LangiumDocument) =>
   parseResult.lexerErrors.length > 0 ||
@@ -65,6 +67,10 @@ function checkDocument(
       compiled: compiled && { ...compiled, program },
       cssFiles: getCssImportPaths(program).map(stripImportQuotes),
       read,
+      programs: documents.all
+        .filter(isEligian)
+        .map(({ uri }) => uri.fsPath)
+        .toArray(),
     },
     checks
   );

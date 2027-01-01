@@ -25,6 +25,19 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **`eligian present` works from the npm package.** One file was missing in it, so the command stopped at once.
+- **A compiled file never replaces a file of the program.** `locales "./talk.json"` in `talk.eligian` was overwritten by the default output, and a layout by `-o layout.html`. The command line, `--bundle`, the MCP server and VS Code now refuse it, and a brief does not replace text of yours when only one of its two markers is there.
+- **`event` and the details of an event are there in the whole handler.** After `selectElement` in an `on event` action they were gone.
+- **Loops over values of the presentation itself**: `for (item in $operationdata.items)` and the like got the text instead of the value.
+- **Private actions of a library that a click or a key starts** are found: `addController("DOMEventListenerController", "click", ["helper"])` in a library named an action that does not exist in the program. They count as used, for accessibility and for what a seek undoes too.
+- **`message-as-html`** also follows the text of a message through `$operationdata`, loops and other operations.
+- **A half-typed program** no longer stops completion, the checks or the tools for agents.
+- **One broken check does not hide the others**: when one of the checks of a program fails, that is a warning (`check-failed`) and the rest still reports. An unfinished stylesheet does not stop the CSS check.
+- **`eligian smoke`** reports an error in a timer, an animation frame or an event listener of a host module (`smoke-uncaught-exception`) and goes on with the next program; it stopped there. `--timeline` keeps the routes to the other timelines, a scenario can press `ctrl+b`, a `wait` may be longer than the limit of a step, and two timelines with one video both play to their end.
+- **`--timeline` takes the name of a `video` or `audio` timeline** in `eligian render`, `look`, `a11y` and `smoke`. It only took the file, and with two timelines over one file only the first could be chosen. VS Code's *Render Video* starts at the playhead for those too.
+- **Pictures in `image-set("a.png" 1x)`** are in the bundle and the preview. Pictures in `srcset` and in a `src` without quotes no longer count as files that no program uses.
+- **`css-unused-class`** leaves a class alone that another program with the same stylesheet uses, in any folder that you check.
+- **VS Code**: an open Git diff no longer counts as a second program (every action was written twice then), and two findings of one kind at the same place are both shown.
 - The playground keeps your own pictures also when you left an earlier page quickly. Chrome could lock its picture database for good then. Pictures from before this version have to be added again.
 - `eligian dev` stops also when a page connects at that moment. It could wait for that page without an end.
 - The playground opens when the picture database of the browser does not answer. It stayed empty.

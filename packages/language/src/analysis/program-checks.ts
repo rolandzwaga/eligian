@@ -33,6 +33,8 @@ export interface ProgramToCheck {
   readonly cssFiles: readonly string[];
   /** Reads what may use a class: what is open in an editor can be newer than the file */
   readonly read?: ReadText;
+  /** Every program of the run or the workspace, by its absolute path */
+  readonly programs?: readonly string[];
   /** What is done of the stylesheets, to report one that several programs share once */
   readonly checkedCss?: Set<string>;
 }
@@ -42,8 +44,8 @@ const CHECKS: Readonly<
 > = {
   lint: ({ file, compiled }) => (compiled ? lintProgram(file, compiled) : []),
   review: ({ file, compiled }) => (compiled ? reviewConfig(compiled, file) : []),
-  css: ({ file, cssFiles, read, checkedCss }) =>
-    checkProgramCss(file, cssFiles, { read, checked: checkedCss }),
+  css: ({ file, cssFiles, read, programs, checkedCss }) =>
+    checkProgramCss(file, cssFiles, { read, programs, checked: checkedCss }),
   a11y: ({ file, compiled }) => (compiled ? checkProgramAccessibility(file, compiled) : []),
 };
 
@@ -52,7 +54,28 @@ export const checkProgram = (
   program: ProgramToCheck,
   checks: readonly ProgramCheck[]
 ): readonly CheckDiagnostic[] =>
-  PROGRAM_CHECKS.filter(check => checks.includes(check)).flatMap(check => CHECKS[check](program));
+  PROGRAM_CHECKS.filter(check => checks.includes(check)).flatMap(check => {
+    try {
+      return CHECKS[check](program);
+    } catch (error) {
+      // The others still have something to say
+      return [failedCheck(program.file, check, error)];
+    }
+  });
+
+function failedCheck(file: string, check: ProgramCheck, error: unknown): CheckDiagnostic {
+  const reason = error instanceof Error ? error.message : String(error);
+  return {
+    file,
+    severity: 'warning',
+    message: `The check '${check}' of this program failed, so it found nothing: ${reason}`,
+    line: 1,
+    column: 1,
+    endLine: 1,
+    endColumn: 2,
+    code: 'check-failed',
+  };
+}
 
 /** The findings of Eligius' lint, at their source, with the code `eligius-<rule>`. */
 export function lintProgram(

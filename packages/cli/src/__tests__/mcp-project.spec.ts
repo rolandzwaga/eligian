@@ -605,7 +605,6 @@ const GATE_PROGRAM = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'gate', 'pr
 const DOCS = path.join(HERE, '__fixtures__', 'mcp', 'docs-mini');
 /** Building a brief through the persona takes a few seconds. */
 const BRIEF_TIMEOUT = 120_000;
-const built = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 
 const tempRoot = (prefix: string): string => {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
@@ -842,57 +841,53 @@ describe('never scans (P17)', () => {
     expect(filesOf(root)).toEqual(before);
   });
 
-  test.skipIf(!built)(
-    'first call on an unscanned announced root (spawned, roots client): known: true, gate equal to the next eligian_check verdict, no .eligian/ under that root',
-    async () => {
-      const cwd = tempRoot('eligian-project-cwd-');
-      const announced = tempRoot('eligian-project-announced-');
-      fs.cpSync(GATE_PROGRAM, announced, { recursive: true });
-      const server = spawnServer({ cwd, env: { ...process.env, ELIGIAN_STATE_DIR: stateDir } });
-      // As roots-client.mjs (mcp-paths.spec.ts:234): every roots/list names the announced root
-      server.onFrame(frame => {
-        const request = frame as { readonly method?: string; readonly id?: string | number };
-        if (request.method === 'roots/list' && request.id !== undefined) {
-          server.send({
-            jsonrpc: '2.0',
-            id: request.id,
-            result: { roots: [{ uri: pathToFileURL(announced).href }] },
-          });
-        }
-      });
-      const call = async (name: string, args: Record<string, unknown>) => {
-        const response: JsonRpcResponse = await server.request('tools/call', {
-          name,
-          arguments: args,
+  test('first call on an unscanned announced root (spawned, roots client): known: true, gate equal to the next eligian_check verdict, no .eligian/ under that root', async () => {
+    const cwd = tempRoot('eligian-project-cwd-');
+    const announced = tempRoot('eligian-project-announced-');
+    fs.cpSync(GATE_PROGRAM, announced, { recursive: true });
+    const server = spawnServer({ cwd, env: { ...process.env, ELIGIAN_STATE_DIR: stateDir } });
+    // As roots-client.mjs (mcp-paths.spec.ts:234): every roots/list names the announced root
+    server.onFrame(frame => {
+      const request = frame as { readonly method?: string; readonly id?: string | number };
+      if (request.method === 'roots/list' && request.id !== undefined) {
+        server.send({
+          jsonrpc: '2.0',
+          id: request.id,
+          result: { roots: [{ uri: pathToFileURL(announced).href }] },
         });
-        expect(response.error).toBeUndefined();
-        const result = response.result as { content: { text: string }[]; isError?: boolean };
-        return { isError: result.isError === true, payload: JSON.parse(result.content[0]!.text) };
-      };
-      try {
-        const init = await server.request('initialize', {
-          protocolVersion: '2025-11-25',
-          capabilities: { roots: { listChanged: false } },
-          clientInfo: { name: 'project-roots', version: '0' },
-        });
-        expect(init.error).toBeUndefined();
-        server.notify('notifications/initialized');
-
-        const project = await call('eligian_project', { path: 'main.eligian' });
-        expect(project.isError, JSON.stringify(project.payload)).toBe(false);
-        expect(project.payload.root).toBe(announced);
-        expect(projectBriefOf(project.payload)).toMatchObject({ known: true, gate: 'runs' });
-        expect(fs.existsSync(path.join(announced, '.eligian'))).toBe(false);
-
-        // `runs`: the next check is not refused
-        const check = await call('eligian_check', { paths: ['main.eligian'] });
-        expect(check.isError, JSON.stringify(check.payload)).toBe(false);
-      } finally {
-        await server.close();
       }
-    },
-    60_000
-  );
+    });
+    const call = async (name: string, args: Record<string, unknown>) => {
+      const response: JsonRpcResponse = await server.request('tools/call', {
+        name,
+        arguments: args,
+      });
+      expect(response.error).toBeUndefined();
+      const result = response.result as { content: { text: string }[]; isError?: boolean };
+      return { isError: result.isError === true, payload: JSON.parse(result.content[0]!.text) };
+    };
+    try {
+      const init = await server.request('initialize', {
+        protocolVersion: '2025-11-25',
+        capabilities: { roots: { listChanged: false } },
+        clientInfo: { name: 'project-roots', version: '0' },
+      });
+      expect(init.error).toBeUndefined();
+      server.notify('notifications/initialized');
+
+      const project = await call('eligian_project', { path: 'main.eligian' });
+      expect(project.isError, JSON.stringify(project.payload)).toBe(false);
+      expect(project.payload.root).toBe(announced);
+      expect(projectBriefOf(project.payload)).toMatchObject({ known: true, gate: 'runs' });
+      expect(fs.existsSync(path.join(announced, '.eligian'))).toBe(false);
+
+      // `runs`: the next check is not refused
+      const check = await call('eligian_check', { paths: ['main.eligian'] });
+      expect(check.isError, JSON.stringify(check.payload)).toBe(false);
+    } finally {
+      await server.close();
+    }
+  }, 60_000);
 
   it('FR-062 cwd (the home directory): known: false, gate brief-required, no .eligian/', async () => {
     const home = tempRoot('eligian-project-home-');

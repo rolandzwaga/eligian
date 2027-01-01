@@ -185,8 +185,9 @@ async function pickStart(
   timeline: string,
   playhead: PreviewPlayhead['playhead'] | undefined
 ): Promise<number | undefined> {
-  const position =
-    playhead?.timelineUri === timeline ? Math.round(playhead.position * 100) / 100 : 0;
+  const position = playhead?.timelineNames.includes(timeline)
+    ? Math.round(playhead.position * 100) / 100
+    : 0;
   if (position <= 0) return 0;
   const picked = await vscode.window.showQuickPick(
     [

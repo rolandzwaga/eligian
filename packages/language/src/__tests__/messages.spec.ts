@@ -346,6 +346,34 @@ describe('messages (spec 067)', () => {
       ['through a constant', 'const x = "a" + answer setElementContent(@x, "overwrite")', '@x'],
       ['in a block', 'if (1 == 1) { setElementContent(answer, "overwrite") }', 'answer'],
       ['through an action', 'write(answer)', 'answer'],
+      [
+        'through an operation that makes a text',
+        'concatenateStrings(["Says: ", answer]) setElementContent($operationdata.result, "overwrite")',
+        '$operationdata.result',
+      ],
+      [
+        'through the operation data',
+        'setOperationData({t: {u: answer}}) setElementContent($operationdata.t.u, "overwrite")',
+        '$operationdata.t.u',
+      ],
+      [
+        'as the input that is left out',
+        'setOperationData({template: answer}) setElementContent()',
+        'setElementContent()',
+      ],
+      [
+        'through a loop over an array',
+        'for (x in ["a", answer]) { setElementContent(@@x, "overwrite") }',
+        '@@x',
+      ],
+      [
+        'through an earlier turn of a loop',
+        `for (x in ["a"]) {
+          if (@@x == "b") { setElementContent($operationdata.t, "overwrite") }
+          setOperationData({t: answer})
+        }`,
+        '$operationdata.t',
+      ],
       ['through two actions', 'pass(answer)', 'answer'],
     ])('%s', async (_, body, at) => {
       expect(await check(handler(body))).toMatchObject([{ at, code: 'message-as-html' }]);
@@ -358,6 +386,18 @@ describe('messages (spec 067)', () => {
 
     it('not for plain text, a number or another value', async () => {
       expect(await check(handler('setElementText(answer) plain(answer)'))).toEqual([]);
+      expect(
+        await check(
+          handler(
+            `setOperationData({t: answer}) setOperationData({t: "x"})
+             setElementContent($operationdata.t, "overwrite")
+             concatenateStrings([answer]) concatenateStrings(["y"])
+             setElementContent($operationdata.result, "overwrite")
+             for (x in [answer]) { setElementText(@@x) }
+             for (x in ["z"]) { setElementContent(@@x, "overwrite") }`
+          )
+        )
+      ).toEqual([]);
       expect(
         await check(handler('setElementContent("" + i, "overwrite") write("hi")', 'question', 'i'))
       ).toEqual([]);

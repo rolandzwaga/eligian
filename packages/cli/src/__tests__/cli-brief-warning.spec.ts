@@ -18,10 +18,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { RECORD_FILE, type Via, writeRecordText } from '../mcp/brief/known-programs.js';
 import { evaluateBriefFile, storyboardFor } from './brief-helpers.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
-import { BIN, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
+import { cliBin, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 const HERE = import.meta.dirname;
-const BUILT = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 const PROGRAM = path.join(HERE, '__fixtures__', 'mcp', 'brief', 'gate', 'program');
 const DOCS = path.join(HERE, '__fixtures__', 'mcp', 'docs-mini');
 const PROGRAM_FILES = ['main.eligian', 'layout.html', 'styles.css'];
@@ -90,7 +89,7 @@ interface Run {
 
 /** `bin/cli.js <args>` in `cwd` with a fresh empty state dir. */
 function cli(args: readonly string[], cwd: string): Run {
-  const result = spawnSync(process.execPath, ['--import', UUID_PRELOAD, BIN, ...args], {
+  const result = spawnSync(process.execPath, ['--import', UUID_PRELOAD, cliBin(), ...args], {
     cwd,
     env: { ...process.env, ELIGIAN_STATE_DIR: freshStateDir() },
   });
@@ -195,7 +194,7 @@ function putBrief(dir: string, kind: BriefKind): void {
 }
 
 beforeAll(async () => {
-  if (BUILT) briefs = await writeBriefs();
+  briefs = await writeBriefs();
 }, SLOW);
 
 // ---------------------------------------------------------------------------------------------
@@ -209,7 +208,7 @@ const COMMANDS: readonly (readonly [string, readonly string[]])[] = [
 ];
 
 describe.each(COMMANDS)('eligian %s (SC-010)', (_name, args) => {
-  it.skipIf(!BUILT)(
+  it(
     'stdout (Buffer.equals) and exit code identical with and without an open BRIEF.md; stderr has exactly one more line matching the open line',
     () => {
       const dir = project();
@@ -222,7 +221,7 @@ describe.each(COMMANDS)('eligian %s (SC-010)', (_name, args) => {
     SLOW
   );
 
-  it.skipIf(!BUILT)(
+  it(
     'a record without the program and no BRIEF.md: one more "is none" line',
     () => {
       const dir = project();
@@ -234,7 +233,7 @@ describe.each(COMMANDS)('eligian %s (SC-010)', (_name, args) => {
     SLOW
   );
 
-  it.skipIf(!BUILT)(
+  it(
     'no record: no such line, and no .eligian/ is created',
     () => {
       const dir = project();
@@ -247,7 +246,7 @@ describe.each(COMMANDS)('eligian %s (SC-010)', (_name, args) => {
 });
 
 describe('read failures (FR-055)', () => {
-  it.skipIf(!BUILT).each(COMMANDS)(
+  it.each(COMMANDS)(
     '%s: an unparsable .eligian/programs.json, and a BRIEF.md that is a directory: stdout, exit code and stderr byte-identical to the run without them',
     (_name, args) => {
       const dir = project();
@@ -273,7 +272,6 @@ describe('existing work (FR-053, FR-012 rows 3 and 4)', () => {
   let root = '';
   let run: Run | undefined;
   beforeAll(() => {
-    if (!BUILT) return;
     root = tempDir('eligian-warn-known-');
     for (const [via, kind] of CASES) {
       const dir = project(path.join(root, `${via}-${kind}`));
@@ -283,7 +281,7 @@ describe('existing work (FR-053, FR-012 rows 3 and 4)', () => {
     run = cli(['check', '.', '--format', 'json'], root);
   }, SLOW);
 
-  it.skipIf(!BUILT).each(CASES)(
+  it.each(CASES)(
     'a governed program listed in the record via %s, with a %s brief: no line',
     (via, kind) => {
       expect(run).toBeDefined();
@@ -299,7 +297,7 @@ describe('existing work (FR-053, FR-012 rows 3 and 4)', () => {
     }
   );
 
-  it.skipIf(!BUILT)(
+  it(
     'the same open brief with no record: one line',
     () => {
       const dir = project();
@@ -312,7 +310,7 @@ describe('existing work (FR-053, FR-012 rows 3 and 4)', () => {
     SLOW
   );
 
-  it.skipIf(!BUILT)(
+  it(
     'SC-006 (b) terminal half: a brief approved with state dir A, ELIGIAN_STATE_DIR = B, the program in the record via first-run → no line; no record → exactly one line with state complete',
     () => {
       const known = project();
@@ -336,7 +334,7 @@ describe('dev', () => {
   async function devRun(dir: string): Promise<{ stdout: string; stderr: string }> {
     const child: ChildProcess = spawn(
       process.execPath,
-      [BIN, 'dev', 'main.eligian', '--port', '0'],
+      [cliBin(), 'dev', 'main.eligian', '--port', '0'],
       {
         cwd: dir,
         env: { ...process.env, ELIGIAN_STATE_DIR: freshStateDir() },
@@ -373,30 +371,26 @@ describe('dev', () => {
   let run: { stdout: string; stderr: string } | undefined;
   let dir = '';
   beforeAll(async () => {
-    if (!BUILT) return;
     dir = project();
     putBrief(dir, 'open');
     run = await devRun(dir);
   }, SLOW);
 
-  it.skipIf(!BUILT)('the line is the first stderr line, printed once', () => {
+  it('the line is the first stderr line, printed once', () => {
     expect(run?.stdout ?? '').not.toBe('');
     const lines = stderrLines(run?.stderr ?? '');
     expect(lines[0]).toMatch(OPEN_LINE);
     expect(lines.filter(line => ANY_LINE.test(line))).toHaveLength(1);
   });
 
-  it.skipIf(!BUILT)('no .eligian/programs.json after the run', () => {
+  it('no .eligian/programs.json after the run', () => {
     expect(fs.existsSync(path.join(dir, RECORD_FILE))).toBe(false);
   });
 });
 
 describe('no key (FR-055)', () => {
-  it.skipIf(!BUILT)(
-    'after every run above the state dir is still empty (no brief-key, no *.tmp)',
-    () => {
-      expect(stateDirs.length).toBeGreaterThan(0);
-      for (const dir of stateDirs) expect(fs.readdirSync(dir)).toEqual([]);
-    }
-  );
+  it('after every run above the state dir is still empty (no brief-key, no *.tmp)', () => {
+    expect(stateDirs.length).toBeGreaterThan(0);
+    for (const dir of stateDirs) expect(fs.readdirSync(dir)).toEqual([]);
+  });
 });

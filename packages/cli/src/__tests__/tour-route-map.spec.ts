@@ -17,10 +17,9 @@ import type { IEngineConfiguration } from 'eligius';
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..', '..', '..', '..');
-const CLI = path.resolve(import.meta.dirname, '..', '..', 'bin', 'cli.js');
 const TOUR = path.join(REPO_ROOT, 'examples', 'eligian-tour');
 const MAIN = path.join(TOUR, 'tour.eligian');
 
@@ -258,7 +257,7 @@ describe('the routes of the tour (spec 061 phase 4)', () => {
       fs.writeFileSync(file, JSON.stringify(scenario));
       const result = spawnSync(
         process.execPath,
-        [CLI, 'smoke', MAIN, '--scenario', file, '--format', 'json'],
+        [builtCli(), 'smoke', MAIN, '--scenario', file, '--format', 'json'],
         { cwd: REPO_ROOT, encoding: 'utf8' }
       );
       const output = `${result.stderr}\n${result.stdout}`;

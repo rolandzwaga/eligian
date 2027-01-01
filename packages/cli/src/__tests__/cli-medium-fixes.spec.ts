@@ -17,8 +17,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BundleCompileError, createBundle } from '../bundler/index.js';
 import { CompileError, ParseError } from '../compile-file.js';
 import { deriveDefaultOutputPath, isSamePath } from '../output-path.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const FIXTURES = path.join(__dirname, '__fixtures__');
 const VALID_SOURCE = `styles "./t.css"
 
@@ -95,7 +95,7 @@ describe('CLI binary - source is never overwritten (#37)', () => {
     writeValid(source);
     const original = fs.readFileSync(source, 'utf-8');
 
-    spawnSync('node', [CLI_PATH, source], { encoding: 'utf-8' });
+    spawnSync('node', [builtCli(), source], { encoding: 'utf-8' });
 
     // Regardless of whether the language service accepts the extension, the
     // default output path must not clobber the input.
@@ -107,11 +107,29 @@ describe('CLI binary - source is never overwritten (#37)', () => {
     writeValid(source);
     const original = fs.readFileSync(source, 'utf-8');
 
-    const run = spawnSync('node', [CLI_PATH, source, '-o', source], { encoding: 'utf-8' });
+    const run = spawnSync('node', [builtCli(), source, '-o', source], { encoding: 'utf-8' });
 
     expect(run.status).not.toBe(0);
     expect(run.stderr).toContain('refusing to overwrite');
     expect(fs.readFileSync(source, 'utf-8')).toBe(original);
+  });
+
+  it.each([
+    ['its locales with the default output', 'locales "./story.json"\n', 'story.json', []],
+    ['its layout with -o', 'layout "./page.html"\n', 'page.html', ['-o', 'page.html']],
+  ])('refuses to replace %s', (_what, line, name, args) => {
+    const source = path.join(tmpdir, 'story.eligian');
+    writeValid(source);
+    fs.writeFileSync(source, `${line}${fs.readFileSync(source, 'utf-8')}`);
+    fs.writeFileSync(path.join(tmpdir, name), 'mine');
+
+    const run = spawnSync('node', [builtCli(), source, ...args], {
+      cwd: tmpdir,
+      encoding: 'utf-8',
+    });
+
+    expect(run.status).not.toBe(0);
+    expect(fs.readFileSync(path.join(tmpdir, name), 'utf-8')).toBe('mine');
   });
 });
 
@@ -158,12 +176,12 @@ describe('bundle mode preserves compile error details (#40)', () => {
   });
 
   it('CLI --bundle prints the same detailed output as a plain compile', () => {
-    const plain = spawnSync('node', [CLI_PATH, INVALID_SYNTAX_FIXTURE, '-o', '-'], {
+    const plain = spawnSync('node', [builtCli(), INVALID_SYNTAX_FIXTURE, '-o', '-'], {
       encoding: 'utf-8',
     });
     const bundle = spawnSync(
       'node',
-      [CLI_PATH, INVALID_SYNTAX_FIXTURE, '--bundle', '-o', path.join(tmpdir, 'b'), '--force'],
+      [builtCli(), INVALID_SYNTAX_FIXTURE, '--bundle', '-o', path.join(tmpdir, 'b'), '--force'],
       { encoding: 'utf-8' }
     );
 

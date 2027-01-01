@@ -9,8 +9,8 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eligianMapPath, validateOptionCombination } from '../cli-options.js';
 import { compileFile } from '../compile-file.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const RAF_AND_VIDEO = path.join(__dirname, '__fixtures__/mcp/compile/raf-and-video/main.eligian');
 
 describe('--eligian-map (audit idea #14)', () => {
@@ -37,7 +37,7 @@ timeline "t" in "#stage" using raf {
     const output = path.join(dir, 'story.json');
     const run = spawnSync(
       'node',
-      [CLI_PATH, path.join(dir, 'story.eligian'), '-o', output, '--eligian-map'],
+      [builtCli(), path.join(dir, 'story.eligian'), '-o', output, '--eligian-map'],
       {
         encoding: 'utf-8',
       }
@@ -59,7 +59,7 @@ timeline "t" in "#stage" using raf {
   });
 
   it('is not written without the flag', () => {
-    const run = spawnSync('node', [CLI_PATH, path.join(dir, 'story.eligian')], {
+    const run = spawnSync('node', [builtCli(), path.join(dir, 'story.eligian')], {
       encoding: 'utf-8',
     });
     expect(run.status, run.stderr).toBe(0);
@@ -94,7 +94,7 @@ timeline "t" in "#stage" using raf {
     fs.mkdirSync(path.dirname(output));
     const run = spawnSync(
       'node',
-      [CLI_PATH, 'compile', RAF_AND_VIDEO, '--eligian-map', '-o', output],
+      [builtCli(), 'compile', RAF_AND_VIDEO, '--eligian-map', '-o', output],
       { encoding: 'utf-8' }
     );
     expect(run.status, run.stderr).toBe(0);

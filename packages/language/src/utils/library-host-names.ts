@@ -26,6 +26,7 @@ import {
   type LibraryResolver,
 } from './action-scope.js';
 import { getOperationCallName } from './operation-call-utils.js';
+import { actionsStartedBy } from './started-actions.js';
 
 /** A library action that a program reaches. */
 export interface ReachedAction {
@@ -42,6 +43,8 @@ export interface LibraryCall extends ReachedAction {
   readonly call: OperationCall;
   /** The action it calls; undefined for an operation, and for an unknown name. */
   readonly callee: ActionDefinition | undefined;
+  /** The callee, and the actions it lists for a controller. */
+  readonly starts: readonly ActionDefinition[];
 }
 
 /** One literal host name used by a library action that a program reaches. */
@@ -71,15 +74,17 @@ export function libraryHostNameUses(
 function callsOf(
   action: ActionDefinition,
   resolveLibrary: LibraryResolver
-): Pick<LibraryCall, 'call' | 'callee'>[] {
+): Pick<LibraryCall, 'call' | 'callee' | 'starts'>[] {
   const root = getActionScopeRoot(action);
   if (!root) return [];
   const callables = getCallableActions(root, resolveLibrary);
+  const find = (name: string) => findCallableAction(name, callables)?.action;
   return AstUtils.streamAllContents(action)
     .filter(isOperationCall)
     .map(call => ({
       call,
-      callee: findCallableAction(getOperationCallName(call), callables)?.action,
+      callee: find(getOperationCallName(call)),
+      starts: actionsStartedBy(call, find),
     }))
     .toArray();
 }
@@ -97,7 +102,7 @@ export const libraryCalls = (
 
 /**
  * Every library action `program` reaches: the actions its library imports name, and
- * every action those call, resolved as a call inside a library resolves (the callable actions of
+ * every action those start, resolved as a call inside a library resolves (the callable actions of
  * the action's own root), through any depth. Pure: reads the ASTs only. Cycles terminate (visited
  * actions); an unresolved library or action contributes nothing.
  */
@@ -135,7 +140,7 @@ export function libraryActions(
           action,
           libraryPath: libraryPathOf(programUri, action),
         });
-        work.push(...callsOf(action, resolveLibrary).flatMap(({ callee }) => callee ?? []));
+        work.push(...callsOf(action, resolveLibrary).flatMap(({ starts }) => starts));
       }
     }
   }

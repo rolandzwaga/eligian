@@ -35,7 +35,6 @@ const SMOKE_PROJECT = path.join(FIXTURES, 'smoke-tool');
 const GATE_PROGRAM = path.join(FIXTURES, 'brief', 'gate', 'program');
 /** Spec 060 phase 4: a program with one shader import (copied before the server starts). */
 const SHADERS_PROJECT = path.join(HERE, '__fixtures__', 'shaders-smoke');
-const built = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 
 const NOISE_SENTINELS = [
   'NOISE-SENTINEL-console.log',
@@ -214,349 +213,323 @@ describe('stdout carries only protocol frames', () => {
 });
 
 describe('stdout carries only protocol frames (server runs)', () => {
-  test.skipIf(!built)(
-    'with console noise after initialize',
-    async () => {
-      const trigger = triggerPath();
-      const server = spawnServer({
-        preload: path.join(FIXTURES, 'noise.mjs'),
-        env: { ...process.env, ELIGIAN_NOISE_TRIGGER: trigger },
-        cwd: NOISE_PROJECT,
+  test('with console noise after initialize', async () => {
+    const trigger = triggerPath();
+    const server = spawnServer({
+      preload: path.join(FIXTURES, 'noise.mjs'),
+      env: { ...process.env, ELIGIAN_NOISE_TRIGGER: trigger },
+      cwd: NOISE_PROJECT,
+    });
+    const recorded = recordStdout(server.child);
+    try {
+      const initialize = await server.request('initialize', INITIALIZE);
+      expect(initialize.result).toBeDefined();
+
+      // the redirect is installed by now: the preload writes once the trigger exists
+      fs.writeFileSync(trigger, '');
+      await vi.waitFor(
+        () => {
+          for (const sentinel of NOISE_SENTINELS) expect(server.stderr()).toContain(sentinel);
+        },
+        { timeout: 10_000, interval: 50 }
+      );
+
+      server.notify('notifications/initialized');
+      const tools = await server.request('tools/list');
+      expect(tools.error).toBeUndefined();
+
+      // Phase 4 SC-013: the resource and prompt methods answer in frames too
+      const resources = await server.request('resources/list');
+      expect(resources.error).toBeUndefined();
+      expect(JSON.stringify(resources.result)).toContain('eligian://docs/storyboard');
+      const storyboard = await server.request('resources/read', {
+        uri: 'eligian://docs/storyboard',
       });
-      const recorded = recordStdout(server.child);
-      try {
-        const initialize = await server.request('initialize', INITIALIZE);
-        expect(initialize.result).toBeDefined();
+      expect(storyboard.error).toBeUndefined();
+      const missing = await server.request('resources/read', { uri: 'eligian://docs/nope' });
+      expect(missing.error).toBeDefined();
+      const prompt = await server.request('prompts/get', {
+        name: 'new-presentation',
+        arguments: { idea: 'x' },
+      });
+      expect(prompt.error).toBeUndefined();
 
-        // the redirect is installed by now: the preload writes once the trigger exists
-        fs.writeFileSync(trigger, '');
-        await vi.waitFor(
-          () => {
-            for (const sentinel of NOISE_SENTINELS) expect(server.stderr()).toContain(sentinel);
-          },
-          { timeout: 10_000, interval: 50 }
-        );
+      const check = await server.request('tools/call', {
+        name: 'eligian_check',
+        arguments: { paths: [NOISE_PROJECT] },
+      });
+      expect(check.error).toBeUndefined();
+      const result = check.result as { content: { text: string }[]; isError?: boolean };
+      const text = result.content[0].text;
+      const payload = JSON.parse(text);
+      expect(result.isError, text).not.toBe(true);
+      // the fixture ran through Langium, Typir, the Eligius lint and the review pass
+      const codes = (payload.diagnostics as { code: string }[]).map(d => d.code);
+      expect(codes).toContain('controller-imbalance');
+      expect(codes.some(code => code.startsWith('eligius-'))).toBe(true);
 
-        server.notify('notifications/initialized');
-        const tools = await server.request('tools/list');
-        expect(tools.error).toBeUndefined();
+      await server.close();
+      await recorded.closed;
 
-        // Phase 4 SC-013: the resource and prompt methods answer in frames too
-        const resources = await server.request('resources/list');
-        expect(resources.error).toBeUndefined();
-        expect(JSON.stringify(resources.result)).toContain('eligian://docs/storyboard');
-        const storyboard = await server.request('resources/read', {
-          uri: 'eligian://docs/storyboard',
-        });
-        expect(storyboard.error).toBeUndefined();
-        const missing = await server.request('resources/read', { uri: 'eligian://docs/nope' });
-        expect(missing.error).toBeDefined();
-        const prompt = await server.request('prompts/get', {
-          name: 'new-presentation',
-          arguments: { idea: 'x' },
-        });
-        expect(prompt.error).toBeUndefined();
-
-        const check = await server.request('tools/call', {
-          name: 'eligian_check',
-          arguments: { paths: [NOISE_PROJECT] },
-        });
-        expect(check.error).toBeUndefined();
-        const result = check.result as { content: { text: string }[]; isError?: boolean };
-        const text = result.content[0].text;
-        const payload = JSON.parse(text);
-        expect(result.isError, text).not.toBe(true);
-        // the fixture ran through Langium, Typir, the Eligius lint and the review pass
-        const codes = (payload.diagnostics as { code: string }[]).map(d => d.code);
-        expect(codes).toContain('controller-imbalance');
-        expect(codes.some(code => code.startsWith('eligius-'))).toBe(true);
-
-        await server.close();
-        await recorded.closed;
-
-        expectOnlyFrames(recorded.stdout());
-        for (const sentinel of NOISE_SENTINELS) {
-          expect(recorded.stdout()).not.toContain(sentinel);
-          expect(server.stderr()).toContain(sentinel);
-        }
-        const telemetry = server
-          .stderr()
-          .split('\n')
-          .filter(line => line.startsWith('{"t":'))
-          .map(line => JSON.parse(line) as { tool: string });
-        expect(telemetry.some(line => line.tool === 'eligian_check')).toBe(true);
-
-        // SC-019: the header carries the CLI version of package.json
-        expect(payload.header).toMatch(HEADER);
-        expect(text.startsWith(`{"header":"eligian ${CLI_VERSION} · `)).toBe(true);
-      } finally {
-        server.child.kill();
+      expectOnlyFrames(recorded.stdout());
+      for (const sentinel of NOISE_SENTINELS) {
+        expect(recorded.stdout()).not.toContain(sentinel);
+        expect(server.stderr()).toContain(sentinel);
       }
-    },
-    60_000
-  );
+      const telemetry = server
+        .stderr()
+        .split('\n')
+        .filter(line => line.startsWith('{"t":'))
+        .map(line => JSON.parse(line) as { tool: string });
+      expect(telemetry.some(line => line.tool === 'eligian_check')).toBe(true);
+
+      // SC-019: the header carries the CLI version of package.json
+      expect(payload.header).toMatch(HEADER);
+      expect(text.startsWith(`{"header":"eligian ${CLI_VERSION} · `)).toBe(true);
+    } finally {
+      server.child.kill();
+    }
+  }, 60_000);
 
   // SC-008(5): the smoke child's stdout is read by the tool, never passed through
-  test.skipIf(!built)(
-    'stdout stays pure NDJSON during an eligian_smoke call (default cliPath)',
-    async () => {
-      const server = spawnServer({ cwd: SMOKE_PROJECT });
-      const recorded = recordStdout(server.child);
-      try {
-        const initialize = await server.request('initialize', INITIALIZE);
-        expect(initialize.result).toBeDefined();
-        server.notify('notifications/initialized');
+  test('stdout stays pure NDJSON during an eligian_smoke call (default cliPath)', async () => {
+    const server = spawnServer({ cwd: SMOKE_PROJECT });
+    const recorded = recordStdout(server.child);
+    try {
+      const initialize = await server.request('initialize', INITIALIZE);
+      expect(initialize.result).toBeDefined();
+      server.notify('notifications/initialized');
 
-        const smoke = await server.request('tools/call', {
-          name: 'eligian_smoke',
-          arguments: { paths: [path.join(SMOKE_PROJECT, 'a', 'main.eligian')] },
-        });
-        expect(smoke.error).toBeUndefined();
-        const result = smoke.result as { content: { text: string }[]; isError?: boolean };
-        const text = result.content[0].text;
-        expect(result.isError, text).not.toBe(true);
-        // a timeline came back: the default cliPath (the bundle's bin/cli.js) resolved
-        const payload = JSON.parse(text) as { files: { timelines: unknown[] }[] };
-        const timelines = payload.files.flatMap(file => file.timelines);
-        expect(timelines.length, text).toBeGreaterThanOrEqual(1);
+      const smoke = await server.request('tools/call', {
+        name: 'eligian_smoke',
+        arguments: { paths: [path.join(SMOKE_PROJECT, 'a', 'main.eligian')] },
+      });
+      expect(smoke.error).toBeUndefined();
+      const result = smoke.result as { content: { text: string }[]; isError?: boolean };
+      const text = result.content[0].text;
+      expect(result.isError, text).not.toBe(true);
+      // a timeline came back: the default cliPath (the bundle's bin/cli.js) resolved
+      const payload = JSON.parse(text) as { files: { timelines: unknown[] }[] };
+      const timelines = payload.files.flatMap(file => file.timelines);
+      expect(timelines.length, text).toBeGreaterThanOrEqual(1);
 
-        await server.close();
-        await recorded.closed;
+      await server.close();
+      await recorded.closed;
 
-        expectOnlyFrames(recorded.stdout());
-      } finally {
-        server.child.kill();
-      }
-    },
-    60_000
-  );
+      expectOnlyFrames(recorded.stdout());
+    } finally {
+      server.child.kill();
+    }
+  }, 60_000);
 
   // Spec 060 phase 4 SC-018: the shader templates travel in the result frame, nowhere else
-  test.skipIf(!built)(
-    'eligian_compile full returns templates in frames only',
-    async () => {
-      const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-shaders-')));
-      tempDirs.push(project);
-      fs.cpSync(SHADERS_PROJECT, project, { recursive: true });
-      const server = spawnServer({ cwd: project });
-      const recorded = recordStdout(server.child);
-      try {
-        const initialize = await server.request('initialize', INITIALIZE);
-        expect(initialize.result).toBeDefined();
-        server.notify('notifications/initialized');
+  test('eligian_compile full returns templates in frames only', async () => {
+    const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-shaders-')));
+    tempDirs.push(project);
+    fs.cpSync(SHADERS_PROJECT, project, { recursive: true });
+    const server = spawnServer({ cwd: project });
+    const recorded = recordStdout(server.child);
+    try {
+      const initialize = await server.request('initialize', INITIALIZE);
+      expect(initialize.result).toBeDefined();
+      server.notify('notifications/initialized');
 
-        const compile = await server.request('tools/call', {
-          name: 'eligian_compile',
-          arguments: { path: 'main.eligian', view: 'full' },
-        });
-        expect(compile.error, server.stderr()).toBeUndefined();
-        const result = compile.result as {
-          content: { text: string }[];
-          isError?: boolean;
-          structuredContent?: { templates?: Record<string, string> };
-        };
-        const text = result.content[0].text;
-        expect(result.isError, text).not.toBe(true);
-        const shader = fs.readFileSync(path.join(project, 'dots.frag'), 'utf8');
-        expect(result.structuredContent?.templates).toEqual({ 'shader/dots.frag': shader });
-        expect(JSON.parse(text).templates).toEqual({ 'shader/dots.frag': shader });
+      const compile = await server.request('tools/call', {
+        name: 'eligian_compile',
+        arguments: { path: 'main.eligian', view: 'full' },
+      });
+      expect(compile.error, server.stderr()).toBeUndefined();
+      const result = compile.result as {
+        content: { text: string }[];
+        isError?: boolean;
+        structuredContent?: { templates?: Record<string, string> };
+      };
+      const text = result.content[0].text;
+      expect(result.isError, text).not.toBe(true);
+      const shader = fs.readFileSync(path.join(project, 'dots.frag'), 'utf8');
+      expect(result.structuredContent?.templates).toEqual({ 'shader/dots.frag': shader });
+      expect(JSON.parse(text).templates).toEqual({ 'shader/dots.frag': shader });
 
-        await server.close();
-        await recorded.closed;
+      await server.close();
+      await recorded.closed;
 
-        expectOnlyFrames(recorded.stdout());
-      } finally {
-        server.child.kill();
-      }
-    },
-    60_000
-  );
+      expectOnlyFrames(recorded.stdout());
+    } finally {
+      server.child.kill();
+    }
+  }, 60_000);
 
   // Spec 059 SC-009 (FR-035): the brief interview writes BRIEF.md, never stdout
-  test.skipIf(!built)(
-    'eligian_brief over the spawned server leaves stdout pure',
-    async () => {
-      const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-brief-')));
-      tempDirs.push(project);
-      const server = spawnServer({ cwd: project });
-      const recorded = recordStdout(server.child);
-      try {
-        const initialize = await server.request('initialize', INITIALIZE);
-        expect(initialize.result).toBeDefined();
-        server.notify('notifications/initialized');
+  test('eligian_brief over the spawned server leaves stdout pure', async () => {
+    const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-brief-')));
+    tempDirs.push(project);
+    const server = spawnServer({ cwd: project });
+    const recorded = recordStdout(server.child);
+    try {
+      const initialize = await server.request('initialize', INITIALIZE);
+      expect(initialize.result).toBeDefined();
+      server.notify('notifications/initialized');
 
-        const call = async (args: Record<string, unknown>) => {
-          const response = await server.request('tools/call', {
-            name: 'eligian_brief',
-            arguments: args,
-          });
-          expect(response.error, server.stderr()).toBeUndefined();
-          const result = response.result as { content: { text: string }[]; isError?: boolean };
-          const text = result.content[0].text;
-          expect(result.isError, text).not.toBe(true);
-          return JSON.parse(text) as {
-            round: { id: string }[];
-            rejected: unknown[];
-            file: string;
-          };
-        };
-
-        const status = await call({ action: 'status', idea: TERSE.idea });
-        expect(status.round.length).toBeGreaterThan(0);
-        const id = status.round[0].id;
-        const entry = TERSE.answers[id];
-        if (entry === undefined) throw new Error(`the terse persona has no answer for ${id}`);
-        const one = 'values' in entry ? entry.values[0] : entry;
-        const answered = await call({
-          action: 'answer',
-          answers: [
-            { id, value: one.value, ...(one.delegated === true ? { delegated: true } : {}) },
-          ],
+      const call = async (args: Record<string, unknown>) => {
+        const response = await server.request('tools/call', {
+          name: 'eligian_brief',
+          arguments: args,
         });
-        expect(answered.rejected).toEqual([]);
-        expect(fs.existsSync(answered.file)).toBe(true);
+        expect(response.error, server.stderr()).toBeUndefined();
+        const result = response.result as { content: { text: string }[]; isError?: boolean };
+        const text = result.content[0].text;
+        expect(result.isError, text).not.toBe(true);
+        return JSON.parse(text) as {
+          round: { id: string }[];
+          rejected: unknown[];
+          file: string;
+        };
+      };
 
-        await server.close();
-        await recorded.closed;
+      const status = await call({ action: 'status', idea: TERSE.idea });
+      expect(status.round.length).toBeGreaterThan(0);
+      const id = status.round[0].id;
+      const entry = TERSE.answers[id];
+      if (entry === undefined) throw new Error(`the terse persona has no answer for ${id}`);
+      const one = 'values' in entry ? entry.values[0] : entry;
+      const answered = await call({
+        action: 'answer',
+        answers: [{ id, value: one.value, ...(one.delegated === true ? { delegated: true } : {}) }],
+      });
+      expect(answered.rejected).toEqual([]);
+      expect(fs.existsSync(answered.file)).toBe(true);
 
-        expectOnlyFrames(recorded.stdout());
-      } finally {
-        server.child.kill();
-      }
-    },
-    60_000
-  );
+      await server.close();
+      await recorded.closed;
+
+      expectOnlyFrames(recorded.stdout());
+    } finally {
+      server.child.kill();
+    }
+  }, 60_000);
 
   // Spec 059 Phase 2 SC-014: elicitation requests are server request frames on stdout
-  test.skipIf(!built)(
-    'elicitation frames keep stdout pure',
-    async () => {
-      const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-elicit-')));
-      const stateDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-state-')));
-      tempDirs.push(project, stateDir);
-      const server = spawnServer({
-        cwd: project,
-        env: { ...process.env, ELIGIAN_STATE_DIR: stateDir },
+  test('elicitation frames keep stdout pure', async () => {
+    const project = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-elicit-')));
+    const stateDir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-state-')));
+    tempDirs.push(project, stateDir);
+    const server = spawnServer({
+      cwd: project,
+      env: { ...process.env, ELIGIAN_STATE_DIR: stateDir },
+    });
+    const recorded = recordStdout(server.child);
+    const elicited: string[] = [];
+    server.onFrame(frame => {
+      const request = frame as {
+        id?: string | number;
+        method?: unknown;
+        params?: { requestedSchema?: { properties?: Record<string, unknown> } };
+      };
+      if (request.method !== 'elicitation/create' || request.id === undefined) return;
+      // the one required boolean: `confirmed` for confirm, `approved` for approve-storyboard
+      const field = Object.keys(request.params?.requestedSchema?.properties ?? {})[0];
+      elicited.push(field);
+      server.send({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: { action: 'accept', content: { [field]: true } },
       });
-      const recorded = recordStdout(server.child);
-      const elicited: string[] = [];
-      server.onFrame(frame => {
-        const request = frame as {
-          id?: string | number;
-          method?: unknown;
-          params?: { requestedSchema?: { properties?: Record<string, unknown> } };
-        };
-        if (request.method !== 'elicitation/create' || request.id === undefined) return;
-        // the one required boolean: `confirmed` for confirm, `approved` for approve-storyboard
-        const field = Object.keys(request.params?.requestedSchema?.properties ?? {})[0];
-        elicited.push(field);
-        server.send({
-          jsonrpc: '2.0',
-          id: request.id,
-          result: { action: 'accept', content: { [field]: true } },
-        });
+    });
+    try {
+      const initialize = await server.request('initialize', {
+        ...INITIALIZE,
+        capabilities: { elicitation: { form: {} } },
       });
-      try {
-        const initialize = await server.request('initialize', {
-          ...INITIALIZE,
-          capabilities: { elicitation: { form: {} } },
-        });
-        expect(initialize.result).toBeDefined();
-        server.notify('notifications/initialized');
+      expect(initialize.result).toBeDefined();
+      server.notify('notifications/initialized');
 
-        const call = async (name: string, args: Record<string, unknown>) => {
-          const response = await server.request('tools/call', { name, arguments: args });
-          expect(response.error, server.stderr()).toBeUndefined();
-          const result = response.result as { content: { text: string }[]; isError?: boolean };
-          return { isError: result.isError === true, payload: JSON.parse(result.content[0].text) };
-        };
-        const brief = async (args: Record<string, unknown>) => {
-          const result = await call('eligian_brief', args);
-          expect(result.isError, JSON.stringify(result.payload)).toBe(false);
-          return result.payload;
-        };
+      const call = async (name: string, args: Record<string, unknown>) => {
+        const response = await server.request('tools/call', { name, arguments: args });
+        expect(response.error, server.stderr()).toBeUndefined();
+        const result = response.result as { content: { text: string }[]; isError?: boolean };
+        return { isError: result.isError === true, payload: JSON.parse(result.content[0].text) };
+      };
+      const brief = async (args: Record<string, unknown>) => {
+        const result = await call('eligian_brief', args);
+        expect(result.isError, JSON.stringify(result.payload)).toBe(false);
+        return result.payload;
+      };
 
-        const run = await runPersona(
-          TERSE,
-          async answers => (await brief({ action: 'answer', answers })) as Step,
-          async () => (await brief({ action: 'status', idea: TERSE.idea })) as Step
+      const run = await runPersona(
+        TERSE,
+        async answers => (await brief({ action: 'answer', answers })) as Step,
+        async () => (await brief({ action: 'status', idea: TERSE.idea })) as Step
+      );
+      expect(run.final.state).toBe('complete');
+
+      // a gated call refused: the program's directory has a complete, unconfirmed brief
+      fs.cpSync(GATE_PROGRAM, project, { recursive: true });
+      const refused = await call('eligian_check', { paths: ['main.eligian'] });
+      expect(refused.isError, JSON.stringify(refused.payload)).toBe(true);
+      expect(refused.payload.error.kind).toBe('gate');
+      expect(refused.payload.error.gate.code).toBe('brief-not-confirmed');
+
+      const confirmed = await brief({ action: 'confirm' });
+      expect(confirmed.state).toBe('confirmed');
+      expect(confirmed.signoff).toEqual({ mode: 'elicitation' });
+
+      fs.writeFileSync(
+        path.join(project, 'STORYBOARD.md'),
+        storyboardFor(await evaluateBriefFile(project, { stateDir }))
+      );
+      const approved = await brief({ action: 'approve-storyboard' });
+      expect(approved.state).toBe('approved');
+      expect(approved.signoff).toEqual({ mode: 'elicitation' });
+
+      await server.close();
+      await recorded.closed;
+
+      expect(elicited).toEqual(['confirmed', 'approved']);
+      const requests = server
+        .frames()
+        .filter(
+          frame =>
+            (frame as { method?: unknown }).method === 'elicitation/create' &&
+            (frame as { id?: unknown }).id !== undefined
         );
-        expect(run.final.state).toBe('complete');
+      expect(requests.length).toBeGreaterThanOrEqual(1);
+      expectOnlyFrames(recorded.stdout());
+      expectOnlyFrames(
+        server
+          .stdoutLines()
+          .map(line => `${line}\n`)
+          .join('')
+      );
+    } finally {
+      server.child.kill();
+    }
+  }, 120_000);
 
-        // a gated call refused: the program's directory has a complete, unconfirmed brief
-        fs.cpSync(GATE_PROGRAM, project, { recursive: true });
-        const refused = await call('eligian_check', { paths: ['main.eligian'] });
-        expect(refused.isError, JSON.stringify(refused.payload)).toBe(true);
-        expect(refused.payload.error.kind).toBe('gate');
-        expect(refused.payload.error.gate.code).toBe('brief-not-confirmed');
+  test('an uncaught exception goes to stderr', async () => {
+    const trigger = triggerPath();
+    const server = spawnServer({
+      preload: path.join(FIXTURES, 'crash.mjs'),
+      env: { ...process.env, ELIGIAN_NOISE_TRIGGER: trigger },
+      cwd: NOISE_PROJECT,
+    });
+    const recorded = recordStdout(server.child);
+    try {
+      const initialize = await server.request('initialize', INITIALIZE);
+      expect(initialize.result).toBeDefined();
 
-        const confirmed = await brief({ action: 'confirm' });
-        expect(confirmed.state).toBe('confirmed');
-        expect(confirmed.signoff).toEqual({ mode: 'elicitation' });
+      fs.writeFileSync(trigger, '');
+      const exit = await server.exited;
+      await recorded.closed;
 
-        fs.writeFileSync(
-          path.join(project, 'STORYBOARD.md'),
-          storyboardFor(await evaluateBriefFile(project, { stateDir }))
-        );
-        const approved = await brief({ action: 'approve-storyboard' });
-        expect(approved.state).toBe('approved');
-        expect(approved.signoff).toEqual({ mode: 'elicitation' });
-
-        await server.close();
-        await recorded.closed;
-
-        expect(elicited).toEqual(['confirmed', 'approved']);
-        const requests = server
-          .frames()
-          .filter(
-            frame =>
-              (frame as { method?: unknown }).method === 'elicitation/create' &&
-              (frame as { id?: unknown }).id !== undefined
-          );
-        expect(requests.length).toBeGreaterThanOrEqual(1);
-        expectOnlyFrames(recorded.stdout());
-        expectOnlyFrames(
-          server
-            .stdoutLines()
-            .map(line => `${line}\n`)
-            .join('')
-        );
-      } finally {
-        server.child.kill();
-      }
-    },
-    120_000
-  );
-
-  test.skipIf(!built)(
-    'an uncaught exception goes to stderr',
-    async () => {
-      const trigger = triggerPath();
-      const server = spawnServer({
-        preload: path.join(FIXTURES, 'crash.mjs'),
-        env: { ...process.env, ELIGIAN_NOISE_TRIGGER: trigger },
-        cwd: NOISE_PROJECT,
-      });
-      const recorded = recordStdout(server.child);
-      try {
-        const initialize = await server.request('initialize', INITIALIZE);
-        expect(initialize.result).toBeDefined();
-
-        fs.writeFileSync(trigger, '');
-        const exit = await server.exited;
-        await recorded.closed;
-
-        expect(exit.code).not.toBeNull();
-        expect(exit.code).not.toBe(0);
-        expect(server.stderr()).toContain('CRASH-SENTINEL uncaught exception from the preload');
-        expect(recorded.stdout()).not.toContain('CRASH-SENTINEL');
-        expectOnlyFrames(recorded.stdout());
-      } finally {
-        server.child.kill();
-      }
-    },
-    60_000
-  );
+      expect(exit.code).not.toBeNull();
+      expect(exit.code).not.toBe(0);
+      expect(server.stderr()).toContain('CRASH-SENTINEL uncaught exception from the preload');
+      expect(recorded.stdout()).not.toContain('CRASH-SENTINEL');
+      expectOnlyFrames(recorded.stdout());
+    } finally {
+      server.child.kill();
+    }
+  }, 60_000);
 
   it('a tool defect is logged to stderr and answered as kind internal', async () => {
     const dyingLock = Layer.succeed(

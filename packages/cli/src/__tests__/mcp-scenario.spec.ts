@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { loadEligius, smokeWindow } from '../smoke/dom-environment.js';
 import {
@@ -21,7 +21,7 @@ import {
 } from '../smoke/scenario.js';
 import { runSmoke, smokeFile } from '../smoke/smoke-command.js';
 import { type SmokeResult, smokeConfig } from '../smoke/smoke-runner.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli } from './fresh-bundle.js';
 
 /** The parsed scenario, failing the test with the message when parsing refuses. */
 const accepted = (json: unknown): Scenario => {
@@ -569,7 +569,6 @@ describe('scenario', () => {
 });
 
 describe('--scenario', () => {
-  const BIN = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-scenario-cli-'));
   afterAll(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -586,7 +585,7 @@ describe('--scenario', () => {
   /** Run the built CLI to its exit: stdout, stderr and the exit code. */
   const cli = (args: readonly string[]) =>
     new Promise<{ stdout: string; stderr: string; exitCode: number | null }>((resolve, reject) => {
-      const child = spawn(process.execPath, [BIN, ...args], { cwd: FIXTURES });
+      const child = spawn(process.execPath, [builtCli(), ...args], { cwd: FIXTURES });
       let stdout = '';
       let stderr = '';
       child.stdout.setEncoding('utf-8').on('data', (chunk: string) => {
@@ -659,8 +658,6 @@ describe('--scenario', () => {
   });
 
   describe('spawned', () => {
-    beforeAll(() => requireFreshBundle());
-
     it('assertion rules: each exit 2 with nothing played', async () => {
       const cases: [string, unknown, string][] = [
         [

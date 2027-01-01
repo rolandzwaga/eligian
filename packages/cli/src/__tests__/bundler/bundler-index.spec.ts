@@ -1,12 +1,4 @@
-/**
- * Bundler Index Integration Tests
- *
- * Integration tests for the createBundle function that orchestrates
- * the entire bundle creation process.
- *
- * Uses OS temp directory for test isolation per Vitest best practices:
- * @see https://sdorra.dev/posts/2024-02-12-vitest-tmpdir
- */
+/** `createBundle`: what it writes, where, and when it refuses. */
 
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
@@ -16,338 +8,101 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { createBundle, OutputExistsError } from '../../bundler/index.js';
 import type { BundleOptions } from '../../bundler/types.js';
 
-/**
- * Creates a unique temporary directory for test isolation
- */
-async function createTempDir(): Promise<string> {
-  const ostmpdir = os.tmpdir();
-  const tmpdir = path.join(ostmpdir, 'eligian-bundler-test-');
-  return await fs.mkdtemp(tmpdir);
-}
-
-/**
- * Creates a minimal .eligian file in the temp directory
- */
-async function createMinimalEligianFile(
-  dir: string,
-  name: string = 'test.eligian'
-): Promise<string> {
-  const content = `
-timeline "Test Presentation" in "#app" using raf {
-  at 0s..5s selectElement("#slide1")
+const PROGRAM = `styles "./styles.css"
+timeline "Test Presentation" in "body" using raf {
+  at 0s..1s [ selectElement(".slide") ] [ ]
 }
 `;
-  const filePath = path.join(dir, name);
-  await fs.writeFile(filePath, content);
-  return filePath;
-}
 
-/**
- * Creates an .eligian file with CSS imports
- */
-async function createEligianWithCSS(dir: string): Promise<string> {
-  // Create CSS file
-  const cssContent = `
-.slide { background: #fff; padding: 20px; }
-.visible { display: block; }
-.hidden { display: none; }
-`;
-  await fs.writeFile(path.join(dir, 'styles.css'), cssContent);
+describe('createBundle', () => {
+  let dir: string;
 
-  // Create Eligian file with CSS import
-  const content = `
-styles "./styles.css"
-
-endable action showSlide [
-  selectElement(".slide")
-  addClass("visible")
-] [
-  selectElement(".slide")
-  removeClass("visible")
-]
-
-timeline "Presentation with Styles" in "#container" using raf {
-  at 0s..5s showSlide()
-}
-`;
-  const filePath = path.join(dir, 'presentation.eligian');
-  await fs.writeFile(filePath, content);
-  return filePath;
-}
-
-// NOTE: These integration tests are skipped due to bundler compilation issues.
-// The bundler throws "ParseError: Failed to parse Eligian source" even for valid Eligian syntax.
-// TODO: Investigate bundler/compiler integration - may be a Langium service initialization issue.
-// See: https://github.com/anthropics/eligian/issues/XXX (create issue to track)
-describe.skip('Bundler Index - createBundle (Feature 040, Phase 3 - integration)', () => {
-  let tmpdir: string;
-
-  // Create fresh temp directory before each test
   beforeEach(async () => {
-    tmpdir = await createTempDir();
+    dir = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-bundler-test-'));
+    await fs.writeFile(path.join(dir, 'styles.css'), '.slide { background: #fff; }');
   });
+  afterEach(() => fs.rm(dir, { recursive: true, force: true }));
 
-  // Clean up temp directory after each test
-  afterEach(async () => {
-    try {
-      await fs.rm(tmpdir, { recursive: true, force: true });
-    } catch {
-      // Ignore cleanup errors
-    }
-  });
+  const write = async (name: string, content: string = PROGRAM): Promise<string> => {
+    const file = path.join(dir, name);
+    await fs.writeFile(file, content);
+    return file;
+  };
+  const bundle = (file: string, options?: BundleOptions) =>
+    Effect.runPromise(createBundle(file, options));
+  const read = (outputDir: string, name: string) =>
+    fs.readFile(path.join(outputDir, name), 'utf-8');
 
-  describe('Minimal Bundle Creation', () => {
-    test('should create bundle from minimal .eligian file', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
+  test('writes the page and its script next to the program, and reports them', async () => {
+    const { outputDir, files, stats } = await bundle(await write('talk.eligian'));
 
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      expect(result).toBeDefined();
-      expect(result.outputDir).toBeDefined();
-      expect(result.files).toBeDefined();
-      expect(result.stats).toBeDefined();
-    });
-
-    test('should create index.html in output directory', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const indexPath = path.join(result.outputDir, 'index.html');
-      const exists = await fs
-        .access(indexPath)
-        .then(() => true)
-        .catch(() => false);
-      expect(exists).toBe(true);
-    });
-
-    test('should create bundle.js in output directory', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const bundlePath = path.join(result.outputDir, 'bundle.js');
-      const exists = await fs
-        .access(bundlePath)
-        .then(() => true)
-        .catch(() => false);
-      expect(exists).toBe(true);
-    });
-
-    test('should generate valid HTML with container element', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const indexPath = path.join(result.outputDir, 'index.html');
-      const html = await fs.readFile(indexPath, 'utf-8');
-
-      expect(html).toContain('<!DOCTYPE html>');
-      expect(html).toContain('<html');
-      expect(html).toContain('id="app"');
-      expect(html).toContain('<script src="bundle.js">');
-    });
-
-    test('should return correct file list in result', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const htmlFile = result.files.find(f => f.path === 'index.html');
-      const jsFile = result.files.find(f => f.path === 'bundle.js');
-
-      expect(htmlFile).toBeDefined();
-      expect(htmlFile?.type).toBe('html');
-      expect(jsFile).toBeDefined();
-      expect(jsFile?.type).toBe('javascript');
-    });
-
-    test('should return accurate stats', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      expect(result.stats.fileCount).toBeGreaterThanOrEqual(2); // At least index.html and bundle.js
-      expect(result.stats.totalSize).toBeGreaterThan(0);
-      expect(result.stats.bundleTime).toBeGreaterThanOrEqual(0);
-    });
+    expect(outputDir).toBe(path.join(dir, 'talk.bundle'));
+    expect(files.map(file => [file.path, file.type])).toEqual(
+      expect.arrayContaining([
+        ['index.html', 'html'],
+        ['bundle.js', 'javascript'],
+      ])
+    );
+    expect(stats).toMatchObject({ fileCount: files.length, cssFilesCombined: 1 });
+    expect(stats.totalSize).toBe(files.reduce((sum, file) => sum + file.size, 0));
+    const html = await read(outputDir, 'index.html');
+    expect(html).toContain('<!DOCTYPE html>');
+    expect(html).toContain('<title>Test Presentation</title>');
+    expect(html).toContain('background: #fff');
+    expect(await read(outputDir, 'bundle.js')).toContain('Test Presentation');
   });
 
   test('puts the captions of a video in the configuration', async () => {
     const vtt = 'WEBVTT\n\n00:00.000 --> 00:01.000\nHello\n';
-    await fs.writeFile(path.join(tmpdir, 'film.mp4'), 'x');
-    await fs.writeFile(path.join(tmpdir, 'film.vtt'), vtt);
-    const inputPath = path.join(tmpdir, 'film.eligian');
-    await fs.writeFile(
-      inputPath,
+    await write('film.mp4', 'x');
+    await write('film.vtt', vtt);
+    const file = await write(
+      'film.eligian',
       `timeline "Film" in "body" using video from "./film.mp4" {
   captions { "en-US" "./film.vtt" }
   at 0s..1s [ log("x") ]
 }
 `
     );
-    const outputDir = path.join(tmpdir, 'film-out');
 
-    await Effect.runPromise(createBundle(inputPath, { outputDir }));
+    const { outputDir } = await bundle(file);
 
-    const bundle = await fs.readFile(path.join(outputDir, 'bundle.js'), 'utf-8');
-    expect(bundle).toContain(`data:text/vtt;base64,${Buffer.from(vtt).toString('base64')}`);
+    expect(await read(outputDir, 'bundle.js')).toContain(
+      `data:text/vtt;base64,${Buffer.from(vtt).toString('base64')}`
+    );
     expect(await fs.readdir(path.join(outputDir, 'assets'))).toEqual(['film.mp4']);
   });
 
-  describe('Output Directory Handling', () => {
-    test('should use default output directory when not specified', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir, 'myapp.eligian');
+  test('a directory that exists is refused without force', async () => {
+    const file = await write('talk.eligian');
+    const outputDir = path.join(dir, 'out');
+    await fs.mkdir(outputDir);
 
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      // Default: replace .eligian with .bundle
-      expect(result.outputDir).toContain('myapp.bundle');
-    });
-
-    test('should use custom output directory when specified', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-      const customOutputDir = path.join(tmpdir, 'custom-output');
-
-      const options: BundleOptions = { outputDir: customOutputDir };
-      const result = await Effect.runPromise(createBundle(inputPath, options));
-
-      expect(result.outputDir).toBe(customOutputDir);
-    });
-
-    test('should fail when output directory exists and force is false', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-      const outputDir = path.join(tmpdir, 'existing-output');
-      await fs.mkdir(outputDir, { recursive: true });
-
-      const options: BundleOptions = { outputDir, force: false };
-
-      const result = await Effect.runPromiseExit(createBundle(inputPath, options));
-
-      expect(Exit.isFailure(result)).toBe(true);
-      if (Exit.isFailure(result)) {
-        const error = Cause.squash(result.cause);
-        expect(error).toBeInstanceOf(OutputExistsError);
-      }
-    });
-
-    test('should succeed when output directory exists and force is true', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-      const outputDir = path.join(tmpdir, 'existing-output');
-      await fs.mkdir(outputDir, { recursive: true });
-
-      const options: BundleOptions = { outputDir, force: true };
-      const result = await Effect.runPromise(createBundle(inputPath, options));
-
-      expect(result.outputDir).toBe(outputDir);
-    });
+    const refused = await Effect.runPromiseExit(createBundle(file, { outputDir }));
+    expect(Exit.isFailure(refused) && Cause.squash(refused.cause)).toBeInstanceOf(
+      OutputExistsError
+    );
+    expect((await bundle(file, { outputDir, force: true })).outputDir).toBe(outputDir);
   });
 
-  describe('CSS Processing', () => {
-    test('should embed CSS in generated HTML', async () => {
-      const inputPath = await createEligianWithCSS(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const indexPath = path.join(result.outputDir, 'index.html');
-      const html = await fs.readFile(indexPath, 'utf-8');
-
-      expect(html).toContain('<style>');
-      expect(html).toContain('.slide');
-      expect(html).toContain('background: #fff');
-    });
-
-    test('should track CSS files combined in stats', async () => {
-      const inputPath = await createEligianWithCSS(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      expect(result.stats.cssFilesCombined).toBe(1);
-    });
-  });
-
-  describe('Bundle Options', () => {
-    test('should produce smaller output with minify option', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-      const outputUnminified = path.join(tmpdir, 'output-unminified');
-      const outputMinified = path.join(tmpdir, 'output-minified');
-
-      const resultUnminified = await Effect.runPromise(
-        createBundle(inputPath, { outputDir: outputUnminified, minify: false })
-      );
-      const resultMinified = await Effect.runPromise(
-        createBundle(inputPath, { outputDir: outputMinified, minify: true })
+  test('minify makes the script smaller, sourcemap puts the map in it', async () => {
+    const file = await write('talk.eligian');
+    const scriptOf = async (name: string, options: BundleOptions) =>
+      read(
+        (await bundle(file, { ...options, outputDir: path.join(dir, name) })).outputDir,
+        'bundle.js'
       );
 
-      const unminifiedJS = resultUnminified.files.find(f => f.path === 'bundle.js');
-      const minifiedJS = resultMinified.files.find(f => f.path === 'bundle.js');
-
-      expect(minifiedJS?.size).toBeLessThan(unminifiedJS?.size ?? 0);
-    });
-
-    test('should include source map with sourcemap option', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-      const outputDir = path.join(tmpdir, 'output-sourcemap');
-
-      await Effect.runPromise(createBundle(inputPath, { outputDir, sourcemap: true }));
-
-      const bundleJS = await fs.readFile(path.join(outputDir, 'bundle.js'), 'utf-8');
-      expect(bundleJS).toContain('//# sourceMappingURL=data:');
-    });
+    const plain = await scriptOf('plain', {});
+    expect((await scriptOf('small', { minify: true })).length).toBeLessThan(plain.length);
+    expect(plain).not.toContain('//# sourceMappingURL=data:');
+    expect(await scriptOf('mapped', { sourcemap: true })).toContain('//# sourceMappingURL=data:');
   });
 
-  describe('Error Handling', () => {
-    test('should fail for non-existent input file', async () => {
-      const nonExistentPath = path.join(tmpdir, 'does-not-exist.eligian');
-
-      const result = await Effect.runPromiseExit(createBundle(nonExistentPath));
-
-      expect(Exit.isFailure(result)).toBe(true);
-    });
-
-    test('should fail for invalid Eligian syntax', async () => {
-      const invalidContent = `
-this is not valid eligian syntax
-`;
-      const invalidPath = path.join(tmpdir, 'invalid.eligian');
-      await fs.writeFile(invalidPath, invalidContent);
-
-      const result = await Effect.runPromiseExit(createBundle(invalidPath));
-
-      expect(Exit.isFailure(result)).toBe(true);
-    });
-  });
-
-  describe('Title Derivation', () => {
-    test('should use timeline name as page title when available', async () => {
-      const inputPath = await createMinimalEligianFile(tmpdir);
-
-      const result = await Effect.runPromise(createBundle(inputPath));
-
-      const indexPath = path.join(result.outputDir, 'index.html');
-      const html = await fs.readFile(indexPath, 'utf-8');
-
-      // Timeline name from createMinimalEligianFile is "Test Presentation"
-      expect(html).toContain('<title>Test Presentation</title>');
-    });
-
-    test('should use filename as fallback title', async () => {
-      // Create Eligian file without timeline name
-      const content = `
-timeline in "#app" using raf {
-  at 0s..5s selectElement("#test")
-}
-`;
-      const filePath = path.join(tmpdir, 'my-presentation.eligian');
-      await fs.writeFile(filePath, content);
-
-      const result = await Effect.runPromise(createBundle(filePath));
-
-      const indexPath = path.join(result.outputDir, 'index.html');
-      const html = await fs.readFile(indexPath, 'utf-8');
-
-      // Should fall back to filename without extension
-      expect(html).toContain('<title>my-presentation</title>');
-    });
+  test('fails on a program that is not there, or that does not compile', async () => {
+    const files = [path.join(dir, 'missing.eligian'), await write('bad.eligian', 'not eligian')];
+    for (const file of files) {
+      expect(Exit.isFailure(await Effect.runPromiseExit(createBundle(file)))).toBe(true);
+    }
   });
 });

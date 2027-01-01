@@ -82,6 +82,7 @@ export type SourceMap = {
   readonly actions: ReadonlyMap<string, SourceLocation>; // action.id → location
   readonly operations: ReadonlyMap<string, SourceLocation>; // operation.id → location
   readonly timelines: ReadonlyMap<string, SourceLocation>; // timeline.id → location
+  readonly timelineNames: readonly string[]; // config.timelines[i] → its name in the source
   readonly timelineActions: ReadonlyMap<string, SourceLocation>; // timelineAction.id → location
   readonly origins: ReadonlyMap<string, OperationOrigin>; // operation.id → origin (spec 058 FR-042)
   readonly routes: readonly SourceLocation[]; // config.routes[i] → location (spec 061)

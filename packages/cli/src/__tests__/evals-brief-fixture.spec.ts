@@ -17,12 +17,12 @@ import {
   FIXTURE_CONFIRMATION,
 } from '../mcp/evals/brief-fixture.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
+import { requireFreshBundle } from './fresh-bundle.js';
 import { startInMemoryServer } from './mcp-test-client.js';
 
 const DOCS = path.join(import.meta.dirname, '__fixtures__', 'mcp', 'docs-mini');
 // FR-033: the evals bundle (`dist/evals/assert.mjs`) the harness and the runner import
 const EVALS_BUNDLE = path.resolve(import.meta.dirname, '..', '..', 'dist', 'evals', 'assert.mjs');
-const built = fs.existsSync(EVALS_BUNDLE);
 const NOW = new Date('2026-11-20T00:00:00Z');
 
 const temps: string[] = [];
@@ -154,18 +154,16 @@ describe('briefStateOf', () => {
 });
 
 describe('the evals bundle', () => {
-  test.skipIf(!built)(
-    'the evals bundle exports confirmBriefFixture, briefStateOf, sheetToPersona',
-    async () => {
-      const bundle = (await import(pathToFileURL(EVALS_BUNDLE).href)) as Record<string, unknown>;
-      for (const name of [
-        'confirmBriefFixture',
-        'briefStateOf',
-        'parsePersonaSheet',
-        'sheetToPersona',
-      ]) {
-        expect(typeof bundle[name], name).toBe('function');
-      }
+  test('the evals bundle exports confirmBriefFixture, briefStateOf, sheetToPersona', async () => {
+    requireFreshBundle();
+    const bundle = (await import(pathToFileURL(EVALS_BUNDLE).href)) as Record<string, unknown>;
+    for (const name of [
+      'confirmBriefFixture',
+      'briefStateOf',
+      'parsePersonaSheet',
+      'sheetToPersona',
+    ]) {
+      expect(typeof bundle[name], name).toBe('function');
     }
-  );
+  });
 });

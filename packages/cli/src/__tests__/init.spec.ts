@@ -21,12 +21,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runCheck } from '../check/check-command.js';
 import { compileFile } from '../compile-file.js';
 import { runInit, titleFromDirectory } from '../init.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 /** A stand-in for the generated `dist/docs/agents-block.md` (agents.spec.ts uses it too). */
 const DOCS_ROOT = path.join(import.meta.dirname, '__fixtures__', 'agents', 'docs');
 /** The real entry (it imports the bundle `dist/cli.mjs`). */
-const CLI = path.resolve(import.meta.dirname, '..', '..', 'bin', 'cli.js');
 const AGENT_FILES = ['.mcp.json', 'CLAUDE.md', 'AGENTS.md'];
 
 describe('eligian init', () => {
@@ -119,7 +118,7 @@ describe('eligian init', () => {
   /** Spec 060 phase 5 (FR-015, SC-012): no canvas starter is added. */
   it('--template canvas is an unknown template (real entry)', () => {
     requireFreshBundle();
-    const result = spawnSync(process.execPath, [CLI, 'init', cwd, '--template', 'canvas'], {
+    const result = spawnSync(process.execPath, [builtCli(), 'init', cwd, '--template', 'canvas'], {
       encoding: 'utf8',
     });
     expect(result.status, `${result.stdout}${result.stderr}`).toBe(2);
@@ -317,7 +316,7 @@ describe('eligian init', () => {
   describe('the routed chapters starter (spec 061 phase 4)', () => {
     /** Runs the real entry in the project, whatever its exit status. */
     const cli = (...args: string[]) =>
-      spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8' });
+      spawnSync(process.execPath, [builtCli(), ...args], { cwd, encoding: 'utf8' });
 
     beforeEach(async () => {
       requireFreshBundle();

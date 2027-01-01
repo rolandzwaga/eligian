@@ -32,7 +32,7 @@ import {
 } from '../agents.js';
 import { agentsMdBlock, chunkFile } from '../mcp/instructions.js';
 import type { IndexEntry } from '../mcp/knowledge/types.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 const FIXTURES = path.join(import.meta.dirname, '__fixtures__', 'agents');
 const DOCS_ROOT = path.join(FIXTURES, 'docs');
@@ -173,6 +173,20 @@ describe('merge', () => {
       content: result.content,
       status: 'unchanged',
     });
+  });
+
+  it('refuses a file in which a marker has no other half', () => {
+    const begin = '<!-- eligian:begin -->';
+    const end = '<!-- eligian:end -->';
+    for (const text of [
+      `# Mine\n${begin}\nlost\n## My own rules\n`,
+      `# Mine\n${end}\n`,
+      `${begin}\nlost\n## My own rules\n${begin}\nnew\n${end}\n`,
+    ]) {
+      const result = mergeMarkedBlock(text, BLOCK);
+      expect(result.status).toBe('refused');
+      expect(result.content).toBeUndefined();
+    }
   });
 
   it('marked block replaced or appended', () => {
@@ -601,12 +615,9 @@ describe('AGENTS.md block', () => {
 });
 
 describe('spawned', () => {
-  const BIN = path.resolve(import.meta.dirname, '..', '..', 'bin', 'cli.js');
   const cli = (args: readonly string[]) =>
-    spawnSync(process.execPath, [BIN, ...args], { cwd: tmp, encoding: 'utf-8' });
+    spawnSync(process.execPath, [builtCli(), ...args], { cwd: tmp, encoding: 'utf-8' });
   const exists = (file: string) => fs.existsSync(path.join(tmp, file));
-
-  beforeAll(() => requireFreshBundle());
 
   it('agents setup --client cursor placed before [dir] writes into dir', () => {
     const result = cli(['agents', 'setup', '--client', 'cursor', 'talk']);

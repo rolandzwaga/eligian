@@ -30,6 +30,16 @@ describe('cssAddresses', () => {
       '@import "a.css" screen; @IMPORT /* c */ url(b.css) layer(x);',
       ['a.css', 'b.css'],
     ],
+    [
+      'the strings of an image-set, not those of type()',
+      'a { b: image-set("a.png" type("image/png") 1x, url(b.png) 2x), -webkit-image-set( \'c.png\' 1x); c: "d.png" }',
+      ['a.png', 'b.png', 'c.png'],
+    ],
+    [
+      'an image-set that is not closed',
+      'a { b: image-set("a.png" 1x } c { content: "x" }',
+      ['a.png'],
+    ],
     ['@imported', '@important "a"; b { c: url(c) }', ['c']],
     ['no end', 'a { b: url(c', []],
     ['no end of a string', "a { b: url('c", []],
@@ -54,6 +64,12 @@ describe('rewriteCssAddresses', () => {
       `@import'it\\'s/a.css' screen;\n/* url(a.css) */ a { b: url('it\\'s/x.png' format(x)), url('${SVG}') }`
     );
   });
+});
+
+it('keeps the quotes of a string in an image-set', () => {
+  expect(rewriteCssAddresses('a { b: image-set("a.png" 1x) }', address => `x/${address}`)).toBe(
+    "a { b: image-set('x/a.png' 1x) }"
+  );
 });
 
 describe('readImportTarget', () => {

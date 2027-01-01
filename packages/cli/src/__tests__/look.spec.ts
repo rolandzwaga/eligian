@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { MAX_POSITIONS } from '../mcp/tools/look.js';
 import { defaultPositions, lookAt, MAX_PICTURES, startsGreen } from '../render/look.js';
 import { runLook } from '../render/look-command.js';
-import { BIN, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
+import { cliBin, type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 import { canRender, RENDER_LIMIT_MS } from './render-helpers.js';
 
 const DOCS = path.join(import.meta.dirname, '__fixtures__', 'mcp', 'docs-mini');
@@ -185,7 +185,7 @@ timeline "main" in "#page" using raf duration 4s {
     server ??= await startInMemoryServer({
       cwd: directory,
       docsRoot: DOCS,
-      smoke: { cliPath: BIN },
+      smoke: { cliPath: cliBin() },
     });
     return server.callTool('eligian_look', { path: 'main.eligian', ...args });
   };

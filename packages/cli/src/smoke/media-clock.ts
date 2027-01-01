@@ -48,27 +48,20 @@ interface ClockState {
 }
 
 /**
- * Durations by media source as compiled: timelines[].positionSource.sources[].src → the timeline's
- * duration; the last timeline of a source wins. A route at or past the end of its timeline extends
- * that timeline to {@link ROUTE_TAIL_S} after its last route, and a source with an extended
- * timeline gets the largest value of its timelines, in any order (spec 061 Phase 3 FR-031).
+ * Durations by media source as compiled: the largest of the timelines that play it, because a
+ * file is at least as long as the longest of them. A route at or past the end of its timeline
+ * extends that timeline to {@link ROUTE_TAIL_S} after its last route (spec 061 Phase 3 FR-031).
  */
 export function mediaDurations(config: IEngineConfiguration): ReadonlyMap<string, number> {
   const durations = new Map<string, number>();
-  const longest = new Map<string, number>();
-  const extended = new Set<string>();
   for (const timeline of config.timelines) {
     if (timeline.type !== 'mediaplayer') continue;
     const lastRoute = lastRoutePosition(config, timeline.uri);
-    const isExtended = lastRoute >= timeline.duration;
-    const duration = isExtended ? lastRoute + ROUTE_TAIL_S : timeline.duration;
+    const duration = lastRoute >= timeline.duration ? lastRoute + ROUTE_TAIL_S : timeline.duration;
     for (const { src } of timeline.positionSource?.sources ?? []) {
-      durations.set(src, timeline.duration);
-      longest.set(src, Math.max(longest.get(src) ?? 0, duration));
-      if (isExtended) extended.add(src);
+      durations.set(src, Math.max(durations.get(src) ?? 0, duration));
     }
   }
-  for (const src of extended) durations.set(src, longest.get(src) as number);
   return durations;
 }
 

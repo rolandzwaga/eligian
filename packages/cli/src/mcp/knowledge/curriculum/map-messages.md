@@ -92,8 +92,8 @@ topic `vote`.
 ## The text of a message is somebody else's
 
 Show it with `setElementText`, never with `setElementContent`: that reads HTML, and runs a script
-in it. `message-as-html` is the error, also when the text takes a way through `+`, a constant or
-an action. Numbers and booleans are safe.
+in it. `message-as-html` is the error, also when the text takes a way through `+`, a constant,
+`$operationdata`, a loop or an action (not seen: through global data or another event). Numbers and booleans are safe.
 
 ## Where it works
 

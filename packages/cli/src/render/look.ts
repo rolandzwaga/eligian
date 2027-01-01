@@ -10,7 +10,7 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { inflateSync } from 'node:zlib';
-import type { IEngineConfiguration } from 'eligius';
+import { namedTimelines, type Timeline } from '../timeline-choice.js';
 import { findBrowser, launchBrowser } from './browser.js';
 import type { LayoutFinding } from './page/layout-findings.js';
 import type { LookAnswer, StartAnswer } from './page/render-page.js';
@@ -29,7 +29,7 @@ export interface LookOptions {
   readonly at?: readonly number[];
   readonly width: number;
   readonly height: number;
-  /** The uri of the timeline (default: the first) */
+  /** The name of the timeline, or its uri (default: the first) */
   readonly timeline?: string;
   readonly route?: string;
   readonly language?: string;
@@ -58,8 +58,6 @@ const POSITION_TOLERANCE = 0.11;
 /** The browser gets this long to show the page */
 const SHOWN_LIMIT_MS = 30_000;
 
-type Timeline = IEngineConfiguration['timelines'][number];
-
 /** Where the events of the timeline start, at most {@link MAX_PICTURES}, spread evenly. */
 export function defaultPositions(timeline: Pick<Timeline, 'timelineActions'>): number[] {
   const starts = [
@@ -82,7 +80,9 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'eligian-look-'));
     undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
     const bundle = await buildBundle(entry, directory);
-    const { timeline, from } = orRefuse(chooseTimeline(bundle.config, options));
+    const { timeline, index, name, from } = orRefuse(
+      chooseTimeline(bundle.config, namedTimelines(bundle.config, bundle.map), options)
+    );
     const positions = options.at ?? (from === undefined ? defaultPositions(timeline) : [from]);
     const language =
       options.language === undefined
@@ -95,7 +95,7 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
     const browser = await launchBrowser(executable);
     undo.push(browser.close);
     const check = createReporter(bundle, entry, options.onWarning);
-    const pageOptions = { timeline: timeline.uri, language, instantScroll: true };
+    const pageOptions = { timeline: index, language, instantScroll: true };
     const page = await openPresentation(browser, site.url, options, pageOptions, check);
     check.answer(await page.evaluate<StartAnswer>('__eligianRender.start()'));
 
@@ -123,7 +123,7 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
       // The engine refuses a position outside the timeline and stays where it is
       if (Math.abs(seen.position - wanted) > POSITION_TOLERANCE) {
         options.onWarning?.(
-          `the timeline "${timeline.uri}" does not go to ${wanted} s (it lasts ${timeline.duration} s): the picture shows ${seen.position} s`
+          `the timeline "${name}" does not go to ${wanted} s (it lasts ${timeline.duration} s): the picture shows ${seen.position} s`
         );
       }
       pictures.push({
@@ -132,7 +132,7 @@ export async function lookAt(entry: string, options: LookOptions): Promise<LookR
         findings: seen.findings,
       });
     }
-    return { timeline: timeline.uri, pictures };
+    return { timeline: name, pictures };
   } finally {
     for (const step of undo.reverse()) await step().catch(() => {});
   }

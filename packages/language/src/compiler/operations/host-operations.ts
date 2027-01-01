@@ -43,24 +43,30 @@ export function extensionsImportOfProgram(program: Program): ExtensionsImport | 
   return program.statements.find(isExtensionsImport);
 }
 
+/** The declarations with a name: while one is typed, it has none yet. */
+const declarationsOf = (extensions: ExtensionsImport | undefined) =>
+  (extensions?.declarations ?? []).filter(
+    declaration => isHostSetup(declaration) || declaration.name
+  );
+
 export function hostOperations(context: AstNode | undefined): HostOperation[] {
-  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostOperation);
+  return declarationsOf(extensionsImportOf(context)).filter(isHostOperation);
 }
 
 export function hostControllers(context: AstNode | undefined): HostController[] {
-  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostController);
+  return declarationsOf(extensionsImportOf(context)).filter(isHostController);
 }
 
 export function hostFunctions(context: AstNode | undefined): HostFunction[] {
-  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostFunction);
+  return declarationsOf(extensionsImportOf(context)).filter(isHostFunction);
 }
 
 export function hostRenderers(context: AstNode | undefined): HostRenderer[] {
-  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostRenderer);
+  return declarationsOf(extensionsImportOf(context)).filter(isHostRenderer);
 }
 
 export function hostChoreographies(context: AstNode | undefined): HostChoreography[] {
-  return (extensionsImportOf(context)?.declarations ?? []).filter(isHostChoreography);
+  return declarationsOf(extensionsImportOf(context)).filter(isHostChoreography);
 }
 
 const TYPES: Record<string, ParameterType> = {
@@ -91,7 +97,7 @@ export function hostSignature(declaration: HostOperation | HostController): Oper
     signature = {
       systemName: declaration.name,
       description: `${isHostOperation(declaration) ? 'Host operation' : 'Host controller'} from ${module}`,
-      parameters: declaration.parameters.map(parameter),
+      parameters: declaration.parameters.filter(({ name }) => name).map(parameter),
       dependencies: [],
       outputs: [],
       category: 'Host',
@@ -150,7 +156,9 @@ export function hostModuleOf(program: Program): HostModule | undefined {
   const extensions = extensionsImportOfProgram(program);
   if (!extensions?.path) return undefined;
   const names = (kind: (d: unknown) => boolean) =>
-    extensions.declarations.filter(kind).map(d => (d as { name: string }).name);
+    declarationsOf(extensions)
+      .filter(kind)
+      .map(d => (d as { name: string }).name);
   return {
     path: extensions.path,
     operations: names(isHostOperation),

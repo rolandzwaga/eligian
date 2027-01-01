@@ -21,11 +21,10 @@ import {
   runGateSteps,
   type StepsResult,
 } from '../mcp/evals/index.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 import { canRender } from './render-helpers.js';
 
 export const REPO = path.resolve(__dirname, '..', '..', '..', '..');
-export const CLI = path.join(REPO, 'packages', 'cli', 'bin', 'cli.js');
 /** evals/mcp/cases: the case files, their scenarios and start dirs; fixtures are `../fixtures/…` */
 export const CASES_DIR = path.join(REPO, 'evals', 'mcp', 'cases');
 /** The port-from-json reference project (plan F4): it passes the gate steps with case 12's scenario */
@@ -95,7 +94,7 @@ export function useSolutionsHarness(): SolutionsHarness {
   const gate = (id: string, dir: string, { media = true } = {}): StepsResult => {
     const evalCase = readCase(id);
     const fixtureFailures = media ? materialiseFixtures(evalCase, CASES_DIR, dir) : [];
-    const result = runGateSteps({ dir, cli: CLI, casesDir: CASES_DIR, evalCase });
+    const result = runGateSteps({ dir, cli: builtCli(), casesDir: CASES_DIR, evalCase });
     return { ...result, failures: [...fixtureFailures, ...result.failures] };
   };
   return { copySolution, gate, tmp: () => tmp };

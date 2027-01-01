@@ -27,11 +27,10 @@ import {
   summarizeArgs,
   type ToolContext,
 } from '../mcp/tools/smoke.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 import { startInMemoryServer } from './mcp-test-client.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const MCP_FIXTURES = path.join(HERE, '__fixtures__', 'mcp');
 const ROOT = path.join(MCP_FIXTURES, 'smoke-tool');
 const STUB = path.join(ROOT, 'stub-cli.mjs');
@@ -96,7 +95,7 @@ describe('eligian_smoke', () => {
     docsRoot: DOCS,
     versions,
     requestId: '1',
-    smoke: { cliPath: BIN, ...smoke },
+    smoke: { cliPath: builtCli(), ...smoke },
     // Spec 059 FR-058 move (1): the fixture programs exist before the first call scans the dir.
     gate: { record: makeRecordStore(), stateDir, noteBrief: () => {} },
   });
@@ -113,7 +112,7 @@ describe('eligian_smoke', () => {
     const cli = await new Promise<string>((resolve, reject) => {
       const child = spawn(
         process.execPath,
-        [BIN, 'smoke', 'a/main.eligian', '--strict', '--format', 'json'],
+        [builtCli(), 'smoke', 'a/main.eligian', '--strict', '--format', 'json'],
         { cwd: ROOT }
       );
       let stdout = '';
@@ -207,7 +206,7 @@ describe('eligian_smoke', () => {
     const server = await startInMemoryServer({
       cwd: ROOT,
       docsRoot: DOCS,
-      smoke: { cliPath: BIN, onSpawn: spawns.onSpawn },
+      smoke: { cliPath: builtCli(), onSpawn: spawns.onSpawn },
     });
     try {
       const initialized = await server.request(

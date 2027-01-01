@@ -41,6 +41,7 @@ describe('Optimizer', () => {
         actions: new Map(),
         operations: new Map(),
         timelines: new Map([[timelineId, { line: 1, column: 1, length: 10 }]]),
+        timelineNames: [],
         timelineActions: new Map(),
         origins: new Map(),
         routes: [],

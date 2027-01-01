@@ -12,6 +12,7 @@ import {
   walkOperations,
 } from '../compiler/controller-balance.js';
 import type { EligianMap, EligianMapAction } from '../compiler/eligian-map.js';
+import { listedActionName } from '../utils/started-actions.js';
 
 export type EffectLocation = EligianMapAction['location'];
 
@@ -59,9 +60,9 @@ export function programEffects(config: IEngineConfiguration, map: EligianMap): E
       visit(
         [
           { systemName: 'selectElement', operationData: { selector: event.selector } },
-          ...names.flatMap(systemName => [
-            { systemName: 'requestAction', operationData: { systemName } },
-            { systemName: 'startAction', operationData: { actionOperationData } },
+          ...names.map(listedActionName).flatMap(({ name, phase }) => [
+            { systemName: 'requestAction', operationData: { systemName: name } },
+            { systemName: `${phase}Action`, operationData: { actionOperationData } },
           ]),
         ],
         () => location
