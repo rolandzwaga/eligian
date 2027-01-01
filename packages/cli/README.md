@@ -602,7 +602,7 @@ Steps (one kind per step):
 | `{ "key": "<key>", "in"?: "<selector>" }` | `keydown` then `keyup` with that `key` (modifiers in front: `ctrl+b`), sent to the `in` element, else to the first element with a `KeyboardController`, else to the document |
 | `{ "navigate": "<timeline>" }` | switches to that timeline (by its source name) at 0 s |
 | `{ "wait": <ms> }` | waits `ms` milliseconds of real time (raf timelines keep playing) |
-| `{ "message": "<name>", "args"?: [ … ] }` | sends a [message](../../LANGUAGE_SPEC.md) as another presentation on the channel would, so `on message` runs; put a `seek` before it for the time |
+| `{ "message": "<name>", "args"?: [ … ], "from"?: "<who>" }` | sends a [message](../../LANGUAGE_SPEC.md) as another presentation on the channel would, so `on message` runs; `from` is the sender that a handler can read (two names are two phones); put a `seek` before it for the time |
 | `{ "snapshot": "<label>" }` | does nothing; names the snapshot for the assertions |
 
 After every step the run records the active timeline, the position and a snapshot of every

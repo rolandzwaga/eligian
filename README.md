@@ -87,7 +87,7 @@ action fadeIn(selector, duration) [
 
 ### 🔒 Type-Safe Compilation
 - **Compile-time validation**: Catch errors before runtime
-- **Type checking**: Optional type annotations with inference (TypeScript-inspired)
+- **Type checking**: Optional type annotations on action parameters, checked at every call (TypeScript-inspired)
 - **Semantic validation**: Duplicate detection, scope checking, constraint validation
 - **Source location tracking**: Error messages show exact line/column with helpful hints
 
@@ -126,7 +126,7 @@ action fadeIn(selector, duration) [
 
 ## 📦 Project Structure
 
-Eligian is organized as a **monorepo** with five packages:
+Eligian is organized as a **monorepo** with six packages:
 
 ```
 packages/
@@ -168,10 +168,14 @@ packages/
 │   ├── src/
 │   └── package.json
 │
-└── devtools/                 # Eligius DevTools, a browser extension (https://eligian.dev/devtools/)
+├── devtools/                 # Eligius DevTools, a browser extension (https://eligian.dev/devtools/)
+│   ├── src/
+│   │   ├── agent/                   # Runs in the page, next to the engine
+│   │   └── panel/                   # The panel in the browser's developer tools
+│   └── package.json
+│
+└── playground/               # The language server and the compiler in a web worker, for the playground on the website
     ├── src/
-    │   ├── agent/                   # Runs in the page, next to the engine
-    │   └── panel/                   # The panel in the browser's developer tools
     └── package.json
 ```
 
@@ -195,7 +199,7 @@ DSL Source (.eligian)
     ↓
 [1] Parse (Langium) → AST
     ↓
-[2] Validate → Validated AST (semantic checks, type annotations + inference)
+[2] Validate → Validated AST (semantic checks, type annotations)
     ↓
 [3] Transform → Intermediate representation (constants are folded here)
     ↓
@@ -329,7 +333,7 @@ npx eligian a11y example.eligian
 npx eligian init my-presentation --template chapters
 ```
 
-`eligian <file>` is short for `eligian compile <file>`. Run `npx eligian --help` for all commands (also `fmt`, `mcp` and `agents`) and `npx eligian <command> --help` for their options.
+`eligian <file>` is short for `eligian compile <file>`. Run `npx eligian --help` for all commands (also `fmt`, `project`, `present`, `mcp` and `agents`) and `npx eligian <command> --help` for their options.
 
 ## 📚 DSL Syntax Overview
 
@@ -358,7 +362,7 @@ action fadeIn(selector: string, duration: number) [
 ]
 ```
 
-Types are **optional** - the compiler infers types from operation usage if not specified.
+Types are **optional**: a parameter without one is not checked.
 
 ### Control Flow
 
@@ -627,7 +631,7 @@ All code changes must pass Biome checks before commit (Constitution Principle XI
 
 - ✅ **Core Language**: Grammar, parser, AST with Langium
 - ✅ **Validation**: Semantic validation, scope checking, duplicate detection
-- ✅ **Type System (Typir)**: Type annotations, type inference, type checking with Typir
+- ✅ **Type System (Typir)**: Type annotations and type checking with Typir
 - ✅ **Compiler**: AST → JSON transformation with constant folding optimization
 - ✅ **Control Flow**: If/else, for loops, break/continue keywords
 - ✅ **Code Completion**: Operations, actions, event skeletons, JSDoc templates
@@ -671,7 +675,7 @@ See the break / continue example in [examples/eligian-tour/tour.eligian](example
 
 ### Type System
 
-Optional TypeScript-inspired type system with inference:
+Optional TypeScript-inspired type system:
 
 ```eligian
 // Type annotations (optional)
@@ -680,10 +684,10 @@ action fadeIn(selector: string, duration: number) [
   animate({opacity: 1}, duration)
 ]
 
-// Type inference (no annotations needed)
-action fadeIn(selector, duration) [
-  selectElement(selector)  // Infers selector: string
-  animate({opacity: 1}, duration)  // Infers duration: number
+// Without annotations nothing is checked
+action fadeOut(selector, duration) [
+  selectElement(selector)
+  animate({opacity: 0}, duration)
 ]
 ```
 

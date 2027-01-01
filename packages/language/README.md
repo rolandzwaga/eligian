@@ -208,7 +208,7 @@ pnpm watch           # (repo root) tsc -b in watch mode
 - **Typir / typir-langium** (0.3): Type system framework
 - **PostCSS** + **postcss-selector-parser**: CSS parsing
 - **Effect** (4): Functional effect system for the compiler (root workspace dependency)
-- **Eligius** (4.9): Target runtime library (root workspace dependency)
+- **Eligius**: Target runtime library (root workspace dependency)
 
 ## Related Packages
 

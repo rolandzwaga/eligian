@@ -340,11 +340,11 @@ describe('eligian_smoke', () => {
     }) as typeof process.stderr.write);
     const result = await run({ paths: ['b/main.eligian'] }, { cliPath: STUB });
 
-    // Every write that carries a child line is exactly `smoke: <line>`
-    const childLines = writes.filter(
-      text => text.includes('stub stderr') || text.includes('this line is not json')
-    );
-    expect(childLines.map(text => text.trimEnd()).sort()).toEqual([
+    // Every line of the child is exactly `smoke: <line>`; a write may carry several lines
+    const childLines = writes
+      .flatMap(text => text.split('\n'))
+      .filter(line => line.includes('stub stderr') || line.includes('this line is not json'));
+    expect(childLines.sort()).toEqual([
       'smoke: stub stderr one',
       'smoke: stub stderr two',
       'smoke: this line is not json',

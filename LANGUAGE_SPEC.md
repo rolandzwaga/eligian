@@ -107,9 +107,9 @@
 - Locales JSON uses the Eligius 2.2 nested format keyed by locale code; compiles to `config.locales`
 - Locales import requires a `languages` block
 - Translation keys are referenced in dot-notation via `LabelController`
-- Event names MUST be one of the 34 Eligius events (Feature 029); custom names are compile errors
+- Event names are checked against the events of Eligius (Feature 029; section 5.10)
 - Event argument types map to DSL annotations (`TLanguageCode` → `string`, `T[]` → `array`); `any` and callback arguments cannot be annotated
-- Duplicate event handlers are warnings, not errors; the compiler treats every diagnostic as fatal
+- Duplicate event handlers are warnings, not errors
 - Corrected the valid event list in section 5.10 (previous list contained non-existent events)
 
 **Previous Changes** (v1.6.0):
@@ -412,12 +412,14 @@ timeline "main" in "#app" using raf {
 Library files contain reusable action definitions that can be imported by programs:
 
 ```eligian
-Library := 'library' ID (ActionDefinition | MessageDeclaration)*
+Library := 'library' ID (LibraryImport | ActionDefinition | MessageDeclaration)*
 ```
 
 **Syntax**:
 ```eligian
 library <libraryName>
+
+import { <actionName> } from "./<other library>.eligian"
 
 [visibility] action <actionName>(<parameters>) [
   // Action body
@@ -426,7 +428,7 @@ library <libraryName>
 
 **Key Points**:
 - **Must start with `library` keyword**: Identifies file as a library
-- **Contains only actions and messages** (section 5.13): No timelines, asset imports, or constants allowed
+- **Contains only library imports, actions and messages** (sections 3.3 and 5.13): No timelines, asset imports, or constants allowed
 - **Visibility modifiers**: Actions can be `private` (internal only) or public (default)
 - **File extension**: Library files use the `.eligian` extension like programs
 
@@ -827,8 +829,8 @@ import { <action> as <alias> } from "<library-path>"
 ```eligian
 import { fadeIn } from "./animations.eligian"
 
-timeline "Demo" at 0s {
-  at 0s fadeIn("#box", 1000)
+timeline "Demo" in "#app" using raf {
+  at 0s..1s fadeIn("#box", 1000)
 }
 ```
 
@@ -837,10 +839,10 @@ timeline "Demo" at 0s {
 ```eligian
 import { fadeIn, fadeOut, slideIn } from "./animations.eligian"
 
-timeline "Demo" at 0s {
-  at 0s fadeIn("#box", 1000)
-  at 2s slideIn("#title", 800)
-  at 5s fadeOut("#box", 500)
+timeline "Demo" in "#app" using raf {
+  at 0s..1s fadeIn("#box", 1000)
+  at 2s..3s slideIn("#title", 800)
+  at 5s..6s fadeOut("#box", 500)
 }
 ```
 
@@ -860,11 +862,11 @@ action fadeIn(selector: string) [
   // Local implementation
 ]
 
-timeline "Demo" at 0s {
-  at 0s animFadeIn("#box1", 1000)
-  at 1s transFadeIn("#box2", 800)
-  at 2s fadeIn("#box3", 500)       // Uses local action
-  at 3s libFadeIn("#box4", 1000)   // Uses imported action
+timeline "Demo" in "#app" using raf {
+  at 0s..1s animFadeIn("#box1", 1000)
+  at 1s..2s transFadeIn("#box2", 800)
+  at 2s..3s fadeIn("#box3")            // Uses local action
+  at 3s..4s libFadeIn("#box4", 1000)   // Uses imported action
 }
 ```
 
@@ -876,10 +878,10 @@ import { debounce, throttle } from "./utils.eligian"
 import { validateEmail } from "./validation.eligian"
 
 // All imported actions available for use
-timeline "Demo" at 0s {
-  at 0s fadeIn("#form", 500)
-  at 1s validateEmail("user@example.com")
-  at 2s fadeOut("#form", 300)
+timeline "Demo" in "#app" using raf {
+  at 0s..1s fadeIn("#form", 500)
+  at 1s..2s validateEmail("user@example.com")
+  at 2s..3s fadeOut("#form", 300)
 }
 ```
 
@@ -923,7 +925,7 @@ action fadeOut(selector: string, duration: number) [
 // File: main.eligian
 import { fadeIn, fadeOut } from "./animations.eligian"
 
-timeline "Demo" at 0s {
+timeline "Demo" in "#app" using raf {
   at 0s..2s fadeIn("#box", 1000)
   at 2s..4s fadeOut("#box", 800)
 }
@@ -974,13 +976,10 @@ This automatic cache invalidation is critical for proper development workflow wi
 **Parameter Count Validation**:
 Imported actions validate argument counts at call sites:
 ```eligian
-// animations.eligian
-action fadeIn(selector: string, duration: number) [...]
-
-// main.eligian
+// animations.eligian: action fadeIn(selector: string, duration: number) [...]
 import { fadeIn } from "./animations.eligian"
 
-timeline "test" at 0s {
+timeline "test" in "#app" using raf {
   at 0s..2s fadeIn("#box")  // ❌ ERROR: Action 'fadeIn' expects 2 argument(s) but got 1
   at 2s..4s fadeIn("#box", 1000)  // ✅ Correct
 }
@@ -990,7 +989,7 @@ timeline "test" at 0s {
 Library files cannot be compiled directly - they must be imported by a program:
 ```bash
 # Trying to compile library file
-eligian-cli animations.eligian
+eligian animations.eligian
 
 # ❌ ERROR: Cannot compile library files directly
 # 💡 Library files must be imported by a main program. Create a .eligian file with an "import" statement to use this library.
@@ -1782,14 +1781,14 @@ on event <eventName> (topic <topicName>)? action <ActionName> (( <parameters>? )
 ```
 
 Where:
-- `<eventName>` is a string literal naming one of the 34 Eligius events (e.g., `"language-change"`, `"timeline-play"`); see section 5.10
+- `<eventName>` is a string literal naming an Eligius event (e.g., `"language-change"`, `"timeline-play"`) or an event that the program broadcasts itself; see section 5.10
 - `(topic <topicName>)?` is optional - use parentheses to indicate optionality in BNF
 - `<ActionName>` is an identifier starting with an uppercase letter
 - `<parameters>?` is an optional comma-separated parameter list; with no parameters the parentheses can be omitted (`action ShowCompletionMessage [ ... ]`), as for regular actions
 - `[` and `]` are **literal square brackets** in the Eligian syntax (not EBNF notation)
 
 **Components**:
-- **eventName**: String literal - the Eligius event to listen for (e.g., "timeline-play", "language-change", "timeline-complete"). Unknown names are compile errors.
+- **eventName**: String literal - the Eligius event to listen for (e.g., "timeline-play", "language-change", "timeline-complete"). An unknown name is a compile error (section 5.10).
 - **topicName**: Optional string literal - namespace for the event (allows multiple handlers for same event name in different contexts)
 - **ActionName**: Identifier - name of the event action (should start with uppercase letter per convention)
 - **parameters**: Optional parameter list - receives data from `eventArgs` array at runtime
@@ -1907,7 +1906,7 @@ on event "timeline-play" action handlePlay() [...]
 
 ### 5.5 Event Names
 
-Event names are **restricted** to the 34 events Eligius fires (full list in section 5.10). Any other name is a compile error with "Did you mean?" suggestions. Use a `topic` to give the same event several handlers for different contexts.
+An event name is one of the events of Eligius (full list in section 5.10), or an event that the program broadcasts itself with `broadcastEvent`, also in a library action that it uses. Any other name is a compile error with "Did you mean?" suggestions, or a warning when something that the compiler cannot read may broadcast it: a host module (`extensions`), or a `broadcastEvent` with a name that is only known while playing. Use a `topic` to give the same event several handlers for different contexts.
 
 Commonly used events:
 
@@ -1930,7 +1929,7 @@ Commonly used events:
 **Empty Event Name**:
 ```eligian
 on event "" action HandleEmpty() [...]
-// ❌ ERROR: Event name cannot be an empty string
+// ❌ ERROR: Event name cannot be empty
 ```
 
 **Empty Topic String**:
@@ -1953,7 +1952,7 @@ on event "timeline-play" topic "nav" action AnotherNavPlay() [...]
 // ⚠️ WARNING: Multiple handlers defined for event 'timeline-play' with topic 'nav'. This may cause unexpected behavior.
 ```
 
-**Note**: The compiler (CLI and extension compile command) fails on the first diagnostic of any severity, so a warning still blocks compilation. The IDE shows it as a warning.
+**Note**: Only errors block compilation (CLI and extension compile command); a program with warnings compiles.
 
 **Name Collision with Built-in Operations**:
 Event actions cannot have names that conflict with built-in operations:
@@ -2094,11 +2093,11 @@ timeline "main" in "#app" using raf {
 
 ### 5.10 Event Name Validation (Feature 029)
 
-The compiler validates event names against the 34 events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
+The compiler validates event names against the events exported by Eligius (`eventmetadata` from the `eligius` package, generated into `packages/language/src/completion/metadata/timeline-events.generated.ts`). This catches typos and undefined event names before runtime.
 
 **Validation Features**:
-- Unknown event names are errors with "Did you mean?" suggestions (Levenshtein distance ≤ 2)
-- Argument count: a warning when the parameter count differs from the event's argument count
+- Unknown event names are errors with "Did you mean?" suggestions (Levenshtein distance ≤ 2); an event that the program broadcasts itself is known, and one that a host module may broadcast is a warning (section 5.5)
+- Argument count: a warning when the action has more parameters than the event has arguments, because the extra ones are undefined. Fewer parameters are fine: the other arguments are not read
 - Type annotations (opt-in): the Eligius argument type is mapped to its DSL annotation (`string`, `number`, `boolean` as-is; `TLanguageCode` → `string`; `T[]` / `Array<T>` → `array`; `Record<...>` and object literal types → `object`) and compared with the declared annotation. Arguments typed `any` or as callbacks have no DSL annotation; annotating them is an error, leave them untyped.
 
 **Example - Invalid Event Name**:
@@ -2111,9 +2110,9 @@ on event "langauge-change" action HandleLanguageChange(language) [
 
 **Example - Argument Count Mismatch**:
 ```eligian
-// ⚠️ WARNING: event provides 3 arguments, action declares 2 parameters
-on event "timeline-seek" action HandleSeek(seekPosition: number, currentPosition: number) [
-  log("Seek requested")
+// ⚠️ WARNING: Event 'timeline-time' provides 1 arguments, but action declares 2 parameters. Parameter 'duration' will be undefined at runtime (event supplies only 1 argument).
+on event "timeline-time" action HandleTime(position: number, duration) [
+  log(position)
 ]
 ```
 
@@ -2126,7 +2125,7 @@ on event "language-change" action HandleLanguageChange(language: number) [...]
 on event "dom-mutation" action HandleMutation(payload: object) [...]
 ```
 
-**Valid Eligius Events** (all 34 of eligius 4.9, arguments in parentheses; `?` marks an optional one):
+**Valid Eligius Events** (arguments in parentheses; `?` marks an optional one):
 ```
 Timeline:
   timeline-complete, timeline-firstframe, timeline-pause, timeline-pause-request,
@@ -2136,7 +2135,8 @@ Timeline:
   timeline-duration (getDuration), timeline-duration-request,
   timeline-seek (seekPosition, currentPosition, duration),
   timeline-seek-request (position), timeline-seeked (position, duration),
-  timeline-time (position)
+  timeline-time (position), timeline-play-state-request,
+  captions-change (shown), captions-state-request, captions-toggle-request
 
 Engine:
   engine-command-error (command, error), engine-error (error),
@@ -2146,19 +2146,21 @@ Engine Request:
   request-current-language, request-current-timeline-position,
   request-label-collection (language, callback), request-label-collections (labelIds, callback),
   request-timeline-cleanup, request-timeline-uri (uri, position?),
-  request-translation (key, params?), timeline-request-current-timeline,
-  timeline-play-state-request
+  request-translation (key, params?), timeline-request-current-timeline
 
 Language Manager:
   language-change (language: TLanguageCode)
 
 Controller:
   dom-mutation (payload)
+
+Messages (use `on message`, section 5.13):
+  message (args)
 ```
 
 **Implementation Details**:
 - Validation in `packages/language/src/validators/event-action-validator.ts` (`checkEventNameExists`, argument count and type checks)
-- Error codes: `unknown_event_name`, `empty_event_name`, `event_type_mismatch`, `unnecessary_type_annotation`
+- Codes: `unknown_event_name`, `event_name_must_be_literal`, `empty_event_name`, `event_type_mismatch` (errors), `event_argument_count_mismatch`, `unnecessary_type_annotation` (warnings)
 
 ### 5.11 IDE Support and Code Completion (Feature 030)
 
@@ -2167,7 +2169,7 @@ The VS Code extension provides intelligent code completion for event actions, au
 **Trigger**: Type `on event ` and press **Ctrl+Space** (or Cmd+Space on macOS), also between the quotes of `on event ""` and `topic ""`. In an event action that is there already, only the name is replaced.
 
 **What You Get**:
-- Dropdown list of all 34 Eligius events with descriptions
+- Dropdown list of all Eligius events with descriptions
 - Selecting an event auto-generates a complete action skeleton:
   - Action name in camelCase convention (e.g., `handleLanguageChange`)
   - Parameters named after the event arguments, annotated with the DSL equivalent of the Eligius type (`TLanguageCode` → `string`, `string[]` → `array`); arguments typed `any` or as callbacks are emitted untyped
@@ -2178,11 +2180,11 @@ The VS Code extension provides intelligent code completion for event actions, au
 // 1. Type this and press Ctrl+Space
 on event "|"
 
-// 2. Dropdown shows 34 events:
+// 2. Dropdown shows the events:
 //    - language-change: Fires when language changes (param: language: string)
 //    - timeline-complete: Fires when timeline finishes ()
 //    - timeline-route-change: Fires when the current route changes (params: routeName, ...)
-//    ... 30 more ...
+//    ...
 
 // 3. Select "language-change" and get (cursor inside the brackets;
 //    TLanguageCode maps to the string annotation):
@@ -2204,9 +2206,9 @@ on event "timeline-seek" action handleTimelineSeek(seekPosition: number, current
   - `"timeline-complete"` → `handleTimelineComplete`
 
 **Implementation Details**:
-- Completion provider in `eligian-completion-provider.ts:completeEventName()`
+- Completion in `packages/language/src/completion/event-completion-handler.ts`
 - Event metadata with parameter counts and types in `timeline-events.generated.ts`
-- Skeleton generation in `packages/language/src/completion/event-action-skeleton-generator.ts`
+- Skeleton generation in `packages/language/src/completion/event-action-skeleton.ts`
 
 ### 5.12 Controller Autocomplete (Feature 035)
 
@@ -2221,7 +2223,7 @@ Type `addController(` and press **Ctrl+Space** (or Cmd+Space on macOS) to see al
 1. **Immediate completion** (no quotes typed):
    ```eligian
    addController(|)  // Cursor here, press Ctrl+Space
-   // → Shows: LabelController, NavigationController, VideoController, ...
+   // → Shows: LabelController, NavigationController, LottieController, ...
    // → Selecting "LabelController" inserts: "LabelController" (with quotes)
    ```
 
@@ -2240,10 +2242,11 @@ For the second parameter of `LabelController`, autocomplete suggests imported la
 locales "./translations.json"  // Import locales first
 
 timeline "demo" in "#app" using raf {
-  at 0s selectElement("#title") {
+  on enter [
+    selectElement("#title")
     addController("LabelController", "|")  // Press Ctrl+Space
     // → Shows: welcome.title, welcome.subtitle, button.submit, ...
-  }
+  ]
 }
 ```
 
@@ -2253,14 +2256,7 @@ timeline "demo" in "#app" using raf {
 - **Hover documentation**: Hover over controller names for descriptions
 - **Type-ahead filtering**: VS Code filters as you type
 
-**Available Controllers** (18 total):
-- `LabelController` - Multi-language label rendering
-- `NavigationController` - Page navigation with history
-- `VideoController` - Video playback controls
-- `AudioController` - Audio playback controls
-- `LottieController` - Lottie animation playback
-- `CarouselController` - Carousel/slideshow functionality
-- And 12 more...
+**Available Controllers**: the table of section 8.1.1.
 
 **Implementation Details**:
 - Controller completion in `packages/language/src/completion/controllers.ts`
@@ -3975,18 +3971,11 @@ type is an **error** in an action call that is an event itself (`at`, its `for` 
 `stagger … with` or in `run`. What is only known while the presentation plays (`$operationdata.x`, a
 parameter without an annotation) is not checked.
 
-### 9.4 Type Inference
+### 9.4 Parameters without an annotation
 
-**Current**: Parameters without type annotations remain untyped (no validation).
-
-**Future (User Story 3)**: Types will be inferred from usage patterns:
-
-```eligian
-action autoInfer(selector, duration) [
-  selectElement(selector)  // selector inferred as string
-  animate({opacity: 1}, duration)  // duration inferred as number
-]
-```
+A parameter without a type annotation is not checked, and its type is not inferred from the
+operations that use it: `action f(selector) [ selectElement(selector) ]` accepts `f(42)`.
+Write `selector: string` to have the calls checked.
 
 ### 9.5 Gradual Typing
 
@@ -4216,7 +4205,7 @@ timeline "main" in "#app" using raf {
 ```
 
 - **Actions** are in `actions[]`: `{ id, name, startOperations, endOperations }`. Every operation is `{ id, systemName, operationData }`; `operationData` is left out when the operation has none.
-- **Arguments become `operationData` properties**, named after the operation's parameters (`animate({opacity: 1}, 1000)` → `animationProperties`, `animationDuration`). An argument that forwards the action's parameter of the same name is left out, because `startAction` already puts that parameter in the operation data: `selectElement(selector)` emits a bare `selectElement` (`compiler/transformers/operation-transformer.ts:132-145`). A parameter with another name stays: in `action fadeIn(sel: string)`, `selectElement(sel)` emits `"operationData": { "selector": "$operationdata.sel" }`.
+- **Arguments become `operationData` properties**, named after the operation's parameters (`animate({opacity: 1}, 1000)` → `animationProperties`, `animationDuration`). An argument that forwards the action's parameter of the same name is left out, because `startAction` already puts that parameter in the operation data: `selectElement(selector)` emits a bare `selectElement` (`compiler/transformers/operation-transformer.ts`). A parameter with another name stays: in `action fadeIn(sel: string)`, `selectElement(sel)` emits `"operationData": { "selector": "$operationdata.sel" }`.
 - **Timelines** are in `timelines[]`. Each `at` event is a `timelineActions[]` entry whose `duration` is `{ start, end }` in **seconds**; the timeline's own `duration` is in seconds too. Operation arguments keep their own units: `animationDuration` is in milliseconds. `using raf` gives `"type": "animation"` and the `RafPositionSource` under `timelineProviderSettings`.
 - **An action call** in an event is a pair of operations: `requestAction` (the action's name in `systemName`), then `startAction` with the arguments in `actionOperationData`, keyed by parameter name.
 - **Routes** are in `routes`: `{ name, timelineUri, position }` per `route` line, in program order, with `label`, `translationKey` or `"menu": false` when the line has a menu option. A program without routes, like the one above, has no `routes` (§6.1, [Routes](#routes)).
@@ -4563,7 +4552,7 @@ spotlight("#tok-timelin")
 - Ids in selectors get *did you mean* suggestions as well.
 - Hovering an action and its signature help show the parameters' roles.
 - Optional check `eligian.validation.selectorNotInLayout` (`eligian check --selector-not-in-layout`):
-  `off` (default), `ids` (warn when a selector's id is in the CSS but not in the layout HTML, so it
+  `off` (the default in the editor), `ids` (the default of `eligian check`: warn when a selector's id is in the CSS but not in the layout HTML, so it
   only matches an element an operation creates at runtime) or `all` (classes too; noisier, since
   classes are often added at runtime). It needs a `layout` import; only string selectors are checked.
 
@@ -4633,9 +4622,8 @@ The page can take that into account with two attributes:
 - `levenshtein.ts` - Edit distance algorithm for "Did you mean?" suggestions
 
 **Validator Integration**:
-- `eligian-validator.ts:checkClassNameParameter()` - Validates className parameters
-- `eligian-validator.ts:checkSelectorParameter()` - Validates selector parameters
-- `eligian-validator.ts:validateCSSFileErrors()` - Validates CSS file syntax
+- `validators/operation-call/css-parameter-validator.ts` - Validates className and selector parameters
+- `validators/program/asset-import-validator.ts` - Validates CSS file syntax
 
 **Extension Integration**:
 - `css-watcher.ts` - FileSystemWatcher for CSS file changes
@@ -4650,7 +4638,7 @@ The VS Code extension provides an integrated preview that renders Eligian timeli
 
 ### 13.1 Preview Activation
 
-**Command**: `Eligian: Open Preview`
+**Command**: `Eligian: Preview Timeline`
 
 The preview opens in a side panel and displays the rendered Eligius timeline with:
 - HTML layout from `layout` import

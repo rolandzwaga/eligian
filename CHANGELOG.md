@@ -26,6 +26,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- The documentation says what the checks do: which event names are known, that a parameter without a type is not checked, that libraries also hold messages, and that **`eligian smoke`** plays media timelines. Its examples compile, and a test keeps them that way.
 - `eligian smoke --determinism` no longer fails on something that always moves, such as a clock of a host module. It waits up to 3 s for the page to come to rest, leaves out what never does and says so in a warning (`position-not-compared`). It also waits for operations that still run.
 - The preview shows times just below a full minute as `2:00.0`, not `1:60.0`.
 - **`eligian dev`** answers 400 to an address that it cannot decode. It was an error 500.

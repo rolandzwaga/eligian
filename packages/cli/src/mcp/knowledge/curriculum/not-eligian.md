@@ -31,7 +31,7 @@ Models write Eligian from their priors: TypeScript, CSS, GSAP scripts, video pla
 - **No return values from a called action.** A called action gets a copy of the caller's operation data plus its arguments, and nothing flows back. Make the action do the whole job (select and mutate), or compute the value in the caller's block.
 - **No variables shared between timelines** other than global data. A program-level `const` is visible to every timeline as `@name`; a constant value is not in the global data, so `$globaldata.<name>` does not find it. At runtime `setGlobalData` copies properties of the operation data into global data.
 - **No state from a start block in its end block.** Both start from empty operation data, so an end block selects its element again (or use `at … target "#el" [ … ] [ … ]`, which selects in both).
-- **No timelines, lifecycle blocks or event actions in a library**: a `library` file holds only actions.
+- **No timelines, lifecycle blocks or event actions in a library**: a `library` file holds only library imports, actions and messages.
 
 ## Navigation and time
 

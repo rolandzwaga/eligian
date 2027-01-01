@@ -68,7 +68,7 @@ What the parts compile to:
 | File | What it is |
 | --- | --- |
 | `main.eligian` | a **program**: imports, actions, event actions, constants, timelines |
-| `lib/<name>.eligian` | a **library**: starts with `library <name>`, holds only actions; a program imports them with `import { reveal, conceal } from "./lib/effects.eligian"` |
+| `lib/<name>.eligian` | a **library**: starts with `library <name>`, holds only library imports, actions and messages; a program imports them with `import { reveal, conceal } from "./lib/effects.eligian"` |
 | `layout.html` | the HTML the presentation runs in; every id a timeline selects lives here |
 | `styles.css` | the styles; class names and selectors in the program are checked against it |
 | `locales.json` | the texts per language, keyed by language code (`"en-US"`), shown through `LabelController` keys |
@@ -83,7 +83,7 @@ Eligian checks far more than syntax, and the checks are the main reason to write
 
 - **Operation dataflow**: each operation declares what it needs in the operation data (`addClass` needs a `selectedElement`), what it provides and what it erases. Calling `addClass` in a block that has selected nothing is an error at compile time, not a silent no-op at runtime.
 - **Selectors and class names** are checked against the imported CSS and layout HTML, with "did you mean" suggestions. `eligian_check` treats an id selector that is in the CSS but not in the layout as a warning.
-- **Types**: optional annotations on action parameters (`selector: string`), with inference from how parameters are used. Types are `string`, `number`, `boolean`, `object`, `array`, `unknown`.
+- **Types**: optional annotations on action parameters (`selector: string`), checked at every call. Types are `string`, `number`, `boolean`, `object`, `array`; a parameter without an annotation is not checked.
 - **Eligius lint**: the compiled configuration is linted by Eligius' own linter, findings mapped back to the source line.
 - **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) a class that is added and never removed (`class-never-removed`) or a state that a seek would leave wrong (`state-not-restored`).
 
