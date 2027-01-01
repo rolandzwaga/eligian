@@ -10,6 +10,7 @@ import {
   type AccessibilityResult,
   beatPositions,
   checkAccessibility,
+  type Walk,
   walkHits,
 } from '../render/a11y.js';
 import { runA11y, whereFound } from '../render/a11y-command.js';
@@ -68,8 +69,8 @@ describe('the walk with the Tab key', () => {
     frame: false,
     ...more,
   });
-  const codes = (stops: TabStop[], path: Focused[]) =>
-    walkHits(stops, path).map(({ code, selector }) => [code, selector]);
+  const codes = (stops: TabStop[], path: Focused[], end: Walk['end'] = 'around') =>
+    walkHits(stops, { path, end }).map(({ code, selector }) => [code, selector]);
 
   it('finds nothing when every control is reached', () => {
     expect(codes([stop('#a'), stop('#b')], [focused('#a'), focused('#b')])).toEqual([]);
@@ -83,8 +84,16 @@ describe('the walk with the Tab key', () => {
 
   it('finds the control that does not let go', () => {
     expect(
-      codes([stop('#a'), stop('#b'), stop('#c')], [focused('#a'), focused('#b'), focused('#b')])
+      codes(
+        [stop('#a'), stop('#b'), stop('#c')],
+        [focused('#a'), focused('#b'), focused('#b')],
+        'stuck'
+      )
     ).toEqual([['a11y-focus-trapped', '#b']]);
+  });
+
+  it('says nothing about what it did not get to (F067)', () => {
+    expect(codes([stop('#a'), stop('#b')], [focused('#a')], 'cut')).toEqual([]);
   });
 
   it('finds a focus that nobody sees, and knows nothing of what is in a frame', () => {
@@ -200,6 +209,16 @@ describe('what the program has for the brief', () => {
   it('asks for no focus move where the brief says no', () => {
     const no = { X3: { focus: 'no', announce: 'no' } } as Readonly<Record<string, unknown>>;
     expect(briefMismatches(id => no[id], program)).toEqual([]);
+  });
+
+  it.each([
+    ['Load < 5 ms', '<img alt="Load &lt; 5 ms">'],
+    ['A café', '<img alt="A caf&eacute;">'],
+    ['A café', '{ "alt": "A caf\\u00e9" }'],
+    ["The team's desk", '<img alt="The team&#x27;s desk">'],
+  ])('finds the alt text %s in %s (F079)', (alt, text) => {
+    const value = (id: string) => (id === 'A5' ? [{ image: 'x.png', alt }] : undefined);
+    expect(briefMismatches(value, { ...program, text })).toEqual([]);
   });
 
   it('is fine when the brief asks for nothing, or the program has it', () => {
@@ -383,6 +402,29 @@ timeline "main" in "#page" using raf { at 0s..1s [ ${operation} ] }
       } finally {
         log.mockRestore();
       }
+    },
+    RENDER_LIMIT_MS
+  );
+
+  it(
+    'is walked to its end, whatever takes more than one press (F067)',
+    async () => {
+      const dates = [1, 2, 3].map(
+        n => `<label for="d${n}">Date ${n}</label><input type="date" id="d${n}">`
+      );
+      const buttons = Array.from(
+        { length: 220 },
+        (_, n) => `<button style="font-size:30px">Button ${n}</button>`
+      );
+      const main = write(
+        {
+          'main.eligian':
+            'layout "./page.html"\ntimeline "main" in "#page" using raf duration 1s { on enter [ selectElement("#page") ] }',
+          'page.html': `<div id="page">${dates.join('')}<div id="box" style="height:40px;overflow:auto"><p style="height:200px">text</p></div>${buttons.join('')}</div>`,
+        },
+        'long'
+      );
+      expect((await check(main)).findings).toEqual([]);
     },
     RENDER_LIMIT_MS
   );

@@ -49,14 +49,23 @@ const winQuote = arg => `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\+)$/, 
 
 /**
  * How to start `claude` with `args`: directly, except a `.cmd` / `.bat` shim on Windows, which only
- * starts through `cmd.exe` and so takes one quoted command line.
+ * starts through `cmd.exe` and so takes one quoted command line. A command line has no line breaks,
+ * so there the prompt after `-p` is the `input`, for stdin.
  */
 function claudeInvocation(args, env) {
   if (process.platform !== 'win32') return { command: 'claude', args, shell: false };
   const found = findOnPath('claude', env);
   if (found === undefined) return { command: 'claude', args, shell: false };
   if (!/\.(cmd|bat)$/i.test(found)) return { command: found, args, shell: false };
-  return { command: [winQuote(found), ...args.map(winQuote)].join(' '), args: [], shell: true };
+  const at = args.indexOf('-p') + 1;
+  const hasPrompt = at > 0 && at < args.length && !args[at].startsWith('-');
+  const rest = hasPrompt ? args.filter((_, i) => i !== at) : args;
+  return {
+    command: [winQuote(found), ...rest.map(winQuote)].join(' '),
+    args: [],
+    shell: true,
+    ...(hasPrompt ? { input: args[at] } : {}),
+  };
 }
 
 module.exports = { claudeInvocation, noToolsArgs };

@@ -79,6 +79,19 @@ describe('selectElementFix', () => {
     );
   });
 
+  it.each([
+    ['a sequence item', 'sequence { show("#a") for 2s }'],
+    ['`stagger … with`', 'stagger 1s ["#a"] with show() for 1s'],
+    ['`run` of an interaction', 'on enter [ on click "#a" run show("#a") ]'],
+  ])('offers nothing for %s: there is no list to insert into (F007)', async (_name, body) => {
+    const { document, diagnostics } = await load(
+      `action show(sel) [ addClass("on") ]\ntimeline "t" in "#stage" using raf { ${body} }`
+    );
+    expect(diagnostics.map(each => selectElementFix(document, each))).toEqual(
+      diagnostics.map(() => undefined)
+    );
+  });
+
   it('target branch', async () => {
     const { document, diagnostics } = await load(TARGET);
     const diagnostic = diagnostics.find(d => messageText(d.message).includes("'selectedElement'"));

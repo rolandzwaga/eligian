@@ -10,7 +10,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { readImportTarget } from '@eligian/language';
-import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
+import { isLocalAddress, splitAddress, stripBom } from '@eligian/shared-utils';
 import { CSSProcessError } from './types.js';
 
 interface CssImport {
@@ -131,7 +131,7 @@ export async function inlineCssImports(
 ): Promise<InlinedCss> {
   let source: string;
   try {
-    source = await fs.readFile(file, 'utf-8');
+    source = stripBom(await fs.readFile(file, 'utf-8'));
   } catch (error) {
     const importer = importedBy[importedBy.length - 1];
     throw new CSSProcessError(

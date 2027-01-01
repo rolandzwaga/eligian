@@ -62,6 +62,9 @@ export interface CursorContext {
   /** If inside an operation call, contains the operation name */
   insideOperationCall?: string;
 
+  /** The innermost node that the cursor is in */
+  node: AstNode;
+
   /** The CST node at the cursor position */
   cstNode?: CstNode;
 
@@ -124,18 +127,10 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
     astNode = document.parseResult.value;
   }
 
-  // In whitespace after a complete timeline event the node before the cursor is
-  // that event's closing token, but the cursor is in the timeline body, where
-  // the next event goes (idea #13: event snippets there, no operations).
-  const enclosingEvent = astNode
-    ? AstUtils.getContainerOfType(astNode, isTimelineEvent)
-    : undefined;
-  if (
-    enclosingEvent &&
-    isTimeline(enclosingEvent.$container) &&
-    isEventClosedBefore(enclosingEvent, offset)
-  ) {
-    astNode = enclosingEvent.$container;
+  // In whitespace the node before the cursor may be closed: the cursor is then in
+  // what is around it, where the next event, statement or argument goes.
+  while (astNode.$container && isClosedBefore(astNode, offset)) {
+    astNode = astNode.$container;
   }
 
   // Initialize context with all flags false
@@ -147,12 +142,8 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
     isAfterVariablePrefix: false,
     isInControllerName: false,
     cstNode,
+    node: astNode,
   };
-
-  // If no AST node found, return empty context
-  if (!astNode) {
-    return context;
-  }
 
   // Detect if inside an action (regular, endable, inline, or event action)
   const action = AstUtils.getContainerOfType(astNode, isActionDefinition);
@@ -160,10 +151,8 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
   const inlineAction = AstUtils.getContainerOfType(astNode, isInlineEndableAction);
   // `on enter [ ... ]` / `on leave [ ... ]` blocks are operation lists too (audit idea #6)
   const lifecycleBlock = AstUtils.getContainerOfType(astNode, isTimelineLifecycle);
-  // `init [ ... ] [ ... ]` lists too (spec 060 phase 2); past the closed block the
-  // cursor is back at the top level, where the next statement goes
+  // `init [ ... ] [ ... ]` lists too (spec 060 phase 2)
   const initBlock = AstUtils.getContainerOfType(astNode, isInitBlock);
-  const inInit = initBlock !== undefined && !isEventClosedBefore(initBlock, offset);
   // Idea #11: a sequence's `each` / `then` blocks and inline item blocks
   const sequenceOps = inSequenceOperationBlock(astNode, offset);
   const eventAction = AstUtils.getContainerOfType(astNode, isEventActionDefinition);
@@ -174,14 +163,14 @@ export function detectContext(document: LangiumDocument, position: Position): Cu
   const inStaggerOps =
     staggerBlock !== undefined && isInStaggerOperationBlock(staggerBlock, offset);
 
+  // In the header of an action (its name, its parameters) nothing can be called yet
+  const named = action ?? endableAction ?? eventAction;
   if (
-    action ||
-    endableAction ||
+    (named && opensBefore(named, offset)) ||
     inlineAction ||
     lifecycleBlock ||
-    inInit ||
+    initBlock ||
     sequenceOps ||
-    eventAction ||
     inStaggerOps
   ) {
     context.isInsideAction = true;
@@ -350,34 +339,38 @@ function detectControllerContext(
 }
 
 /**
+ * True when `offset` lies after `node` and `node` is complete: its last token is a bracket of
+ * its own (`]`, `)`, `}`), or of the one thing it ends with (`at 0s..1s [ ... ]`, the call of
+ * `run`). A node that ends with a token of one in a list is not: in `action a() [ log("x") `
+ * the action is not closed yet.
+ */
+function isClosedBefore(node: AstNode, offset: number): boolean {
+  const cst = node.$cstNode;
+  if (!cst || offset <= cst.end) return false;
+  let last: CstNode | undefined;
+  for (const leaf of CstUtils.streamCst(cst)) {
+    if (isLeafCstNode(leaf) && !leaf.hidden) last = leaf;
+  }
+  if (!last || !['}', ']', ')'].includes(last.text)) return false;
+  let owner: AstNode | undefined = last.astNode;
+  while (owner && owner !== node && owner.$containerIndex === undefined) owner = owner.$container;
+  return owner === node;
+}
+
+/** Whether an operation list of `owner` itself opens before `offset`. */
+const opensBefore = (owner: AstNode, offset: number): boolean =>
+  owner.$cstNode !== undefined &&
+  CstUtils.streamCst(owner.$cstNode).some(
+    cst => cst.text === '[' && cst.astNode === owner && cst.offset < offset
+  );
+
+/**
  * True when `offset` lies inside the start or end operation block of an inline stagger block:
  * the `with action()` form has no blocks, and in the block form the offset must be past the
  * first `[` that belongs to the stagger block itself (an items array literal has its own CST).
  */
-/**
- * True when `offset` lies after a complete timeline event: there is text between
- * the event and the cursor, and the event's last token closes the event itself
- * (the `]` of its inline block, the `)` of its action call, the `}` of its
- * sequence, for or if). An unclosed block (`at 0s..1s [ selectElement("#a") `)
- * ends with a token of an inner node, so the cursor is still inside it.
- */
-function isEventClosedBefore(event: AstNode, offset: number): boolean {
-  const cst = event.$cstNode;
-  if (!cst || offset <= cst.end) return false;
-  let last: CstNode | undefined;
-  for (const node of CstUtils.streamCst(cst)) {
-    if (isLeafCstNode(node) && !node.hidden) last = node;
-  }
-  if (!last || !['}', ']', ')'].includes(last.text)) return false;
-  const owner = last.astNode;
-  return owner === event || owner.$container === event;
-}
-
 function isInStaggerOperationBlock(stagger: StaggerBlock, offset: number): boolean {
-  if (stagger.actionCall !== undefined || !stagger.$cstNode) return false;
-  return CstUtils.streamCst(stagger.$cstNode).some(
-    node => node.text === '[' && node.astNode === stagger && node.offset < offset
-  );
+  return stagger.actionCall === undefined && opensBefore(stagger, offset);
 }
 
 /**
@@ -387,17 +380,12 @@ function isInStaggerOperationBlock(stagger: StaggerBlock, offset: number): boole
  * so an empty `[ | ]` block counts too.
  */
 function inSequenceOperationBlock(node: AstNode, offset: number): boolean {
-  const opensBefore = (owner: AstNode) =>
-    owner.$cstNode !== undefined &&
-    CstUtils.streamCst(owner.$cstNode).some(
-      cst => cst.text === '[' && cst.astNode === owner && cst.offset < offset
-    );
   const item = AstUtils.getContainerOfType(node, isSequenceItem);
-  if (item) return item.actionCall === undefined && opensBefore(item);
+  if (item) return item.actionCall === undefined && opensBefore(item, offset);
   const block = AstUtils.getContainerOfType(node, isSequenceBlock);
   if (!block?.$cstNode) return false;
   const brace = CstUtils.streamCst(block.$cstNode).find(
     cst => cst.text === '{' && cst.astNode === block
   );
-  return opensBefore(block) && (brace === undefined || offset <= brace.offset);
+  return opensBefore(block, offset) && (brace === undefined || offset <= brace.offset);
 }

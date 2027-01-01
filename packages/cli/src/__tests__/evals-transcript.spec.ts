@@ -8,6 +8,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   type Arm,
+  CLI_SUBCOMMANDS,
   computeMetrics,
   isCheckBashCall,
   isCliBashCall,
@@ -99,6 +100,15 @@ describe('toolCalls', () => {
 });
 
 describe('isCheckBashCall / isCliBashCall', () => {
+  it('knows every subcommand of the CLI (F082)', () => {
+    const main = fs.readFileSync(path.join(__dirname, '..', 'main.ts'), 'utf8');
+    const registered = [...main.matchAll(/\.command\('([^']+)'/g)].map(match => match[1]);
+    // `agents setup` and `brief gate` are commands below another one
+    expect(registered.filter(name => name !== 'setup' && name !== 'gate').sort()).toEqual(
+      [...CLI_SUBCOMMANDS].sort()
+    );
+  });
+
   const bash = (command: string) => ({ name: 'Bash', input: { command } });
 
   it('recognise the CLI by name or by bin/cli.js', () => {
@@ -117,6 +127,9 @@ describe('isCheckBashCall / isCliBashCall', () => {
     );
     expect(isCliBashCall(bash('npx eligian --help'))).toBe(true);
     expect(isCliBashCall(bash('npx eligian check main.eligian'))).toBe(true);
+    expect(isCliBashCall(bash('npx eligian a11y main.eligian'))).toBe(true);
+    expect(isCliBashCall(bash('npx eligian look main.eligian'))).toBe(true);
+    expect(isCliBashCall(bash('pnpm add eligian eligius'))).toBe(false);
     expect(isCliBashCall(bash('ls'))).toBe(false);
     expect(isCliBashCall(bash('cat main.eligian | head'))).toBe(false);
     expect(isCliBashCall(bash('cat node_modules/eligian/dist/docs/index.json'))).toBe(false);

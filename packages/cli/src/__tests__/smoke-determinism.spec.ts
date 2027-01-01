@@ -37,10 +37,11 @@ const smoke = async (
   options: SmokeOptions = {}
 ): Promise<SmokeResult & { readonly engines: number }> => {
   const file = fixture(name);
-  const { config, map, program } = await compileFile(file);
+  const { config, map, program, host } = await compileFile(file);
   let engines = 0;
   const result = await smokeConfig(config, map, {
     determinism: true,
+    host,
     names: timelineNames(program),
     timelineLocations: timelineLocations(program),
     sourceDir: path.dirname(file),
@@ -226,6 +227,21 @@ timeline "main" in "#stage" using raf {
       { timeline: 'second', engines: 6 },
     ]);
   });
+
+  it('what never comes to rest is not compared, and hides nothing of its neighbours', async () => {
+    const result = await smoke('restless');
+    const [notCompared, ...others] = result.problems;
+    expect(notCompared).toMatchObject({
+      code: 'position-not-compared',
+      severity: 'warning',
+      message: 'not compared, because it never came to rest: #app text, #clock text',
+    });
+    expect(notCompared.location?.line).toBe(lineOf('restless', 'timeline "main"'));
+    // On the element with the clock in it, whose text is not compared
+    expect(others.map(({ code, message }) => [code, message.slice(0, 25)])).toEqual([
+      ['position-nondeterministic', "element #app: class 'lit'"],
+    ]);
+  }, 60_000);
 
   it('wait(300) in a start block reports nothing', async () => {
     const result = await smoke('wait-in-start');

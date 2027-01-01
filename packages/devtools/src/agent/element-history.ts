@@ -36,18 +36,25 @@ export interface Moment {
   readonly position: number;
 }
 
-type Change =
-  | { readonly type: 'attribute'; readonly from: string | null; to: string | null; times: number }
-  | { readonly type: 'text'; readonly from: string; to: string; times: number }
-  | {
-      readonly type: 'content';
-      readonly added: string[];
-      readonly removed: string[];
-      /** With those that are not named */
-      nodes: number;
-      times: number;
-    }
-  | { readonly type: 'inserted' | 'removed'; parent: string; times: number };
+interface Writes {
+  times: number;
+  /** When it was written last: counts up with the entries over all elements */
+  last: number;
+}
+
+type Change = Writes &
+  (
+    | { readonly type: 'attribute'; readonly from: string | null; to: string | null }
+    | { readonly type: 'text'; readonly from: string; to: string }
+    | {
+        readonly type: 'content';
+        readonly added: string[];
+        readonly removed: string[];
+        /** With those that are not named */
+        nodes: number;
+      }
+    | { readonly type: 'inserted' | 'removed'; parent: string }
+  );
 
 interface Entry {
   readonly order: number;
@@ -145,18 +152,28 @@ export class ElementHistory {
 
   /**
    * The operation that last changed each `class <name>`, `style`, `text` and `visible` (which can
-   * come from any class or style); nothing for what changed outside an operation.
+   * come from any class or style); nothing for what changed outside an operation. The text of an
+   * element is also that of the elements in it.
    */
   lastWriters(element: Element): ReadonlyMap<string, OperationPlace> {
     this.flush();
-    const writers = new Map<string, OperationPlace>();
-    for (const entry of this.histories.get(element)?.entries ?? []) {
-      const keys = [...entry.changes].flatMap(([name, change]) => partsOf(name, change));
-      const place = placeOf(entry);
-      for (const key of keys) {
-        if (place) writers.set(key, place);
-        else writers.delete(key);
+    const last = new Map<string, { readonly at: number; readonly entry: Entry }>();
+    const collect = (of: Element, only?: string) => {
+      for (const entry of this.histories.get(of)?.entries ?? []) {
+        for (const [name, change] of entry.changes) {
+          for (const key of partsOf(name, change)) {
+            if (only !== undefined && key !== only) continue;
+            if (change.last > (last.get(key)?.at ?? 0)) last.set(key, { at: change.last, entry });
+          }
+        }
       }
+    };
+    collect(element);
+    for (const inner of element.querySelectorAll('*')) collect(inner, 'text');
+    const writers = new Map<string, OperationPlace>();
+    for (const [key, { entry }] of last) {
+      const place = placeOf(entry);
+      if (place) writers.set(key, place);
     }
     return writers;
   }
@@ -170,7 +187,11 @@ export class ElementHistory {
         .pop();
       if (entry) {
         const text = `as a part of ${preview(outer)}`;
-        return describeEntry(entry, [{ what: 'inserted', text, times: 1 }]);
+        return describeEntry(
+          entry,
+          [{ what: 'inserted', text, times: 1 }],
+          entry.changes.get('inserted')?.last
+        );
       }
     }
     return undefined;
@@ -221,16 +242,13 @@ export class ElementHistory {
     if (from === to) return;
     const { changes } = this.entryOf(element, operation);
     const known = changes.get(key);
-    if (known?.type === 'attribute') {
-      known.to = to;
-      known.times++;
-    } else if (known?.type === 'text') {
-      known.to = to ?? '';
-      known.times++;
-    } else if (type === 'attribute') {
-      changes.set(key, { type, from, to, times: 1 });
+    const writes = this.writeAgain(known);
+    if (type === 'attribute') {
+      const first = known?.type === 'attribute' ? known.from : from;
+      changes.set(key, { type, from: first, to, ...writes });
     } else {
-      changes.set(key, { type, from: from ?? '', to: to ?? '', times: 1 });
+      const first = known?.type === 'text' ? known.from : from;
+      changes.set(key, { type, from: first ?? '', to: to ?? '', ...writes });
     }
   }
 
@@ -245,10 +263,10 @@ export class ElementHistory {
     const { changes } = this.entryOf(element, operation);
     let change = changes.get('content');
     if (change?.type !== 'content') {
-      change = { type: 'content', added: [], removed: [], nodes: 0, times: 0 };
+      change = { type: 'content', added: [], removed: [], nodes: 0, times: 0, last: 0 };
       changes.set('content', change);
     }
-    change.times++;
+    Object.assign(change, this.writeAgain(change));
     change.nodes += added.length + removed.length;
     for (const [names, nodes] of [
       [change.added, added],
@@ -269,8 +287,11 @@ export class ElementHistory {
   ): void {
     if (!(node instanceof Element)) return;
     const { changes } = this.entryOf(node, operation);
-    const times = (changes.get(type)?.times ?? 0) + 1;
-    changes.set(type, { type, parent, times });
+    changes.set(type, { type, parent, ...this.writeAgain(changes.get(type)) });
+  }
+
+  private writeAgain(known: Writes | undefined): Writes {
+    return { times: (known?.times ?? 0) + 1, last: ++this.lastOrder };
   }
 
   /** The operation whose work goes on after it was called. */
@@ -280,7 +301,7 @@ export class ElementHistory {
       const entries = this.histories.get(element)?.entries ?? [];
       for (let index = entries.length - 1; index >= 0; index--) {
         const { operation, selected } = entries[index];
-        if (!operation || !selected) continue;
+        if (!operation || !selected || operation.status === 'unfollowed') continue;
         if (element !== changed && ONLY_ITSELF.has(operation.name)) continue;
         if (operation.status === 'running' || operation.name === 'runChoreography') {
           return operation;
@@ -384,8 +405,12 @@ const callOf = (call: TracedOperation | null): ElementEntry['calledFrom'] =>
     index: call.index,
   };
 
-function describeEntry(entry: Entry, changes: readonly ElementChange[]): ElementEntry {
-  const { order, operation, outermost } = entry;
+function describeEntry(
+  entry: Entry,
+  changes: readonly ElementChange[],
+  order = Math.max(entry.order, ...[...entry.changes.values()].map(({ last }) => last))
+): ElementEntry {
+  const { operation, outermost } = entry;
   const { timeline = null, position = null } = entry.at ?? {};
   const when = { order, timeline, position };
   if (!operation) return { ...when, operation: null, calledFrom: null, changes };

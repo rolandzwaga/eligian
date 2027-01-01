@@ -17,27 +17,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addKeyToConfig,
   deleteKeyFromConfig,
-  keyTreeToSerializable,
   parseLocalesConfiguration,
   renameKeyInConfig,
-  serializableToKeyTree,
   updateTranslationInConfig,
 } from '../locale-editor-utils.js';
-import type { KeyTreeNode, SerializableKeyTreeNode } from '../types.js';
 
 // Mock vscode module
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (path: string) => ({ scheme: 'file', path, fsPath: path }),
-    joinPath: (...parts: unknown[]) => ({ fsPath: parts.join('/') }),
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     applyEdit: vi.fn().mockResolvedValue(true),
   },
-  WorkspaceEdit: vi.fn().mockImplementation(() => ({
-    replace: vi.fn(),
-  })),
-  Range: vi.fn(),
   window: {
     showErrorMessage: vi.fn(),
     showWarningMessage: vi.fn(),
@@ -108,89 +98,6 @@ describe('LocaleEditorProvider (Feature 045, Phase 4C)', () => {
 
       expect(result.success).toBe(true);
       expect((result.config!['en-US'] as any).app.ui.buttons.submit).toBe('Submit');
-    });
-  });
-
-  describe('T039: keyTreeToSerializable()', () => {
-    it('should convert KeyTreeNode[] to SerializableKeyTreeNode[]', () => {
-      const tree: KeyTreeNode[] = [
-        {
-          name: 'home',
-          fullKey: 'home',
-          isLeaf: true,
-          children: [],
-          translations: new Map([
-            ['en-US', 'Home'],
-            ['nl-NL', 'Thuis'],
-          ]),
-        },
-      ];
-
-      const serializable = keyTreeToSerializable(tree);
-
-      expect(serializable[0].translations).toEqual({
-        'en-US': 'Home',
-        'nl-NL': 'Thuis',
-      });
-      expect(serializable[0].translations).not.toBeInstanceOf(Map);
-    });
-
-    it('should handle nested nodes', () => {
-      const tree: KeyTreeNode[] = [
-        {
-          name: 'nav',
-          fullKey: 'nav',
-          isLeaf: false,
-          children: [
-            {
-              name: 'home',
-              fullKey: 'nav.home',
-              isLeaf: true,
-              children: [],
-              translations: new Map([['en-US', 'Home']]),
-            },
-          ],
-        },
-      ];
-
-      const serializable = keyTreeToSerializable(tree);
-
-      expect(serializable[0].children[0].translations).toEqual({ 'en-US': 'Home' });
-    });
-
-    it('should handle branch nodes without translations', () => {
-      const tree: KeyTreeNode[] = [
-        {
-          name: 'nav',
-          fullKey: 'nav',
-          isLeaf: false,
-          children: [],
-        },
-      ];
-
-      const serializable = keyTreeToSerializable(tree);
-
-      expect(serializable[0].translations).toBeUndefined();
-    });
-  });
-
-  describe('serializableToKeyTree()', () => {
-    it('should convert SerializableKeyTreeNode[] back to KeyTreeNode[]', () => {
-      const serializable: SerializableKeyTreeNode[] = [
-        {
-          name: 'home',
-          fullKey: 'home',
-          isLeaf: true,
-          children: [],
-          translations: { 'en-US': 'Home', 'nl-NL': 'Thuis' },
-        },
-      ];
-
-      const tree = serializableToKeyTree(serializable);
-
-      expect(tree[0].translations).toBeInstanceOf(Map);
-      expect(tree[0].translations?.get('en-US')).toBe('Home');
-      expect(tree[0].translations?.get('nl-NL')).toBe('Thuis');
     });
   });
 

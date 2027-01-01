@@ -82,7 +82,7 @@ function isTypeCompatible(argType: string, paramType: string[] | any[]): boolean
     // Check if it's ConstantValue[] (array of objects)
     if (typeof paramType[0] === 'object' && 'value' in paramType[0]) {
       // A string literal is checked against the list in `validateParameterTypes`
-      // (spec 060 FR-005); other arguments are runtime values, checked by Eligius
+      // (spec 060 FR-005), as are literals that are no text; the rest are runtime values
       return true;
     }
 
@@ -99,6 +99,8 @@ function isTypeCompatible(argType: string, paramType: string[] | any[]): boolean
   // Fallback: treat as single type string (shouldn't happen with new type system)
   return isTypeSingleCompatible(argType, paramType as string);
 }
+
+const NOT_A_TEXT: ReadonlySet<string> = new Set(['number', 'boolean', 'object', 'array']);
 
 /** They only exist at runtime: a literal of their JSON type is something else */
 const RUNTIME_ONLY: ReadonlySet<string> = new Set([
@@ -173,6 +175,21 @@ export function validateParameterTypes(
     }
 
     const argType = typeOf(arg);
+    // None of the lists has such a value
+    if (isConstantValueArray(param.type) && NOT_A_TEXT.has(argType)) {
+      const allowed = param.type.map(c => c.value).join(', ');
+      errors.push({
+        code: 'PARAMETER_TYPE',
+        operationName: signature.systemName,
+        message: `Parameter '${param.name}' of '${signature.systemName}' expects one of: ${allowed}; got a value of type ${argType}`,
+        parameterIndex: i,
+        parameterName: param.name,
+        expectedType: `one of: ${allowed}`,
+        actualType: argType,
+      });
+      continue;
+    }
+
     const isCompatible = isTypeCompatible(argType, param.type);
 
     if (!isCompatible) {

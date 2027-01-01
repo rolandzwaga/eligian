@@ -68,7 +68,7 @@ describe('Context Detection', () => {
       expect(context.action).toBeDefined();
     });
 
-    it('should detect action even when cursor is on action keyword', async () => {
+    it('is not inside the operations of an action when the cursor is in its header', async () => {
       const text = s`
         <|>action fadeIn [
           selectElement(".box")
@@ -79,10 +79,7 @@ describe('Context Detection', () => {
       const { document, position } = await parseWithCursor(text);
       const context = detectContext(document, position);
 
-      // NOTE: getContainerOfType finds the action even when cursor is on the keyword
-      // This is expected Langium behavior - cursor on 'action' is still within ActionDefinition AST node
-      expect(context.isInsideAction).toBe(true);
-      expect(context.action).toBeDefined();
+      expect(context.isInsideAction).toBe(false);
     });
 
     it('should detect cursor inside inline action (timeline event start operations)', async () => {

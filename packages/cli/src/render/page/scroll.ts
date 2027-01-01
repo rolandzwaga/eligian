@@ -31,7 +31,7 @@ export function ease(time: number): number {
   return bezier(0.1, 1, high);
 }
 
-/** Replaces the methods by which a script scrolls. With `atOnce` no scroll takes time. */
+/** Replaces the methods and properties by which a script scrolls. With `atOnce` no scroll takes time. */
 export function installScroll(page: Page, clock: RenderClock, atOnce: boolean): void {
   const running = new Map<Element, SmoothScroll>();
   const { scrollTo } = page.Element.prototype as { scrollTo: (options: ScrollToOptions) => void };
@@ -90,6 +90,23 @@ export function installScroll(page: Page, clock: RenderClock, atOnce: boolean): 
     replace(page, name, () => [ofThePage()]);
   }
   replace(page.Element.prototype, 'scrollIntoView', self => withParents(self as Element));
+
+  // An assignment is a scroll too, which `scroll-behavior: smooth` makes a slow one
+  for (const [name, side] of [
+    ['scrollTop', 'top'],
+    ['scrollLeft', 'left'],
+  ] as const) {
+    const own = Object.getOwnPropertyDescriptor(page.Element.prototype, name);
+    if (!own) continue;
+    Object.defineProperty(page.Element.prototype, name, {
+      ...own,
+      set(this: Element, value: number) {
+        scroll([this], undefined, () =>
+          scrollTo.call(this, { [side]: Number(value) || 0, behavior: 'instant' })
+        );
+      },
+    });
+  }
 
   clock.beforeFrames(async () => {
     for (const [box, { from, to, startedAt, duration }] of running) {

@@ -17,7 +17,8 @@ const h = vi.hoisted(() => ({
   writeFile: undefined as unknown,
 }));
 
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   commands: {
     registerCommand: (_id: string, handler: () => Promise<void>) => {
       h.handler = handler;
@@ -50,9 +51,6 @@ vi.mock('vscode', () => ({
     openTextDocument: (...a: unknown[]) =>
       (h.openTextDocument as (...x: unknown[]) => unknown)(...a),
   },
-  ProgressLocation: { Notification: 15 },
-  ViewColumn: { Beside: 2 },
-  Uri: { file: (p: string) => ({ scheme: 'file', fsPath: p }) },
 }));
 
 vi.mock('node:fs/promises', () => ({

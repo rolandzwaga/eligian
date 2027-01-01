@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBundle } from '../bundler/index.js';
 import { startDevServer } from '../dev/dev-server.js';
 import { findBrowser, launchBrowser, type Tab } from '../render/browser.js';
-import { serveDirectory } from '../render/render.js';
+import { serveDirectory } from '../render/session.js';
 import { canRender, RENDER_LIMIT_MS } from './render-helpers.js';
 
 const DECK = resolve(import.meta.dirname, '../../../../examples/slide-deck/main.eligian');

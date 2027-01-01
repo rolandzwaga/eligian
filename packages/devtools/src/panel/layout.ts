@@ -1,5 +1,5 @@
 /** Where the timeline view puts things. Pure, so it is tested without a DOM. */
-import type { ActionDescription, TimelineDescription } from '../protocol.js';
+import type { ActionDescription, TimelineDescription, TracedOperation } from '../protocol.js';
 
 export interface Bar {
   readonly action: ActionDescription;
@@ -49,12 +49,20 @@ export function ticks(end: number): number[] {
 
 /** `7.25s`, and `1:07.25` from a minute on. */
 export function formatPosition(seconds: number, digits = 2): string {
-  if (seconds < 60) return `${seconds.toFixed(digits)}s`;
-  const minutes = Math.floor(seconds / 60);
-  const rest = (seconds - minutes * 60).toFixed(digits);
+  // First rounded, then split: 59.999 is a full minute
+  const rounded = Number(seconds.toFixed(digits));
+  if (rounded < 60) return `${rounded.toFixed(digits)}s`;
+  const minutes = Math.floor(rounded / 60);
+  const rest = (rounded - minutes * 60).toFixed(digits);
   return `${minutes}:${rest.padStart(digits > 0 ? digits + 3 : 2, '0')}`;
 }
 
 /** The text without trailing zeros: `7s`, `7.5s`. */
-export const formatShort = (seconds: number): string =>
-  seconds < 60 ? `${Number(seconds.toFixed(2))}s` : formatPosition(seconds, seconds % 1 ? 2 : 0);
+export function formatShort(seconds: number): string {
+  const rounded = Number(seconds.toFixed(2));
+  return rounded < 60 ? `${rounded}s` : formatPosition(rounded, rounded % 1 ? 2 : 0);
+}
+
+/** How an operation that is not done went. */
+export const statusText = ({ status }: Pick<TracedOperation, 'status'>): string =>
+  status === 'unfollowed' ? 'still running when the recording stopped' : status;

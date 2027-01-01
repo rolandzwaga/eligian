@@ -9,10 +9,10 @@
 
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { isLocaleReference } from '@eligian/shared-utils';
+import { isLocaleReference, parseJsonFile } from '@eligian/shared-utils';
 import type { ILocalesConfiguration } from 'eligius';
 import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
-import { extractTranslationKeys } from './translation-key-extractor.js';
+import { extractTranslationKeys, findDottedNames } from './translation-key-extractor.js';
 
 /** The translation keys of a locales file. */
 export interface LocaleKeys {
@@ -22,12 +22,19 @@ export interface LocaleKeys {
    * there at runtime): a key that is not in `keys` may exist all the same.
    */
   readonly complete: boolean;
+  /** The names with a dot in them, with where they are: no key finds them. */
+  readonly dottedNames: readonly string[];
   /** Absolute paths of the files that `$ref` entries name, also of those that are missing. */
   readonly referencedFiles: readonly string[];
 }
 
 /** What a file that cannot be used has: no keys. */
-export const NO_LOCALE_KEYS: LocaleKeys = { keys: [], complete: true, referencedFiles: [] };
+export const NO_LOCALE_KEYS: LocaleKeys = {
+  keys: [],
+  complete: true,
+  dottedNames: [],
+  referencedFiles: [],
+};
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -67,7 +74,7 @@ export function readLocaleKeys(
     if (ancestors.includes(file)) return undefined;
     referencedFiles.add(file);
     try {
-      const data: unknown = JSON.parse(readFile(file));
+      const data: unknown = parseJsonFile(readFile(file));
       return isObject(data) ? resolve(data, file, [...ancestors, file]) : undefined;
     } catch {
       return undefined;
@@ -75,10 +82,12 @@ export function readLocaleKeys(
   };
 
   const main = path.resolve(filePath);
-  const locales = resolve(JSON.parse(content), main, [main]);
+  const locales = resolve(parseJsonFile(content), main, [main]);
+  const configuration = isObject(locales) ? (locales as ILocalesConfiguration) : {};
   return {
-    keys: isObject(locales) ? extractTranslationKeys(locales as ILocalesConfiguration) : [],
+    keys: extractTranslationKeys(configuration),
     complete,
+    dottedNames: findDottedNames(configuration),
     referencedFiles: [...referencedFiles],
   };
 }

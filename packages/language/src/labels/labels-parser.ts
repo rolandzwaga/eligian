@@ -1,3 +1,4 @@
+import { parseJsonFile } from '@eligian/shared-utils';
 import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import type { ParsedLabelsFile } from './types.js';
 
@@ -38,7 +39,7 @@ export class LabelsParser {
    */
   extractLanguageCodes(filePath: string, content: string): ParsedLabelsFile {
     try {
-      const parsed = JSON.parse(content);
+      const parsed = parseJsonFile(content);
 
       // Handle non-object JSON (ILocalesConfiguration is an object)
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {

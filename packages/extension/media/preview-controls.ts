@@ -22,7 +22,8 @@ export interface ControlsConfig {
 
 /** `12.3s`, or `1:02.3` from one minute on. */
 export function formatTime(seconds: number): string {
-  const value = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  // First rounded, then split: 59.99 is a full minute
+  const value = Number.isFinite(seconds) ? Number(Math.max(0, seconds).toFixed(1)) : 0;
   if (value < 60) return `${value.toFixed(1)}s`;
   const minutes = Math.floor(value / 60);
   const rest = value - minutes * 60;

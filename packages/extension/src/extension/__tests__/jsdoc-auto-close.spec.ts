@@ -12,31 +12,9 @@ const state = vi.hoisted(() => ({
   editor: undefined as unknown,
 }));
 
-vi.mock('vscode', () => {
-  class Position {
-    constructor(
-      public line: number,
-      public character: number
-    ) {}
-    translate(dLine: number, dChar: number) {
-      return new Position(this.line + dLine, this.character + dChar);
-    }
-  }
-  class Selection {
-    constructor(
-      public anchor: Position,
-      public active: Position
-    ) {}
-  }
+vi.mock('vscode', async importOriginal => {
   return {
-    Position,
-    Selection,
-    Range: class {
-      constructor(
-        public start: unknown,
-        public end: unknown
-      ) {}
-    },
+    ...(await importOriginal<typeof import('vscode')>()),
     commands: {
       registerCommand: () => ({ dispose: () => {} }),
       executeCommand: (...a: unknown[]) =>

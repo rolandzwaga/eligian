@@ -7,6 +7,9 @@ import { gainAt } from '../render/page/sound.js';
 
 type Page = Window & typeof globalThis;
 let dom: JSDOM | undefined;
+/** Where the browser has each element, whatever the page reads */
+const realPositions = new WeakMap<object, number>();
+const realPosition = (media: object): number => realPositions.get(media) ?? 0;
 
 /** A page with one sound of 10 seconds; jsdom has the elements, but loads and plays nothing */
 function open({ attributes = '', readyState = 4, loadingLimit = 10_000 } = {}) {
@@ -31,8 +34,10 @@ function open({ attributes = '', readyState = 4, loadingLimit = 10_000 } = {}) {
       get() {
         return positions.get(this) ?? 0;
       },
-      set(value: number) {
+      set(this: HTMLMediaElement, value: number) {
         positions.set(this, value);
+        realPositions.set(this, value);
+        queueMicrotask(() => this.dispatchEvent(new page.Event('seeked')));
       },
     },
     playbackRate: {
@@ -60,6 +65,17 @@ function open({ attributes = '', readyState = 4, loadingLimit = 10_000 } = {}) {
 afterEach(() => dom?.window.close());
 
 describe('a sound that plays', () => {
+  it('has its real position moved too when it shows captions (F068)', async () => {
+    const real: number[] = [];
+    const { audio, clock } = open();
+    Object.defineProperty(audio, 'textTracks', { value: [{ mode: 'showing' }] });
+    audio.addEventListener('timeupdate', () => real.push(realPosition(audio)));
+    await audio.play();
+    await clock.step(1000);
+    await clock.step(2000);
+    expect(real.map(Math.round)).toEqual([1, 2]);
+  });
+
   it('goes along with the steps, and not with the time of the computer', async () => {
     const { audio, clock, events, media } = open();
     await clock.step(1000);

@@ -341,7 +341,11 @@ export function settle(
   return { lane: lanes.lane, sub };
 }
 
-const overlap = (a: GanttBar, b: GanttBar) => a.start < b.end - 0.0005 && b.start < a.end - 0.0005;
+/** A bar without a length takes some room as well, as in `pack` of the language server. */
+const endOf = ({ start, end }: GanttBar) => Math.max(end, start + 0.001);
+
+const overlap = (a: GanttBar, b: GanttBar) =>
+  a.start < endOf(b) - 0.0005 && b.start < endOf(a) - 0.0005;
 
 /** The name of a route or mark: where its line is, and how wide the name is, in pixels. */
 export interface Name {

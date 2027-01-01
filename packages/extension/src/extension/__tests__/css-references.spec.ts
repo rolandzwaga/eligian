@@ -10,33 +10,9 @@ const showInformationMessage = vi.fn();
 let editor: unknown;
 let lensesEnabled = true;
 
-vi.mock('vscode', () => {
-  class Range {
-    constructor(
-      public startLine: number,
-      public startCharacter: number,
-      public endLine: number,
-      public endCharacter: number
-    ) {}
-    get start() {
-      return { line: this.startLine, character: this.startCharacter };
-    }
-  }
-  class CodeLens {
-    constructor(
-      public range: unknown,
-      public command: unknown
-    ) {}
-  }
-  class EventEmitter {
-    event = vi.fn();
-    fire = vi.fn();
-    dispose = vi.fn();
-  }
+vi.mock('vscode', async importOriginal => {
   return {
-    Range,
-    CodeLens,
-    EventEmitter,
+    ...(await importOriginal<typeof import('vscode')>()),
     window: {
       get activeTextEditor() {
         return editor;

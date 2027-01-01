@@ -6,6 +6,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fmtFiles, lineDiff } from '../fmt.js';
+import { whileUnwritable } from './failing-write.js';
 
 const MESSY = 'action a(sel) [\nselectElement( sel )\n]\n';
 const FORMATTED = 'action a(sel) [\n  selectElement(sel)\n]\n';
@@ -22,7 +23,6 @@ describe('fmtFiles', () => {
   });
 
   afterEach(() => {
-    fs.chmodSync(messy, 0o666);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
@@ -63,16 +63,16 @@ describe('fmtFiles', () => {
   });
 
   it('a failed write rejects with the fs error', async () => {
-    fs.chmodSync(messy, 0o444);
-
-    const error: NodeJS.ErrnoException = await fmtFiles([messy], { write: true }).then(
+    const error: NodeJS.ErrnoException = await whileUnwritable(messy, () =>
+      fmtFiles([messy], { write: true })
+    ).then(
       () => {
         throw new Error('expected fmtFiles to reject');
       },
       (e: NodeJS.ErrnoException) => e
     );
 
-    expect(['EACCES', 'EPERM']).toContain(error.code);
+    expect(error.code).toBe('EACCES');
     expect(error.path).toBe(messy);
   });
 });

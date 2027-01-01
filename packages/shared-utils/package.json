@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./gsap": "./dist/gsap.js",
+    "./host-module": "./dist/host-module.js",
     "./language-code": "./dist/language-code.js",
     "./message-relay": "./dist/message-relay.js",
     "./program-scan": "./dist/program-scan.js",

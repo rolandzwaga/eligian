@@ -65,7 +65,10 @@ export function findActionAtOrAfterOffset(
   if (isProgram(root)) {
     items = root.statements ?? [];
   } else if (isLibrary(root)) {
-    items = root.actions ?? [];
+    // The parser keeps them in a list per kind
+    items = [...root.imports, ...root.messages, ...root.actions].sort(
+      (a, b) => (a.$cstNode?.offset ?? 0) - (b.$cstNode?.offset ?? 0)
+    );
   } else {
     // Parse failed or unexpected root type
     return undefined;

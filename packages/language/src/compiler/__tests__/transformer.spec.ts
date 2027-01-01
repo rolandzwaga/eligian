@@ -1,33 +1,15 @@
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../ast-transformer.js';
 import { inputsOf } from './operation-inputs.js';
 
 describe('AST Transformer', () => {
-  let services: ReturnType<typeof createEligianServices>;
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
-  beforeAll(async () => {
-    services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
-
-  /**
-   * Helper: Parse DSL code
-   */
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
 
   describe('Timeline transformation (T050)', () => {
     test('should transform video timeline with source', async () => {
@@ -39,7 +21,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -57,7 +39,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -80,7 +62,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -106,7 +88,7 @@ describe('AST Transformer', () => {
                     at 10s..20s fadeIn()
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -143,7 +125,7 @@ describe('AST Transformer', () => {
 
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -162,7 +144,7 @@ describe('AST Transformer', () => {
 
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -181,7 +163,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -199,7 +181,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -219,7 +201,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -240,7 +222,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -261,7 +243,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -284,7 +266,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -304,7 +286,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -334,7 +316,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
       const ops = result.config.actions[0].startOperations;
       const select = ops.find(o => o.systemName === 'selectElement');
@@ -360,7 +342,7 @@ describe('AST Transformer', () => {
           ]
           timeline "test" in ".test-container" using raf {}
         `;
-        const program = await parseDSL(code);
+        const program = await ctx.parseOrThrow(code);
         const result = await Effect.runPromise(transformAST(program));
         const forEachOp = result.config.actions[0].startOperations.find(
           op => op.systemName === 'forEach'
@@ -376,7 +358,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -397,7 +379,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -418,7 +400,7 @@ describe('AST Transformer', () => {
                     ] []
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -446,7 +428,7 @@ describe('AST Transformer', () => {
                     ] []
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -485,7 +467,7 @@ describe('AST Transformer', () => {
                     }
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -521,7 +503,7 @@ describe('AST Transformer', () => {
                     }
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -566,7 +548,7 @@ describe('AST Transformer', () => {
                     ] []
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -598,7 +580,7 @@ describe('AST Transformer', () => {
                     stagger 200ms [".item-1", ".item-2", ".item-3"] with fadeIn() for 2s
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -640,7 +622,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -677,7 +659,7 @@ describe('AST Transformer', () => {
                     ] []
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
       const actions = result.config.timelines[0].timelineActions;
 
@@ -703,7 +685,7 @@ describe('AST Transformer', () => {
                     stagger 300ms [".card-1", ".card-2"] with show() for 1s
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -735,7 +717,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -797,7 +779,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -816,7 +798,7 @@ describe('AST Transformer', () => {
                     ]
                 }
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -835,7 +817,7 @@ describe('AST Transformer', () => {
 
     test('should handle programs with no events gracefully', async () => {
       const code = 'timeline "test" in ".test-container" using raf {}';
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -852,7 +834,7 @@ describe('AST Transformer', () => {
                 ] [
                 ]
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = Effect.runPromise(transformAST(program));
 
@@ -869,7 +851,7 @@ describe('AST Transformer', () => {
                     selectElement("#el")
                 ]
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       try {
         await Effect.runPromise(transformAST(program));
@@ -891,7 +873,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = Effect.runPromise(transformAST(program));
 
@@ -905,7 +887,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = Effect.runPromise(transformAST(program));
 
@@ -919,7 +901,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = Effect.runPromise(transformAST(program));
 
@@ -934,7 +916,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -951,7 +933,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = Effect.runPromise(transformAST(program));
 
@@ -966,7 +948,7 @@ describe('AST Transformer', () => {
                 ]
                 timeline "test" in ".test-container" using raf {}
             `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       try {
         await Effect.runPromise(transformAST(program));
@@ -988,7 +970,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1011,7 +993,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1041,7 +1023,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1068,7 +1050,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1095,7 +1077,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1116,7 +1098,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1145,7 +1127,7 @@ describe('AST Transformer', () => {
         ]
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
 
       const result = await Effect.runPromise(transformAST(program));
 
@@ -1181,7 +1163,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       // Find the log operation
@@ -1207,7 +1189,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1230,7 +1212,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1256,7 +1238,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1284,7 +1266,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1307,7 +1289,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1330,7 +1312,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1354,7 +1336,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".test-container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const action = result.config.actions[0];
@@ -1381,7 +1363,7 @@ describe('AST Transformer', () => {
           at 0s..5s fadeIn(".box", 1000)
         }
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       // Get timeline actions from the first timeline
@@ -1416,7 +1398,7 @@ describe('AST Transformer', () => {
           at 0s..5s highlight(".box", "red")
         }
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const timeline = result.config.timelines[0];
@@ -1453,7 +1435,7 @@ describe('AST Transformer', () => {
           ]
         }
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       const timeline = result.config.timelines[0];
@@ -1498,7 +1480,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       // Check language property (default)
@@ -1526,7 +1508,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       expect(result.config.language).toBe('nl-NL');
@@ -1544,7 +1526,7 @@ describe('AST Transformer', () => {
       const code = `
         timeline "test" in ".container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       // Should default to en-US
@@ -1564,7 +1546,7 @@ describe('AST Transformer', () => {
 
         timeline "test" in ".container" using raf {}
       `;
-      const program = await parseDSL(code);
+      const program = await ctx.parseOrThrow(code);
       const result = await Effect.runPromise(transformAST(program));
 
       // Check that nl-NL (marked with *) is the default

@@ -10,6 +10,7 @@
  */
 
 import { isSafeTranslationKey, mergeLocaleEntryWithSkipped } from '@eligian/language';
+import { parseJsonFile } from '@eligian/shared-utils';
 import { findBlockingKey, getTranslation } from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration } from 'eligius';
 import * as vscode from 'vscode';
@@ -18,6 +19,7 @@ import {
   type LabelEntryCreationResult,
   LabelEntryErrorCode,
 } from '../../../language/src/types/code-actions.js';
+import { localesText } from './locale-editor/locale-editor-utils.js';
 import type { LocaleToWebviewMessage } from './locale-editor/types.js';
 
 /**
@@ -200,7 +202,7 @@ export async function createLabelEntry(
     // Parse JSON as ILocalesConfiguration
     let localesConfig: ILocalesConfiguration;
     try {
-      localesConfig = JSON.parse(existingContent);
+      localesConfig = parseJsonFile(existingContent) as ILocalesConfiguration;
 
       // Validate it's an object (not array - that's the old format)
       if (
@@ -284,10 +286,10 @@ export async function createLabelEntry(
       };
     }
 
-    // Apply the merged result to the document (2-space indentation) and save it. Going
+    // Apply the merged result to the document and save it. Going
     // through the document keeps an open locale editor in sync via its change listener
     // instead of leaving a dirty buffer that conflicts with the file on disk.
-    const newContent = JSON.stringify(updatedConfig, null, 2);
+    const newContent = localesText(updatedConfig, existingContent);
     try {
       const edit = new vscode.WorkspaceEdit();
       edit.replace(fileUri, new vscode.Range(0, 0, document.lineCount, 0), newContent);

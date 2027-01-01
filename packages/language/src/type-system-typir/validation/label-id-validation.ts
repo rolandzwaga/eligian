@@ -56,8 +56,8 @@ export function validateLabelID(
     return undefined;
   }
 
-  // No import, or a file without keys (one that is missing or broken has its own diagnostic)
-  if (availableLabelIDs.length === 0) {
+  // A file that is missing or broken may have more keys, and has its own diagnostic
+  if (registry.getLabelsFileUri(documentUri) === undefined) {
     return {
       code: diagnosticCode('no_labels_import'),
       message: 'Translation key parameter used but no locales imported',
@@ -76,7 +76,9 @@ export function validateLabelID(
   const hint =
     suggestions.length > 0
       ? `Did you mean: '${suggestions[0]}'?`
-      : `Available translation keys: ${availableLabelIDs.slice(0, 5).join(', ')}${availableLabelIDs.length > 5 ? '...' : ''}`;
+      : availableLabelIDs.length === 0
+        ? 'The locales file has no translation keys yet'
+        : `Available translation keys: ${availableLabelIDs.slice(0, 5).join(', ')}${availableLabelIDs.length > 5 ? '...' : ''}`;
 
   return {
     code: diagnosticCode('unknown_label_id'),

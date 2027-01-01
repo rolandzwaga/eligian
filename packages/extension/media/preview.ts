@@ -12,6 +12,7 @@
  */
 
 import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
+import * as eligius from 'eligius';
 import {
   EligiusResourceImporter,
   EngineFactory,
@@ -52,6 +53,7 @@ import {
   applyCSSLoad,
   applyCSSReload,
   applyCSSRemove,
+  type DebugEvent,
   renderDebugEvents,
   renderErrorList,
 } from './preview-dom.js';
@@ -66,6 +68,9 @@ import lottie from 'lottie-web';
 
 // Make lottie available globally for Eligius operations
 (window as any).lottie = lottie;
+
+// For a host module in a project that has not installed them (host-bundler-worker.ts)
+(window as any).__eligianPackages = { eligius, jquery: $ };
 
 // VS Code API (injected by webview)
 declare function acquireVsCodeApi(): {
@@ -499,16 +504,15 @@ function postInitFailures(phase: 'start' | 'end', error: unknown): void {
   }
 }
 
+/** How many events the debug viewer keeps, the newest ones. */
+const MAX_DEBUG_EVENTS = 200;
+
 /**
  * EventBus Debug Viewer - Implements IEventbusListener to monitor all EventBus events
  */
 class EventbusDebugViewer implements IEventbusListener {
-  private events: Array<{
-    timestamp: number;
-    eventName: string;
-    eventTopic?: string;
-    args: any[];
-  }> = [];
+  private events: DebugEvent[] = [];
+  private drawing = 0;
   private filterText = '';
   private isVisible = false;
 
@@ -520,18 +524,14 @@ class EventbusDebugViewer implements IEventbusListener {
    * IEventbusListener implementation - called for every EventBus event
    */
   handleEvent(eventName: string, eventTopic: string | undefined, args: any[]): void {
-    // Store event in history
-    this.events.unshift({
-      // Add to front (newest first)
-      timestamp: Date.now(),
-      eventName,
-      eventTopic,
-      args: this.serializeArgs(args),
-    });
+    const event = { timestamp: Date.now(), eventName, eventTopic, args: this.serializeArgs(args) };
+    this.events = [event, ...this.events.slice(0, MAX_DEBUG_EVENTS - 1)];
 
     // Update UI if visible
     if (this.isVisible) {
-      this.renderEvents();
+      // At most once per frame: many events can come in one
+      cancelAnimationFrame(this.drawing);
+      this.drawing = requestAnimationFrame(() => this.renderEvents());
     }
   }
 

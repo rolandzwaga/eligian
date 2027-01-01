@@ -10,6 +10,7 @@
 import { type AstNode, AstUtils, type LangiumDocument, TextDocument } from 'langium';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver';
+import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import {
   isInitBlock,
   isSequenceBlock,
@@ -17,10 +18,12 @@ import {
   isStaggerBlock,
   isStringLiteral,
   isTimedEvent,
+  isTimeline,
   type OperationStatement,
 } from '../generated/ast.js';
 import { formatSource } from '../lsp/format-source.js';
 import { moveToInitCodeActions } from '../lsp/move-to-init-fix.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   getErrors,
@@ -32,9 +35,6 @@ import {
 const CODE = 'canvas-controller-in-timeline';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 const canvasWarnings = (document: LangiumDocument): Diagnostic[] =>
   getWarnings(document).filter(d => codeOf(d) === CODE);
 
@@ -366,7 +366,46 @@ describe('Move to init', () => {
     expect(moveToInitCodeActions(document, warnings)).toEqual([]);
   });
 
-  it('a sequence item is deleted whole, the other items stay', async () => {
+  const CANVAS = '[ selectElement("#stage") addController("CanvasController", "R") ]';
+
+  it.each([
+    ['a later relative time', `at 0s..1s ${CANVAS} at +0s..+2s [ log("x") ]`],
+    ['a later sequence', `at 0s..1s ${CANVAS} sequence { for 1s [ log("x") ] }`],
+    ['a label', `at 0s..1s as intro ${CANVAS} at intro.end..3s [ log("x") ]`],
+    ['a later mark', `at 0s..1s ${CANVAS} mark m at +1s`],
+    ['the duration', `at 0s..20s ${CANVAS}`],
+    ['an item of a sequence', `sequence { for 5s ${CANVAS} for 3s [ log("x") ] }`],
+  ])('keeps an emptied event for %s (F009)', async (_what, event) => {
+    const text = source(event);
+    const times = (document: LangiumDocument) =>
+      nodes(document, isTimeline).map(timeline => {
+        const { events, marks, duration } = resolveTimelineTimes(timeline);
+        return { spans: [...events.values()], marks: [...marks.values()], duration };
+      });
+    const before = times(await validate(text));
+    const { document } = await fix(text);
+    expect(getErrors(document)).toHaveLength(0);
+    expect(times(document)).toEqual(before);
+  });
+
+  it('keeps the comments of an existing init block (F010)', async () => {
+    const event = `at 0s..5s ${CANVAS}`;
+    for (const init of [
+      'init [ /* stage */ selectElement("#x") addClass("y") ]',
+      'init [\n  // stage\n  selectElement("#x")\n  addClass("y") ]',
+      'init [ ]',
+    ]) {
+      const { text, document } = await fix(source(event, init));
+      expect(getErrors(document)).toHaveLength(0);
+      expect(text).toContain(init.slice(0, -1).trimEnd());
+      expect(initStart(document).slice(-2)).toEqual([
+        'selectElement("#stage")',
+        'addController("CanvasController", "R")',
+      ]);
+    }
+  });
+
+  it('a sequence item is emptied, the other items stay', async () => {
     const { document } = await fix(
       source(
         'sequence { for 5s [ selectElement("#s") addController("CanvasController", "R") ] for 3s [ selectElement("#a") addClass("x") ] }'
@@ -374,8 +413,9 @@ describe('Move to init', () => {
     );
 
     const items = nodes(document, isSequenceItem);
-    expect(items).toHaveLength(1);
-    expect(textOf(items[0])).toBe('for 3s [ selectElement("#a") addClass("x") ]');
+    expect(items).toHaveLength(2);
+    expect(textOf(items[0])).toBe('for 5s [ ]');
+    expect(textOf(items[1])).toBe('for 3s [ selectElement("#a") addClass("x") ]');
   });
 
   it('an emptied each clause goes, the sequence block and its items stay', async () => {

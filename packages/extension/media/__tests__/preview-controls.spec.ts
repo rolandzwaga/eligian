@@ -18,6 +18,7 @@ describe('time readout', () => {
     expect(formatTime(0)).toBe('0.0s');
     expect(formatTime(12.34)).toBe('12.3s');
     expect(formatTime(62.5)).toBe('1:02.5');
+    expect(formatTime(119.97)).toBe('2:00.0');
     expect(formatTime(-1)).toBe('0.0s');
     expect(formatTime(Number.NaN)).toBe('0.0s');
   });

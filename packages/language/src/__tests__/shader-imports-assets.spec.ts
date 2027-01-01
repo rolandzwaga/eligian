@@ -9,8 +9,8 @@
 import * as path from 'node:path';
 import { GrammarUtils, type LangiumDocument, URI } from 'langium';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { Diagnostic } from 'vscode-languageserver';
 import type { NamedImport, Program } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   DiagnosticSeverity,
@@ -23,9 +23,6 @@ const fixtureUri = (name: string): string => URI.file(path.join(FIXTURE, name)).
 const CODE = 'shader-import-error';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 describe('a missing shader file (spec 060 phase 4)', () => {
   let ctx: TestContext;
   let document: LangiumDocument<Program> | undefined;

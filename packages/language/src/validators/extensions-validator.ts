@@ -1,7 +1,8 @@
 import type { ValidationAcceptor } from 'langium';
-import { hostFunctions } from '../compiler/operations/host-operations.js';
+import { extensionsImportOf, hostFunctions } from '../compiler/operations/host-operations.js';
 import { isBuiltInOperation } from '../compiler/operations/index.js';
 import { getController } from '../completion/metadata/controllers.generated.js';
+import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
   type ExtensionsImport,
   type HostDeclaration,
@@ -11,13 +12,16 @@ import {
   isHostOperation,
   isHostRenderer,
   isHostSetup,
+  isProgram,
   isStringLiteral,
+  type LibraryImport,
   type OperationCall,
   type Program,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { reportLibraryHostNames } from './operation-call/library-host-names.js';
 
 /** File types esbuild bundles as the host module. */
 const MODULE_EXTENSIONS = /\.(m?[jt]s|[jt]sx)$/i;
@@ -167,15 +171,32 @@ export class ExtensionsValidator extends BaseValidator {
           }
           names.add(parameter.name);
         }
+        const optional = declaration.parameters.findIndex(parameter => parameter.optional);
+        const after = declaration.parameters.slice(optional + 1).find(({ optional }) => !optional);
+        // Not an error: calls that give every argument work
+        if (optional >= 0 && after) {
+          accept(
+            'warning',
+            `Parameter '${after.name}' is required and comes after '${declaration.parameters[optional].name}', which is optional. Arguments go by position, so a call cannot leave out '${declaration.parameters[optional].name}' alone: put the optional parameters last`,
+            {
+              node: after,
+              property: 'name',
+              code: diagnosticCode('required-after-optional'),
+            }
+          );
+        }
       }
     }
   }
 
-  /** `customFunction("name")`: a function the extensions import declares. */
+  /**
+   * `customFunction("name")`: a function the extensions import declares. The programs of a library
+   * check its calls (`checkLibraryFunctions`).
+   */
   checkCustomFunctionName(call: OperationCall, accept: ValidationAcceptor): void {
     if (getOperationCallName(call) !== 'customFunction') return;
     const name = call.args[0];
-    if (!isStringLiteral(name)) return;
+    if (!isStringLiteral(name) || !this.getProgram(call)) return;
     const functions = hostFunctions(call).map(f => f.name);
     if (functions.includes(name.value)) return;
     accept(
@@ -184,6 +205,21 @@ export class ExtensionsValidator extends BaseValidator {
         ? `Unknown function '${name.value}': the extensions import declares ${functions.map(f => `'${f}'`).join(', ')}`
         : `Unknown function '${name.value}': declare it in an extensions import (extensions "./host.ts" { function ${name.value} })`,
       { node: name, data: { code: diagnosticCode('unknown_host_function') } }
+    );
+  }
+
+  /** The functions that the library actions a program reaches call, on its import entries. */
+  checkLibraryFunctions(node: LibraryImport, accept: ValidationAcceptor): void {
+    const program = node.$container;
+    if (!isProgram(program)) return;
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    reportLibraryHostNames(
+      node,
+      'function',
+      scope.getLibraryFunctionUses(program),
+      hostFunctions(program).map(f => f.name),
+      extensionsImportOf(program)?.path,
+      accept
     );
   }
 }

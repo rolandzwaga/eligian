@@ -7,16 +7,16 @@
  * a program that uses one of them gets one `loadGsap` there. A `loadGsap` in the
  * program's own `init` block replaces it.
  */
+import { GSAP_ANIMATIONS } from '@eligian/shared-utils/gsap';
 import type { EndableActionIR, OperationConfigIR, TimelineConfigIR } from '../types/eligius-ir.js';
-
-/** The operations that show a GSAP animation; both only work in a timeline action. */
-const GSAP_OPERATIONS: ReadonlySet<string> = new Set(['tween', 'runChoreography']);
 
 /** The first operation of the timelines that needs GSAP, in program order. */
 function firstGsapOperation(timelines: readonly TimelineConfigIR[]): OperationConfigIR | undefined {
   for (const timeline of timelines) {
     for (const action of timeline.timelineActions) {
-      const found = action.startOperations.find(op => GSAP_OPERATIONS.has(op.systemName));
+      const found = action.startOperations.find(op =>
+        GSAP_ANIMATIONS.some(name => name === op.systemName)
+      );
       if (found) return found;
     }
   }

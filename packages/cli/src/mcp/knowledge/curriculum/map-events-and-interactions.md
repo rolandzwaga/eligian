@@ -97,8 +97,9 @@ on event "timeline-complete" action ShowDone [
 ]
 ```
 
-An event action runs whenever the engine (or a `broadcastEvent`) fires that event. The name must
-be one of the Eligius events (the `events` chunk lists them with their arguments); the
+An event action runs whenever the engine (or a `broadcastEvent`) fires that event. The name is
+an Eligius event (the `events` chunk lists them with their arguments) or one that the program
+broadcasts itself (`map-event-actions`); the
 parameters receive the event's `eventArgs` by position. An event action compiles to an entry
 of `eventActions` (not shown by the probes above) and starts with only `eventArgs`. It is
 declared at the top level of the program, outside every timeline. Use `topic "<name>"` to give

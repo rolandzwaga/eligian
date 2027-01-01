@@ -15,47 +15,16 @@ const setStatusBarMessage = vi.fn();
 let activeEditor: unknown;
 let documentVersion = 7;
 
-vi.mock('vscode', () => {
-  class Range {
-    constructor(
-      public sl: number | { line: number },
-      public sc: number | { line: number },
-      public el?: number,
-      public ec?: number
-    ) {}
-    get start() {
-      return typeof this.sl === 'number' ? { line: this.sl, character: this.sc } : this.sl;
-    }
-  }
+vi.mock('vscode', async importOriginal => {
   const on = (name: string) => (listener: (arg: unknown) => void) => {
     listeners[name] = listener;
     return { dispose: vi.fn() };
   };
-  class Position {
-    constructor(
-      public line: number,
-      public character: number
-    ) {}
-  }
-  class WorkspaceEdit {
-    readonly replaced: unknown[] = [];
-    replace(uri: unknown, at: Range, text: string) {
-      this.replaced.push([String(uri), [at.sl, at.sc, at.el, at.ec], text]);
-    }
-  }
   return {
-    Range,
-    Position,
-    WorkspaceEdit,
+    ...(await importOriginal<typeof import('vscode')>()),
     workspace: {
       openTextDocument: async () => ({ version: documentVersion }),
       applyEdit: (...a: unknown[]) => applyEdit(...a),
-    },
-    TextEditorRevealType: { InCenterIfOutsideViewport: 2 },
-    Uri: {
-      joinPath: (base: { path: string }, ...parts: string[]) => ({
-        path: [base.path, ...parts].join('/'),
-      }),
     },
     window: {
       get activeTextEditor() {
@@ -73,10 +42,11 @@ vi.mock('vscode', () => {
   };
 });
 
+import * as vscode from 'vscode';
 import { firePreviewPlayhead } from '../preview/playhead-events.js';
 import { TimelineViewProvider } from '../timeline-view/TimelineViewProvider.js';
 
-const docUri = { toString: () => 'file:///talk/main.eligian', fsPath: '/talk/main.eligian' };
+const docUri = vscode.Uri.file('/talk/main.eligian');
 const editor = { document: { languageId: 'eligian', uri: docUri } };
 const timelines = [{ name: 'Main', uri: 'Main', bars: [] }];
 
@@ -116,7 +86,7 @@ describe('TimelineViewProvider', () => {
   });
 
   const create = () => {
-    const provider = new TimelineViewProvider({ path: '/ext' } as never, { sendRequest } as never);
+    const provider = new TimelineViewProvider(vscode.Uri.file('/ext'), { sendRequest } as never);
     const fake = fakeView();
     provider.resolveWebviewView(fake.view as never);
     return { provider, ...fake };
@@ -203,9 +173,9 @@ describe('TimelineViewProvider', () => {
         by: 0.5,
       });
       expect(applyEdit).toHaveBeenCalledTimes(1);
-      expect(applyEdit.mock.calls[0][0].replaced).toEqual([
-        ['file:///talk/main.eligian', [3, 5, 3, 7], '2.5s'],
-      ]);
+      const [{ uri, range, text }, ...others] = applyEdit.mock.calls[0][0].replaced;
+      expect([String(uri), text, others]).toEqual(['file:///talk/main.eligian', '2.5s', []]);
+      expect(range).toEqual(new vscode.Range(3, 5, 3, 7));
       expect(revealRange).toHaveBeenCalled();
       expect(showTextDocument).not.toHaveBeenCalled();
       expect(posted).toEqual([

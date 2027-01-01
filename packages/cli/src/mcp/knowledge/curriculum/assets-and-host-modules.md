@@ -48,7 +48,7 @@ When the presentation needs a video, a narration or an image that does not exist
 - **A black video with a silent track**: `ffmpeg -f lavfi -i color=c=black:s=1280x720:r=30:d=30 -f lavfi -i anullsrc=r=44100:cl=stereo -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac media/intro.mp4`.
 - **An image**: write an SVG file (it is text) with the right aspect ratio and a label, for example `assets/poster.svg` with a `viewBox="0 0 1280 720"`, a filled `rect` and a `text` "Poster placeholder".
 
-Without `ffmpeg`, keep the `from` path, tell the user which file to add, and expect `media-file-missing` (and a failing bundle) until they do. Smoke skips media timelines anyway; the rest of the presentation can be checked and smoked.
+Without `ffmpeg`, keep the `from` path, tell the user which file to add, and expect `media-file-missing` (and a failing bundle) until they do. Smoke plays a media timeline on a clock of its own and reads no file, so the whole presentation can be checked and smoked without it.
 
 A poster before playback is an image in the layout over the player, hidden by a state class when the media timeline's `on enter` runs: Eligian has no `poster` option.
 

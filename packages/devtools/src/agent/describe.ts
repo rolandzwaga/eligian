@@ -77,12 +77,24 @@ export function describeTimelines(
 }
 
 /** Where something starts, ends or can be linked to on a timeline, in order. */
-export function boundariesOf({ actions, routes, duration }: TimelineDescription): number[] {
+export const boundariesOf = ({ actions, routes, duration }: TimelineDescription): number[] =>
+  positionsOf(
+    actions,
+    routes.map(({ position }) => position),
+    duration
+  );
+
+/** 0, every start and end, the other positions and the end of the timeline, in order. */
+export function positionsOf(
+  ranges: readonly { readonly start: number; readonly end?: number | null }[],
+  others: readonly number[],
+  duration: number | null
+): number[] {
   const positions = [
     0,
-    ...actions.flatMap(({ start, end }) => (end === null ? [start] : [start, end])),
-    ...routes.map(({ position }) => position),
-    ...(duration === null ? [] : [duration]),
+    ...ranges.flatMap(({ start, end }) => [start, end ?? 0]),
+    ...others,
+    duration ?? 0,
   ];
-  return [...new Set(positions)].sort((a, b) => a - b);
+  return [...new Set(positions.filter(position => position >= 0))].sort((a, b) => a - b);
 }

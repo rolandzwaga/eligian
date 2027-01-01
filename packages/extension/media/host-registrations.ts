@@ -10,20 +10,21 @@
  * animates with it; a program without a host module then has a payload without
  * names.
  */
+import {
+  type HostKind,
+  type HostModuleExports,
+  type HostNames,
+  pickHostModule,
+} from '@eligian/shared-utils/host-module';
 import type { IEligiusEngine, IEligiusResourceRegistrations, IEventbus } from 'eligius';
 
-export interface HostPayload {
+export interface HostPayload extends HostNames {
   /** The import path as written (for messages) */
   readonly path: string;
   /** The bundled module (a webview URI); absent for stubs */
   readonly url?: string;
   /** Untrusted workspace: register stand-ins */
   readonly stub?: boolean;
-  readonly operations: readonly string[];
-  readonly controllers: readonly string[];
-  readonly functions: readonly string[];
-  readonly renderers: readonly string[];
-  readonly choreographies: readonly string[];
   /** The module exports `setup({ engine, eventbus })`, called for every engine before its init() */
   readonly setup: boolean;
 }
@@ -38,8 +39,6 @@ export interface LoadedHost {
   readonly setup?: HostSetup;
 }
 
-type HostModuleExports = Record<string, Record<string, unknown> | undefined>;
-
 const importModule = (url: string): Promise<HostModuleExports> => import(/* @vite-ignore */ url);
 
 export async function hostRegistrations(
@@ -53,32 +52,11 @@ export async function hostRegistrations(
   if (host.stub || !host.url) return { registrations: stubRegistrations(host) };
   const module = await load(host.url);
   page[GSAP_EXPORT] = module[GSAP_EXPORT];
-  const missing: string[] = [];
-  const pick = (
-    kind: 'operations' | 'controllers' | 'functions' | 'renderers' | 'choreographies',
-    names: readonly string[]
-  ) => {
-    const picked: Record<string, never> = {};
-    for (const name of names) {
-      const value = module[kind]?.[name];
-      if (value === undefined) missing.push(`${kind}.${name}`);
-      else picked[name] = value as never;
-    }
-    return picked;
-  };
-  const registrations = {
-    operations: pick('operations', host.operations),
-    controllers: pick('controllers', host.controllers),
-    functions: pick('functions', host.functions),
-    renderers: pick('renderers', host.renderers),
-    choreographies: pick('choreographies', host.choreographies),
-  };
-  const setup = host.setup ? (module.setup as unknown) : undefined;
-  if (host.setup && typeof setup !== 'function') missing.push('setup');
+  const { missing, ...loaded } = pickHostModule<HostSetup>(module, host);
   if (missing.length > 0) {
     throw new Error(`The extensions module ${host.path} does not export ${missing.join(', ')}`);
   }
-  return { registrations, ...(setup ? { setup: setup as HostSetup } : {}) };
+  return loaded;
 }
 
 /**
@@ -162,11 +140,12 @@ export function stubRegistrations(host: HostPayload): IEligiusResourceRegistrati
       },
     ])
   );
-  return {
+  const standIns: Record<HostKind, unknown> = {
     operations,
     controllers,
     functions,
     renderers,
     choreographies,
-  } as unknown as IEligiusResourceRegistrations;
+  };
+  return standIns as IEligiusResourceRegistrations;
 }

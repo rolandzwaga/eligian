@@ -371,7 +371,8 @@
     "@vscode/vsce": "4.1.1",
     "concurrently": "10.1.0",
     "esbuild-wasm": "0.28.2",
-    "jsdom": "31.3.0"
+    "jsdom": "31.3.0",
+    "vscode-uri": "3.1.0"
   },
   "vsce": {
     "dependencies": false

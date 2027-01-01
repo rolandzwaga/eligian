@@ -30,6 +30,7 @@ packages/extension/syntaxes/
 !/packages/cli/src/__tests__/bundler/__fixtures__/entry-point/*.golden.js
 *.js.map
 packages/**/*.d.ts
+!packages/playground/src/sucrase-parser.d.ts
 debug-*.mjs
 debug-*.ts
 test-*.js

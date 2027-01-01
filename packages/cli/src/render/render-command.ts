@@ -1,8 +1,9 @@
 /** `eligian render <input>`: the options, the progress on stderr, and the exit code. */
 import * as path from 'node:path';
 import chalk from 'chalk';
-import { isForUser, renderVideo } from './render.js';
+import { renderVideo } from './render.js';
 import { parseFps, parsePosition, parseSize } from './render-options.js';
+import { isForUser } from './session.js';
 
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;

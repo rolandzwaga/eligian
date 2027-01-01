@@ -17,6 +17,7 @@ import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 import { unknownHostNameMessage } from './host-name-message.js';
+import { reportOnEntries } from './library-host-names.js';
 
 /**
  * The host operations of library actions. A library declares none, so a call
@@ -29,7 +30,7 @@ export class LibraryOperationValidator extends BaseValidator {
     const program = node.$container;
     if (!isProgram(program)) return;
     const scope = this.services.references.ScopeProvider as EligianScopeProvider;
-    const reported = new Set<string>();
+    const reportOnce = reportOnEntries(node, accept);
 
     for (const { libraryImport, entry, action, libraryPath, call, callee } of scope.getLibraryCalls(
       program
@@ -40,12 +41,8 @@ export class LibraryOperationValidator extends BaseValidator {
       if (hasOperation(name) || isInteractionStatement(call.$container)) continue;
 
       const where = ` in action '${action.name}' (${libraryPath})`;
-      const report = (message: string, code: string) => {
-        const key = `${node.actions.indexOf(entry)}:${message}`;
-        if (reported.has(key)) return;
-        reported.add(key);
-        accept('error', message, { node: entry, data: { code } });
-      };
+      const report = (message: string, code: string) =>
+        reportOnce(entry, message, 'error', message, code);
 
       const declaration = findHostOperation(name, program);
       if (!declaration) {

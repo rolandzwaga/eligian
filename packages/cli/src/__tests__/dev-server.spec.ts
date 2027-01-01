@@ -9,7 +9,7 @@ import * as http from 'node:http';
 import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { JSDOM, VirtualConsole } from 'jsdom';
+import { JSDOM } from 'jsdom';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { type DevServer, startDevServer, styleOf, withClient } from '../dev/dev-server.js';
@@ -19,6 +19,7 @@ import { installCanvasContexts } from '../smoke/canvas-contexts.js';
 import { stubMissingBrowserApis } from '../smoke/dom-environment.js';
 import { inFile, selectorLocation } from '../smoke/engine-error-format.js';
 import { createFakeEventSource } from './fake-event-source.js';
+import { type OpenPage, openPage } from './open-page.js';
 
 /**
  * The dev-errors.json writer observed through a pass-through module mock (spec 058 phase 4,
@@ -495,6 +496,25 @@ describe('eligian dev build identity', () => {
     expect(b2).toMatch(UUID);
     expect(b2).not.toBe(b1);
   }, 20000);
+
+  it('the build of an open page outlives every stylesheet change, also without a reload since (F064)', async () => {
+    const page = (await buildIdOf())!;
+    const stream = http.get(`${project.server!.url}__eligian/events?build=${page}`);
+    try {
+      await new Promise(resolve => stream.once('response', resolve));
+      for (let edit = 0; edit < 22; edit++) {
+        const wait = next('css');
+        write('styles.css', `#stage {}\n#a {}\n.on { color: rgb(${edit}, 0, 0); }\n`);
+        await wait();
+      }
+      const sources = (id: string) =>
+        fetch(`${project.server!.url}__eligian/sources?build=${id}`).then(({ status }) => status);
+      expect(await sources(page)).toBe(200);
+      expect(await sources((await buildIdOf())!)).toBe(200);
+    } finally {
+      stream.destroy();
+    }
+  }, 60000);
 
   it('a program change mints a new buildId', async () => {
     const b1 = await buildIdOf();
@@ -1353,36 +1373,17 @@ describe('eligian dev runtime reports', () => {
     const bundleText = await get(`${server.url}bundle.js`);
     const from = lines.length;
     const beacons: string[] = [];
-    const dom = new JSDOM(indexHtml, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: server.url,
-    });
+    const page = await openPage(indexHtml, server.url);
     try {
-      const window = dom.window as unknown as Window & typeof globalThis;
-      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated
-      // after it so the manual dispatch below runs `init` once (as bundle-dev-hook.spec.ts)
-      if (window.document.readyState === 'loading') {
-        await new Promise(resolve =>
-          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
-        );
-      }
-      stubMissingBrowserApis(window);
-      (dom.window as unknown as { EventSource: unknown }).EventSource =
-        createFakeEventSource().FakeEventSource;
-      (
-        dom.window.navigator as unknown as { sendBeacon: (url: unknown, body: unknown) => boolean }
-      ).sendBeacon = (url, body) => {
-        beacons.push(new URL(String(url), server.url).pathname);
+      asDevPage(page.window, (url, body) => {
+        beacons.push(new URL(url, server.url).pathname);
         void postRuntime(server.url, undefined, {
-          raw: String(body),
+          raw: body,
           origin: new URL(server.url).origin,
         });
-        return true;
-      };
-      expect(() => dom.window.eval(clientText)).not.toThrow();
-      dom.window.eval(bundleText);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
+      });
+      expect(() => page.run(clientText)).not.toThrow();
+      page.start(bundleText);
 
       const at = `main.eligian:${boomAt.line}:${boomAt.column}`;
       await vi.waitFor(
@@ -1401,10 +1402,21 @@ describe('eligian dev runtime reports', () => {
         })
       );
     } finally {
-      dom.window.close();
+      await page.close();
     }
   }, 60000);
 });
+
+/** What the dev client needs of a browser: no event stream, and its reports to `onBeacon`. */
+function asDevPage(window: Window, onBeacon: (url: string, body: string) => void): void {
+  Object.assign(window, { EventSource: createFakeEventSource().FakeEventSource });
+  Object.assign(window.navigator, {
+    sendBeacon: (url: unknown, body: unknown) => {
+      onBeacon(String(url), String(body));
+      return true;
+    },
+  });
+}
 
 /** The files of the `dev-routes/errors` fixture (spec 061 phase 3). */
 const ROUTE_ERRORS_FILES = (() => {
@@ -1593,39 +1605,21 @@ describe('eligian dev route errors, end to end (spec 061 phase 3)', () => {
     seek(position: number): Promise<unknown>;
     destroy(): Promise<void>;
   }
-  let dom: JSDOM | undefined;
-  let engine: StartedEngine | undefined;
+  let page: OpenPage | undefined;
 
   beforeAll(async () => {
     const url = project.server!.url;
-    const page = await getText(url);
+    const html = await getText(url);
     const clientText = await getText(`${url}__eligian/client.js`);
     const bundleText = await getText(`${url}bundle.js`);
-    dom = new JSDOM(page, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url,
-      virtualConsole: new VirtualConsole(),
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    // jsdom fires its own DOMContentLoaded while readyState is already "interactive"; only after
-    // it ("complete") does the dispatch below start exactly one engine
-    await vi.waitFor(() => expect(window.document.readyState).toBe('complete'));
-    stubMissingBrowserApis(window);
-    (window as unknown as { EventSource: unknown }).EventSource =
-      createFakeEventSource().FakeEventSource;
-    (
-      window.navigator as unknown as { sendBeacon: (url: unknown, body: unknown) => boolean }
-    ).sendBeacon = (_url, body) => {
-      void postRuntime(url, undefined, { raw: String(body), origin: new URL(url).origin });
-      return true;
-    };
-    dom.window.eval(clientText);
-    dom.window.eval(bundleText);
-    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-
-    engine = await (window as unknown as { EligiusBundled: { ready: Promise<StartedEngine> } })
-      .EligiusBundled.ready;
+    page = await openPage(html, url);
+    const { window } = page;
+    asDevPage(
+      window,
+      (_url, body) => void postRuntime(url, undefined, { raw: body, origin: new URL(url).origin })
+    );
+    page.run(clientText);
+    const engine = await page.start<StartedEngine>(bundleText).ready;
     // The class of the event at 1s shows that `on enter` has attached the listeners
     await engine.seek(1);
     await vi.waitFor(
@@ -1635,14 +1629,13 @@ describe('eligian dev route errors, end to end (spec 061 phase 3)', () => {
   }, 30000);
 
   afterAll(async () => {
-    await engine?.destroy();
-    dom?.window.close();
+    await page?.close();
   });
 
   /** Clicks the element; waits for the console error about the route 'gone' that ends at `place`. */
   const expectLocatedClick = async (selector: string, place: string) => {
     const from = project.lines.length;
-    const { document, MouseEvent } = dom!.window;
+    const { document, MouseEvent } = page!.window;
     document.querySelector(selector)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     // The event at 0s prints a `runtime error: ` line about the same route: not this one
     await vi.waitFor(
@@ -1695,43 +1688,20 @@ describe('eligian dev resumes on a real bundle with routes (spec 061 phase 3)', 
     expected: { uri: string; position: number }
   ) {
     const url = project.server!.url;
-    const page = await getText(url);
+    const html = await getText(url);
     const clientText = await getText(`${url}__eligian/client.js`);
     const bundleText = await getText(`${url}bundle.js`);
     const posted: { kind: string; message: string }[] = [];
-    const dom = new JSDOM(page, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: url + hash,
-      virtualConsole: new VirtualConsole(),
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    let engine: ResumedEngine | undefined;
+    const page = await openPage(html, url + hash);
+    const { window } = page;
     try {
-      // jsdom fires its own DOMContentLoaded while readyState is already "interactive"; only after
-      // it ("complete") does the dispatch below start exactly one engine
-      await vi.waitFor(() => expect(window.document.readyState).toBe('complete'));
-      stubMissingBrowserApis(window);
-      (window as unknown as { EventSource: unknown }).EventSource =
-        createFakeEventSource().FakeEventSource;
-      (
-        window.navigator as unknown as { sendBeacon: (url: unknown, body: unknown) => boolean }
-      ).sendBeacon = (_url, body) => {
-        posted.push(JSON.parse(String(body)));
-        return true;
-      };
+      asDevPage(window, (_url, body) => posted.push(JSON.parse(body)));
       window.sessionStorage.setItem('eligian-dev-playhead', JSON.stringify(saved));
       const historyBefore = window.history.length;
 
       // No await in between: the client's deferred resume must find the engine being started
-      dom.window.eval(clientText);
-      dom.window.eval(bundleText);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-
-      const started = await (
-        window as unknown as { EligiusBundled: { ready: Promise<ResumedEngine> } }
-      ).EligiusBundled.ready;
-      engine = started;
+      page.run(clientText);
+      const started = await page.start<ResumedEngine>(bundleText).ready;
       await vi.waitFor(
         () => {
           expect(started.currentTimelineUri).toBe(expected.uri);
@@ -1750,8 +1720,7 @@ describe('eligian dev resumes on a real bundle with routes (spec 061 phase 3)', 
         posted,
       };
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   }
 
@@ -1930,43 +1899,18 @@ describe('eligian dev runs a declared renderer (spec 060 phase 3)', () => {
   });
 
   it('the dev bundle runs a declared renderer', async () => {
-    // The page without its scripts (the dev client and the bundle): the bundle is evaluated below
-    const page = (await get(server.url)).replace(/<script[\s\S]*?<\/script>/g, '');
+    const page = await openPage(await get(server.url));
+    const { window } = page;
     const bundleText = await get(`${server.url}bundle.js`);
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    const dom = new JSDOM(page, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    let engine: { destroy(): Promise<void> } | undefined;
     try {
-      // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
-      // it, so the dispatch below starts exactly one engine
-      if (window.document.readyState === 'loading') {
-        await new Promise(resolve =>
-          window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
-        );
-      }
-      stubMissingBrowserApis(window);
       installCanvasContexts(window);
-      dom.window.eval(bundleText);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      engine = await (
-        window as unknown as { EligiusBundled: { ready: Promise<{ destroy(): Promise<void> }> } }
-      ).EligiusBundled.ready;
+      await page.start(bundleText).ready;
 
       expect((window as unknown as { __dotsSetup?: number }).__dotsSetup).toBe(1);
       expect(window.document.querySelectorAll('#stage > canvas.eligius-canvas')).toHaveLength(1);
-      expect(errors).toEqual([]);
+      expect(page.errors).toEqual([]);
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   }, 30000);
 });
@@ -1986,50 +1930,24 @@ const getText = (url: string) =>
   });
 
 /**
- * Runs the served page and bundle in a jsdom window of its own (the page without its scripts,
- * the bundle evaluated, the engine started by one DOMContentLoaded) and reports what the
+ * Runs the served page and bundle in a jsdom window of its own (`open-page.ts`) and reports what the
  * shaders-smoke renderer saw: `window.__dotsFrag`, the console errors and the canvas count.
  */
 async function runServedBundle(
   server: DevServer
 ): Promise<{ frag?: string; errors: string[]; canvases: number }> {
-  const page = (await getText(server.url)).replace(/<script[\s\S]*?<\/script>/g, '');
-  const bundleText = await getText(`${server.url}bundle.js`);
-  const errors: string[] = [];
-  const virtualConsole = new VirtualConsole();
-  virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-  virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(page, {
-    runScripts: 'outside-only',
-    pretendToBeVisual: true,
-    url: 'http://localhost/',
-    virtualConsole,
-  });
-  const window = dom.window as unknown as Window & typeof globalThis;
-  let engine: { destroy(): Promise<void> } | undefined;
+  const page = await openPage(await getText(server.url));
+  const { window, errors } = page;
   try {
-    // jsdom fires its own DOMContentLoaded after construction; the bundle is evaluated after
-    // it, so the dispatch below starts exactly one engine
-    if (window.document.readyState === 'loading') {
-      await new Promise(resolve =>
-        window.document.addEventListener('DOMContentLoaded', resolve, { once: true })
-      );
-    }
-    stubMissingBrowserApis(window);
     installCanvasContexts(window);
-    dom.window.eval(bundleText);
-    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-    engine = await (
-      window as unknown as { EligiusBundled: { ready: Promise<{ destroy(): Promise<void> }> } }
-    ).EligiusBundled.ready;
+    await page.start(await getText(`${server.url}bundle.js`)).ready;
     return {
       frag: (window as unknown as { __dotsFrag?: string }).__dotsFrag,
       errors,
       canvases: window.document.querySelectorAll('#stage > canvas.eligius-canvas').length,
     };
   } finally {
-    await engine?.destroy();
-    dom.window.close();
+    await page.close();
   }
 }
 

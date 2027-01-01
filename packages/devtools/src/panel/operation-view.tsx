@@ -4,7 +4,7 @@ import { dropsSelection, whatDroppedSelection } from '../agent/selection.js';
 import type { TracedOperation, TracedValue } from '../protocol.js';
 import { filterOperations } from './filters.js';
 import { useFollow } from './follow.js';
-import { formatShort } from './layout.js';
+import { formatShort, statusText } from './layout.js';
 import type { Session } from './session.js';
 import { EditorChoice, placeOf, SourceLink } from './source-link.js';
 
@@ -129,7 +129,7 @@ function Rows({ rows, selected, onSelect }: RowsProps) {
               onClick={() => onSelect(operation.seq)}
             >
               <span class="quiet">{operation.index}</span> <b>{operation.name}</b>{' '}
-              {operation.status !== 'done' && <em>{operation.status} </em>}
+              {operation.status !== 'done' && <em>{statusText(operation)} </em>}
               {dropsSelection(operation) && <em>drops selectedElement </em>}
               <span class="quiet">{given(operation)}</span>
             </button>

@@ -11,14 +11,8 @@ const executeCommand = vi.fn();
 const showInformationMessage = vi.fn();
 const showErrorMessage = vi.fn();
 
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (path: string) => ({ scheme: 'file', path, fsPath: path }),
-    joinPath: (base: { path: string }, ...parts: string[]) => ({
-      scheme: 'file',
-      path: [base.path, ...parts].join('/'),
-    }),
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     fs: {
       stat: (...a: unknown[]) => stat(...a),

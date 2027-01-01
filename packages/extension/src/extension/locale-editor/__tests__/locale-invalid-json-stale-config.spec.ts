@@ -12,19 +12,8 @@ const showWarningMessage = vi.fn();
 const applyEdit = vi.fn().mockResolvedValue(true);
 let changeListener: ((e: unknown) => void) | undefined;
 
-vi.mock('vscode', () => ({
-  Uri: {
-    file: (path: string) => ({ scheme: 'file', path, fsPath: path }),
-    joinPath: (base: { path: string }, ...parts: string[]) => ({
-      scheme: 'file',
-      path: [base.path, ...parts].join('/'),
-      fsPath: [base.path, ...parts].join('/'),
-    }),
-  },
-  Range: class {},
-  WorkspaceEdit: class {
-    replace = vi.fn();
-  },
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     applyEdit: (...a: unknown[]) => applyEdit(...a),
     onDidChangeTextDocument: (cb: (e: unknown) => void) => {
@@ -46,40 +35,15 @@ vi.mock('../LocaleFileWatcher.js', () => ({
   },
 }));
 
-import * as path from 'node:path';
-import { LocaleEditorProvider } from '../LocaleEditorProvider.js';
 import { handleWebviewMessage, type LocaleMessageDeps } from '../locale-message-handler.js';
+import { setupEditor } from './editor-setup.js';
 
-const packageRoot = path.resolve(__dirname, '..', '..', '..', '..');
 const VALID = JSON.stringify({ 'en-US': { a: 'A' } }, null, 2);
 const INVALID = '{ "en-US": { "a": "A" } ';
 
 function setup(initialText: string) {
-  const state = { text: initialText };
-  const document = {
-    uri: { toString: () => 'file:///proj/locales.json', path: '/proj/locales.json' },
-    getText: () => state.text,
-    lineCount: 1,
-    save: vi.fn().mockResolvedValue(true),
-  };
-  const postMessage = vi.fn();
-  const panel = {
-    webview: {
-      options: {},
-      html: '',
-      postMessage,
-      onDidReceiveMessage: vi.fn(),
-      asWebviewUri: (u: { path: string }) => ({ toString: () => u.path }),
-      cspSource: 'csp',
-    },
-    onDidDispose: vi.fn(),
-    dispose: vi.fn(),
-  };
-  const provider = new LocaleEditorProvider({
-    path: packageRoot,
-    fsPath: packageRoot,
-    scheme: 'file',
-  } as never);
+  const editor = setupEditor(initialText);
+  const { document, panel, provider } = editor;
   const documentConfigs = (
     provider as unknown as { documentConfigs: Map<string, ILocalesConfiguration> }
   ).documentConfigs;
@@ -92,7 +56,7 @@ function setup(initialText: string) {
   } satisfies LocaleMessageDeps;
   const send = (message: Parameters<typeof handleWebviewMessage>[0]) =>
     handleWebviewMessage(message, document as never, panel as never, deps);
-  return { state, document, panel, postMessage, provider, deps, send };
+  return { ...editor, deps, send };
 }
 
 /** Simulate a text change that the provider treats as external. */
@@ -107,8 +71,8 @@ describe('invalid JSON in the document', () => {
   });
 
   it('drops the cached config and posts no reload', async () => {
-    const { state, document, panel, postMessage, provider, deps, send } = setup(VALID);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, postMessage, open, deps, send } = setup(VALID);
+    await open();
     await send({ type: 'ready' });
     expect(deps.documentConfigs.size).toBe(1);
     postMessage.mockClear();
@@ -121,8 +85,8 @@ describe('invalid JSON in the document', () => {
   });
 
   it('treats a file that became a legacy array like invalid JSON', async () => {
-    const { state, document, panel, postMessage, provider, deps, send } = setup(VALID);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, postMessage, open, deps, send } = setup(VALID);
+    await open();
     await send({ type: 'ready' });
     postMessage.mockClear();
 
@@ -134,8 +98,8 @@ describe('invalid JSON in the document', () => {
   });
 
   it('refuses webview edits instead of overwriting the document with stale state', async () => {
-    const { state, document, panel, provider, deps, send } = setup(VALID);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, open, deps, send } = setup(VALID);
+    await open();
     await send({ type: 'ready' });
     expect(deps.documentConfigs.size).toBe(1);
 
@@ -152,8 +116,8 @@ describe('invalid JSON in the document', () => {
   });
 
   it('does not keep a stale config when "ready" arrives for an invalid document', async () => {
-    const { state, document, panel, provider, deps, send } = setup(VALID);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, open, deps, send } = setup(VALID);
+    await open();
     await send({ type: 'ready' });
     expect(deps.documentConfigs.size).toBe(1);
 
@@ -164,8 +128,8 @@ describe('invalid JSON in the document', () => {
   });
 
   it('edits resume once the document is valid again', async () => {
-    const { state, document, panel, provider, deps, send } = setup(VALID);
-    await provider.resolveCustomTextEditor(document as never, panel as never, {} as never);
+    const { state, document, open, deps, send } = setup(VALID);
+    await open();
 
     state.text = INVALID;
     externalChange(document);

@@ -4,8 +4,8 @@ import chalk from 'chalk';
 import { expandPatterns, isLibrary, otherFile } from '../check/files.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
 import { type AccessibilityFinding, type AccessibilityResult, checkAccessibility } from './a11y.js';
-import { isForUser } from './render.js';
 import { parseSize } from './render-options.js';
+import { isForUser } from './session.js';
 
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;

@@ -8,6 +8,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { programFiles } from '@eligian/language';
+import { decodeEntities } from '@eligian/language/mcp';
 import { Effect } from 'effect';
 import type { AccessibilityFinding } from '../../render/a11y.js';
 import type { AccessibilityFileReport, AccessibilityReport } from '../../render/a11y-command.js';
@@ -17,8 +18,8 @@ import { type McpDiagnostic, smokeToMcpDiagnostics } from '../diagnostics.js';
 import type { ToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { projectRoot } from '../paths.js';
-import { makeTemp, removeTemp, spawnWithBrowser } from './look.js';
-import { defaultCliPath, type ToolContext } from './smoke.js';
+import { makeTemp, removeTemp, runWithBrowser } from './look.js';
+import type { ToolContext } from './smoke.js';
 
 export interface AccessibilityStep {
   readonly result: 'ok' | 'failed' | 'skipped';
@@ -49,11 +50,10 @@ export function briefMismatches(
   const [noFocus, silent] = [without('focus'), without('announce')];
   const alts = value('A5');
   const plain = (one: string) =>
-    one
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;|&apos;/g, "'")
-      .replace(/&amp;/g, '&')
-      .replace(/\\(["'])/g, '$1')
+    decodeEntities(one)
+      .replace(/\\u([\da-f]{4})/gi, (_, code) => String.fromCharCode(Number.parseInt(code, 16)))
+      .replace(/\\[nrt]/g, ' ')
+      .replace(/\\(["'/\\])/g, '$1')
       .replace(/\s+/g, ' ')
       .trim();
   const written = plain(text);
@@ -135,18 +135,17 @@ export const accessibilityStep = (
     const outcome = yield* Effect.acquireUseRelease(
       makeTemp('a11y'),
       temp =>
-        spawnWithBrowser(
-          context.smoke?.cliPath ?? defaultCliPath(),
+        runWithBrowser(
           [
             'a11y',
             ...files,
             '--format=json',
             ...(options.timelines ?? []).map(name => `--timeline=${name}`),
           ],
-          root.root,
           temp,
           options.timeoutMs,
-          context.smoke?.onSpawn
+          root.root,
+          context
         ),
       removeTemp
     );

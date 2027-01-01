@@ -4,6 +4,7 @@
  * browser.
  */
 import { isBuiltInOperation } from '@eligian/language';
+import { LIFECYCLE_ACTION_NAME, walkOperations } from '@eligian/language/mcp';
 import type { IEngineConfiguration } from 'eligius';
 import type { NamedTimeline } from '../timeline-choice.js';
 
@@ -24,13 +25,6 @@ export interface AccessibilityFeatures {
   readonly pause: boolean;
 }
 
-type Operation = {
-  readonly systemName: string;
-  readonly operationData?: unknown;
-};
-
-/** The name of the timeline action `on enter` / `on leave` compile to */
-const LIFECYCLE_ACTION = 'timeline-lifecycle';
 const PAUSES = /"(?:PlayToggleController|timeline-pause-request|timeline-play-toggle-request)"/;
 const SHOWS_CAPTIONS = /"showCaptions":true|"CaptionsToggleController"|"captions-toggle-request"/;
 
@@ -40,23 +34,13 @@ export function accessibilityFeatures(
 ): AccessibilityFeatures {
   const actions = new Map((config.actions ?? []).map(action => [action.name, action]));
 
-  /** The names of the operations, with those of the actions they start */
-  const namesOf = (operations: readonly Operation[], started: readonly string[] = []): string[] =>
-    operations.flatMap(({ systemName, operationData }) => {
-      const name = (operationData as { systemName?: unknown } | undefined)?.systemName;
-      if (systemName !== 'requestAction' || typeof name !== 'string') return [systemName];
-      const action = started.includes(name) ? undefined : actions.get(name);
-      return action ? namesOf(action.startOperations, [...started, name]) : [];
-    });
-
   const text = JSON.stringify(config);
   return {
     views: timelines.map(({ name: timeline, timeline: { timelineActions } }) => {
-      const names = namesOf(
-        timelineActions
-          .filter(({ name }) => name === LIFECYCLE_ACTION)
-          .flatMap(({ startOperations }) => startOperations)
-      );
+      const names = timelineActions
+        .filter(({ name }) => name === LIFECYCLE_ACTION_NAME)
+        .flatMap(({ startOperations }) => walkOperations(startOperations, actions).operations)
+        .map(({ name }) => name);
       // An operation of the host module may do either
       const unknown = names.some(name => !isBuiltInOperation(name));
       return {
@@ -70,7 +54,8 @@ export function accessibilityFeatures(
       text.includes('"SubtitlesController"') ||
       config.timelines.some(
         ({ type, timelineActions }) =>
-          type === 'mediaplayer' && timelineActions.some(({ name }) => name !== LIFECYCLE_ACTION)
+          type === 'mediaplayer' &&
+          timelineActions.some(({ name }) => name !== LIFECYCLE_ACTION_NAME)
       ),
     pause: PAUSES.test(text),
   };

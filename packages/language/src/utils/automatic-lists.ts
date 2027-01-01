@@ -22,7 +22,7 @@ import {
 import { constantString } from '../validators/route-references.js';
 import { eventLoopEnds } from './event-loop-ends.js';
 import { getOperationCallName } from './operation-call-utils.js';
-import { getEventActions, getInitBlocks, getTimelines } from './program-helpers.js';
+import { getEventActions, getInitBlocks, getTimelines, listenedEvent } from './program-helpers.js';
 
 /** Resolves an action called by name from the document of `context` (local, imported, alias-aware). */
 export type ActionLookup = (name: string, context: AstNode) => ActionDefinition | undefined;
@@ -105,8 +105,9 @@ export function automaticNavigations(
         // A topic only known at runtime can be any
         if (eventName === undefined || (topic && eventTopic === undefined)) return;
         for (const target of eventActions) {
+          const listened = listenedEvent(target);
           // An empty topic is no topic, as in the eventbus
-          if (target.eventName === eventName && (target.eventTopic || '') === (eventTopic || '')) {
+          if (listened.name === eventName && (listened.topic || '') === (eventTopic || '')) {
             follow({ statements: target.operations, isEnd: false }, reason);
           }
         }

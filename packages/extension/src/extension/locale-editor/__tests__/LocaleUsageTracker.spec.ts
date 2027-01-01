@@ -8,26 +8,14 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
-import {
-  formatUsageCount,
-  formatUsageTooltip,
-  getKeyUsageDetails,
-  searchWorkspace,
-} from '../LocaleUsageTracker.js';
+import { searchWorkspace } from '../LocaleUsageTracker.js';
 
 // Mock vscode module
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     findFiles: vi.fn(),
     openTextDocument: vi.fn(),
-  },
-  Uri: {
-    file: (path: string) => ({
-      scheme: 'file',
-      path,
-      fsPath: path,
-      toString: () => `file:///${path}`,
-    }),
   },
 }));
 
@@ -202,106 +190,5 @@ describe('LocaleUsageTracker (Feature 036, User Story 7)', () => {
     }
     // The attribute of a LabelController is no key
     expect(await searchWorkspace('title')).toEqual([]);
-  });
-});
-
-describe('getKeyUsageDetails (Feature 045, T057)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('should return empty result for empty key', async () => {
-    const result = await getKeyUsageDetails('');
-    expect(result.count).toBe(0);
-    expect(result.files).toEqual([]);
-  });
-
-  it('should return detailed location info for matches', async () => {
-    // ARRANGE
-    const mockUri = { scheme: 'file', path: '/test.eligian', fsPath: '/test.eligian' };
-    vi.mocked(vscode.workspace.findFiles).mockResolvedValue([mockUri as vscode.Uri]);
-    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
-      getText: () => 'line1\naddController("LabelController", "nav.home", {})\nline3',
-    } as vscode.TextDocument);
-
-    // ACT
-    const result = await getKeyUsageDetails('nav.home');
-
-    // ASSERT
-    expect(result.count).toBe(1);
-    expect(result.files).toHaveLength(1);
-    expect(result.files[0].line).toBe(2);
-    expect(result.files[0].preview).toContain('addController');
-  });
-
-  it('should find multiple usages in same file', async () => {
-    // ARRANGE
-    const mockUri = { scheme: 'file', path: '/test.eligian', fsPath: '/test.eligian' };
-    vi.mocked(vscode.workspace.findFiles).mockResolvedValue([mockUri as vscode.Uri]);
-    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValue({
-      getText: () => '@{nav.home}\n@{nav.home}\naddController("LabelController", "nav.home", {})',
-    } as vscode.TextDocument);
-
-    // ACT
-    const result = await getKeyUsageDetails('nav.home');
-
-    // ASSERT
-    expect(result.count).toBe(3);
-    expect(result.files).toHaveLength(3);
-  });
-});
-
-describe('formatUsageCount (Feature 045, T058)', () => {
-  it('should return empty string for zero', () => {
-    expect(formatUsageCount(0)).toBe('');
-  });
-
-  it('should return count as string for small numbers', () => {
-    expect(formatUsageCount(1)).toBe('1');
-    expect(formatUsageCount(50)).toBe('50');
-    expect(formatUsageCount(99)).toBe('99');
-  });
-
-  it('should return 99+ for large numbers', () => {
-    expect(formatUsageCount(100)).toBe('99+');
-    expect(formatUsageCount(1000)).toBe('99+');
-  });
-});
-
-describe('formatUsageTooltip (Feature 045, T059)', () => {
-  it('should return "Not used" message for undefined', () => {
-    expect(formatUsageTooltip(undefined)).toBe('Not used in any .eligian files');
-  });
-
-  it('should return "Not used" message for zero count', () => {
-    expect(formatUsageTooltip({ count: 0, files: [] })).toBe('Not used in any .eligian files');
-  });
-
-  it('should format single usage correctly', () => {
-    const usage = {
-      count: 1,
-      files: [
-        {
-          filePath: '/path/demo.eligian',
-          fileName: 'demo.eligian',
-          line: 10,
-          column: 5,
-          preview: '',
-        },
-      ],
-    };
-    expect(formatUsageTooltip(usage)).toBe('Used 1 time in demo.eligian');
-  });
-
-  it('should format multiple usages across files', () => {
-    const usage = {
-      count: 3,
-      files: [
-        { filePath: '/path/a.eligian', fileName: 'a.eligian', line: 1, column: 1, preview: '' },
-        { filePath: '/path/b.eligian', fileName: 'b.eligian', line: 2, column: 2, preview: '' },
-        { filePath: '/path/a.eligian', fileName: 'a.eligian', line: 3, column: 3, preview: '' },
-      ],
-    };
-    expect(formatUsageTooltip(usage)).toBe('Used 3 times across 2 files');
   });
 });

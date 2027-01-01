@@ -14,8 +14,9 @@ function open(atOnce = false, css = '') {
   });
   const page = dom.window as unknown as Page;
   Object.assign(page, { MessageChannel, reportError: vi.fn() });
+  const own = Object.getOwnPropertyDescriptor(page.Element.prototype, 'scrollTop')!;
   page.Element.prototype.scrollTo = function (this: Element, options?: ScrollToOptions | number) {
-    this.scrollTop = Math.min((options as ScrollToOptions).top ?? this.scrollTop, 3000);
+    own.set!.call(this, Math.min((options as ScrollToOptions).top ?? this.scrollTop, 3000));
   };
   const clock = installClock(page);
   installScroll(page, clock, atOnce);
@@ -52,6 +53,17 @@ describe('a smooth scroll', () => {
     expect(box.scrollTop).toBe(500);
     await clock.step(1000);
     expect(box.scrollTop).toBe(500);
+  });
+
+  it('follows `scroll-behavior` for an assignment too (F070)', async () => {
+    const { clock, box } = open(false, '#box { scroll-behavior: smooth }');
+    box.scrollTop = 1000;
+    expect(box.scrollTop).toBe(0);
+    await clock.step(200);
+    expect(box.scrollTop).toBeGreaterThan(0);
+    expect(box.scrollTop).toBeLessThan(1000);
+    await clock.step(1000);
+    expect(box.scrollTop).toBe(1000);
   });
 
   it('takes no time when nothing should move', () => {

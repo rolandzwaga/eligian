@@ -220,10 +220,15 @@ export function installMedia(page: Page, clock: RenderClock): MediaClock {
     [...states].filter(([media, state]) => isLoading(media, state)).map(([media]) => media)
   );
 
-  /** Shows the frame at `position`; for a sound there is nothing to show */
+  /** A video has a picture, and a recording can have captions */
+  const canBeSeen = (media: HTMLMediaElement) =>
+    ('videoWidth' in media && media.videoWidth !== 0) ||
+    (media.readyState > 0 && [...(media.textTracks ?? [])].some(({ mode }) => mode === 'showing'));
+
+  /** Shows the frame and the captions at `position`; for a sound there is nothing to show */
   const show = (media: HTMLMediaElement, position: number) =>
     new Promise<void>(resolve => {
-      if (!('videoWidth' in media) || media.videoWidth === 0 || media.error) return resolve();
+      if (!canBeSeen(media) || media.error) return resolve();
       const done = () => {
         media.removeEventListener('seeked', done);
         media.removeEventListener('error', done);

@@ -10,6 +10,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { messageText } from '../utils/diagnostic-message.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   minimalProgram,
@@ -23,9 +24,6 @@ const CASES = [
   { code: 'unknown_css_class_in_selector', actionBody: 'selectElement(".buttn")' },
   { code: 'unknown_css_id_in_selector', actionBody: 'selectElement("#headr")' },
 ] as const;
-
-const codeOf = (diagnostic: Diagnostic): unknown =>
-  (diagnostic.data as { code?: unknown } | undefined)?.code ?? diagnostic.code;
 
 const suggestionsInMessage = (message: string): string[] =>
   /Did you mean: ([^?]+)\?/.exec(message)?.[1]?.split(', ') ?? [];

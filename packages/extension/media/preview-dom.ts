@@ -71,6 +71,14 @@ export function renderErrorList(container: HTMLElement, errors: readonly Preview
   );
 }
 
+const TIME_FORMAT = new Intl.DateTimeFormat('en-US', {
+  hour12: false,
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  fractionalSecondDigits: 3,
+} as Intl.DateTimeFormatOptions);
+
 /**
  * Render debug-viewer events into `container`, replacing its content.
  */
@@ -89,13 +97,7 @@ export function renderDebugEvents(container: HTMLElement, events: readonly Debug
 
   container.replaceChildren(
     ...events.map(event => {
-      const time = new Date(event.timestamp).toLocaleTimeString('en-US', {
-        hour12: false,
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        fractionalSecondDigits: 3,
-      } as Intl.DateTimeFormatOptions);
+      const time = TIME_FORMAT.format(event.timestamp);
 
       const item = doc.createElement('div');
       item.className = 'debug-event';

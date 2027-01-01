@@ -41,14 +41,12 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { splitAddress } from '@eligian/shared-utils';
+import { GSAP_OPERATIONS } from '@eligian/shared-utils/gsap';
 import type { CompiledProgram } from '../a11y/a11y-check.js';
 import { configFiles } from '../compiler/config-files.js';
-import {
-  type ControllerBalance,
-  controllerBalance,
-  type WalkEvent,
-  walkOperations,
-} from '../compiler/controller-balance.js';
+import { type WalkEvent, walkOperations } from '../compiler/config-walk.js';
+import { LIFECYCLE_ACTION_NAME } from '../compiler/constants.js';
+import { type ControllerBalance, controllerBalance } from '../compiler/controller-balance.js';
 import { type EligianMapAction, locateConfigPath } from '../compiler/eligian-map.js';
 import { type OperationList, operationLists } from '../compiler/operation-lists.js';
 import { hostOperations } from '../compiler/operations/host-operations.js';
@@ -65,8 +63,6 @@ type Compiled = Pick<CompiledProgram, 'config' | 'map' | 'program'>;
 type Timeline = Compiled['config']['timelines'][number];
 type MapLocation = NonNullable<EligianMapAction['location']>;
 
-/** The name of the timeline action `on enter` / `on leave` compile to. */
-const LIFECYCLE_ACTION = 'timeline-lifecycle';
 /** A value the engine resolves at runtime: not a compile-time literal. */
 const RUNTIME_CHAIN = /\$(?:operationdata|globaldata|scope)\./;
 
@@ -226,7 +222,7 @@ function controllerImbalance(
       ? [`on leave removes controllers that on enter does not add: ${describeControllers(extra)}`]
       : []),
   ];
-  const lifecycle = timeline.timelineActions.find(action => action.name === LIFECYCLE_ACTION);
+  const lifecycle = timeline.timelineActions.find(action => action.name === LIFECYCLE_ACTION_NAME);
   const location =
     (lifecycle && compiled.map.actions[lifecycle.id]?.location) ??
     timeline.timelineActions
@@ -336,7 +332,7 @@ function stateFindings(
       id: action.id,
       index,
       startTime: action.duration.start,
-      lifecycle: action.name === LIFECYCLE_ACTION,
+      lifecycle: action.name === LIFECYCLE_ACTION_NAME,
       start: start.filter(isClassEvent),
       end: end.filter(isClassEvent),
       startState: start.filter(isStateEvent),
@@ -469,12 +465,6 @@ function classFindings(walked: readonly WalkedAction[], name: string, report: Re
   }
 }
 
-const STATE_OPERATIONS = {
-  'text-set': 'setElementContent',
-  'style-set': 'setStyle',
-  'attributes-set': 'setElementAttributes',
-} as const;
-
 /** One key per text, style property or attribute that the event sets on a literal selector. */
 const stateKeys = (event: StateEvent): string[] =>
   !isLiteral(event.selector) || event.kind === 'content-removed'
@@ -515,7 +505,7 @@ function otherStateFindings(walked: readonly WalkedAction[], report: Report): vo
       if (event.kind === 'content-removed') continue;
       const keys = stateKeys(event);
       const describe = (of: readonly string[]) =>
-        `${STATE_OPERATIONS[event.kind as keyof typeof STATE_OPERATIONS]}(${
+        `${event.operation}(${
           event.kind === 'text-set' ? '' : of.map(key => key.split('\u0000')[2]).join(', ')
         }) on "${event.selector}"`;
       const same = keys.filter(
@@ -646,14 +636,12 @@ function lottieNotInstalled(compiled: Compiled, file: string): CheckDiagnostic[]
 
 // --- gsap-not-installed -------------------------------------------------------
 
-/** The operations that import GSAP. */
-const GSAP_OPERATIONS: ReadonlySet<string> = new Set(['tween', 'runChoreography', 'loadGsap']);
-
 function gsapNotInstalled(compiled: Compiled, file: string): CheckDiagnostic[] {
   const calls = operationLists(compiled.config).flatMap(list =>
     list.operations.flatMap((op, index) =>
       // The loadGsap the compiler adds has no call of its own to report
-      GSAP_OPERATIONS.has(op.systemName) && originOf(compiled, list, index) !== 'init-gsap'
+      GSAP_OPERATIONS.some(name => name === op.systemName) &&
+      originOf(compiled, list, index) !== 'init-gsap'
         ? [{ list, index, name: op.systemName }]
         : []
     )

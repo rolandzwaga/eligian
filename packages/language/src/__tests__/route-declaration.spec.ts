@@ -11,6 +11,7 @@ import {
   resolveRouteTime,
 } from '../compiler/transformers/route-times.js';
 import type { Program, RouteDeclaration, Timeline } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import { createTestContext, setupCSSRegistry, type TestContext } from './test-helpers.js';
 
 describe('route declarations: parsing', () => {
@@ -199,8 +200,6 @@ describe('route times', () => {
     expect(resolveRouteTime(route)).toBeUndefined();
   });
 
-  const codeOf = (d: Diagnostic): unknown =>
-    d.code ?? (d.data as { code?: string } | undefined)?.code;
   const count = (diagnostics: readonly Diagnostic[], code: string): number =>
     diagnostics.filter(d => codeOf(d) === code).length;
 
@@ -302,9 +301,6 @@ describe('route time slot (FR-034)', () => {
     ctx = createTestContext();
     setupCSSRegistry(ctx, 'file:///styles.css', { classes: [], ids: ['a'] });
   });
-
-  const codeOf = (d: Diagnostic): unknown =>
-    d.code ?? (d.data as { code?: string } | undefined)?.code;
 
   const TIME_CODES = [
     'time_constant_misuse',

@@ -15,25 +15,11 @@ import { withoutCompiled } from '../mcp/knowledge/select.js';
 import type { IndexEntry, Knowledge } from '../mcp/knowledge/types.js';
 import type { EffectAi } from '../mcp/paths.js';
 import { handle, NAME, type Parameters, type ToolContext } from '../mcp/tools/docs.js';
-import {
-  type InMemoryServer,
-  startInMemoryServer,
-  type ToolCallResult,
-} from './mcp-test-client.js';
+import { expectFailure } from './mcp-project.js';
+import { type InMemoryServer, startInMemoryServer } from './mcp-test-client.js';
 
 const BODY_WORD_CAP = 6000;
 const BODY_CHAR_CAP = 40_000;
-
-/** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
-const expectFailure = (result: ToolCallResult, kind: string) => {
-  const raw = result.raw as { content: { type: string; text: string }[] };
-  const text = raw.content[0].text;
-  expect(result.isError).toBe(true);
-  expect(text.startsWith('{"header":')).toBe(true);
-  expect(JSON.parse(text).error.kind).toBe(kind);
-  expect(raw).not.toHaveProperty('structuredContent');
-  return result.payload.error as { kind: string; message: string; path?: string };
-};
 
 describe('eligian_docs', () => {
   let docsRoot: string;

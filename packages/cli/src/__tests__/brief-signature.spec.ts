@@ -43,8 +43,8 @@ import {
 import { ALWAYS, type Question, TREE } from '../mcp/brief/tree.js';
 import { approvedBrief } from './brief-helpers.js';
 import { loadPersona, runPersona, type Step } from './brief-persona-driver.js';
+import { callBrief, closeServers, serveProject } from './mcp-project.js';
 import {
-  type ElicitAnswer,
   type ElicitRequest,
   type InMemoryServer,
   startInMemoryServer,
@@ -867,47 +867,22 @@ async function project(program: boolean): Promise<string> {
   return dir;
 }
 
-/** The client's dialog accepts: its one boolean field (`confirmed`, `approved`) is `true`. */
-const accept = (request: ElicitRequest): ElicitAnswer => {
-  const schema = request.requestedSchema as { readonly properties: Record<string, unknown> };
-  const [field] = Object.keys(schema.properties);
-  return { action: 'accept', content: { [field]: true } };
-};
-
-const servers: InMemoryServer[] = [];
-
 afterEach(async () => {
   vi.unstubAllEnvs();
-  for (const server of servers.splice(0)) await server.close();
+  await closeServers();
 });
 
 /** A server on `cwd` signing with `stateDir`; `elicitation`: the client accepts every dialog. */
 async function serve(cwd: string, stateDir: string, elicitation = false): Promise<InMemoryServer> {
-  const server = await startInMemoryServer(
-    { cwd, docsRoot: DOCS, brief: { stateDir } },
-    elicitation ? { elicitation: true, onElicit: accept } : {}
-  );
-  servers.push(server);
-  return server;
-}
-
-/** `eligian_brief` on `dir`; a tool failure throws. */
-async function briefOn(
-  server: InMemoryServer,
-  dir: string,
-  args: Readonly<Record<string, unknown>>
-): Promise<any> {
-  const result = await server.callTool('eligian_brief', { directory: dir, ...args });
-  if (result.isError) throw new Error(`eligian_brief failed: ${JSON.stringify(result.payload)}`);
-  return result.payload;
+  return serveProject({ cwd, docsRoot: DOCS, brief: { stateDir } }, elicitation ? undefined : null);
 }
 
 /** The terse persona to `complete` through the tool. */
 async function toComplete(server: InMemoryServer, dir: string): Promise<void> {
   const run = await runPersona(
     TERSE,
-    async answers => (await briefOn(server, dir, { action: 'answer', answers })) as Step,
-    async () => (await briefOn(server, dir, { action: 'status', idea: TERSE.idea })) as Step
+    async answers => (await callBrief(server, dir, { action: 'answer', answers })) as Step,
+    async () => (await callBrief(server, dir, { action: 'status', idea: TERSE.idea })) as Step
   );
   expect(run.final.state).toBe('complete');
 }
@@ -984,7 +959,7 @@ async function noteVerdict(
   dir: string,
   stateDir: string
 ): Promise<void> {
-  const status = await briefOn(server, dir, { action: 'status' });
+  const status = await callBrief(server, dir, { action: 'status' });
   expect(status.state).not.toBe('open');
   const copy = path.join(await keptDir(), `${serverVerdicts.length}`);
   const copyState = `${copy}-state`;
@@ -1052,7 +1027,7 @@ describe('the signature in the server (T030)', () => {
         const dir = await project(false);
         await copyElsewhere(dir);
         const server = await serve(dir, stateB, true);
-        const status = await briefOn(server, dir, { action: 'status' });
+        const status = await callBrief(server, dir, { action: 'status' });
         expect(status.state).toBe('complete');
         expect(status.changed ?? []).toEqual([]);
         expect(fsSync.existsSync(path.join(dir, '.eligian', 'programs.json'))).toBe(true);
@@ -1074,7 +1049,7 @@ describe('the signature in the server (T030)', () => {
         await noteVerdict('another key, no program', server, dir, stateB);
 
         const before = server.elicitations().length;
-        const confirmed = await briefOn(server, dir, { action: 'confirm' });
+        const confirmed = await callBrief(server, dir, { action: 'confirm' });
         expect(confirmed.state).toBe('confirmed');
         expect(confirmed.signoff).toEqual({ mode: 'elicitation' });
         const dialogs = server.elicitations().slice(before) as ElicitRequest[];
@@ -1113,7 +1088,7 @@ describe('the signature in the server (T030)', () => {
         });
         expectRuns(await server.callTool('eligian_compile', { path: 'main.eligian' }));
         expectRuns(await server.callTool('eligian_fmt', { paths: ['main.eligian'] }));
-        expect((await briefOn(server, dir, { action: 'status' })).state).toBe('complete');
+        expect((await callBrief(server, dir, { action: 'status' })).state).toBe('complete');
         await noteVerdict('another key, known program', server, dir, stateB);
 
         const env = { ELIGIAN_STATE_DIR: stateB };
@@ -1133,19 +1108,19 @@ describe('the signature in the server (T030)', () => {
         const server = await serve(dir, stateDir);
         const env = { ELIGIAN_STATE_DIR: stateDir };
         const runsEverywhere = async (state: string): Promise<void> => {
-          expect((await briefOn(server, dir, { action: 'status' })).state).toBe(state);
+          expect((await callBrief(server, dir, { action: 'status' })).state).toBe(state);
           expectRuns(await check(server));
           expect(await cliBriefWarnings([path.join(dir, 'main.eligian')], dir, env)).toEqual([]);
         };
         // the start-time scan records main.eligian via first-run before the brief exists
         expectRuns(await check(server));
-        expect((await briefOn(server, dir, { action: 'status', idea: TERSE.idea })).state).toBe(
+        expect((await callBrief(server, dir, { action: 'status', idea: TERSE.idea })).state).toBe(
           'open'
         );
         await runsEverywhere('open');
         await toComplete(server, dir);
         await runsEverywhere('complete');
-        const confirmed = await briefOn(server, dir, {
+        const confirmed = await callBrief(server, dir, {
           action: 'confirm',
           confirmation: 'Yes, that is the brief.',
         });
@@ -1166,10 +1141,10 @@ describe('the signature in the server (T030)', () => {
         const dir = await project(false);
         const server = await serve(dir, stateDir, true);
         await toComplete(server, dir);
-        expect((await briefOn(server, dir, { action: 'confirm' })).state).toBe('confirmed');
+        expect((await callBrief(server, dir, { action: 'confirm' })).state).toBe('confirmed');
         await noteVerdict('confirmed', server, dir, stateDir);
 
-        const changed = await briefOn(server, dir, {
+        const changed = await callBrief(server, dir, {
           action: 'answer',
           answers: [{ id: 'W1', value: 'Colours and spacing only.' }],
         });
@@ -1182,7 +1157,7 @@ describe('the signature in the server (T030)', () => {
         await noteVerdict('changed through the tool', server, dir, stateDir);
 
         const before = server.elicitations().length;
-        expect((await briefOn(server, dir, { action: 'confirm' })).state).toBe('confirmed');
+        expect((await callBrief(server, dir, { action: 'confirm' })).state).toBe('confirmed');
         const dialogs = server.elicitations().slice(before) as ElicitRequest[];
         expect(dialogs.length).toBe(1);
         expect(changedIdsOf(dialogs[0].message)).toEqual(['W1']);
@@ -1196,7 +1171,7 @@ describe('the signature in the server (T030)', () => {
         const edited = gateOf(await check(server));
         expect(edited.code).toBe('brief-not-confirmed');
         expect(edited.changed).toBeUndefined();
-        const status = await briefOn(server, dir, { action: 'status' });
+        const status = await callBrief(server, dir, { action: 'status' });
         expect(status.state).toBe('complete');
         expect(status.changed ?? []).toEqual([]);
         await noteVerdict('hand-edited before approval', server, dir, stateDir);
@@ -1217,7 +1192,7 @@ describe('the signature in the server (T030)', () => {
         await fs.writeFile(path.join(dir, 'main.eligian'), MAIN);
         expectRuns(await check(server));
 
-        const changed = await briefOn(server, dir, {
+        const changed = await callBrief(server, dir, {
           action: 'answer',
           answers: [{ id: 'W1', value: 'Colours and spacing only.' }],
         });
@@ -1228,7 +1203,7 @@ describe('the signature in the server (T030)', () => {
 
         await handEdit(dir);
         expectRuns(await check(server));
-        expect((await briefOn(server, dir, { action: 'status' })).state).toBe('complete');
+        expect((await callBrief(server, dir, { action: 'status' })).state).toBe('complete');
         await noteVerdict('hand-edited after approval', server, dir, stateDir);
 
         await fs.appendFile(path.join(dir, 'main.eligian'), EXTRA_TIMELINE);
@@ -1236,7 +1211,7 @@ describe('the signature in the server (T030)', () => {
         expect(appended.code).toBe('addition-not-briefed');
         expect(appended.scope).toEqual({ addition: 'view', name: 'Extra' });
 
-        const s2 = await briefOn(server, dir, {
+        const s2 = await callBrief(server, dir, {
           action: 'answer',
           answers: [
             {
@@ -1269,7 +1244,7 @@ describe('the signature in the server (T030)', () => {
       });
       expect(init.error).toBeUndefined();
       await server.notify('notifications/initialized');
-      expect((await briefOn(server, dir, { action: 'status', idea: TERSE.idea })).state).toBe(
+      expect((await callBrief(server, dir, { action: 'status', idea: TERSE.idea })).state).toBe(
         'open'
       );
       expectRuns(await check(server));
@@ -1286,7 +1261,7 @@ describe('the signature in the server (T030)', () => {
         expect(fsSync.existsSync(stateDir)).toBe(false);
         const confirmed = await Promise.all(
           pair.map((server, n) =>
-            briefOn(server, dirs[n], {
+            callBrief(server, dirs[n], {
               action: 'confirm',
               confirmation: 'Yes, that is the brief.',
             })
@@ -1321,7 +1296,7 @@ describe('the signature in the server (T030)', () => {
         const dir = await project(false);
         const server = await serve(dir, fromOptions);
         await toComplete(server, dir);
-        const confirmed = await briefOn(server, dir, {
+        const confirmed = await callBrief(server, dir, {
           action: 'confirm',
           confirmation: 'Yes, that is the brief.',
         });

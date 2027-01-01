@@ -163,6 +163,7 @@ describe('EligianHoverProvider', () => {
       const markdown = buildOperationHoverMarkdown(signature);
 
       expect(markdown).toContain('**Provides:**');
+      expect(markdown).not.toContain('ParameterType:');
       expect(markdown).toContain('`selectedElement` (`Element`)');
     });
 
@@ -270,35 +271,6 @@ describe('EligianHoverProvider', () => {
   });
 
   describe('getHoverContent() integration', () => {
-    it.skip('should return hover content for operation call', async () => {
-      // TODO: Fix this test - integration test requires proper document/position setup
-      // The unit tests below cover all the core formatting logic
-      const code = `
-timeline raf
-
-event test at 0..10 {
-  selectElement("div")
-}
-      `;
-
-      const document = await parse(code);
-
-      // Position cursor over "selectElement" (line 4, approximate column)
-      const params: HoverParams = {
-        textDocument: { uri: document.uri.toString() },
-        position: { line: 4, character: 4 }, // Over "selectElement"
-      };
-
-      const hover = await provider.getHoverContent(document, params);
-
-      expect(hover).toBeDefined();
-      expect(hover?.contents).toBeDefined();
-      if (hover?.contents && typeof hover.contents === 'object' && 'kind' in hover.contents) {
-        expect(hover.contents.kind).toBe('markdown');
-        expect(hover.contents.value).toContain('selectElement');
-      }
-    });
-
     it('should return undefined for positions outside operation calls', async () => {
       const code = `timeline raf`;
 

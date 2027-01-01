@@ -4,6 +4,7 @@
   "entry": "main.eligian",
   "model": "claude-sonnet-5-5",
   "assertions": [
+    { "kind": "start.preserved" },
     { "kind": "layout.gainedCssOnlyIds" },
     { "kind": "controllers.balanced" },
     { "kind": "check.codesAbsent", "codes": ["controller-imbalance"] },

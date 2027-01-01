@@ -11,12 +11,11 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
 import type { IEligiusEngine } from 'eligius';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createBundle } from '../bundler/index.js';
 import { checkPaths } from '../check/check-command.js';
-import { stubMissingBrowserApis } from '../smoke/dom-environment.js';
 import { runSmoke } from '../smoke/smoke-command.js';
+import { openPage } from './open-page.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const EXAMPLE = path.join(ROOT, 'examples', 'gsap-animations');
@@ -62,28 +61,13 @@ describe('examples/gsap-animations', () => {
     // Eligius' import('gsap') and the host module's share one copy
     expect(bundle.match(/\bGSAP \d+\.\d+/g)).toHaveLength(1);
 
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    const dom = new JSDOM(html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: 'http://localhost/',
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    stubMissingBrowserApis(window);
+    const page = await openPage(html);
+    const { window } = page;
     const style = (selector: string) =>
       (window.document.querySelector(selector) as HTMLElement).style;
     const frames = () => new Promise(resolve => setTimeout(resolve, 80));
     try {
-      dom.window.eval(bundle);
-      // jsdom fires the event itself; a second one would start a second engine
-      await new Promise(resolve => window.document.addEventListener('DOMContentLoaded', resolve));
-      const engine: IEligiusEngine = await (
-        window as unknown as { EligiusBundled: { ready: Promise<IEligiusEngine> } }
-      ).EligiusBundled.ready;
+      const engine = await page.start<IEligiusEngine>(bundle).ready;
       engine.pause();
 
       await engine.seek(0.5);
@@ -103,10 +87,9 @@ describe('examples/gsap-animations', () => {
       // The Flip runs on the wall clock and owns the cards meanwhile
       expect(window.document.querySelector('#stage')?.classList.contains('open')).toBe(true);
       expect(style('#tortoise').transform).not.toBe('');
-      expect(errors).toEqual([]);
-      await engine.destroy();
+      expect(page.errors).toEqual([]);
     } finally {
-      dom.window.close();
+      await page.close();
     }
   });
 });

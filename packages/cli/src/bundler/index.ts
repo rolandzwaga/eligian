@@ -8,7 +8,6 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { programInputs } from '@eligian/language';
 import { Effect } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
@@ -20,8 +19,8 @@ import { speakerHtml, speakerVersion, withStageAgent } from '../speaker/speaker-
 import { type CollectOptions, collectAssets, rewriteConfigAssetRefs } from './asset-collector.js';
 import { inlineCssImports } from './css-imports.js';
 import { processCSS } from './css-processor.js';
+import { hostNodePaths } from './host-build-options.js';
 import { generateHTML } from './html-generator.js';
-import { calculateInlineOverhead } from './inline-overhead.js';
 import { bundleRuntime, extractUsedOperations } from './runtime-bundler.js';
 import {
   BundleError,
@@ -107,29 +106,6 @@ async function directoryExists(dirPath: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/** Directory of this module: inside the installed CLI package (dist/ or src/bundler/). */
-const CLI_DIR = path.dirname(fileURLToPath(import.meta.url));
-
-/**
- * Find node_modules directories by walking up from a starting directory
- * Returns array of paths to search (for esbuild nodePaths)
- */
-async function findNodeModulesPaths(startDir: string): Promise<string[]> {
-  const paths: string[] = [];
-  let currentDir = path.resolve(startDir);
-  const root = path.parse(currentDir).root;
-
-  while (currentDir !== root) {
-    const nodeModulesPath = path.join(currentDir, 'node_modules');
-    if (await directoryExists(nodeModulesPath)) {
-      paths.push(nodeModulesPath);
-    }
-    currentDir = path.dirname(currentDir);
-  }
-
-  return paths;
 }
 
 /**
@@ -244,15 +220,8 @@ export function createBundle(
       }),
       tempDir =>
         Effect.gen(function* () {
-          // Find node_modules paths for esbuild to resolve 'eligius' and 'jquery':
-          // the project's own first (its versions win), then the CLI's, which
-          // declares both as dependencies, so a project without them still bundles
           const nodePaths = yield* Effect.tryPromise({
-            try: async () => {
-              const projectPaths = await findNodeModulesPaths(basePath);
-              const cliPaths = await findNodeModulesPaths(CLI_DIR);
-              return [...new Set([...projectPaths, ...cliPaths])];
-            },
+            try: () => hostNodePaths(basePath),
             catch: e => new BundleError(`Failed to find node_modules paths: ${describeError(e)}`),
           });
 
@@ -409,9 +378,6 @@ export function createBundle(
     }
 
     // Copy non-inlined assets to assets/ directory
-    let imagesInlined = 0;
-    let imagesCopied = 0;
-
     if (nonInlinedAssets.length > 0) {
       // Create assets directory
       const assetsDir = path.join(outputDir, 'assets');
@@ -436,37 +402,14 @@ export function createBundle(
           size: asset.size,
           type: fileType,
         });
-
-        if (fileType === 'image') {
-          imagesCopied++;
-        }
       }
     }
-
-    // Count inlined images
-    for (const asset of manifest.assets.values()) {
-      if (asset.inline) {
-        const ext = path.extname(asset.sourcePath);
-        if (getFileType(ext) === 'image') {
-          imagesInlined++;
-        }
-      }
-    }
-
-    // Calculate inline overhead (IMP5)
-    const overheadResult = calculateInlineOverhead(manifest.assets);
 
     // Calculate stats
     const stats: BundleStats = {
       fileCount: files.length,
       totalSize: files.reduce((sum, f) => sum + f.size, 0),
-      imagesInlined,
-      imagesCopied,
-      cssFilesCombined: absoluteCssPaths.length,
       bundleTime: Date.now() - startTime,
-      inlinedOriginalSize: overheadResult.inlinedOriginalSize,
-      inlinedEncodedSize: overheadResult.inlinedEncodedSize,
-      inlineOverheadPercent: overheadResult.inlineOverheadPercent,
     };
 
     return {

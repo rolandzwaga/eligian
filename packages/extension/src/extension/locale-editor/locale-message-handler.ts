@@ -18,6 +18,7 @@ import {
   editorContent,
   findKeyConflict,
   findUnsafeKeySegment,
+  hasKey,
   parseLocalesConfiguration,
   renameKeyInConfig,
   updateTranslationInConfig,
@@ -75,8 +76,8 @@ export interface LocaleMessageDeps {
   saveConfig(document: vscode.TextDocument, config: ILocalesConfiguration): void;
   /** Save the document, reporting failure as `false`. */
   trySaveDocument(document: vscode.TextDocument): Promise<boolean>;
-  /** Show a modal delete-confirmation warning, swallowing rejections. */
-  tryShowWarning(message: string): Promise<string | undefined>;
+  /** Show a modal warning with a button `action`, swallowing rejections. */
+  tryShowWarning(message: string, action: string): Promise<string | undefined>;
   /** Find `.eligian` files using a label/key id. */
   checkLabelUsage(id: string): Promise<string[]>;
 }
@@ -105,6 +106,19 @@ export async function handleWebviewMessage(
   const saveAndShow = (config: ILocalesConfiguration, selectedKey?: string): void => {
     save(config);
     post({ type: 'reload', ...editorContent(config), selectedKey });
+  };
+
+  /**
+   * Asks before the programs that use `key` lose it. Without `question` only when there are any.
+   */
+  const confirm = async (action: string, key: string, question?: string): Promise<boolean> => {
+    const files = await deps.checkLabelUsage(key);
+    if (files.length === 0 && question === undefined) return true;
+    const text =
+      files.length > 0
+        ? `Key '${key}' is used in ${files.length} file(s), which will not find it any more:\n${files.join('\n')}\n\n${action} it anyway?`
+        : question!;
+    return (await deps.tryShowWarning(text, action)) === action;
   };
 
   switch (message.type) {
@@ -166,24 +180,30 @@ export async function handleWebviewMessage(
       break;
 
     case 'delete-key':
-      // Delete a translation key
-      {
+      if (!requireConfig(document, deps)) break;
+      if (await confirm('Delete', message.key, `Delete translation key '${message.key}'?`)) {
+        // The file can have changed while the question was open
         const config = requireConfig(document, deps);
-        if (config) {
-          const updated = deleteKeyFromConfig(config, message.key);
-          save(updated);
-        }
+        if (config) saveAndShow(deleteKeyFromConfig(config, message.key));
       }
       break;
 
     case 'rename-key':
-      // Rename a translation key
       {
+        const canRename = (config: ILocalesConfiguration): boolean => {
+          if (warnOnKeyConflict(config, message.newKey)) return false;
+          if (!hasKey(config, message.newKey)) return true;
+          vscode.window.showWarningMessage(
+            `Cannot use key '${message.newKey}': it is there already.`
+          );
+          return false;
+        };
+        const before = requireConfig(document, deps);
+        if (!before || !canRename(before)) break;
+        if (!(await confirm('Rename', message.oldKey))) break;
         const config = requireConfig(document, deps);
-        if (config) {
-          if (warnOnKeyConflict(config, message.newKey)) break;
-          saveAndShow(renameKeyInConfig(config, message.oldKey, message.newKey), message.newKey);
-        }
+        if (!config || (config !== before && !canRename(config))) break;
+        saveAndShow(renameKeyInConfig(config, message.oldKey, message.newKey), message.newKey);
       }
       break;
 
@@ -214,27 +234,6 @@ export async function handleWebviewMessage(
         // A new key is empty in every locale, so empty translations do not stop a save
         if (errors.every(error => error.code === EMPTY_TRANSLATION)) {
           post({ type: 'save-complete', success: await deps.trySaveDocument(document) });
-        }
-      }
-      break;
-
-    case 'check-usage':
-      post({
-        type: 'usage-check-response',
-        key: message.key,
-        usageFiles: await deps.checkLabelUsage(message.key),
-      });
-      break;
-
-    case 'request-delete':
-      // Show VS Code native confirmation dialog
-      {
-        const confirmMsg =
-          message.usageFiles.length > 0
-            ? `Key '${message.key}' is used in ${message.usageFiles.length} file(s):\n${message.usageFiles.join('\n')}\n\nDelete anyway?`
-            : `Delete translation key '${message.key}'?`;
-        if ((await deps.tryShowWarning(confirmMsg)) === 'Delete') {
-          post({ type: 'delete-confirmed', key: message.key });
         }
       }
       break;

@@ -1,4 +1,5 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
+import { hostOperations } from '../../compiler/operations/host-operations.js';
 import { getAllOperationNames, hasOperation } from '../../compiler/operations/index.js';
 import { validateOperationExists } from '../../compiler/operations/validator.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
@@ -57,7 +58,10 @@ export class OperationExistenceValidator extends BaseValidator {
 
     // Use compiler validation logic
     const error = validateOperationExists(opName, operation, name =>
-      suggestCallNames(this.services, name, operation, getAllOperationNames())
+      suggestCallNames(this.services, name, operation, [
+        ...getAllOperationNames(),
+        ...hostOperations(operation).map(host => host.name),
+      ])
     );
 
     if (error) {

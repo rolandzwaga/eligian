@@ -12,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import {
   type CollectOptions,
   collectAssets,
-  extractCSSUrls,
   extractCSSUrlsWithLines,
 } from '../../bundler/asset-collector.js';
 import { rewriteCSSUrls } from '../../bundler/css-processor.js';
@@ -29,19 +28,19 @@ describe('CSS url() extraction', () => {
       .d { background: url(https://x.com/y.png); }
       .e { background: url('real.png'); }
     `;
-    expect(extractCSSUrls(css)).toEqual(['real.png']);
+    expect(extractCSSUrlsWithLines(css).map(({ url }) => url)).toEqual(['real.png']);
   });
 
   test('ignores url() inside comments, keeping line numbers intact', () => {
     const css = '/* url(old.png)\n   url(older.png) */\n.a { background: url(new.png); }\n';
-    expect(extractCSSUrls(css)).toEqual(['new.png']);
+    expect(extractCSSUrlsWithLines(css).map(({ url }) => url)).toEqual(['new.png']);
     expect(extractCSSUrlsWithLines(css)).toEqual([{ url: 'new.png', line: 3 }]);
   });
 
   test('does not treat comment markers inside strings as comments', () => {
     const css =
       '.a::before { content: "/*"; background: url(a.png); } /* x */ .b { background: url(b.png); }';
-    expect(extractCSSUrls(css)).toEqual(['a.png', 'b.png']);
+    expect(extractCSSUrlsWithLines(css).map(({ url }) => url)).toEqual(['a.png', 'b.png']);
   });
 });
 

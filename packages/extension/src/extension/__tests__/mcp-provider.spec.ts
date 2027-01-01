@@ -110,10 +110,8 @@ vi.mock('node:fs/promises', async importOriginal => {
   return { ...actual, readFile, stat, access, default: { ...actual, readFile, stat, access } };
 });
 
-vi.mock('vscode', async () => {
-  const nodePath = await import('node:path');
+vi.mock('vscode', async importOriginal => {
   const disposable = () => ({ dispose: vi.fn() });
-  const file = (p: string) => ({ scheme: 'file', fsPath: p, path: p.replace(/\\/g, '/') });
   const scopePath = (scope: any): string | undefined => scope?.uri?.fsPath ?? scope?.fsPath;
   const getConfiguration = (section: string, scope?: any) => {
     const folderPath = scopePath(scope);
@@ -143,17 +141,7 @@ vi.mock('vscode', async () => {
     return disposable();
   };
   return {
-    Uri: {
-      file,
-      joinPath: (base: { fsPath: string }, ...segments: string[]) =>
-        file(nodePath.join(base.fsPath, ...segments)),
-    },
-    RelativePattern: class {
-      constructor(
-        public base: unknown,
-        public pattern: string
-      ) {}
-    },
+    ...(await importOriginal<typeof import('vscode')>()),
     McpStdioServerDefinition: class {
       cwd?: unknown;
       constructor(
@@ -228,6 +216,7 @@ vi.mock('vscode', async () => {
   };
 });
 
+import * as vscode from 'vscode';
 import {
   computeServerSpecs,
   DEBOUNCE_MS,
@@ -256,7 +245,7 @@ const tempDir = (): string => {
   return dir;
 };
 
-const fileUri = (p: string): FakeUri => ({ scheme: 'file', fsPath: p, path: p });
+const fileUri = (p: string): FakeUri => vscode.Uri.file(p);
 
 interface FolderSetup {
   /** Text of node_modules/eligian/package.json; `null` = no file. */
@@ -542,7 +531,7 @@ describe('version gate', () => {
   it('a folder whose uri is not a file uri is skipped', async () => {
     const real = makeFolder({}, 'real');
     const remote = makeFolder({}, 'remote');
-    openFolders({ scheme: 'vscode-vfs', fsPath: remote, path: remote }, real);
+    openFolders(vscode.Uri.from({ scheme: 'vscode-vfs', path: remote }), real);
 
     const definitions = await provide();
 

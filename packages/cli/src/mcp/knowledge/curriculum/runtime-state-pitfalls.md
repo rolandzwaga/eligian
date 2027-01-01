@@ -33,9 +33,9 @@ Compiler: `using custom` is accepted without a diagnostic and compiled as an `an
 
 - A `custom` timeline therefore plays on the same 100 ms ticks as a `raf` one; no position source of your own runs behind it. Choose `raf` (see `provider-choice`). (probed: "a custom timeline plays on the same 100 ms ticks as a raf timeline")
 
-## Not caught by default: selectors only in the CSS
+## Caught for ids only: selectors only in the CSS
 
-Compiler: a selector or class name is checked against the names of the imported CSS and of the layout HTML together, so a `#id` or `.class` that only the CSS declares passes. The opt-in setting `eligian.validation.selectorNotInLayout` (`eligian check --selector-not-in-layout`) also requires it in the layout.
+Compiler: a selector or class name is checked against the names of the imported CSS and of the layout HTML together, so a `#id` or `.class` that only the CSS declares is no error. `eligian check` and `eligian_check` warn about such an id (`selector_not_in_layout`); classes only with `--selector-not-in-layout all`. In the editor the setting `eligian.validation.selectorNotInLayout` is off by default.
 
 - At runtime such a selector matches nothing, and nothing fails: the operations on the empty selection do nothing and the block runs on, so the beat is silently missing. `eligian smoke --strict` reports it as `smoke-selector-miss`, at the `selectElement`. A class that operations add at runtime (`.is-visible`) is the usual case: select its elements by an id or a class the layout carries. (probed: "a selectElement that matches no element raises no engine error, and the operations after it change nothing")
 

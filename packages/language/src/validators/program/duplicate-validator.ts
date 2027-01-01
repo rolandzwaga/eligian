@@ -19,6 +19,7 @@ import {
   getTimelines,
   isHtmlImport,
   isShaderImport,
+  listenedEvent,
 } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
@@ -182,10 +183,7 @@ export class ProgramDuplicateValidator extends BaseValidator {
       if (stmt.$type === 'EventActionDefinition') {
         const eventAction = stmt as EventActionDefinition;
 
-        // `on message vote` is the event `message` with the message as its topic (spec 067)
-        const message = eventAction.message?.$refText;
-        const eventName = message ? 'message' : eventAction.eventName;
-        const eventTopic = message ?? eventAction.eventTopic;
+        const { name: eventName, topic: eventTopic } = listenedEvent(eventAction);
         // Skip incomplete event actions (eventName optional for completion)
         if (!eventName) {
           continue;

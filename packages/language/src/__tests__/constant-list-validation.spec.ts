@@ -57,6 +57,24 @@ describe('constant-list literals (spec 060 FR-005)', () => {
     return errors;
   }
 
+  it.each(['5', 'true', '{ a: 1 }', '["append"]'])(
+    '%s is none of the texts (F039)',
+    async value => {
+      const errors = await errorsOf(
+        program(`selectElement("#a") setElementContent("x", ${value})`)
+      );
+
+      expect(errors.map(d => d.code)).toEqual(['parameter_type']);
+      expect(errors[0].message).toContain(
+        'expects one of: overwrite, append, prepend; got a value'
+      );
+    }
+  );
+
+  it('null leaves it out', async () => {
+    expect(await errorsOf(program('selectElement("#a") setElementContent("x", null)'))).toEqual([]);
+  });
+
   it('a misspelt easing: one parameter_type error with did-you-mean', async () => {
     const errors = await errorsOf(program('animateParameter("t", "p", 0, 1, "easeInOutCubik")'));
 

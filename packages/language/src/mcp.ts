@@ -3,17 +3,15 @@
  * language package beyond its root (spec 058, phase 1, plan A7).
  */
 
-export { ROUTE_ACTION_PREFIX } from './compiler/constants.js';
 export {
   type ActionBody,
-  type ControllerBalance,
-  controllerBalance,
-  resolveOperationData,
   type WalkEvent,
   type WalkedOperation,
   type WalkResult,
   walkOperations,
-} from './compiler/controller-balance.js';
+} from './compiler/config-walk.js';
+export { LIFECYCLE_ACTION_NAME, ROUTE_ACTION_PREFIX } from './compiler/constants.js';
+export { type ControllerBalance, controllerBalance } from './compiler/controller-balance.js';
 export {
   hostChoreographies,
   hostControllers,
@@ -55,6 +53,7 @@ export {
 } from './css/parameter-roles.js';
 export { programStyleRules, type StyleRules } from './css/program-style-rules.js';
 export { layoutElementsOf, type SelectorNames, selectorNames } from './css/selector-sources.js';
+export { decodeEntities } from './html/entities.js';
 export { HTMLRegistryService } from './html/html-registry.js';
 export { type LayoutElements, readLayoutHtml, scanLayoutElements } from './html/layout-elements.js';
 export type { HTMLAttributeMetadata } from './html/metadata-types.js';

@@ -5,32 +5,17 @@
  */
 
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { transformAST } from '../../compiler/ast-transformer.js';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../test-helpers.js';
 
 describe('Unified Action Syntax Integration (US1)', () => {
-  let services: ReturnType<typeof createEligianServices>;
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
   // Expensive setup - runs once per suite
-  beforeAll(async () => {
-    services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
-
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
 
   test('should compile DSL with direct action call to correct Eligius JSON', async () => {
     const code = `
@@ -44,7 +29,7 @@ describe('Unified Action Syntax Integration (US1)', () => {
       }
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Verify action definition
@@ -87,7 +72,7 @@ describe('Unified Action Syntax Integration (US1)', () => {
       }
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const timeline = result.config.timelines[0];
@@ -127,7 +112,7 @@ describe('Unified Action Syntax Integration (US1)', () => {
       }
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Verify both actions compiled
@@ -165,7 +150,7 @@ describe('Unified Action Syntax Integration (US1)', () => {
       }
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
 
     // Transformation should succeed (validation errors are separate)
     // But in the real IDE, validation errors would prevent this from running
@@ -201,7 +186,7 @@ describe('Unified Action Syntax Integration (US1)', () => {
       }
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Verify compilation succeeds and structure is valid

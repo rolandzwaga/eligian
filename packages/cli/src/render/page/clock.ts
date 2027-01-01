@@ -3,11 +3,12 @@
  *
  * Installed before any script of the page. It replaces what a page can read the time from or wait
  * with: `performance.now`, `Date`, `requestAnimationFrame`, the timers, idle callbacks and
- * `document.timeline.currentTime`. The browser runs CSS animations, transitions and the animations
- * inside an SVG itself; those are held, and moved along with every step.
+ * `document.timeline.currentTime`. The animations that the browser runs itself are held, and moved
+ * along with every step (`animations.ts`).
  *
  * What comes over the network does take real time: a step waits until it is there.
  */
+import { installAnimations } from './animations.js';
 
 export interface RenderClock {
   /** The time of the page, in milliseconds */
@@ -44,8 +45,6 @@ export const NESTED_MS = 4;
 const TIMERS_AT_ONCE = 200;
 /** How long a step waits for what is still loading */
 const LOADING_LIMIT_MS = 10_000;
-
-const SVG_ANIMATIONS = 'animate, animateMotion, animateTransform, set';
 
 type Page = Window & typeof globalThis;
 
@@ -215,52 +214,11 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
     }
   };
 
-  // ---- The animations of the browser ----
-
-  /** The speed each animation had before it was held */
-  const animations = new Map<Animation, number>();
-  const pictures = new Map<SVGSVGElement, number>();
-  let animatedAt = 0;
-
-  /**
-   * An animation is held by its speed, 0, and not with `pause()`: then `animation-play-state` and a
-   * pause by the page still work.
-   */
-  const animate = () => {
-    const passed = now - animatedAt;
-    animatedAt = now;
-    for (const [animation, speed] of animations) {
-      if (animation.playState === 'idle' || animation.playState === 'finished') {
-        animations.delete(animation);
-      } else if (animation.playState === 'running') {
-        const time = Number(animation.currentTime ?? 0) + passed * speed;
-        const end = Number(animation.effect?.getComputedTiming().endTime ?? 0);
-        if (speed > 0 ? time < end : time > 0) {
-          animation.currentTime = time;
-        } else {
-          animations.delete(animation);
-          animation.playbackRate = speed;
-          animation.finish();
-        }
-      }
-    }
-    for (const animation of document.getAnimations?.() ?? []) {
-      // One that follows the scroll position does not follow the time
-      if (animations.has(animation) || animation.timeline !== document.timeline) continue;
-      if (animation.playState === 'finished' || animation.playbackRate === 0) continue;
-      const start = animation.pending ? (animation.currentTime ?? 0) : 0;
-      animations.set(animation, animation.playbackRate);
-      animation.playbackRate = 0;
-      animation.currentTime = start;
-    }
-    for (const picture of document.querySelectorAll('svg')) {
-      if (picture.ownerSVGElement || !picture.querySelector(SVG_ANIMATIONS)) continue;
-      if (!pictures.has(picture)) {
-        pictures.set(picture, now);
-        picture.pauseAnimations();
-      }
-      picture.setCurrentTime((now - pictures.get(picture)!) / 1000);
-    }
+  const animations = installAnimations(page, () => now);
+  const moveTo = (time: number) => {
+    now = time;
+    ranNow = 0;
+    animations.move();
   };
 
   // ---- A step ----
@@ -283,10 +241,7 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
         await settle();
         continue;
       }
-      if (timer.at > now) {
-        now = timer.at;
-        ranNow = 0;
-      }
+      if (timer.at > now) moveTo(timer.at);
       ranNow++;
       if (timer.every === undefined) timers.delete(id);
       else timer.at += timer.every;
@@ -309,10 +264,7 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
     step: async time => {
       await settle();
       await runTimers(time);
-      if (time > now) {
-        now = time;
-        ranNow = 0;
-      }
+      if (time > now) moveTo(time);
       for (const callback of early) await callback();
       await settle();
       // A frame asked for by one of these belongs to the next step; one cancelled by them is gone
@@ -322,7 +274,7 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
       }
       await settle();
       await loaded();
-      animate();
+      animations.animate();
       lookForOwnTime();
     },
   };

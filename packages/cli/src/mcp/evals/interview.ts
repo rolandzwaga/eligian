@@ -1188,14 +1188,30 @@ export interface ReplyLine {
   readonly text: string;
 }
 
-/** FR-069: a question's first words, as the label of a line for a question in no item. */
-const firstWords = (question: string): string =>
-  `"${question
-    .replace(/[*`_#>]/g, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 6)
-    .join(' ')}…":`;
+/**
+ * FR-069: a question's first words, as the label of a line for a question in no item: six, or more
+ * until none of the `others` of the reply starts in the same way.
+ */
+function firstWords(question: string, others: readonly string[]): string {
+  const wordsOf = (text: string) =>
+    text
+      .replace(/[*`_#>]/g, '')
+      .trim()
+      .split(/\s+/);
+  const words = wordsOf(question);
+  const different = others.map(wordsOf).filter(other => other.join(' ') !== words.join(' '));
+  const label = (of: readonly string[], count: number) => of.slice(0, count).join(' ');
+  let count = 6;
+  while (
+    count < words.length &&
+    different.some(other => label(other, count) === label(words, count))
+  ) {
+    count++;
+  }
+  return `"${label(words, count)}…":`;
+}
+
+const questionsOf = (lines: readonly BuiltLine[]): string[] => lines.map(line => line.question);
 
 /** FR-069: the answers of an item's questions: one "yes" / "you decide" when all agree. */
 const joined = (lines: readonly BuiltLine[]): string => {
@@ -1222,7 +1238,11 @@ export function replyLines(lines: readonly BuiltLine[]): ReplyLine[] {
     }),
     ...lines
       .filter(line => typeof line.item !== 'number')
-      .map(line => ({ label: firstWords(line.question), lines: [line], text: line.text })),
+      .map(line => ({
+        label: firstWords(line.question, questionsOf(lines)),
+        lines: [line],
+        text: line.text,
+      })),
   ];
 }
 
@@ -1239,12 +1259,15 @@ export const numberedReply = (reply: readonly ReplyLine[]): string =>
  * words; `undefined` when no question is tagged.
  */
 export function fixedAnswers(reply: readonly ReplyLine[]): string | undefined {
+  const questions = questionsOf(reply.flatMap(line => line.lines));
   const fixed = reply.flatMap(line =>
     isTaggedLine(line)
       ? [`${line.label} ${line.text}`]
       : line.lines
           .filter(isTagged)
-          .map(part => `${line.label} (the part ${firstWords(part.question)}) ${part.text}`)
+          .map(
+            part => `${line.label} (the part ${firstWords(part.question, questions)}) ${part.text}`
+          )
   );
   return fixed.length === 0 ? undefined : fixed.join('\n');
 }
@@ -1257,12 +1280,18 @@ export function fixedAnswers(reply: readonly ReplyLine[]): string | undefined {
 export function withFixedAnswers(reply: readonly ReplyLine[], text: string): string {
   const out = text.split(/\r?\n/);
   const missing: string[] = [];
+  const placed = new Set<number>();
   for (const line of reply) {
     if (!isTaggedLine(line)) continue;
     const built = `${line.label} ${line.text}`;
-    const at = out.findIndex(candidate => candidate.trimStart().startsWith(line.label));
+    const at = out.findIndex(
+      (candidate, i) => !placed.has(i) && candidate.trimStart().startsWith(line.label)
+    );
     if (at === -1) missing.push(built);
-    else out[at] = built;
+    else {
+      out[at] = built;
+      placed.add(at);
+    }
   }
   return [...out, ...missing].join('\n');
 }

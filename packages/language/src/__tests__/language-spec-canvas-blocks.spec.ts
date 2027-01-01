@@ -15,49 +15,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { normaliseIds } from '../compiler/__tests__/config-baseline.js';
 import { checkFiles } from '../compiler/pipeline/check.js';
 import { compileWithMap } from '../compiler/pipeline.js';
+import { eligianBlocks, fencesOf, isProgram, SPEC, sectionOf } from './language-spec.js';
 
 const REPO_ROOT = path.resolve(__dirname, '../../../..');
-const SPEC = fs
-  .readFileSync(path.join(REPO_ROOT, 'LANGUAGE_SPEC.md'), 'utf8')
-  .replace(/\r\n?/g, '\n');
 const CANVAS_GLOBE = path.join(REPO_ROOT, 'examples', 'canvas-globe');
 const FIXTURES = path.join(__dirname, '__fixtures__', 'language-spec-canvas');
-
-/** From the heading line that starts with `headingPrefix` to the next heading of the same or a higher level. */
-function sectionOf(spec: string, headingPrefix: string): string {
-  const lines = spec.split('\n');
-  const start = lines.findIndex(line => line.startsWith(headingPrefix));
-  if (start < 0) throw new Error(`LANGUAGE_SPEC.md has no heading "${headingPrefix}"`);
-  const level = /^#+/.exec(headingPrefix)![0].length;
-  const nextHeading = new RegExp(`^#{1,${level}} `);
-  let end = start + 1;
-  while (end < lines.length && !nextHeading.test(lines[end])) end++;
-  return lines.slice(start, end).join('\n');
-}
-
-/** The fenced blocks of `language` in `section` whose preceding non-blank line is not `**Syntax**:`. */
-function fencedBlocks(section: string, language: string): { block: string; line: number }[] {
-  const lines = section.split('\n');
-  const blocks: { block: string; line: number }[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() !== `\`\`\`${language}`) continue;
-    let previous = i - 1;
-    while (previous >= 0 && lines[previous].trim() === '') previous--;
-    let end = i + 1;
-    while (end < lines.length && lines[end].trim() !== '```') end++;
-    if (previous < 0 || lines[previous].trim() !== '**Syntax**:') {
-      blocks.push({ block: lines.slice(i + 1, end).join('\n'), line: i });
-    }
-    i = end;
-  }
-  return blocks;
-}
-
-function eligianBlocks(section: string): string[] {
-  return fencedBlocks(section, 'eligian').map(b => b.block);
-}
-
-const isProgram = (block: string): boolean => /^timeline\s+"/m.test(block);
 
 const SECTIONS = ['#### 3.2.2', '#### 3.2.5', '#### 3.2.6', '### 8.1.2', '### 8.1.3'];
 
@@ -143,13 +105,13 @@ describe('complete programs in the canvas sections', () => {
     );
     expect(pathLine, '§8.1.2 has the "JSON path:" line').toBeGreaterThanOrEqual(0);
     const index = Number(/initActions\[(\d+)\]/.exec(lines[pathLine])![1]);
-    const json = fencedBlocks(lines.slice(pathLine + 1).join('\n'), 'json')[0];
+    const json = fencesOf(lines.slice(pathLine + 1).join('\n')).find(({ lang }) => lang === 'json');
     expect(json, 'a json block follows the "JSON path:" line').toBeDefined();
 
     const file = writeProgram(PROGRAM_812!);
     const { config } = await Effect.runPromise(
       compileWithMap(fs.readFileSync(file, 'utf8'), { sourceUri: file })
     );
-    expect(normaliseIds(config.initActions[index].startOperations)).toEqual(JSON.parse(json.block));
+    expect(normaliseIds(config.initActions[index].startOperations)).toEqual(JSON.parse(json!.body));
   }, 60_000);
 });

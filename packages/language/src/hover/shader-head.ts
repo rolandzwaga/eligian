@@ -6,7 +6,7 @@
  */
 
 import { readFile } from 'node:fs/promises';
-import { stripBom } from '../utils/shader-imports.js';
+import { stripBom } from '@eligian/shared-utils';
 import { SHADER_HOVER_LINES, type ShaderHead } from './hover-builders.js';
 
 /**

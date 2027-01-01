@@ -18,7 +18,7 @@ import * as vscode from 'vscode';
 import { registerLocalePanel } from '../label-entry-creator.js';
 import { LocaleFileWatcher } from './LocaleFileWatcher.js';
 import { searchWorkspace } from './LocaleUsageTracker.js';
-import { editorContent, parseLocalesConfiguration } from './locale-editor-utils.js';
+import { editorContent, localesText, parseLocalesConfiguration } from './locale-editor-utils.js';
 import { handleWebviewMessage } from './locale-message-handler.js';
 import type { LocaleToExtensionMessage, LocaleToWebviewMessage } from './types.js';
 
@@ -54,6 +54,9 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
   // another document ignore its external changes.
   private applyingWebviewEdits = new Set<string>();
 
+  // The last webview-originated edit per document: a save waits until it is in the document
+  private lastEdits = new Map<string, Promise<void>>();
+
   // Current configuration state per document (keyed by document URI)
   private documentConfigs = new Map<string, ILocalesConfiguration>();
 
@@ -74,7 +77,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
   private applyWebviewEdit(document: vscode.TextDocument, edit: vscode.WorkspaceEdit): void {
     const key = document.uri.toString();
     this.applyingWebviewEdits.add(key);
-    vscode.workspace.applyEdit(edit).then(
+    const applied = vscode.workspace.applyEdit(edit).then(
       () => {
         this.applyingWebviewEdits.delete(key);
       },
@@ -82,6 +85,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
         this.applyingWebviewEdits.delete(key);
       }
     );
+    this.lastEdits.set(key, Promise.resolve(applied));
   }
 
   /**
@@ -90,6 +94,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
    */
   private async trySaveDocument(document: vscode.TextDocument): Promise<boolean> {
     try {
+      await this.lastEdits.get(document.uri.toString());
       return await document.save();
     } catch (error) {
       console.error('Failed to save locale document:', error);
@@ -101,9 +106,9 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
    * Show a modal warning, swallowing any rejection (returns `undefined` so the
    * caller treats it as "not confirmed").
    */
-  private async tryShowWarning(message: string): Promise<string | undefined> {
+  private async tryShowWarning(message: string, action: string): Promise<string | undefined> {
     try {
-      return await vscode.window.showWarningMessage(message, { modal: true }, 'Delete');
+      return await vscode.window.showWarningMessage(message, { modal: true }, action);
     } catch (error) {
       console.error('Failed to show confirmation dialog:', error);
       return undefined;
@@ -171,7 +176,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
         documentConfigs: this.documentConfigs,
         saveConfig: (doc, config) => this.saveConfig(doc, config),
         trySaveDocument: doc => this.trySaveDocument(doc),
-        tryShowWarning: msg => this.tryShowWarning(msg),
+        tryShowWarning: (msg, action) => this.tryShowWarning(msg, action),
         checkLabelUsage: id => this.checkLabelUsage(id),
       });
     });
@@ -209,6 +214,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
       fileWatcher.dispose();
       // Clean up stored config
       this.documentConfigs.delete(document.uri.toString());
+      this.lastEdits.delete(document.uri.toString());
       this.syncedTexts.delete(document.uri.toString());
     });
   }
@@ -240,7 +246,7 @@ export class LocaleEditorProvider implements vscode.CustomTextEditorProvider {
    * Save ILocalesConfiguration to document.
    */
   private saveConfig(document: vscode.TextDocument, config: ILocalesConfiguration): void {
-    const json = JSON.stringify(config, null, 2);
+    const json = localesText(config, document.getText());
     // The document will contain this text (with its own EOL); remember it so the file
     // watcher can tell that the resulting disk write is our own.
     this.syncedTexts.set(document.uri.toString(), json);

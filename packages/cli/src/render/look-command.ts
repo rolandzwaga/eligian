@@ -3,8 +3,8 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import chalk from 'chalk';
 import { lookAt, MAX_PICTURES } from './look.js';
-import { isForUser } from './render.js';
 import { parsePosition, parseSize } from './render-options.js';
+import { isForUser } from './session.js';
 
 const EXIT_FAILED = 1;
 const EXIT_USAGE = 2;

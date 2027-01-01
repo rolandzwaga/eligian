@@ -10,7 +10,7 @@ import {
   type WalkEvent,
   type WalkedOperation,
   walkOperations,
-} from '../compiler/controller-balance.js';
+} from '../compiler/config-walk.js';
 import type { EligianMap, EligianMapAction } from '../compiler/eligian-map.js';
 import { listedActionName } from '../utils/started-actions.js';
 

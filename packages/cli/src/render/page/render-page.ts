@@ -8,6 +8,7 @@ import type { IEngineConfiguration } from 'eligius';
 import { type AccessibilityPage, installAccessibility } from './accessibility.js';
 import { installClock } from './clock.js';
 import { type HideOptions, installControls, isSelector } from './controls.js';
+import { installCssImages } from './css-images.js';
 import { type LayoutFinding, layoutFindings } from './layout-findings.js';
 import { installMedia, type SoundClip } from './media.js';
 import { installScroll } from './scroll.js';
@@ -108,6 +109,7 @@ const describe = (value: unknown) => (value instanceof Error ? value.message : S
 function install(page: RenderedWindow, options: PageOptions): void {
   const clock = installClock(page);
   const media = installMedia(page, clock);
+  installCssImages(page, clock);
   installScroll(page, clock, options.instantScroll === true);
   let reports: object[] = [];
   let origin = 0;

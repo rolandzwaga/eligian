@@ -1,14 +1,35 @@
 import type { ValidationAcceptor } from 'langium';
-import type { LibraryImport } from '../../generated/ast.js';
+import type { ActionImport, LibraryImport } from '../../generated/ast.js';
 import type { LibraryHostNameUse } from '../../utils/library-host-names.js';
 import { diagnosticCode } from '../codes.js';
 import { type NamedHostKind, unknownHostNameMessage } from './host-name-message.js';
+
+/**
+ * Reports on the entries of `node`, each `key` once per entry: a library action can be reached, and
+ * have the same mistake, in more than one way.
+ */
+export const reportOnEntries = (node: LibraryImport, accept: ValidationAcceptor) => {
+  const reported = new Set<string>();
+  return (
+    entry: ActionImport,
+    key: string,
+    severity: 'error' | 'warning',
+    message: string,
+    code: string
+  ): void => {
+    const once = `${node.actions.indexOf(entry)}:${key}`;
+    if (reported.has(once)) return;
+    reported.add(once);
+    accept(severity, message, { node: entry, data: { code } });
+  };
+};
 
 /** The diagnostic code of an undeclared name, by kind. */
 const UNKNOWN_CODES = {
   renderer: 'unknown-renderer',
   choreography: 'unknown-choreography',
   controller: 'unknown_controller',
+  function: 'unknown_host_function',
 } as const;
 
 /**
@@ -25,15 +46,15 @@ export function reportLibraryHostNames(
   accept: ValidationAcceptor,
   builtIn: readonly string[] = []
 ): void {
-  const reported = new Set<string>();
+  const report = reportOnEntries(node, accept);
   for (const use of uses) {
     if (use.libraryImport !== node) continue;
     if (use.name !== '' && (declared.includes(use.name) || builtIn.includes(use.name))) continue;
-    const key = `${node.actions.indexOf(use.entry)}:${use.name}`;
-    if (reported.has(key)) continue;
-    reported.add(key);
-    accept(
-      'error',
+    report(
+      use.entry,
+      use.name,
+      // As for a call in the program itself
+      kind === 'function' ? 'warning' : 'error',
       unknownHostNameMessage(
         kind,
         use.name,
@@ -42,7 +63,7 @@ export function reportLibraryHostNames(
         ` in action '${use.action.name}' (${use.libraryPath})`,
         builtIn
       ),
-      { node: use.entry, data: { code: diagnosticCode(UNKNOWN_CODES[kind]) } }
+      diagnosticCode(UNKNOWN_CODES[kind])
     );
   }
 }

@@ -14,41 +14,23 @@
  */
 
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
-import { createEligianServices } from '../../eligian-module.js';
-import {
-  type BinaryExpression,
-  type Expression,
-  isProgram,
-  type Program,
-} from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../../__tests__/test-helpers.js';
+import { type BinaryExpression, type Expression, isProgram } from '../../generated/ast.js';
 import { getElements } from '../../utils/program-helpers.js';
 import { transformAST } from '../ast-transformer.js';
 import { evaluateExpression } from '../expression-evaluator.js';
 import { transformExpression } from '../transformers/expression-transformer.js';
 
 describe('Operator parsing and folding (audit 2026-10-22)', () => {
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
-  beforeAll(async () => {
-    const services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
 
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
-
   async function constExpression(source: string): Promise<Expression> {
-    const program = await parseDSL(`const x = ${source}`);
+    const program = await ctx.parseOrThrow(`const x = ${source}`);
     const decl = getElements(program)[0];
     if (decl?.$type !== 'VariableDeclaration') throw new Error('expected a const');
     return decl.value;
@@ -78,7 +60,9 @@ describe('Operator parsing and folding (audit 2026-10-22)', () => {
   `;
 
   async function transformFailure(code: string) {
-    const result = await Effect.runPromise(Effect.result(transformAST(await parseDSL(code))));
+    const result = await Effect.runPromise(
+      Effect.result(transformAST(await ctx.parseOrThrow(code)))
+    );
     if (result._tag !== 'Failure') {
       throw new Error(`Expected a transform failure, got ${JSON.stringify(result.success)}`);
     }
@@ -86,7 +70,7 @@ describe('Operator parsing and folding (audit 2026-10-22)', () => {
   }
 
   async function transformed(code: string) {
-    return Effect.runPromise(transformAST(await parseDSL(code)));
+    return Effect.runPromise(transformAST(await ctx.parseOrThrow(code)));
   }
 
   async function setDataProperties(code: string) {
@@ -279,7 +263,7 @@ describe('Operator parsing and folding (audit 2026-10-22)', () => {
   test('every binary operator in the grammar is handled by the evaluator', async () => {
     const operators = ['||', '&&', '==', '!=', '>=', '<=', '>', '<', '+', '-', '*', '/', '%', '**'];
     for (const op of operators) {
-      const program = await parseDSL(`const x = 6 ${op} 3`);
+      const program = await ctx.parseOrThrow(`const x = 6 ${op} 3`);
       const decl = getElements(program)[0];
       expect(isProgram(program) && decl?.$type).toBe('VariableDeclaration');
       const expr = (decl as { value: BinaryExpression }).value;

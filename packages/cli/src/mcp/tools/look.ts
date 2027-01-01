@@ -17,16 +17,17 @@
  * pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
-import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect, Schema } from 'effect';
 import type { LookReport } from '../../render/look-command.js';
 import { checkPrograms } from '../brief/gate.js';
-import { type ToolError, ToolFailure, ToolIoError, toToolError } from '../errors.js';
+import { type ToolError, ToolIoError, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
-import { defaultCliPath, killAndWait, type ToolContext } from './smoke.js';
+import { type CliOutcome, defaultCliPath, runCli } from '../run-cli.js';
+import { defineTool, headerOf } from '../tool.js';
+import type { ToolContext } from './smoke.js';
 
 export type { ToolContext } from './smoke.js';
 
@@ -109,11 +110,10 @@ export const summarizeResult = (success: LookSuccess): Readonly<Record<string, u
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   }).annotate(ai.Tool.Readonly, true);
 
 /** The answer as MCP blocks: what there is to read, then the pictures in the same order. */
@@ -132,59 +132,19 @@ export const contentOf = ({ pictures, ...rest }: LookSuccess) => [
   })),
 ];
 
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
-
-interface Outcome {
-  readonly exitCode: number | null;
-  readonly timedOut: boolean;
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-/** `eligian <command>` as a child; interrupting the call stops it and waits until it is gone. */
-export const spawnWithBrowser = (
-  cliPath: string,
+/** A command that opens a browser: the temp directory of the child is `temp`, the browser's too. */
+export const runWithBrowser = (
   args: readonly string[],
-  cwd: string,
   temp: string,
   timeoutMs: number,
-  onSpawn: ((pid: number) => void) | undefined
-): Effect.Effect<Outcome, ToolError> =>
-  Effect.callback<Outcome, ToolError>(resume => {
-    let stdout = '';
-    let stderr = '';
-    let timedOut = false;
-    const child = spawn(process.execPath, [cliPath, ...args], {
-      cwd,
-      shell: false,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp },
-    });
-    child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
-      stdout += chunk;
-    });
-    child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
-      stderr += chunk;
-      process.stderr.write(chunk.replace(/^(?=.)/gm, `${args[0]}: `));
-    });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, timeoutMs);
-    child.once('error', error => {
-      clearTimeout(timer);
-      resume(Effect.fail(toToolError('read', cliPath)(error)));
-    });
-    child.once('close', exitCode => {
-      clearTimeout(timer);
-      resume(Effect.succeed({ exitCode, timedOut, stdout, stderr }));
-    });
-    if (child.pid !== undefined) onSpawn?.(child.pid);
-    return Effect.promise(() => {
-      clearTimeout(timer);
-      return killAndWait(child);
-    });
+  cwd: string,
+  context: ToolContext
+): Effect.Effect<CliOutcome, ToolError> =>
+  runCli(context.smoke?.cliPath ?? defaultCliPath(), args, {
+    cwd,
+    timeoutMs,
+    env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp },
+    onSpawn: context.smoke?.onSpawn,
   });
 
 export const makeTemp = (command: string): Effect.Effect<string, ToolError> =>
@@ -225,8 +185,7 @@ export const handle = (
 
     const look = (temp: string) =>
       Effect.gen(function* () {
-        const outcome = yield* spawnWithBrowser(
-          context.smoke?.cliPath ?? defaultCliPath(),
+        const outcome = yield* runWithBrowser(
           [
             'look',
             file,
@@ -239,10 +198,10 @@ export const handle = (
             ...(params.route === undefined ? [] : [`--route=${params.route}`]),
             ...(params.language === undefined ? [] : [`--language=${params.language}`]),
           ],
-          root.root,
           temp,
           timeoutMs,
-          context.smoke?.onSpawn
+          root.root,
+          context
         );
         if (outcome.timedOut) {
           return yield* failed(
@@ -264,7 +223,7 @@ export const handle = (
             }).pipe(Effect.map(image => ({ position, findings, image: new Uint8Array(image) })))
         );
         return {
-          header: header(context, file),
+          header: headerOf(context, NAME, file),
           timeline: report.timeline,
           pictures,
           warnings: report.warnings,

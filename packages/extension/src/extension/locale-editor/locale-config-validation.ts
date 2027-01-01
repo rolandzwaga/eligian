@@ -2,7 +2,9 @@
  * Locale editor validation: recursive ILocalesConfiguration validation.
  */
 
+import { isTextGroup } from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration } from 'eligius';
+import { hasOwnTexts } from './key-tree-builder.js';
 import { validateLabelText, validateLanguageCode } from './LocaleValidation.js';
 import type { LocaleValidationError } from './types.js';
 
@@ -40,12 +42,12 @@ function validateLocaleData(
   keyPath: string,
   errors: LocaleValidationError[]
 ): void {
-  if (typeof data === 'object' && data !== null && !('$ref' in data)) {
+  if (hasOwnTexts(data)) {
     for (const [key, value] of Object.entries(data)) {
       const fullKey = keyPath ? `${keyPath}.${key}` : key;
 
-      if (typeof value === 'string') {
-        const labelError = validateLabelText(value);
+      if (typeof value === 'string' || value === null) {
+        const labelError = validateLabelText(value ?? '');
         if (labelError) {
           errors.push({
             key: fullKey,
@@ -55,8 +57,16 @@ function validateLocaleData(
             code: labelError.code,
           });
         }
-      } else if (typeof value === 'object' && value !== null) {
+      } else if (isTextGroup(value)) {
         validateLocaleData(value, locale, fullKey, errors);
+      } else {
+        errors.push({
+          key: fullKey,
+          locale,
+          field: 'label',
+          message: 'This is not a text or a group of texts. Change it in the text editor',
+          code: 'not_a_text',
+        });
       }
     }
   }

@@ -20,6 +20,8 @@ import {
   type Diagnostic,
   type TextEdit,
 } from 'vscode-languageserver-protocol';
+import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
+import type { EventSpan } from '../compiler/transformers/time-schedule.js';
 import {
   type Expression,
   isArrayLiteral,
@@ -35,8 +37,12 @@ import {
   isOperationCall,
   isProgram,
   isSequenceBlock,
+  isSequenceItem,
+  isStaggerBlock,
   isStringLiteral,
   isTimedEvent,
+  isTimeline,
+  isTimelineEvent,
   isTimeValue,
   isUnaryExpression,
   isVariableDeclaration,
@@ -45,11 +51,14 @@ import {
   type OperationCall,
   type OperationStatement,
   type Program,
+  type Timeline,
+  type TimelineEvent,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { operationListOwner } from '../utils/operation-list-owner.js';
 import { operationListInfo, operationListOf } from '../utils/operation-lists.js';
 import { getInitBlocks, getTimelines } from '../utils/program-helpers.js';
+import { containsRelativeTime, isOpenEvent } from '../utils/time-constants.js';
 import { isCanvasControllerInTimelineEvent } from '../validators/operation-call/canvas-placement-validator.js';
 import { type Selection, selectionAt } from './selection.js';
 
@@ -61,6 +70,8 @@ export interface MoveToInitFix {
   readonly title: 'Move to init';
   readonly edits: readonly TextEdit[];
 }
+
+type TimelineMoment = Timeline['marks' | 'routes' | 'notes'][number];
 
 interface ListOwner {
   readonly owner: AstNode;
@@ -195,7 +206,47 @@ function deletionSpan(text: string, start: number, end: number): Span {
 const nodeSpan = (text: string, node: AstNode): Span | undefined =>
   node.$cstNode ? deletionSpan(text, node.$cstNode.offset, node.$cstNode.end) : undefined;
 
-/** The spans to delete: the whole event when nothing is left in it, else the nodes themselves. */
+/** Whether a later time in `timeline` counts from the event (or mark, route, note) before it. */
+function countsFromPrevious(node: TimelineEvent | TimelineMoment): boolean {
+  if (isSequenceBlock(node)) return true;
+  if (isStaggerBlock(node)) return !node.anchor || containsRelativeTime(node.anchor);
+  if (!isTimedEvent(node)) return containsRelativeTime(node.time);
+  return containsRelativeTime(node.timeRange.start) || containsRelativeTime(node.timeRange.end);
+}
+
+/**
+ * Whether another time changes when `event` goes: it has a label, something later counts from it, or
+ * it is what makes the timeline this long.
+ */
+function isCountedOn(event: AstNode): boolean {
+  if (isSequenceItem(event)) return true;
+  const timeline = event.$container;
+  if (!isTimeline(timeline) || !isTimelineEvent(event)) return true;
+  if (isTimedEvent(event) && event.name) return true;
+  if (isOpenEvent(event)) return false;
+  const offset = event.$cstNode?.offset ?? 0;
+  const later = [
+    ...timeline.events,
+    ...timeline.marks,
+    ...timeline.routes,
+    ...timeline.notes,
+  ].filter(node => (node.$cstNode?.offset ?? 0) > offset);
+  if (later.some(countsFromPrevious)) return true;
+  if (timeline.duration) return false;
+  const { events } = resolveTimelineTimes(timeline);
+  const ends = (spans: readonly EventSpan[] = []) => spans.map(({ end }) => end ?? 0);
+  const others = timeline.events.filter(other => other !== event);
+  return (
+    !events.has(event) ||
+    Math.max(...ends(events.get(event))) >
+      Math.max(0, ...others.flatMap(other => ends(events.get(other))))
+  );
+}
+
+/**
+ * The spans to delete: the whole event when nothing is left in it and no other time counts on it,
+ * else the nodes themselves.
+ */
 function deletionSpans(text: string, at: ListOwner, removed: readonly AstNode[]): Span[] {
   const left = eventStatements(at).filter(statement => !removed.includes(statement));
   const event = eventOf(at);
@@ -206,7 +257,7 @@ function deletionSpans(text: string, at: ListOwner, removed: readonly AstNode[])
       const brace = GrammarUtils.findNodeForKeyword(event.$cstNode, '{');
       if (each && brace) return [{ start: each.offset, end: brace.offset }];
     }
-    const span = nodeSpan(text, event);
+    const span = isCountedOn(event) ? undefined : nodeSpan(text, event);
     if (span) return [span];
   }
   return removed.flatMap(node => {
@@ -254,19 +305,11 @@ function insertion(
     const open = GrammarUtils.findNodeForKeyword(init.$cstNode, '[', 0);
     const close = GrammarUtils.findNodeForKeyword(init.$cstNode, ']', 0);
     if (!open || !close) return undefined;
-    const multiLine = open.range.start.line !== close.range.start.line;
-    const closeLineStart = text.lastIndexOf('\n', close.offset - 1) + 1;
-    if (multiLine && text.slice(closeLineStart, close.offset).trim() === '') {
-      const at = document.positionAt(closeLineStart);
-      return {
-        range: { start: at, end: at },
-        newText: lines.map(line => `${INDENT}${line}\n`).join(''),
-      };
-    }
-    const existing = init.startOperations.map(statement => reindented(text, statement, INDENT));
+    // Before the closing bracket, on lines of its own; what is there stays as it is
+    const last = text.slice(0, close.offset).trimEnd().length;
     return {
-      range: { start: open.range.start, end: close.range.end },
-      newText: `[\n${[...existing, ...lines].map(line => `${INDENT}${line}`).join('\n')}\n]`,
+      range: { start: document.positionAt(last), end: close.range.start },
+      newText: `\n${lines.map(line => `${INDENT}${line}\n`).join('')}`,
     };
   }
   const timeline = getTimelines(program)[0];

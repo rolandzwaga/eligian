@@ -8,6 +8,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Added
 
+- **Delete and rename a key in the Locale Editor**, with two buttons next to the selected key. It first says which programs use the key.
 - **`eligian check` reports what nothing uses**: imports, actions, constants, parameters, event labels, declarations of a host module and translations, over the whole folder that you check. They are warnings, so **a build with `--max-warnings 0` can fail now on code that passed before**: remove what it names, keep one with `// eligian-ignore unused-action -- <reason>` on the line above, or turn them all off with `--no-unused`. An action of a library that no program in the folder uses is only a hint. `--only unused` shows nothing else.
 - **In VS Code it fades out**, with a quick fix that removes it (setting `eligian.validation.unused`). The playground lists it too, and agents get it from `eligian_check` and `eligian_verify`.
 - **VS Code shows the review** that `eligian check` already had: classes and controllers that nothing removes, changes that a seek does not undo, and pictures, films and captions that do not exist (setting `eligian.validation.review`).
@@ -25,6 +26,27 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- The documentation says what the checks do: which event names are known, that a parameter without a type is not checked, that libraries also hold messages, and that **`eligian smoke`** plays media timelines. Its examples compile, and a test keeps them that way.
+- `eligian smoke --determinism` no longer fails on something that always moves, such as a clock of a host module. It waits up to 3 s for the page to come to rest, leaves out what never does and says so in a warning (`position-not-compared`). It also waits for operations that still run.
+- The preview shows times just below a full minute as `2:00.0`, not `1:60.0`.
+- **`eligian dev`** answers 400 to an address that it cannot decode. It was an error 500.
+- **The Locale Editor** keeps the line breaks of a text, saves what you typed just before Ctrl+S, and keeps the indentation and the last line of the file, so a change of one word is a change of one line. A text that is `null` is one to write, and a value that is no text is reported instead of hidden.
+- **The preview** loads fonts and stylesheets from https, as the bundle does, and its list of events no longer slows a long presentation down: it keeps the last 200.
+- **`\u00e9`, `\u{1f600}` and `\x41` in a string** are the character. They were the letters after the backslash.
+- **`on toggle "#details" …`** works: the event of a `<details>` was read as the verb.
+- The hover of an operation no longer shows internal names of types, the Timeline view no longer draws events without a length on top of each other, and a doc comment in a library belongs to the statement below it only.
+- **`eligian dev`** keeps the files of a build as long as a page shows it, and a page that was away for some builds loads the newest one.
+- **`eligian present`** tests the files that phones may ask for after the address is resolved.
+- **The playground** finds the packages that a host module really imports, always answers a request of the page, and does not lose a change that is made during a build.
+- **The brief interview** takes over from an existing program what it says: its one language, its routes, its keys. An addition is no longer refused because of an answer that the program already gives.
+- **The checks of `eligian_verify`** read alt texts with HTML entities in them, and the plugin's hook also guards files that a tool would create.
+- **Quick fixes** leave a program that compiles: *Insert selectElement* is only offered where there is a list to insert into, and *Move to init* keeps an emptied event that other times count on, and the comments of the `init` block.
+- **Rename** keeps an import alias (`import { go as run }`) when the action is renamed, and renames only the alias when the cursor is on it.
+- **Completion** offers what fits at the cursor, no longer what belongs to the action, block or call that ended before it. After `@@` it knows the item of a `stagger` and of every loop around the cursor. In `createElement` it gives the values of an attribute with their quotes, the parameters of the action, and the attributes `list` and `form`.
+- The documentation says what `@@loopLength` is: in a `for` loop the index of the last item, in a `stagger` the number of items.
+- **What a script moves looks in `eligian render`, `look` and `a11y` as it does in a browser**: animations that it pauses, reverses, finishes or gives another speed, `scrollTop = …` with a smooth scroll, and the captions of an audio timeline. A background image is in the video from its first frame on.
+- **`eligian a11y` walks long pages to their end**: date fields, players and areas that scroll take more than one press of Tab, and the controls after them were reported as not reached.
+- **Host modules work in the same way everywhere**: `eligian smoke`, the preview and the bundle read the same exports, and a module may import `eligius` and `jquery` in a project that has not installed them.
 - **`eligian present` works from the npm package.** One file was missing in it, so the command stopped at once.
 - **A compiled file never replaces a file of the program.** `locales "./talk.json"` in `talk.eligian` was overwritten by the default output, and a layout by `-o layout.html`. The command line, `--bundle`, the MCP server and VS Code now refuse it, and a brief does not replace text of yours when only one of its two markers is there.
 - **`event` and the details of an event are there in the whole handler.** After `selectElement` in an `on event` action they were gone.
@@ -39,6 +61,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **An error in a library has its own place**: `eligian check`, `smoke`, the annotations in GitHub and the preview show it in the library, at its line, and once when several programs import it. It was at line 1 of the program, or at the library's line in the program. A library that is missing or that imports itself is reported at the import.
 - **`eligian check` takes about half the time**: a program is read and validated once, it was four times. `eligian`, `--bundle` and `dev` do it once too.
 - **A wrong argument of an action** is the code `parameter_type` everywhere, with one short message per argument (`type-mismatch` is gone), and a warning in every block: in a block of `sequence` or `stagger` it stopped the compilation. The editor no longer gets slower and bigger when two files have the same actions.
+- **Calls that always fail are reported**: an action that clears the operation data and then needs an element, and a number or an object where an operation only takes a fixed list of texts. A parameter of the host module that is required after an optional one gets a warning, `required-after-optional`.
+- **A name with a dot in a locales file** (`"nav.home"`) is no translation key any more: Eligius never finds it, and the page showed an empty text. It is reported, with how to nest it (`locale-name-with-dot`).
+- **Files with a byte order mark** work: a locales file is no longer refused, and a stylesheet no longer loses its first rule in the bundle. CSS with `</style>` in it, such as an SVG as a data address, no longer breaks the page of a bundle.
+- A locales file without keys no longer gives the advice to import it. A mistyped host operation gets a suggestion.
+- **Library actions are checked against the program**: a `navigate` to a timeline that the program does not have, and a `customFunction` that its `extensions` does not declare, are reported on the import. A library no longer gets a warning for a `customFunction` that it cannot fix.
+- **`eligian render` hides a progress bar that an action attaches** (`progress("#bar")`): it stayed in the video.
+- **`setElementText` counts as a text**: a button that gets its text with it is no longer reported as a button without a name, and a text that it leaves behind is now reported as `state-not-restored`, as with `setElementContent`.
 - **A constant in an inner block leaves the one around it alone**: after a `with`, a `for` or an `if` with a `const` of the same name, the outer one had the wrong value or none. A local constant also comes before an import with its name, and a constant of the program with the name of an HTML or shader import is an error.
 - **An optional input that you leave out stays empty**: `createElement("span")` in an action with a parameter `text`, or in an action that such an action calls, got the text of the parameter.
 - **Several classes in one string**: `addClass("card is-open")` is fine now, and each class is checked, completed by its quick fix and found by Go to Definition. It was one unknown class.
@@ -50,6 +79,19 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - `eligian dev` stops also when a page connects at that moment. It could wait for that page without an end.
 - The playground opens when the picture database of the browser does not answer. It stayed empty.
 - The playground shows your own pictures also when the browser takes more than three seconds to give them. They stayed away until the next visit.
+
+## DevTools 0.4.0 (2027-01-01)
+
+### Changed
+
+- **Seek check**: of an element with something that always moves, such as the text of a clock, only that part is left out of the comparison. Its classes and its style are still compared.
+
+### Fixed
+
+- The history of an element and the seek check name the operation that changed something last, also when an older operation that still runs did it, or when the text of an element inside it changed.
+- An operation that still runs when the recording stops is shown as such, and no longer gets what changes later.
+- Choosing another engine and going back at once no longer leaves the panel without timelines, and the details of an action close with its engine.
+- Times just below a full minute are `2:00.00`, not `1:60.00`.
 
 ## CLI 1.17.0 and extension 1.13.0 (2026-12-31)
 

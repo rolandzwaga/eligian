@@ -3958,7 +3958,8 @@
                     "type": "string",
                     "enum": [
                       "running",
-                      "failed"
+                      "failed",
+                      "unfollowed"
                     ]
                   },
                   "error": {
@@ -4108,7 +4109,8 @@
                           "type": "string",
                           "enum": [
                             "running",
-                            "failed"
+                            "failed",
+                            "unfollowed"
                           ]
                         },
                         "changes": {
@@ -5443,7 +5445,8 @@
                     "type": "string",
                     "enum": [
                       "running",
-                      "failed"
+                      "failed",
+                      "unfollowed"
                     ]
                   },
                   "error": {
@@ -5593,7 +5596,8 @@
                           "type": "string",
                           "enum": [
                             "running",
-                            "failed"
+                            "failed",
+                            "unfollowed"
                           ]
                         },
                         "changes": {

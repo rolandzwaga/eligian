@@ -119,41 +119,9 @@ export interface BundleStats {
   totalSize: number;
 
   /**
-   * Number of images inlined as base64
-   */
-  imagesInlined: number;
-
-  /**
-   * Number of images copied to assets
-   */
-  imagesCopied: number;
-
-  /**
-   * Number of CSS files combined
-   */
-  cssFilesCombined: number;
-
-  /**
    * Bundle creation time in milliseconds
    */
   bundleTime: number;
-
-  /**
-   * Total original size of inlined assets in bytes (IMP5)
-   */
-  inlinedOriginalSize: number;
-
-  /**
-   * Total encoded size of inlined assets (data URI length) (IMP5)
-   */
-  inlinedEncodedSize: number;
-
-  /**
-   * Percentage overhead from base64 encoding (IMP5)
-   * Formula: ((encodedSize - originalSize) / originalSize) * 100
-   * Typical base64 overhead is ~37% (33% from encoding + data URI prefix)
-   */
-  inlineOverheadPercent: number;
 }
 
 /**
@@ -351,11 +319,10 @@ export interface AssetSource {
   /**
    * Type of reference
    * - 'css-url': url() reference in CSS file
-   * - 'html-src': src attribute in HTML element
    * - 'html-url': URL in layout template HTML (img src, video poster, srcset)
    * - 'config': Reference in Eligius configuration (video/audio source)
    */
-  type: 'css-url' | 'html-src' | 'html-url' | 'config';
+  type: 'css-url' | 'html-url' | 'config';
 
   /**
    * Line number in source file (if known)
@@ -367,11 +334,6 @@ export interface AssetSource {
  * Entry for a single asset
  */
 export interface AssetEntry {
-  /**
-   * Original reference as it appears in source (CSS url(), config, etc.)
-   */
-  originalRef: string;
-
   /**
    * Absolute path to the source file
    */
@@ -416,16 +378,6 @@ export interface AssetManifest {
    * Map of absolute source path -> asset entry
    */
   assets: Map<string, AssetEntry>;
-
-  /**
-   * Combined CSS content with rewritten URLs
-   */
-  combinedCSS: string;
-
-  /**
-   * CSS files that were combined (in order)
-   */
-  cssSourceFiles: string[];
 }
 
 /**

@@ -13,12 +13,11 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
 import type { IEligiusEngine } from 'eligius';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBundle } from '../../bundler/index.js';
 import { compileFile } from '../../compile-file.js';
 import { installCanvasContexts } from '../../smoke/canvas-contexts.js';
-import { stubMissingBrowserApis } from '../../smoke/dom-environment.js';
+import { openPage } from '../open-page.js';
 
 const MAIN = path.resolve(import.meta.dirname, '../../../../../examples/eligian-tour/tour.eligian');
 
@@ -66,9 +65,7 @@ describe('the bundled tour (spec 061 phase 4)', () => {
     );
     bundle = fs.readFileSync(path.join(outputDir, 'bundle.js'), 'utf-8');
     // The page without its script tag: every case evaluates the bundle itself
-    html = fs
-      .readFileSync(path.join(outputDir, 'index.html'), 'utf-8')
-      .replace(/<script[\s\S]*?<\/script>/g, '');
+    html = fs.readFileSync(path.join(outputDir, 'index.html'), 'utf-8');
 
     const { config } = await compileFile(MAIN);
     const reveals = config.timelines
@@ -88,35 +85,16 @@ describe('the bundled tour (spec 061 phase 4)', () => {
    * the page reported no error, and cleans up.
    */
   async function open(hash: string, body: (page: Page) => Promise<void>) {
-    const errors: string[] = [];
-    const virtualConsole = new VirtualConsole();
-    virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-    virtualConsole.on('jsdomError', error => errors.push(error.message));
-    const dom = new JSDOM(html, {
-      runScripts: 'outside-only',
-      pretendToBeVisual: true,
-      url: `http://localhost/${hash}`,
-      virtualConsole,
-    });
-    const window = dom.window as unknown as Window & typeof globalThis;
-    let engine: IEligiusEngine | undefined;
+    const page = await openPage(html, `http://localhost/${hash}`);
+    const { window } = page;
     try {
-      // jsdom fires its own DOMContentLoaded after construction; evaluated before it, the bundle
-      // would start two engines
-      await vi.waitFor(() => expect(window.document.readyState).toBe('complete'), WAIT);
-      stubMissingBrowserApis(window);
       // The tour attaches a CanvasController in `init`: without a 2D context `ready` rejects
       installCanvasContexts(window);
-      dom.window.eval(bundle);
-      window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-      engine = await (
-        window as unknown as { EligiusBundled: { readonly ready: Promise<IEligiusEngine> } }
-      ).EligiusBundled.ready;
+      const engine = await page.start<IEligiusEngine>(bundle).ready;
       await body({ window, engine });
-      expect(errors).toEqual([]);
+      expect(page.errors).toEqual([]);
     } finally {
-      await engine?.destroy();
-      dom.window.close();
+      await page.close();
     }
   }
 

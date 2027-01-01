@@ -60,7 +60,7 @@ Move actions to `lib/<name>.eligian` (first line `library <name>`) when:
 - two or more programs share them; or
 - a set of actions is a reusable vocabulary (show / hide, highlight / clear) that the timelines only call.
 
-A library holds only actions; `private action` hides a helper from importers. A library may import other libraries. Keep timelines, lifecycle blocks and event actions in the program: they cannot go in a library. Do not split a single small presentation into libraries just to make files shorter; the `library` starter shows the pattern when you need it.
+A library holds only library imports, actions and messages (`map-messages`); `private action` hides a helper from importers. Keep timelines, lifecycle blocks and event actions in the program: they cannot go in a library. Do not split a single small presentation into libraries just to make files shorter; the `library` starter shows the pattern when you need it.
 
 ## Build output
 

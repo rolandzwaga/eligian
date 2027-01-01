@@ -5,42 +5,9 @@
 
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('vscode', () => {
-  class Position {
-    constructor(
-      public line: number,
-      public character: number
-    ) {}
-  }
-  class Range {
-    start: Position;
-    end: Position;
-    constructor(sl: number, sc: number, el: number, ec: number) {
-      this.start = new Position(sl, sc);
-      this.end = new Position(el, ec);
-    }
-  }
-  class DocumentLink {
-    tooltip?: string;
-    constructor(
-      public range: Range,
-      public target: unknown
-    ) {}
-  }
-  const Uri = {
-    parse: (value: string) => ({ value, toString: () => value }),
-    joinPath: (base: { path: string }, ...parts: string[]) => {
-      const segments = base.path.split('/');
-      for (const part of parts.join('/').split('/')) {
-        if (part === '..') segments.pop();
-        else if (part !== '.') segments.push(part);
-      }
-      const path = segments.join('/');
-      return { path, toString: () => `file://${path}` };
-    },
-  };
-  return { Position, Range, DocumentLink, Uri };
-});
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
+}));
 
 import * as vscode from 'vscode';
 import { LocaleLinkProvider } from '../locale-link-provider.js';
@@ -48,7 +15,7 @@ import { LocaleLinkProvider } from '../locale-link-provider.js';
 function makeDocument(text: string, path = '/proj/src/tour.eligian') {
   const lines = text.split('\n');
   return {
-    uri: { path, toString: () => `file://${path}` },
+    uri: vscode.Uri.file(path),
     lineCount: lines.length,
     lineAt: (n: number) => ({ text: lines[n] }),
   } as unknown as vscode.TextDocument;

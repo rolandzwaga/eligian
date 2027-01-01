@@ -50,28 +50,10 @@ const h = vi.hoisted(() => ({
   errorItems: [] as string[][],
 }));
 
-vi.mock('vscode', async () => {
-  const nodePath = await import('node:path');
+vi.mock('vscode', async importOriginal => {
   const nodeFs = await import('node:fs');
-  const file = (p: string): MockUri => ({
-    scheme: 'file',
-    fsPath: p,
-    path: p,
-    toString: () => `file:///${p.replace(/\\/g, '/')}`,
-  });
-
   return {
-    Uri: {
-      file,
-      joinPath: (base: MockUri, ...parts: string[]) => file(nodePath.join(base.fsPath, ...parts)),
-    },
-    ViewColumn: { Beside: 2 },
-    RelativePattern: class {
-      constructor(
-        public base: string,
-        public pattern: string
-      ) {}
-    },
+    ...(await importOriginal<typeof import('vscode')>()),
     window: {
       createWebviewPanel: (_v: string, _t: string, _c: number, options: unknown) => {
         const disposeCallbacks: Array<() => void> = [];
@@ -134,40 +116,6 @@ vi.mock('vscode', async () => {
         },
         dispose: () => {},
       }),
-    },
-    Range: class {
-      constructor(
-        public startLine: number,
-        public startCharacter: number,
-        public endLine: number,
-        public endCharacter: number
-      ) {}
-      // The runtime diagnostics compare a new failure's start with the reported ones
-      get start() {
-        return { line: this.startLine, character: this.startCharacter };
-      }
-    },
-    Diagnostic: class {
-      code?: string;
-      source?: string;
-      constructor(
-        public range: unknown,
-        public message: string,
-        public severity: number
-      ) {}
-    },
-    DiagnosticSeverity: { Error: 0, Warning: 1 },
-    Location: class {
-      constructor(
-        public uri: MockUri,
-        public range: unknown
-      ) {}
-    },
-    DiagnosticRelatedInformation: class {
-      constructor(
-        public location: { uri: MockUri; range: unknown },
-        public message: string
-      ) {}
     },
   };
 });
@@ -323,12 +271,7 @@ describe('PreviewPanel diagnostics (#59)', () => {
     expect(diagnostics[0].message).toBe('Unexpected token');
     expect(diagnostics[0].code).toBe('x');
     expect(diagnostics[0].source).toBe('Eligian Preview');
-    expect(diagnostics[0].range).toMatchObject({
-      startLine: 1,
-      startCharacter: 2,
-      endLine: 1,
-      endCharacter: 6,
-    });
+    expect(diagnostics[0].range).toEqual(new vscode.Range(1, 2, 1, 6));
   });
 
   test('an error in a library is reported in the library, until the preview closes (F089)', async () => {
@@ -385,7 +328,7 @@ describe("PreviewPanel 'scrollContainer' (Feature 049)", () => {
     message: string;
     severity: number;
     code?: string;
-    range: { startLine: number; startCharacter: number };
+    range: vscode.Range;
   };
   const warnings = () => (h.diagnostics.get(documentPath) ?? []) as Warning[];
 
@@ -412,7 +355,7 @@ describe("PreviewPanel 'scrollContainer' (Feature 049)", () => {
       message: "Scroll container '#scroller' cannot scroll",
       severity: 1,
       code: 'scroll_container_runtime',
-      range: { startLine: 1, startCharacter: 2 },
+      range: { start: { line: 1, character: 2 } },
     });
 
     h.receive?.({ type: 'scrollContainer', payload: { timelineUri: 'story', problem: undefined } });
@@ -504,11 +447,11 @@ describe('PreviewPanel runtime errors (audit idea #14)', () => {
     const [diagnostic] = h.diagnostics.get(documentPath) as Array<{
       message: string;
       source?: string;
-      range: { startLine: number; startCharacter: number };
+      range: vscode.Range;
     }>;
     expect(diagnostic.source).toBe('eligius-runtime');
     expect(diagnostic.message).toContain("at 1.3s of 't'");
-    expect([diagnostic.range.startLine, diagnostic.range.startCharacter]).toEqual([5, 4]);
+    expect(diagnostic.range.start).toEqual(new vscode.Position(5, 4));
   });
   test('an error that matches the same operation in a called action lists both places', async () => {
     const op = (line: number) => ({
@@ -562,11 +505,11 @@ describe('PreviewPanel runtime errors (audit idea #14)', () => {
     const [diagnostic] = h.diagnostics.get(documentPath) as Array<{
       relatedInformation?: Array<{
         message: string;
-        location: { uri: MockUri; range: { startLine: number } };
+        location: { uri: MockUri; range: vscode.Range };
       }>;
     }>;
     expect(
-      diagnostic.relatedInformation?.map(r => [r.location.uri.fsPath, r.location.range.startLine])
+      diagnostic.relatedInformation?.map(r => [r.location.uri.fsPath, r.location.range.start.line])
     ).toEqual([[documentPath, 1]]);
     expect(diagnostic.relatedInformation?.[0].message).toMatch(/^Or here \(in 'inner'\): /);
 
@@ -596,7 +539,7 @@ describe('PreviewPanel init failures (spec 060)', () => {
   type RuntimeDiagnostic = {
     message: string;
     source?: string;
-    range: { startLine: number; startCharacter: number };
+    range: vscode.Range;
   };
   const runtimeDiagnostics = () => (h.diagnostics.get(documentPath) ?? []) as RuntimeDiagnostic[];
   const op = (systemName: string, line: number) => ({
@@ -662,7 +605,7 @@ describe('PreviewPanel init failures (spec 060)', () => {
     await vi.waitFor(() => expect(runtimeDiagnostics()).toHaveLength(1));
     const [diagnostic] = runtimeDiagnostics();
     expect(diagnostic.source).toBe('eligius-runtime');
-    expect([diagnostic.range.startLine, diagnostic.range.startCharacter]).toEqual([2, 2]);
+    expect(diagnostic.range.start).toEqual(new vscode.Position(2, 2));
     expect(h.errorMessages).toHaveLength(1);
     expect(h.errorItems).toEqual([['Go to Source']]);
     expect(h.errorMessages[0]).toContain('story.eligian:3:3');
@@ -702,7 +645,7 @@ describe('PreviewPanel init failures (spec 060)', () => {
     expect(runtimeDiagnostics()).toHaveLength(1);
     const [diagnostic] = runtimeDiagnostics();
     expect(diagnostic.source).toBe('eligius-runtime');
-    expect([diagnostic.range.startLine, diagnostic.range.startCharacter]).toEqual([4, 2]);
+    expect(diagnostic.range.start).toEqual(new vscode.Position(4, 2));
     expect(h.errorMessages).toHaveLength(1);
     expect(h.errorItems).toEqual([['Go to Source']]);
     expect(generic()).toEqual([]);

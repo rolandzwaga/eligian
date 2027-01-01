@@ -570,7 +570,9 @@ export class OperationDataflow {
     ctx: WalkContext,
     problem: { code: DataflowCode; message: string; requirement: Requirement }
   ): void {
-    const erasure = state.findErasurePoint(property);
+    // In an action the caller may have set it, so there an operation that clears it does erase it
+    const erasure =
+      state.findErasurePoint(property) ?? (ctx.entry ? undefined : state.findClearing(property));
     if (erasure) {
       ctx.report?.({
         node,

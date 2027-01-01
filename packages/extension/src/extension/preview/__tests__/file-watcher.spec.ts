@@ -9,16 +9,10 @@ const h = vi.hoisted(() => ({
   save: (_file: string): void => {},
 }));
 
-vi.mock('vscode', () => {
+vi.mock('vscode', async importOriginal => {
   const file = (fsPath: string) => ({ fsPath, toString: () => `file://${fsPath}` });
   return {
-    Uri: { file },
-    RelativePattern: class {
-      constructor(
-        public base: { fsPath: string },
-        public pattern: string
-      ) {}
-    },
+    ...(await importOriginal<typeof import('vscode')>()),
     workspace: {
       onDidSaveTextDocument: (handler: (document: unknown) => void) => {
         h.save = saved => handler({ uri: file(saved) });

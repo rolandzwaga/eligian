@@ -16,7 +16,7 @@ import { type DevServer, startDevServer } from '../dev/dev-server.js';
 import { readBundle } from '../present/bundle.js';
 import { startPresentServer } from '../present/present-server.js';
 import { findBrowser, launchBrowser, type Tab } from '../render/browser.js';
-import { serveDirectory } from '../render/render.js';
+import { serveDirectory } from '../render/session.js';
 import { canRender, RENDER_LIMIT_MS } from './render-helpers.js';
 
 /** Bundles of both programs, in a directory of their own */

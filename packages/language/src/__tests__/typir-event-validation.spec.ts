@@ -12,7 +12,7 @@
 
 import { beforeAll, describe, expect, test } from 'vitest';
 import { messageText } from '../utils/diagnostic-message.js';
-import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
+import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('US3: Timeline Event Validation (Integration)', () => {
   let ctx: TestContext;
@@ -20,24 +20,6 @@ describe('US3: Timeline Event Validation (Integration)', () => {
   beforeAll(async () => {
     ctx = createTestContext();
   });
-
-  /**
-   * Helper: Parse DSL code and return validation diagnostics
-   */
-  async function parseAndValidate(code: string) {
-    const document = await ctx.parse(code);
-
-    // Manually trigger validation
-    await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
-
-    return {
-      document,
-      program: document.parseResult.value,
-      diagnostics: document.diagnostics ?? [],
-      validationErrors:
-        document.diagnostics?.filter(d => d.severity === DiagnosticSeverity.Error) ?? [],
-    };
-  }
 
   // T036-1: Error on negative start time
   test('should error on negative start time in timed event', async () => {
@@ -50,9 +32,9 @@ describe('US3: Timeline Event Validation (Integration)', () => {
         at 0s - 1s..5s testAction()
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const timeErrors = validationErrors.filter(
+    const timeErrors = errors.filter(
       e =>
         messageText(e.message).includes('negative') || messageText(e.message).includes('start time')
     );
@@ -70,9 +52,9 @@ describe('US3: Timeline Event Validation (Integration)', () => {
         at 5s..2s testAction()
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const timeErrors = validationErrors.filter(
+    const timeErrors = errors.filter(
       e =>
         messageText(e.message).includes('end time') ||
         messageText(e.message).includes('greater than')
@@ -89,9 +71,9 @@ describe('US3: Timeline Event Validation (Integration)', () => {
         }
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const durationErrors = validationErrors.filter(
+    const durationErrors = errors.filter(
       e =>
         messageText(e.message).includes('duration') || messageText(e.message).includes('positive')
     );
@@ -107,9 +89,9 @@ describe('US3: Timeline Event Validation (Integration)', () => {
         at 0s stagger 0s items with selectElement(".item") for 1s
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const delayErrors = validationErrors.filter(
+    const delayErrors = errors.filter(
       e =>
         messageText(e.message).includes('delay') || messageText(e.message).includes('greater than')
     );
@@ -127,7 +109,7 @@ describe('US3: Timeline Event Validation (Integration)', () => {
         at 0s..5s fadeIn("#box")
       }
     `;
-    const { program } = await parseAndValidate(code);
+    const { program } = await ctx.parseAndValidate(code);
 
     // Find the Timeline node
     const timeline = program.statements?.find(e => e.$type === 'Timeline');

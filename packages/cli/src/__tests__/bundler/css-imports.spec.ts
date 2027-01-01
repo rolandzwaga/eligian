@@ -98,6 +98,12 @@ describe('inlineCssImports', () => {
     expect((await inline()).css).toBe('.a {} .main {}');
   });
 
+  it('takes the byte order mark off every file (F055)', async () => {
+    await write({ 'main.css': '\uFEFF@import "a.css"; .main {}', 'a.css': '\uFEFF.a {}' });
+
+    expect((await inline()).css).toBe('.a {} .main {}');
+  });
+
   it('names the importer of a file that is not there', async () => {
     await write({ 'main.css': '@import "gone.css";' });
 

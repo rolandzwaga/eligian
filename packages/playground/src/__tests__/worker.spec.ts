@@ -70,6 +70,11 @@ const CLIENT = `
     failures,
     files: message => worker.postMessage({ playground: 'files', ...message }),
     compile: path => ask({ playground: 'compile', path }),
+    /** As the page asks: what comes back is for the frame */
+    own: set => {
+      worker.postMessage({ playground: 'files', set });
+      return ask({ playground: 'compile', path: '/own/main.eligian', media: '/media' });
+    },
     request: (method, params) => ask({ jsonrpc: '2.0', method, params }),
     notify: (method, params) => worker.postMessage({ jsonrpc: '2.0', method, params }),
     diagnostics: uri => reported.get(uri),
@@ -157,6 +162,37 @@ describe.skipIf(!hasBrowser)('the playground worker in a browser', () => {
     expect(compiled).toBeUndefined();
     expect(error).toContain('Circular dependency');
     expect((await call<{ error?: string }>('compile', '/none.eligian')).error).toContain('ENOENT');
+  });
+
+  const compileOwn = (program: string, more: Readonly<Record<string, string>>) => {
+    const set = { '/own/main.eligian': program, ...more };
+    return call<{ compiled?: object; css?: string[]; hostProblem?: object }>('own', set);
+  };
+
+  it('answers also when an address names a directory (F105)', async () => {
+    const { compiled, css } = await compileOwn(
+      'layout "./page.html"\nstyles "./page.css"\ntimeline "a" in "#a" using raf { at 0s..1s [ selectElement("#a") ] }',
+      {
+        '/own/page.html': '<div id="a"><img src="./pics"><img src="./"></div>',
+        '/own/page.css': '#a { background: url("./pics") }',
+        '/own/pics/a.png': 'x',
+      }
+    );
+    expect(compiled).toBeDefined();
+    expect(css).toHaveLength(1);
+  });
+
+  it('takes the imports of a host module from its code, not from comments and texts (F108)', async () => {
+    const program =
+      'extensions "./host.ts" { operation hello() }\ntimeline "a" in "body" using raf { at 0s..1s [ hello() ] }';
+    const host = (code: string) => ({
+      '/own/host.ts': `${code}\nexport const operations = { hello: (data: object) => data };`,
+    });
+    const mentioned = '// was: const d3 = require("d3")\nconst help = \'use require("d3")\';';
+    expect(await compileOwn(program, host(mentioned))).toMatchObject({ host: {} });
+    expect(await compileOwn(program, host('import "d3";'))).toMatchObject({
+      hostProblem: { message: expect.stringContaining('"d3"') },
+    });
   });
 
   it('answers as the language server in VS Code', async () => {

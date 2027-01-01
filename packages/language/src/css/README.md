@@ -273,8 +273,7 @@ These are discriminated unions with `_tag` field:
 type FileOperationError =
   | { _tag: 'FileNotFoundError'; path: string; message: string; hint?: string }
   | { _tag: 'PermissionError'; path: string; message: string; hint?: string }
-  | { _tag: 'ReadError'; path: string; message: string; cause?: unknown; hint?: string }
-  | { _tag: 'SecurityError'; path: string; projectRoot: string; message: string; hint?: string };
+  | { _tag: 'ReadError'; path: string; message: string; cause?: unknown; hint?: string };
 ```
 
 ## Testing

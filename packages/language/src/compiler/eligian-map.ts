@@ -17,7 +17,7 @@
  * searches the called actions for the name and index.
  */
 import type { IEngineConfiguration, IOperationConfiguration, TOperationData } from 'eligius';
-import { ROUTE_ACTION_PREFIX } from './constants.js';
+import { LIFECYCLE_ACTION_NAME, ROUTE_ACTION_PREFIX } from './constants.js';
 import type { SourceLocation } from './types/common.js';
 import type { EligiusIR } from './types/eligius-ir.js';
 import type { OperationOrigin } from './types/operation-origin.js';
@@ -471,7 +471,6 @@ export function locateConfigPath(
 }
 
 /** The name of the timeline's `on enter` / `on leave` action. */
-const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
 
 /**
  * The timeline actions of `timelineUri` running at `position` (seconds): the

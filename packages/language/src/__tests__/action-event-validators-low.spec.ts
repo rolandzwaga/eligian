@@ -9,6 +9,7 @@
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver-protocol';
 import { messageText } from '../utils/diagnostic-message.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   CSS_FIXTURES,
   createTestContext,
@@ -16,10 +17,6 @@ import {
   setupCSSRegistry,
   type TestContext,
 } from './test-helpers.js';
-
-function codeOf(d: Diagnostic): unknown {
-  return d.code ?? (d.data as any)?.code;
-}
 
 function errors(diagnostics: Diagnostic[]): Diagnostic[] {
   return diagnostics.filter(d => d.severity === DiagnosticSeverity.Error);

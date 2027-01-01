@@ -74,6 +74,28 @@ const itemsBeforeParen = (value: string): readonly string[] => {
     .filter(item => item !== '');
 };
 
+/**
+ * The files and URLs of an `- assets:` value. The ones in `known` are looked for first, the longest
+ * first: an address can have a comma in it.
+ */
+function assetsOf(value: string, known: readonly string[]): readonly string[] {
+  const found: string[] = [];
+  const isEdge = (char: string | undefined) => char === undefined || /[\s,]/.test(char);
+  let rest = value;
+  for (const asset of [...known]
+    .filter(key => key.includes(','))
+    .sort((a, b) => b.length - a.length)) {
+    for (let at = rest.indexOf(asset); at >= 0; at = rest.indexOf(asset, at)) {
+      const end = at + asset.length;
+      if (isEdge(rest[at - 1]) && isEdge(rest[end])) {
+        found.push(asset);
+        rest = `${rest.slice(0, at)}${rest.slice(end)}`;
+      } else at = end;
+    }
+  }
+  return [...found, ...splitList(rest)];
+}
+
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every(x => b.includes(x)) && distinct(a).length === a.length;
 
@@ -151,7 +173,7 @@ function headerCheck(storyboard: Storyboard, evaluation: Evaluation): readonly s
   if (header.assets === undefined) {
     mismatches.push(`no "- assets:" line; expected ${listed(assets)}`);
   } else if (
-    isNone(header.assets) ? assets.length > 0 : !sameSet(splitList(header.assets), assets)
+    isNone(header.assets) ? assets.length > 0 : !sameSet(assetsOf(header.assets, assets), assets)
   ) {
     mismatches.push(
       `"- assets: ${header.assets}" does not list exactly the asset files of the brief (${listed(assets)})`

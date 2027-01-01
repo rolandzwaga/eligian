@@ -1,6 +1,6 @@
 /**
- * A file over HTTP with range requests, so that a video can seek: for `eligian dev` and
- * `eligian render`.
+ * A file over HTTP with range requests, so that a video can seek: for `eligian dev`, `present` and
+ * `render`.
  */
 import * as fs from 'node:fs/promises';
 import type * as http from 'node:http';
@@ -21,6 +21,23 @@ export const MIME: Record<string, string> = {
 
 export const contentType = (file: string): string =>
   MIME[path.extname(file).toLowerCase()] ?? fileType(file)?.mime ?? 'application/octet-stream';
+
+/** The path of an address, decoded; nothing when it cannot be decoded (the answer is 400). */
+export function decodedPath({ pathname }: URL): string | undefined {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The file that a decoded path names, or nothing when it is not below `directory`. */
+export function fileBelow(directory: string, pathname: string): string | undefined {
+  const file = path.resolve(directory, `.${path.sep}${pathname}`);
+  const below = path.relative(directory, file);
+  const outside = below === '..' || below.startsWith(`..${path.sep}`) || path.isAbsolute(below);
+  return outside || below === '' || pathname.includes('\0') ? undefined : file;
+}
 
 export async function serveFile(
   file: string,

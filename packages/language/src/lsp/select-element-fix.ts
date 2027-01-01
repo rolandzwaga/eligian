@@ -106,6 +106,10 @@ export function selectElementFix(
     };
   }
 
+  // A sequence item, `stagger … with` and `run` hold one call: there is no list to insert into
+  const place = call.$containerProperty;
+  if (!place || !Array.isArray(Reflect.get(event, place))) return undefined;
+
   const selector = guessSelector(call);
   const lineText = document.textDocument.getText({
     start: { line: start.line, character: 0 },

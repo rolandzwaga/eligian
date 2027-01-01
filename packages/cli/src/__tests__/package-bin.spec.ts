@@ -415,19 +415,6 @@ describe('the eligian npm package', () => {
       expect(typeof evals[name], name).toBe('function');
     }
   });
-
-  // Spec 058 Phase 5 (A0-1 / DV3): the evidence script imports the promotion evidence from the bundle
-  test('the eval bundle exports promotionEvidence and renderPromotionEvidence', {
-    timeout: 30_000,
-  }, async () => {
-    const evals = (await import(/* @vite-ignore */ pathToFileURL(evalsBundlePath).href)) as Record<
-      string,
-      unknown
-    >;
-    expect(typeof evals.promotionEvidence).toBe('function');
-    expect(typeof evals.renderPromotionEvidence).toBe('function');
-    expect(evals.REVIEW_CODES).toHaveLength(15);
-  });
 });
 
 /** One warm-up run, then five timed runs (ms) and their median, as the --version timing above. */

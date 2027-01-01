@@ -6,32 +6,17 @@
  */
 
 import { Effect } from 'effect';
-import { EmptyFileSystem } from 'langium';
-import { parseHelper } from 'langium/test';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { transformAST } from '../../compiler/ast-transformer.js';
-import { createEligianServices } from '../../eligian-module.js';
-import type { Program } from '../../generated/ast.js';
+import { createTestContext, type TestContext } from '../test-helpers.js';
 
 describe('Constant Folding - Integration Tests', () => {
-  let services: ReturnType<typeof createEligianServices>;
-  let parse: ReturnType<typeof parseHelper<Program>>;
+  let ctx: TestContext;
 
   // Expensive setup - runs once per suite
-  beforeAll(async () => {
-    services = createEligianServices(EmptyFileSystem);
-    parse = parseHelper<Program>(services.Eligian);
+  beforeAll(() => {
+    ctx = createTestContext();
   });
-
-  async function parseDSL(code: string): Promise<Program> {
-    const document = await parse(code);
-    if (document.parseResult.parserErrors.length > 0) {
-      throw new Error(
-        `Parse errors: ${document.parseResult.parserErrors.map(e => e.message).join(', ')}`
-      );
-    }
-    return document.parseResult.value;
-  }
 
   test('US1 Scenario 1: String constant inlined', async () => {
     const code = `
@@ -44,7 +29,7 @@ describe('Constant Folding - Integration Tests', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Verify constant is inlined
@@ -69,7 +54,7 @@ describe('Constant Folding - Integration Tests', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Find both actions
@@ -102,7 +87,7 @@ describe('Constant Folding - Integration Tests', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -123,7 +108,7 @@ describe('Constant Folding - Integration Tests', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     // Verify no init actions generated
@@ -143,7 +128,7 @@ describe('Constant Folding - Integration Tests', () => {
       timeline "test" in ".container" using raf {}
     `;
 
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
 
     const action = result.config.actions[0];
@@ -158,7 +143,7 @@ describe('Constant Folding - Integration Tests', () => {
   });
   test('US3: Expression evaluation with transitive constants', async () => {
     const code = `      const BASE = 100;      const MULTIPLIER = 2;      const DELAY = @BASE * @MULTIPLIER;      action test() [        wait(@DELAY)      ]      timeline "test" in ".container" using raf {}    `;
-    const program = await parseDSL(code);
+    const program = await ctx.parseOrThrow(code);
     const result = await Effect.runPromise(transformAST(program));
     const action = result.config.actions[0];
     const waitOp = action.startOperations.find(op => op.systemName === 'wait');

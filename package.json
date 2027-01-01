@@ -30,7 +30,6 @@
     "a11y:examples": "node packages/cli/bin/cli.js a11y \"examples/**/*.eligian\" \"!examples/libraries/errors/**\" \"!examples/libraries/nested/cycle-*.eligian\"",
     "evals:mcp": "tsx evals/mcp/run.ts",
     "evals:interview": "tsx evals/mcp/run.ts --persona terse --persona detailed --persona vague",
-    "evals:mcp:evidence": "tsx evals/mcp/promotion-evidence.ts",
     "effect:check": "pnpm effect:check:language && pnpm effect:check:cli",
     "effect:check:language": "effect-tsgo diagnostics --project packages/language/tsconfig.src.json --format text --strict",
     "effect:check:cli": "effect-tsgo diagnostics --project packages/cli/tsconfig.json --format text --strict",

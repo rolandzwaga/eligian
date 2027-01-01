@@ -9,7 +9,9 @@
  * - `a11y-click-target-not-operable`: `on click` on an element that the keyboard cannot reach.
  * - `a11y-motion-without-reduced`, `a11y-focus-outline-removed`: css-a11y.ts.
  */
+
 import * as path from 'node:path';
+import { stripBom } from '@eligian/shared-utils';
 import type { IEngineConfiguration } from 'eligius';
 import type { EligianMap } from '../compiler/eligian-map.js';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
@@ -350,7 +352,10 @@ export function checkProgramAccessibility(
   readText: ReadText = readFromDisk
 ): CheckDiagnostic[] {
   // Without a byte order mark: PostCSS takes it off, and an editor does not count it
-  const read: ReadText = from => readText(from)?.replace(/^\uFEFF/, '');
+  const read: ReadText = from => {
+    const text = readText(from);
+    return text === undefined ? undefined : stripBom(text);
+  };
   const directory = path.dirname(file);
   const markup = (raw: string, layout: boolean): Markup[] => {
     const from = path.resolve(directory, stripImportQuotes(raw));

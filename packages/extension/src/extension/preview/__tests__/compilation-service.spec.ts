@@ -14,7 +14,8 @@ const h = vi.hoisted(() => ({
   extra: {} as Record<string, unknown>,
 }));
 
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   workspace: {
     fs: {
       readFile: (uri: unknown) => h.readFile!(uri),

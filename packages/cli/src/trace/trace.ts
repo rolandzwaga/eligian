@@ -61,8 +61,8 @@ const Operation = Schema.Struct({
   at: Place,
   /** The call that started the action, when another action did */
   calledFrom: Schema.optionalKey(Call),
-  /** Left out when it is done */
-  status: Schema.optionalKey(Schema.Literals(['running', 'failed'])),
+  /** Left out when it is done; `unfollowed`: it still ran when the recording stopped */
+  status: Schema.optionalKey(Schema.Literals(['running', 'failed', 'unfollowed'])),
   error: Schema.optionalKey(Schema.String),
   /**
    * What the program gave it, the selected element and what it changed. A text for a value that
@@ -94,7 +94,7 @@ const Change = Schema.Struct({
   phase: Schema.optionalKey(Schema.Literals(['start', 'end'])),
   at: Place,
   calledFrom: Schema.optionalKey(Call),
-  status: Schema.optionalKey(Schema.Literals(['running', 'failed'])),
+  status: Schema.optionalKey(Schema.Literals(['running', 'failed', 'unfollowed'])),
   changes: Schema.Array(Schema.String),
 });
 

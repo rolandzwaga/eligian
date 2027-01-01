@@ -151,13 +151,32 @@ export function toolCalls(events: readonly unknown[]): ToolCall[] {
 
 const CHECK_COMMAND = /(?:\beligian|cli\.js)["']?\s+check\b/;
 
+/** The subcommands of the CLI; a test compares them with `main.ts`. */
+export const CLI_SUBCOMMANDS = [
+  'check',
+  'compile',
+  'dev',
+  'present',
+  'render',
+  'look',
+  'a11y',
+  'smoke',
+  'init',
+  'agents',
+  'brief',
+  'fmt',
+  'project',
+  'mcp',
+] as const;
+
 /**
  * `CHECK_COMMAND` widened to every invocation of the CLI (FR-008): a subcommand, an option, or an
  * `.eligian` file (the default `compile`). `eligian` must not follow `.`, `-` or a word character,
  * so `main.eligian` is never taken for the CLI.
  */
-const CLI_COMMAND =
-  /(?:(?<![.\w-])eligian|cli\.js)["']?\s+(?:(?:check|compile|dev|smoke|init|agents|fmt|mcp)\b|-|[^\s|;&]+\.eligian\b)/;
+const CLI_COMMAND = new RegExp(
+  `(?:(?<![.\\w-])eligian|cli\\.js)["']?\\s+(?:(?:${CLI_SUBCOMMANDS.join('|')})\\b|-|[^\\s|;&]+\\.eligian\\b)`
+);
 
 const FMT_COMMAND = /(?:(?<![.\w-])eligian|cli\.js)["']?\s+fmt\b/;
 
@@ -239,13 +258,13 @@ function readIndexFile(entry: ToolEntry): boolean {
 const taughtOperations = (entry: ToolEntry): boolean =>
   entry.name === `${MCP}eligian_operations` || docsReturnedIndex(entry) || readIndexFile(entry);
 
-/** A0 / A-none: a `Read` / `Grep` / `Glob` of the docs on disk, or a Bash call of the CLI (FR-008). */
+/** A0 / A-none: the docs on disk, also read with Bash, or a Bash call of the CLI (FR-008). */
 function inDocsChannel(entry: ToolEntry): boolean {
   if (entry.name === 'Read' || entry.name === 'Grep' || entry.name === 'Glob') {
     const target = entry.input.file_path ?? entry.input.path;
     return typeof target === 'string' && slashes(target).includes(DOCS_DIR);
   }
-  return isCliBashCall(entry);
+  return isCliBashCall(entry) || slashes(bashCommand(entry)).includes(DOCS_DIR);
 }
 
 const sum = (values: readonly number[]): number => values.reduce((total, n) => total + n, 0);

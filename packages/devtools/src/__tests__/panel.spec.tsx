@@ -74,6 +74,28 @@ describe('panel', () => {
     expect(activeBars()).toEqual(['.stage · addClass']);
   });
 
+  test('another engine and back keeps the timelines, and no action of the other engine', async () => {
+    page.load();
+    await page.addEngine('#root');
+    await page.addEngine('#other');
+    await refresh();
+    await click(root.querySelector<HTMLElement>('.bar')!);
+    expect(root.querySelector('.details')).not.toBeNull();
+
+    await act(async () => session.chooseEngine(2));
+    await refresh();
+    expect(root.querySelector('.details')).toBeNull();
+    expect(root.querySelector('.bar[aria-pressed="true"]')).toBeNull();
+
+    // Before the next poll
+    await act(async () => {
+      session.chooseEngine(1);
+      session.chooseEngine(2);
+    });
+    await refresh();
+    expect(root.querySelectorAll('.timeline')).toHaveLength(2);
+  });
+
   test('steps, scrubs, follows a route and switches the timeline', async () => {
     page.load();
     const { engine } = await page.addEngine();

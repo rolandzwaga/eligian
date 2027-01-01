@@ -5,6 +5,7 @@
  * this way is delivered to a renderer as an Eligius template.
  */
 
+import { stripBom } from '@eligian/shared-utils';
 import { Effect } from 'effect';
 import { AstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -20,12 +21,12 @@ import {
   type VariableReference,
 } from '../generated/ast.js';
 import { messageText } from '../utils/diagnostic-message.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import { getShaderImports, isShaderImport } from '../utils/program-helpers.js';
 import {
   buildShaderTemplates,
   isInRendererOptions,
   shaderTemplateName,
-  stripBom,
 } from '../utils/shader-imports.js';
 import { shaderOutsideRendererOptionsMessage } from '../validators/shader-validator.js';
 import {
@@ -37,9 +38,6 @@ import {
 } from './test-helpers.js';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 describe('shader imports (spec 060 phase 4)', () => {
   let ctx: TestContext;
 

@@ -12,7 +12,7 @@
 
 import { beforeAll, describe, expect, test } from 'vitest';
 import { messageText } from '../utils/diagnostic-message.js';
-import { createTestContext, DiagnosticSeverity, type TestContext } from './test-helpers.js';
+import { createTestContext, type TestContext } from './test-helpers.js';
 
 describe('US5: Timeline Configuration Validation (Integration)', () => {
   let ctx: TestContext;
@@ -20,21 +20,6 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
   beforeAll(() => {
     ctx = createTestContext();
   });
-
-  async function parseAndValidate(code: string) {
-    const document = await ctx.parse(code);
-    await ctx.services.shared.workspace.DocumentBuilder.build([document], { validation: true });
-
-    return {
-      document,
-      program: document.parseResult.value,
-      diagnostics: document.diagnostics ?? [],
-      validationErrors:
-        document.diagnostics?.filter(d => d.severity === DiagnosticSeverity.Error) ?? [],
-      validationWarnings:
-        document.diagnostics?.filter(d => d.severity === DiagnosticSeverity.Warning) ?? [],
-    };
-  }
 
   // T058-1: Error on video without source
   test('should error on video timeline without source', async () => {
@@ -47,9 +32,9 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
         at 0s..5s testAction()
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const sourceErrors = validationErrors.filter(
+    const sourceErrors = errors.filter(
       e => messageText(e.message).includes('source') || messageText(e.message).includes('Video')
     );
     expect(sourceErrors.length).toBeGreaterThan(0);
@@ -66,9 +51,9 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
         at 0s..5s testAction()
       }
     `;
-    const { validationWarnings } = await parseAndValidate(code);
+    const { warnings } = await ctx.parseAndValidate(code);
 
-    const sourceWarnings = validationWarnings.filter(
+    const sourceWarnings = warnings.filter(
       w =>
         messageText(w.message).includes('source') ||
         messageText(w.message).includes('RAF') ||
@@ -88,9 +73,9 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
         at 0s..5s testAction()
       }
     `;
-    const { validationErrors } = await parseAndValidate(code);
+    const { errors } = await ctx.parseAndValidate(code);
 
-    const selectorErrors = validationErrors.filter(
+    const selectorErrors = errors.filter(
       e => messageText(e.message).includes('selector') || messageText(e.message).includes('CSS')
     );
     expect(selectorErrors.length).toBeGreaterThan(0);
@@ -107,7 +92,7 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
         at 0s..5s testAction()
       }
     `;
-    const { program } = await parseAndValidate(code);
+    const { program } = await ctx.parseAndValidate(code);
 
     // Find the Timeline node
     const timeline = program.statements?.find(s => s.$type === 'Timeline');
@@ -124,9 +109,9 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
       timeline "Test" in "#app" using raf {
       }
     `;
-    const { validationWarnings } = await parseAndValidate(code);
+    const { warnings } = await ctx.parseAndValidate(code);
 
-    const emptyWarnings = validationWarnings.filter(
+    const emptyWarnings = warnings.filter(
       w =>
         messageText(w.message).includes('empty') ||
         messageText(w.message).includes('no events') ||
@@ -149,7 +134,7 @@ describe('US5: Timeline Configuration Validation (Integration)', () => {
     `;
 
     // Must not throw during validation (the rule previously threw on undefined).
-    const result = await parseAndValidate(code);
+    const result = await ctx.parseAndValidate(code);
     const { diagnostics } = result;
 
     // No diagnostic should be an internal crash leaking through.

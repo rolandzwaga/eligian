@@ -153,6 +153,8 @@ MCP server isn't earning its keep. That gets recorded honestly, not fixed by loo
 
 ### 4a. Claude: the check promotions (Group 10, T032 to T043)
 
+*(Gone: spec 069 phase 2 runs the review in the editor for every code, so nothing has to be promoted.)*
+
 These need the run ids from `evals.md` (Part 3). Tell Claude *"resume Phase 5 promotions"*.
 Claude runs `pnpm evals:mcp:evidence -- --runs <ids>` and promotes the review checks the data
 supports. No action from you.

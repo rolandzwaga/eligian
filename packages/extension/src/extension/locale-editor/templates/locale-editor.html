@@ -186,11 +186,17 @@
             background-color: var(--vscode-sideBar-background);
         }
 
+        .key-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
         .locale-table td.translation-cell {
             padding: 4px;
         }
 
-        .locale-table td.translation-cell input {
+        .locale-table td.translation-cell textarea {
             width: 100%;
             padding: 6px 8px;
             background-color: var(--vscode-input-background);
@@ -200,18 +206,20 @@
             font-family: var(--vscode-font-family);
             font-size: 13px;
             box-sizing: border-box;
+            field-sizing: content;
+            resize: vertical;
         }
 
-        .locale-table td.translation-cell input:focus {
+        .locale-table td.translation-cell textarea:focus {
             outline: none;
             border-color: var(--vscode-focusBorder);
         }
 
-        .locale-table td.translation-cell input:hover:not(:focus) {
+        .locale-table td.translation-cell textarea:hover:not(:focus) {
             border-color: var(--vscode-input-border);
         }
 
-        .locale-table td.translation-cell input.missing {
+        .locale-table td.translation-cell textarea.missing {
             background-color: var(--vscode-inputValidation-warningBackground);
             border-color: var(--vscode-inputValidation-warningBorder);
         }
@@ -416,6 +424,24 @@
             <div class="modal-actions">
                 <button id="add-key-cancel" class="secondary">Cancel</button>
                 <button id="add-key-confirm">Add</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for renaming the selected key -->
+    <div id="rename-key-modal" class="modal" style="display:none;">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <h2>Rename Translation Key</h2>
+            <p>Use dot notation (e.g., "nav.home") to move the key to another group. Its translations stay.</p>
+            <div class="form-group">
+                <label for="rename-key-name">Key</label>
+                <input type="text" id="rename-key-name" />
+                <div class="error-message" id="rename-key-error" role="alert" style="display:none;"></div>
+            </div>
+            <div class="modal-actions">
+                <button id="rename-key-cancel" class="secondary">Cancel</button>
+                <button id="rename-key-confirm">Rename</button>
             </div>
         </div>
     </div>

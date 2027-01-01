@@ -110,16 +110,6 @@ describe('Type Checker', () => {
 
       expect(result.config.timelines[0].uri).toBe('video.mp4');
     });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates uri type at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate field types
-      // TypeScript enforces IEngineConfiguration structure at compile time
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates timeline type at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate timeline type values
-      // TypeScript enforces TimelineTypes union at compile time
-    });
   });
 
   describe('Duration type checking (T060)', () => {
@@ -130,21 +120,6 @@ describe('Type Checker', () => {
       const result = await Effect.runPromise(typeCheck(ir));
 
       expect(result.config.timelines[0].timelineActions).toHaveLength(1);
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates duration types at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate duration field types
-      // TypeScript enforces IDuration structure at compile time
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates duration end type at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate duration field types
-      // TypeScript enforces IDuration structure at compile time
-    });
-
-    test.skip('T283: Detailed validation removed - Optimizer handles invalid durations', async () => {
-      // Simplified type-checker (T283) doesn't validate duration logic
-      // Optimizer removes timeline actions with end < start (dead code elimination)
     });
   });
 
@@ -158,16 +133,6 @@ describe('Type Checker', () => {
       const result = await Effect.runPromise(typeCheck(ir));
 
       expect(result.config.timelines[0].timelineActions[0].startOperations).toHaveLength(1);
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates systemName type at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate operation field types
-      // TypeScript enforces IOperationConfiguration structure at compile time
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates operationData type at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate operation field types
-      // TypeScript enforces IOperationConfiguration structure at compile time
     });
   });
 
@@ -221,11 +186,6 @@ describe('Type Checker', () => {
       expect(result.config.timelines[0].type).toBe('mediaplayer');
       expect(result.config.timelines[0].timelineActions).toHaveLength(2);
       expect(result.config.timelines[0].timelineActions[0].startOperations).toHaveLength(1);
-    });
-
-    test.skip('T283: Detailed validation removed - TypeScript validates duration types at compile time', async () => {
-      // Simplified type-checker (T283) doesn't validate field types
-      // TypeScript enforces structure at compile time
     });
   });
 });

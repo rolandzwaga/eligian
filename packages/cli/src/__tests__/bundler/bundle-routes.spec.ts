@@ -8,10 +8,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
 import type { IEligiusEngine } from 'eligius';
-import { JSDOM, VirtualConsole } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createBundle } from '../../bundler/index.js';
-import { stubMissingBrowserApis } from '../../smoke/dom-environment.js';
+import { openPage } from '../open-page.js';
 
 const LAYOUT = `<div id="stage">
   <button id="to-a"></button><button id="to-b"></button><button id="to-c"></button>
@@ -151,35 +150,13 @@ async function build(program: string): Promise<Built> {
 
 /** Opens the bundle at `http://localhost/<hash>`, runs `body` once `ready` resolves, and cleans up. */
 async function open(built: Built, hash: string, body: (page: Page) => Promise<void>) {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const virtualConsole = new VirtualConsole();
-  virtualConsole.on('error', (...args: unknown[]) => errors.push(args.map(String).join(' ')));
-  virtualConsole.on('warn', (...args: unknown[]) => warnings.push(args.map(String).join(' ')));
-  virtualConsole.on('jsdomError', error => errors.push(error.message));
-  // The page without its script tag: the bundle is evaluated below
-  const dom = new JSDOM(built.html.replace(/<script[\s\S]*?<\/script>/g, ''), {
-    runScripts: 'outside-only',
-    pretendToBeVisual: true,
-    url: `http://localhost/${hash}`,
-    virtualConsole,
-  });
-  const window = dom.window as unknown as Window & typeof globalThis;
-  let engine: IEligiusEngine | undefined;
+  const page = await openPage(built.html, `http://localhost/${hash}`);
+  const { window, errors, warnings } = page;
   try {
-    // jsdom fires its own DOMContentLoaded after construction; evaluated before it, the bundle
-    // would start two engines
-    await vi.waitFor(() => expect(window.document.readyState).toBe('complete'), WAIT);
-    stubMissingBrowserApis(window);
-    dom.window.eval(built.bundle);
-    window.document.dispatchEvent(new window.Event('DOMContentLoaded'));
-    engine = await (
-      window as unknown as { EligiusBundled: { readonly ready: Promise<IEligiusEngine> } }
-    ).EligiusBundled.ready;
+    const engine = await page.start<IEligiusEngine>(built.bundle).ready;
     await body({ window, engine, errors, warnings });
   } finally {
-    await engine?.destroy();
-    dom.window.close();
+    await page.close();
   }
 }
 

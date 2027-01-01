@@ -16,12 +16,13 @@
 // @effect-diagnostics unstableApiUsage:off
 import { findSimilarClasses } from '@eligian/language';
 import { Effect, Schema } from 'effect';
-import { type ToolError, ToolFailure } from '../errors.js';
+import type { ToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { searchIndex } from '../knowledge/search.js';
 import { resolveId, type Selection, sectionOf, withoutCompiled } from '../knowledge/select.js';
 import type { IndexEntry, Knowledge } from '../knowledge/types.js';
 import type { EffectAi } from '../paths.js';
+import { defineTool } from '../tool.js';
 
 export const NAME = 'eligian_docs' as const;
 
@@ -114,11 +115,10 @@ export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>>
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Readonly, true)
     .annotate(ai.Tool.Meta, { 'anthropic/alwaysLoad': true });

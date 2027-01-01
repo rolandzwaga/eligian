@@ -8,6 +8,7 @@
  * (getOperationSignature, hasOperation, …) take an AST node as context: the
  * declarations of its program apply.
  */
+import type { HostNames } from '@eligian/shared-utils/host-module';
 import { type AstNode, AstUtils } from 'langium';
 import {
   type ControllerMetadata,
@@ -140,14 +141,9 @@ export function findHostChoreography(
 }
 
 /** What the bundler and the preview need: the module and the declared names. */
-export interface HostModule {
+export interface HostModule extends HostNames {
   /** The import path as written (relative to the program) */
   readonly path: string;
-  readonly operations: readonly string[];
-  readonly controllers: readonly string[];
-  readonly functions: readonly string[];
-  readonly renderers: readonly string[];
-  readonly choreographies: readonly string[];
   /** `setup` is declared: the module's `setup({ engine, eventbus })` runs before `engine.init()` */
   readonly setup: boolean;
 }

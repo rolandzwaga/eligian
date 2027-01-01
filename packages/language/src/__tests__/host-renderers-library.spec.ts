@@ -14,6 +14,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeAction, Diagnostic } from 'vscode-languageserver';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import { isProgram } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContextWithMockFS,
   getErrors,
@@ -22,9 +23,6 @@ import {
 } from './test-helpers.js';
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 const byCode = (document: LangiumDocument, code: string): Diagnostic[] =>
   getErrors(document).filter(d => codeOf(d) === code);
 

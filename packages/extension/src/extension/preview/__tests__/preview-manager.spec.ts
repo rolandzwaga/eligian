@@ -8,7 +8,8 @@ const h = vi.hoisted(() => ({
   reveal: vi.fn(),
 }));
 
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   window: {
     onDidChangeActiveTextEditor: (listener: (editor: unknown) => void) => {
       h.editorChanged = listener;

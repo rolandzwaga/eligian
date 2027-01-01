@@ -33,6 +33,8 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
+import { followsMotion } from '@eligian/shared-utils/gsap';
+import { HOST_KINDS } from '@eligian/shared-utils/host-module';
 import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
 import type {
   IEligiusResourceRegistrations,
@@ -41,11 +43,7 @@ import type {
   TMotion,
 } from 'eligius';
 import { inlineCssImports } from '../bundler/css-imports.js';
-import {
-  type HostRegistrations,
-  type LoadedHostModule,
-  loadHostModule,
-} from '../dev/host-module.js';
+import { type LoadedHostModule, loadHostModule } from '../dev/host-module.js';
 import { findTimeline, namedTimelines } from '../timeline-choice.js';
 import type { Trace, TraceFilter } from '../trace/trace.js';
 import { boundaries } from './boundaries.js';
@@ -95,6 +93,7 @@ export const SMOKE_CODES = [
   'scenario-message-invalid',
   'smoke-timeout',
   'position-nondeterministic',
+  'position-not-compared',
 ] as const;
 export type SmokeCode = (typeof SMOKE_CODES)[number];
 
@@ -293,7 +292,7 @@ export async function smokeConfig(
   };
   try {
     // Idea #24: the declared host operations, controllers and functions
-    let registrations: Partial<HostRegistrations> = {};
+    let registrations: Partial<PickedHost> = {};
     let hostSetup: LoadedHostModule['setup'];
     let hostAsksForMotion = false;
     if (options.host) {
@@ -512,7 +511,7 @@ export async function smokeConfig(
       await checkDeterminism(await referenceEnvironment(runnable), config, map, check);
       // Spec 065: again for who asked for less motion, when something follows that (Eligius'
       // `motion` option; the bundle has it on `'system'`)
-      if (hostAsksForMotion || FOLLOWS_MOTION.test(JSON.stringify(config))) {
+      if (hostAsksForMotion || followsMotion(config)) {
         await checkDeterminism(await referenceEnvironment(runnable, 'reduced'), config, map, {
           ...check,
           circumstance: ' with reduced motion',
@@ -540,26 +539,17 @@ export async function smokeConfig(
   return { timelines, problems, ...(steps ? { steps } : {}), ...(trace ? { trace } : {}) };
 }
 
-/** The built-in operations that the engine's `motion` option changes */
-const FOLLOWS_MOTION = /"systemName":"(?:animate|tween|runChoreography)"/;
+type PickedHost = LoadedHostModule['registrations'];
 
 /** The resource map kinds `mergeRegistrations` combines. */
-const RESOURCE_KINDS = [
-  'operations',
-  'controllers',
-  'functions',
-  'renderers',
-  'choreographies',
-  'templates',
-  'json',
-] as const;
+const RESOURCE_KINDS = [...HOST_KINDS, 'templates', 'json'] as const;
 
 /**
  * The host module's registrations with the test-only ones over them (spec 060 FR-019), map by
  * map; a kind empty in both is left out.
  */
 function mergeRegistrations(
-  host: Partial<HostRegistrations> & Pick<IEligiusResourceRegistrations, 'templates'>,
+  host: Partial<PickedHost> & Pick<IEligiusResourceRegistrations, 'templates'>,
   test: Partial<IEligiusResourceRegistrations> = {}
 ): IEligiusResourceRegistrations {
   const merged: Record<string, Record<string, unknown>> = {};
@@ -680,9 +670,9 @@ type Operation = (this: unknown, operationData: unknown) => unknown;
  * object, once per operation name; the value is passed on unchanged.
  */
 function wrapHostOperations(
-  registrations: HostRegistrations,
+  registrations: PickedHost,
   onNonObject: (name: string) => void
-): HostRegistrations {
+): PickedHost {
   const reported = new Set<string>();
   const check = (name: string, value: unknown) => {
     if ((typeof value === 'object' && value !== null) || reported.has(name)) return;

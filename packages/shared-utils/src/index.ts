@@ -9,6 +9,8 @@ export * from './errors.js';
 export * from './file-loader.js';
 // MIME type and kind of a file, by its extension
 export * from './file-types.js';
+// What a host module registers
+export * from './host-module.js';
 // The line ending of a text
 export * from './line-ending.js';
 // Locale type guards (inlined from eligius to keep its runtime out of Node bundles)
@@ -21,3 +23,5 @@ export * from './package-manager.js';
 export * from './path-resolver.js';
 // Shared `_tag` discriminator guard
 export * from './tag-guard.js';
+// The text of a file without its byte order mark
+export * from './text.js';

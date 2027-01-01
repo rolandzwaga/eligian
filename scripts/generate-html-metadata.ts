@@ -326,6 +326,9 @@ const INHERITED_ATTRIBUTES: Record<string, Record<string, 'string' | 'number' | 
     height: 'number',
   },
   input: {
+    // The id of a datalist. As DOM properties `list` and `form` are read-only
+    list: 'string',
+    form: 'string',
     value: 'string',
     placeholder: 'string',
     disabled: 'boolean',
@@ -340,12 +343,23 @@ const INHERITED_ATTRIBUTES: Record<string, Record<string, 'string' | 'number' | 
     maxLength: 'number',
     size: 'number',
   },
+  fieldset: {
+    form: 'string',
+  },
+  object: {
+    form: 'string',
+  },
+  output: {
+    form: 'string',
+  },
   button: {
+    form: 'string',
     disabled: 'boolean',
     value: 'string',
     name: 'string',
   },
   textarea: {
+    form: 'string',
     value: 'string',
     placeholder: 'string',
     disabled: 'boolean',
@@ -357,6 +371,7 @@ const INHERITED_ATTRIBUTES: Record<string, Record<string, 'string' | 'number' | 
     maxLength: 'number',
   },
   select: {
+    form: 'string',
     value: 'string',
     disabled: 'boolean',
     required: 'boolean',

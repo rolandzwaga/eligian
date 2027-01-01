@@ -10,6 +10,7 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { CodeAction, Diagnostic } from 'vscode-languageserver';
 import { compile } from '../compiler/index.js';
 import type { Program } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import { isDiagnosticCode } from '../validators/codes.js';
 import {
   besideLabelsFile,
@@ -26,9 +27,6 @@ const HOME_ROUTE = fileURLToPath(
 );
 // Compiling with a source path loads the fixture's assets; slow under the full suite's load
 const COMPILE_TIMEOUT = 30_000;
-
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
 
 const withCode = (diagnostics: readonly Diagnostic[], code: string): Diagnostic[] =>
   diagnostics.filter(d => codeOf(d) === code);

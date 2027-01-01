@@ -13,7 +13,7 @@ import * as fs from 'node:fs/promises';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import { listen, parseJson, readBody } from '../http.js';
-import { MIME, serveFile } from '../serve-file.js';
+import { decodedPath, fileBelow, MIME, serveFile } from '../serve-file.js';
 import { secretCode } from './address.js';
 import {
   assertSameChannel,
@@ -258,12 +258,10 @@ export async function startPresentServer(options: PresentOptions): Promise<Prese
       response.end(withRelay(html, base, role, speaker && role !== 'audience'));
       return;
     }
-    if (role === 'speaker' || !BUNDLE_FILE.test(file)) {
-      answer(response, 404, 'Not found');
-      return;
-    }
-    const target = path.resolve(directory, file);
-    if (!target.startsWith(directory + path.sep) || file.includes('\0')) {
+    // The list is for the file that is served: an encoded slash can hide a `..` from the address
+    const target = fileBelow(directory, file);
+    const own = target && path.relative(directory, target).split(path.sep).join('/');
+    if (role === 'speaker' || !target || !own || !BUNDLE_FILE.test(own)) {
       answer(response, 404, 'Not found');
       return;
     }
@@ -389,7 +387,8 @@ function answer(response: http.ServerResponse, status: number, text: string): vo
 function parseUrl(address = '/'): { readonly url: URL; readonly pathname: string } | undefined {
   try {
     const url = new URL(address, 'http://localhost');
-    return { url, pathname: decodeURIComponent(url.pathname) };
+    const pathname = decodedPath(url);
+    return pathname === undefined ? undefined : { url, pathname };
   } catch {
     return undefined;
   }

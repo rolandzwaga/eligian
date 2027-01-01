@@ -1,4 +1,5 @@
 /** The program as a project of its own: a zip with its files, its media and what npm needs */
+import { GSAP_OPERATIONS } from '@eligian/shared-utils/gsap';
 import { strToU8, zipSync } from 'fflate';
 import { packageJson, packageNameFor } from '../../../language/src/starters/starters.js';
 import type { Pictures } from './pictures.js';
@@ -17,6 +18,8 @@ npm run build   # a web page of ${programs[0]}
 \`\`\`
 `;
 
+const GSAP_IN_SOURCE = new RegExp(`\\bfrom ['"]gsap|\\b(${GSAP_OPERATIONS.join('|')})\\(`);
+
 /** @param media the address of the folder with the media */
 export async function zipOf(
   { name, program, second, files, media }: Project,
@@ -28,7 +31,7 @@ export async function zipOf(
   const uses = (pattern: RegExp) => Object.values(files).some(text => pattern.test(text));
   const packages = {
     ...(uses(/LottieController/) ? { 'lottie-web': '^5.13.0' } : {}),
-    ...(uses(/\bfrom ['"]gsap|\b(tween|runChoreography|loadGsap)\(/) ? { gsap: '^3.15.0' } : {}),
+    ...(uses(GSAP_IN_SOURCE) ? { gsap: '^3.15.0' } : {}),
   };
   const loaded = await Promise.all(
     media.map(async path => {

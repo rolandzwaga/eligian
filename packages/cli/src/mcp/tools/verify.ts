@@ -21,9 +21,10 @@ import { isEligianFile } from '../../check/files.js';
 import { Assertion, Scenario, ScenarioStep } from '../../smoke/scenario.js';
 import type { CompilerLock } from '../compiler-lock.js';
 import { McpDiagnosticSchema } from '../diagnostics.js';
-import { type ToolError, ToolFailure } from '../errors.js';
+import type { ToolError } from '../errors.js';
 import type { EffectAi } from '../paths.js';
 import { readStoryboard } from '../storyboard.js';
+import { defineTool, headerOf } from '../tool.js';
 import * as check from './check.js';
 import * as fmt from './fmt.js';
 import * as smoke from './smoke.js';
@@ -108,17 +109,13 @@ export const summarizeResult = (success: VerifySuccess): Readonly<Record<string,
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Destructive, false)
     .annotate(ai.Tool.Idempotent, true);
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -295,8 +292,9 @@ export const handle = (
       params.scenario === undefined && programs.some(({ scan }) => scan.interactions);
     const ok = steps.every(step => step.result !== 'failed');
     return {
-      header: header(
+      header: headerOf(
         context,
+        NAME,
         checked.files.length === 1 && checked.files[0] ? checked.files[0].file : checked.root
       ),
       ok,

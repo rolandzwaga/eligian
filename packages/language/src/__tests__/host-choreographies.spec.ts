@@ -10,6 +10,7 @@ import { expectCompletion } from 'langium/test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CompletionList, Diagnostic, Hover, MarkupContent } from 'vscode-languageserver';
 import { isExtensionsImport } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   createTestContextWithMockFS,
@@ -18,8 +19,6 @@ import {
   type TestContext,
 } from './test-helpers.js';
 
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
 const byCode = (diagnostics: readonly Diagnostic[], code: string) =>
   diagnostics.filter(d => codeOf(d) === code);
 

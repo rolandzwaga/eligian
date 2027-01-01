@@ -12,7 +12,9 @@ import {
   CstUtils,
   GrammarUtils,
   type LangiumDocument,
+  type LangiumDocuments,
   type MaybePromise,
+  URI,
 } from 'langium';
 import {
   DefaultDefinitionProvider,
@@ -32,7 +34,13 @@ import type {
   WorkspaceEdit,
 } from 'vscode-languageserver-protocol';
 import type { EligianServices } from '../eligian-module.js';
-import { isNamedImport, type NamedImport } from '../generated/ast.js';
+import {
+  type ActionImport,
+  isLibraryImport,
+  isNamedImport,
+  isProgram,
+  type NamedImport,
+} from '../generated/ast.js';
 import { resolveImportPathToUri, uriToFsPath } from '../utils/path-utils.js';
 import { isShaderImport } from '../utils/shader-imports.js';
 import { cssDefinitions } from './css-navigation.js';
@@ -140,14 +148,79 @@ export class EligianReferencesProvider extends DefaultReferencesProvider {
   }
 }
 
+const nameNodeAt = (document: LangiumDocument, position: Position): CstNode | undefined => {
+  const root = document.parseResult.value.$cstNode;
+  return (
+    root && CstUtils.findDeclarationNodeAtOffset(root, document.textDocument.offsetAt(position))
+  );
+};
+
+const aliasedImports = (document: LangiumDocument): ActionImport[] => {
+  const root = document.parseResult.value;
+  const imports = isProgram(root) ? root.statements.filter(isLibraryImport) : [];
+  return imports.flatMap(({ actions }) => actions).filter(({ alias }) => alias !== undefined);
+};
+
+const importAliases = (document: LangiumDocument): ReadonlySet<string> =>
+  new Set(aliasedImports(document).map(({ alias }) => alias!));
+
+/** With the cursor on an alias, at its import or where it is used: that name, in this file only. */
+function renameImportAlias(
+  document: LangiumDocument,
+  { position, newName, textDocument }: RenameParams
+): WorkspaceEdit | undefined {
+  const root = document.parseResult.value;
+  const leaf = nameNodeAt(document, position);
+  if (!leaf) return undefined;
+  const found = aliasedImports(document).find(({ alias }) => alias === leaf.text);
+  const declared = found && GrammarUtils.findNodeForProperty(found.$cstNode, 'alias');
+  if (!found || !declared) return undefined;
+  const uses = AstUtils.streamAst(root)
+    .flatMap(node => AstUtils.streamReferences(node))
+    .filter(
+      ({ reference }) =>
+        reference.$refText === found.alias &&
+        'ref' in reference &&
+        reference.ref === found.action.ref &&
+        reference !== found.action
+    )
+    .flatMap(({ reference }) => (reference.$refNode ? [reference.$refNode.range] : []))
+    .toArray();
+  const ranges = [declared.range, ...uses];
+  const isHere = ranges.some(
+    ({ start, end }) =>
+      start.line === leaf.range.start.line &&
+      start.character <= leaf.range.start.character &&
+      end.character >= leaf.range.end.character
+  );
+  return isHere
+    ? { changes: { [textDocument.uri]: ranges.map(range => ({ range, newText: newName })) } }
+    : undefined;
+}
+
 export class EligianRenameProvider extends DefaultRenameProvider {
+  private readonly documents: LangiumDocuments;
+
+  constructor(services: EligianServices) {
+    super(services);
+    this.documents = services.shared.workspace.LangiumDocuments;
+  }
+
   override async rename(
     document: LangiumDocument,
     params: RenameParams,
     cancelToken?: CancellationToken
   ): Promise<WorkspaceEdit | undefined> {
     const symbol = symbolAt(document, params.position);
-    if (!symbol) return super.rename(document, params, cancelToken);
+    if (!symbol) {
+      return (
+        renameImportAlias(document, params) ??
+        this.withoutAliases(
+          await super.rename(document, params, cancelToken),
+          nameNodeAt(document, params.position)?.text
+        )
+      );
+    }
     const problem = invalidTimelineName(params.newName);
     if (problem) throw new Error(problem);
     if (params.newName !== symbol.name && timelineNamed(symbol.program, params.newName)) {
@@ -158,6 +231,26 @@ export class EligianRenameProvider extends DefaultRenameProvider {
         [document.uri.toString()]: renameTimelineEdits(symbol.program, symbol.name, params.newName),
       },
     };
+  }
+
+  /** Langium writes the new name over every reference, also one that goes by the alias of an import. */
+  private withoutAliases(
+    edit: WorkspaceEdit | undefined,
+    renamed: string | undefined
+  ): WorkspaceEdit | undefined {
+    if (!edit?.changes) return edit;
+    const changes = Object.entries(edit.changes).map(([uri, edits]) => {
+      const document = this.documents.getDocument(URI.parse(uri));
+      const aliases = document ? importAliases(document) : new Set<string>();
+      return [
+        uri,
+        edits.filter(({ range }) => {
+          const name = document?.textDocument.getText(range);
+          return name === renamed || name === undefined || !aliases.has(name);
+        }),
+      ] as const;
+    });
+    return { ...edit, changes: Object.fromEntries(changes) };
   }
 
   override prepareRename(

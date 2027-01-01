@@ -95,6 +95,19 @@ describe('HTML Generator (Feature 040, Phase 2)', () => {
       expect(html).toContain('<footer class="footer">Footer</footer>');
     });
 
+    test('an end tag in the CSS does not end the <style> (F056)', () => {
+      const css = '#a{background:url("data:image/svg+xml,<style>b{}</style>")} #b{color:red}';
+      const html = generateHTML({
+        title: 'T',
+        language: 'en-US',
+        css,
+        containerSelector: '#app',
+        layoutTemplate: '',
+      });
+      const style = /<style>([\s\S]*?)<\/style>/.exec(html)?.[1];
+      expect(style?.trim()).toBe(css.replace('</style>', '<\\/style>'));
+    });
+
     test('should handle empty CSS gracefully', () => {
       const config: HTMLGeneratorConfig = {
         title: 'No CSS',

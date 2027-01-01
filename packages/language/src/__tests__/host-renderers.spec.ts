@@ -11,9 +11,11 @@ import { AstUtils, type LangiumDocument } from 'langium';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CodeAction, Diagnostic } from 'vscode-languageserver';
 import { isExtensionsImport, isHostRenderer } from '../generated/ast.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   getErrors,
+  getWarnings,
   setupCSSRegistry,
   type TestContext,
 } from './test-helpers.js';
@@ -49,9 +51,6 @@ describe('renderer declaration', () => {
 });
 
 /** The diagnostic's code, wherever the validator put it. */
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
-
 const PREFIX = 'extensions "./h.ts" { ';
 
 /**
@@ -154,6 +153,28 @@ describe('host declarations (spec 060 phase 3, FR-006, FR-007)', () => {
     it('renderer alone: no exception', async () => {
       await expect(validate('renderer Globe')).resolves.toBeDefined();
       expect(getErrors(await validate('renderer Globe'))).toEqual([]);
+    });
+
+    it('a required parameter after an optional one: a warning', async () => {
+      const code = 'required-after-optional';
+      const document = await validate('operation a(x?: string, y: number) controller B(y, z?)');
+      expect(
+        getWarnings(document)
+          .filter(d => codeOf(d) === code)
+          .map(d => document.textDocument.getText(d.range))
+      ).toEqual(['y']);
+      expect(getErrors(document)).toEqual([]);
+    });
+
+    it('a slip in the name of a host operation: the declared name (F041)', async () => {
+      const document = await validate(
+        'operation trackEvent(name) }\naction f() [ trackEvnt("x") ] //'
+      );
+      expect(
+        getErrors(document)
+          .map(d => String(d.message))
+          .join()
+      ).toContain('trackEvent');
     });
 
     it('parameter duplicates still checked', async () => {

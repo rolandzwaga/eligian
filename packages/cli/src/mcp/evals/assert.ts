@@ -17,6 +17,7 @@ import {
   type ActionBody,
   controllerBalance,
   interactionActionName,
+  LIFECYCLE_ACTION_NAME,
   programStyleRules,
   ROUTE_ACTION_PREFIX,
   type StyleRules,
@@ -104,6 +105,7 @@ export const ASSERTION_KINDS = [
   'library.imports',
   'library.jsdoc',
   'library.checksClean',
+  'start.preserved',
   'dataflow.callsPreserved',
   'dataflow.selectedBeforeAddClass',
   'storyboard.exists',
@@ -188,6 +190,7 @@ const PARAMETERS: { readonly [K in AssertionKind]: Schema.Struct.Fields } = {
   'library.imports': { dir: Str, names: Strings },
   'library.jsdoc': { dir: Str, names: Strings },
   'library.checksClean': { dir: Str },
+  'start.preserved': {},
   'dataflow.callsPreserved': {},
   'dataflow.selectedBeforeAddClass': {},
   'storyboard.exists': {},
@@ -310,14 +313,12 @@ interface Outcome {
   readonly detail: string;
 }
 
-const LIFECYCLE_ACTION = 'timeline-lifecycle';
 const SEEK_REQUEST = 'timeline-seek-request';
 const DOM_LISTENER = 'DOMEventListenerController';
 const KEYBOARD = 'KeyboardController';
 const NAVIGATION = 'NavigationController';
 const CANVAS = 'CanvasController';
 const PLAY_TOGGLE = 'PlayToggleController';
-const MAX_DEPTH = 20;
 
 const verdict = (problems: readonly string[], ok: string): Outcome =>
   problems.length === 0 ? { pass: true, detail: ok } : { pass: false, detail: problems.join('; ') };
@@ -334,13 +335,13 @@ const strs = (a: Assertion, key: string): readonly string[] | undefined =>
 const list = (values: Iterable<string>): string => [...values].join(', ');
 
 const isRanged = (action: TimelineActionLike): boolean =>
-  action.name !== LIFECYCLE_ACTION &&
+  action.name !== LIFECYCLE_ACTION_NAME &&
   typeof action.duration?.end === 'number' &&
   action.duration.end >= 0;
 
 /** An open range, `at 3s.. [ … ] [ … ]`: active until its timeline is left. */
 const isOpen = (action: TimelineActionLike): boolean =>
-  action.name !== LIFECYCLE_ACTION &&
+  action.name !== LIFECYCLE_ACTION_NAME &&
   typeof action.duration?.start === 'number' &&
   action.duration.end === undefined;
 
@@ -440,26 +441,6 @@ const requestedNames = (operations: readonly Operation[]): string[] =>
       : []
   );
 
-/** An action's start operations with each requestAction + startAction replaced by the callee's. */
-function inlined(ctx: Context, name: string, depth = 0): Operation[] {
-  const action = ctx.declared.get(name);
-  if (action === undefined || depth > MAX_DEPTH) return [];
-  const result: Operation[] = [];
-  let requested: string | undefined;
-  for (const operation of action.startOperations) {
-    if (operation.systemName === 'requestAction') {
-      const callee = operation.operationData?.systemName;
-      requested = typeof callee === 'string' ? callee : undefined;
-    } else if (operation.systemName === 'startAction') {
-      if (requested !== undefined) result.push(...inlined(ctx, requested, depth + 1));
-      requested = undefined;
-    } else {
-      result.push(operation);
-    }
-  }
-  return result;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Files and source text
 
@@ -527,6 +508,100 @@ function startActions(source: string): Map<string, string[]> {
 /** The start state's `at` events (P17: lifecycle blocks are not beats). */
 const startAtEvents = (source: string): number =>
   (blankComments(source).match(/^\s*at\s/gm) ?? []).length;
+
+interface StartEvent {
+  readonly start: number;
+  /** The operations and actions that the event calls itself */
+  readonly calls: readonly string[];
+  readonly selectors: readonly string[];
+}
+
+/** What the `at` events of a start state call, and the selectors that are written in them. */
+function startEvents(source: string, actions: ReadonlySet<string>): StartEvent[] {
+  // An event ends where the next statement of the timeline starts, or the timeline ends
+  return blankComments(source)
+    .split(/^(?=\s*(?:at|on)\s|\})/m)
+    .flatMap(text => {
+      const start = /^\s*at\s+([\d.]+)s/.exec(text);
+      if (start === null) return [];
+      const calls = [...blankStrings(text).matchAll(/\b([A-Za-z_]\w*)\s*\(/g)]
+        .map(call => call[1])
+        .filter(call => actions.has(call) || !KEYWORDS.has(call))
+        .map(call => COMPILED_AS[call] ?? call);
+      const selectors = [...text.matchAll(/"([#.][^"]+)"/g)].map(selector => selector[1]);
+      return [{ start: Number(start[1]), calls, selectors }];
+    });
+}
+
+/** The operations and the actions that run when the lists run, also those that an action calls. */
+function namesRunBy(ctx: Context, lists: readonly (readonly Operation[])[]): ReadonlySet<string> {
+  const names = new Set<string>();
+  const add = (operations: readonly Operation[]): void => {
+    for (const { systemName } of operations) names.add(systemName);
+    for (const name of requestedNames(operations)) {
+      if (names.has(name)) continue;
+      names.add(name);
+      const action = ctx.declared.get(name);
+      if (action) add([...action.startOperations, ...(action.endOperations ?? [])]);
+    }
+  };
+  lists.forEach(add);
+  return names;
+}
+
+/**
+ * What the start state has and the project lost: a declared action, or its calls; what an `at`
+ * event calls and selects, in the events that start when it does; a controller; an interaction.
+ */
+function startProblems(ctx: Context, source: string): string[] {
+  const text = blankComments(source);
+  const actions = new Set(startActions(source).keys());
+  const requested = new Set(requestedNames(everyOperation(ctx.config)));
+  const ranged = ctx.timelines.flatMap(({ timelineActions }) => timelineActions);
+  const listeners = allListeners(ctx);
+  return [
+    ...[...actions].flatMap(name =>
+      ctx.declared.has(name)
+        ? requested.has(name)
+          ? []
+          : [`action '${name}' is never called`]
+        : [`action '${name}' is gone`]
+    ),
+    ...startEvents(source, actions).flatMap(({ start, calls, selectors }) => {
+      const now = ranged.filter(
+        action =>
+          action.name !== LIFECYCLE_ACTION_NAME &&
+          Math.abs((action.duration?.start ?? 0) - start) <= POSITION_TOLERANCE_S
+      );
+      const names = namesRunBy(
+        ctx,
+        now.flatMap(action => [action.startOperations, action.endOperations ?? []])
+      );
+      const selected = new Set(now.flatMap(action => [...touched(action, ctx.actions)]));
+      return [
+        ...calls.filter(name => !names.has(name)).map(name => `no '${name}' at ${start}s`),
+        ...selectors
+          .filter(selector => !selected.has(selector))
+          .map(selector => `nothing happens to ${selector} at ${start}s`),
+      ];
+    }),
+    ...[...text.matchAll(/\baddController\(\s*"([^"]+)"/g)]
+      .map(call => call[1])
+      .filter(name => !listeners.some(({ controller }) => controller === name))
+      .map(name => `no ${name}`),
+    ...[...text.matchAll(/^\s*on\s+(\w+)\s+"([^"]+)"/gm)]
+      .filter(
+        ([, event, selector]) =>
+          !listeners.some(
+            listener =>
+              listener.controller === DOM_LISTENER &&
+              listener.selector === selector &&
+              listener.data.eventName === event
+          )
+      )
+      .map(([, event, selector]) => `nothing listens to a ${event} on ${selector}`),
+  ];
+}
 
 /** The HTML of the layout the entry of `dir` imports; a string names why there is none. */
 function layoutHtml(dir: string, entry: string): { readonly html: string } | string {
@@ -934,8 +1009,6 @@ function shapeDifferences(actual: ConfigShape, expected: ConfigShape): string[] 
 
 type Evaluator = (ctx: Context, a: Assertion) => Outcome;
 
-const SELECT_OR_CALL = new Set(['selectElement', 'requestAction', 'startAction', 'endAction']);
-
 const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
   'timelines.count': (ctx, a) => {
     const type = str(a, 'type');
@@ -991,7 +1064,7 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
       const index = timelineNamed(ctx, name);
       if (typeof index === 'string') return [index];
       const lifecycle = ctx.timelines[index].timelineActions.find(
-        action => action.name === LIFECYCLE_ACTION
+        action => action.name === LIFECYCLE_ACTION_NAME
       );
       if (lifecycle === undefined) return [`timeline '${name}' has no on enter / on leave`];
       return [
@@ -1181,17 +1254,19 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
     const listeners = clickListeners(ctx, trigger);
     if (listeners.length === 0) return fail(`trigger '${trigger}' has no ${DOM_LISTENER} listener`);
     const resets = listeners.flatMap(actionsOf).some(name => {
-      const operations = inlined(ctx, name);
+      const { operations } = walkOperations(
+        (ctx.declared.get(name)?.startOperations ?? []) as readonly WalkedOperation[],
+        ctx.actions
+      );
       const seek = operations.findIndex(
-        operation =>
-          operation.systemName === 'broadcastEvent' &&
-          operation.operationData?.eventName === SEEK_REQUEST &&
-          Array.isArray(operation.operationData.eventArgs) &&
-          operation.operationData.eventArgs[0] === 0
+        ({ name, data: { eventName, eventArgs } }) =>
+          name === 'broadcastEvent' &&
+          eventName === SEEK_REQUEST &&
+          Array.isArray(eventArgs) &&
+          eventArgs[0] === 0
       );
       return (
-        seek > 0 &&
-        operations.slice(0, seek).some(operation => !SELECT_OR_CALL.has(operation.systemName))
+        seek > 0 && operations.slice(0, seek).some(operation => operation.name !== 'selectElement')
       );
     });
     return resets
@@ -1453,6 +1528,14 @@ const EVALUATORS: { readonly [K in AssertionKind]: Evaluator } = {
     return result.status === 0
       ? { pass: true, detail: `eligian check ${dir}/ is clean` }
       : fail(`eligian check exited ${result.status}: ${output}`);
+  },
+
+  'start.preserved': ctx => {
+    const { startDir, entry } = ctx.input;
+    if (startDir === undefined) return fail('no start state (startDir)');
+    const source = readText(path.join(startDir, entry));
+    if (source === undefined) return fail(`cannot read the start state's ${entry}`);
+    return verdict(startProblems(ctx, source), 'everything of the start state is there');
   },
 
   'dataflow.callsPreserved': ctx =>

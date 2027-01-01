@@ -30,12 +30,24 @@ import {
   differsFromLinear,
   type FoundDifference,
   findDifferences,
+  isRestless,
   type LayoutState,
   OTHER_PATHS,
   type PathKind,
+  restlessParts,
+  settledStates,
 } from '@eligian/devtools/agent';
 import type { EligianMap, SourceLocation } from '@eligian/language';
-import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
+import { LIFECYCLE_ACTION_NAME } from '@eligian/language/mcp';
+import type {
+  IDevtoolsEngine,
+  IDevtoolsHook,
+  IEligiusEngine,
+  IEngineConfiguration,
+  IOperationExecution,
+  IOperationRun,
+  ITimelineConfiguration,
+} from 'eligius';
 import { boundaries } from './boundaries.js';
 import { finishFreeAnimations, injectStyles } from './dom-environment.js';
 import { inFile } from './engine-error-format.js';
@@ -44,6 +56,8 @@ import type { SmokeProblem } from './smoke-runner.js';
 import { touchedSelectors } from './touched-selectors.js';
 
 /** The paths that walk one engine over many positions */
+type HookWindow = Window & { __ELIGIUS_DEVTOOLS_HOOK__?: IDevtoolsHook };
+
 type SeekPathKind = Exclude<PathKind, 'route'>;
 
 export interface DeterminismEnvironment {
@@ -61,35 +75,44 @@ export interface DeterminismEnvironment {
   readonly nameOf: (timeline: ITimelineConfiguration) => string;
 }
 
-/** P8: before a compared snapshot, one every this many ms until two consecutive ones are equal */
-const QUIESCE_INTERVAL_MS = 25;
-/** P8: … for at most this long; then the last one is compared */
-const QUIESCE_MAX_MS = 1000;
-
-/** The name of the timeline's `on enter` / `on leave` action (open from 0, not a range). */
-const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
-
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-function layoutState(env: DeterminismEnvironment): LayoutState {
-  return Object.fromEntries(env.layoutIds.map(id => [id, comparedState(env.window, id)]));
+/**
+ * The state once nothing changes any more (see `settle.ts` of the agent). A Flip morph after a jump
+ * plays on the wall clock: the state is compared where it ends.
+ */
+async function quiescentState(
+  { window, layoutIds }: DeterminismEnvironment,
+  working: () => readonly string[],
+  restless: Set<string>
+): Promise<LayoutState> {
+  const states = await settledStates({
+    ids: layoutIds,
+    read: id => comparedState(window, id),
+    working,
+    finishAnimations: finishFreeAnimations,
+    restless,
+  });
+  return Object.fromEntries(layoutIds.map((id, index) => [id, states[index]]));
 }
 
-/**
- * P8: the state once two snapshots QUIESCE_INTERVAL_MS apart agree (at most QUIESCE_MAX_MS). A Flip
- * morph after a jump plays on the wall clock: the state is compared where it ends.
- */
-async function quiescentState(env: DeterminismEnvironment): Promise<LayoutState> {
-  await finishFreeAnimations();
-  let previous = layoutState(env);
-  for (let waited = 0; waited < QUIESCE_MAX_MS; waited += QUIESCE_INTERVAL_MS) {
-    await delay(QUIESCE_INTERVAL_MS);
-    await finishFreeAnimations();
-    const next = layoutState(env);
-    if (JSON.stringify(next) === JSON.stringify(previous)) return next;
-    previous = next;
-  }
-  return previous;
+/** Follows which operations run on the engines that are made from now on. */
+function followOperations(window: HookWindow) {
+  const running = new Map<IOperationRun, string>();
+  const ended = ({ run }: IOperationExecution) => void running.delete(run);
+  window.__ELIGIUS_DEVTOOLS_HOOK__ = {
+    registerEngine({ services }: IDevtoolsEngine) {
+      services.operationObserver = {
+        // The operations of one run never overlap
+        beforeOperation: ({ run, index }) =>
+          void running.set(run, `${run.action.id} ${run.phase} ${index}`),
+        afterOperation: ended,
+        operationFailed: ended,
+      };
+    },
+  };
+  return {
+    working: () => [...running.values()],
+    stop: () => void delete window.__ELIGIUS_DEVTOOLS_HOOK__,
+  };
 }
 
 /**
@@ -98,18 +121,19 @@ async function quiescentState(env: DeterminismEnvironment): Promise<LayoutState>
 async function onFreshEngine(
   env: DeterminismEnvironment,
   kind: PathKind,
-  run: (engine: IEligiusEngine) => Promise<void>
+  run: (engine: IEligiusEngine, working: () => readonly string[]) => Promise<void>
 ): Promise<void> {
   const { step } = env;
   env.resetPage();
   const removeStyles = injectStyles(env.window, env.css);
+  const operations = followOperations(env.window);
   const engine = env.createEngine();
   try {
     await step(
       `determinism (${kind}) init`,
       initPhase('start', () => engine.init())
     );
-    await run(engine);
+    await run(engine, operations.working);
     await step(`determinism (${kind}) stop`, () => engine.stop());
     await step(
       `determinism (${kind}) destroy`,
@@ -120,6 +144,7 @@ async function onFreshEngine(
     engine.destroy().catch(() => {});
     throw error;
   } finally {
+    operations.stop();
     removeStyles();
   }
 }
@@ -129,7 +154,9 @@ export async function pathStates(
   env: DeterminismEnvironment,
   timeline: ITimelineConfiguration,
   kind: SeekPathKind,
-  positions: readonly number[]
+  positions: readonly number[],
+  /** What never came to rest, on this path or one before it */
+  restless: Set<string> = new Set()
 ): Promise<ReadonlyMap<number, LayoutState>> {
   const { step } = env;
   const name = env.nameOf(timeline);
@@ -146,7 +173,7 @@ export async function pathStates(
       : [...wanted].reverse();
 
   const states = new Map<number, LayoutState>();
-  await onFreshEngine(env, kind, async engine => {
+  await onFreshEngine(env, kind, async (engine, working) => {
     // Paused at once (switchTimeline plays unless pause() follows the call): only the
     // seeks move the playhead, so a clock-driven element (a ProgressbarController's
     // width) shows the seeked position, not wherever the clock was at the snapshot
@@ -161,7 +188,7 @@ export async function pathStates(
       if (kind === 'end-back')
         await step(`determinism (end-back) seek ${end}s in '${name}'`, () => engine.seek(end));
       await step(`determinism (${kind}) seek ${t}s in '${name}'`, () => engine.seek(t));
-      if (wanted.includes(t)) states.set(t, await quiescentState(env));
+      if (wanted.includes(t)) states.set(t, await quiescentState(env, working, restless));
     }
   });
   return states;
@@ -174,11 +201,12 @@ export async function pathStates(
 async function routeStates(
   env: DeterminismEnvironment,
   timeline: ITimelineConfiguration,
-  routes: ReadonlyMap<number, string>
+  routes: ReadonlyMap<number, string>,
+  restless: Set<string>
 ): Promise<ReadonlyMap<number, LayoutState>> {
   const states = new Map<number, LayoutState>();
   for (const [position, name] of routes) {
-    await onFreshEngine(env, 'route', async engine => {
+    await onFreshEngine(env, 'route', async (engine, working) => {
       // Paused at once, as the switch of the other paths
       await env.step(
         `determinism (route) navigate to '${name}' in '${env.nameOf(timeline)}'`,
@@ -188,7 +216,7 @@ async function routeStates(
           return navigated;
         }
       );
-      states.set(position, await quiescentState(env));
+      states.set(position, await quiescentState(env, working, restless));
     });
   }
   return states;
@@ -296,22 +324,38 @@ export async function checkDeterminism(
     const positions = [...new Set([...boundaries(timeline), ...routes.keys()])].sort(
       (a, b) => a - b
     );
+    const restless = new Set<string>();
     const states = {
-      linear: await pathStates(env, timeline, 'linear', positions),
-      fresh: await pathStates(env, timeline, 'fresh', positions),
-      'end-back': await pathStates(env, timeline, 'end-back', positions),
-      route: await routeStates(env, timeline, routes),
+      linear: await pathStates(env, timeline, 'linear', positions, restless),
+      fresh: await pathStates(env, timeline, 'fresh', positions, restless),
+      'end-back': await pathStates(env, timeline, 'end-back', positions, restless),
+      route: await routeStates(env, timeline, routes, restless),
     };
-    for (const difference of findDifferences(states, env.layoutIds)) {
+    const declaration = inFile(options.timelineLocations?.[index], map);
+    const notCompared = restlessParts(restless, env.layoutIds).filter(part => {
+      const key = JSON.stringify([index, 'restless', part]);
+      return !options.found.has(key) && options.found.add(key);
+    });
+    if (notCompared.length > 0) {
+      options.report({
+        code: 'position-not-compared',
+        severity: 'warning',
+        message: `not compared, because it never came to rest: ${notCompared.map(part => `#${part}`).join(', ')}${options.circumstance ?? ''}`,
+        timeline: name,
+        ...(declaration ? { location: declaration } : {}),
+      });
+    }
+    const differences = findDifferences(states, env.layoutIds, difference =>
+      isRestless(restless, difference)
+    );
+    for (const difference of differences) {
       const { id, values, positions: differing } = difference;
       const at = differing[0];
       const key = JSON.stringify([index, id, difference.className ?? difference.key]);
       if (options.found.has(key)) continue;
       options.found.add(key);
       // FR-031: the range, otherwise the timeline's declaration
-      const location =
-        rangeLocation(timeline, config, map, id, at) ??
-        inFile(options.timelineLocations?.[index], map);
+      const location = rangeLocation(timeline, config, map, id, at) ?? declaration;
       options.report({
         code: 'position-nondeterministic',
         severity: 'error',

@@ -27,6 +27,13 @@ function lastTwo(file) {
   return [segments[segments.length - 2], segments[segments.length - 1]];
 }
 
+/** A `Write`, or an edit that replaces nothing: that is how Claude Code makes a file with one. */
+function canCreate({ tool_name, tool_input }) {
+  const edit =
+    tool_name === 'MultiEdit' && Array.isArray(tool_input.edits) ? tool_input.edits[0] : tool_input;
+  return tool_name === 'Write' || (isRecord(edit) && edit.old_string === '');
+}
+
 /**
  * FR-047: one of the four kinds, case-insensitively, either separator, on every platform. The path
  * is read as written and as both path flavours resolve it against the input's cwd (as the CLI
@@ -44,7 +51,7 @@ function guarded(input) {
     if (base === undefined) return false;
     return (
       base === 'brief.md' ||
-      (input.tool_name === 'Write' && base.endsWith('.eligian')) ||
+      (base.endsWith('.eligian') && canCreate(input)) ||
       (parent === '.claude' && SETTINGS_FILES.includes(base)) ||
       (parent === '.eligian' && base === 'programs.json')
     );

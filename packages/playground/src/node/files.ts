@@ -57,6 +57,8 @@ export function statOf(path: string): Stats {
 
 export const exists = (path: string): boolean => files.has(path) || isDirectory(path);
 
+export const isFile = (path: string): boolean => files.has(path);
+
 /** What is directly in a directory */
 export function entriesOf(path: string) {
   if (!isDirectory(path)) throw notFound(path, 'scandir');

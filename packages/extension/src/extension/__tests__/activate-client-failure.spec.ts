@@ -25,7 +25,8 @@ const h = vi.hoisted(() => ({
 
 const disposable = () => ({ dispose: vi.fn() });
 
-vi.mock('vscode', () => ({
+vi.mock('vscode', async importOriginal => ({
+  ...(await importOriginal<typeof import('vscode')>()),
   commands: {
     registerCommand: (id: string, handler: (...args: unknown[]) => unknown) => {
       h.commandIds.push(id);
@@ -50,12 +51,6 @@ vi.mock('vscode', () => ({
     onDidChangeDiagnostics: () => disposable(),
   },
   workspace: { onDidChangeTextDocument: () => disposable() },
-  Uri: { parse: (s: string) => ({ toString: () => s }) },
-  EventEmitter: class {
-    event = () => disposable();
-    fire() {}
-    dispose() {}
-  },
 }));
 
 vi.mock('vscode-languageclient/node', () => ({

@@ -83,6 +83,13 @@ const RECORD_DIR = path.basename(path.dirname(RECORD_FILE));
 const RECORD_NAME = path.basename(RECORD_FILE);
 const SETTINGS_FILES: readonly string[] = ['settings.json', 'settings.local.json'];
 
+/** A `Write`, or an edit that replaces nothing: that is how Claude Code makes a file with one. */
+function canCreate({ tool_name, tool_input }: HookInput): boolean {
+  const edit =
+    tool_name === 'MultiEdit' && Array.isArray(tool_input.edits) ? tool_input.edits[0] : tool_input;
+  return tool_name === 'Write' || (isRecord(edit) && edit.old_string === '');
+}
+
 /** FR-014, FR-015: the resolved target and its rule kind; `undefined` when nothing is guarded. */
 function targetOf(input: unknown, platform: NodeJS.Platform): Target | undefined {
   const parsed = parseHookInput(input);
@@ -100,11 +107,7 @@ function targetOf(input: unknown, platform: NodeJS.Platform): Target | undefined
   else if (same(parent, RECORD_DIR) && same(last, RECORD_NAME)) kind = 'programs-record';
   else if (same(parent, '.claude') && SETTINGS_FILES.some(s => same(last, s))) {
     kind = 'elicitation-hook';
-  } else if (
-    parsed.tool_name === 'Write' &&
-    last !== undefined &&
-    name(last).endsWith('.eligian')
-  ) {
+  } else if (last !== undefined && name(last).endsWith('.eligian') && canCreate(parsed)) {
     kind = 'new-program';
   }
   return { input: parsed, file, cwd, kind };
@@ -126,7 +129,7 @@ async function readOrEmpty(file: string): Promise<string> {
   }
 }
 
-/** Rule 3's text after the write (FR-018). */
+/** The text after the write (FR-018). */
 function textAfter(input: HookInput, before: string): string {
   const { tool_name, tool_input } = input;
   const editOf = (text: string, edit: unknown): string =>
@@ -193,7 +196,7 @@ async function addedElicitationHook(target: Target): Promise<string | undefined>
   return undefined;
 }
 
-/** Rule 2 (FR-017): the gate's verdict of the program the `Write` would create. */
+/** Rule 2 (FR-017): the gate's verdict of the program the write would create. */
 async function newProgramDecision(target: Target, env: NodeJS.ProcessEnv): Promise<HookDecision> {
   try {
     await fsp.stat(target.file);
@@ -204,15 +207,9 @@ async function newProgramDecision(target: Target, env: NodeJS.ProcessEnv): Promi
       return blocked('new-program', `${target.file} cannot be checked: ${errno}.`);
     }
   }
-  const content = target.input.tool_input.content;
   let result: Awaited<ReturnType<typeof newProgramVerdict>>;
   try {
-    result = await newProgramVerdict(
-      target.file,
-      typeof content === 'string' ? content : '',
-      target.cwd,
-      env
-    );
+    result = await newProgramVerdict(target.file, textAfter(target.input, ''), target.cwd, env);
   } catch (cause) {
     return blocked(
       'new-program',

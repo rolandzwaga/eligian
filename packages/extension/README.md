@@ -255,6 +255,7 @@ The extension includes a visual editor for managing translation locale files use
 
 **Key Management**:
 - Add new translation keys with dot-notation (e.g., `nav.contact`) with the "+ Key" button
+- Rename or delete the selected key with the buttons next to it; the programs that use the key are listed first
 
 ### File Format
 

@@ -44,6 +44,7 @@ import {
   hostControllers,
   hostFunctions,
   hostRenderers,
+  LIFECYCLE_ACTION_NAME,
   layoutElementsOf,
   parameterRoles,
   programRoutes,
@@ -62,9 +63,10 @@ import { briefStatusOf } from '../brief/gate.js';
 import { readKey } from '../brief/signature.js';
 import { GATE_CODES } from '../brief/wire.js';
 import { CompilerLock } from '../compiler-lock.js';
-import { type ToolError, ToolFailure, ToolInternal, toToolError } from '../errors.js';
+import { type ToolError, ToolInternal, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath, resolveInputPatterns } from '../paths.js';
 import { readStoryboard } from '../storyboard.js';
+import { defineTool, headerOf, LARGE_ANSWER } from '../tool.js';
 import { versionsReport } from '../versions.js';
 import type { ToolContext } from './check.js';
 
@@ -308,17 +310,13 @@ export const summarizeArgs = (
 ): Readonly<Record<string, unknown>> => ({ response_format: params.response_format ?? 'concise' });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Readonly, true)
-    .annotate(ai.Tool.Meta, { 'anthropic/maxResultSizeChars': 200000 });
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
+    .annotate(ai.Tool.Meta, LARGE_ANSWER);
 
 type Statement = Program['statements'][number];
 type StatementOf<T extends Statement['$type']> = Extract<Statement, { readonly $type: T }>;
@@ -651,7 +649,7 @@ function storyboardOf(
         timeline: name,
         beats: beats.get(name) ?? 0,
         timelineActions: config
-          ? config.timelineActions.filter(action => action.name !== 'timeline-lifecycle').length
+          ? config.timelineActions.filter(action => action.name !== LIFECYCLE_ACTION_NAME).length
           : null,
       };
     }),
@@ -806,7 +804,7 @@ export const handle = (
       })
     );
     return {
-      header: header(context, input),
+      header: headerOf(context, NAME, input),
       root: root.root,
       versions,
       files: libraries,

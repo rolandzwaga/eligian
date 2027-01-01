@@ -62,6 +62,7 @@ import {
 } from './utils/library-host-names.js';
 import { localConstantsBefore } from './utils/local-constants.js';
 import { getVisibleMessages, ownMessages, type VisibleMessage } from './utils/message-scope.js';
+import { getOperationCallName } from './utils/operation-call-utils.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -283,6 +284,13 @@ export class EligianScopeProvider extends DefaultScopeProvider {
   /** The `addController` literals of the library actions `program` reaches, built-in ones too. */
   public getLibraryControllerUses(program: Program): readonly LibraryHostNameUse[] {
     return libraryHostNameUses(this.getLibraryCalls(program), controllerNameArgument);
+  }
+
+  /** The `customFunction` literals of the library actions `program` reaches. */
+  public getLibraryFunctionUses(program: Program): readonly LibraryHostNameUse[] {
+    return libraryHostNameUses(this.getLibraryCalls(program), call =>
+      getOperationCallName(call) === 'customFunction' ? call.args[0] : undefined
+    );
   }
 
   /** The library actions `program` reaches through its imports. */

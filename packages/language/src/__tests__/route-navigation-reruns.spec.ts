@@ -14,6 +14,7 @@ import type { Diagnostic } from 'vscode-languageserver';
 import { locateConfigPath } from '../compiler/eligian-map.js';
 import { compileWithMap } from '../compiler/index.js';
 import { checkFiles } from '../compiler/pipeline/check.js';
+import { codeOf } from '../utils/diagnostic-record.js';
 import {
   createTestContext,
   createTestContextWithMockFS,
@@ -203,8 +204,6 @@ function callLine(source: string): number {
   return lines[0];
 }
 
-const codeOf = (d: Diagnostic): unknown =>
-  d.code ?? (d.data as { code?: string } | undefined)?.code;
 const errorsIn = (diagnostics: readonly Diagnostic[]): string[] =>
   diagnostics.filter(d => d.severity === DiagnosticSeverity.Error).map(d => String(d.message));
 
@@ -246,6 +245,13 @@ describe('route-navigation-reruns', () => {
     const warnings = await reruns(program('on enter [ go() ]\nat 0s..2s go()', GO));
 
     expect(warnings).toHaveLength(1);
+  });
+
+  it('a handler of a message that the program broadcasts itself (F150)', async () => {
+    const handler = `message vote(answer: string)\non message vote action got(answer) [ ${CALL} ]`;
+    const own = program('at 0s..2s [ broadcastEvent(["x"], "message", "vote") ] []', handler);
+
+    expect(await reruns(`channel "room"\n${own}`)).toHaveLength(1);
   });
 
   it('says where the call is and where to navigate from', async () => {
