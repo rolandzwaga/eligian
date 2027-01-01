@@ -114,4 +114,9 @@ timeline "Hub" in "#a" using raf {
     ]);
     expect(lanes).toBe(2);
   });
+
+  test('packing: bars without a length do not lie on top of each other (F012)', () => {
+    const { bars } = pack([0, 5, 5, 5].map(start => ({ start, end: 5 })));
+    expect(bars.map(bar => bar.lane)).toEqual([0, 0, 1, 2]);
+  });
 });

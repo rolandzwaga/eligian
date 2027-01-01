@@ -163,6 +163,7 @@ describe('EligianHoverProvider', () => {
       const markdown = buildOperationHoverMarkdown(signature);
 
       expect(markdown).toContain('**Provides:**');
+      expect(markdown).not.toContain('ParameterType:');
       expect(markdown).toContain('`selectedElement` (`Element`)');
     });
 

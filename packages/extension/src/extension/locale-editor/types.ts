@@ -3,19 +3,11 @@
  * Bidirectional communication between Extension (Node.js) and Webview (Browser)
  */
 
-// Import and re-export types from Eligius library
-import type { TLanguageCode } from 'eligius';
-
-export type { TLanguageCode };
-
 // =============================================================================
 // Key Tree Types (Editor UI Model)
 // =============================================================================
 
-/**
- * Node in the key tree for navigation panel.
- * Represents either a branch (namespace) or leaf (translation key).
- */
+/** A node in the tree of keys: a group, or a key with its translations (leaf). */
 export interface KeyTreeNode {
   /** Segment name (e.g., "nav" or "home") */
   name: string;
@@ -28,27 +20,6 @@ export interface KeyTreeNode {
 
   /** Child nodes (empty for leaf nodes) */
   children: KeyTreeNode[];
-
-  /** Translations for this key (only for leaf nodes) */
-  translations?: Map<TLanguageCode, string>;
-}
-
-/**
- * Serializable version of KeyTreeNode for JSON messages.
- * Uses Record instead of Map for JSON compatibility.
- */
-export interface SerializableKeyTreeNode {
-  /** Segment name (e.g., "nav" or "home") */
-  name: string;
-
-  /** Full key path (e.g., "nav.home") */
-  fullKey: string;
-
-  /** Whether this node has a translation value (leaf node) */
-  isLeaf: boolean;
-
-  /** Child nodes (empty for leaf nodes) */
-  children: SerializableKeyTreeNode[];
 
   /** Translations for this key (only for leaf nodes) - localeCode → translation */
   translations?: Record<string, string>;
@@ -87,7 +58,7 @@ export type LocaleToWebviewMessage =
       /** All locale codes in this file */
       locales: string[];
       /** Tree structure for navigation panel (serializable format) */
-      keyTree: SerializableKeyTreeNode[];
+      keyTree: KeyTreeNode[];
       /** File path for display */
       filePath: string;
       /** Optional key to auto-select after initialization */
@@ -102,8 +73,8 @@ export type LocaleToWebviewMessage =
       type: 'reload';
       /** All locale codes in this file */
       locales: string[];
-      /** Updated tree structure, after an external change or an added or renamed key or locale */
-      keyTree: SerializableKeyTreeNode[];
+      /** Updated tree structure, after an external change or an added, renamed or deleted key or locale */
+      keyTree: KeyTreeNode[];
       /** The key to select: the one just added or renamed */
       selectedKey?: string;
     }
@@ -116,18 +87,6 @@ export type LocaleToWebviewMessage =
       type: 'save-complete';
       /** Whether save succeeded */
       success: boolean;
-    }
-  | {
-      type: 'usage-check-response';
-      /** Translation key that was checked */
-      key: string;
-      /** File URIs where this key is used */
-      usageFiles: string[];
-    }
-  | {
-      type: 'delete-confirmed';
-      /** Translation key to delete */
-      key: string;
     };
 
 /**
@@ -172,16 +131,4 @@ export type LocaleToExtensionMessage =
     }
   | {
       type: 'request-save';
-    }
-  | {
-      type: 'check-usage';
-      /** Translation key to check usage for */
-      key: string;
-    }
-  | {
-      type: 'request-delete';
-      /** Translation key to delete */
-      key: string;
-      /** Usage files for confirmation message */
-      usageFiles: string[];
     };

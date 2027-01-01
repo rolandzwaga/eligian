@@ -14,6 +14,10 @@ const h = vi.hoisted(() => ({
   changedOutside: (_text: string): void => {},
   warnings: [] as string[],
   errors: [] as string[],
+  /** What a question is answered with, and the questions */
+  answer: undefined as string | undefined,
+  /** The programs of the workspace, by path */
+  programs: {} as Record<string, string>,
 }));
 
 vi.mock('vscode', () => ({
@@ -26,6 +30,10 @@ vi.mock('vscode', () => ({
   },
   workspace: {
     applyEdit: async () => true,
+    findFiles: async () => Object.keys(h.programs).map(fsPath => ({ fsPath })),
+    openTextDocument: async ({ fsPath }: { fsPath: string }) => ({
+      getText: () => h.programs[fsPath],
+    }),
     onDidChangeTextDocument: (listener: (event: unknown) => void) => {
       h.onChange = listener;
       return { dispose: () => {} };
@@ -33,7 +41,10 @@ vi.mock('vscode', () => ({
   },
   window: {
     showInformationMessage: vi.fn(),
-    showWarningMessage: (message: string) => h.warnings.push(message),
+    showWarningMessage: async (message: string) => {
+      h.warnings.push(message);
+      return h.answer;
+    },
     showErrorMessage: async (message: string) => {
       h.errors.push(message);
     },
@@ -59,7 +70,7 @@ const dispose = vi.fn();
 
 /** Opens the editor on a locales file; the document is `h.text`. */
 async function open(content: unknown): Promise<void> {
-  h.text = JSON.stringify(content);
+  h.text = typeof content === 'string' ? content : JSON.stringify(content);
   document.body.innerHTML = (/<body>([\s\S]*)<\/body>/.exec(template)?.[1] ?? '').replace(
     /<script[\s\S]*?<\/script>/g,
     ''
@@ -96,7 +107,7 @@ const selected = () => document.querySelector<HTMLElement>('.tree-leaf.selected'
 const columns = () =>
   Array.from(document.querySelectorAll('.locale-table th')).map(cell => cell.textContent);
 const inputOf = (locale: string) =>
-  document.querySelector<HTMLInputElement>(`.translation-input[data-locale="${locale}"]`)!;
+  document.querySelector<HTMLTextAreaElement>(`.translation-input[data-locale="${locale}"]`)!;
 const summary = () => document.getElementById('validation-summary')!;
 
 function addKey(parent: string, segment: string): void {
@@ -112,10 +123,33 @@ function addLocale(code: string): void {
   click('add-locale-confirm');
 }
 
+const settled = () => new Promise(resolve => setTimeout(resolve, 0));
+
 const pressSave = async () => {
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await settled();
 };
+
+const selectFirst = () => document.querySelector<HTMLElement>('.tree-leaf')?.click();
+
+function write(locale: string, text: string): void {
+  const input = inputOf(locale);
+  input.value = text;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+const pressKeyAction = async (label: string) => {
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>('.key-actions button'));
+  buttons.find(button => button.textContent === label)?.click();
+  await settled();
+};
+
+async function renameTo(name: string): Promise<void> {
+  await pressKeyAction('Rename');
+  type('rename-key-name', name);
+  click('rename-key-confirm');
+  await settled();
+}
 
 beforeAll(async () => {
   Element.prototype.scrollIntoView = () => {};
@@ -128,6 +162,8 @@ beforeAll(async () => {
 beforeEach(() => {
   h.warnings.length = 0;
   h.errors.length = 0;
+  h.answer = undefined;
+  h.programs = {};
   save.mockClear();
   dispose.mockClear();
 });
@@ -158,7 +194,8 @@ describe('added keys and locales (F097)', () => {
 
   test('a renamed key stays selected', async () => {
     await open({ 'en-US': { a: 'x' } });
-    h.toExtension({ type: 'rename-key', oldKey: 'a', newKey: 'b.c' });
+    selectFirst();
+    await renameTo('b.c');
     expect(leaves()).toEqual(['b.c']);
     expect(selected()).toBe('b.c');
   });
@@ -230,4 +267,98 @@ test('a file in the old label format: a message instead of an empty editor (F098
   await open([{ id: 'title', labels: [] }]);
   expect(h.errors).toEqual([expect.stringMatching(/old format that is no longer supported/)]);
   expect(dispose).toHaveBeenCalledTimes(1);
+});
+
+describe('deleting and renaming the selected key (D1)', () => {
+  const TWO = { 'en-US': { a: 'x', b: 'y' }, 'nl-NL': { a: 'z' } };
+  const USES_A = {
+    '/p/main.eligian': 'timeline "t" in "#s" using raf { route "r" at 0s label key "a" }',
+  };
+
+  test('a key is deleted in every locale, after a question', async () => {
+    await open(TWO);
+    selectFirst();
+    await pressKeyAction('Delete');
+    expect(h.warnings).toEqual(["Delete translation key 'a'?"]);
+    expect(JSON.parse(h.text)).toEqual(TWO);
+
+    h.answer = 'Delete';
+    await pressKeyAction('Delete');
+    expect(JSON.parse(h.text)).toEqual({ 'en-US': { b: 'y' }, 'nl-NL': {} });
+    expect(leaves()).toEqual(['b']);
+    expect(document.querySelector('.locale-table')).toBeNull();
+  });
+
+  test.each([
+    ['Delete', () => pressKeyAction('Delete')],
+    ['Rename', () => renameTo('c')],
+  ])('%s: the programs that use the key are in the question', async (action, act) => {
+    h.programs = USES_A;
+    await open(TWO);
+    selectFirst();
+    await act();
+    expect(h.warnings).toEqual([expect.stringContaining('/p/main.eligian')]);
+    expect(JSON.parse(h.text)).toEqual(TWO);
+
+    h.answer = action;
+    await act();
+    expect(JSON.parse(h.text)['en-US']).not.toHaveProperty('a');
+  });
+
+  test('a name that is taken, or is no name, is refused in the dialog', async () => {
+    await open(TWO);
+    selectFirst();
+    const error = () => document.getElementById('rename-key-error')!.textContent;
+    await renameTo('b');
+    expect(error()).toBe("Key 'b' is there already");
+    await renameTo('b..c');
+    expect(error()).toBe('Key segment cannot be empty');
+    expect(JSON.parse(h.text)).toEqual(TWO);
+  });
+});
+
+test('a translation keeps its line breaks (F093)', async () => {
+  await open({ 'en-US': { a: 'Line one\nLine two' } });
+  selectFirst();
+  expect(inputOf('en-US').rows).toBe(2);
+  write('en-US', `${inputOf('en-US').value}!`);
+  inputOf('en-US').dispatchEvent(new Event('blur'));
+  expect(JSON.parse(h.text)).toEqual({ 'en-US': { a: 'Line one\nLine two!' } });
+});
+
+test('Ctrl+S saves what was typed just before (F096)', async () => {
+  await open({ 'en-US': { a: 'x' } });
+  selectFirst();
+  write('en-US', 'xyz');
+  let saved = '';
+  save.mockImplementationOnce(async () => {
+    saved = h.text;
+    return true;
+  });
+  await pressSave();
+  expect(JSON.parse(saved)).toEqual({ 'en-US': { a: 'xyz' } });
+});
+
+test('one change keeps the indentation and the end of the file (F098)', async () => {
+  const text = '{\n\t"en-US": {\n\t\t"a": "x",\n\t\t"b": "y"\n\t}\n}\n';
+  await open(text);
+  selectFirst();
+  write('en-US', 'z');
+  inputOf('en-US').dispatchEvent(new Event('blur'));
+  expect(h.text).toBe(text.replace('"x"', '"z"'));
+});
+
+describe('what is no text (F095)', () => {
+  test('a locale without texts is a message', async () => {
+    await open({ 'en-US': null });
+    expect(h.errors).toEqual([expect.stringContaining("'en-US' has no texts")]);
+  });
+
+  test('a null is a text to write; a list is no key, and the save says so', async () => {
+    await open({ 'en-US': { a: null, b: ['x', 'y'], c: 'z' } });
+    expect(leaves()).toEqual(['a', 'c']);
+    await pressSave();
+    expect(summary().textContent).toMatch(/b \(en-US\): This is not a text/);
+    expect(save).not.toHaveBeenCalled();
+  });
 });

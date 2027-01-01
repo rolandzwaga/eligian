@@ -66,7 +66,9 @@ export function buildOperationHoverMarkdown(signature: OperationSignature): stri
   // Dependencies (what this operation needs)
   if (signature.dependencies.length > 0) {
     builder.text('**Requires:**');
-    const depItems = signature.dependencies.map(dep => `\`${dep.name}\` (\`${dep.type}\`)`);
+    const depItems = signature.dependencies.map(
+      dep => `\`${dep.name}\` (${formatOutputType(dep.type)})`
+    );
     builder.list(depItems).blank();
   }
 
@@ -179,10 +181,9 @@ export function translateParameterType(type: string): string {
  * Format output type for display (handles both single and array types)
  */
 export function formatOutputType(type: string | string[]): string {
-  if (Array.isArray(type)) {
-    return type.map(t => `\`${t}\``).join(' | ');
-  }
-  return `\`${type}\``;
+  return (Array.isArray(type) ? type : [type])
+    .map(t => `\`${translateParameterType(t)}\``)
+    .join(' | ');
 }
 
 /** What a host renderer must be (spec 060 phase 3, FR-009). */

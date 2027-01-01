@@ -13,21 +13,21 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { SerializableKeyTreeNode } from '../types.js';
+import type { KeyTreeNode } from '../types.js';
 
 // New message types for ILocalesConfiguration format
 type LocaleToWebviewMessage =
   | {
       type: 'initialize';
       locales: string[];
-      keyTree: SerializableKeyTreeNode[];
+      keyTree: KeyTreeNode[];
       filePath: string;
       selectedKey?: string;
     }
   | {
       type: 'reload';
       locales: string[];
-      keyTree: SerializableKeyTreeNode[];
+      keyTree: KeyTreeNode[];
     }
   | {
       type: 'select-key';
@@ -54,7 +54,7 @@ type LocaleToWebviewMessage =
 // Test state type for new format
 interface LocaleEditorState {
   locales: string[];
-  keyTree: SerializableKeyTreeNode[];
+  keyTree: KeyTreeNode[];
   selectedKey: string | null;
   filePath: string;
   isDirty: boolean;
@@ -179,7 +179,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
 
   describe('T045-T047: Tree view rendering', () => {
     it('should render flat keys as single level', () => {
-      const keyTree: SerializableKeyTreeNode[] = [
+      const keyTree: KeyTreeNode[] = [
         {
           name: 'home',
           fullKey: 'home',
@@ -202,7 +202,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
     });
 
     it('should render nested keys with expandable branches', () => {
-      const keyTree: SerializableKeyTreeNode[] = [
+      const keyTree: KeyTreeNode[] = [
         {
           name: 'nav',
           fullKey: 'nav',
@@ -249,7 +249,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
 
     it('should render locale columns for leaf nodes', () => {
       const locales = ['en-US', 'nl-NL', 'fr-FR'];
-      const leafNode: SerializableKeyTreeNode = {
+      const leafNode: KeyTreeNode = {
         name: 'home',
         fullKey: 'home',
         isLeaf: true,
@@ -282,10 +282,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
       ];
 
       // Simulate optimistic update
-      const findNode = (
-        tree: SerializableKeyTreeNode[],
-        key: string
-      ): SerializableKeyTreeNode | undefined => {
+      const findNode = (tree: KeyTreeNode[], key: string): KeyTreeNode | undefined => {
         for (const node of tree) {
           if (node.fullKey === key) return node;
           if (node.children.length > 0) {
@@ -312,7 +309,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
 
   describe('Key tree utilities', () => {
     it('should find node by key in nested tree', () => {
-      const keyTree: SerializableKeyTreeNode[] = [
+      const keyTree: KeyTreeNode[] = [
         {
           name: 'nav',
           fullKey: 'nav',
@@ -329,10 +326,7 @@ describe('Webview Rendering (Feature 045, Phase 4D)', () => {
         },
       ];
 
-      const findNode = (
-        tree: SerializableKeyTreeNode[],
-        key: string
-      ): SerializableKeyTreeNode | undefined => {
+      const findNode = (tree: KeyTreeNode[], key: string): KeyTreeNode | undefined => {
         for (const node of tree) {
           if (node.fullKey === key) return node;
           if (node.children.length > 0) {

@@ -256,7 +256,10 @@ ID := [_a-zA-Z][\w_]*
 "double quoted string"
 'single quoted string'
 "escaped quote: \"hello\""
+"caf\u00e9, \u{1f600}"
 ```
+
+**Escapes**: `\n` (new line), `\r`, `\t` (tab), `\b`, `\f`, `\v`, `\0`, and the characters by their code: `\xHH`, `\uHHHH` and `\u{H…}`, as in JavaScript. A backslash before any other character is that character: `\"`, `\'`, `\\`.
 
 #### Number Literals
 
@@ -4867,7 +4870,8 @@ InteractionStatement := 'on' ('key' STRING ('in' STRING)? | DomEventName STRING)
                    | 'send' MessageCall )
 SendStatement   := 'send' MessageCall
 MessageCall     := ID '(' Arguments? ')'
-DomEventName    := ID | 'play' | 'pause' | 'scroll'
+DomEventName    := ID | 'play' | 'pause' | 'toggle' | 'scroll'
+                   | 'message' | 'channel' | 'send' | 'kept'
 
 IfStatement     := 'if' '(' Expression ')' '{' Operations '}'
                    ('else' '{' Operations '}')?

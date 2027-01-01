@@ -13,9 +13,8 @@ import {
   selectKey as coreSelectKey,
   toggleExpanded as coreToggleExpanded,
   findNodeByKey,
+  type KeyTreeNode,
   type LocaleEditorState,
-  removeKeyFromTree,
-  type SerializableKeyTreeNode,
   validateKeySegment,
   validateLocaleCode,
 } from './locale-editor-core.js';
@@ -65,10 +64,25 @@ declare const acquireVsCodeApi: () => {
 
 const vscode = acquireVsCodeApi();
 
+const UPDATE_DEBOUNCE_MS = 100;
+
+/** What was typed last and is not sent yet, and the timer that sends it. */
+let pendingUpdate: Extract<LocaleToExtensionMessage, { type: 'update-translation' }> | undefined;
+let updateTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Sends what was typed, so that whatever the extension does next has it. */
+function sendPendingUpdate(): void {
+  clearTimeout(updateTimer);
+  const update = pendingUpdate;
+  pendingUpdate = undefined;
+  if (update) vscode.postMessage(update);
+}
+
 /**
  * Send message to extension
  */
 function sendLocaleMessage(message: LocaleToExtensionMessage): void {
+  sendPendingUpdate();
   debugLog('[webview] sendLocaleMessage:', message.type);
   vscode.postMessage(message);
 }
@@ -130,14 +144,6 @@ window.addEventListener('message', event => {
         debugLog('Save successful');
       }
       break;
-
-    case 'usage-check-response':
-      handleKeyUsageCheckResponse(message.key, message.usageFiles);
-      break;
-
-    case 'delete-confirmed':
-      performKeyDelete(message.key);
-      break;
   }
 });
 
@@ -148,10 +154,6 @@ document.addEventListener('keydown', e => {
     sendLocaleMessage({ type: 'request-save' });
   }
 });
-
-// Debounce timer for update-translation messages
-let updateDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-const UPDATE_DEBOUNCE_MS = 100; // Debounce updates by 100ms
 
 // =============================================================================
 // Key Tree Rendering
@@ -224,7 +226,7 @@ function renderKeyTree(): void {
 /**
  * Create a tree node element recursively
  */
-function createTreeNodeElement(node: SerializableKeyTreeNode, depth: number): HTMLElement {
+function createTreeNodeElement(node: KeyTreeNode, depth: number): HTMLElement {
   const nodeElement = document.createElement('div');
   nodeElement.className = 'tree-node';
   nodeElement.dataset.key = node.fullKey;
@@ -385,30 +387,29 @@ function renderLocaleTable(): void {
 
   const keyCell = document.createElement('td');
   keyCell.className = 'key-cell';
-  keyCell.textContent = selectedNode.fullKey;
+  keyCell.append(selectedNode.fullKey, keyActions(selectedNode.fullKey));
   row.appendChild(keyCell);
 
   for (const locale of localeState.locales) {
     const translationCell = document.createElement('td');
     translationCell.className = 'translation-cell';
 
-    const input = document.createElement('input');
-    input.type = 'text';
+    // A text can have several lines, which an <input> takes out
+    const input = document.createElement('textarea');
+    const showAllLines = () => {
+      input.rows = input.value.split('\n').length;
+    };
     input.className = 'translation-input';
     input.value = selectedNode.translations?.[locale] || '';
     input.placeholder = `Enter ${locale} translation`;
+    input.setAttribute('aria-label', `${selectedNode.fullKey} (${locale})`);
     input.dataset.key = selectedNode.fullKey;
     input.dataset.locale = locale;
+    showAllLines();
 
-    // Track last synced value to detect actual changes
-    let lastSyncedValue = input.value;
-
-    // Handle input changes - send update on every keystroke (debounced)
-    // This ensures VS Code's dirty indicator works and undo/redo stays in sync
+    // Sent while typing, so VS Code shows that the file has changes and undo works
     input.addEventListener('input', () => {
-      const hasChanged = input.value !== lastSyncedValue;
-      if (!hasChanged) return; // No actual change
-
+      showAllLines();
       markLocaleDirty();
       if (input.value.trim() !== '') {
         validationErrors = validationErrors.filter(
@@ -421,41 +422,16 @@ function renderLocaleTable(): void {
         selectedNode.translations[locale] = input.value;
       }
 
-      // Debounce the update message to avoid excessive traffic
-      if (updateDebounceTimer) {
-        clearTimeout(updateDebounceTimer);
-      }
-      updateDebounceTimer = setTimeout(() => {
-        sendLocaleMessage({
-          type: 'update-translation',
-          key: selectedNode.fullKey,
-          locale: locale,
-          value: input.value,
-        });
-        // Update last synced value after sending
-        lastSyncedValue = input.value;
-      }, UPDATE_DEBOUNCE_MS);
-    });
-
-    // Also send on blur to ensure final state is captured (only if changed)
-    input.addEventListener('blur', () => {
-      const hasChanged = input.value !== lastSyncedValue;
-      if (!hasChanged) return; // No change, don't send
-
-      // Clear any pending debounce and send immediately
-      if (updateDebounceTimer) {
-        clearTimeout(updateDebounceTimer);
-        updateDebounceTimer = null;
-      }
-      sendLocaleMessage({
+      clearTimeout(updateTimer);
+      pendingUpdate = {
         type: 'update-translation',
         key: selectedNode.fullKey,
-        locale: locale,
+        locale,
         value: input.value,
-      });
-      // Update last synced value after sending
-      lastSyncedValue = input.value;
+      };
+      updateTimer = setTimeout(sendPendingUpdate, UPDATE_DEBOUNCE_MS);
     });
+    input.addEventListener('blur', sendPendingUpdate);
 
     translationCell.appendChild(input);
     row.appendChild(translationCell);
@@ -465,6 +441,26 @@ function renderLocaleTable(): void {
   tableElement.appendChild(tbody);
   container.appendChild(tableElement);
   showValidationErrors();
+}
+
+/** The buttons that rename and delete the selected key. */
+function keyActions(key: string): HTMLElement {
+  const actions = document.createElement('div');
+  actions.className = 'key-actions';
+  const button = (label: string, act: () => void) => {
+    const element = document.createElement('button');
+    element.className = 'small secondary';
+    element.textContent = label;
+    element.setAttribute('aria-label', `${label} key ${key}`);
+    element.addEventListener('click', act);
+    return element;
+  };
+  actions.append(
+    button('Rename', () => openRenameKeyModal(key)),
+    // The extension asks first, and says which programs use the key
+    button('Delete', () => sendLocaleMessage({ type: 'delete-key', key }))
+  );
+  return actions;
 }
 
 /**
@@ -492,7 +488,7 @@ function describeError({ key, locale, message }: LocaleValidationError): string 
  * in the tree, and in a list for all others.
  */
 function showValidationErrors(): void {
-  const inputs = Array.from(document.querySelectorAll<HTMLInputElement>('.translation-input'));
+  const inputs = Array.from(document.querySelectorAll<HTMLTextAreaElement>('.translation-input'));
   for (const input of inputs) {
     const error = validationErrors.find(
       ({ key, locale }) => key === input.dataset.key && locale === input.dataset.locale
@@ -534,41 +530,6 @@ function showValidationErrors(): void {
 // =============================================================================
 // Key Operations
 // =============================================================================
-
-/**
- * Handle usage check response for key deletion
- */
-function handleKeyUsageCheckResponse(key: string, usageFiles: string[]): void {
-  // Send delete request to extension (will show VS Code native dialog)
-  sendLocaleMessage({
-    type: 'request-delete',
-    key,
-    usageFiles,
-  });
-}
-
-/**
- * Perform key deletion after confirmation
- */
-function performKeyDelete(key: string): void {
-  // Remove from local tree (optimistic update) using the shared pure helper,
-  // which also prunes any parent branches left empty by the removal.
-  localeState.keyTree = removeKeyFromTree(localeState.keyTree, key);
-
-  // Persist the deletion to the extension's source-of-truth config.
-  // Without this the extension's documentConfigs retains the key and the next
-  // reload/undo restores it (deletions would be silently ephemeral).
-  sendLocaleMessage({ type: 'delete-key', key });
-
-  // Clear selection if deleted key was selected
-  if (localeState.selectedKey === key) {
-    localeState.selectedKey = null;
-  }
-
-  markLocaleDirty();
-  renderKeyTree();
-  renderLocaleTable();
-}
 
 /**
  * Open the add key modal
@@ -643,6 +604,42 @@ function handleAddKeyConfirm(): void {
   });
 
   closeAddKeyModal();
+}
+
+/** Open the modal that renames `key`, with its name to change. */
+function openRenameKeyModal(key: string): void {
+  const input = document.getElementById('rename-key-name') as HTMLInputElement;
+  input.value = key;
+  input.dataset.key = key;
+  showRenameKeyError('');
+  document.getElementById('rename-key-modal')!.style.display = 'block';
+  input.focus();
+}
+
+function showRenameKeyError(error: string): void {
+  const element = document.getElementById('rename-key-error')!;
+  element.textContent = error;
+  element.style.display = error ? 'block' : 'none';
+}
+
+const closeRenameKeyModal = (): void => {
+  document.getElementById('rename-key-modal')!.style.display = 'none';
+};
+
+function handleRenameKeyConfirm(): void {
+  const input = document.getElementById('rename-key-name') as HTMLInputElement;
+  const oldKey = input.dataset.key;
+  const newKey = input.value.trim();
+  const error =
+    newKey !== oldKey && findNodeByKey(localeState.keyTree, newKey)
+      ? `Key '${newKey}' is there already`
+      : newKey.split('.').map(validateKeySegment).find(Boolean);
+  if (error) {
+    showRenameKeyError(error);
+    return;
+  }
+  closeRenameKeyModal();
+  if (oldKey && newKey !== oldKey) sendLocaleMessage({ type: 'rename-key', oldKey, newKey });
 }
 
 /**
@@ -737,6 +734,9 @@ document.addEventListener('DOMContentLoaded', () => {
   if (addLocaleModalConfirmBtn) {
     addLocaleModalConfirmBtn.addEventListener('click', handleAddLocaleConfirm);
   }
+
+  document.getElementById('rename-key-cancel')?.addEventListener('click', closeRenameKeyModal);
+  document.getElementById('rename-key-confirm')?.addEventListener('click', handleRenameKeyConfirm);
 
   // Send ready message to extension
   sendLocaleMessage({ type: 'ready' });

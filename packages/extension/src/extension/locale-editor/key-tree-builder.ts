@@ -1,254 +1,47 @@
-/**
- * Key Tree Builder
- *
- * Converts between ILocalesConfiguration (JSON format) and KeyTreeNode[] (UI model).
- *
- * - buildKeyTree(): ILocalesConfiguration → KeyTreeNode[]
- * - serializeToLocalesConfiguration(): KeyTreeNode[] → ILocalesConfiguration
- */
+/** The tree of translation keys that the locale editor shows of a configuration. */
 
 import { isLocaleReference } from '@eligian/shared-utils';
-import type { ILocalesConfiguration, TLanguageCode, TLocaleData, TLocaleEntry } from 'eligius';
+import { isTextGroup, type LocaleTexts } from '@eligian/shared-utils/translation-keys';
+import type { ILocalesConfiguration } from 'eligius';
 import type { KeyTreeNode } from './types.js';
 
-/**
- * Type helper to safely index ILocalesConfiguration with string keys.
- * ILocalesConfiguration uses TLanguageCode (template literal) as keys,
- * but we often need to iterate with plain strings.
- */
-type IndexableLocales = Record<string, TLocaleEntry>;
+type TextsOfLocale = readonly [locale: string, texts: LocaleTexts];
 
-/**
- * Check if a value is nested locale data (object with string or nested values)
- */
-function isNestedData(value: unknown): value is TLocaleData {
-  return typeof value === 'object' && value !== null && !('$ref' in value);
-}
+/** Whether a locale, or a part of one, has its texts here and not in another file (`$ref`). */
+export const hasOwnTexts = (value: unknown): value is LocaleTexts =>
+  isTextGroup(value) && !isLocaleReference(value);
 
-/**
- * Collect all unique keys from all locales, building the union of all paths.
- * Returns a set of dot-notation keys (e.g., "nav.home", "nav.about").
- */
-function collectAllKeys(locales: ILocalesConfiguration): Set<string> {
-  const allKeys = new Set<string>();
+const localesWithTexts = (config: ILocalesConfiguration): TextsOfLocale[] =>
+  Object.entries(config).flatMap(([locale, texts]) =>
+    hasOwnTexts(texts) ? [[locale, texts] as const] : []
+  );
 
-  for (const [, entry] of Object.entries(locales)) {
-    // Skip external references for now
-    if (isLocaleReference(entry)) continue;
+/** The locales that have their texts in this file. */
+export const extractLocales = (config: ILocalesConfiguration): string[] =>
+  localesWithTexts(config).map(([locale]) => locale);
 
-    collectKeysFromData(entry, '', allKeys);
-  }
+/** The keys of all locales together. A text that is `null` is one that is still to be written. */
+export const buildKeyTree = (config: ILocalesConfiguration): KeyTreeNode[] =>
+  nodesOf(localesWithTexts(config), '');
 
-  return allKeys;
-}
-
-/**
- * Recursively collect keys from locale data.
- */
-function collectKeysFromData(data: TLocaleData, prefix: string, keys: Set<string>): void {
-  for (const [key, value] of Object.entries(data)) {
-    const fullKey = prefix ? `${prefix}.${key}` : key;
-
-    if (typeof value === 'string') {
-      // Leaf node - this is a translation
-      keys.add(fullKey);
-    } else if (isNestedData(value)) {
-      // Branch node - recurse into nested object
-      collectKeysFromData(value, fullKey, keys);
-    }
-  }
-}
-
-/**
- * Get translation value for a specific key and locale.
- */
-function getTranslation(
-  locales: ILocalesConfiguration,
-  locale: string,
-  keyParts: string[]
-): string | undefined {
-  const entry = (locales as IndexableLocales)[locale];
-  if (!entry || isLocaleReference(entry)) return undefined;
-
-  let current: TLocaleData | string = entry as TLocaleData;
-  for (const part of keyParts) {
-    if (typeof current === 'string' || typeof current === 'function') return undefined;
-    const next = current[part];
-    // Skip function values (parameterized translations)
-    if (typeof next === 'function') return undefined;
-    current = next as TLocaleData | string;
-    if (current === undefined) return undefined;
-  }
-
-  return typeof current === 'string' ? current : undefined;
-}
-
-/**
- * Build a tree structure from a flat list of dot-notation keys (e.g., "nav.home").
- *
- * Used both at the root (prefix === '') and recursively for nested branches
- * (prefix === the parent's full key). The prefix only affects the computed
- * `fullKey`; at the root a segment's full key is just the segment itself.
- */
-function buildTreeFromKeys(
-  keys: string[],
-  locales: ILocalesConfiguration,
-  prefix = ''
-): KeyTreeNode[] {
-  // Group keys by their first segment
-  const groups = new Map<string, string[]>();
-
-  for (const key of keys) {
-    const parts = key.split('.');
-    const firstPart = parts[0];
-    const remainder = parts.slice(1).join('.');
-
-    if (!groups.has(firstPart)) {
-      groups.set(firstPart, []);
-    }
-
-    if (remainder) {
-      groups.get(firstPart)!.push(remainder);
-    }
-  }
-
-  // Convert groups to tree nodes
-  const nodes: KeyTreeNode[] = [];
-  const localeKeys = Object.keys(locales).filter(
-    k => !isLocaleReference((locales as IndexableLocales)[k])
-  ) as TLanguageCode[];
-
-  for (const [segment, childKeys] of groups) {
-    const fullKey = prefix ? `${prefix}.${segment}` : segment;
-
-    if (childKeys.length === 0) {
-      // Leaf node - collect translations
-      const translations = new Map<TLanguageCode, string>();
-      const keyParts = fullKey.split('.');
-
-      for (const locale of localeKeys) {
-        const translation = getTranslation(locales, locale, keyParts);
-        if (translation !== undefined) {
-          translations.set(locale, translation);
-        }
-      }
-
-      nodes.push({
-        name: segment,
-        fullKey,
-        isLeaf: true,
-        children: [],
-        translations,
-      });
-    } else {
-      // Branch node - build subtree
-      const childNodes = buildTreeFromKeys(childKeys, locales, fullKey);
-
-      nodes.push({
-        name: segment,
-        fullKey,
-        isLeaf: false,
-        children: childNodes,
-      });
-    }
-  }
-
-  // Sort alphabetically
-  nodes.sort((a, b) => a.name.localeCompare(b.name));
-
-  return nodes;
-}
-
-/**
- * Convert ILocalesConfiguration to KeyTreeNode[] for UI display.
- *
- * @param locales - The locale configuration (nested JSON format)
- * @returns Tree structure for UI navigation
- */
-export function buildKeyTree(locales: ILocalesConfiguration): KeyTreeNode[] {
-  // Handle empty configuration
-  if (Object.keys(locales).length === 0) {
-    return [];
-  }
-
-  // Collect all unique keys from all locales
-  const allKeys = collectAllKeys(locales);
-
-  // Handle empty locale data
-  if (allKeys.size === 0) {
-    return [];
-  }
-
-  // Build tree from keys
-  return buildTreeFromKeys(Array.from(allKeys), locales);
-}
-
-/**
- * Convert KeyTreeNode[] back to ILocalesConfiguration for saving.
- *
- * @param tree - Tree structure from UI
- * @returns Locale configuration (nested JSON format)
- */
-export function serializeToLocalesConfiguration(tree: KeyTreeNode[]): ILocalesConfiguration {
-  // Collect all locale codes from the tree
-  const locales = new Set<TLanguageCode>();
-  collectLocalesFromTree(tree, locales);
-
-  // Build configuration for each locale
-  const config: ILocalesConfiguration = {};
-
-  for (const locale of locales) {
-    config[locale] = buildLocaleDataFromTree(tree, locale);
-  }
-
-  return config;
-}
-
-/**
- * Recursively collect all locale codes from the tree.
- */
-function collectLocalesFromTree(nodes: KeyTreeNode[], locales: Set<TLanguageCode>): void {
-  for (const node of nodes) {
-    if (node.isLeaf && node.translations) {
-      for (const locale of node.translations.keys()) {
-        locales.add(locale);
-      }
-    }
-
-    if (node.children.length > 0) {
-      collectLocalesFromTree(node.children, locales);
-    }
-  }
-}
-
-/**
- * Build locale data object from tree for a specific locale.
- */
-function buildLocaleDataFromTree(nodes: KeyTreeNode[], locale: TLanguageCode): TLocaleData {
-  const data: TLocaleData = {};
-
-  for (const node of nodes) {
-    if (node.isLeaf) {
-      // Leaf node - add translation if exists
-      const translation = node.translations?.get(locale);
-      if (translation !== undefined) {
-        data[node.name] = translation;
-      }
-    } else {
-      // Branch node - recurse
-      const childData = buildLocaleDataFromTree(node.children, locale);
-      if (Object.keys(childData).length > 0) {
-        data[node.name] = childData;
-      }
-    }
-  }
-
-  return data;
-}
-
-/**
- * Extract all locale codes from an ILocalesConfiguration.
- */
-export function extractLocales(locales: ILocalesConfiguration): string[] {
-  return Object.keys(locales).filter(k => !isLocaleReference((locales as IndexableLocales)[k]));
+function nodesOf(locales: readonly TextsOfLocale[], prefix: string): KeyTreeNode[] {
+  const names = [...new Set(locales.flatMap(([, texts]) => Object.keys(texts)))];
+  return names
+    .sort((a, b) => a.localeCompare(b))
+    .flatMap((name): KeyTreeNode[] => {
+      const fullKey = `${prefix}${name}`;
+      const values = locales
+        .filter(([, texts]) => Object.keys(texts).includes(name))
+        .map(([locale, texts]) => [locale, texts[name]] as const);
+      const children = nodesOf(
+        values.filter((value): value is TextsOfLocale => hasOwnTexts(value[1])),
+        `${fullKey}.`
+      );
+      if (children.length > 0) return [{ name, fullKey, isLeaf: false, children }];
+      if (!values.some(([, value]) => typeof value === 'string' || value === null)) return [];
+      const translations = Object.fromEntries(
+        values.filter((value): value is [string, string] => typeof value[1] === 'string')
+      );
+      return [{ name, fullKey, isLeaf: true, children: [], translations }];
+    });
 }

@@ -27,6 +27,7 @@ import { EligianScopeProvider } from './eligian-scope-provider.js';
 import { EligianTokenBuilder } from './eligian-token-builder.js';
 import { EligianValidationRegistry } from './eligian-validation-registry.js';
 import { EligianValidator, registerValidationChecks } from './eligian-validator.js';
+import { EligianValueConverter } from './eligian-value-converter.js';
 import { EligianAstReflection } from './generated/ast.js';
 import { EligianGeneratedModule, EligianGeneratedSharedModule } from './generated/module.js';
 import { HTMLRegistryService } from './html/html-registry.js';
@@ -97,6 +98,8 @@ export const EligianModule: Module<EligianServices, PartialLangiumServices & Eli
       LangiumParser: services => createEligianParser(services),
       CompletionParser: services => createEligianCompletionParser(services),
       // Readable syntax errors (no 50-line token lists)
+      // `\u00e9`, `\u{1f600}` and `\xe9` in a string
+      ValueConverter: () => new EligianValueConverter(),
       ParserErrorMessageProvider: services => new EligianParserErrorMessageProvider(services),
     },
     references: {

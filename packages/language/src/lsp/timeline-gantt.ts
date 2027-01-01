@@ -293,9 +293,14 @@ function eventBars(
 const bar = (span: EventSpan): { start: number; end: number; open?: true } =>
   isOpenSpan(span) ? { start: span.start, end: span.start, open: true } : span;
 
+/** In seconds: what a bar without a length takes in its lane. */
+const SMALLEST_LENGTH = 0.001;
+
 /**
  * Greedy interval packing: in start order, each bar goes into the first lane
  * whose last bar has ended (touching bars share a lane).
+ * An open range at the very end has no length, and is drawn as a small bar: nothing else that
+ * starts there fits in its lane.
  */
 export function pack<T extends { start: number; end: number }>(
   bars: readonly T[]
@@ -305,12 +310,8 @@ export function pack<T extends { start: number; end: number }>(
   order.sort((a, b) => a.bar.start - b.bar.start || a.index - b.index);
   const placed = order.map(({ bar }) => {
     let lane = laneEnds.findIndex(end => end <= bar.start);
-    if (lane < 0) {
-      lane = laneEnds.length;
-      laneEnds.push(bar.end);
-    } else {
-      laneEnds[lane] = bar.end;
-    }
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = Math.max(bar.end, bar.start + SMALLEST_LENGTH);
     return { ...bar, lane };
   });
   return { bars: placed, lanes: laneEnds.length };

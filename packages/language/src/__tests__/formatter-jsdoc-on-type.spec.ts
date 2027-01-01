@@ -39,6 +39,19 @@ action later(b: string) [
     expect(found?.name).toBe('handler');
   });
 
+  test.each(['message vote(answer: string)', 'import { a } from "./other.eligian"'])(
+    'does not skip over %s in a library (F042)',
+    async statement => {
+      const document = await parseDocument(
+        services,
+        `library l\n/** */\n${statement}\naction later(b: string) [ selectElement("#y") ]\n`
+      );
+      expect(document.parseResult.parserErrors).toEqual([]);
+      expect(findActionBelow(document, { line: 1, character: 3 })).toBeUndefined();
+      expect(findActionBelow(document, { line: 2, character: 0 })?.name).toBe('later');
+    }
+  );
+
   test('does not skip over a non-action statement to a later action', async () => {
     const document = await parseDocument(
       services,

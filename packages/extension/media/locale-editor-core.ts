@@ -7,38 +7,20 @@
 
 import { isLanguageCode } from '@eligian/shared-utils/language-code';
 import { isTranslationKeySegment } from '@eligian/shared-utils/translation-keys';
-import type { SerializableKeyTreeNode } from '../src/extension/locale-editor/types.js';
+import type { KeyTreeNode } from '../src/extension/locale-editor/types.js';
 
-export type { SerializableKeyTreeNode };
+export type { KeyTreeNode };
 
 /**
  * State of the locale editor
  */
 export interface LocaleEditorState {
   locales: string[];
-  keyTree: SerializableKeyTreeNode[];
+  keyTree: KeyTreeNode[];
   selectedKey: string | null;
   filePath: string;
   isDirty: boolean;
   expandedKeys: Set<string>;
-}
-
-// ============================================================================
-// State Factory
-// ============================================================================
-
-/**
- * Create initial state
- */
-export function createInitialLocaleState(): LocaleEditorState {
-  return {
-    locales: [],
-    keyTree: [],
-    selectedKey: null,
-    filePath: '',
-    isDirty: false,
-    expandedKeys: new Set(),
-  };
 }
 
 // ============================================================================
@@ -78,19 +60,6 @@ export function validateLocaleCode(locale: string): string | null {
   return null;
 }
 
-/**
- * Check if a key already exists in the tree
- */
-export function keyExists(tree: SerializableKeyTreeNode[], fullKey: string): boolean {
-  for (const node of tree) {
-    if (node.fullKey === fullKey) return true;
-    if (node.children.length > 0 && keyExists(node.children, fullKey)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // ============================================================================
 // Tree Manipulation Functions
 // ============================================================================
@@ -98,10 +67,7 @@ export function keyExists(tree: SerializableKeyTreeNode[], fullKey: string): boo
 /**
  * Find a node by key in the tree
  */
-export function findNodeByKey(
-  tree: SerializableKeyTreeNode[],
-  key: string
-): SerializableKeyTreeNode | undefined {
+export function findNodeByKey(tree: KeyTreeNode[], key: string): KeyTreeNode | undefined {
   for (const node of tree) {
     if (node.fullKey === key) return node;
     if (node.children.length > 0) {
@@ -110,96 +76,6 @@ export function findNodeByKey(
     }
   }
   return undefined;
-}
-
-/**
- * Update a translation value in the tree
- */
-export function updateTranslationValue(
-  state: LocaleEditorState,
-  key: string,
-  locale: string,
-  value: string
-): LocaleEditorState {
-  const updateNodes = (nodes: SerializableKeyTreeNode[]): SerializableKeyTreeNode[] =>
-    nodes.map(node => {
-      if (node.fullKey === key) {
-        return { ...node, translations: { ...node.translations, [locale]: value } };
-      }
-      if (node.children.length > 0) {
-        return { ...node, children: updateNodes(node.children) };
-      }
-      return node;
-    });
-
-  return {
-    ...state,
-    keyTree: updateNodes(state.keyTree),
-    isDirty: true,
-  };
-}
-
-/**
- * Add a new key to the tree
- */
-export function addKeyToTree(
-  state: LocaleEditorState,
-  parentKey: string | null,
-  newSegment: string
-): LocaleEditorState {
-  const fullKey = parentKey ? `${parentKey}.${newSegment}` : newSegment;
-
-  // Create new node
-  const newNode: SerializableKeyTreeNode = {
-    name: newSegment,
-    fullKey,
-    isLeaf: true,
-    children: [],
-    translations: Object.fromEntries(state.locales.map(l => [l, ''])),
-  };
-
-  if (!parentKey) {
-    // Add to root
-    return {
-      ...state,
-      keyTree: [...state.keyTree, newNode],
-      isDirty: true,
-    };
-  }
-
-  // Rebuild the tree immutably, attaching the new node under the matching parent.
-  const addToParent = (nodes: SerializableKeyTreeNode[]): SerializableKeyTreeNode[] =>
-    nodes.map(node => {
-      if (node.fullKey === parentKey) {
-        return { ...node, isLeaf: false, children: [...node.children, newNode] };
-      }
-      if (node.children.length > 0) {
-        return { ...node, children: addToParent(node.children) };
-      }
-      return node;
-    });
-
-  return {
-    ...state,
-    keyTree: addToParent(state.keyTree),
-    isDirty: true,
-  };
-}
-
-/**
- * Remove a key from the tree
- */
-export function removeKeyFromTree(
-  tree: SerializableKeyTreeNode[],
-  key: string
-): SerializableKeyTreeNode[] {
-  return tree
-    .filter(node => node.fullKey !== key)
-    .map(node => ({
-      ...node,
-      children: node.children.length > 0 ? removeKeyFromTree(node.children, key) : [],
-    }))
-    .filter(node => node.isLeaf || node.children.length > 0);
 }
 
 /**

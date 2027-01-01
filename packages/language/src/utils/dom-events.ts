@@ -55,6 +55,7 @@ export const DOM_EVENTS: ReadonlyMap<string, string> = new Map([
   ['transitionend', 'A CSS transition ends'],
   ['play', 'A media element starts playing'],
   ['pause', 'A media element pauses'],
+  ['toggle', 'A details element or a popover opens or closes'],
   ['ended', 'A media element reached its end'],
   ['load', 'A resource (image, iframe) has loaded'],
 ]);

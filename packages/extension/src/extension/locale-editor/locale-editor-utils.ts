@@ -12,12 +12,13 @@ import {
   getTranslation,
   isSafeName,
   isSafeTranslationKey,
+  isTextGroup,
   withoutTranslation,
   withTranslation,
 } from '@eligian/shared-utils/translation-keys';
 import type { ILocalesConfiguration, TLocaleData, TLocaleEntry } from 'eligius';
-import { buildKeyTree, extractLocales } from './key-tree-builder.js';
-import type { KeyTreeNode, SerializableKeyTreeNode, TLanguageCode } from './types.js';
+import { buildKeyTree, extractLocales, hasOwnTexts } from './key-tree-builder.js';
+import type { KeyTreeNode } from './types.js';
 
 /**
  * Type helper to safely index ILocalesConfiguration with string keys.
@@ -62,6 +63,14 @@ export function parseLocalesConfiguration(text: string): ParseResult {
       };
     }
 
+    const wrong = Object.entries(parsed).find(([, texts]) => !isTextGroup(texts));
+    if (wrong) {
+      return {
+        success: false,
+        error: `'${wrong[0]}' has no texts: a locale is an object with its texts, { "${wrong[0]}": { "title": "Hello" } }`,
+      };
+    }
+
     return {
       success: true,
       config: parsed as ILocalesConfiguration,
@@ -75,59 +84,19 @@ export function parseLocalesConfiguration(text: string): ParseResult {
 }
 
 /**
- * Convert KeyTreeNode[] to SerializableKeyTreeNode[] for webview messaging.
- * Converts Map to Record for JSON serialization.
- *
- * @param tree - KeyTreeNode array with Map translations
- * @returns SerializableKeyTreeNode array with Record translations
- */
-export function keyTreeToSerializable(tree: KeyTreeNode[]): SerializableKeyTreeNode[] {
-  return tree.map(node => ({
-    name: node.name,
-    fullKey: node.fullKey,
-    isLeaf: node.isLeaf,
-    children: keyTreeToSerializable(node.children),
-    translations: node.translations ? Object.fromEntries(node.translations) : undefined,
-  }));
-}
-
-/**
  * What the webview shows of a configuration: its locales and its key tree.
  */
 export function editorContent(config: ILocalesConfiguration): {
   locales: string[];
-  keyTree: SerializableKeyTreeNode[];
+  keyTree: KeyTreeNode[];
 } {
   return {
     locales: extractLocales(config),
-    keyTree: keyTreeToSerializable(buildKeyTree(config)),
+    keyTree: buildKeyTree(config),
   };
 }
 
-/**
- * Convert SerializableKeyTreeNode[] back to KeyTreeNode[].
- * Converts Record to Map for internal use.
- *
- * @param serializable - SerializableKeyTreeNode array with Record translations
- * @returns KeyTreeNode array with Map translations
- */
-export function serializableToKeyTree(serializable: SerializableKeyTreeNode[]): KeyTreeNode[] {
-  return serializable.map(node => ({
-    name: node.name,
-    fullKey: node.fullKey,
-    isLeaf: node.isLeaf,
-    children: serializableToKeyTree(node.children),
-    translations: node.translations
-      ? new Map(Object.entries(node.translations) as [TLanguageCode, string][])
-      : undefined,
-  }));
-}
-
 export { findUnsafeKeySegment };
-
-/** Whether a locale has its texts here, and not in another file (`$ref`). */
-const hasOwnTexts = (entry: TLocaleEntry | undefined): entry is TLocaleData =>
-  typeof entry === 'object' && entry !== null && !('$ref' in entry);
 
 /** `config` with `change` made to every locale that has its texts here. */
 const mapLocales = (
@@ -137,7 +106,7 @@ const mapLocales = (
   Object.fromEntries(
     Object.entries(config as IndexableLocales).map(([locale, entry]) => [
       locale,
-      hasOwnTexts(entry) ? change(entry) : entry,
+      hasOwnTexts(entry) ? change(entry as TLocaleData) : entry,
     ])
   );
 
@@ -190,7 +159,7 @@ export function updateTranslationInConfig(
   // A text that is in the way is never replaced by a group: withTranslation leaves it as it is
   return {
     ...config,
-    [locale]: withTranslation(hasOwnTexts(entry) ? entry : {}, key, value),
+    [locale]: withTranslation(hasOwnTexts(entry) ? (entry as TLocaleData) : {}, key, value),
   };
 }
 
@@ -225,6 +194,21 @@ export function deleteKeyFromConfig(
   return mapLocales(config, texts => withoutTranslation(texts, key));
 }
 
+/** Whether a locale has a text or a group at `key`. */
+export const hasKey = (config: ILocalesConfiguration, key: string): boolean =>
+  Object.values(config).some(
+    entry => hasOwnTexts(entry) && getTranslation(entry, key) !== undefined
+  );
+
+/**
+ * The text of a locales file with `config` in it: with the indentation and the end of `replaced`,
+ * so a change of one word is a change of one line.
+ */
+export function localesText(config: ILocalesConfiguration, replaced: string): string {
+  const indentation = /\n([ \t]+)"/.exec(replaced)?.[1] ?? '  ';
+  return `${JSON.stringify(config, null, indentation)}${/\n\s*$/.test(replaced) ? '\n' : ''}`;
+}
+
 /**
  * Rename a key in all locales, preserving translation values.
  *
@@ -238,8 +222,15 @@ export function renameKeyInConfig(
   oldKey: string,
   newKey: string
 ): ILocalesConfiguration {
-  // All-or-nothing: a value cannot move under a text, nor to a name that cannot be written
-  if (!isSafeTranslationKey(newKey) || findKeyConflict(config, newKey) !== undefined) return config;
+  // All-or-nothing: a value cannot move under a text, over another one, nor to a name that
+  // cannot be written
+  if (
+    !isSafeTranslationKey(newKey) ||
+    hasKey(config, newKey) ||
+    findKeyConflict(config, newKey) !== undefined
+  ) {
+    return config;
+  }
   return mapLocales(config, texts => {
     // A text, or a group with all that is in it
     const value = getTranslation(texts, oldKey);

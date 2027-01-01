@@ -28,7 +28,8 @@ export const isSafeTranslationKey = (key: string): boolean => key.split('.').eve
 export const isTranslationKeySegment = (segment: string): boolean =>
   /^[a-zA-Z0-9_-]+$/.test(segment);
 
-const isGroup = (value: unknown): value is LocaleTexts =>
+/** Whether `value` is a group of texts: an object, and not a list or null. */
+export const isTextGroup = (value: unknown): value is LocaleTexts =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const own = (data: LocaleTexts, name: string): unknown =>
@@ -39,7 +40,8 @@ export function getTranslation(data: LocaleTexts, key: string): unknown {
   return key
     .split('.')
     .reduce<unknown>(
-      (current, name) => (isGroup(current) && isSafeName(name) ? own(current, name) : undefined),
+      (current, name) =>
+        isTextGroup(current) && isSafeName(name) ? own(current, name) : undefined,
       data
     );
 }
@@ -52,7 +54,7 @@ export function findBlockingKey(data: LocaleTexts, key: string): string | undefi
     .map((_, i) => names.slice(0, i + 1).join('.'))
     .find(group => {
       const value = getTranslation(data, group);
-      return value !== undefined && value !== null && !isGroup(value);
+      return value !== undefined && value !== null && !isTextGroup(value);
     });
 }
 
@@ -65,7 +67,7 @@ export function withTranslation<T extends LocaleTexts>(data: T, key: string, val
   const put = (group: LocaleTexts, [name, ...rest]: string[]): LocaleTexts => {
     if (rest.length === 0) return { ...group, [name]: value };
     const next = own(group, name);
-    return { ...group, [name]: put(isGroup(next) ? next : {}, rest) };
+    return { ...group, [name]: put(isTextGroup(next) ? next : {}, rest) };
   };
   return put(data, key.split('.')) as T;
 }

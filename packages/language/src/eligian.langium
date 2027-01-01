@@ -581,7 +581,7 @@ ActionName returns string:
  * the keywords that are also DOM events. Not `key`, which starts the key form.
  */
 DomEventName returns string:
-    ID | 'play' | 'pause' | 'scroll' | 'message' | 'channel' | 'send' | 'kept';
+    ID | 'play' | 'pause' | 'toggle' | 'scroll' | 'message' | 'channel' | 'send' | 'kept';
 
 /**
  * Interaction Statement (audit idea #19) - a DOM event on an element runs a verb
