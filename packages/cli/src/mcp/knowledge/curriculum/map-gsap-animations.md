@@ -51,7 +51,7 @@ anything is shown. A `loadGsap()` in your own `init` block replaces it.
 - `tween(from)` animates **from** these values to the element's own style; `tween(null, to)` animates
   from the own style **to** these values; `tween(from, to)` between the two.
 - Write it in the **start** operations of a timed event, on the current selection. In an `action`,
-  also one a timed event calls, and in end operations it does not work (`eligius-E340`).
+  also one a timed event calls, and in end operations it does not work (`operation-place`).
 - The clock is the number of seconds since the event starts. Without `duration` the tween lasts as
   long as the event. An open event (`at 5s..`) needs a `duration` (`eligius-E341`).
 - With both sides, the timing keys go in `to`: `duration`, `delay`, `ease`, `repeat`,

@@ -89,6 +89,8 @@ const SOURCES = {
   invalid_time_constant: 'validator',
   library_invalid_content: 'validator',
   'missing-action-dependency': 'validator',
+  'operation-data-not-set': 'validator',
+  'operation-place': 'validator',
   'missing-dependency': 'validator',
   missing_default_marker: 'validator',
   missing_dependency: 'validator',

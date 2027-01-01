@@ -18,7 +18,19 @@ import {
 } from '../generated/ast.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
-import { ANY, annotated, base, fieldOf, itemType, jsonType, literal, type Type } from './types.js';
+import { engineScopeType } from '../utils/scope-names.js';
+import { stepType } from './step-types.js';
+import {
+  ANY,
+  annotated,
+  base,
+  fieldOf,
+  itemType,
+  jsonType,
+  literal,
+  named,
+  type Type,
+} from './types.js';
 
 const COMPARISONS: ReadonlySet<string> = new Set(['==', '!=', '<', '<=', '>', '>=']);
 
@@ -104,6 +116,25 @@ export function readOf(expression: Expression): Read | undefined {
   return parameter && action && !isWritten(action, name) ? { parameter, fields } : undefined;
 }
 
+/** What a chain starts with, and the names after that; undefined when that is not known */
+function chainOf(
+  expression: Expression,
+  constants?: ReadonlySet<VariableDeclaration>
+): { readonly start: Type; readonly fields: readonly string[] } | undefined {
+  const read = readOf(expression);
+  if (read) return { start: startOf(read, constants), fields: read.fields };
+  if (isSystemPropertyReference(expression)) {
+    return { start: named(engineScopeType(expression.name) ?? 'any'), fields: [] };
+  }
+  if (!isPropertyChainReference(expression)) return undefined;
+  const [name] = expression.properties;
+  if (expression.scope === 'scope') {
+    return { start: named(engineScopeType(name) ?? 'any'), fields: [] };
+  }
+  const start = expression.scope === 'operationdata' ? stepType(expression) : undefined;
+  return start && { start, fields: expression.properties.slice(1) };
+}
+
 const startOf = (read: Read, constants?: ReadonlySet<VariableDeclaration>): Type =>
   read.parameter ? declaredType(read.parameter) : itemType(typeOf(read.collection, constants));
 
@@ -111,10 +142,10 @@ const startOf = (read: Read, constants?: ReadonlySet<VariableDeclaration>): Type
 export function unknownField(
   expression: Expression
 ): { readonly name: string; readonly names: readonly string[] } | undefined {
-  const read = readOf(expression);
-  if (!read || read.fields.length === 0) return undefined;
-  let type = startOf(read);
-  for (const name of read.fields) {
+  const chain = chainOf(expression);
+  if (!chain) return undefined;
+  let type = chain.start;
+  for (const name of chain.fields) {
     const field = fieldOf(type, name);
     if (!field.found) return { name, names: field.names };
     type = field.type;
@@ -158,15 +189,12 @@ export function typeOf(
       return declaredType(expression.parameter?.ref);
     case 'SystemPropertyReference':
     case 'PropertyChainReference': {
-      const read = readOf(expression);
-      if (!read) return ANY;
-      return read.fields.reduce(
-        (type: Type, name) => {
-          const field = fieldOf(type, name);
-          return field.found ? field.type : ANY; // `unknownField` reports it
-        },
-        startOf(read, constants)
-      );
+      const chain = chainOf(expression, constants);
+      if (!chain) return ANY;
+      return chain.fields.reduce((type: Type, name) => {
+        const field = fieldOf(type, name);
+        return field.found ? field.type : ANY; // `unknownField` reports it
+      }, chain.start);
     }
     case 'UnaryExpression':
       return base(expression.op === '!' ? 'boolean' : 'number');

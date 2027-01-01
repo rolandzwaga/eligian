@@ -30,13 +30,28 @@ import type { SourceLocation } from './types/common.js';
  *
  * E321 (an undeclared choreography) stays: the validator reports a literal name
  * (`unknown-choreography`, an error, and a program with errors is not linted),
- * so what is left for the lint is a name that came from a constant. E340 and
- * E342 (the GSAP operations) stay too: nothing else checks them. E341 is the
- * type check's (`typing/tween-vars.ts`, an error) for the vars that are
- * written, so what is left for the lint is a `tween` without a `duration` in an
+ * so what is left for the lint is a name that came from a constant.
+ *
+ * Spec 070: what a step needs of the steps before it (E111, W110, W151), and
+ * where a `tween` works and what it needs (E340, E342), are the dataflow's;
+ * a key of `setData` (E160, E161, W160) is the validator's. E341 is the type
+ * check's (`typing/tween-vars.ts`, an error) for the vars that are written, so what is left for the lint is a `tween` without a `duration` in an
  * event without an end.
  */
-export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = ['W111', 'E320', 'E330', 'W331'];
+export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = [
+  'E111',
+  'E160',
+  'E161',
+  'E320',
+  'E330',
+  'E340',
+  'E342',
+  'W110',
+  'W111',
+  'W151',
+  'W160',
+  'W331',
+];
 
 export interface EligiusLintFinding {
   readonly severity: 'error' | 'warning';

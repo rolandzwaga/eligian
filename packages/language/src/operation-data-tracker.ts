@@ -15,6 +15,8 @@
  */
 
 import { getOperationSignature } from './compiler/operations/index.js';
+import { outputType } from './typing/signature-types.js';
+import { ANY, members, type Type, union } from './typing/types.js';
 
 /** See `OperationDataTracker.cleared`. Never changed, so clones share it. */
 interface Cleared {
@@ -48,6 +50,15 @@ export class OperationDataTracker {
    * Properties are tracked as simple strings (e.g., 'selectedElement', 'actionInstance').
    */
   private availableProperties: Set<string> = new Set();
+
+  /**
+   * What each property can be that is there on at least one path (spec 070). A property that is not
+   * in here was never set, or is erased on every path.
+   */
+  private types: Map<string, Type> = new Map();
+
+  /** True after host code ran that can set anything, whatever {@link availableProperties} says */
+  private uncertain = false;
 
   /**
    * True once an operation changed operationData in a way that cannot be known
@@ -99,7 +110,10 @@ export class OperationDataTracker {
    * @param operationName - Name of the operation being executed
    * @returns Array of missing dependencies (empty if all dependencies satisfied)
    */
-  processOperation(operationName: string): string[] {
+  processOperation(
+    operationName: string,
+    given: (parameter: string) => Type = () => ANY
+  ): string[] {
     const signature = getOperationSignature(operationName);
     if (!signature) {
       // Unknown operation - can't validate (should be caught by other validators)
@@ -117,7 +131,7 @@ export class OperationDataTracker {
     //   'template' parameter), so it is removed and recorded as an erasure.
     for (const param of signature.parameters) {
       if (!param.erased) {
-        this.add(operationName, param.name);
+        this.add(operationName, param.name, given(param.name));
       } else {
         this.remove(operationName, param.name);
       }
@@ -129,7 +143,7 @@ export class OperationDataTracker {
       if (output.erased) {
         this.remove(operationName, output.name);
       } else {
-        this.add(operationName, output.name);
+        this.add(operationName, output.name, outputType(signature, output.name));
       }
     }
 
@@ -154,15 +168,20 @@ export class OperationDataTracker {
    * Make `property` available without recording a history entry: an action's
    * parameters, and requirements assumed to be provided by its callers.
    */
-  assume(property: string): void {
+  assume(property: string, type: Type = ANY): void {
     this.availableProperties.add(property);
+    this.types.set(property, type);
     this.cleared = withSet(this.cleared, property);
   }
 
   /** Add properties written by an operation with dynamic outputs (e.g. setOperationData). */
-  addProperties(operation: string, properties: readonly string[]): void {
+  addProperties(
+    operation: string,
+    properties: readonly string[],
+    typeOf: (property: string) => Type = () => ANY
+  ): void {
     for (const property of properties) {
-      this.add(operation, property);
+      this.add(operation, property, typeOf(property));
     }
   }
 
@@ -181,9 +200,13 @@ export class OperationDataTracker {
   }
 
   /** Replace the whole state with `properties` (setOperationData with override). */
-  replaceWith(operation: string, properties: readonly string[]): void {
+  replaceWith(
+    operation: string,
+    properties: readonly string[],
+    typeOf?: (property: string) => Type
+  ): void {
     this.clearAll(operation);
-    this.addProperties(operation, properties);
+    this.addProperties(operation, properties, typeOf);
   }
 
   /** Remove every property (clearOperationData without a property list). */
@@ -191,6 +214,8 @@ export class OperationDataTracker {
     this.removeProperties(operation, Array.from(this.availableProperties));
     this.cleared = { properties: new Map(), all: { operation, except: new Set() } };
     this.unknown = false;
+    this.uncertain = false;
+    this.types = new Map();
   }
 
   /** Mark the state as statically unknown (see {@link unknown}). */
@@ -208,14 +233,16 @@ export class OperationDataTracker {
     this.unreachable = true;
   }
 
-  private add(operation: string, property: string): void {
+  private add(operation: string, property: string, type: Type): void {
     this.availableProperties.add(property);
+    this.types.set(property, type);
     this.cleared = withSet(this.cleared, property);
     this.history.push({ operation, action: 'added', property });
   }
 
   /** Remove `property` if present, recording the erasure; a no-op otherwise. */
   private remove(operation: string, property: string): void {
+    this.types.delete(property);
     if (this.availableProperties.delete(property)) {
       this.history.push({ operation, action: 'removed', property });
     }
@@ -226,6 +253,53 @@ export class OperationDataTracker {
    */
   hasProperty(propertyName: string): boolean {
     return this.unknown || this.unreachable || this.availableProperties.has(propertyName);
+  }
+
+  /**
+   * What `property` can be here; undefined when it is certain that nothing is there, on any path.
+   */
+  typeOf(property: string): Type | undefined {
+    if (this.unknown || this.uncertain || this.unreachable) return ANY;
+    return this.types.get(property);
+  }
+
+  /** Every name that is there on at least one path */
+  names(): string[] {
+    return [...this.types.keys()];
+  }
+
+  /** Host code ran, which can set and change every property */
+  markUncertain(): void {
+    this.uncertain = true;
+  }
+
+  /** A field of some object was written: the fields of an object are no longer certain */
+  forgetFields(): void {
+    for (const [property, type] of this.types) {
+      if (members(type).some(({ kind }) => kind === 'object' || kind === 'list')) {
+        this.types.set(property, ANY);
+      }
+    }
+  }
+
+  private addType(property: string, type: Type): void {
+    const own = this.types.get(property);
+    this.types.set(property, own ? union([own, type]) : type);
+  }
+
+  /**
+   * For the next round of a loop: what the properties were before it, they can still be. Gives the
+   * types as one text, to see whether another round can show something new.
+   */
+  joinTypes(other: OperationDataTracker): string {
+    this.uncertain = this.uncertain || other.uncertain;
+    for (const [property, type] of other.types) this.addType(property, type);
+    return JSON.stringify([...this.types].sort(([a], [b]) => (a < b ? -1 : 1)));
+  }
+
+  /** The types did not settle: nothing is known of any property */
+  forgetTypes(): void {
+    for (const property of this.types.keys()) this.types.set(property, ANY);
   }
 
   /**
@@ -280,6 +354,8 @@ export class OperationDataTracker {
     cloned.availableProperties = new Set(this.availableProperties);
     cloned.history = [...this.history];
     cloned.unknown = this.unknown;
+    cloned.types = new Map(this.types);
+    cloned.uncertain = this.uncertain;
     cloned.cleared = this.cleared;
     cloned.unreachable = this.unreachable;
     return cloned;
@@ -295,6 +371,8 @@ export class OperationDataTracker {
       this.availableProperties = new Set(other.availableProperties);
       this.history = [...other.history];
       this.unknown = other.unknown;
+      this.types = new Map(other.types);
+      this.uncertain = other.uncertain;
       this.cleared = other.cleared;
       this.unreachable = false;
       return;
@@ -309,6 +387,8 @@ export class OperationDataTracker {
     this.availableProperties = intersection;
     // Unknown in either branch: any property may be present after the join.
     this.unknown = this.unknown || other.unknown;
+    this.uncertain = this.uncertain || other.uncertain;
+    for (const [property, type] of other.types) this.addType(property, type);
 
     this.cleared = clearedInEither(this.cleared, other.cleared);
 

@@ -155,7 +155,7 @@ Exit: `titel` is found, in a loop over a literal list, a constant and a typed pa
 - `E350` and `E351` have nothing left to find: a program only sends with `send`, whose message is a reference and whose arguments were checked already. A message argument can now also be a list of values (`"A" | "B"`); the engine gets its kind, `string`.
 - The type of a parameter of a host operation can be written in full too, which was planned for phase 6.
 
-### Phase 4: what Eligius describes (G6), done
+### Phase 4: what Eligius describes (G6) (done 2027-01-01)
 
 1. In Eligius: fields for the results (`dimensions`, and the others that always have the same ones) and for the settings (`validateForm`, `tween`). Its lint can use them too. **A release of Eligius**, made by the user.
 2. In Eligian: the registry carries them. `E341` and `E342` move.
@@ -169,7 +169,7 @@ Exit: `requird` and `delay: "x"` are found. `onComplete` in a `tween` is reporte
 - `E342` (a `tween` with neither side) moves in phase 5: an operation before it can leave a `to`.
 - `vendor/eligius-4.16.0.tgz` and the override in `pnpm-workspace.yaml` are temporary. **After the release: remove both, and set 4.16.0 in the `package.json` files.**
 
-### Phase 5: `$operationdata` per step (G4)
+### Phase 5: `$operationdata` per step (G4) (done 2027-01-01)
 
 1. `OperationDataTracker` keeps a type for each name. After an `if` the types of both sides are joined; a `for` may run zero times; `break` ends a path.
 2. The contract of an action gets types: what it reads and what it leaves behind, also for library actions.
@@ -177,6 +177,16 @@ Exit: `requird` and `delay: "x"` are found. `onComplete` in a `tween` is reporte
 4. Where an operation is allowed (`E340`) is a property of the block: a block has a kind, and an operation names the kinds that it works in.
 
 Exit: the remaining nothings of §2 are findings. Of the lint rules of D10 none reports something in the test programs that the type check does not.
+
+**Outcome.**
+
+- `OperationDataTracker` has, next to the names that are certainly there, the type of each name that is there on at least one path. The walk of `dataflow/operation-dataflow.ts` writes the type of every `$operationdata.<name>` down (`typing/step-types.ts`), and `typeOf` uses it, so all checks of arguments and fields follow by themselves. Before a loop is checked its body is walked until the types no longer change; if they do not settle, nothing is known.
+- A read of a name that nothing set is `operation-data-not-set`, a warning at the name, with a suggestion. In an action it becomes a part of what the action needs from its caller, and the message is at the call. After host code or `customFunction` it is silent.
+- `$scope.<name>` and `@@<name>` of the engine have their types, and a name that looks like one of them is `unknown-field`. `setData` keys: `invalid_setdata_target` uses Eligius' own rules now (`findDataTargetProblem`, in 4.16.0).
+- `utils/operation-places.ts` says in which kind of block an operation works: `operation-place`, an error, also in an action of a library.
+- Moved out of the lint: `E111`, `E160`, `E161`, `E340`, `E342`, `W110`, `W151`, `W160`. On the 352 programs of the repository the findings are the same, except that the one `W151` is now at the name itself. `eligian check` on the tour takes 2.1 s (2.6 s before this spec).
+- `E350` and `E351` were already covered by `message-*`, and `E120` by phase 2. What is left of `E341` is in phase 4.
+- Eligius' metadata says `any` for a value that can be anything (`json`, `loadedValue`, `response`, …), where it only said `object`.
 
 ### Phase 6: host modules
 

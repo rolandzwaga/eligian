@@ -29,6 +29,6 @@ timeline "main" in "#stage" using raf {
 ## Pitfalls
 
 - The name must be declared (`unknown-choreography`) and exported under `choreographies`.
-- Not in an `action` and not in end operations: `eligius-E340`.
+- Not in an `action` and not in end operations: `operation-place`.
 - Do not `tween` the same elements, or what is inside them, at the same time.
 - The rules for `build` are in `map-gsap-animations`.

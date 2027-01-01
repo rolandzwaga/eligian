@@ -2568,7 +2568,7 @@ packages:
     resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
   eligius@file:vendor/eligius-4.16.0.tgz:
-    resolution: {integrity: sha512-28k6vKZFGl7celbQHu0BFNeupxdwmJYdSz5HbrO+B3ABoIc9hqEk6wjdOs3Bedi8nxZ15pPxjLNwuOKNo8pZXw==, tarball: file:vendor/eligius-4.16.0.tgz}
+    resolution: {integrity: sha512-pa5g+eLcUuzE2Jubpn0ROesEpRU09mxf0ihptODG4RNf0ytXioUPc/l2cRbXs1+Il26IEi2R1mb0dJ/kHyFnqw==, tarball: file:vendor/eligius-4.16.0.tgz}
     version: 4.16.0
     engines: {node: '>=24'}
     peerDependencies:

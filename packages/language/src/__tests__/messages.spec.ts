@@ -383,7 +383,7 @@ describe('messages (spec 067)', () => {
       ],
       [
         'through an earlier turn of a loop',
-        `for (x in ["a"]) {
+        `for (x in ["a", "b"]) {
           if (@@x == "b") { setElementContent($operationdata.t, "overwrite") }
           setOperationData({t: answer})
         }`,

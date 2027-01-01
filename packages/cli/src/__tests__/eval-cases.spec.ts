@@ -334,7 +334,10 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
       item: '`setElementContent`',
       requires: [{ kind: 'operations.used', all: ['setElementContent'] }],
     },
-    { item: 'W151 clean', requires: [{ kind: 'check.codesAbsent', codes: ['eligius-W151'] }] },
+    {
+      item: 'operation-data-not-set clean',
+      requires: [{ kind: 'check.codesAbsent', codes: ['operation-data-not-set'] }],
+    },
     ...STORYBOARD_ROWS,
   ],
   'library-reuse': [

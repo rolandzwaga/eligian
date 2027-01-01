@@ -785,13 +785,13 @@ describe('origins.present', () => {
 describe('check.codesAbsent', () => {
   it('passes', () => {
     expect(
-      evaluate(interactions, { kind: 'check.codesAbsent', codes: ['eligius-W151'] }).pass
+      evaluate(interactions, { kind: 'check.codesAbsent', codes: ['operation-data-not-set'] }).pass
     ).toBe(true);
   });
   it('fails', () => {
     const result = evaluate(interactions, {
       kind: 'check.codesAbsent',
-      codes: ['eligius-W151', 'controller-imbalance'],
+      codes: ['operation-data-not-set', 'controller-imbalance'],
     });
     expect(result).toMatchObject({ kind: 'check.codesAbsent', pass: false });
     expect(result.detail).toContain('controller-imbalance');

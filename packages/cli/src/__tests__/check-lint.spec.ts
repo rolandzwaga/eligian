@@ -120,11 +120,11 @@ timeline "t" in "#stage" using raf {
     ]);
   });
 
-  it('reports lint warnings, which count towards --max-warnings', async () => {
+  it('reports warnings, which count towards --max-warnings', async () => {
     const { outcome, files } = await diagnostics(['read.eligian'], { maxWarnings: 0 });
     expect(outcome.exitCode).toBe(1);
     expect(files[0].diagnostics).toEqual([
-      expect.objectContaining({ severity: 'warning', code: 'eligius-W151', line: 5 }),
+      expect.objectContaining({ severity: 'warning', code: 'operation-data-not-set', line: 5 }),
     ]);
   });
 

@@ -15,6 +15,7 @@ const CODES = new Set([
   'unknown_css_id_in_selector',
   'parameter_type',
   'unknown-field',
+  'operation-data-not-set',
 ]);
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -35,7 +36,8 @@ export function didYouMeanCodeActions(
     const unknown =
       code === 'parameter_type'
         ? /^(["']?)(.+)\1$/.exec(text)?.[2]
-        : /'([^']+)'/.exec(messageText(diagnostic.message))?.[1];
+        : // `$operationdata.dimensons`: the range is the name after the point
+          /'(?:\$\w+\.)?([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
 
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)

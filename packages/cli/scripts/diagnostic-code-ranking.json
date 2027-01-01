@@ -2,11 +2,11 @@
   "counts": [
     {
       "code": "unknown_css_id_in_selector",
-      "count": 71
+      "count": 72
     },
     {
       "code": "unknown_css_class",
-      "count": 67
+      "count": 70
     },
     {
       "code": "a11y-control-without-name",
@@ -197,10 +197,6 @@
       "count": 1
     },
     {
-      "code": "eligius-W151",
-      "count": 1
-    },
-    {
       "code": "event-end-not-after-start",
       "count": 1
     },
@@ -258,6 +254,10 @@
     },
     {
       "code": "no_labels_import",
+      "count": 1
+    },
+    {
+      "code": "operation-data-not-set",
       "count": 1
     },
     {

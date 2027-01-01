@@ -3723,14 +3723,14 @@ timeline "intro" in "#stage" using raf {
   `runChoreography`. For every other operation `null` is a value.
 - **Placement**: the start operations of a timeline event. In an `action` (also one that a timed
   event calls), an event action, the `init` block or end operations it is the error
-  `eligius-E340`.
+  `operation-place`.
 - **Time**: seconds since the event started. Without `duration` the tween fills the event; an open
   event (`at 5s..`) needs one. With both sides, the timing keys (`duration`, `delay`, `ease`,
   `repeat`, `repeatDelay`, `yoyo`, `stagger`, `keyframes`, …) belong in `to`.
 - **Vars** are plain data: the timing keys, GSAP's transform names, `autoAlpha`, camelCase CSS
   properties, CSS variables and `attr`. Callbacks and plugin keys are refused, at the
   key itself (`parameter_type`). An open event without a `duration` is `eligius-E341`, and a
-  tween with neither side is `eligius-E342`. Runtime values may be used in them, also nested.
+  tween with neither side is `missing-dependency`. Runtime values may be used in them, also nested.
 - **At the end of the event** the elements get back the style they had, before the end operations
   run. An exit animation is therefore an event of its own, and a lasting state is a class.
 - **Reduced motion**: for a visitor who asked their system for less motion, a step that moves, grows

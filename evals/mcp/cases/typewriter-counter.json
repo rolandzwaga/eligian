@@ -7,7 +7,7 @@
   "assertions": [
     { "kind": "source.blocks", "anyOf": ["for", "sequence", "stagger"] },
     { "kind": "operations.used", "all": ["setElementContent"] },
-    { "kind": "check.codesAbsent", "codes": ["eligius-W151"] },
+    { "kind": "check.codesAbsent", "codes": ["operation-data-not-set"] },
     { "kind": "storyboard.exists" },
     { "kind": "storyboard.beatsCovered" },
     { "kind": "beats.min", "n": "storyboard" }

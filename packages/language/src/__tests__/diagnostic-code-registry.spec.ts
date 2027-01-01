@@ -80,6 +80,8 @@ const NEW_CODES: readonly string[] = [
   'message-without-channel',
   'send-runtime-argument',
   'unknown-field',
+  'operation-data-not-set',
+  'operation-place',
   'unknown-scope-name',
   'timeline-provider-invalid',
   'timeline-source-required',

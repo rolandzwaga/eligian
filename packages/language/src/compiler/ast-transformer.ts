@@ -349,9 +349,11 @@ export const transformAST = (
 
     // Operation-data dependencies (spec 047): the same analysis the IDE runs,
     // after transformation so transform errors are reported first
-    const [dependencyProblem] = new OperationDataflow({
+    const dependencyProblem = new OperationDataflow({
       resolveAction: resolveCompilerAction,
-    }).analyzeDocument(program);
+    })
+      .analyzeDocument(program)
+      .find(({ severity }) => severity === 'error');
     if (dependencyProblem) {
       return yield* Effect.fail({
         _tag: 'TransformError' as const,

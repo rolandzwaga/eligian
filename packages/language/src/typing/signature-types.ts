@@ -35,15 +35,6 @@ const TEXT_KINDS: Readonly<Record<string, TextKind>> = {
   labelId: 'labelId',
 };
 
-/** The metadata says `object`, and the engine takes any value (`engine-failures.spec.ts`) */
-const TAKES_ANYTHING: ReadonlySet<string> = new Set([
-  'saveToStorage.value',
-  'httpPost.body',
-  'httpPut.body',
-  'filterArray.filterValue',
-  'findInArray.findValue',
-]);
-
 /** The type `ParameterType:<name>` of the metadata */
 function metadataType(tag: string): Type {
   const name = tag.replace(/^ParameterType:/, '');
@@ -63,7 +54,6 @@ export function parameterTypes(signature: OperationSignature): readonly Type[] {
   if (before) return before;
   const types = signature.parameters.map(({ name, type, shape }): Type => {
     const id = `${signature.systemName}.${name}`;
-    if (TAKES_ANYTHING.has(id)) return ANY;
     if (id === 'navigateToRoute.routeName') return base('string', 'route');
     if (shape) return shape;
     return isConstantValueArray(type)
@@ -72,6 +62,13 @@ export function parameterTypes(signature: OperationSignature): readonly Type[] {
   });
   known.set(signature, types);
   return types;
+}
+
+/** What `signature` leaves in `$operationdata` under the name `output` */
+export function outputType(signature: OperationSignature, output: string): Type {
+  const found = signature.outputs.find(({ name }) => name === output);
+  if (!found) return ANY;
+  return found.shape ?? union([found.type].flat().map(metadataType));
 }
 
 /** What the arguments of a call are given to */

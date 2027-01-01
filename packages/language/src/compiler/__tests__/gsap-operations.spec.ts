@@ -113,13 +113,13 @@ describe('the lint rules of Eligius pass through', () => {
     expect(await rules(HOST + at('tween({ opacity: 0 }) runChoreography("Orbit")'))).toEqual([]);
   });
 
-  it('E340 in end operations, E341 for a refused var, E342 with neither', async () => {
+  it('E341 for a refused var; the compiler refuses an end block, and a tween with neither side', async () => {
     const ending =
       'timeline "t" in "#stage" using raf {\n  at 0s..1s target "#a" [ addClass("x") ] [ tween({ opacity: 0 }) ]\n}';
-    expect(await rules(ending)).toEqual([['E340', 2]]);
+    await expect(rules(ending)).rejects.toThrow("'tween' does nothing in an end block");
     expect(await rules(at('tween({ onComplete: "x" })'))).toEqual([['E341', 2]]);
     expect(await rules(at('tween({ opacity: 0 })', '0s..'))).toEqual([['E341', 2]]);
-    expect(await rules(at('tween(null, null)'))).toEqual([['E342', 2]]);
+    await expect(rules(at('tween(null, null)'))).rejects.toThrow("'tween' needs 'from', 'to'");
   });
 
   it('E321 for a name that comes from a constant', async () => {

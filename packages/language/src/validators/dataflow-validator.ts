@@ -14,10 +14,15 @@ import { BaseValidator } from './base-validator.js';
 export class DataflowValidator extends BaseValidator {
   checkOperationData(root: Program | Library, accept: ValidationAcceptor): void {
     for (const diagnostic of createDataflow(this.services).analyzeDocument(root)) {
-      accept('error', diagnostic.message, {
+      if (diagnostic.severity === 'warning' && !this.services.validation.Settings.types) continue;
+      accept(diagnostic.severity, diagnostic.message, {
         node: diagnostic.node,
         ...(diagnostic.property ? { property: diagnostic.property as never } : {}),
+        ...(diagnostic.index === undefined ? {} : { index: diagnostic.index }),
         code: diagnostic.code,
+        ...(diagnostic.suggestions?.length && {
+          data: { code: diagnostic.code, suggestions: diagnostic.suggestions },
+        }),
       });
     }
   }

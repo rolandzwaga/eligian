@@ -16,10 +16,12 @@ import {
 import {
   type BinaryExpression,
   type Expression,
+  type ForStatement,
   isBinaryExpression,
   isExpression,
   isIfStatement,
   isObjectProperty,
+  isPropertyChainReference,
   isUnaryExpression,
   isVariableDeclaration,
   type PropertyChainReference,
@@ -28,8 +30,10 @@ import {
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
-import { unknownField } from '../typing/expression-types.js';
-import { isEngineScopeName, itemNamesAt } from '../utils/scope-names.js';
+import { expected } from '../typing/check-arguments.js';
+import { typeOf, unknownField } from '../typing/expression-types.js';
+import { members } from '../typing/types.js';
+import { isEngineScopeName, itemNamesAt, scopeNamesAt } from '../utils/scope-names.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -144,6 +148,40 @@ export class ExpressionValidator extends BaseValidator {
       `Nothing sets '@@${node.name}' here, so it has no value at runtime. ${hint}`,
       { node, data: { code: UNKNOWN_SCOPE_NAME_CODE } }
     );
+  }
+
+  /**
+   * `for (i in $operationdata.scrollX)`: a value that Eligius leaves there, and that is no list.
+   * What is written in the program itself is checked by Typir.
+   */
+  checkCollection(loop: ForStatement, accept: ValidationAcceptor): void {
+    if (!this.services.validation.Settings.types) return;
+    if (!isPropertyChainReference(loop.collection)) return;
+    const type = typeOf(loop.collection);
+    if (members(type).some(each => each.kind === 'list' || each.kind === 'any')) return;
+    accept('warning', `A 'for' goes through a list; this is ${expected(type)}`, {
+      node: loop,
+      property: 'collection',
+      code: diagnosticCode('for-collection-not-array'),
+    });
+  }
+
+  /** `$scope.curentItem`: nothing that Eligius has, but it looks like it. */
+  checkScopeField(chain: PropertyChainReference, accept: ValidationAcceptor): void {
+    const [name] = chain.properties;
+    if (chain.scope !== 'scope' || !name || !this.services.validation.Settings.types) return;
+    const known = scopeNamesAt(chain);
+    if (known.includes(name)) return;
+    const suggestions = findSimilar(name, known);
+    if (suggestions.length === 0) return; // `setData` or host code can put more there
+    const code = diagnosticCode('unknown-field');
+    accept('warning', `Nothing sets '$scope.${name}'. Did you mean: ${suggestions.join(', ')}?`, {
+      node: chain,
+      property: 'properties',
+      index: 0,
+      code,
+      data: { code, suggestions },
+    });
   }
 
   /** `@@card.titel`, where the items of the list have a `title` */
