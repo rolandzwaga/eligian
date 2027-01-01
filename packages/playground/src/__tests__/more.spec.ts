@@ -171,14 +171,16 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
       'Page.addScriptToEvaluateOnNewDocument',
       {
         source: `
+          const answers = [];
+          window.answerNow = () => answers.forEach(answer => answer());
           const { get } = IDBObjectStore.prototype;
           IDBObjectStore.prototype.get = function (key) {
             const real = get.call(this, key);
             const late = {};
-            real.onsuccess = () => setTimeout(() => {
+            real.onsuccess = () => {
               late.result = real.result;
-              late.onsuccess();
-            }, 4000);
+              answers.push(() => late.onsuccess());
+            };
             return late;
           };`,
       }
@@ -186,6 +188,7 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     await openPage('');
     await isTrue(NO_PROBLEMS);
     expect(await tab.evaluate(pictures)).toBe('');
+    await tab.evaluate('answerNow()');
     await isTrue(`${pictures} === 'mijn-hond-e.png,mijn-hond-e-2.png,foto.jpg'`);
     await tab.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   });
