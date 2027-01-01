@@ -43,7 +43,7 @@ describe('createBundle', () => {
         ['bundle.js', 'javascript'],
       ])
     );
-    expect(stats).toMatchObject({ fileCount: files.length, cssFilesCombined: 1 });
+    expect(stats).toMatchObject({ fileCount: files.length });
     expect(stats.totalSize).toBe(files.reduce((sum, file) => sum + file.size, 0));
     const html = await read(outputDir, 'index.html');
     expect(html).toContain('<!DOCTYPE html>');

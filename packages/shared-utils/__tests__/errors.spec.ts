@@ -3,15 +3,12 @@ import {
   createFileNotFoundError,
   createPermissionError,
   createReadError,
-  createSecurityError,
   type FileNotFoundError,
   isFileNotFoundError,
   isPermissionError,
   isReadError,
-  isSecurityError,
   type PermissionError,
   type ReadError,
-  type SecurityError,
 } from '../src/errors.js';
 
 describe('Error Types', () => {
@@ -78,25 +75,6 @@ describe('Error Types', () => {
     });
   });
 
-  describe('SecurityError', () => {
-    it('should create SecurityError with correct structure', () => {
-      const error = createSecurityError('/etc/passwd', '/project');
-
-      expect(error._tag).toBe('SecurityError');
-      expect(error.path).toBe('/etc/passwd');
-      expect(error.projectRoot).toBe('/project');
-      expect(error.message).toContain('Path traversal');
-      expect(error.message).toContain('/etc/passwd');
-      expect(error.message).toContain('/project');
-      expect(error.hint).toBeDefined();
-    });
-
-    it('should have hint about path traversal', () => {
-      const error = createSecurityError('/outside', '/project');
-      expect(error.hint).toMatch(/escape|directory|\.{2}/);
-    });
-  });
-
   describe('Type Guards', () => {
     it('isFileNotFoundError should identify FileNotFoundError', () => {
       const error: FileNotFoundError = {
@@ -108,7 +86,6 @@ describe('Error Types', () => {
       expect(isFileNotFoundError(error)).toBe(true);
       expect(isPermissionError(error)).toBe(false);
       expect(isReadError(error)).toBe(false);
-      expect(isSecurityError(error)).toBe(false);
     });
 
     it('isPermissionError should identify PermissionError', () => {
@@ -121,7 +98,6 @@ describe('Error Types', () => {
       expect(isFileNotFoundError(error)).toBe(false);
       expect(isPermissionError(error)).toBe(true);
       expect(isReadError(error)).toBe(false);
-      expect(isSecurityError(error)).toBe(false);
     });
 
     it('isReadError should identify ReadError', () => {
@@ -134,21 +110,6 @@ describe('Error Types', () => {
       expect(isFileNotFoundError(error)).toBe(false);
       expect(isPermissionError(error)).toBe(false);
       expect(isReadError(error)).toBe(true);
-      expect(isSecurityError(error)).toBe(false);
-    });
-
-    it('isSecurityError should identify SecurityError', () => {
-      const error: SecurityError = {
-        _tag: 'SecurityError',
-        path: '/test',
-        projectRoot: '/project',
-        message: 'test',
-      };
-
-      expect(isFileNotFoundError(error)).toBe(false);
-      expect(isPermissionError(error)).toBe(false);
-      expect(isReadError(error)).toBe(false);
-      expect(isSecurityError(error)).toBe(true);
     });
 
     it('type guards should return false for non-error objects', () => {
@@ -157,14 +118,12 @@ describe('Error Types', () => {
       expect(isFileNotFoundError(notError)).toBe(false);
       expect(isPermissionError(notError)).toBe(false);
       expect(isReadError(notError)).toBe(false);
-      expect(isSecurityError(notError)).toBe(false);
     });
 
     it('type guards should return false for null/undefined', () => {
       expect(isFileNotFoundError(null)).toBe(false);
       expect(isPermissionError(undefined)).toBe(false);
       expect(isReadError(null)).toBe(false);
-      expect(isSecurityError(undefined)).toBe(false);
     });
   });
 
@@ -178,17 +137,6 @@ describe('Error Types', () => {
       expect(deserialized.path).toBe('/test.css');
       expect(deserialized.message).toBe(error.message);
       expect(isFileNotFoundError(deserialized)).toBe(true);
-    });
-
-    it('should serialize and deserialize SecurityError', () => {
-      const error = createSecurityError('/outside', '/project');
-      const serialized = JSON.stringify(error);
-      const deserialized = JSON.parse(serialized);
-
-      expect(deserialized._tag).toBe('SecurityError');
-      expect(deserialized.path).toBe('/outside');
-      expect(deserialized.projectRoot).toBe('/project');
-      expect(isSecurityError(deserialized)).toBe(true);
     });
 
     it('should serialize ReadError with cause', () => {

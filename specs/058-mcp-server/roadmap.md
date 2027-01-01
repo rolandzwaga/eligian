@@ -455,7 +455,7 @@ Touches: `packages\extension\package.json` (`contributes.mcpServerDefinitionProv
 
 **Status: 🟡 BUILT, EXIT OPEN (2026-11-06): the MCP registry entry and publish steps, the Claude Code plugin, recycling tuned from a warm-start measurement (`RECYCLE_AFTER` = 200) and the promotion evidence table pass on Windows; the check promotions (Group 10) wait on Phase 3's full eval runs (FR-001b), and the registry publish, the eval re-run and the plugin install are user-run (T044–T046)** — see `specs\058-mcp-server\phase-5-hardening-reach\compliance.md`
 
-- Promote review checks that the evals proved to DSL validators where an IDE squiggle is worth it (each its own mini-spec; `runtime-state-pitfalls.md` moves them from "caught by check" to "caught in the editor").
+- *(Settled by spec 069 phase 2: the review runs in the editor for every code, so nothing has to be promoted. The evidence script is gone.)* Promote review checks that the evals proved to DSL validators where an IDE squiggle is worth it (each its own mini-spec; `runtime-state-pitfalls.md` moves them from "caught by check" to "caught in the editor").
 - MCP registry entry; optional Claude Code plugin (`.claude-plugin\`) and Codex/Cursor equivalents; server process recycling tuned from the soak test.
 - Exit: `check:examples` green; registry entry visible; evals re-run without regression.
 

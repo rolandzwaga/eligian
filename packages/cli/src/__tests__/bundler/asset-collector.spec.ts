@@ -17,7 +17,7 @@ import {
   type CollectOptions,
   collectAssets,
   createOutputPathTracker,
-  extractCSSUrls,
+  extractCSSUrlsWithLines,
   generateUniqueOutputPath,
 } from '../../bundler/asset-collector.js';
 import { createBundle } from '../../bundler/index.js';
@@ -85,14 +85,16 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     }
   });
 
-  describe('extractCSSUrls', () => {
+  describe('extractCSSUrlsWithLines', () => {
+    const urlsOf = (css: string) => extractCSSUrlsWithLines(css).map(({ url }) => url);
+
     test('should extract url() references from CSS', () => {
       const cssContent = `
         .hero { background: url('./images/hero.png'); }
         .icon { background-image: url("./icons/star.svg"); }
       `;
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).toContain('./images/hero.png');
       expect(urls).toContain('./icons/star.svg');
@@ -101,7 +103,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     test('should extract url() without quotes', () => {
       const cssContent = '.bg { background: url(./image.png); }';
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).toContain('./image.png');
     });
@@ -115,7 +117,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
         }
       `;
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).toContain('./fonts/custom.woff2');
       expect(urls).toContain('./fonts/custom.woff');
@@ -124,7 +126,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     test('should skip http:// URLs', () => {
       const cssContent = '.external { background: url("http://example.com/image.png"); }';
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).not.toContain('http://example.com/image.png');
       expect(urls).toHaveLength(0);
@@ -133,7 +135,7 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     test('should skip https:// URLs', () => {
       const cssContent = '.external { background: url("https://cdn.example.com/image.png"); }';
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).not.toContain('https://cdn.example.com/image.png');
       expect(urls).toHaveLength(0);
@@ -142,33 +144,21 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
     test('should skip data: URIs', () => {
       const cssContent = '.icon { background: url("data:image/svg+xml,%3Csvg%3E%3C/svg%3E"); }';
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).toHaveLength(0);
-    });
-
-    test('should deduplicate URLs', () => {
-      const cssContent = `
-        .btn1 { background: url('./shared.png'); }
-        .btn2 { background: url('./shared.png'); }
-      `;
-
-      const urls = extractCSSUrls(cssContent);
-
-      expect(urls).toHaveLength(1);
-      expect(urls).toContain('./shared.png');
     });
 
     test('should return empty array for CSS without URLs', () => {
       const cssContent = '.button { color: blue; padding: 10px; }';
 
-      const urls = extractCSSUrls(cssContent);
+      const urls = urlsOf(cssContent);
 
       expect(urls).toEqual([]);
     });
 
     test('should return empty array for empty CSS', () => {
-      const urls = extractCSSUrls('');
+      const urls = urlsOf('');
 
       expect(urls).toEqual([]);
     });
@@ -375,7 +365,6 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
       );
 
       expect(manifest.assets.size).toBe(0);
-      expect(manifest.cssSourceFiles).toEqual([]);
     });
 
     test('should fail with AssetNotFoundError for missing asset', async () => {
@@ -451,20 +440,6 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
       expect(asset.inline).toBe(true);
       expect(asset.dataUri).toBeDefined();
       expect(asset.dataUri).toMatch(/^data:image\/png;base64,/);
-    });
-
-    test('should track CSS source files in manifest', async () => {
-      const css1Path = path.join(tmpdir, 'main.css');
-      const css2Path = path.join(tmpdir, 'theme.css');
-
-      await fs.writeFile(css1Path, '.main { color: blue; }');
-      await fs.writeFile(css2Path, '.theme { color: red; }');
-
-      const manifest = await Effect.runPromise(
-        collectAssets(createMinimalConfig(), [css1Path, css2Path], tmpdir, defaultOptions)
-      );
-
-      expect(manifest.cssSourceFiles).toEqual([css1Path, css2Path]);
     });
 
     test('should handle fonts with correct MIME type', async () => {
@@ -559,7 +534,6 @@ describe('Asset Collector (Feature 040, Phase 4)', () => {
       );
 
       expect(manifest.assets.size).toBe(0);
-      expect(manifest.cssSourceFiles).toEqual([cssPath]);
     });
 
     test('should handle CSS with only comments (no url references)', async () => {

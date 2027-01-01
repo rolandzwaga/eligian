@@ -14,8 +14,9 @@ import { Effect, Schema } from 'effect';
 import { fmtFiles } from '../../fmt.js';
 import { checkPrograms, type GateContext } from '../brief/gate.js';
 import { CompilerLock } from '../compiler-lock.js';
-import { type ToolError, ToolFailure, toToolError } from '../errors.js';
+import { type ToolError, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPatterns } from '../paths.js';
+import { defineTool, headerOf } from '../tool.js';
 
 /** What every tool handler receives from the server (plan C9). */
 export interface ToolContext {
@@ -67,17 +68,13 @@ export const summarizeArgs = (
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Destructive, false)
     .annotate(ai.Tool.Idempotent, true);
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 export const handle = (
   params: typeof Parameters.Type,
@@ -97,7 +94,7 @@ export const handle = (
       })
     );
     return {
-      header: header(context, files.length === 1 ? files[0] : root.root),
+      header: headerOf(context, NAME, files.length === 1 ? files[0] : root.root),
       files: results.map(result => ({
         file: result.file,
         formatted: result.formatted,

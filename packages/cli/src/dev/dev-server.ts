@@ -42,7 +42,7 @@ import { BundleCompileError, type BundleResult, createBundle } from '../bundler/
 import { CompilationError, ParseError } from '../compile-file.js';
 import { listen, parseJson, readBody } from '../http.js';
 import { videoOfPartial } from '../render/partial-file.js';
-import { MIME, serveFile } from '../serve-file.js';
+import { decodedPath, fileBelow, MIME, serveFile } from '../serve-file.js';
 import {
   describeRouteError,
   engineErrorText,
@@ -486,10 +486,10 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       );
       return;
     }
-    const pathname = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
-    const file = path.resolve(outputDir, `.${pathname}`);
-    if (file !== outputDir && !file.startsWith(outputDir + path.sep)) {
-      response.writeHead(403).end();
+    const pathname = url.pathname === '/' ? '/index.html' : decodedPath(url);
+    const file = pathname && fileBelow(outputDir, pathname);
+    if (!file) {
+      response.writeHead(pathname === undefined ? 400 : 403).end();
       return;
     }
     if (pathname === '/index.html') {

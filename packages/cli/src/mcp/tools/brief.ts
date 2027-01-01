@@ -97,7 +97,7 @@ import {
 import { type AnswerValue, type Question, TREE, TREE_VERSION } from '../brief/tree.js';
 import { RoundItemSchema } from '../brief/wire.js';
 import type { CompilerLock } from '../compiler-lock.js';
-import { type ToolError, ToolFailure, ToolIoError, toToolError } from '../errors.js';
+import { type ToolError, ToolIoError, toToolError } from '../errors.js';
 import {
   type EffectAi,
   type ProjectRoot,
@@ -106,6 +106,7 @@ import {
   resolveInputPatterns,
 } from '../paths.js';
 import { readStoryboard, type Storyboard } from '../storyboard.js';
+import { defineTool } from '../tool.js';
 import type { ToolContext } from './check.js';
 
 export { makeFacts } from '../brief/facts.js';
@@ -334,11 +335,10 @@ export const summarizeResult = (
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Meta, { 'anthropic/alwaysLoad': true })
     .annotate(ai.Tool.Destructive, false)

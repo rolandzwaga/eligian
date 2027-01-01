@@ -13,7 +13,7 @@ import { Effect, Exit } from 'effect';
 import { type BundleResult, createBundle } from '../bundler/index.js';
 import { describeFailure, describeReport } from '../dev/dev-server.js';
 import { parseRuntimeReport } from '../dev/runtime-reports.js';
-import { serveFile } from '../serve-file.js';
+import { decodedPath, fileBelow, serveFile } from '../serve-file.js';
 import { type NamedTimeline, namedTimelines } from '../timeline-choice.js';
 import { type Browser, BrowserError, launchBrowser, type Tab } from './browser.js';
 import type { PageAnswer, PageOptions } from './page/render-page.js';
@@ -157,21 +157,15 @@ async function buildBundle(entry: string, outputDir: string): Promise<BundleResu
 export async function serveDirectory(directory: string) {
   const encoderPage = `<!doctype html><title>encoder</title><script>${pageScript('render-encoder.js')}</script>`;
   const server = http.createServer((request, response) => {
-    const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-    if (pathname === ENCODER_PATH) {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    if (url.pathname === ENCODER_PATH) {
       response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(encoderPage);
       return;
     }
-    let name: string;
-    try {
-      name = decodeURIComponent(pathname);
-    } catch {
-      response.writeHead(400).end();
-      return;
-    }
-    const file = path.join(directory, name === '/' ? 'index.html' : name);
-    if (path.relative(directory, file).startsWith('..')) {
-      response.writeHead(403).end();
+    const pathname = url.pathname === '/' ? '/index.html' : decodedPath(url);
+    const file = pathname && fileBelow(directory, pathname);
+    if (!file) {
+      response.writeHead(pathname === undefined ? 400 : 403).end();
       return;
     }
     serveFile(file, request, response).catch(() => response.destroy());

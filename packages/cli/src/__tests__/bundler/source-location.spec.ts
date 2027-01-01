@@ -148,7 +148,7 @@ describe('Source Location Tracking (IMP4)', () => {
     });
 
     test('should return duplicate URLs with their respective line numbers', () => {
-      // Unlike extractCSSUrls() which deduplicates, this function returns all occurrences
+      // Returns all occurrences
       // because each occurrence needs its own line number for error reporting
       const css = `.a { background: url('./shared.png'); }
 .b { background: url('./shared.png'); }`;

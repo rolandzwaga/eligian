@@ -38,11 +38,12 @@ import {
 } from '@eligian/language/mcp';
 import { Effect, Schema } from 'effect';
 import { CompilerLock } from '../compiler-lock.js';
-import { type ToolError, ToolFailure, toToolError } from '../errors.js';
+import { type ToolError, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { controllerCard, eventLine, eventName, operationCard } from '../knowledge/render.js';
 import type { Knowledge } from '../knowledge/types.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
+import { defineTool, headerOf } from '../tool.js';
 
 /** What every tool handler receives from the server (plan C9). */
 export interface ToolContext {
@@ -115,18 +116,14 @@ export const summarizeArgs = (params: OperationsParameters): Readonly<Record<str
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Meta, { 'anthropic/alwaysLoad': true })
     .annotate(ai.Tool.Readonly, true)
     .annotate(ai.Tool.Destructive, false);
-
-const header = (context: ToolContext, resolvedPath: string | undefined): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath ?? '-'}`;
 
 /** The registry operations plus, with a program, its host operations (C5), and the overlays. */
 interface Lookup {
@@ -301,7 +298,7 @@ export const handle = (
   if (input === undefined) {
     return loadKnowledge(context.docsRoot).pipe(
       Effect.map(knowledge => ({
-        header: header(context, undefined),
+        header: headerOf(context, NAME, undefined),
         ...answer(params, { program: undefined, hostSignatures: [], overlays: knowledge.overlays }),
       }))
     );
@@ -319,6 +316,6 @@ export const handle = (
       context.requestId,
       Effect.sync(() => answer(params, lookupOf(parseProgram(source), knowledge.overlays)))
     );
-    return { header: header(context, file), ...result };
+    return { header: headerOf(context, NAME, file), ...result };
   });
 };

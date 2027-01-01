@@ -21,7 +21,6 @@ import { inlineCssImports } from './css-imports.js';
 import { processCSS } from './css-processor.js';
 import { hostNodePaths } from './host-build-options.js';
 import { generateHTML } from './html-generator.js';
-import { calculateInlineOverhead } from './inline-overhead.js';
 import { bundleRuntime, extractUsedOperations } from './runtime-bundler.js';
 import {
   BundleError,
@@ -379,9 +378,6 @@ export function createBundle(
     }
 
     // Copy non-inlined assets to assets/ directory
-    let imagesInlined = 0;
-    let imagesCopied = 0;
-
     if (nonInlinedAssets.length > 0) {
       // Create assets directory
       const assetsDir = path.join(outputDir, 'assets');
@@ -406,37 +402,14 @@ export function createBundle(
           size: asset.size,
           type: fileType,
         });
-
-        if (fileType === 'image') {
-          imagesCopied++;
-        }
       }
     }
-
-    // Count inlined images
-    for (const asset of manifest.assets.values()) {
-      if (asset.inline) {
-        const ext = path.extname(asset.sourcePath);
-        if (getFileType(ext) === 'image') {
-          imagesInlined++;
-        }
-      }
-    }
-
-    // Calculate inline overhead (IMP5)
-    const overheadResult = calculateInlineOverhead(manifest.assets);
 
     // Calculate stats
     const stats: BundleStats = {
       fileCount: files.length,
       totalSize: files.reduce((sum, f) => sum + f.size, 0),
-      imagesInlined,
-      imagesCopied,
-      cssFilesCombined: absoluteCssPaths.length,
       bundleTime: Date.now() - startTime,
-      inlinedOriginalSize: overheadResult.inlinedOriginalSize,
-      inlinedEncodedSize: overheadResult.inlinedEncodedSize,
-      inlineOverheadPercent: overheadResult.inlineOverheadPercent,
     };
 
     return {

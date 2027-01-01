@@ -5,11 +5,9 @@ export {
   createFileNotFoundError,
   createPermissionError,
   createReadError,
-  createSecurityError,
   isFileNotFoundError,
   isPermissionError,
   isReadError,
-  isSecurityError,
 } from '@eligian/shared-utils';
 export * from './a11y/a11y-codes.js';
 export { analyze, rulesRun } from './analysis/analyze.js';
@@ -21,7 +19,6 @@ export {
   PROGRAM_CHECKS,
   programCheckOf,
   REVIEW_CODES,
-  type ReviewCode,
 } from './analysis/codes.js';
 export {
   type ProjectGraph,

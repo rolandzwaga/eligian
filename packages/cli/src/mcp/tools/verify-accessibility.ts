@@ -18,8 +18,8 @@ import { type McpDiagnostic, smokeToMcpDiagnostics } from '../diagnostics.js';
 import type { ToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { projectRoot } from '../paths.js';
-import { makeTemp, removeTemp, spawnWithBrowser } from './look.js';
-import { defaultCliPath, type ToolContext } from './smoke.js';
+import { makeTemp, removeTemp, runWithBrowser } from './look.js';
+import type { ToolContext } from './smoke.js';
 
 export interface AccessibilityStep {
   readonly result: 'ok' | 'failed' | 'skipped';
@@ -135,18 +135,17 @@ export const accessibilityStep = (
     const outcome = yield* Effect.acquireUseRelease(
       makeTemp('a11y'),
       temp =>
-        spawnWithBrowser(
-          context.smoke?.cliPath ?? defaultCliPath(),
+        runWithBrowser(
           [
             'a11y',
             ...files,
             '--format=json',
             ...(options.timelines ?? []).map(name => `--timeline=${name}`),
           ],
-          root.root,
           temp,
           options.timeoutMs,
-          context.smoke?.onSpawn
+          root.root,
+          context
         ),
       removeTemp
     );

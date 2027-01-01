@@ -26,6 +26,7 @@ on:
       - 'packages/shared-utils/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/pages.yml'
+      - '.github/actions/setup/**'
   workflow_dispatch:
 
 # Least privilege by default: jobs only get read access unless they opt into more.
@@ -50,17 +51,8 @@ jobs:
           # Don't leave the GITHUB_TOKEN in .git/config; this job never pushes.
           persist-credentials: false
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node.js 24
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Setup pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
 
       # Only the CLI and the workspace packages it depends on, and the playground (not the
       # extension). Selected by path: the root, the CLI and the extension are all named `eligian`, so `eligian...` also

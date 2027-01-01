@@ -16,8 +16,9 @@ import { createInspectClient, InspectError } from '../../dev/inspect-client.js';
 import type { Playhead } from '../../dev/inspect-messages.js';
 import { describeSeekCheck, SeekCheck } from '../../trace/seek-check.js';
 import { describeTrace, firstFailures, Trace, TraceFilter } from '../../trace/trace.js';
-import { type ToolError, ToolFailure, ToolIoError, ToolNotFound, toToolError } from '../errors.js';
+import { type ToolError, ToolIoError, ToolNotFound, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
+import { defineTool, LARGE_ANSWER } from '../tool.js';
 
 export interface ToolContext {
   readonly ai: EffectAi;
@@ -142,16 +143,15 @@ export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>>
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     // It moves the presentation the user looks at; it changes no file
     .annotate(ai.Tool.Readonly, false)
     .annotate(ai.Tool.Destructive, false)
-    .annotate(ai.Tool.Meta, { 'anthropic/maxResultSizeChars': 200000 });
+    .annotate(ai.Tool.Meta, LARGE_ANSWER);
 
 type PageStep = Exclude<typeof Step.Type, { readonly reload: true } | { readonly seekCheck: true }>;
 

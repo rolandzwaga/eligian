@@ -46,6 +46,8 @@ const REPO = path.resolve(HERE, '..', '..');
 const CLI_DIR = path.join(REPO, 'packages', 'cli');
 const RESULTS_DIR = path.join(HERE, 'results');
 const RUBRIC_FILE = path.join(HERE, 'rubric.md');
+/** The page that teaches agents the storyboard: the judge reads its template from there. */
+const STORYBOARD_PAGE = path.join(CLI_DIR, 'src/mcp/knowledge/curriculum/storyboard.md');
 /** Spec 059 FR-042: the round-message judge's pinned prompt. */
 const INTERVIEW_JUDGE_FILE = path.join(HERE, 'interview-judge.md');
 /** Spec 059 FR-039: the simulated user's prompt (the hook script reads the same file, FR-040). */
@@ -58,7 +60,7 @@ const { claudeInvocation, noToolsArgs } = createRequire(import.meta.url)('./clau
   claudeInvocation(
     args: readonly string[],
     env: NodeJS.ProcessEnv
-  ): { command: string; args: string[]; shell: boolean };
+  ): { command: string; args: string[]; shell: boolean; input?: string };
   noToolsArgs(o: { model: string; mcpConfig: string; isolation: Isolation }): string[];
 };
 const WINDOWS = process.platform === 'win32';
@@ -301,17 +303,40 @@ function exec(command: string, args: readonly string[], options: SpawnSyncOption
   return String(result.stdout ?? '');
 }
 
+/** Runs `claude`, in every place in the one way that `claude.cjs` gives; `input` goes to stdin. */
+function spawnClaude(
+  args: readonly string[],
+  options: {
+    readonly env: NodeJS.ProcessEnv;
+    readonly timeout: number;
+    readonly cwd?: string;
+    readonly input?: string;
+    readonly stderr?: 'inherit' | 'pipe';
+  }
+) {
+  const start = claudeInvocation(args, options.env);
+  const input = options.input ?? start.input;
+  return spawnSync(start.command, start.args, {
+    cwd: options.cwd,
+    env: options.env,
+    shell: start.shell,
+    input,
+    encoding: 'utf8',
+    stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', options.stderr ?? 'inherit'],
+    maxBuffer: MAX_BUFFER,
+    timeout: options.timeout,
+  });
+}
+
 /**
  * Spec 059 FR-048 (plan "Isolation", P2): the ids of the installed plugins, read once per run with
  * `claude plugin list --json` (an array of objects with an `id`). A failure gives no ids and a
  * warning, printed to stderr and recorded in the summary.
  */
 function installedPlugins(lib: RunBundle): { ids: string[]; warning?: string } {
-  const result = spawnSync('claude', ['plugin', 'list', '--json'], {
-    encoding: 'utf8',
+  const result = spawnClaude(['plugin', 'list', '--json'], {
     env: lib.spawnEnv({ base: process.env, isolation: lib.agentIsolation() }),
-    stdio: ['ignore', 'pipe', 'pipe'],
-    maxBuffer: MAX_BUFFER,
+    stderr: 'pipe',
     timeout: JUDGE_TIMEOUT_MS,
   });
   let failure: string;
@@ -367,6 +392,9 @@ interface PinnedPrompt {
   readonly prompt: string;
 }
 
+/** Where rubric.md gets the template of the storyboard. */
+const TEMPLATE_SLOT = '{{template}}';
+
 /** The rubric of FR-009. */
 type Rubric = PinnedPrompt;
 
@@ -379,6 +407,17 @@ function loadPinnedPrompt(file: string): PinnedPrompt {
     throw new Error(`${file} needs a frontmatter line \`judge-model: <model id>\``);
   }
   return { model, prompt: match[2].trim() };
+}
+
+/** rubric.md, with the template and its column rules as agents learn them. */
+function loadRubric(): Rubric {
+  const page = fs.readFileSync(STORYBOARD_PAGE, 'utf8').replace(/\r\n/g, '\n');
+  const taught = /^## The template\n[\s\S]*?(?=^## From rows to code$)/m.exec(page)?.[0];
+  const { model, prompt } = loadPinnedPrompt(RUBRIC_FILE);
+  if (taught === undefined || !prompt.includes(TEMPLATE_SLOT)) {
+    throw new Error(`${RUBRIC_FILE} has no ${TEMPLATE_SLOT}, or ${STORYBOARD_PAGE} no template`);
+  }
+  return { model, prompt: prompt.replace(TEMPLATE_SLOT, () => taught.trim()) };
 }
 
 /**
@@ -394,19 +433,10 @@ function askWithoutTools(
   fs.mkdirSync(o.dir, { recursive: true });
   const mcpConfig = path.join(o.dir, 'mcp-empty.json');
   fs.writeFileSync(mcpConfig, `${JSON.stringify({ mcpServers: {} }, null, 2)}\n`);
-  const env = lib.spawnEnv({ base: process.env, isolation: o.isolation });
-  const { command, args, shell } = claudeInvocation(
-    noToolsArgs({ model: o.model, mcpConfig, isolation: o.isolation }),
-    env
-  );
-  const result = spawnSync(command, args, {
+  const result = spawnClaude(noToolsArgs({ model: o.model, mcpConfig, isolation: o.isolation }), {
     cwd: o.dir,
     input: o.prompt,
-    encoding: 'utf8',
-    env,
-    shell,
-    stdio: ['pipe', 'pipe', 'inherit'],
-    maxBuffer: MAX_BUFFER,
+    env: lib.spawnEnv({ base: process.env, isolation: o.isolation }),
     timeout: JUDGE_TIMEOUT_MS,
   });
   if (result.error || result.status !== 0) {
@@ -551,18 +581,13 @@ async function runOnce(ctx: RunContext, id: string, arm: Arm, n: number): Promis
           }
         : {}),
     });
-    // 4. The agent (claude.exe on Windows: no shell, so the prompt needs no quoting), isolated
-    //    (spec 059 FR-048).
+    // 4. The agent, isolated (spec 059 FR-048).
     const started = Date.now();
-    const agent = spawnSync(
-      'claude',
+    const agent = spawnClaude(
       lib.caseAgentArgv({ prompt: evalCase.prompt, setup, model, isolation: ctx.isolation }),
       {
         cwd: dir,
-        encoding: 'utf8',
         env: lib.spawnEnv({ base: process.env, setup, isolation: ctx.isolation }),
-        stdio: ['ignore', 'pipe', 'inherit'],
-        maxBuffer: MAX_BUFFER,
         timeout: AGENT_TIMEOUT_MS,
       }
     );
@@ -769,15 +794,11 @@ async function interviewOnce(
       agentTurn: async ({ message: text, sessionId, turn }) => {
         console.error(`run: ${tag} turn ${turn}`);
         const started = Date.now();
-        const agent = spawnSync(
-          'claude',
+        const agent = spawnClaude(
           lib.interviewTurnArgv({ message: text, sessionId, setup, model: ctx.model, isolation }),
           {
             cwd: dir,
-            encoding: 'utf8',
             env: lib.spawnEnv({ base: process.env, setup, isolation }),
-            stdio: ['ignore', 'pipe', 'inherit'],
-            maxBuffer: MAX_BUFFER,
             timeout: AGENT_TIMEOUT_MS,
           }
         );
@@ -976,7 +997,7 @@ async function main(argv: readonly string[]): Promise<number> {
   let tarball: string | undefined;
   try {
     const rubric = args.arms.some(arm => arm !== 'A-none')
-      ? loadPinnedPrompt(RUBRIC_FILE)
+      ? loadRubric()
       : undefined;
     // Spec 059 FR-048: one isolation for every claude spawn of the run.
     const plugins = installedPlugins(lib);

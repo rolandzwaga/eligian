@@ -30,8 +30,6 @@ async function createTempDir(): Promise<string> {
 function createTestManifest(assets: Map<string, AssetEntry> = new Map()): AssetManifest {
   return {
     assets,
-    combinedCSS: '',
-    cssSourceFiles: [],
   };
 }
 
@@ -40,7 +38,6 @@ function createTestManifest(assets: Map<string, AssetEntry> = new Map()): AssetM
  */
 function createAssetEntry(overrides: Partial<AssetEntry> = {}): AssetEntry {
   return {
-    originalRef: './image.png',
     sourcePath: '/test/images/image.png',
     outputPath: 'assets/image.png',
     size: 1024,

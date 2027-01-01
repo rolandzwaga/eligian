@@ -26,6 +26,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- **`eligian dev`** answers 400 to an address that it cannot decode. It was an error 500.
 - **The Locale Editor** keeps the line breaks of a text, saves what you typed just before Ctrl+S, and keeps the indentation and the last line of the file, so a change of one word is a change of one line. A text that is `null` is one to write, and a value that is no text is reported instead of hidden.
 - **The preview** loads fonts and stylesheets from https, as the bundle does, and its list of events no longer slows a long presentation down: it keeps the last 200.
 - **`\u00e9`, `\u{1f600}` and `\x41` in a string** are the character. They were the letters after the backslash.

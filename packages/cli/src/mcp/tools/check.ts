@@ -22,9 +22,10 @@ import { summarize } from '../../check/reporters.js';
 import { checkPrograms, type GateContext } from '../brief/gate.js';
 import { CompilerLock } from '../compiler-lock.js';
 import { McpDiagnosticSchema, toMcpDiagnostics } from '../diagnostics.js';
-import { type ToolError, ToolFailure, toToolError } from '../errors.js';
+import { type ToolError, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { type EffectAi, projectRoot, resolveInputPatterns } from '../paths.js';
+import { defineTool, headerOf } from '../tool.js';
 import type { LatestLookup, UpdateNotice } from '../versions.js';
 
 /** What every tool handler receives from the server (plan C9). */
@@ -116,17 +117,13 @@ export const summarizeResult = (
 };
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Meta, { 'anthropic/alwaysLoad': true })
     .annotate(ai.Tool.Readonly, true);
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -192,7 +189,7 @@ export const handle = (
         }) ?? Promise.resolve(undefined)
     );
     return {
-      header: header(context, files.length === 1 ? files[0] : root.root),
+      header: headerOf(context, NAME, files.length === 1 ? files[0] : root.root),
       ok: summary.errors === 0 && summary.warnings <= options.maxWarnings,
       root: root.root,
       files: results.map(result => ({

@@ -15,11 +15,9 @@
  * pinned exactly).
  */
 // @effect-diagnostics unstableApiUsage:off
-import { type ChildProcess, spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Effect, Schema } from 'effect';
 import { isLibrary } from '../../check/check-command.js';
@@ -39,7 +37,7 @@ import {
   McpDiagnosticSchema,
   smokeToMcpDiagnostics,
 } from '../diagnostics.js';
-import { type ToolError, ToolFailure, ToolIoError, toToolError } from '../errors.js';
+import { type ToolError, ToolIoError, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import {
   type EffectAi,
@@ -48,6 +46,8 @@ import {
   resolveInputPath,
   resolveInputPatterns,
 } from '../paths.js';
+import { type CliOutcome, defaultCliPath, runCli, toServerLog } from '../run-cli.js';
+import { defineTool, headerOf, LARGE_ANSWER } from '../tool.js';
 
 /** The test seams of FR-041. */
 export interface SmokeToolOptions {
@@ -168,21 +168,13 @@ export const summarizeArgs = (params: Params): Readonly<Record<string, unknown>>
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Readonly, true)
-    .annotate(ai.Tool.Meta, { 'anthropic/maxResultSizeChars': 200000 });
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
-
-/** The `bin/cli.js` beside the running bundle (`dist/cli.mjs` → `bin/cli.js`). */
-export const defaultCliPath = (): string =>
-  fileURLToPath(new URL('../bin/cli.js', import.meta.url));
+    .annotate(ai.Tool.Meta, LARGE_ANSWER);
 
 /** How the child gets its scenario: none, a file as is, or a temp file to write. */
 type ScenarioSource =
@@ -262,50 +254,6 @@ interface NdjsonLine {
   readonly [key: string]: unknown;
 }
 
-interface ChildOutcome {
-  readonly lines: readonly NdjsonLine[];
-  readonly exitCode: number | null;
-  readonly timedOut: boolean;
-  readonly stderr: string;
-}
-
-/** Kills the child (unless it already exited) and resolves once it has exited. */
-export const killAndWait = (child: ChildProcess): Promise<void> =>
-  new Promise(resolve => {
-    if (child.exitCode !== null || child.signalCode !== null) {
-      resolve();
-      return;
-    }
-    child.once('exit', () => resolve());
-    child.kill();
-  });
-
-/** Calls `onLine` with each complete line of the stream; returns the flush of the rest. */
-const splitLines = (
-  stream: NodeJS.ReadableStream,
-  onLine: (line: string) => void
-): (() => void) => {
-  let rest = '';
-  stream.setEncoding('utf8');
-  stream.on('data', (chunk: string) => {
-    rest += chunk;
-    let newline = rest.indexOf('\n');
-    while (newline !== -1) {
-      onLine(rest.slice(0, newline).replace(/\r$/, ''));
-      rest = rest.slice(newline + 1);
-      newline = rest.indexOf('\n');
-    }
-  });
-  return () => {
-    if (rest !== '') onLine(rest);
-    rest = '';
-  };
-};
-
-const toStderr = (line: string): void => {
-  process.stderr.write(`smoke: ${line}\n`);
-};
-
 const parseLine = (line: string): NdjsonLine | undefined => {
   try {
     const value: unknown = JSON.parse(line);
@@ -319,58 +267,17 @@ const parseLine = (line: string): NdjsonLine | undefined => {
   }
 };
 
-/**
- * The child run (FR-041–FR-044). The returned canceler kills the child and waits for its exit,
- * so an interrupted call leaves no process behind.
- */
-const spawnSmoke = (
-  cliPath: string,
-  args: readonly string[],
-  cwd: string,
-  timeoutMs: number,
-  onSpawn: SmokeToolOptions['onSpawn'],
-  scenarioFile: string | undefined
-): Effect.Effect<ChildOutcome, ToolError> =>
-  Effect.callback<ChildOutcome, ToolError>(resume => {
-    const lines: NdjsonLine[] = [];
-    const stderr: string[] = [];
-    let timedOut = false;
-    const child = spawn(process.execPath, [cliPath, ...args], {
-      cwd,
-      shell: false,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    const flushOut = splitLines(child.stdout!, line => {
-      if (line === '') return;
-      const parsed = parseLine(line);
-      if (parsed) lines.push(parsed);
-      else toStderr(line);
-    });
-    const flushErr = splitLines(child.stderr!, line => {
-      stderr.push(line);
-      toStderr(line);
-    });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      child.kill();
-    }, timeoutMs);
-    child.once('error', error => {
-      clearTimeout(timer);
-      resume(Effect.fail(toToolError('read', cliPath)(error)));
-    });
-    child.once('close', exitCode => {
-      clearTimeout(timer);
-      // After a kill the last line may be cut off: only complete lines count (FR-042)
-      if (!timedOut) flushOut();
-      flushErr();
-      resume(Effect.succeed({ lines, exitCode, timedOut, stderr: stderr.join('\n') }));
-    });
-    if (child.pid !== undefined) onSpawn?.(child.pid, scenarioFile);
-    return Effect.promise(() => {
-      clearTimeout(timer);
-      return killAndWait(child);
-    });
+/** The child's ndjson; a line that is not goes to the log of the server (FR-044). */
+function linesOf({ stdout, timedOut }: CliOutcome): NdjsonLine[] {
+  const texts = stdout.split(/\r?\n/);
+  // After a kill the last line may be cut off: only complete lines count (FR-042)
+  const complete = timedOut ? texts.slice(0, -1) : texts;
+  return complete.flatMap(text => {
+    const line = parseLine(text);
+    if (line === undefined && text !== '') toServerLog('smoke', `${text}\n`);
+    return line ?? [];
   });
+}
 
 /** The concise steps (FR-005, FR-045): per step, the snapshot entries that changed. */
 const conciseSteps = (steps: readonly ScenarioStepResult[]): ScenarioStepResult[] =>
@@ -430,7 +337,7 @@ export const handle = (
     const timeoutMs = params.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const cliPath = context.smoke?.cliPath ?? defaultCliPath();
     const run = (scenarioFile: string | undefined) =>
-      spawnSmoke(
+      runCli(
         cliPath,
         [
           'smoke',
@@ -446,20 +353,22 @@ export const handle = (
             : ['--step-timeout-ms', String(params.stepTimeoutMs)]),
           ...(params.trace === undefined ? [] : ['--trace', JSON.stringify(params.trace)]),
         ],
-        root.root,
-        timeoutMs,
-        context.smoke?.onSpawn,
-        scenarioFile
+        {
+          cwd: root.root,
+          timeoutMs,
+          onSpawn: pid => context.smoke?.onSpawn?.(pid, scenarioFile),
+        }
       );
     const outcome =
       source.kind === 'temp'
         ? yield* Effect.acquireUseRelease(writeScenario(source.scenario), run, removeScenario)
         : yield* run(source.kind === 'file' ? source.file : undefined);
 
+    const lines = linesOf(outcome);
     if (outcome.exitCode === 2 && !outcome.timedOut) {
       return yield* usage(`eligian smoke exited 2: ${outcome.stderr.trim()}`);
     }
-    if (!outcome.timedOut && !outcome.lines.some(line => line.type === 'summary')) {
+    if (!outcome.timedOut && !lines.some(line => line.type === 'summary')) {
       return yield* usage(
         `eligian smoke exited ${outcome.exitCode} without a summary: ${outcome.stderr.trim()}`
       );
@@ -469,7 +378,7 @@ export const handle = (
     const steps: ScenarioStepResult[] = [];
     const problems: FileSmokeProblem[] = [];
     let trace: Trace | undefined;
-    for (const line of outcome.lines) {
+    for (const line of lines) {
       const file = typeof line.file === 'string' ? line.file : undefined;
       if (line.type === 'file' && file !== undefined) {
         resultFiles.push({ file, timelines: [] });
@@ -496,7 +405,7 @@ export const handle = (
       fs.readFileSync(file, 'utf8')
     );
     return {
-      header: header(context, files.length === 1 ? files[0] : root.root),
+      header: headerOf(context, NAME, files.length === 1 ? files[0] : root.root),
       ok: !outcome.timedOut && diagnostics.every(d => d.severity !== 'error'),
       files: resultFiles,
       steps: params.response_format === 'detailed' ? steps : conciseSteps(steps),

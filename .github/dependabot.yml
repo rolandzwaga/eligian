@@ -113,10 +113,12 @@ updates:
     # review (e.g. effect, eligius, vitest, biome, langium toolchain).
 
   # ---------------------------------------------------------------------------
-  # GitHub Actions used by the CI workflow
+  # GitHub Actions used by the workflows ("/") and by the shared setup action
   # ---------------------------------------------------------------------------
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/setup"
     schedule:
       interval: "weekly"
       day: "monday"

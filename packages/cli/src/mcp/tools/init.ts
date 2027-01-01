@@ -20,8 +20,9 @@ import { toGlobPath } from '../../check/files.js';
 import { runInit, titleFromDirectory } from '../../init.js';
 import { type ApprovedSet, checkPrograms, type GateContext } from '../brief/gate.js';
 import type { RecordEntry } from '../brief/known-programs.js';
-import { type ToolError, ToolFailure, ToolIoError, toToolError } from '../errors.js';
+import { type ToolError, ToolIoError, toToolError } from '../errors.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
+import { defineTool, headerOf } from '../tool.js';
 
 export const NAME = 'eligian_init' as const;
 
@@ -84,17 +85,13 @@ export const summarizeArgs = (params: InitParameters): Readonly<Record<string, u
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Destructive, false)
     .annotate(ai.Tool.Idempotent, true);
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
 
 /** §4's next steps (Phase 3 FR-051). */
 const nextSteps = (target: string): string[] => [
@@ -179,7 +176,7 @@ export const handle = (
     }
 
     return {
-      header: header(context, target),
+      header: headerOf(context, NAME, target),
       directory: target,
       template: params.template,
       written: starter,

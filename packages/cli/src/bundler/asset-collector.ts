@@ -80,18 +80,6 @@ export function extractCSSUrlsWithLines(cssContent: string): CSSUrlRef[] {
     });
 }
 
-/**
- * Extract url() references from CSS content
- *
- * Returns unique, local URLs only (skips external and data URIs)
- *
- * @param cssContent - CSS content string
- * @returns Array of unique URL references
- */
-export function extractCSSUrls(cssContent: string): string[] {
-  return [...new Set(extractCSSUrlsWithLines(cssContent).map(({ url }) => url))];
-}
-
 /** The file that a reference in the configuration names: relative to the directory of the program */
 const fileOf = (address: string, basePath: string): string =>
   path.resolve(basePath, splitAddress(address).file);
@@ -312,7 +300,6 @@ export function collectAssets(
         }
 
         const entry: AssetEntry = {
-          originalRef: urlRef,
           sourcePath: absolutePath,
           outputPath: generateUniqueOutputPath(absolutePath, pathTracker),
           size: stat.size,
@@ -368,7 +355,6 @@ export function collectAssets(
         (origin === 'layout' && shouldInlineAsset(extension, stat.size, options.inlineThreshold));
 
       assets.set(absolutePath, {
-        originalRef: address,
         sourcePath: absolutePath,
         outputPath: generateUniqueOutputPath(absolutePath, pathTracker),
         size: stat.size,
@@ -398,12 +384,6 @@ export function collectAssets(
     // Log any collision warnings
     logCollisionWarnings(pathTracker);
 
-    const manifest: AssetManifest = {
-      assets,
-      combinedCSS: '', // Will be filled by css-processor
-      cssSourceFiles: cssFiles,
-    };
-
-    return manifest;
+    return { assets };
   });
 }

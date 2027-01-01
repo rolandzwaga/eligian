@@ -43,10 +43,11 @@ import { checkPrograms, type GateContext } from '../brief/gate.js';
 import { CompilerLock } from '../compiler-lock.js';
 import { type FragmentSelection, fragmentOf } from '../config-fragment.js';
 import { McpDiagnosticSchema, toMcpDiagnostics } from '../diagnostics.js';
-import { type ToolError, ToolFailure, ToolNotFound, toToolError } from '../errors.js';
+import { type ToolError, ToolNotFound, toToolError } from '../errors.js';
 import { loadKnowledge } from '../knowledge/load.js';
 import { ORIGIN_RULES, type OriginRule, ROUTE_RULE } from '../origin-rules.js';
 import { type EffectAi, projectRoot, resolveInputPath } from '../paths.js';
+import { defineTool, headerOf, LARGE_ANSWER } from '../tool.js';
 
 /** What every tool handler receives from the server (plan C9). */
 export interface ToolContext {
@@ -188,17 +189,13 @@ export const summarizeArgs = (params: CompileParameters): Readonly<Record<string
 });
 
 export const makeTool = (ai: EffectAi) =>
-  ai.Tool.make(NAME, {
+  defineTool(ai, NAME, {
     description: DESCRIPTION,
     parameters: Parameters,
     success: Success,
-    failure: ToolFailure,
   })
     .annotate(ai.Tool.Readonly, true)
-    .annotate(ai.Tool.Meta, { 'anthropic/maxResultSizeChars': 200000 });
-
-const header = (context: ToolContext, resolvedPath: string): string =>
-  `eligian ${context.versions.compiler} · eligius ${context.versions.eligius} · ${NAME} · ${resolvedPath}`;
+    .annotate(ai.Tool.Meta, LARGE_ANSWER);
 
 // --- summary -----------------------------------------------------------------
 
@@ -512,7 +509,7 @@ export const handle = (
       try: () => fs.promises.readFile(file, 'utf8'),
       catch: toToolError('read', file),
     });
-    const head = header(context, file);
+    const head = headerOf(context, NAME, file);
     if (isLibrary(source)) return { header: head, ok: false, library: true };
 
     const lock = yield* CompilerLock;

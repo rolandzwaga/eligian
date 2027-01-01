@@ -26,6 +26,7 @@ import { TREE } from '../mcp/brief/tree.js';
 import { briefStateOf, confirmBriefFixture } from '../mcp/evals/brief-fixture.js';
 import { agentIsolation } from '../mcp/evals/harness.js';
 import {
+  type BuiltLine,
   buildReply,
   type ConversationEntry,
   changedAnswerDependents,
@@ -1084,6 +1085,25 @@ describe('SC-028: built replies', () => {
     expect(lines.map(isTagged)).toEqual([true, false, true]);
     expect(fixedAnswers(replyLines(lines))).toBe('1. yes\n3. off');
     expect(fixedAnswers(replyLines(build(sheet, [judgedQ('Approve?')])))).toBeUndefined();
+  });
+
+  it('questions that start with the same words get labels that differ (F085)', () => {
+    const question = (text: string, id: string | undefined, answer: string): BuiltLine => ({
+      question: text,
+      item: null,
+      parts: [{ id, kind: 'states', value: answer }],
+      text: answer,
+    });
+    const reply = replyLines([
+      { ...question('Which tone?', undefined, 'plain'), item: 1 },
+      question('What is the one thing the intro view says?', 'V1:intro', 'AAA'),
+      question('What is the one thing the outro view says?', 'V1:outro', 'BBB'),
+    ]);
+    const labels = reply.map(line => line.label);
+    expect(labels[1]).toBe('"What is the one thing the intro…":');
+    expect(labels[2]).toBe('"What is the one thing the outro…":');
+    const copied = `1. plain\n${labels[1]} AAA\n${labels[2]} BBB`;
+    expect(withFixedAnswers(reply, copied)).toBe(copied);
   });
 
   it('withFixedAnswers puts the built lines in place by label; keeps other lines; appends a missing one', () => {

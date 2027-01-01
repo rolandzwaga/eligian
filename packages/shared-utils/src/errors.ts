@@ -40,23 +40,9 @@ export interface ReadError {
 }
 
 /**
- * Indicates a path traversal attempt (trying to escape project root with `../`).
- *
- * CRITICAL: Import paths are ALWAYS relative to the `.eligian` file's directory.
- * Paths that navigate outside the project root are ILLEGAL.
- */
-export interface SecurityError {
-  readonly _tag: 'SecurityError';
-  readonly path: string;
-  readonly projectRoot: string;
-  readonly message: string;
-  readonly hint?: string;
-}
-
-/**
  * Union type of all file operation errors.
  */
-export type FileOperationError = FileNotFoundError | PermissionError | ReadError | SecurityError;
+export type FileOperationError = FileNotFoundError | PermissionError | ReadError;
 
 /**
  * Creates a FileNotFoundError with standard message and hint.
@@ -106,23 +92,6 @@ export function createReadError(path: string, cause?: unknown): ReadError {
 }
 
 /**
- * Creates a SecurityError with standard message and hint.
- *
- * @param path - Absolute path that failed security check
- * @param projectRoot - Project root boundary that was violated
- * @returns SecurityError instance
- */
-export function createSecurityError(path: string, projectRoot: string): SecurityError {
-  return {
-    _tag: 'SecurityError',
-    path,
-    projectRoot,
-    message: `Path traversal detected: ${path} is outside project root ${projectRoot}`,
-    hint: 'Paths must not escape the project directory using .. segments',
-  };
-}
-
-/**
  * Type guard to check if an error is a FileNotFoundError.
  *
  * @param error - Error to check
@@ -150,14 +119,4 @@ export function isPermissionError(error: unknown): error is PermissionError {
  */
 export function isReadError(error: unknown): error is ReadError {
   return hasTag(error, 'ReadError');
-}
-
-/**
- * Type guard to check if an error is a SecurityError.
- *
- * @param error - Error to check
- * @returns True if error is SecurityError
- */
-export function isSecurityError(error: unknown): error is SecurityError {
-  return hasTag(error, 'SecurityError');
 }
