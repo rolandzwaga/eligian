@@ -4,12 +4,19 @@
  */
 import type { EditorView } from '@codemirror/view';
 import { extensionOf } from './editors.js';
+import { attempt } from './project.js';
 
 export type Pictures = Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
 
 // ---- Kept for the next visit ----
 
 const STORE = 'pictures';
+
+/**
+ * Whether a project has pictures. Chrome can lock a database for good when a page is left that asked
+ * for it for the first time, so the database is not touched before there is a picture.
+ */
+const markOf = (key: string) => `${key}#pictures`;
 
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -49,6 +56,7 @@ async function fromStore<T>(use: (store: IDBObjectStore) => IDBRequest<T>): Prom
 export async function keptPictures(
   key: string
 ): Promise<{ readonly pictures: Pictures; readonly late?: Promise<Pictures> }> {
+  if (!attempt(() => localStorage.getItem(markOf(key)))) return { pictures: {} };
   const answer = fromStore(store => store.get(key) as IDBRequest<Pictures | undefined>).then(
     pictures => pictures ?? {}
   );
@@ -56,12 +64,16 @@ export async function keptPictures(
   return pictures ? { pictures } : { pictures: {}, late: answer };
 }
 
-export const keepPictures = (key: string, pictures: Pictures): Promise<unknown> =>
-  atMost(
-    Object.keys(pictures).length === 0
-      ? fromStore(store => store.delete(key))
-      : fromStore(store => store.put(pictures, key))
-  );
+export async function keepPictures(key: string, pictures: Pictures): Promise<void> {
+  const mark = markOf(key);
+  if (Object.keys(pictures).length > 0) {
+    attempt(() => localStorage.setItem(mark, 'yes'));
+    await atMost(fromStore(store => store.put(pictures, key)));
+  } else if (attempt(() => localStorage.getItem(mark))) {
+    await atMost(fromStore(store => store.delete(key)));
+    attempt(() => localStorage.removeItem(mark));
+  }
+}
 
 // ---- Made small enough ----
 

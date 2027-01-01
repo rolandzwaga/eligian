@@ -38,7 +38,7 @@ export interface OpenProject extends Project {
 }
 
 /** Private windows and full disks have no storage: then nothing is kept */
-function attempt<T>(use: () => T): T | undefined {
+export function attempt<T>(use: () => T): T | undefined {
   try {
     return use();
   } catch {

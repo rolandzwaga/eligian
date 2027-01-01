@@ -6,6 +6,7 @@
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as http from 'node:http';
+import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { JSDOM, VirtualConsole } from 'jsdom';
@@ -2140,4 +2141,30 @@ describe('eligian dev on examples/canvas-globe (spec 060 phase 4)', () => {
     expect(canvases).toBe(1);
     expect(errors).toEqual([]);
   }, 30000);
+});
+
+describe('closing', () => {
+  it('does not wait for a page that is just asking something', async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-closing-'));
+    fs.writeFileSync(path.join(directory, 'main.eligian'), PROGRAM);
+    fs.writeFileSync(path.join(directory, 'layout.html'), '<div id="stage"><p id="a"></p></div>');
+    fs.writeFileSync(path.join(directory, 'styles.css'), '.on { color: red; }');
+    const server = await startDevServer(path.join(directory, 'main.eligian'), {
+      port: 0,
+      log: collect('closing'),
+    });
+    const page = net.connect(Number(new URL(server.url).port), 'localhost');
+    page.on('error', () => {});
+    try {
+      await new Promise<void>(connected => page.once('connect', connected));
+      page.write('GET /__eligian/events HTTP/1.1\r\nHost: localhost\r\n');
+      // The answer to another question: the server has seen the first one by then
+      await fetch(server.url).then(response => response.text());
+
+      await server.close();
+    } finally {
+      page.destroy();
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });

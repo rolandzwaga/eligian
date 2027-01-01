@@ -162,6 +162,8 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
   it('takes your own pictures, makes a photo smaller, and gives each a name of its own', async () => {
     await openPage('');
     await isTrue(NO_PROBLEMS);
+    // Nobody had a picture until now: leaving a page that opens its database can lock that
+    expect(await tab.evaluate('indexedDB.databases().then(all => all.length)')).toBe(0);
     await tab.evaluate(`document.getElementById('open-pictures').click()`);
     await choose(
       { name: 'Mijn hond é.png', type: 'image/png', width: 40 },
@@ -193,7 +195,6 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     const line = `document.querySelector('#file-${layout} .cm-line').textContent`;
     await isTrue(`${line}.endsWith('<img src="./mijn-hond-e.png" alt="">')`);
     await isTrue(`(localStorage.getItem('eligian-playground:') ?? '').includes('mijn-hond-e.png')`);
-    // A page that is left while its database is still writing keeps nothing
     await vi.waitFor(async () => expect(await tab.evaluate(STORED)).toBe('3 pictures'), {
       timeout: 30_000,
       interval: 500,
@@ -261,6 +262,7 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
   });
 
   it('opens when the database of the browser never answers', async () => {
+    await tab.evaluate(`localStorage.setItem('eligian-playground:#pictures', 'yes')`);
     const source = 'IDBFactory.prototype.open = () => ({});';
     const { identifier } = await tab.send<{ identifier: string }>(
       'Page.addScriptToEvaluateOnNewDocument',

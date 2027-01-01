@@ -25,6 +25,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- The playground keeps your own pictures also when you left an earlier page quickly. Chrome could lock its picture database for good then. Pictures from before this version have to be added again.
+- `eligian dev` stops also when a page connects at that moment. It could wait for that page without an end.
 - The playground opens when the picture database of the browser does not answer. It stayed empty.
 - The playground shows your own pictures also when the browser takes more than three seconds to give them. They stayed away until the next visit.
 
