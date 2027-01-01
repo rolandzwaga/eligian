@@ -70,7 +70,8 @@ export interface TracedOperation {
   readonly phase: 'start' | 'end';
   readonly index: number;
   readonly name: string;
-  readonly status: 'running' | 'done' | 'failed';
+  /** `unfollowed`: it still ran when the recording stopped */
+  readonly status: 'running' | 'done' | 'failed' | 'unfollowed';
   readonly error: string | null;
   readonly values: readonly TracedValue[];
 }
@@ -86,7 +87,7 @@ export interface ElementChange {
 
 /** What one operation did to an element. */
 export interface ElementEntry {
-  /** Counts up over all elements */
+  /** When it changed the element last, counted over all elements */
   readonly order: number;
   /** These two are null when several engines run and no operation did it */
   readonly timeline: string | null;
@@ -215,6 +216,7 @@ export interface CheckResult {
   /** Per position and element an index into `states` */
   readonly visits: readonly { readonly position: number; readonly states: readonly number[] }[];
   /** Elements that kept changing while the engine was paused */
+  /** What never came to rest: `card text` */
   readonly restless: readonly string[];
 }
 
@@ -353,7 +355,7 @@ const isPollResponse = object({
       phase: oneOf('start', 'end'),
       index: isNumber,
       name: isString,
-      status: oneOf('running', 'done', 'failed'),
+      status: oneOf('running', 'done', 'failed', 'unfollowed'),
       error: nullable(isString),
       values: listOf(
         object({
@@ -393,7 +395,7 @@ const isElementResponse = object({
               phase: oneOf('start', 'end'),
               index: isNumber,
               name: isString,
-              status: oneOf('running', 'done', 'failed'),
+              status: oneOf('running', 'done', 'failed', 'unfollowed'),
               error: nullable(isString),
             })
           ),

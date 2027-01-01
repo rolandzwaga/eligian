@@ -72,5 +72,10 @@ describe('layout', () => {
     expect(formatShort(7)).toBe('7s');
     expect(formatShort(7.5)).toBe('7.5s');
     expect(formatShort(120)).toBe('2:00');
+    // Rounded up to a full minute
+    expect(formatPosition(119.999)).toBe('2:00.00');
+    expect(formatPosition(59.999)).toBe('1:00.00');
+    expect(formatShort(59.999)).toBe('1:00');
+    expect(formatShort(90.000000001)).toBe('1:30');
   });
 });

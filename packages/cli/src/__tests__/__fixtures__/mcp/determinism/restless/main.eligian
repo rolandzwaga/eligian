@@ -1,0 +1,16 @@
+layout "./layout.html"
+styles "./styles.css"
+extensions "./host.ts" {
+  operation startClock()
+  operation stopClock()
+}
+
+timeline "main" in "#app" using raf {
+  on enter [ startClock() ]
+  on leave [ stopClock() ]
+  at 1s..2s [
+    selectElement("#app")
+    addClass("lit")
+  ] []
+  at 3s..4s [ selectElement("#clock") ] []
+}

@@ -667,6 +667,11 @@ main.eligian
          main.eligian:6:3 — 'main' at 5s
 ```
 
+At each time the run waits until the page has come to rest, for at most 3 s. What still changes
+then, such as the text of a clock that a timer of the host module moves, is left out of the
+comparison and named in one `position-not-compared` warning per timeline. Everything else of the
+element, and the elements around it, are still compared.
+
 Here `at 1s..3s [ selectElement("#box") addClass("in") ] []` adds a class that its end block
 does not remove: an empty end block is the usual cause, and the fix is the inverse operation
 there (`removeClass("in")`). When the program uses `animate`, `tween` or a choreography, or

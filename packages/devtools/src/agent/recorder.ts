@@ -111,6 +111,15 @@ export class Recorder {
       .map(({ actionId, phase, index }) => `${actionId} ${phase} ${index}`);
   }
 
+  /** The recording stops: the engines report nothing more about what still runs. */
+  stop(): void {
+    for (const operation of this.operations) {
+      if (operation.status !== 'running') continue;
+      operation.status = 'unfollowed';
+      operation.revision = ++this.revision;
+    }
+  }
+
   private begin(
     engine: RecordedEngine,
     { run, operation, index }: IOperationExecution,

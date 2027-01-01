@@ -93,6 +93,7 @@ export const SMOKE_CODES = [
   'scenario-message-invalid',
   'smoke-timeout',
   'position-nondeterministic',
+  'position-not-compared',
 ] as const;
 export type SmokeCode = (typeof SMOKE_CODES)[number];
 

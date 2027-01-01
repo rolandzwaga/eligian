@@ -277,6 +277,7 @@ export class Agent implements AgentHook {
       if (on) this.observe(engine);
       else engine.services.operationObserver = undefined;
     }
+    if (!on) this.recorder.stop();
   }
 
   private observe(engine: RegisteredEngine): void {

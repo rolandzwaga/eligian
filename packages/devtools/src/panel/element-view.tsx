@@ -1,7 +1,7 @@
 /** The *Eligius* sidebar of the Elements panel: which operations worked on the chosen element. */
 import type { ElementEntry, ElementResponse } from '../protocol.js';
 import type { ElementSession } from './element-session.js';
-import { formatShort } from './layout.js';
+import { formatShort, statusText } from './layout.js';
 import { EditorChoice, placeOf, SourceLink } from './source-link.js';
 
 export function ElementView({ session }: { session: ElementSession }) {
@@ -106,7 +106,7 @@ function Entry({ session, entry }: { session: ElementSession; entry: ElementEntr
             <span class="quiet">
               {operation.actionName} {operation.phase}
             </span>
-            {operation.status !== 'done' && <em> {operation.status}</em>}
+            {operation.status !== 'done' && <em> {statusText(operation)}</em>}
           </>
         ) : (
           <b

@@ -14,7 +14,7 @@
     },
     {
       "code": "class-never-removed",
-      "count": 42
+      "count": 43
     },
     {
       "code": "syntax-error",
@@ -49,11 +49,11 @@
       "count": 11
     },
     {
-      "code": "css-unused-class",
-      "count": 8
+      "code": "host-operation-in-block-without-select",
+      "count": 10
     },
     {
-      "code": "host-operation-in-block-without-select",
+      "code": "css-unused-class",
       "count": 8
     },
     {
@@ -344,8 +344,8 @@
     "timeline-empty",
     "media-file-missing",
     "missing-dependency",
-    "css-unused-class",
     "host-operation-in-block-without-select",
+    "css-unused-class",
     "timeline-provider-invalid",
     "timeline-required",
     "unknown_event_name",

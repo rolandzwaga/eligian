@@ -26,6 +26,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ### Fixed
 
+- `eligian smoke --determinism` no longer fails on something that always moves, such as a clock of a host module. It waits up to 3 s for the page to come to rest, leaves out what never does and says so in a warning (`position-not-compared`). It also waits for operations that still run.
+- The preview shows times just below a full minute as `2:00.0`, not `1:60.0`.
 - **`eligian dev`** answers 400 to an address that it cannot decode. It was an error 500.
 - **The Locale Editor** keeps the line breaks of a text, saves what you typed just before Ctrl+S, and keeps the indentation and the last line of the file, so a change of one word is a change of one line. A text that is `null` is one to write, and a value that is no text is reported instead of hidden.
 - **The preview** loads fonts and stylesheets from https, as the bundle does, and its list of events no longer slows a long presentation down: it keeps the last 200.
@@ -76,6 +78,19 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - `eligian dev` stops also when a page connects at that moment. It could wait for that page without an end.
 - The playground opens when the picture database of the browser does not answer. It stayed empty.
 - The playground shows your own pictures also when the browser takes more than three seconds to give them. They stayed away until the next visit.
+
+## DevTools 0.4.0 (2027-01-01)
+
+### Changed
+
+- **Seek check**: of an element with something that always moves, such as the text of a clock, only that part is left out of the comparison. Its classes and its style are still compared.
+
+### Fixed
+
+- The history of an element and the seek check name the operation that changed something last, also when an older operation that still runs did it, or when the text of an element inside it changed.
+- An operation that still runs when the recording stops is shown as such, and no longer gets what changes later.
+- Choosing another engine and going back at once no longer leaves the panel without timelines, and the details of an action close with its engine.
+- Times just below a full minute are `2:00.00`, not `1:60.00`.
 
 ## CLI 1.17.0 and extension 1.13.0 (2026-12-31)
 

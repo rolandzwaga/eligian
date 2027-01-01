@@ -24,6 +24,7 @@ import {
   type PathValues,
 } from './dom-state.js';
 import { preview } from './preview.js';
+import { isRestless } from './settle.js';
 
 const POLL_MS = 100;
 /** The longest time without a new position; one position can take two seeks and a wait */
@@ -49,6 +50,7 @@ export interface SeekReport {
   readonly build: string | null;
   readonly positions: number;
   readonly elements: number;
+  /** What never came to rest and is not compared: `card text` */
   readonly restless: readonly string[];
   readonly differences: readonly ReportedDifference[];
 }
@@ -202,8 +204,14 @@ function compare(
     'end-back': statesOf(byPath['end-back']),
     route: statesOf(byPath.route),
   };
-  const ids = linear.ids.filter(id => !restless.has(id));
-  const found = withoutEchoes(findDifferences(states, ids, isUnseen), linear);
+  const found = withoutEchoes(
+    findDifferences(
+      states,
+      linear.ids,
+      (difference, states) => isRestless(restless, difference) || isUnseen(difference, states)
+    ),
+    linear
+  );
 
   const writer = (path: PathKind, position: number, id: string, key: string) => {
     for (const { visits, ids, states, operations } of byPath[path]) {
@@ -232,7 +240,7 @@ function compare(
     timeline: timeline.uri,
     build: linear.build,
     positions: linear.visits.length,
-    elements: ids.length,
+    elements: linear.ids.length,
     restless: [...restless],
     differences: differences.sort((a, b) => a.positions[0] - b.positions[0]),
   };

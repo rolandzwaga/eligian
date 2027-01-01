@@ -63,15 +63,20 @@ export function createSession(page: InspectedPage) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
 
+  /** The next poll asks for them again */
+  const forgetTimelines = () => {
+    describedEngine = null;
+    timelines.value = [];
+  };
+
   const reset = () => {
     lastSeq = 0;
     lastRevision = 0;
     clearedUpTo = 0;
     lastFailure = 0;
-    describedEngine = null;
     engine.value = null;
     state.value = null;
-    timelines.value = [];
+    forgetTimelines();
     allEvents.value = [];
     missed.value = false;
     failure.value = null;
@@ -95,7 +100,7 @@ export function createSession(page: InspectedPage) {
     if (!response.engines.some(({ id }) => id === engine.value)) {
       engine.value = response.engines[0]?.id ?? null;
       state.value = null;
-      timelines.value = [];
+      forgetTimelines();
     } else {
       state.value = response.state;
     }
@@ -203,7 +208,7 @@ export function createSession(page: InspectedPage) {
       batch(() => {
         engine.value = id;
         state.value = null;
-        timelines.value = [];
+        forgetTimelines();
       });
     },
     clearEvents: () => {

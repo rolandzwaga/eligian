@@ -15,8 +15,10 @@ export {
   type SeekReport,
   shownValue,
 } from './check-timeline.js';
+export { positionsOf } from './describe.js';
 export * from './dom-state.js';
 export { ElementHistory, type Moment } from './element-history.js';
 export { preview } from './preview.js';
 export { Recorder } from './recorder.js';
 export { whatDroppedSelection } from './selection.js';
+export { isRestless, restlessParts, settledStates } from './settle.js';

@@ -76,6 +76,29 @@ describe('element history', () => {
     expect(of(box)).toEqual(['addClass']);
   });
 
+  test('the last writer is the one that wrote last, not the one that started last', async () => {
+    const animate = traced('animate');
+    history.begin(animate, { selectedElement: $(box) });
+    box.style.opacity = '0.1';
+    await settle();
+    run('setStyle', box, () => (box.style.opacity = '0.9'));
+    box.style.opacity = '0.5';
+    await settle();
+
+    expect(history.lastWriters(box).get('style')?.name).toBe('animate');
+    expect(of(box).map(text => text.split(';')[0])).toEqual(['setStyle', 'animate']);
+  });
+
+  test('a text is of who wrote last in the element or in one inside it', () => {
+    run('setElementContent', box, () => (box.innerHTML = '<p>one <b>x</b></p>'));
+    const inner = box.querySelector('b')!;
+    run('setElementText', inner, () => (inner.textContent = 'two'));
+    expect(history.lastWriters(box).get('text')?.name).toBe('setElementText');
+
+    run('setElementContent', box, () => (box.innerHTML = 'three'));
+    expect(history.lastWriters(box).get('text')?.name).toBe('setElementContent');
+  });
+
   test('content, texts and new elements', () => {
     const operation = run('setElementContent', box, () => {
       box.innerHTML = '<section><b>new</b></section>\n ';

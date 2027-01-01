@@ -270,6 +270,7 @@ describe('agent', () => {
   describe('recording', () => {
     const record = (on: boolean) => agent().request({ type: 'record', on });
     const operations = () => [...poll().operations].sort((a, b) => a.seq - b.seq);
+    const last = () => operations().pop();
 
     test('nothing is recorded, and nothing observes the engine, until asked for', async () => {
       const { services } = await registered();
@@ -370,6 +371,38 @@ describe('agent', () => {
 
       expect(poll().recording).toBe(true);
       expect(operations()[0]).toMatchObject({ actionName: 'prepare', name: 'setOperationData' });
+    });
+
+    test('what still runs when the recording stops gets no later change', async () => {
+      const configuration = createConfiguration();
+      const [first, ...others] = configuration.timelines[0].timelineActions;
+      const startOperations = [
+        { id: 'a', systemName: 'selectElement', operationData: { selector: '.stage' } },
+        {
+          id: 'b',
+          systemName: 'animate',
+          operationData: { animationProperties: { opacity: 0.5 }, animationDuration: 100 },
+        },
+      ];
+      configuration.timelines[0].timelineActions = [
+        { ...first, startOperations, endOperations: [] } as typeof first,
+        ...others,
+      ];
+      poll();
+      record(true);
+      const { engine } = await page.addEngine('#root', configuration);
+      void engine.start();
+      await vi.waitFor(() => expect(last()?.status).toBe('running'));
+      record(false);
+      expect(last()).toMatchObject({ name: 'animate', status: 'unfollowed' });
+
+      const stage = document.querySelector('.stage')!;
+      await vi.waitFor(() => expect(stage.getAttribute('style')).toBe('opacity: 0.5;'));
+      record(true);
+      stage.classList.add('by-a-controller');
+      const answer = JSON.parse(agent().request({ type: 'element' }, stage)!);
+      const entry = answer.element.entries.pop();
+      expect(entry).toMatchObject({ operation: null, changes: [{ what: 'class' }] });
     });
 
     test('stops when asked to', async () => {

@@ -9,15 +9,9 @@ import type { CheckedState, CheckPlan, CheckResult, OperationPlace } from '../pr
 import { comparedState } from './dom-state.js';
 import type { ElementHistory } from './element-history.js';
 import type { Recorder } from './recorder.js';
+import { restlessParts, settledStates } from './settle.js';
 
-const INTERVAL_MS = 25;
-/** The longest wait for elements that keep changing */
-const MAX_CHANGING_MS = 3000;
-/** The longest wait for operations that go on while nothing changes */
-const MAX_WORKING_MS = 1000;
 const MAX_COMMAND_MS = 10_000;
-
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export interface PathContext {
   readonly page: Window;
@@ -37,7 +31,7 @@ export async function runPath(
   const layout = new DOMParser().parseFromString(configuration.layoutTemplate ?? '', 'text/html');
   const inLayout = [...layout.querySelectorAll('[id]:not([id=""])')];
   const ids = [...new Set(inLayout.map(({ id }) => id))];
-  /** What never comes to rest: ids, and operations that do not end */
+  /** See {@link settledStates} */
   const restless = new Set<string>();
 
   const command = async (what: string, run: () => Promise<unknown>) => {
@@ -55,40 +49,27 @@ export async function runPath(
     }
   };
 
-  /** The state of every id as text, once nothing changes and no operation runs any more. */
-  const settled = async (): Promise<string[]> => {
-    const read = () => ids.map(id => JSON.stringify(comparedState(page, id)));
-    const from = performance.now();
-    let previous = read();
-    for (;;) {
-      finishAnimations(page.document);
-      await delay(INTERVAL_MS);
-      const next = read();
-      const changing = ids.filter((id, i) => !restless.has(id) && next[i] !== previous[i]);
-      const working = recorder.running().filter(operation => !restless.has(operation));
-      const waited = performance.now() - from;
-      const rests = changing.length === 0 && (working.length === 0 || waited >= MAX_WORKING_MS);
-      if (rests || waited >= MAX_CHANGING_MS) {
-        for (const name of [...changing, ...working]) restless.add(name);
-        return next;
-      }
-      previous = next;
-    }
-  };
+  const settled = () =>
+    settledStates({
+      ids,
+      read: id => comparedState(page, id),
+      working: () => recorder.running(),
+      finishAnimations: () => finishAnimations(page.document),
+      restless,
+    });
 
   const states = new Table<CheckedState>();
   const operations = new Table<OperationPlace>();
   const visits: { position: number; states: number[] }[] = [];
 
   const visit = async (position: number) => {
-    const texts = await settled();
-    const rows = texts.map((text, i) => {
+    const rows = (await settled()).map((state, i) => {
       const element = page.document.getElementById(ids[i]);
       const by: Record<string, number> = {};
       for (const [key, place] of element ? elements.lastWriters(element) : []) {
         by[key] = operations.indexOf(place);
       }
-      return states.indexOf({ ...JSON.parse(text), by });
+      return states.indexOf({ ...state, by });
     });
     visits.push({ position, states: rows });
     onProgress();
@@ -132,7 +113,7 @@ export async function runPath(
     states: states.rows,
     operations: operations.rows,
     visits,
-    restless: ids.filter(id => restless.has(id)),
+    restless: restlessParts(restless, ids),
   };
 }
 

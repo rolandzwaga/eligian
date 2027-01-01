@@ -7,8 +7,19 @@ import { placeOf, SourceLink } from './source-link.js';
 
 const LANE_HEIGHT = 20;
 
+/** By id: two engines can have the same program */
+interface ChosenAction {
+  readonly engine: number | null;
+  readonly id: string;
+}
+
 export function TimelineView({ session }: { session: Session }) {
-  const selected = useSignal<ActionDescription | null>(null);
+  const selected = useSignal<ChosenAction | null>(null);
+  const chosen = useComputed(() => {
+    const { engine, id } = selected.value ?? {};
+    if (engine !== session.engine.value) return undefined;
+    return session.timelines.value.flatMap(({ actions }) => actions).find(item => item.id === id);
+  });
   const current = useComputed(() => session.state.value?.timelineUri);
   return (
     <section class="timelines" aria-label="Timelines">
@@ -21,12 +32,8 @@ export function TimelineView({ session }: { session: Session }) {
           selected={selected}
         />
       ))}
-      {selected.value && (
-        <Details
-          session={session}
-          action={selected.value}
-          onClose={() => (selected.value = null)}
-        />
+      {chosen.value && (
+        <Details session={session} action={chosen.value} onClose={() => (selected.value = null)} />
       )}
     </section>
   );
@@ -36,7 +43,7 @@ interface RowProps {
   readonly session: Session;
   readonly timeline: TimelineDescription;
   readonly current: boolean;
-  readonly selected: Signal<ActionDescription | null>;
+  readonly selected: Signal<ChosenAction | null>;
 }
 
 /**
@@ -142,7 +149,7 @@ interface BarProps {
   readonly lane: number;
   readonly end: number;
   readonly uri: string;
-  readonly selected: Signal<ActionDescription | null>;
+  readonly selected: Signal<ChosenAction | null>;
   readonly onSeek: (position: number) => void;
 }
 
@@ -154,6 +161,8 @@ function Bar({ session, action, lane, end, uri, selected, onSeek }: BarProps) {
   const left = percent(action.start, end);
   // An open action runs to the edge, also in a timeline without a length
   const width = (action.end === null ? 100 : percent(action.end, end)) - left;
+  const engine = session.engine.value;
+  const pressed = selected.value?.engine === engine && selected.value?.id === action.id;
   const classes = ['bar'];
   if (active.value) classes.push('active');
   if (action.end === null) classes.push('open');
@@ -161,10 +170,10 @@ function Bar({ session, action, lane, end, uri, selected, onSeek }: BarProps) {
     <button
       type="button"
       class={classes.join(' ')}
-      aria-pressed={selected.value?.id === action.id}
+      aria-pressed={pressed}
       style={{ left: `${left}%`, width: `${width}%`, top: `${lane * LANE_HEIGHT}px` }}
       title={`${action.name}, ${rangeOf(action)}. Click for its operations, double-click to go to its start.`}
-      onClick={() => (selected.value = selected.value?.id === action.id ? null : action)}
+      onClick={() => (selected.value = pressed ? null : { engine, id: action.id })}
       onDblClick={() => onSeek(action.start)}
     >
       {action.summary || action.name}
