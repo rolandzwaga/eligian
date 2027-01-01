@@ -11,7 +11,8 @@
  * The others turn off a check that runs after the validation, in every program of the folder
  * (`packages/extension/src/language/analysis.ts`; all on by default): `eligiusLint` (Eligius' own
  * lint), `review`, `css` (its stylesheets), `accessibility`, `unused` (what nothing uses),
- * `duplicates` (what is written twice) and `structure` (actions in the wrong place).
+ * `duplicates` (what is written twice), `structure` (actions in the wrong place) and `complexity`
+ * (actions that are too big).
  */
 import {
   FINDING_KINDS,
@@ -39,6 +40,7 @@ export class ValidationSettings {
   unused = true;
   duplicates = true;
   structure = true;
+  complexity = true;
 
   constructor(services?: EligianServices) {
     if (!services) return;

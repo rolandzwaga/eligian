@@ -40,6 +40,13 @@ l.eligian  library, used by 1 program
   one  p.eligian
   two  p.eligian
 
+biggest actions (operations, nesting, parameters)
+    1   0   0  one  l.eligian:2
+    1   0   0  two  l.eligian:3
+
+biggest timelines (events)
+    1  t  p.eligian:3
+
 1 program, 1 library`);
     const { programs } = JSON.parse((await project(undefined, 'json')).output);
     expect(programs).toEqual([{ file: 'p.eligian', libraries: ['l.eligian'], files: ['s.css'] }]);

@@ -129,13 +129,13 @@ Built so: the checks of one program are the list of `analysis/program-checks.ts`
 
 Exit: `eligian check examples` reports the 13 repeats in the tour once. The picture of the success criterion is reported.
 
-### Phase 4: complexity
+### Phase 4: complexity (built 2027-01-01)
 
 1. What counts: operation calls, nesting and parameters of an action, and events of a timeline.
-2. The limits: see D16.
-3. An overview of the project, the biggest ones first.
+2. The limits: see D16 (`large-action`).
+3. An overview of the project, the biggest ones first: the end of `eligian project`. Not in the answer of `eligian_project`, where it costs tokens in every call.
 
-Exit: the examples are measured, and what is over the limit is something a person agrees is too big.
+Exit: the examples are measured, and what is over the limit is something a person agrees is too big. Measured: `labelChapter6` (29) and `labelChapter7` (31) of the tour are over it, both flat lists of labels; the next one has 23. Nothing is nested deeper than 3 or has more than 5 parameters.
 
 ## 6. Open questions
 

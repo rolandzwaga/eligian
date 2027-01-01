@@ -1,5 +1,7 @@
 /** How a finding says where something else is. */
 import { type AstNode, AstUtils, type LangiumDocument, UriUtils } from 'langium';
+import { spanOf } from './removal.js';
+import type { Found } from './rule.js';
 
 const MOST_PLACES = 4;
 const lineOf = (node: AstNode): number => (node.$cstNode?.range.start.line ?? 0) + 1;
@@ -20,3 +22,13 @@ export function placesText(from: LangiumDocument, nodes: readonly AstNode[]): st
   const rest = nodes.length - shown.length;
   return listed([...places, ...(rest > 0 ? [`${rest} more`] : [])]);
 }
+
+/** The name in the source of an action */
+export const nameOf = (action: AstNode & { readonly name: string }): Found['at'] => {
+  const { offset, end } = spanOf(action);
+  const text = action.$cstNode?.text ?? '';
+  const at = new RegExp(`\\b${action.name}\\b`).exec(text)?.index;
+  return at === undefined
+    ? { offset, end }
+    : { offset: offset + at, end: offset + at + action.name.length };
+};

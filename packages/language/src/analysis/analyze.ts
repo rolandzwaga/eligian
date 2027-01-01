@@ -6,6 +6,7 @@ import { type LangiumDocument, TextDocument } from 'langium';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import type { ReadText } from '../utils/program-files.js';
 import { type AnalysisCode, FINDING_KINDS, type FindingKind, findingKind } from './codes.js';
+import { largeAction } from './complexity.js';
 import { repeatedOperations } from './duplicates.js';
 import { openProject, type ProjectFile } from './project.js';
 import type { Found, ProjectRule, Rule, Span } from './rule.js';
@@ -20,6 +21,7 @@ const RULES: readonly (Rule | ProjectRule)[] = [
   unusedFile,
   repeatedOperations,
   ...STRUCTURE_RULES,
+  largeAction,
 ];
 
 export interface AnalysisOptions {

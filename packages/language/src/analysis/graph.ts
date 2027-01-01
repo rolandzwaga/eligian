@@ -14,10 +14,12 @@ import {
   isLibrary,
   isOperationCall,
   isProgram,
+  isSequenceBlock,
   isStringLiteral,
   isTimeline,
 } from '../generated/ast.js';
 import { programFiles, type ReadText } from '../utils/program-files.js';
+import { type ActionSize, isAnyAction, sizeOf } from './complexity.js';
 import { openProject, type Project, type ProjectFile } from './project.js';
 
 export interface GraphProgram {
@@ -39,9 +41,28 @@ export interface GraphLibrary {
   }[];
 }
 
+/** What the sizes of an action or a timeline are for: the biggest ones first */
+export interface ActionInGraph extends ActionSize {
+  readonly name: string;
+  readonly file: string;
+  readonly line: number;
+}
+
+export interface TimelineInGraph {
+  readonly name: string;
+  readonly file: string;
+  readonly line: number;
+  /** An item of a `sequence` counts as one, and so does a `stagger` */
+  readonly events: number;
+}
+
 export interface ProjectGraph {
   readonly programs: readonly GraphProgram[];
   readonly libraries: readonly GraphLibrary[];
+  /** Every action, also the private ones and those of events; the one with the most operations first */
+  readonly actions: readonly ActionInGraph[];
+  /** The one with the most events first */
+  readonly timelines: readonly TimelineInGraph[];
 }
 
 /** A place in a program or library */
@@ -146,7 +167,29 @@ export function projectGraph(documents: Iterable<LangiumDocument>, read?: ReadTe
   const programs = programsOf(project);
   const libraries = inOrder(project.files.values()).filter(({ root }) => isLibrary(root));
   const reached = new Map(programs.map(program => [program, project.reached(program)]));
+  const placed = (node: AstNode & { readonly name: string }) => ({
+    name: node.name,
+    file: fileNamed(node),
+    line: lineOf(node),
+  });
+  const nodes = inOrder(project.files.values()).flatMap(file => file.nodes);
   return {
+    actions: nodes
+      .filter(isAnyAction)
+      .filter(({ name }) => name)
+      .map(action => ({ ...placed(action), ...sizeOf(action) }))
+      .sort((a, b) => b.operations - a.operations),
+    timelines: nodes
+      .filter(isTimeline)
+      .filter(({ name }) => name)
+      .map(timeline => ({
+        ...placed(timeline),
+        events: timeline.events.reduce(
+          (sum, event) => sum + (isSequenceBlock(event) ? event.items.length : 1),
+          0
+        ),
+      }))
+      .sort((a, b) => b.events - a.events),
     programs: programs.map(program => {
       const own = reached.get(program)!.filter(file => file !== program);
       return {

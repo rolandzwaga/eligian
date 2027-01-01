@@ -15,7 +15,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Pictures, stylesheets and other files that no program uses** are a warning (`unused-file`) when you check a directory. A file that any other text in the folder names, such as the README, counts as used.
 - **What is written twice**: three or more operations in a row that are also somewhere else, where only values differ, with the other places and the values that would be parameters (`repeated-operations`). This is information: it never fails a check. `--no-duplicates` and the setting `eligian.validation.duplicates` turn it off.
 - **Actions in the wrong place**, also information: the same action in two programs (`same-action`), and an action of a shared library that one program uses (`action-for-one-program`). `--no-structure` and the setting `eligian.validation.structure` turn it off.
-- **`eligian project`** shows which program uses which library, action and file, and `eligian project --touches fadeIn` what a change of that action reaches: programs, timelines and events. It takes a file as well. Agents get the same from `eligian_project`.
+- **Actions that are too big**, also information: more than 25 operations, more than 5 parameters, or nested more than 3 deep (`large-action`). `--no-complexity` and the setting `eligian.validation.complexity` turn it off.
+- **`eligian project`** shows which program uses which library, action and file, and the biggest actions and timelines; `eligian project --touches fadeIn` shows what a change of that action reaches: programs, timelines and events. It takes a file as well. Agents get the same from `eligian_project`.
 - **`// eligian-ignore <code>` works for every warning** in an `.eligian` file. An error cannot be ignored.
 
 ### Changed

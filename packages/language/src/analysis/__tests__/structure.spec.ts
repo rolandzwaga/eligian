@@ -146,6 +146,46 @@ describe('actions in the wrong place', () => {
   });
 });
 
+describe('actions that are too big', () => {
+  const messages = async (text: string) =>
+    (await found({ 'p.eligian': text }, 'large-action')).map(({ line, message }) => [
+      line,
+      message,
+    ]);
+  const waits = (count: number) => '  wait(1)\n'.repeat(count);
+
+  test('more than 25 operations, also those in blocks and in both lists', async () => {
+    const big = `endable action big() [\n${waits(20)}  if (1 > 0) {\n${waits(5)}  }\n] [\n${waits(1)}]\n`;
+    expect(await messages(`${big}${action('fits', waits(25))}${use('big', 'fits')}`)).toEqual([
+      [
+        1,
+        "The action 'big' has 26 operations (more than 25): smaller actions are easier to follow",
+      ],
+    ]);
+  });
+
+  test('a nesting deeper than 3, in which `else if` is no step, and more than 5 parameters', async () => {
+    const nested = (depth: number): string =>
+      depth === 0 ? 'wait(1)' : `if (1 > 0) { ${nested(depth - 1)} }`;
+    const choices = Array(5).fill(nested(1)).join(' else ');
+    const names = ['a', 'b', 'c', 'd', 'e', 'f'];
+    const many = `action many(${names.join(', ')}) [\n  ${nested(4)}\n${names.map(name => `  log(${name})\n`).join('')}]\n`;
+    const calls = timeline(
+      '  at 0s..1s deep()\n  at 1s..2s flat()\n  at 2s..3s many(1, 2, 3, 4, 5, 6)'
+    );
+    expect(
+      await messages(
+        `${action('deep', `  ${nested(3)}\n`)}${action('flat', `  ${choices}\n`)}${many}${calls}`
+      )
+    ).toEqual([
+      [
+        7,
+        "The action 'many' is nested 4 deep (more than 3) and has 6 parameters (more than 5): smaller actions are easier to follow",
+      ],
+    ]);
+  });
+});
+
 describe('files that no program uses', () => {
   const PROGRAM = `layout "./layout.html"\nstyles "./s.css"\n${action('a', "  selectElement('p')\n  setElementContent(\"<img src='./shown.png' alt=''>\", false)\n")}${use('a')}`;
   const unused = async (files: Record<string, string>, program = PROGRAM) =>
@@ -216,8 +256,9 @@ describe('how a project hangs together', () => {
     programs.map(({ file, places }) => [name(file), ...places.map(({ line }) => line)]);
 
   test('the programs with their libraries and files, and who uses each action', async () => {
-    const { programs, libraries } = await withLoadedDocuments(write(FILES), ({ documents }) =>
-      projectGraph(documents.values())
+    const { programs, libraries, actions, timelines } = await withLoadedDocuments(
+      write(FILES),
+      ({ documents }) => projectGraph(documents.values())
     );
     expect(
       programs.map(({ file, libraries, files }) => [file, ...libraries, ...files].map(name))
@@ -227,6 +268,16 @@ describe('how a project hangs together', () => {
       ['c.eligian'],
     ]);
     expect(libraries).toHaveLength(1);
+    expect(actions.map(({ name, operations }) => [name, operations])).toEqual([
+      ['show', 3],
+      ['both', 1],
+      ['left', 1],
+    ]);
+    expect(timelines.map(({ file, events }) => [name(file), events])).toEqual([
+      ['b.eligian', 2],
+      ['a.eligian', 1],
+      ['c.eligian', 1],
+    ]);
     expect(libraries[0].programs.map(name)).toEqual(['a.eligian', 'b.eligian']);
     expect(libraries[0].actions.map(each => [each.name, ...each.programs.map(name)])).toEqual([
       ['show', 'a.eligian', 'b.eligian'],
