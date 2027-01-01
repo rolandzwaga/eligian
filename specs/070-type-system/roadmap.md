@@ -62,7 +62,7 @@ Tried with small programs, `eligian check`:
 
 | # | Question | Decision | Status |
 |---|---|---|---|
-| D1 | Where do the types live? | A trial first, of one case in both ways: a small module of our own (plain values and pure functions, Typir as the link to the editor), and custom types inside Typir. Then the choice, by what was measured | User, 2027-01-01 |
+| D1 | Where do the types live? | In a module of our own: plain values and pure functions (`packages/language/src/typing/`). Typir keeps what it does now. Chosen by the trial of phase 1 | User: a trial, 2027-01-01; outcome of phase 1 |
 | D2 | A parameter without an annotation? | Its type comes from how the action uses it, always, also through nested and library actions | User, 2027-01-01 |
 | D3 | New syntax? | Lists of values, lists of items and objects with fields: `"append" \| "prepend"`, `string[]`, `{title: string, year?: number}` | User, 2027-01-01 |
 | D4 | How strict? | An error when it is certain, otherwise a warning | User, 2027-01-01 |
@@ -82,12 +82,16 @@ Tried with small programs, `eligian check`:
 | D18 | Releases? | One, at the end. Finished phases go to a branch of their own, which is merged into `main` once | User, 2027-01-01 |
 | D19 | What is an error now? | Stays an error, as does what the lint calls an error when its rule moves. D4 is about what is new | Proposed |
 | D20 | And when it is not certain that something is wrong? | Silence, as in all other checks | Proposed |
+| D21 | TypeScript in VS Code? | The compiler is a program for each platform, and the extension is one package for all. So it uses the TypeScript that the `eligian` of the project brings, and the declaration alone when there is none | User, 2027-01-01 |
+| D22 | The size? | TypeScript makes an installation of the CLI about 36 MB larger (the CLI itself is 5 MB). It is an optional dependency, so a platform without a compiler can still install the CLI | User, 2027-01-01 |
+| D23 | Turning it off? | One setting and option (`eligian.validation.types`, `--no-types`) for the warnings. Errors stay on | User, 2027-01-01 |
+| D24 | The branch? | `type-system`. CI runs for every push to it, until the end | User, 2027-01-01 |
 
 ## 4. Phases
 
 Each phase ends with the examples clean, with what a rule reports there looked at by hand, and with `eligian check` on the tour measured against now (D1 sets the limit).
 
-### Phase 1: the trial
+### Phase 1: the trial (done 2027-01-01)
 
 One case, in both ways, outside the product code: `place("x", "apend")` through two nested actions, one of them in a library.
 
@@ -96,6 +100,26 @@ One case, in both ways, outside the product code: `place("x", "apend")` through 
 3. What the engine does with a wrong value (D5): every operation is run in jsdom with a wrong value for each parameter, and the outcome is *throws*, *does nothing* or *converts*. This table is needed in either way.
 
 Exit: a choice, written into D1, and the table of step 3.
+
+**Outcome.** Both ways find the mistake, and neither reports something in the tour. The code was thrown away.
+
+| | Own module | Custom types in Typir |
+|---|---|---|
+| Lines | 95 | 101 |
+| First check of the tour | 7 ms | 54 to 62 ms |
+| Every next check of the tour | 3 ms | 9 to 11 ms |
+| Memory after 5,000 edits of one word, above what the editor needs without types | 0.1 MB | 15 MB |
+| Types that stay after those edits | 0 | 5,796, one for each text that ever stood there |
+
+Typir removes the types of a document only when they are made before the links are there, and a type that depends on the action that is called needs the links. And it gives one node one type, so what `$operationdata` is at a step has to be kept outside it in either way.
+
+What the engine does with a wrong value, for 55 operations that run alone in jsdom (Eligius 4.15.0):
+
+- **Throws**: nearly every list that is no list (`broadcastEvent`, `math`, `concatenateStrings`, …), a URL or key that is no text, `setElementContent` with an unknown `insertionType`, `substringText` and `scrollToPosition` with a position that is no number. These are the errors of D5.
+- **Goes on** with a converted or useless value: class names, texts, `wait`, `calc` (gives `NaN`), `sortArray` with an unknown order (sorts upwards). These are warnings.
+- **Works as it should, though Eligian refuses it now**: `saveToStorage` and the `body` of `httpPost` and `httpPut` with any value, `filterValue` and `findValue` with a text or a number. The metadata says `object` there and means any value. Phase 2 accepts them, phase 4 corrects the metadata.
+
+The table is code with a test that runs the engine again, so it cannot get old: `typing/engine-failures.ts` (phase 2).
 
 ### Phase 2: values and parameters (G1, G2, G5)
 
@@ -139,7 +163,7 @@ Tried: the API of TypeScript 7.1.2 gives the exact types of `operations` and `fu
 1. The new syntax in `extensions { … }`, and what an operation returns: proposed `operation track(kind: "a" | "b"): {sent: boolean}`.
 2. The types of the module, through TypeScript, for operations, controllers and functions. What has no counterpart in Eligian is unknown, and silent. The result is kept until the module or a file that it imports changes.
 3. The comparison, the filling in and the quick fix of D16.
-4. Without TypeScript (Q1, the playground) the declaration is all there is, as now.
+4. Without TypeScript (D21, D22, the playground) the declaration is all there is, as now.
 5. `AGENTS.md` says that TypeScript 7 has no API for JavaScript. That is no longer true.
 
 Exit: in `examples/race`, `gsap-animations` and `canvas-globe` every declaration agrees with its module.
@@ -163,10 +187,7 @@ Exit: the success criterion.
 
 ## 5. Open questions
 
-- **Q1 (phase 6): TypeScript in VS Code.** The compiler is a program for each platform, and the extension is one package for all. Proposed: the extension uses the one that the `eligian` of the project brings, and the declaration alone when there is none.
-- **Q2 (phase 6): the size.** TypeScript makes an installation of the CLI about 36 MB larger (31 MB compiler, 5 MB around it; the CLI itself is 5 MB). Most projects have no host module. Proposed: as decided in D17, and an optional dependency, so that a platform without a compiler can still install the CLI.
-- **Q3 (phase 2): one setting, or one for each kind?** Proposed: none for errors, and one setting and option (`eligian.validation.types`, `--no-types`) for the warnings.
-- **Q4 (phase 1): the name of the branch.** Proposed: `type-system`. CI runs only for pull requests to `main`, so `ci.yml` gets this branch too, until the end.
+None. Q1 to Q4 are D21 to D24.
 
 ## 6. Risks
 
