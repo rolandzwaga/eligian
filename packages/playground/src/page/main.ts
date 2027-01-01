@@ -101,7 +101,8 @@ async function open(): Promise<void> {
     say('That link is not complete. Some apps cut off long ones.');
   const { program, second, isPart } = project;
   const programs = [program, ...(second ? [second] : [])];
-  let pictures = await keptPictures(project.key);
+  const kept = await keptPictures(project.key);
+  let { pictures } = kept;
   if (project.name !== document.title) document.title = `${project.name}: Eligian playground`;
   const files: Record<string, string> = { ...project.files };
   const paths = [...programs, ...Object.keys(files).filter(path => !programs.includes(path))];
@@ -298,7 +299,7 @@ async function open(): Promise<void> {
   });
   openPictures({
     folder: program.slice(0, program.lastIndexOf('/') + 1),
-    pictures,
+    ...kept,
     taken: [...paths, ...project.media],
     editor: () => ({ view: editors.current(), path: editors.currentPath() }),
     onChange: next => {

@@ -163,7 +163,31 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     await isTrue(`(localStorage.getItem('eligian-playground:') ?? '').includes('mijn-hond-e.png')`);
     await openPage('');
     await isTrue(NO_PROBLEMS);
-    expect(await tab.evaluate(pictures)).toBe('mijn-hond-e.png,mijn-hond-e-2.png,foto.jpg');
+    await isTrue(`${pictures} === 'mijn-hond-e.png,mijn-hond-e-2.png,foto.jpg'`);
+  });
+
+  it('opens without them when the browser is slow, and adds them when they come', async () => {
+    const { identifier } = await tab.send<{ identifier: string }>(
+      'Page.addScriptToEvaluateOnNewDocument',
+      {
+        source: `
+          const { get } = IDBObjectStore.prototype;
+          IDBObjectStore.prototype.get = function (key) {
+            const real = get.call(this, key);
+            const late = {};
+            real.onsuccess = () => setTimeout(() => {
+              late.result = real.result;
+              late.onsuccess();
+            }, 4000);
+            return late;
+          };`,
+      }
+    );
+    await openPage('');
+    await isTrue(NO_PROBLEMS);
+    expect(await tab.evaluate(pictures)).toBe('');
+    await isTrue(`${pictures} === 'mijn-hond-e.png,mijn-hond-e-2.png,foto.jpg'`);
+    await tab.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   });
 
   it('has them in the download, and says that a link leaves them out', async () => {

@@ -21,6 +21,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Fixed
 
 - The playground opens when the picture database of the browser does not answer. It stayed empty.
+- The playground shows your own pictures also when the browser takes more than three seconds to give them. They stayed away until the next visit.
 
 ## CLI 1.17.0 and extension 1.13.0 (2026-12-31)
 

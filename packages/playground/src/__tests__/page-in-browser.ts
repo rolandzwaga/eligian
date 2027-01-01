@@ -115,7 +115,9 @@ export function usePage(): void {
       else if (media) {
         requested.push(media);
         if (media.endsWith('.svg')) response.setHeader('Content-Type', 'image/svg+xml');
-        response.end(readFileSync(resolve(EXAMPLES_FOLDER, media)));
+        const path = resolve(EXAMPLES_FOLDER, media);
+        if (existsSync(path)) response.end(readFileSync(path));
+        else response.writeHead(404).end();
       } else if (pathname === '/') {
         response.setHeader('Content-Type', 'text/html');
         response.end(page());
