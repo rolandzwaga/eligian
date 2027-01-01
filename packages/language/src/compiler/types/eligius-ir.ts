@@ -203,6 +203,8 @@ export type EventActionIR = {
 export type OperationConfigIR = IOperationConfiguration<TOperationData> & {
   readonly sourceLocation: SourceLocation;
   readonly origin: OperationOrigin;
+  /** Optional inputs that the call left out (see transformers/left-out-inputs.ts); not emitted. */
+  readonly leftOut?: readonly string[];
 };
 
 /**

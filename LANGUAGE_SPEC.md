@@ -1749,6 +1749,10 @@ timeline "main" in "#app" using raf {
   block uses it again (later in the same start or end block, or in the next iteration of a
   loop), so `action twice(selector) [ selectElement(selector) … selectElement(selector) … ]`
   and forwarding `inner(selector)` after `selectElement(selector)` work.
+- **An input that is left out stays empty.** `createElement("span")` in an action with a
+  parameter `text` makes an empty span: a parameter never fills an optional input that the call
+  leaves out, and neither does a parameter of an action that called this one. What an action reads
+  itself (`$operationdata.text`, or what an operation requires) it does get from its caller.
 - **Outputs don't flow back.** A called action's outputs are not visible to its caller: after
   the call, the caller continues with its own operation data.
 - **Branches and loops:** after `if/else`, only properties available in both branches remain.

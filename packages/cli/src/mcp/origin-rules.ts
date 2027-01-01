@@ -47,6 +47,10 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     rule: 'Restores an erased parameter after the operation that erased it: a setOperationData copies __eligian_param_<name> back to <name>, so later operations still read it.',
     docs: 'map-erased-parameters',
   },
+  'left-out': {
+    rule: 'An operation leaves out an optional input that a parameter has the name of (createElement("span") in an action with a parameter text): a clearOperationData takes the parameter out of its way, also before the call of an action with such an operation.',
+    docs: 'map-erased-parameters',
+  },
   concat: {
     rule: 'A string built from parts (`a + b`, template text): setOperationData with the parts, concatenateStrings, and a removePropertiesFromOperationData that clears the temporary keys afterwards.',
     docs: 'map-control-flow-and-data',

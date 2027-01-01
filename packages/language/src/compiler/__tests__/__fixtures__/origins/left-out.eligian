@@ -1,0 +1,10 @@
+// createElement leaves out `text`, which is a parameter of the action
+styles "./styles.css"
+action badge(text: string) [
+  createElement("span")
+  log(text)
+]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s badge("a")
+}

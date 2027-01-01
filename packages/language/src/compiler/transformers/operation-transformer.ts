@@ -24,6 +24,7 @@ import {
   type Program,
   type VariableDeclaration,
 } from '../../generated/ast.js';
+import { runtimeVariableName } from '../../utils/local-constants.js';
 import { loopsAround } from '../../utils/loops.js';
 import { messageSignature, resolveMessage } from '../../utils/message-scope.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
@@ -46,6 +47,7 @@ import {
   withoutForwardedParameters,
 } from './erased-parameters.js';
 import { transformExpression } from './expression-transformer.js';
+import { inputsLeftOutBy, leftOutInputs } from './left-out-inputs.js';
 import { resolveCompilerLibrary } from './library-imports.js';
 import {
   buildInteractionOperations,
@@ -159,6 +161,7 @@ export const transformOperationCall = (
       operationData: Object.keys(operationData).length > 0 ? operationData : undefined,
       sourceLocation: getSourceLocation(opCall),
       origin: 'source',
+      leftOut: leftOutInputs(opCall, declaring),
     };
   });
 
@@ -305,6 +308,7 @@ const transformStatement = (
             operationData: withEmittedActionNames(parameterData, stmt, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'source',
+            leftOut: leftOutInputs(stmt, declaring),
           });
 
           return operations;
@@ -332,13 +336,19 @@ const transformStatement = (
 
           // Library helpers are emitted under library-qualified names
           const systemName = scope.actionSystemNames?.get(operationName);
-          return buildActionCallOperations(
+          const [request, start] = buildActionCallOperations(
             systemName ?? operationName,
             actionOperationData,
             getSourceLocation(stmt),
             actionOperation,
             systemName !== undefined && systemName !== operationName ? 'library-qualified' : 'call'
           );
+          const resolve = (call: OperationCall) =>
+            findActionByName(getOperationCallName(call), allActions ?? program ?? []);
+          const leftOut = scope.inActionBody
+            ? inputsLeftOutBy(actionDef, resolve, program ?? stmt)
+            : [];
+          return [request, { ...start, leftOut }];
         }
 
         // Not an action - treat as normal operation
@@ -381,16 +391,19 @@ const transformStatement = (
             operationData: withoutForwardedParameters({ selector }, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'with',
+            leftOut: ['useSelectedElementAsRoot'],
           },
         ]);
         const bodyStart = endOf(stmt.selector);
         const kept = keepParameters(stmt, select, scope, bodyStart);
         const body: OperationConfigIR[] = [];
+        // A copy, so constants of the block do not leak out
+        const bodyScope = { ...scope, scopedConstants: new Map(scope.scopedConstants) };
         for (const statement of stmt.body) {
           body.push(
             ...(yield* transformOperationStatement(
               statement,
-              scope,
+              bodyScope,
               isEndOperation,
               program,
               allActions
@@ -879,7 +892,7 @@ export const transformVariableDeclaration = (
       id: crypto.randomUUID(),
       systemName: 'setVariable',
       operationData: {
-        name: stmt.name,
+        name: runtimeVariableName(stmt),
         value,
       },
       sourceLocation: getSourceLocation(stmt),

@@ -78,18 +78,9 @@ const EXPECTED =
   '<p id="v1" class="in-loop">xv-v</p><p id="v2" class="in-loop">xv-v</p>' +
   '<p id="inner">in other v</p><p id="last">v</p><p id="done" class="done"></p>';
 
-/**
- * Optional inputs of operations that the probe calls itself. An operation takes an input that
- * the call leaves out from the operation data, where the parameters are, so a parameter with
- * such a name is that input. That is how Eligius passes data along, not something to undo.
- */
-const READ_BY_THE_PROBE = ['insertionType', 'useSelectedElementAsRoot'];
-
 const inputNames = [
   ...new Set(getAllOperations().flatMap(operation => operation.parameters.map(p => p.name))),
-]
-  .filter(name => !READ_BY_THE_PROBE.includes(name))
-  .sort();
+].sort();
 
 describe('a parameter with the name of an operation input', () => {
   test('the probe itself', async () => {
@@ -98,6 +89,56 @@ describe('a parameter with the name of an operation input', () => {
 
   test.each(inputNames)('%s', async name => {
     expect(await run(probe(name))).toEqual({ page: EXPECTED, errors: [] });
+  });
+});
+
+describe('an optional input that is left out stays empty (F051)', () => {
+  const page = async (actions: string, call: string) => {
+    const result = await run(`${actions}
+action finish() [ selectElement("#done") addClass("done") ]
+timeline "t" in "#stage" using raf { at 0s..1s ${call} at 0s..1s finish() }`);
+    expect(result.errors).toEqual([]);
+    return result.page;
+  };
+  const SPAN = `createElement("span") selectElement("#a") setElementContent($operationdata.template)`;
+
+  test('with a parameter of that name, which is there again afterwards', async () => {
+    const html = await page(
+      `action f(text: string) [ ${SPAN} selectElement("#b") setElementContent(text) ]`,
+      'f("x")'
+    );
+    expect(html).toContain('<p id="a"><span></span></p><p id="b">x</p>');
+  });
+
+  test('with a parameter of the caller, or of its caller', async () => {
+    const html = await page(
+      `action badge() [ ${SPAN} ]
+       action between() [ badge() ]
+       action f(text: string) [ between() selectElement("#b") setElementContent(text) ]`,
+      'f("x")'
+    );
+    expect(html).toContain('<p id="a"><span></span></p><p id="b">x</p>');
+  });
+
+  test('the parameter is still an argument of the call, and input that is given is used', async () => {
+    const html = await page(
+      `action badge(label: string) [
+         createElement("span", label) selectElement("#a") setElementContent($operationdata.template)
+         ${SPAN.replace('#a', '#b')}
+       ]
+       action f(text: string) [ badge(text) ]`,
+      'f("x")'
+    );
+    expect(html).toContain('<p id="a"><span>x</span></p><p id="b"><span></span></p>');
+  });
+
+  test('a called action still relies on its caller for what it reads itself', async () => {
+    const html = await page(
+      `action badge() [ selectElement("#a") setElementContent($operationdata.text) ]
+       action f(text: string) [ badge() ]`,
+      'f("x")'
+    );
+    expect(html).toContain('<p id="a">x</p>');
   });
 });
 

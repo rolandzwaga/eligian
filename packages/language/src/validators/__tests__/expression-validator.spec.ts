@@ -36,7 +36,7 @@ describe('ExpressionValidator: runtime negation', () => {
       containerSelector: '#container',
       actionParams: params,
       actionBody: `selectElement("#app")\n  ${actionBody}`,
-      timelineBody: 'at 0s..1s testAction()',
+      timelineBody: `at 0s..1s testAction(${params.map(() => '"v"').join(', ')})`,
     })}`;
 
   async function validate(code: string) {

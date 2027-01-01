@@ -48,7 +48,7 @@ const NULL_MEANS_OMITTED: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 /** Whether `null` at this parameter of this operation leaves the parameter out. */
-function nullMeansOmitted(operation: string, parameter: string): boolean {
+export function nullMeansOmitted(operation: string, parameter: string): boolean {
   return NULL_MEANS_OMITTED.get(operation)?.includes(parameter) ?? false;
 }
 

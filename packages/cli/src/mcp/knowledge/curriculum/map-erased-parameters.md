@@ -93,6 +93,13 @@ Read the output:
   `addClass(className)` is wrapped, because the second `addClass` uses `className` again.
 - In `markAll`, the single `addClass(className)` is wrapped: the next loop iteration uses it.
 
+## An input that you leave out
+
+An operation takes its optional inputs from the bag too. A parameter with such a name is not used
+for them: in an action with a parameter `text`, `createElement("span")` makes an empty span. The
+compiler puts a `clearOperationData` for `text` before the operation, and before the call of an
+action that has such an operation, and restores the parameter when it is used again.
+
 ## What the compiler does not restore
 
 - **The selected element.** `selectedElement` is an output, not a parameter. After

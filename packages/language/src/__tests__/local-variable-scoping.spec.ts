@@ -358,6 +358,22 @@ describe('Local const scoping (lexical)', () => {
       expect(boundValue(references(doc, 'g')[0])).toBe(10);
     });
 
+    test('a local const comes before an import of that name; one of the program is an error', async () => {
+      const { document, errors } = await ctx.parseAndValidate(`
+        import foo from "./foo.html"
+        import icon from "./icon.svg"
+        const foo = "program"
+        const icon = "fine"
+        action local() [ const foo = "local" log(@foo) ]
+        ${TIMELINE}`);
+      expect(boundValue(references(document, 'foo')[0])).toBe('local');
+      expect(
+        errors
+          .filter(e => messageText(e.message).includes('Duplicate constant'))
+          .map(e => e.message)
+      ).toEqual(["Duplicate constant declaration 'foo'. An import has this name."]);
+    });
+
     test('stagger start and end blocks see their own consts', async () => {
       const doc = await build(`
         timeline "T" in "#app" using raf {

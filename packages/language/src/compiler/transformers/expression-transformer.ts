@@ -7,6 +7,7 @@
 import { Effect } from 'effect';
 import type { TransformError } from '../../errors/index.js';
 import { type Expression, isProgram, isVariableDeclaration } from '../../generated/ast.js';
+import { runtimeVariableName } from '../../utils/local-constants.js';
 import {
   isTimeConstant,
   TIME_VALUE_PLACEMENT_MESSAGE,
@@ -123,12 +124,12 @@ export const transformExpression = (
 
         // Program-level variables are stored in global data (see the setData
         // init action in ast-transformer.ts)
-        if (isProgram(expr.variable.ref.$container)) {
+        if (!isVariableDeclaration(expr.variable.ref) || isProgram(expr.variable.ref.$container)) {
           return `$globaldata.${varName}`;
         }
 
         // Otherwise, it's a runtime scope variable
-        return `$scope.variables.${varName}`;
+        return `$scope.variables.${runtimeVariableName(expr.variable.ref)}`;
       }
 
       case 'SystemPropertyReference': {
