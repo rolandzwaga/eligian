@@ -57,14 +57,22 @@ export function otherFile(patterns: readonly string[], cwd: string): string | un
 
 /**
  * Whether the patterns stand for a whole project: a directory or a glob, and not one file by its
- * name. Only then is it certain that nobody uses a library's action.
+ * name. Only then is it certain that nobody uses a library's action; and only of a directory that
+ * nobody uses a picture in it.
  */
-export const isWholeProject = (patterns: readonly string[], cwd: string): boolean =>
-  patterns.some(
-    pattern =>
-      !pattern.startsWith('!') &&
-      !fs.statSync(path.resolve(cwd, pattern), { throwIfNoEntry: false })?.isFile()
-  );
+export function projectOf(
+  patterns: readonly string[],
+  cwd: string
+): { readonly scope: 'file' | 'project'; readonly folders: readonly string[] } {
+  const included = patterns
+    .filter(pattern => !pattern.startsWith('!'))
+    .map(pattern => path.resolve(cwd, pattern))
+    .map(file => ({ file, stat: fs.statSync(file, { throwIfNoEntry: false }) }));
+  return {
+    scope: included.some(({ stat }) => !stat?.isFile()) ? 'project' : 'file',
+    folders: included.filter(({ stat }) => stat?.isDirectory()).map(({ file }) => file),
+  };
+}
 
 /** Globs use forward slashes, also on Windows. */
 export const toGlobPath = (p: string) => p.split(path.sep).join('/');

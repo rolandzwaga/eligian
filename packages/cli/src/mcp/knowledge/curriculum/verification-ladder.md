@@ -35,7 +35,7 @@ The review pass reports mistakes that compile but misbehave at runtime:
 - `asset-file-missing`, `asset-address-computed`: files of the layout and operations;
 - `host-operation-in-block-without-select`, `lottie-web-not-installed` and `gsap-not-installed`: host operations, LottieController, and the GSAP operations.
 
-`css-*`: CSS a browser skips. `unused-*` and `css-unused-class`: what nothing uses. Remove it.
+`css-*`: CSS a browser skips. `unused-*`, `css-unused-class`: unused. Remove it.
 
 The `a11y-*` codes (listed in `diagnostics`) are people who are left out: no text for an image, no name for a button, a click the keyboard cannot do.
 

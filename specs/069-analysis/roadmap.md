@@ -119,13 +119,13 @@ Exit: the recording is the same, apart from the kind that is new. A new check ne
 
 Built so: the checks of one program are the list of `analysis/program-checks.ts`, those of the folder the rules of `analysis/analyze.ts`. The validators stay where Langium runs them; the comment filters what they find. The recording (86 codes, four formats) is the same. In the playground an example can be one program out of a folder whose programs share a stylesheet: there `css-unused-class` stays out.
 
-### Phase 3: duplication and structure
+### Phase 3: duplication and structure (built 2027-01-01)
 
-1. **Duplication**: D9, compared by the AST. Not for repeats of one single operation. The longest repeat is reported once, at its first place, with the other places and the values that would become parameters.
-2. **Files that nobody uses**: layouts, stylesheets, locales, pictures, sound, video and libraries below the folder that no program reaches. Silent for a directory out of which an address is put together in code.
-3. **Actions in the wrong place**: the same action in two programs, or a public library action that one program uses.
-4. **The graph**: programs, libraries and files, and who uses what, as text and JSON. `eligian_project` lists part of this now; it becomes the same code.
-5. **What a change touches**: for an action, a library or a file, the programs, timelines and events that reach it.
+1. **Duplication**: D9, compared by the AST. Not for repeats of one single operation (`repeated-operations`). The longest repeat is reported once, at its first place, with the other places and the values that would become parameters.
+2. **Files that nobody uses**: layouts, stylesheets, locales, pictures, sound, video and captions below the directory of a program that no program reaches (`unused-file`; no libraries: D5). Silent for a directory out of which an address is put together in code, and for a file that another text in the folder names.
+3. **Actions in the wrong place**: the same action in two programs, or a public library action that one program uses (`same-action`, `action-for-one-program`). The last one only for a library that two or more files share.
+4. **The graph**: programs, libraries and files, and who uses what, as text and JSON: `eligian project`. `eligian_project` has who uses each library and action (`libraries`).
+5. **What a change touches**: for an action, a library or a file, the programs, timelines and events that reach it: `eligian project --touches <name or file>`, and `touches` of `eligian_project`.
 
 Exit: `eligian check examples` reports the 13 repeats in the tour once. The picture of the success criterion is reported.
 

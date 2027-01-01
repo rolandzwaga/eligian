@@ -21,7 +21,7 @@ import {
 } from '@eligian/language';
 import { Effect } from 'effect';
 import { compileFile } from '../compile-file.js';
-import { expandPatterns, isEligianFile, isWholeProject, otherFile } from './files.js';
+import { expandPatterns, isEligianFile, otherFile, projectOf } from './files.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
 
 export { expandPatterns, isLibrary, otherFile } from './files.js';
@@ -44,8 +44,8 @@ export interface CheckOptions {
   readonly css?: boolean;
   /** Also check the accessibility of the programs (default: on) */
   readonly a11y?: boolean;
-  /** Also report what nothing uses (default: on) */
-  readonly unused?: boolean;
+  /** The kinds of findings about the files together (default: all) */
+  readonly kinds?: readonly FindingKind[];
   /** Only errors and findings of these kinds (default: everything) */
   readonly only?: readonly FindingKind[];
 }
@@ -97,12 +97,7 @@ export async function runCheck(
     review: options.review ?? false,
     css: options.css,
     a11y: options.a11y,
-    unused:
-      options.unused === false
-        ? undefined
-        : isWholeProject(patterns, options.cwd)
-          ? 'project'
-          : 'file',
+    analysis: { ...projectOf(patterns, options.cwd), kinds: options.kinds },
   });
   const results = options.only ? onlyKinds(checked, options.only) : checked;
   const summary = summarize(results);
@@ -154,11 +149,10 @@ export async function checkPaths(
   files: readonly string[],
   options: {
     readonly selectorNotInLayout?: SelectorNotInLayout;
-    /** Also report what nothing uses: of a whole project, or what a file can tell by itself */
-    readonly unused?: 'file' | 'project';
+    readonly analysis?: NonNullable<Parameters<typeof checkFiles>[1]>['analysis'];
   } & CompiledChecks
 ): Promise<readonly CheckFileResult[]> {
-  const { selectorNotInLayout, unused, lint, review, css = true, a11y = true } = options;
+  const { selectorNotInLayout, analysis, lint, review, css = true, a11y = true } = options;
   const isOn = { lint, review, css, a11y };
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
@@ -172,7 +166,7 @@ export async function checkPaths(
   return Effect.runPromise(
     checkFiles(files, {
       selectorNotInLayout,
-      unused,
+      analysis,
       programs: checks.length > 0 ? { checks, find } : undefined,
     })
   );

@@ -112,7 +112,17 @@
         "eligian.validation.unused": {
           "type": "boolean",
           "default": true,
-          "description": "Fade out what nothing in the open folder uses (source 'Eligian'): imports, actions, constants, parameters, event labels, declarations of a host module and translations."
+          "description": "Fade out what nothing in the open folder uses (source 'Eligian'): imports, actions, constants, parameters, event labels, declarations of a host module and translations, and files that no program uses."
+        },
+        "eligian.validation.duplicates": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show where three or more operations in a row are also somewhere else in the open folder, and only values differ (source 'Eligian'). Information only."
+        },
+        "eligian.validation.structure": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show actions in the wrong place (source 'Eligian'): the same action in two programs, and an action of a shared library that one program uses. Information only."
         },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",

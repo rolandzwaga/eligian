@@ -10,9 +10,15 @@
  *
  * The others turn off a check that runs after the validation, in every program of the folder
  * (`packages/extension/src/language/analysis.ts`; all on by default): `eligiusLint` (Eligius' own
- * lint), `review`, `css` (its stylesheets), `accessibility` and `unused` (what nothing uses).
+ * lint), `review`, `css` (its stylesheets), `accessibility`, `unused` (what nothing uses),
+ * `duplicates` (what is written twice) and `structure` (actions in the wrong place).
  */
-import { PROGRAM_CHECKS, type ProgramCheck } from '../analysis/codes.js';
+import {
+  FINDING_KINDS,
+  type FindingKind,
+  PROGRAM_CHECKS,
+  type ProgramCheck,
+} from '../analysis/codes.js';
 import type { EligianServices } from '../eligian-module.js';
 
 export type SelectorNotInLayout = 'off' | 'ids' | 'all';
@@ -31,6 +37,8 @@ export class ValidationSettings {
   css = true;
   accessibility = true;
   unused = true;
+  duplicates = true;
+  structure = true;
 
   constructor(services?: EligianServices) {
     if (!services) return;
@@ -54,7 +62,7 @@ export class ValidationSettings {
           this.review,
           this.css,
           this.accessibility,
-          this.unused,
+          ...this.analysisKinds,
         ].join();
       const before = values();
       this.apply(update.configuration?.validation);
@@ -76,6 +84,11 @@ export class ValidationSettings {
     return PROGRAM_CHECKS.filter(check => isOn[check]);
   }
 
+  /** The kinds of findings that are on, for the analysis of the folder */
+  get analysisKinds(): readonly FindingKind[] {
+    return FINDING_KINDS.filter(kind => this[kind]);
+  }
+
   /** Apply the `eligian.validation` settings object (unknown values: the default). */
   apply(settings: unknown): void {
     const values = (settings ?? {}) as Record<string, unknown>;
@@ -84,6 +97,6 @@ export class ValidationSettings {
     this.review = values.review !== false;
     this.css = values.css !== false;
     this.accessibility = values.accessibility !== false;
-    this.unused = values.unused !== false;
+    for (const kind of FINDING_KINDS) this[kind] = values[kind] !== false;
   }
 }

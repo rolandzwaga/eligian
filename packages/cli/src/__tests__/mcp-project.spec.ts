@@ -95,6 +95,40 @@ describe('eligian_project', () => {
     return result.programs[0]!;
   };
 
+  it('who uses a library, and what a change touches (spec 069)', async () => {
+    const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-touches-')));
+    tempDirs.push(dir);
+    const file = (name: string) => path.join(dir, name);
+    fs.writeFileSync(file('l.eligian'), 'library l\naction one() [ wait(1) ]\n');
+    fs.writeFileSync(
+      file('p.eligian'),
+      'import { one } from "./l.eligian"\ntimeline "t" in "body" using raf {\n  at 0s..1s one()\n}\n'
+    );
+    expect((await project({ path: '.' }, dir)).libraries).toEqual([
+      {
+        file: file('l.eligian'),
+        programs: [file('p.eligian')],
+        actions: [{ name: 'one', line: 2, programs: [file('p.eligian')] }],
+      },
+    ]);
+    const { programs, touches } = await project({ path: '.', touches: 'one' }, dir);
+    expect(programs).toEqual([]);
+    expect(touches).toEqual({
+      found: [{ kind: 'action', name: 'one', file: file('l.eligian'), line: 2 }],
+      actions: [],
+      programs: [
+        {
+          file: file('p.eligian'),
+          places: [{ file: file('p.eligian'), line: 3, text: 'at 0s..1s one()', timeline: 't' }],
+          through: [],
+        },
+      ],
+    });
+    expect((await project({ path: '.', touches: 'nope' }, dir)).touches?.found).toEqual([]);
+    const outside = { path: '.', touches: path.join(FIXTURES, 'main.eligian') };
+    expect((await failure(outside, dir))._tag).toBe('ToolNotFound');
+  });
+
   it('names', async () => {
     const program = await programOf('main.eligian');
     expect(program.file).toBe(at('main.eligian'));

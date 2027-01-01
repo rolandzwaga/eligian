@@ -15,7 +15,11 @@ import type { LangiumDocument } from 'langium';
 import { URI } from 'langium';
 import type { Diagnostic } from 'vscode-languageserver-protocol';
 import { analyze, rulesRun } from '../../analysis/analyze.js';
-import { IMPORTER_DRIVEN_CODES, type ProgramCheck } from '../../analysis/codes.js';
+import {
+  type FindingKind,
+  IMPORTER_DRIVEN_CODES,
+  type ProgramCheck,
+} from '../../analysis/codes.js';
 import { ignoreFindings, ignoresIn, isSilenced } from '../../analysis/ignore.js';
 import type { EligianServices } from '../../eligian-module.js';
 import { isLibrary, isProgram, type Library, type Program } from '../../generated/ast.js';
@@ -79,17 +83,24 @@ export interface CheckFileResult {
  * files and unexpected crashes are reported as error diagnostics of that file.
  *
  * One result per file, in order, then one per imported library that is not in
- * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES), and one per locales
- * file with translations that nothing uses.
+ * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES), and one per
+ * other file with a finding: locales with translations that nothing uses, a picture.
  */
 export interface CheckOptions {
   /** `eligian.validation.selectorNotInLayout` for this check (default: off) */
   readonly selectorNotInLayout?: SelectorNotInLayout;
-  /**
-   * Also report what nothing uses (spec 069). `file`: what a file can tell by itself; `project`: the
-   * files are all there are, so also what only the whole of them can tell.
-   */
-  readonly unused?: 'file' | 'project';
+  /** Also run the analysis of the files together (spec 069) */
+  readonly analysis?: {
+    /**
+     * `file`: what a file can tell by itself; `project`: the files are all there are, so also what
+     * only the whole of them can tell.
+     */
+    readonly scope: 'file' | 'project';
+    /** Default: all */
+    readonly kinds?: readonly FindingKind[];
+    /** Directories of which every file belongs to the project, also what is not Eligian */
+    readonly folders?: readonly string[];
+  };
   /**
    * The checks of one program (`@eligian/language/program-checks`), for every program without
    * errors. Libraries are checked through the programs that import them.
@@ -381,7 +392,7 @@ interface ValidatedFiles {
   readonly programs: ReadonlySet<string>;
   /** Importer-driven diagnostics of the imported libraries that are not among the files, by path */
   readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
-  /** What the analysis found in files that are not Eligian: the locales */
+  /** What the analysis found in files that are not Eligian */
   readonly others: ReadonlyMap<string, readonly CheckDiagnostic[]>;
   /** The codes of the analysis rules that ran */
   readonly rules: ReadonlySet<string>;
@@ -406,7 +417,7 @@ function validateFiles(
       const previous = settings.selectorNotInLayout;
       settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
       try {
-        return await validateLoaded(files, results, loaded, validator, options.unused);
+        return await validateLoaded(files, results, loaded, validator, options.analysis);
       } finally {
         settings.selectorNotInLayout = previous;
       }
@@ -431,7 +442,7 @@ async function validateLoaded(
   results: Map<string, CheckDiagnostic[]>,
   loaded: LoadedDocuments,
   validator: LoadedDocuments['services']['validation']['DocumentValidator'],
-  unused: CheckOptions['unused']
+  analysis: CheckOptions['analysis']
 ): Promise<ValidatedFiles> {
   const programs = new Set<string>();
   for (const file of files) {
@@ -459,9 +470,11 @@ async function validateLoaded(
   const others = new Map<string, CheckDiagnostic[]>();
   const analyzed = {
     documents: [...loaded.documents.values()],
-    wholeProject: unused === 'project',
+    wholeProject: analysis?.scope === 'project',
+    kinds: analysis?.kinds,
+    folders: analysis?.folders,
   };
-  if (unused) {
+  if (analysis) {
     const targets = files.flatMap(file => loaded.documentOf(file) ?? []);
     const fileOf = new Map(files.map(file => [URI.file(file).fsPath, file]));
     const failed = new Set(
@@ -481,7 +494,7 @@ async function validateLoaded(
     }
     for (const file of files) results.get(file)!.sort(byLine);
   }
-  return { programs, libraries, others, rules: new Set(unused ? rulesRun(analyzed) : []) };
+  return { programs, libraries, others, rules: new Set(analysis ? rulesRun(analyzed) : []) };
 }
 
 /** Also what a comment silences: that is taken out at the end, with the findings of the other checks */

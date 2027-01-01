@@ -42,6 +42,7 @@ import { exitWhenWritten } from './exit.js';
 import { FMT_FORMATS, runFmt } from './fmt.js';
 import { runInit } from './init.js';
 import { deriveDefaultOutputPath, isSamePath } from './output-path.js';
+import { PROJECT_FORMATS, runProject } from './project.js';
 import { parseSmokeFormat, runSmoke, SMOKE_FORMATS } from './smoke/smoke-command.js';
 import type { TraceFilter } from './trace/trace.js';
 
@@ -394,7 +395,7 @@ export default function main(): void {
     .version(version)
     .addHelpText(
       'after',
-      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."
+      "\n`eligian <input>` is short for `eligian compile <input>`.\nRun 'eligian <command> --help' (compile, check, project, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."
     );
 
   // Check command: every diagnostic of every matched file
@@ -410,6 +411,8 @@ export default function main(): void {
     .option('--no-css', 'skip the check of the stylesheets')
     .option('--no-a11y', 'skip the accessibility check')
     .option('--no-unused', 'skip the search for what nothing uses')
+    .option('--no-duplicates', 'skip the search for operations that are written more than once')
+    .option('--no-structure', 'skip the search for actions in the wrong place')
     .option(
       '--only <kinds>',
       `report only errors and findings of these kinds: ${FINDING_KINDS.join(', ')}`
@@ -462,7 +465,7 @@ export default function main(): void {
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
         a11y: cmdOptions.a11y !== false,
-        unused: cmdOptions.unused !== false,
+        kinds: FINDING_KINDS.filter(kind => cmdOptions[kind] !== false),
         only,
         cwd: process.cwd(),
         version,
@@ -791,6 +794,31 @@ export default function main(): void {
         github: cmdOptions.format === 'github',
       });
       if (outcome.output) console.log(outcome.output);
+      await exitWhenWritten(outcome.exitCode);
+    });
+
+  // Project command (spec 069): how the files hang together, and what a change touches
+  program
+    .command('project')
+    .description('show which program uses which library, action and file')
+    .argument('[folder]', 'the folder of the project', '.')
+    .option(
+      '--touches <name>',
+      'show what a change of an action or a file reaches: programs, timelines and events'
+    )
+    .option('--format <format>', `output format: ${PROJECT_FORMATS.join(', ')}`, 'pretty')
+    .action(async (folder: string, cmdOptions: Record<string, unknown>) => {
+      const format = PROJECT_FORMATS.find(each => each === cmdOptions.format);
+      if (!format) {
+        console.error(
+          `Error: --format must be one of ${PROJECT_FORMATS.join(', ')} (got "${cmdOptions.format}")`
+        );
+        process.exit(2);
+      }
+      const touches = cmdOptions.touches === undefined ? undefined : String(cmdOptions.touches);
+      const outcome = await runProject(folder, { format, touches, cwd: process.cwd() });
+      if (outcome.output) console.log(outcome.output);
+      if (outcome.error) console.error(chalk.red(outcome.error));
       await exitWhenWritten(outcome.exitCode);
     });
 

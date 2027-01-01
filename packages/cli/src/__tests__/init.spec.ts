@@ -292,6 +292,7 @@ describe('eligian init', () => {
         warningsAsErrors: true,
         selectorNotInLayout: 'ids',
         review: true,
+        kinds: ['unused'],
         cwd,
         version: 'test',
       });
@@ -336,6 +337,7 @@ describe('eligian init', () => {
         warningsAsErrors: true,
         selectorNotInLayout: 'ids',
         review: true,
+        kinds: ['unused'],
         cwd,
         version: 'test',
       });

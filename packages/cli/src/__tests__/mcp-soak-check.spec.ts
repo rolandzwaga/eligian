@@ -30,8 +30,10 @@ describe('MCP soak (FR-063, SC-016)', () => {
       }),
     });
     try {
+      // What is loaded once, at the first check, is no growth
+      await server.callTool(CHECK, { paths: ['main.eligian'] });
       const before = heapAfterGc(collect);
-      for (let call = 1; call <= CALLS; call++) {
+      for (let call = 2; call <= CALLS; call++) {
         const { isError, payload } = await server.callTool(CHECK, { paths: ['main.eligian'] });
         if (isError) throw new Error(`call ${call} failed: ${JSON.stringify(payload)}`);
       }

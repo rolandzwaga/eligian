@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Effect, Fiber, Schema } from 'effect';
 import { checkPaths } from '../../check/check-command.js';
-import { isWholeProject } from '../../check/files.js';
+import { projectOf } from '../../check/files.js';
 import { summarize } from '../../check/reporters.js';
 import { checkPrograms, type GateContext } from '../brief/gate.js';
 import { CompilerLock } from '../compiler-lock.js';
@@ -49,7 +49,7 @@ export const NAME = 'eligian_check' as const;
 export const DESCRIPTION =
   'Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review ' +
   'pass (controllers never removed, classes never removed), the CSS of the program (unknown ' +
-  'properties, invalid values), its accessibility (`a11y-*`) and what nothing uses (`unused-*`). Run it after EVERY edit until it ' +
+  'properties, invalid values), its accessibility (`a11y-*`), what nothing uses (`unused-*`) and what is written twice (`repeated-operations`). Run it after EVERY edit until it ' +
   'reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, ' +
   'a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + ' +
   'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +
@@ -173,7 +173,7 @@ export const handle = (
             selectorNotInLayout: options.selectorNotInLayout,
             lint: options.lint,
             review: options.review,
-            unused: isWholeProject(params.paths, root.root) ? 'project' : 'file',
+            analysis: projectOf(params.paths, root.root),
           }),
         catch: toToolError('read'),
       })
