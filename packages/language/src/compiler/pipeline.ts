@@ -53,24 +53,17 @@ import type { SourceLocation } from './types/common.js';
 import type { EligiusIR } from './types/eligius-ir.js';
 import { ELIGIAN_VERSION, ELIGIUS_VERSION } from './version.js';
 
-export {
-  type CheckDiagnostic,
-  type CheckFileResult,
-  type CheckSeverity,
-  checkFiles,
-} from './pipeline/check.js';
+// Re-export the decomposed pipeline concerns so existing importers and the
+// `compiler/index.ts` barrel keep their public surface unchanged.
 export type { DocumentWarning } from './pipeline/document-errors.js';
 export {
   extractLibraryImports,
   extractLibraryImportsFromLibrary,
   loadLibraryFile,
   parseLibraryDocument,
-  resolveLibraryPath,
 } from './pipeline/library-loader.js';
+export { resolveLibraryPath } from './pipeline/library-path.js';
 export { parseSource, validateAST } from './pipeline/parser.js';
-// Re-export the decomposed pipeline concerns so existing importers and the
-// `compiler/index.ts` barrel keep their public surface unchanged.
-export { getOrCreateServices } from './pipeline/services.js';
 
 /**
  * Compilation options

@@ -1,5 +1,5 @@
 import type { ValidationAcceptor } from 'langium';
-import { getOperationSignature } from '../../compiler/index.js';
+import { getOperationSignature } from '../../compiler/operations/index.js';
 import { findSimilarClasses } from '../../css/levenshtein.js';
 import { argumentRole, calledAction, parameterRoles } from '../../css/parameter-roles.js';
 import { reportNotInLayout, selectorNames } from '../../css/selector-sources.js';

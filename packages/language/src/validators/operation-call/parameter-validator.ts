@@ -1,13 +1,12 @@
 import type { AstNode, ValidationAcceptor } from 'langium';
-import {
-  getOperationSignature,
-  hasOperation,
-  validateParameterCount,
-  validateParameterTypes,
-} from '../../compiler/index.js';
 import { controllerSignature } from '../../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../../compiler/operations/index.js';
+import { getOperationSignature, hasOperation } from '../../compiler/operations/index.js';
 import type { ParameterTypeError } from '../../compiler/operations/validator.js';
+import {
+  validateParameterCount,
+  validateParameterTypes,
+} from '../../compiler/operations/validator.js';
 import {
   type ActionDefinition,
   type Expression,

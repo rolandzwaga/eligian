@@ -20,7 +20,7 @@ import {
   materialiseFixtures,
   runGateSteps,
   type StepsResult,
-} from '../mcp/evals/assert.js';
+} from '../mcp/evals/index.js';
 import { requireFreshBundle } from './fresh-bundle.js';
 import { canRender } from './render-helpers.js';
 

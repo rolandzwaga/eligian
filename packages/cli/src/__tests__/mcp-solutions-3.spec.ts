@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { smokeStepArgs } from '../mcp/evals/assert.js';
+import { smokeStepArgs } from '../mcp/evals/index.js';
 import { requireFreshBundle } from './fresh-bundle.js';
 import {
   CASE_IDS,

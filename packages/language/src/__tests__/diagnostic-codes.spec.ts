@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { Effect } from 'effect';
 import { describe, expect, it } from 'vitest';
 import type { CheckDiagnostic, CheckFileResult } from '../compiler/pipeline/check.js';
-import { checkFiles } from '../compiler/pipeline.js';
+import { checkFiles } from '../compiler/pipeline/check.js';
 import { DIAGNOSTIC_CODES, type DiagnosticSource, isDiagnosticCode } from '../validators/codes.js';
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));

@@ -12,7 +12,7 @@ import {
   setupDocuments,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
-import { resolveLibraryPath } from '../../compiler/pipeline/library-loader.js';
+import { resolveLibraryPath } from '../../compiler/pipeline/library-path.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
   isLibrary,

@@ -42,7 +42,8 @@ import {
   type LibraryResolver,
 } from '../../utils/action-scope.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
-import { getOrCreateServices, resolveLibraryPath } from '../pipeline.js';
+import { resolveLibraryPath } from '../pipeline/library-path.js';
+import { getOrCreateServices } from '../pipeline/services.js';
 import { getSourceLocation } from './source-location.js';
 
 /** An action definition to emit, with the call scope its body is compiled against. */

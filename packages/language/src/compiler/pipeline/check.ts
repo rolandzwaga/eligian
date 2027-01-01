@@ -22,11 +22,8 @@ import { type DiagnosticCode, diagnosticCode } from '../../validators/codes.js';
 import { IMPORTER_DRIVEN_CODES } from '../../validators/route-references.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 import { type CompileError, compile } from '../pipeline.js';
-import {
-  extractLibraryImports,
-  extractLibraryImportsFromLibrary,
-  resolveLibraryPath,
-} from './library-loader.js';
+import { extractLibraryImports, extractLibraryImportsFromLibrary } from './library-loader.js';
+import { resolveLibraryPath } from './library-path.js';
 import { loadCssImports, releaseWorkspaceDocuments } from './parser.js';
 import { exclusively, getOrCreateServices } from './services.js';
 

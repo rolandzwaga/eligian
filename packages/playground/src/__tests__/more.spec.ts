@@ -195,4 +195,15 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     await isTrue(`document.getElementById('again').hidden`);
     expect(await tab.evaluate(pictures)).toBe('');
   });
+
+  it('opens when the database of the browser never answers', async () => {
+    const source = 'IDBFactory.prototype.open = () => ({});';
+    const { identifier } = await tab.send<{ identifier: string }>(
+      'Page.addScriptToEvaluateOnNewDocument',
+      { source }
+    );
+    await openPage('');
+    await isTrue(NO_PROBLEMS);
+    await tab.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  });
 });

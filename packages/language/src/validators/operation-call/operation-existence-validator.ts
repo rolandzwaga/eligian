@@ -1,9 +1,6 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
-import {
-  getAllOperationNames,
-  hasOperation,
-  validateOperationExists,
-} from '../../compiler/index.js';
+import { getAllOperationNames, hasOperation } from '../../compiler/operations/index.js';
+import { validateOperationExists } from '../../compiler/operations/validator.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
   isEndableActionDefinition,

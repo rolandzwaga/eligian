@@ -90,9 +90,17 @@ export {
   validateParameterCount,
   validateParameterTypes,
 } from './operations/validator.js';
-export type { CheckDiagnosticData, QuickFix } from './pipeline/check.js';
 // Spec 058 phase 2 (A1): workspace helpers on the root singleton (`eligian_project`)
-export { type LoadedDocuments, withLoadedDocuments } from './pipeline/check.js';
+export {
+  type CheckDiagnostic,
+  type CheckDiagnosticData,
+  type CheckFileResult,
+  type CheckSeverity,
+  checkFiles,
+  type LoadedDocuments,
+  type QuickFix,
+  withLoadedDocuments,
+} from './pipeline/check.js';
 export {
   parseSourceTracked,
   releaseWorkspaceDocuments,
@@ -101,11 +109,7 @@ export {
 export { getOrCreateServices, resetServices } from './pipeline/services.js';
 // Compilation pipeline exports
 export {
-  type CheckDiagnostic,
-  type CheckFileResult,
-  type CheckSeverity,
   type CompileError,
-  checkFiles,
   compile,
   compileProgramWithMap,
   compileString,

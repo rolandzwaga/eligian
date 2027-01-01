@@ -17,7 +17,16 @@ const done = <T>(request: IDBRequest<T>): Promise<T> =>
     request.onerror = () => reject(request.error);
   });
 
-async function withStore<T>(use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+/** A browser whose database is broken can say nothing at all: the playground opens without it */
+const MOST_WAIT_MS = 3000;
+
+const withStore = <T>(use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> =>
+  Promise.race([
+    fromStore(use),
+    new Promise<undefined>(giveUp => setTimeout(giveUp, MOST_WAIT_MS, undefined)),
+  ]);
+
+async function fromStore<T>(use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
   // A private window can have no database: then they are there until the page closes
   try {
     const opening = indexedDB.open('eligian-playground', 1);

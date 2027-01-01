@@ -1,9 +1,9 @@
 import type { AstNode, ValidationAcceptor } from 'langium';
-import { getOperationSignature } from '../../compiler/index.js';
 import {
   controllerMetadata,
   isKnownController,
 } from '../../compiler/operations/host-operations.js';
+import { getOperationSignature } from '../../compiler/operations/index.js';
 import type { OperationCall } from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
 import { validateLabelID } from '../../type-system-typir/validation/label-id-validation.js';

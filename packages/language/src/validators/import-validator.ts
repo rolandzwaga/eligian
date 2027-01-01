@@ -1,7 +1,6 @@
 import { AstUtils, type LangiumDocument, UriUtils, type ValidationAcceptor } from 'langium';
-import { hasOperation } from '../compiler/index.js';
-import { libraryPathKey } from '../compiler/pipeline/library-loader.js';
-import { resolveLibraryPath } from '../compiler/pipeline.js';
+import { hasOperation } from '../compiler/operations/index.js';
+import { libraryPathKey, resolveLibraryPath } from '../compiler/pipeline/library-path.js';
 import { findSimilarClasses } from '../css/levenshtein.js';
 import type { EligianServices } from '../eligian-module.js';
 import type { DefaultImport, Library, LibraryImport, NamedImport } from '../generated/ast.js';

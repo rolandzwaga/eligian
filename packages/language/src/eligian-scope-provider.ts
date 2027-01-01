@@ -19,7 +19,7 @@ import {
   type Scope,
   WorkspaceCache,
 } from 'langium';
-import { resolveLibraryPath } from './compiler/pipeline.js';
+import { resolveLibraryPath } from './compiler/pipeline/library-path.js';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
 import type { EligianServices } from './eligian-module.js';
 import {
