@@ -15,6 +15,7 @@ import {
   createEmptyCSSMetadata,
   cssReferenceLenses,
   cssReferences,
+  DATA_FILES_NOTIFICATION,
   extractBlockLabels,
   findActionBelow,
   generateJSDocContent,
@@ -48,11 +49,11 @@ import { createConnection, ProposedFeatures } from 'vscode-languageserver/node';
 import { URI } from 'vscode-uri';
 import { registerAnalysis } from './analysis.js';
 import { createAssetUpdateHandlers } from './asset-update-handlers.js';
-import { createHostTypesHandler } from './host-types.js';
 import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
 import { createRevalidation } from './revalidation.js';
+import { createTypedFilesHandlers } from './typed-files.js';
 
 // Create a connection to the client
 const connection = createConnection(ProposedFeatures.all);
@@ -109,7 +110,9 @@ connection.onNotification(HTML_UPDATED_NOTIFICATION, (params: HTMLUpdatedParams)
   assetHandlers.onHtmlUpdated(params)
 );
 
-connection.onNotification(HOST_TYPES_NOTIFICATION, createHostTypesHandler(shared));
+const typedFiles = createTypedFilesHandlers(shared);
+connection.onNotification(HOST_TYPES_NOTIFICATION, typedFiles.onHostTypes);
+connection.onNotification(DATA_FILES_NOTIFICATION, typedFiles.onDataFiles);
 
 // CRITICAL: Import files MUST be loaded BEFORE validation phase
 // This handler runs during DocumentState.Parsed phase (after parsing, BEFORE validation)

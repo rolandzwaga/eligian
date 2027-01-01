@@ -210,12 +210,20 @@ Exit: in `examples/race`, `gsap-animations` and `canvas-globe` every declaration
 - On the 352 programs of the repository there are two new findings, both true: fixtures that declare something that their module does not export. In the examples every declaration agrees with its module.
 - Functions, renderers and choreographies: only whether the module exports them. They take no arguments in Eligian.
 
-### Phase 7: JSON files
+### Phase 7: JSON files (done 2027-01-02)
 
 1. `loadJson` with a local path that is a literal, and JSON imports: the type comes from the file. Items of a list are joined, and a field that only some have is optional.
 2. The editor looks again when the file changes. Large files: only the shape is kept.
 
 Exit: a typo in a field of a loaded file is found, and a change of the file moves the finding.
+
+**Outcome.**
+
+- `typing/json-type.ts`: after `loadJson("./race.json")` the type of `$operationdata.json` is that of the file, without its values, and kept until the file changes. The address is a literal or a constant that holds one, in a program. In a library it is not known, because an address is relative to the program that imports it. Eligian has no JSON imports, so `loadJson` is the only one.
+- Also found in an action that gets the file, as in `examples/live-chart`: `Parameter 'race.minutes[]' of action 'draw' has no field 'hare' (it has 'hair'), which 'properties' of 'setStyle' reads`. For that, a read inside an argument (`{ "--hare": @@minute.hare }`, `"Lap " + @@lap.number`) counts as a use now, and a value of which only the type is known is compared down to the field.
+- As in phase 3, a field for an input that Eligius calls optional is not asked for, so a typo in `setElementContent($operationdata.race.conclusion)` inside such an action stays silent. Written next to the `loadJson` itself it is found.
+- In VS Code a change of a JSON file validates the programs that use `loadJson` again.
+- No new findings on the 352 programs of the repository, and `eligian check` on the tour takes as long as before.
 
 ### Phase 8: the editor, the docs and the release
 

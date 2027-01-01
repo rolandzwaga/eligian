@@ -34,7 +34,7 @@ vi.mock('vscode', async importOriginal => {
   };
 });
 
-const { registerHostTypes } = await import('../host-types.js');
+const { registerTypedFiles } = await import('../typed-files.js');
 
 const sendNotification = vi.fn(async (_type: unknown) => {});
 const change = (fsPath: string) => h.changed[0]({ fsPath });
@@ -49,7 +49,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 test('a trusted workspace: at the start, and once after changes of modules', () => {
-  registerHostTypes({ sendNotification });
+  registerTypedFiles({ sendNotification });
   expect(sendNotification).toHaveBeenCalledTimes(1);
   change('/w/host.ts');
   change('/w/data.ts');
@@ -58,11 +58,20 @@ test('a trusted workspace: at the start, and once after changes of modules', () 
   change('/w/node_modules/x/index.js');
   vi.runAllTimers();
   expect(sendNotification).toHaveBeenCalledTimes(2);
+  expect(sendNotification).toHaveBeenLastCalledWith('eligian/hostTypes');
+});
+
+test('a JSON file, also in an untrusted workspace', () => {
+  h.trusted = false;
+  registerTypedFiles({ sendNotification });
+  h.changed[1]({ fsPath: '/w/race.json' });
+  vi.runAllTimers();
+  expect(sendNotification.mock.calls).toEqual([['eligian/dataFiles']]);
 });
 
 test('an untrusted workspace: not before it is trusted', () => {
   h.trusted = false;
-  registerHostTypes({ sendNotification });
+  registerTypedFiles({ sendNotification });
   change('/w/host.ts');
   vi.runAllTimers();
   expect(sendNotification).not.toHaveBeenCalled();

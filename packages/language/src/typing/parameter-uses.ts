@@ -21,9 +21,10 @@ import {
   type OperationCall,
   type Parameter,
 } from '../generated/ast.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
-import { base, LIST, listOf, members, type TextKind, type Type } from './types.js';
+import { ANY, base, LIST, listOf, members, type TextKind, type Type } from './types.js';
 
 export interface ParameterUse {
   readonly type: Type;
@@ -123,6 +124,30 @@ const around = (type: Type, path: readonly (string | null)[], optional = false):
     return { kind: 'object', open: true, fields: { [step]: field } };
   }, type);
 
+/** The fields that are read inside `{ width: @@bar.size }` and `"Lap " + @@lap.number` */
+const fieldReadsIn = (argument: Expression): readonly Expression[] =>
+  AstUtils.streamAllContents(argument)
+    .filter(
+      (node): node is Expression =>
+        isPropertyChainReference(node) || isSystemPropertyReference(node)
+    )
+    .filter(node => (partOf(node)?.path.length ?? 0) > 0)
+    .toArray();
+
+/** The value itself can be anything there, but the field has to exist */
+const readIn = (call: OperationCall, index: number): readonly ParameterUse[] => [
+  {
+    type: ANY,
+    receiver: getOperationCallName(call),
+    input:
+      receiverOf(call)?.signature.parameters[index]?.name ??
+      calledAction(call)?.parameters[index]?.name ??
+      '',
+    depends: false,
+    depth: 0,
+  },
+];
+
 interface Known {
   readonly uses: Uses;
   /** The calls in the action, with the action that each called */
@@ -192,6 +217,8 @@ export function usesOf(
       node.args.forEach((argument, index) => {
         if (partOf(argument)) {
           note(node, argument, argumentUses(node, index, inside));
+        } else {
+          for (const read of fieldReadsIn(argument)) note(node, read, readIn(node, index));
         }
       });
       for (const name of writtenNames(node)) written.add(name);

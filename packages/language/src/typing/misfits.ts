@@ -29,8 +29,16 @@ interface Found {
 export type Misfit = Found &
   (
     | { readonly kind: 'value'; readonly value: Type; readonly type: Type }
-    /** `written`: the field that looks like it, at `place` */
-    | { readonly kind: 'missing'; readonly name: string; readonly written?: string }
+    /**
+     * `written`: the field that looks like it, at `place`. `similar`: the same, of a value that is
+     * not written there.
+     */
+    | {
+        readonly kind: 'missing';
+        readonly name: string;
+        readonly written?: string;
+        readonly similar?: string;
+      }
     | { readonly kind: 'unknown'; readonly name: string; readonly suggestions: readonly string[] }
   );
 
@@ -98,7 +106,27 @@ export function misfits(
     ];
   }
   const value = typeOf(expression, constants);
-  return fits(value, type) ? [] : [{ ...at, kind: 'value', value, type }];
+  return misfitsOfType(value, type, at);
+}
+
+/** Where a value of which only the type is known does not fit */
+function misfitsOfType(value: Type, type: Type, at: Found): readonly Misfit[] {
+  if (fits(value, type)) return [];
+  const whole: Misfit = { ...at, kind: 'value', value, type };
+  const inside = (step: string, from: Type, to: Type) =>
+    misfitsOfType(from, to, { ...at, path: at.path + step, depth: at.depth + 1 });
+  const list = only(type, 'list');
+  if (value.kind === 'list' && value.of && list?.of) return inside('[]', value.of, list.of);
+  const fields = value.kind === 'object' ? value.fields : undefined;
+  const asked = only(type, 'object')?.fields;
+  if (!fields || !asked) return [whole];
+  const found = Object.entries(asked).flatMap(([name, { type: to, optional }]): Misfit[] => {
+    if (has(fields, name)) return [...inside(`.${name}`, fields[name].type, to)];
+    if (optional) return [];
+    const [similar] = findSimilar(name, Object.keys(fields));
+    return [{ ...at, kind: 'missing', name, ...(similar && { similar }) }];
+  });
+  return found.length > 0 ? found : [whole];
 }
 
 /** The fields that are missing, and the ones that the type does not have */

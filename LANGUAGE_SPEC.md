@@ -4015,6 +4015,11 @@ timeline "test" in "#app" using raf {
 A field that is read and that is not there is a warning too (`unknown-field`): `@@c.titel` in
 `for (c in [{ title: "x" }])`, also when the list is a constant or a parameter with a type.
 
+After `loadJson("./race.json")` the fields of `$operationdata.json` are those of the file, when the
+address is a literal (or a constant that holds one) for a local file, in a program. The items of a
+list are taken together: what only some of them have may be absent, and is not reported. A file from
+the web is not known. In the editor a change of the file checks the programs that load JSON again.
+
 ### 9.4 Parameters without an annotation
 
 What an action does with a parameter says what it takes, also when it gives the parameter to

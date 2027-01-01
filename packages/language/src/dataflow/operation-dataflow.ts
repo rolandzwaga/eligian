@@ -68,6 +68,7 @@ import {
 } from '../generated/ast.js';
 import { OperationDataTracker } from '../operation-data-tracker.js';
 import { declaredType, typeOf } from '../typing/expression-types.js';
+import { loadedJsonType } from '../typing/json-type.js';
 import { stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
@@ -737,6 +738,9 @@ export class OperationDataflow {
       parameter => typeOf(argumentFor(operation, parameter, args ?? [], node)),
       node
     );
+    if (operation === 'loadJson' && args) {
+      state.assume('json', loadedJsonType(argumentFor(operation, 'url', args), node));
+    }
   }
 
   /**

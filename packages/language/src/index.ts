@@ -107,6 +107,7 @@ export {
   starterFiles,
 } from './starters/starters.js';
 export { HOST_TYPES_NOTIFICATION, setHostTypesReader } from './typing/host-types.js';
+export { DATA_FILES_NOTIFICATION } from './typing/json-type.js';
 // AST helper exports (for language server)
 export { isDefaultImport } from './utils/ast-helpers.js';
 // AST navigation exports (for JSDoc generation)

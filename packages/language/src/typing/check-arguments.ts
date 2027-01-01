@@ -99,7 +99,7 @@ function problemOf(
     case 'missing': {
       const why = reader ? `, which ${reader} reads` : '';
       return problem(
-        `${subject} has no field '${misfit.name}'${why}`,
+        `${subject} has no field '${misfit.name}'${misfit.similar ? ` (it has '${misfit.similar}')` : ''}${why}`,
         misfit.written === undefined ? [] : [misfit.name]
       );
     }
