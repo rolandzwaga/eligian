@@ -41,32 +41,6 @@ export function createInitialLocaleState(): LocaleEditorState {
   };
 }
 
-/**
- * Initialize locale state from extension message
- */
-export function initializeLocaleState(
-  locales: string[],
-  keyTree: SerializableKeyTreeNode[],
-  filePath: string,
-  selectedKey?: string
-): LocaleEditorState {
-  const state = createInitialLocaleState();
-  state.locales = locales;
-  state.keyTree = keyTree;
-  state.filePath = filePath;
-  state.selectedKey = selectedKey || null;
-
-  // Auto-expand parent keys if selectedKey is set
-  if (selectedKey) {
-    const parts = selectedKey.split('.');
-    for (let i = 1; i < parts.length; i++) {
-      state.expandedKeys.add(parts.slice(0, i).join('.'));
-    }
-  }
-
-  return state;
-}
-
 // ============================================================================
 // Validation Functions
 // ============================================================================
@@ -102,13 +76,6 @@ export function validateLocaleCode(locale: string): string | null {
   }
 
   return null;
-}
-
-/**
- * Check if a locale already exists in the state
- */
-export function localeExists(state: LocaleEditorState, locale: string): boolean {
-  return state.locales.includes(locale);
 }
 
 /**
@@ -236,30 +203,6 @@ export function removeKeyFromTree(
 }
 
 /**
- * Add a new locale to the state and all translations
- */
-export function addLocaleToState(state: LocaleEditorState, locale: string): LocaleEditorState {
-  // Add to locales list
-  const newLocales = [...state.locales, locale];
-
-  // Add empty translation to all leaf nodes
-  const addLocaleToTree = (nodes: SerializableKeyTreeNode[]): SerializableKeyTreeNode[] => {
-    return nodes.map(node => ({
-      ...node,
-      translations: node.isLeaf ? { ...node.translations, [locale]: '' } : node.translations,
-      children: node.children.length > 0 ? addLocaleToTree(node.children) : [],
-    }));
-  };
-
-  return {
-    ...state,
-    locales: newLocales,
-    keyTree: addLocaleToTree(state.keyTree),
-    isDirty: true,
-  };
-}
-
-/**
  * Select a key in the state
  */
 export function selectKey(state: LocaleEditorState, key: string | null): LocaleEditorState {
@@ -293,25 +236,5 @@ export function toggleExpanded(state: LocaleEditorState, key: string): LocaleEdi
   return {
     ...state,
     expandedKeys: newExpanded,
-  };
-}
-
-/**
- * Mark locale state as dirty
- */
-export function markLocaleDirty(state: LocaleEditorState): LocaleEditorState {
-  return {
-    ...state,
-    isDirty: true,
-  };
-}
-
-/**
- * Mark locale save as complete
- */
-export function markLocaleSaveComplete(state: LocaleEditorState): LocaleEditorState {
-  return {
-    ...state,
-    isDirty: false,
   };
 }

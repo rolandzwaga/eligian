@@ -6,8 +6,6 @@ import type { CstNode } from 'langium';
 import type { Program, Timeline, TimelineLifecycle } from '../generated/ast.js';
 import { getTimelines } from './program-helpers.js';
 
-export type LifecycleKind = 'enter' | 'leave';
-
 /** Message for a second `on enter` / `on leave` block in one timeline. */
 export const duplicateLifecycleMessage = (kind: string): string =>
   `A timeline has at most one 'on ${kind}' block; merge the operations into the first one`;

@@ -209,8 +209,7 @@ export class BundleError extends Error {
     | 'AssetNotFoundError'
     | 'OutputExistsError'
     | 'RuntimeBundleError'
-    | 'CSSProcessError'
-    | 'ImageInlineError' = 'BundleError';
+    | 'CSSProcessError' = 'BundleError';
 
   constructor(message: string) {
     super(message);
@@ -275,21 +274,6 @@ export class CSSProcessError extends BundleError {
   ) {
     super(message);
     this.name = 'CSSProcessError';
-  }
-}
-
-/**
- * Image inlining error
- */
-export class ImageInlineError extends BundleError {
-  override readonly _tag = 'ImageInlineError';
-
-  constructor(
-    message: string,
-    public readonly imagePath: string
-  ) {
-    super(message);
-    this.name = 'ImageInlineError';
   }
 }
 
@@ -530,29 +514,4 @@ export interface RuntimeBundleConfig {
    * @default []
    */
   nodePaths?: string[];
-}
-
-/**
- * Result of inline decision check
- */
-export interface InlineDecision {
-  /**
-   * Whether the file should be inlined
-   */
-  shouldInline: boolean;
-
-  /**
-   * File size in bytes
-   */
-  size: number;
-
-  /**
-   * MIME type of the file
-   */
-  mimeType: string;
-
-  /**
-   * Reason for decision
-   */
-  reason: 'under-threshold' | 'over-threshold' | 'never-inline-type';
 }

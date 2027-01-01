@@ -393,7 +393,6 @@ Location: `packages/language/src/__tests__/test-helpers.ts`
 | `setupCSSRegistry()` | Configure CSS classes/IDs | `beforeEach()` |
 | `minimalProgram()` | Build valid program template | Test code |
 | `eventActionProgram()` | Build event action program | Event tests |
-| `endableActionProgram()` | Build endable action program | Timeline tests |
 | `CSS_FIXTURES` | Pre-defined CSS test data | `setupCSSRegistry()` |
 | `DiagnosticSeverity` | Enum for error severity | Filtering diagnostics |
 
@@ -678,36 +677,6 @@ const code = eventActionProgram(
   'HandleClick',
   [{ name: 'target', type: 'string' }],
   'log(target)\nselectElement(target)'
-);
-```
-
-### `endableActionProgram()` - Timeline Event Tests
-
-For testing endable actions (start/end blocks).
-
-**Default Output**:
-```eligian
-styles "./styles.css"
-
-endable action showTitle [
-  selectElement("#title")
-  addClass("visible")
-] [
-  removeClass("visible")
-]
-
-timeline "test" in ".container" using raf {
-  at 0s..5s showTitle()
-}
-```
-
-**Usage**:
-```typescript
-const code = endableActionProgram(
-  'fadeInOut',
-  'animate({opacity: 1}, 500)',
-  'animate({opacity: 0}, 500)',
-  '2s..10s' // Custom time range
 );
 ```
 

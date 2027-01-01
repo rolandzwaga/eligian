@@ -25,7 +25,6 @@ export {
   ASSET_REVIEW_CODES,
   TIMELINE_REVIEW_CODES,
   type TimelineFinding,
-  type TimelineReviewCode,
   timelineFindings,
   timelineNames,
 } from './compiler/timeline-review.js';

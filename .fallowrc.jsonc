@@ -1,0 +1,80 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": [
+    // Bundled, or put in the place of a module, by an esbuild.mjs
+    "packages/extension/media/empty-stub.ts",
+    "packages/playground/src/node/{globals,languageserver,worker-threads}.ts",
+    // website/build.mjs reads them by their path
+    "website/*.css",
+    "website/engine/*.{ts,css}"
+  ],
+  // Run by hand or by a workflow
+  "supportEntry": [
+    "packages/cli/scripts/*.ts",
+    "scripts/*.{mjs,cjs}",
+    "evals/mcp/*.{ts,cjs}",
+    "website/*.mjs",
+    "website/engine/*.mjs"
+  ],
+  "ignorePatterns": [
+    "**/__fixtures__/**",
+    "specs/**",
+    ".claude/**",
+    // Eligian programs: their host modules and stylesheets are named in .eligian files
+    "examples/**",
+    "evals/mcp/{cases,fixtures,results}/**",
+    "packages/cli/src/mcp/knowledge/curriculum/**",
+    "website/dist/**"
+  ],
+  // `export` on something that only its own file uses is fine; code that nothing uses is not
+  "ignoreExportsUsedInFile": true,
+  // What a package.json offers too: the other packages here are the only ones that use it
+  "includeEntryExports": true,
+  "ignoreExports": [
+    // They stand in for modules of Node: the language server and its libraries import them
+    { "file": "packages/playground/src/node/*.ts", "exports": ["*"] },
+    // Used by html-elements.generated.ts, and generated files are not read
+    { "file": "packages/language/src/html/metadata-types.ts", "exports": ["HTMLElementMetadata"] },
+    // Called by name: by WXT, by pnpm, by an alias in an esbuild.mjs, and by an Eligian program
+    { "file": "packages/devtools/src/entrypoints/*.ts", "exports": ["default"] },
+    { "file": "scripts/pack-hooks.cjs", "exports": ["hooks"] },
+    { "file": "packages/extension/media/empty-stub.ts", "exports": ["default"] },
+    { "file": "website/**/host.*", "exports": ["controllers", "renderers", "setup"] },
+    // To remove with the next change of Eligius DevTools
+    { "file": "packages/devtools/src/panel/seek-check.ts", "exports": ["SeekCheck"] }
+  ],
+  "ignoreDependencies": [
+    // In the package.json of the root, one version for all packages
+    "effect",
+    "eligius",
+    // They come with Langium, and have to be the versions that it uses
+    "chevrotain",
+    "vscode-languageserver",
+    "vscode-languageserver-*",
+    "vscode-uri",
+    // Used by name only: .mcp.json, the types of the editor, a fixture, an alias in an esbuild.mjs
+    "typegraph-mcp",
+    "@types/vscode",
+    "three",
+    "path-browserify"
+  ],
+  // The evals run the one that the user has
+  "ignoreBinaries": ["claude"],
+  "rules": {
+    "unused-file": "error",
+    "unused-export": "error",
+    "unused-type": "error",
+    "unused-enum-member": "error",
+    "unused-dependency": "error",
+    "unused-dev-dependency": "error",
+    "unlisted-dependency": "error",
+    "unlisted-binary": "error",
+    "unresolved-import": "error",
+    // Langium calls the methods of its services and validators by itself
+    "unused-class-member": "off",
+    // The tools of the MCP server have the same names on purpose
+    "duplicate-export": "off",
+    "deprecated-export-in-use": "off",
+    "low-signal-test": "off"
+  }
+}

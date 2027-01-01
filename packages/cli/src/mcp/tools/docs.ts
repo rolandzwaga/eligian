@@ -25,8 +25,6 @@ import type { EffectAi } from '../paths.js';
 
 export const NAME = 'eligian_docs' as const;
 
-export const KEYWORDS: readonly string[] = ['eligian', 'docs', 'eligius'];
-
 export const DESCRIPTION =
   'Eligian docs: the curated knowledge for writing Eligian (.eligian) and Eligius presentations. ' +
   'No arguments: the index (one card per chunk; examples by id and title; operations are not ' +

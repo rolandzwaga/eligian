@@ -332,6 +332,7 @@
     "@eligian/language": "workspace:*",
     "@eligian/shared-utils": "workspace:*",
     "jquery": "4.1.0",
+    "langium": "4.4.2",
     "lottie-web": "5.13.0",
     "semver": "7.8.6",
     "vscode-languageclient": "12.0.0",

@@ -65,8 +65,6 @@ export const DESCRIPTION =
   'controllers and functions its `extensions` import declares. No argument: the operation names by category. ' +
   'At most 25 cards per call; the rest are named in `notReturned`.';
 
-export const KEYWORDS: readonly string[] = ['operations', 'needs', 'provides', 'erases'];
-
 /** At most this many cards per response; the rest are named in `notReturned` (plan C9). */
 export const MAX_CARDS = 25;
 

@@ -15,7 +15,6 @@ import type {
   DefaultImport,
   EventActionDefinition,
   ImportStatement,
-  LibraryImport,
   NamedImport,
   ProgramElement,
 } from '../generated/ast.js';
@@ -24,7 +23,6 @@ import {
   isDefaultImport as generatedIsDefaultImport,
   isEventActionDefinition as generatedIsEventActionDefinition,
   isImportStatement as generatedIsImportStatement,
-  isLibraryImport as generatedIsLibraryImport,
   isNamedImport as generatedIsNamedImport,
   isProgramElement as generatedIsProgramElement,
 } from '../generated/ast.js';
@@ -121,24 +119,6 @@ export function isActionDefinition(node: AstNode | undefined): node is ActionDef
   return generatedIsActionDefinition(node);
 }
 
-/**
- * Type guard for LibraryImport AST nodes
- *
- * Delegates to Langium-generated type guard.
- *
- * @param node - AST node to check
- * @returns true if node is a LibraryImport, false otherwise
- *
- * @example
- * ```typescript
- * if (isLibraryImport(node)) {
- *   // node is a library import statement
- * }
- * ```
- */
-export function isLibraryImport(node: AstNode | undefined): node is LibraryImport {
-  return generatedIsLibraryImport(node);
-}
 /**
  * Type guard for EventActionDefinition AST nodes
  *

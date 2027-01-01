@@ -39,7 +39,6 @@ export enum FileErrorCode {
   InvalidPath = 'INVALID_PATH',
   PermissionDenied = 'PERMISSION_DENIED',
   FileSystemError = 'FILE_SYSTEM_ERROR',
-  EditorNotFound = 'EDITOR_NOT_FOUND',
 }
 
 /**

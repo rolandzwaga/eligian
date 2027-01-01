@@ -396,4 +396,3 @@ export const chapterOf = (shot: number): [Chapter, number] => {
   const number = clamp(Math.floor(shot / 100), 1, 7);
   return [CHAPTERS[number], shot - number * 100];
 };
-export type { Pose };

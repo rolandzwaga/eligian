@@ -8,18 +8,8 @@
 // Import from language package (Feature 017)
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import {
-  generateCSSId as generateCSSIdInternal,
-  loadCSS as loadCSSInternal,
-  parseCSS,
-  rewriteUrls as rewriteUrlsInternal,
-} from '@eligian/language';
+import { generateCSSId as generateCSSIdInternal, parseCSS } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
-import type * as vscode from 'vscode';
-import { VSCodeWebviewUriConverter } from './webview-uri-converter.js';
-/**
- * Re-export error types from language package for backwards compatibility
- */
 
 /**
  * Generate stable unique identifier from file path using SHA-256 hash
@@ -34,48 +24,6 @@ import { VSCodeWebviewUriConverter } from './webview-uri-converter.js';
  */
 export function generateCSSId(filePath: string): string {
   return generateCSSIdInternal(filePath);
-}
-
-/**
- * Rewrite CSS url() paths to webview URIs for images/fonts
- *
- * Delegates to @eligian/language CSS service (Feature 017).
- *
- * @param css - CSS file content
- * @param cssFilePath - Absolute path to CSS file (for resolving relative paths)
- * @param webview - VS Code webview instance
- * @returns CSS content with rewritten url() paths
- *
- * @example
- * const css = ".bg { background: url('./image.png'); }";
- * rewriteCSSUrls(css, '/workspace/styles/main.css', webview);
- * // ".bg { background: url('vscode-webview://.../styles/image.png'); }"
- */
-export function rewriteCSSUrls(css: string, cssFilePath: string, webview: vscode.Webview): string {
-  const converter = new VSCodeWebviewUriConverter(webview);
-  return rewriteUrlsInternal(css, cssFilePath, converter);
-}
-
-/**
- * Load CSS file content from disk with error handling
- *
- * Delegates to @eligian/language CSS service (Feature 017).
- *
- * @param filePath - Absolute path to CSS file
- * @returns CSS file content (UTF-8)
- * @throws Error with typed error information if file cannot be read
- *
- * @example
- * const css = await loadCSSFile('/workspace/styles/main.css');
- */
-export async function loadCSSFile(filePath: string): Promise<string> {
-  // Use dummy webview converter (we only need content, not URL rewriting)
-  const dummyConverter = {
-    convertToWebviewUri: (uri: any) => uri,
-  };
-
-  const result = await loadCSSInternal(filePath, dummyConverter as any);
-  return result.content;
 }
 
 /**

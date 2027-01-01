@@ -1,13 +1,6 @@
 // Language core exports
 
-// Re-export shared-utils error types for convenience (Feature 017 - Phase 2)
-export type {
-  FileNotFoundError,
-  FileOperationError,
-  PermissionError,
-  ReadError,
-  SecurityError,
-} from '@eligian/shared-utils';
+// Re-export shared-utils errors for convenience (Feature 017 - Phase 2)
 export {
   createFileNotFoundError,
   createPermissionError,
@@ -18,16 +11,13 @@ export {
   isReadError,
   isSecurityError,
 } from '@eligian/shared-utils';
-export { type CompiledProgram, checkProgramAccessibility } from './a11y/a11y-check.js';
+export { checkProgramAccessibility } from './a11y/a11y-check.js';
 export * from './a11y/a11y-codes.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
 export {
-  type ComputedAddress,
-  type ConfigFile,
   type ConfigFileOrigin,
   configFiles,
-  type MapConfigFile,
   mapConfigFiles,
 } from './compiler/config-files.js';
 // Compiler exports (all compiler functionality is now part of language package)
@@ -52,14 +42,12 @@ export * from './eligian-validator.js';
 // Migration complete - all old locations re-export from unified namespace
 export * from './errors/index.js';
 export {
-  type EndableActionDefinition,
-  type InlineEndableAction,
   isEndableActionDefinition,
   isInlineEndableAction,
   isProgram,
   type Program,
 } from './generated/ast.js';
-export { type RewriteHtmlAddress, rewriteHtmlAddresses } from './html/html-addresses.js';
+export { rewriteHtmlAddresses } from './html/html-addresses.js';
 // JSDoc exports (for template generation)
 export { generateJSDocContent } from './jsdoc/jsdoc-template-generator.js';
 // Labels exports (for label entry quick fix - Feature 041)
@@ -91,11 +79,7 @@ export {
 export * from './lsp/css-notifications.js';
 export * from './lsp/eligius-lint-notifications.js';
 // Idea #15: format .eligian text headlessly (`eligian fmt`)
-export {
-  type FormatSourceOptions,
-  type FormatSourceResult,
-  formatSource,
-} from './lsp/format-source.js';
+export { formatSource } from './lsp/format-source.js';
 // HTML validation exports
 export * from './lsp/html-notifications.js';
 // Locales validation exports (Feature 045: renamed from labels)
@@ -109,9 +93,7 @@ export {
   packageNameFor,
   STARTER_ENTRY,
   STARTERS,
-  type Starter,
   type StarterName,
-  type StarterOptions,
   starterFiles,
 } from './starters/starters.js';
 export { extractLocaleMetadata } from './type-system-typir/utils/locale-metadata-extractor.js';
@@ -130,9 +112,6 @@ export { programFiles } from './utils/program-files.js';
 // Spec 058 (FR-001a): the diagnostic code registry
 export {
   DIAGNOSTIC_CODES,
-  type DiagnosticCode,
-  type DiagnosticCodeEntry,
-  type DiagnosticSource,
   diagnosticCode,
   isDiagnosticCode,
 } from './validators/codes.js';

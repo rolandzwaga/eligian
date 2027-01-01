@@ -51,7 +51,6 @@ import {
   isLibrary,
   isObjectLiteral,
   isOperationCall,
-  isProgram,
   isSendStatement,
   isSequenceBlock,
   isStaggerBlock,
@@ -818,9 +817,4 @@ function applyDynamicOutputs(
     default:
       return false;
   }
-}
-
-/** Whether `node` belongs to a document root the analysis runs on. */
-export function isDataflowRoot(node: AstNode): node is Program | Library {
-  return isProgram(node) || isLibrary(node);
 }
