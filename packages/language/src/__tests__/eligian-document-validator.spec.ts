@@ -9,7 +9,7 @@
  *   references (built-in operations) still yield no linking diagnostic.
  * - Typir diagnostics (Eligian rules and Typir core) lose Typir's
  *   `While validating the AstNode '…', this <severity> is found: ` prefix; code, severity and
- *   range are kept. A Typir-core problem without a code gets `type-mismatch`.
+ *   range are kept.
  */
 
 import {
@@ -146,32 +146,6 @@ describe('EligianDocumentValidator codes', () => {
     const imports = rule.document.parseResult.value.statements.filter(isDefaultImport);
     const second = imports[1] as DefaultImport;
     expect(duplicate[0].range).toEqual(getDiagnosticRange({ node: second, property: 'type' }));
-
-    // Typir core (function-call validation of a typed action parameter).
-    const core = await validate(`
-      action typedCoreMismatch(count: number) [
-        wait(count)
-      ]
-
-      timeline "t" in "#c" using raf {
-        at 0s..1s typedCoreMismatch("not a number")
-      }
-    `);
-    const mismatch = core.diagnostics.filter(d =>
-      messageText(d.message).includes("the call of 'typedCoreMismatch' don't match")
-    );
-    expect(mismatch).toHaveLength(1);
-    expect(mismatch[0].message).not.toMatch(TYPIR_PREFIX);
-    expect(mismatch[0].message).toMatch(
-      /^The given operands for the call of 'typedCoreMismatch' don't match\./
-    );
-    expect(mismatch[0].code).toBe('type-mismatch');
-    expect(mismatch[0].severity).toBe(DiagnosticSeverity.Error);
-    const call = AstUtils.streamAst(core.document.parseResult.value)
-      .filter(isOperationCall)
-      .find(c => c.operationName.$refText === 'typedCoreMismatch');
-    expect(call).toBeDefined();
-    expect(mismatch[0].range).toEqual(getDiagnosticRange({ node: call! }));
   });
 
   it('a throwing check yields validation-exception', async () => {

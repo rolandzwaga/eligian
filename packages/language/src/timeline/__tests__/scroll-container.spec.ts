@@ -82,6 +82,17 @@ ${layout}timeline "story" in "#stage" using ${options.using} duration 60s {
     expect(found[0][2]).toContain("The scroll container '#scroller' may not scroll");
   });
 
+  test('only the element that the selector ends at has to scroll (F139)', async () => {
+    const html =
+      '<div id="page" style="overflow: auto"><div class="box"><div id="stage"></div></div></div>';
+    const css = '.box { overflow: hidden }';
+    const found = await diagnosticsFor({ css, html, using: 'scroll "#page .box"' });
+    expect(found.map(f => f[1])).toEqual(['scroll_container_not_scrollable']);
+    expect(
+      await diagnosticsFor({ css: '.box { overflow: auto }', html, using: 'scroll "#page .box"' })
+    ).toEqual([]);
+  });
+
   test('the default scroll element (the container) is checked for overflow too', async () => {
     const found = await diagnosticsFor({ css: '', using: 'scroll' });
     expect(found.map(f => f[1])).toEqual(['scroll_container_not_scrollable']);

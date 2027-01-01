@@ -6,6 +6,7 @@
  */
 
 import type { IEngineConfiguration } from 'eligius';
+import { classNamesIn } from '../css/selector-validation.js';
 
 export type OperationData = Readonly<Record<string, unknown>>;
 export interface WalkedOperation {
@@ -117,6 +118,10 @@ interface WalkState {
  * Walks one operation list. A started action runs on a copy of the caller's data plus its
  * arguments, with the caller's selection; nothing flows back. `at` is fixed below the top level.
  */
+/** `addClass("a b")` is two classes, which two calls of `removeClass` may remove */
+const classNames = (value: unknown): readonly unknown[] =>
+  typeof value === 'string' ? classNamesIn(value) : [value];
+
 function walk(
   operations: readonly WalkedOperation[],
   state: WalkState,
@@ -161,12 +166,14 @@ function walk(
       case 'addClass':
       case 'removeClass':
       case 'toggleClass':
-        state.events.push({
-          kind: CLASS_EVENTS[operation.systemName],
-          selector,
-          className: property(own, 'className', data),
-          at: position,
-        });
+        for (const className of classNames(property(own, 'className', data))) {
+          state.events.push({
+            kind: CLASS_EVENTS[operation.systemName],
+            selector,
+            className,
+            at: position,
+          });
+        }
         break;
       case 'setElementContent':
       case 'setStyle':

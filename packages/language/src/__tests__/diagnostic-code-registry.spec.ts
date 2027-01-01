@@ -48,7 +48,6 @@ const NEW_CODES: readonly string[] = [
   // linker
   'unresolved-reference',
   // type
-  'type-mismatch',
   'constant-reserved-name',
   'constant-cycle',
   'if-condition-not-boolean',
@@ -314,11 +313,10 @@ describe('diagnostic code registry', () => {
     expect(new Set(DIAGNOSTIC_CODES.map(e => e.code)).size).toBe(DIAGNOSTIC_CODES.length);
   });
 
-  it('sources of syntax-error, unresolved-reference, type-mismatch and the compile codes', () => {
+  it('sources of syntax-error, unresolved-reference and the compile codes', () => {
     const expected: [string, DiagnosticSource][] = [
       ['syntax-error', 'parser'],
       ['unresolved-reference', 'linker'],
-      ['type-mismatch', 'type'],
       ['compile-parse-error', 'compiler'],
       ['compile-validation-error', 'compiler'],
       ['compile-type-error', 'compiler'],

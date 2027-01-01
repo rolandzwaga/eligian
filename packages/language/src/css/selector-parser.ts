@@ -1,4 +1,4 @@
-import selectorParser from 'postcss-selector-parser';
+import selectorParser, { type Node, type Selector } from 'postcss-selector-parser';
 
 export interface ParsedSelector {
   /**
@@ -106,6 +106,22 @@ export function parseSelectorIdentifiers(selector: string): SelectorIdentifier[]
   }
 
   return identifiers;
+}
+
+/** The last compound of one selector, which is the element it ends at: `#a > .b.c` → `.b.c` */
+export const subjectNodes = (selector: Selector): Node[] =>
+  selector.nodes.slice(selector.nodes.map(node => node.type).lastIndexOf('combinator') + 1);
+
+/** The classes and ids of the element that each selector of a list ends at; throws on a mistake */
+export function selectorSubjects(
+  selectorList: string
+): { readonly classes: string[]; readonly ids: string[] }[] {
+  const names = (nodes: readonly Node[], type: 'class' | 'id'): string[] =>
+    nodes.flatMap(node => (node.type === type ? [node.value] : []));
+  return selectorParser()
+    .astSync(selectorList)
+    .nodes.map(subjectNodes)
+    .map(nodes => ({ classes: names(nodes, 'class'), ids: names(nodes, 'id') }));
 }
 
 export function parseSelector(selector: string): ParsedSelector {

@@ -20,8 +20,8 @@ import {
   roundTime,
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
-import { parseSelector } from '../css/selector-parser.js';
-import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
+import { parseSelector, selectorSubjects } from '../css/selector-parser.js';
+import { layoutElementsOf, reportNotInLayout, selectorNames } from '../css/selector-sources.js';
 import { reportSelectorIssues } from '../css/selector-validation.js';
 import {
   type BinaryTimeExpression,
@@ -50,7 +50,6 @@ import {
   type TimeValue,
   type VariableReference,
 } from '../generated/ast.js';
-import { readLayoutHtml, scanLayoutElements } from '../html/layout-elements.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   containsRelativeTime,
@@ -508,21 +507,14 @@ export class TimelineValidator extends BaseValidator {
 
     this.ensureCSSImportsRegistered(program, documentUri);
     const cssRegistry = this.services.css.CSSRegistry;
-    const html = readLayoutHtml(
-      program,
-      this.services.html.HTMLRegistry.getHTMLForDocument(documentUri)?.content
-    );
-    const layout = html !== undefined ? scanLayoutElements(html) : undefined;
+    const layout = layoutElementsOf(this.services, program, documentUri);
     const property = explicit ? 'scrollSelector' : 'containerSelector';
 
     if (explicit) {
-      const cssClasses = cssRegistry.getClassesForDocument(documentUri);
-      const cssIds = cssRegistry.getIDsForDocument(documentUri);
+      const names = selectorNames(this.services, program, documentUri);
       const unknown = [
-        ...ids.filter(id => !cssIds.has(id) && !layout?.ids.has(id)).map(id => `#${id}`),
-        ...classes
-          .filter(name => !cssClasses.has(name) && !layout?.classes.has(name))
-          .map(name => `.${name}`),
+        ...ids.filter(id => !names.ids.has(id)).map(id => `#${id}`),
+        ...classes.filter(name => !names.classes.has(name)).map(name => `.${name}`),
       ];
       for (const token of unknown) {
         accept(
@@ -534,12 +526,18 @@ export class TimelineValidator extends BaseValidator {
       if (unknown.length > 0) return;
     }
 
-    // Element selectors (e.g. "main") cannot be matched to rules here
-    if (ids.length === 0 && classes.length === 0) return;
+    // Only the element that the selector ends at scrolls. One without a class or an id (e.g.
+    // "main") cannot be matched to rules here
+    const subjects = selectorSubjects(selector);
+    if (subjects.some(subject => subject.ids.length + subject.classes.length === 0)) return;
     const scrollable = cssRegistry.getScrollableForDocument(documentUri);
     const scrolls =
-      ids.some(id => scrollable.ids.has(id) || layout?.scrollableIds.has(id)) ||
-      classes.some(name => scrollable.classes.has(name) || layout?.scrollableClasses.has(name));
+      subjects.some(({ ids }) =>
+        ids.some(id => scrollable.ids.has(id) || layout?.scrollableIds.has(id))
+      ) ||
+      subjects.some(({ classes }) =>
+        classes.some(name => scrollable.classes.has(name) || layout?.scrollableClasses.has(name))
+      );
     if (!scrolls) {
       accept(
         'warning',

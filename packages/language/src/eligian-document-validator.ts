@@ -6,7 +6,7 @@
  * it just means it's a built-in operation, which will be validated separately.
  *
  * Spec 058 (Phase 0): registry codes on the built-in diagnostics (`syntax-error`,
- * `unresolved-reference`), `type-mismatch` for uncoded Typir-core problems, and Typir's
+ * `unresolved-reference`), and Typir's
  * "While validating …, this <severity> is found: " prefix stripped from Typir messages.
  */
 
@@ -27,6 +27,7 @@ import type { Diagnostic } from 'vscode-languageserver-types';
 import { ignoresIn, isSilenced } from './analysis/ignore.js';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
 import { findSimilarClasses } from './css/levenshtein.js';
+import { readingNamesOnce } from './css/selector-sources.js';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianScopeProvider } from './eligian-scope-provider.js';
 import {
@@ -127,7 +128,9 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
     options?: ValidationOptions,
     cancelToken?: Cancellation.CancellationToken
   ): Promise<Diagnostic[]> {
-    const found = await super.validateDocument(document, options, cancelToken);
+    const found = await readingNamesOnce(document.parseResult.value, () =>
+      super.validateDocument(document, options, cancelToken)
+    );
     const ignores = ignoresIn(document.textDocument.getText());
     const isKept = (diagnostic: Diagnostic) => !isSilenced(ignores, codeAndLine(diagnostic));
     this.silenced.set(
@@ -229,8 +232,7 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
   }
 
   /**
-   * Every `validateAst` acceptor call goes through here. Typir problems (Eligian rules and
-   * Typir core alike) lose Typir's prefix; a Typir problem without a code is `type-mismatch`.
+   * Every `validateAst` acceptor call goes through here. Typir problems lose Typir's prefix.
    */
   protected override toDiagnostic<N extends AstNode>(
     severity: ValidationSeverity,
@@ -240,9 +242,6 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
     if (!isValidationProblem(info)) {
       return super.toDiagnostic(severity, message, info);
     }
-    return super.toDiagnostic(severity, stripTypirPrefix(message, info), {
-      ...info,
-      code: info.code ?? diagnosticCode('type-mismatch'),
-    });
+    return super.toDiagnostic(severity, stripTypirPrefix(message, info), info);
   }
 }

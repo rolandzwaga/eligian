@@ -38,6 +38,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **Pictures in `image-set("a.png" 1x)`** are in the bundle and the preview. Pictures in `srcset` and in a `src` without quotes no longer count as files that no program uses.
 - **An error in a library has its own place**: `eligian check`, `smoke`, the annotations in GitHub and the preview show it in the library, at its line, and once when several programs import it. It was at line 1 of the program, or at the library's line in the program. A library that is missing or that imports itself is reported at the import.
 - **`eligian check` takes about half the time**: a program is read and validated once, it was four times. `eligian`, `--bundle` and `dev` do it once too.
+- **A wrong argument of an action** is the code `parameter_type` everywhere, with one short message per argument (`type-mismatch` is gone), and a warning in every block: in a block of `sequence` or `stagger` it stopped the compilation. The editor no longer gets slower and bigger when two files have the same actions.
+- **Several classes in one string**: `addClass("card is-open")` is fine now, and each class is checked, completed by its quick fix and found by Go to Definition. It was one unknown class.
+- **A scroll container is judged by the element its selector ends at**: `scroll "#page .box"` was silent when `#page` scrolls and `.box` does not.
+- **The layout is read once per check**, not for every selector.
 - **`css-unused-class`** leaves a class alone that another program with the same stylesheet uses, in any folder that you check.
 - **VS Code**: an open Git diff no longer counts as a second program (every action was written twice then), and two findings of one kind at the same place are both shown.
 - The playground keeps your own pictures also when you left an earlier page quickly. Chrome could lock its picture database for good then. Pictures from before this version have to be added again.

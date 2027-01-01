@@ -14,7 +14,6 @@ import type {
   OperationStatement,
   Program,
   SequenceBlock,
-  SequenceItem,
   StaggerBlock,
   TimedEvent,
   Timeline,
@@ -30,6 +29,7 @@ import {
 } from '../../utils/time-units.js';
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../../utils/timeline-lifecycle.js';
 import { findActionByName } from '../name-resolver.js';
+import type { SourceLocation } from '../types/common.js';
 import type { ConstantMap } from '../types/constant-folding.js';
 import type {
   JsonValue,
@@ -37,7 +37,9 @@ import type {
   TimelineActionIR,
   TimelineConfigIR,
 } from '../types/eligius-ir.js';
+import type { OperationOrigin } from '../types/operation-origin.js';
 import { buildActionCallOperations } from './action-call-operations.js';
+import { transformCallArguments } from './call-arguments.js';
 import {
   captionsSettings,
   keyboardPositionSource,
@@ -372,7 +374,12 @@ const transformSequenceBlock = (
       const prelude = yield* operations(sequence.prelude, false);
       let body: { start: OperationConfigIR[]; end: OperationConfigIR[]; name: string };
       if (item.actionCall) {
-        body = yield* sequenceCallOperations(item, item.actionCall, allActions, programConstants);
+        body = yield* eventCallOperations(
+          item.actionCall,
+          allActions,
+          createEmptyScope(programConstants),
+          { location: getSourceLocation(item), origin: 'sequence' }
+        );
       } else {
         body = {
           start: yield* operations(item.startOps, false),
@@ -399,79 +406,53 @@ const transformSequenceBlock = (
     return actions;
   });
 
+interface CallOperations {
+  readonly name: string;
+  readonly start: OperationConfigIR[];
+  readonly end: OperationConfigIR[];
+}
+
 /**
- * The operations of an `action() for 5s` sequence item: requestAction +
- * startAction, and requestAction + endAction for an endable action.
+ * The operations of an action that an event calls (`at … show()`, an item of a `sequence`,
+ * `stagger … with show()`): requestAction + startAction, and for an endable action requestAction +
+ * endAction. `leading` are the values for the first parameters that the call does not write.
  */
-const sequenceCallOperations = (
-  item: SequenceItem,
-  actionCall: OperationCall,
+const eventCallOperations = (
+  call: OperationCall,
   allActions: ActionDefinition[],
-  programConstants: ConstantMap
-): Effect.Effect<
-  { start: OperationConfigIR[]; end: OperationConfigIR[]; name: string },
-  TransformError
-> =>
+  scope: ScopeContext,
+  from: { readonly location: SourceLocation; readonly origin: OperationOrigin },
+  leading: readonly JsonValue[] = []
+): Effect.Effect<CallOperations, TransformError> =>
   Effect.gen(function* () {
-    const actionName = getOperationCallName(actionCall);
-    const actionRef = findActionByName(actionName, allActions);
-
-    // Check if this is an endable action or regular action
-    const isEndableAction = actionRef?.$type === 'EndableActionDefinition';
-
-    // Transform action arguments to actionOperationData
-    const concats = createRuntimeConcatCollector();
-    const argScope = { ...createEmptyScope(programConstants), runtimeConcats: concats };
-    let actionOperationData: Record<string, JsonValue> | undefined;
-    if (actionCall.args && actionCall.args.length > 0 && actionRef) {
-      const parameters = actionRef.parameters || [];
-      const args = actionCall.args;
-
-      if (args.length !== parameters.length) {
-        return yield* Effect.fail({
-          _tag: 'TransformError' as const,
-          kind: 'ValidationError' as const,
-          message: `Action '${actionName}' expects ${parameters.length} arguments but got ${args.length}`,
-          location: getSourceLocation(item),
-        });
-      }
-
-      actionOperationData = {};
-      for (let i = 0; i < parameters.length; i++) {
-        const paramName = parameters[i].name;
-        const argValue = yield* transformExpression(args[i], argScope);
-        actionOperationData[paramName] = argValue;
-      }
+    const name = getOperationCallName(call);
+    const action = findActionByName(name, allActions);
+    if (!action) {
+      // Validation should have caught this, but handle defensively
+      return yield* Effect.fail({
+        _tag: 'TransformError' as const,
+        kind: 'ValidationError' as const,
+        message: `Action '${name}' not found. This should have been caught by validation.`,
+        location: getSourceLocation(call),
+      });
     }
-
-    const itemLocation = getSourceLocation(item);
-    return {
-      start: lowerNodeOperations(
-        actionCall,
+    const concats = createRuntimeConcatCollector();
+    const data = yield* transformCallArguments(
+      call,
+      action,
+      { ...scope, runtimeConcats: concats },
+      leading
+    );
+    const operations = (verb: 'startAction' | 'endAction') =>
+      lowerNodeOperations(
+        call,
         concats,
-        buildActionCallOperations(
-          actionName,
-          actionOperationData,
-          itemLocation,
-          'startAction',
-          'sequence'
-        )
-      ),
-      // End operations: only for endable actions
-      end: isEndableAction
-        ? lowerNodeOperations(
-            actionCall,
-            concats,
-            buildActionCallOperations(
-              actionName,
-              actionOperationData,
-              itemLocation,
-              'endAction',
-              'sequence'
-            )
-          )
-        : [],
-      name: actionName,
+        buildActionCallOperations(name, data, from.location, verb, from.origin)
+      );
+    return {
+      name,
+      start: operations('startAction'),
+      end: action.$type === 'EndableActionDefinition' ? operations('endAction') : [],
     };
   });
 
@@ -533,85 +514,27 @@ const transformStaggerBlock = (
       });
     }
 
-    // Check which form: action call or inline operations
-    const hasActionCall = !!stagger.actionCall;
-
-    if (hasActionCall) {
-      // Form 1: stagger delay items with actionCall for duration
-      const actionCall = stagger.actionCall!;
-      const actionName = getOperationCallName(actionCall);
-      const actionRef = findActionByName(actionName, allActions);
-
-      // Check if this is an endable action or regular action
-      const isEndableAction = actionRef?.$type === 'EndableActionDefinition';
-
-      // Generate one timeline action per item
+    if (stagger.actionCall) {
+      // Form 1: stagger delay items with actionCall for duration, one timeline action per item
       const spans = spansFor(itemsValue.length);
       for (let i = 0; i < itemsValue.length; i++) {
-        const item = itemsValue[i];
         const span = spans[i];
-
-        // Build actionOperationData with the item as first argument
-        const concats = createRuntimeConcatCollector();
-        let actionOperationData: Record<string, JsonValue> | undefined;
-        if (actionRef) {
-          const parameters = actionRef.parameters || [];
-
-          // First parameter gets the item value
-          // Additional parameters come from actionCall args
-          if (parameters.length > 0) {
-            actionOperationData = {};
-            actionOperationData[parameters[0].name] = item;
-
-            // Map remaining parameters from actionCall args
-            const args = actionCall.args || [];
-            for (let j = 0; j < args.length && j + 1 < parameters.length; j++) {
-              const paramName = parameters[j + 1].name;
-              const argValue = yield* transformExpression(args[j], {
-                ...createEmptyScope(programConstants),
-                scopedConstants: staggerConstants(item, i, itemsValue.length),
-                runtimeConcats: concats,
-              });
-              actionOperationData[paramName] = argValue;
-            }
-          }
-        }
-
-        // Build start and end operations
-        const staggerLocation = getSourceLocation(stagger);
-        const startOperations: OperationConfigIR[] = lowerNodeOperations(
-          actionCall,
-          concats,
-          buildActionCallOperations(
-            actionName,
-            actionOperationData,
-            staggerLocation,
-            'startAction',
-            'stagger'
-          )
+        const { name, start, end } = yield* eventCallOperations(
+          stagger.actionCall,
+          allActions,
+          {
+            ...createEmptyScope(programConstants),
+            scopedConstants: staggerConstants(itemsValue[i], i, itemsValue.length),
+          },
+          { location: getSourceLocation(stagger), origin: 'stagger' },
+          [itemsValue[i]]
         );
-
-        // End operations: Only generate for endable actions
-        const endOperations: OperationConfigIR[] = isEndableAction
-          ? lowerNodeOperations(
-              actionCall,
-              concats,
-              buildActionCallOperations(
-                actionName,
-                actionOperationData,
-                staggerLocation,
-                'endAction',
-                'stagger'
-              )
-            )
-          : [];
-
         actions.push({
           id: crypto.randomUUID(),
-          name: `stagger-${actionName}-${i}-${spanName(span)}`,
+          name: `stagger-${name}-${i}-${spanName(span)}`,
           ...spanDuration(span),
-          startOperations,
-          endOperations,
+          startOperations: start,
+          endOperations: end,
           sourceLocation: getSourceLocation(stagger),
         });
       }
@@ -752,74 +675,15 @@ const transformTimedEvent = (
         endOperations.push(...ops);
       }
     } else if (action.$type === 'OperationCall') {
-      // T024-T027: Unified syntax - direct action call without braces
-      // Example: at 0s..5s fadeIn(".box", 1000)
-      // This OperationCall should resolve to an action (validated in validator)
-
-      const callName = getOperationCallName(action);
-
-      // Find the action definition in all actions (includes imported ones)
-      const actionDef = findActionByName(callName, allActions);
-
-      if (!actionDef) {
-        // Validation should have caught this, but handle defensively
-        return yield* Effect.fail({
-          _tag: 'TransformError' as const,
-          kind: 'ValidationError' as const,
-          message: `Action '${callName}' not found. This should have been caught by validation.`,
-          location: getSourceLocation(action),
-        });
-      }
-
-      const isEndableAction = actionDef.$type === 'EndableActionDefinition';
-
-      // Transform arguments to actionOperationData
-      const concats = createRuntimeConcatCollector();
-      let actionOperationData: Record<string, JsonValue> | undefined;
-      if (action.args && action.args.length > 0) {
-        const parameters = actionDef.parameters || [];
-
-        if (action.args.length !== parameters.length) {
-          return yield* Effect.fail({
-            _tag: 'TransformError' as const,
-            kind: 'ValidationError' as const,
-            message: `Action '${callName}' expects ${parameters.length} arguments but got ${action.args.length}`,
-            location: getSourceLocation(action),
-          });
-        }
-
-        actionOperationData = {};
-        for (let i = 0; i < parameters.length; i++) {
-          const paramName = parameters[i].name;
-          const argValue = yield* transformExpression(action.args[i], {
-            ...createEmptyScope(programConstants),
-            runtimeConcats: concats,
-          });
-          actionOperationData[paramName] = argValue;
-        }
-      }
-
-      // Expand to requestAction + startAction (and requestAction + endAction for
-      // endable actions)
-      const actionLocation = getSourceLocation(action);
-      startOperations.push(
-        ...lowerNodeOperations(
-          action,
-          concats,
-          buildActionCallOperations(callName, actionOperationData, actionLocation, 'startAction')
-        )
+      // A call of an action, without brackets: at 0s..5s fadeIn(".box", 1000)
+      const { start, end } = yield* eventCallOperations(
+        action,
+        allActions,
+        createEmptyScope(programConstants),
+        { location: getSourceLocation(action), origin: 'call' }
       );
-
-      // End operations: Only for endable actions
-      if (isEndableAction) {
-        endOperations.push(
-          ...lowerNodeOperations(
-            action,
-            concats,
-            buildActionCallOperations(callName, actionOperationData, actionLocation, 'endAction')
-          )
-        );
-      }
+      startOperations.push(...start);
+      endOperations.push(...end);
     } else if (action.$type === 'ForStatement') {
       // T056: US3 - ForStatement in timeline context
       // Transform the for loop body and add to startOperations

@@ -1,23 +1,15 @@
 /**
- * Regression tests: Typir action function types must match a call by its resolved
- * cross-reference, not by name.
- *
- * Every loaded document registers a Typir function type per action. The call rule used
- * to compare only the call's name text with `action.name`, so same-named actions from
- * other documents acted as overloads (a call passed if ANY of them accepted it), and an
- * aliased import (`import { show as display }`) never matched at all. Results depended on
- * which other documents happened to be loaded in the workspace.
- *
- * Each test uses its own service instance so overloads from earlier tests cannot leak in.
+ * The arguments of a call are checked against the action that the call resolves to, whatever other
+ * documents are open and in whatever order they were opened or edited.
  */
 
+import { URI } from 'langium';
 import { describe, expect, test } from 'vitest';
 import {
   createTestContextWithMockFS,
   DiagnosticSeverity,
   setupDocuments,
 } from '../../__tests__/test-helpers.js';
-import { messageText } from '../../utils/diagnostic-message.js';
 
 const LIB_URI = 'file:///test/lib.eligian';
 const OTHER_URI = 'file:///test/other.eligian';
@@ -31,13 +23,13 @@ const LIBRARY = `
   ]
 `;
 
-/** Build the documents (in the given order) and return Typir call-mismatch errors of main. */
+/** Build the documents (in the given order) and return the errors about argument types of main. */
 async function mainCallMismatchErrors(documents: Array<{ uri: string; content: string }>) {
   const ctx = createTestContextWithMockFS();
   const docs = await setupDocuments(ctx, documents);
   const main = docs.get(MAIN_URI)!;
   return (main.diagnostics ?? []).filter(
-    d => d.severity === DiagnosticSeverity.Error && messageText(d.message).includes("don't match")
+    d => d.severity === DiagnosticSeverity.Error && d.code === 'parameter_type'
   );
 }
 
@@ -97,9 +89,35 @@ describe('Typir action call matching across documents', () => {
     const docs = await setupDocuments(ctx, [otherDoc, mainDoc]);
     const other = docs.get(OTHER_URI)!;
     const errors = (other.diagnostics ?? []).filter(
-      d => d.severity === DiagnosticSeverity.Error && messageText(d.message).includes("don't match")
+      d => d.severity === DiagnosticSeverity.Error && d.code === 'parameter_type'
     );
     expect(errors).toEqual([]);
+  });
+});
+
+describe('after edits', () => {
+  const program = (name: string) => `
+    action ${name}(txt: string) [ wait(1) ]
+    timeline "t" in "#c" using raf { at 0s..3s ${name}(5) }
+  `;
+
+  test('an edit of one document keeps the error in the other, and no types pile up', async () => {
+    const ctx = createTestContextWithMockFS();
+    const docs = await setupDocuments(ctx, [
+      { uri: OTHER_URI, content: program('show') },
+      { uri: MAIN_URI, content: program('show') },
+    ]);
+    const builder = ctx.services.shared.workspace.DocumentBuilder;
+    const types = () =>
+      ctx.services.Eligian.typir.infrastructure.Graph.getAllRegisteredTypes().length;
+    const before = types();
+    for (const text of ['show', 'hide', 'show']) {
+      ctx.mockFs!.writeFile(OTHER_URI, program(text));
+      await builder.update([URI.parse(OTHER_URI)], []);
+    }
+    const errors = (docs.get(MAIN_URI)!.diagnostics ?? []).filter(d => d.code === 'parameter_type');
+    expect(errors).toHaveLength(1);
+    expect(types()).toBe(before);
   });
 });
 

@@ -43,7 +43,6 @@ type-system-typir/
 │   ├── timeline-validation.ts  # Timeline validation (US5)
 │   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
 └── utils/                  # Utility functions
-    ├── checked-calls.ts    # Which action calls Typir checks as function calls
     ├── const-cycles.ts     # Detect self-referencing constants
     ├── label-registry.ts   # LabelRegistryService (translation keys per document)
     └── locale-metadata-extractor.ts # Extract locale metadata for the label registry
@@ -53,7 +52,7 @@ type-system-typir/
 
 **Phase 1**: Primitive types (string, number, boolean, object, array, unknown)
 **Phase 2**: Operation function types (loaded from OPERATION_REGISTRY; removed 2026-10 — built-in operation arguments are validated by the Langium operation-call validator)
-**Phase 3**: Action function types, constant inference, parameter validation
+**Phase 3**: Constant inference, parameter validation
 **Phase 4-7** (021): Enhanced Typir integration - 5 user stories implemented ✅
 
 ---
@@ -103,16 +102,14 @@ action fadeIn(selector: string, duration: number) [
   animate({opacity: 1}, $operationdata.duration)
 ]
 
-// Type-checked at timeline call sites (US4: onNewAstNode creates a function type per action):
+// Type-checked at timeline call sites:
 timeline "test" in "#app" using raf {
   at 0s..1s fadeIn("#box", 500)    // ✅ Correct
   at 1s..2s fadeIn(123, "slow")    // ❌ Both args wrong type
 }
 ```
 
-Typir checks the action calls that are an event themselves (an `at` event, also inside its `for` / `if`, and `sequence` items; `utils/checked-calls.ts`): a mismatch is an error. It is reported only when the argument count matches and every argument has an inferred type.
-
-The parameter validator (`validators/operation-call/parameter-validator.ts`) checks all other arguments: of action calls in action bodies, inline `[ ... ]` blocks, `on enter` / `on leave`, `run` and `stagger … with`, and of operations and controllers. It asks Typir for the type of the argument. There a literal of a wrong type for an operation is an error, and everything else a warning (`parameter_type`).
+The parameter validator (`validators/operation-call/parameter-validator.ts`) checks the arguments of all calls: actions, operations and controllers. It asks Typir for the type of the argument; there are no function types, because Typir would keep them past the document that they are from. Errors are a wrong type in an action call that is an event itself (an `at` event, also inside its `for` / `if`, and a `sequence` item) and a literal of a wrong type for an operation; everything else is a warning (`parameter_type`).
 
 ### Gradual Typing
 
@@ -136,7 +133,7 @@ action demo(selector, duration) [
 - [x] Primitive type inference (string, number, boolean, object, array, unknown)
 - [x] Operation call argument validation (Langium operation-call validator, not Typir)
 - [x] Variable type checking (const declarations)
-- [x] Action function types with parameter validation
+- [x] Parameter validation of action calls (Langium parameter validator, not Typir)
 - [x] Type error reporting in IDE (red squiggles, hover messages)
 
 **Enhanced Typir Integration** (Feature 021):
@@ -196,9 +193,8 @@ initializeLangiumTypirServices(Eligian, Eligian.typir);
 ### Type System Lifecycle
 
 1. **Initialization**: `onInitialize()` creates primitive types and registers inference/validation rules
-2. **AST Processing**: `onNewAstNode()` creates a function type per action, used to type-check timeline action calls
-3. **Validation**: Typir validates type constraints automatically
-4. **Error Reporting**: Langium displays type errors in IDE
+2. **Validation**: Typir validates type constraints automatically
+3. **Error Reporting**: Langium displays type errors in IDE
 
 ---
 

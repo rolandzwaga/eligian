@@ -1,15 +1,6 @@
 /**
- * Regression tests: timeline action calls with arguments that previously had no
- * Typir inference rule.
- *
- * Action function types are created with `validateArgumentsOfFunctionCalls`, so Typir
- * infers every argument and checks it against the parameter type. Before the fix only
- * String/Number/Boolean/Object/ArrayLiteral (and variable/parameter references to those)
- * had inference rules. Every other argument (`null`, `-5`, `1 + 2`, `$globaldata.x`,
- * `@@currentItem`, a const initialised from those) produced an inference problem, which
- * Typir reported as an error-severity "The given operands for the call of 'a1' don't
- * match" diagnostic, even for untyped (unknown) parameters. That broke the documented
- * "unknown = opt-out" contract.
+ * The type of an argument in a timeline action call. A value that is only known while playing has
+ * no type, so it never is a mismatch.
  */
 
 import { beforeAll, describe, expect, test } from 'vitest';
@@ -27,16 +18,13 @@ describe('Typir inference for timeline action call arguments', () => {
     ctx = createTestContext();
   });
 
-  /** Typir call-mismatch diagnostics ("The given operands for the call of 'x' don't match"). */
+  /** The wrong types of arguments */
   async function callMismatchErrors(code: string) {
     const { errors } = await ctx.parseAndValidate(code);
-    return errors.filter(e => messageText(e.message).includes("don't match"));
+    return errors.filter(e => e.code === 'parameter_type');
   }
 
-  // Action function types of documents parsed earlier in the shared test workspace stay
-  // registered with Typir. Calls match by resolved reference (see
-  // action-call-cross-document.spec.ts), so this is not needed for correctness, but a unique
-  // action name per program keeps each test's diagnostics easy to attribute.
+  // A unique action name per program keeps each test's diagnostics easy to attribute
   let programCounter = 0;
 
   /** Build a program defining action `a1(params)` and calling it as `call` in a timeline. */

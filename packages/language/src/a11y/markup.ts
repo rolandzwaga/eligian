@@ -5,6 +5,7 @@
 import { is } from 'css-select';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import selectorParser from 'postcss-selector-parser';
+import { subjectNodes } from '../css/selector-parser.js';
 
 /** An element of htmlparser2's tree */
 export type Element = ReturnType<typeof DomUtils.getElementsByTagName>[number];
@@ -38,8 +39,8 @@ export const descendants = (element: Element): Element[] =>
 function lastCompounds(selector: string): string {
   return selectorParser(root => {
     for (const one of root.nodes) {
-      const last = one.nodes.map(node => node.type).lastIndexOf('combinator');
-      for (const node of one.nodes.slice(0, last + 1)) node.remove();
+      const subject = new Set(subjectNodes(one));
+      for (const node of one.nodes.filter(node => !subject.has(node))) node.remove();
     }
   }).processSync(selector);
 }

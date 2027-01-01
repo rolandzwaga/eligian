@@ -130,8 +130,7 @@ const CASES: readonly (readonly [string, string, DiagnosticSource])[] = [
   ['event-start-negative.eligian', 'event-start-negative', 'validator'],
   ['import-duplicate-default.eligian', 'import-duplicate-default', 'type'], // import-validation.ts
   ['timeline-empty.eligian', 'timeline-empty', 'type'], // timeline-validation.ts
-  // Typir core, linker, lexer, parser
-  ['type-mismatch.eligian', 'type-mismatch', 'type'],
+  // Linker, lexer, parser
   ['unresolved-reference.eligian', 'unresolved-reference', 'linker'],
   ['lexer-error.eligian', 'syntax-error', 'parser'],
   ['parser-error.eligian', 'syntax-error', 'parser'],

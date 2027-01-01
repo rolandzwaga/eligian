@@ -1,13 +1,11 @@
 import type { ValidationAcceptor } from 'langium';
 import { getOperationSignature } from '../../compiler/operations/index.js';
-import { findSimilarClasses } from '../../css/levenshtein.js';
 import { argumentRole, calledAction, parameterRoles } from '../../css/parameter-roles.js';
 import { reportNotInLayout, selectorNames } from '../../css/selector-sources.js';
-import { reportSelectorIssues } from '../../css/selector-validation.js';
+import { reportClassIssues, reportSelectorIssues } from '../../css/selector-validation.js';
 import { isStringLiteral, type OperationCall } from '../../generated/ast.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
-import { diagnosticCode } from '../codes.js';
 
 /**
  * Validates CSS `className` and `selector` parameters of operation calls against
@@ -33,27 +31,19 @@ export class CssParameterValidator extends BaseValidator {
     const roles = parameterRoles(action);
     if (roles.size === 0) return;
     this.ensureCSSImportsRegistered(program, documentUri);
-    let names: ReturnType<typeof selectorNames> | undefined;
 
     call.args.forEach((arg, index) => {
       const parameter = action.parameters[index];
       const role = parameter ? roles.get(parameter.name) : undefined;
       if (!role || !isStringLiteral(arg)) return;
       if (role === 'selector') {
-        names ??= selectorNames(this.services!, program, documentUri);
+        const names = selectorNames(this.services!, program, documentUri);
         reportSelectorIssues(arg.value, arg, names.classes, names.ids, accept);
         reportNotInLayout(arg.value, arg, this.services!, program, documentUri, accept);
         return;
       }
-      const classes = this.services!.css.CSSRegistry.getClassesForDocument(documentUri);
-      if (!classes.has(arg.value)) {
-        const suggestions = findSimilarClasses(arg.value, classes, 2, 3);
-        accept(
-          'error',
-          `Unknown CSS class: '${arg.value}'.${suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : ''}`,
-          { node: arg, data: { code: diagnosticCode('unknown_css_class'), suggestions } }
-        );
-      }
+      const { cssClasses } = selectorNames(this.services!, program, documentUri);
+      reportClassIssues(arg.value, arg, cssClasses, accept);
     });
   }
 
@@ -73,8 +63,6 @@ export class CssParameterValidator extends BaseValidator {
    */
   checkClassNameParameter(operation: OperationCall, accept: ValidationAcceptor): void {
     if (!this.services) return; // No services available
-
-    const cssRegistry = this.services.css.CSSRegistry;
 
     // Find the root Program node
     const program = this.getProgram(operation);
@@ -116,9 +104,9 @@ export class CssParameterValidator extends BaseValidator {
     if (classNameParamIndices.length === 0) return; // No className parameters
 
     // Get available CSS classes from imported CSS files
-    const availableClasses = cssRegistry.getClassesForDocument(documentUri);
+    const { cssClasses } = selectorNames(this.services, program, documentUri);
 
-    // Note: If no CSS files are imported (availableClasses.size === 0), we still validate.
+    // Note: If no CSS files are imported (no classes), we still validate.
     // With no CSS imported, ALL classes are invalid since there's no external CSS in Eligian.
 
     // Validate each className parameter
@@ -129,26 +117,7 @@ export class CssParameterValidator extends BaseValidator {
       // Only validate string literals (not variables or expressions)
       if (arg.$type !== 'StringLiteral') continue;
 
-      const className = arg.value;
-
-      // Check if className exists in available classes
-      if (!availableClasses.has(className)) {
-        // Class not found - generate "Did you mean?" suggestions
-        const suggestions = findSimilarClasses(className, availableClasses, 2, 3);
-
-        let message = `Unknown CSS class: '${className}'.`;
-        if (suggestions.length > 0) {
-          message += ` Did you mean: ${suggestions.join(', ')}?`;
-        }
-
-        accept('error', message, {
-          node: arg,
-          data: {
-            code: diagnosticCode('unknown_css_class'),
-            suggestions,
-          },
-        });
-      }
+      reportClassIssues(arg.value, arg, cssClasses, accept);
     }
   }
 

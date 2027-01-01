@@ -7,14 +7,17 @@
  * Note: As of Feature 042, parent directory navigation is allowed.
  */
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { normalizePath } from '@eligian/shared-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadHTMLFile, resolveHTMLPath } from '../html-import-utils.js';
 
 // Test fixture directory
-const FIXTURES_DIR = normalizePath(join(process.cwd(), '__test-fixtures-html-utils__'));
+const FIXTURES_DIR = normalizePath(mkdtempSync(join(tmpdir(), 'eligian-html-utils-')));
+
+afterAll(() => rmSync(FIXTURES_DIR, { recursive: true, force: true }));
 
 beforeEach(() => {
   // Clean up and recreate fixtures directory

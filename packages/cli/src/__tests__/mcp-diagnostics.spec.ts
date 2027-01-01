@@ -67,7 +67,7 @@ describe('sourceOf', () => {
     expect(sourceOf('missing-dependency')).toBe('validator');
     expect(sourceOf('syntax-error')).toBe('parser');
     expect(sourceOf('unresolved-reference')).toBe('linker');
-    expect(sourceOf('type-mismatch')).toBe('type');
+    expect(sourceOf('constant-cycle')).toBe('type');
     expect(sourceOf('file-unreadable')).toBe('compiler');
   });
 
