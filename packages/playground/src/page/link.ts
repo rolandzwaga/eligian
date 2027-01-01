@@ -44,8 +44,17 @@ async function read(stream: ReadableStream<Uint8Array>): Promise<Uint8Array<Arra
 const through = (bytes: Uint8Array<ArrayBuffer>, transform: GenericTransformStream) =>
   read(new Blob([bytes]).stream().pipeThrough(transform as ReadableWritablePair<Uint8Array>));
 
-export async function writeLink({ name, program, second, files, media }: Project): Promise<string> {
-  const text = new TextEncoder().encode(JSON.stringify({ name, program, second, files, media }));
+export async function writeLink({
+  name,
+  program,
+  second,
+  isPart,
+  files,
+  media,
+}: Project): Promise<string> {
+  const text = new TextEncoder().encode(
+    JSON.stringify({ name, program, second, isPart, files, media })
+  );
   return VERSION + pack(await through(text, new CompressionStream('deflate-raw')));
 }
 
@@ -61,7 +70,9 @@ export async function readLink(hash: string): Promise<Project | undefined> {
       unpack(hash.slice(VERSION.length)),
       new DecompressionStream('deflate-raw')
     );
-    const { name, program, second, files, media } = JSON.parse(new TextDecoder().decode(bytes));
+    const { name, program, second, isPart, files, media } = JSON.parse(
+      new TextDecoder().decode(bytes)
+    );
     const entries = Object.entries(files);
     const isProgram = (path: unknown) =>
       isPath(path) && path.endsWith('.eligian') && typeof files[path] === 'string';
@@ -72,7 +83,16 @@ export async function readLink(hash: string): Promise<Project | undefined> {
       entries.every(([path, text]) => isPath(path) && typeof text === 'string') &&
       Array.isArray(media) &&
       media.every(isPath);
-    return isComplete ? { name: name.slice(0, 80), program, second, files, media } : undefined;
+    return isComplete
+      ? {
+          name: name.slice(0, 80),
+          program,
+          second,
+          files,
+          media,
+          ...(isPart === true && { isPart }),
+        }
+      : undefined;
   } catch {
     return undefined;
   }

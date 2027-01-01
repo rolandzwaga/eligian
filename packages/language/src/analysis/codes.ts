@@ -1,3 +1,8 @@
+import { A11Y_CODES } from '../a11y/a11y-codes.js';
+import { TIMELINE_REVIEW_CODES } from '../compiler/timeline-review.js';
+import { CSS_CODES } from '../css/css-check-codes.js';
+import { diagnosticCode, isDiagnosticCode } from '../validators/codes.js';
+
 /** The codes of the analysis (spec 069), and which kind of finding a code is. */
 export const ANALYSIS_CODES = [
   'unused-import',
@@ -24,3 +29,47 @@ export const findingKind = (code: string): FindingKind | undefined =>
   code === 'css-unused-class'
     ? 'unused'
     : undefined;
+
+export const REVIEW_CODES = [
+  'controller-imbalance',
+  'class-never-removed',
+  'state-not-restored',
+  ...TIMELINE_REVIEW_CODES,
+  'asset-file-missing',
+  'asset-address-computed',
+  'host-operation-in-block-without-select',
+  'lottie-web-not-installed',
+  'gsap-not-installed',
+] as const;
+export type ReviewCode = (typeof REVIEW_CODES)[number];
+
+const REVIEW: ReadonlySet<string> = new Set(REVIEW_CODES);
+const CSS: ReadonlySet<string> = new Set(CSS_CODES);
+
+/** The checks of one program (program-checks.ts), in the order of their findings */
+export const PROGRAM_CHECKS = ['lint', 'review', 'css', 'a11y'] as const;
+export type ProgramCheck = (typeof PROGRAM_CHECKS)[number];
+
+/** The check of a program that gives this code; undefined for the other codes */
+export function programCheckOf(code: string): ProgramCheck | undefined {
+  if (code.startsWith('eligius-')) return 'lint';
+  if (CSS.has(code)) return 'css';
+  if (code.startsWith('a11y-')) return 'a11y';
+  return REVIEW.has(code) ? 'review' : undefined;
+}
+
+/** The codes a library gets only from the programs that import it. */
+export const IMPORTER_DRIVEN_CODES: ReadonlySet<string> = new Set([
+  diagnosticCode('route-unknown'),
+  diagnosticCode('route-navigation-reruns'),
+]);
+
+const IN_ELIGIAN: ReadonlySet<string> = new Set([
+  ...ANALYSIS_CODES.filter(code => code.startsWith('unused-')),
+  ...REVIEW_CODES,
+  ...A11Y_CODES,
+]);
+
+/** Whether an Eligian file can have a finding with this code */
+export const isFindingCode = (code: string): boolean =>
+  isDiagnosticCode(code) || IN_ELIGIAN.has(code) || /^eligius-[EW]\d+$/.test(code);

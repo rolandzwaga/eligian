@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { CheckDiagnostic, CheckFileResult } from '@eligian/language';
+import { type CheckDiagnostic, type CheckFileResult, REVIEW_CODES } from '@eligian/language';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   checkPaths,
@@ -15,7 +15,6 @@ import {
   runCheck,
 } from '../check/check-command.js';
 import { formatGithub, formatJson, formatSarif, summaryLine } from '../check/reporters.js';
-import { REVIEW_CODES } from '../check/review.js';
 
 const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
 const REVIEW_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');
@@ -411,7 +410,7 @@ describe('check defaults (1.1.0)', () => {
   );
 });
 
-describe('withCompiledChecks', () => {
+describe('checkPaths', () => {
   const IMBALANCE = path.join(REVIEW_FIXTURES, 'imbalance-with-leave.eligian');
   const reviewCodes = (results: readonly CheckFileResult[]) =>
     results

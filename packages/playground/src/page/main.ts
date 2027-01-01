@@ -99,9 +99,10 @@ async function open(): Promise<void> {
   if (project.from === 'link') await askFirst(project.name);
   if (project.from === 'broken link')
     say('That link is not complete. Some apps cut off long ones.');
-  const { program, second } = project;
+  const { program, second, isPart } = project;
   const programs = [program, ...(second ? [second] : [])];
-  let pictures = await keptPictures(project.key);
+  const kept = await keptPictures(project.key);
+  let { pictures } = kept;
   if (project.name !== document.title) document.title = `${project.name}: Eligian playground`;
   const files: Record<string, string> = { ...project.files };
   const paths = [...programs, ...Object.keys(files).filter(path => !programs.includes(path))];
@@ -109,7 +110,8 @@ async function open(): Promise<void> {
   // ---- What is wrong ----
 
   const found = new Map<string, readonly Problem[]>();
-  const unused = new Map<string, readonly Problem[]>();
+  /** From the checks after the validation, by program */
+  const findings = new Map<string, readonly Problem[]>();
   /** By program */
   const failed = new Map<string, readonly Problem[]>();
   const maps = new Map<string, EligianMap>();
@@ -117,7 +119,7 @@ async function open(): Promise<void> {
     showProblems(
       element('problems'),
       element('summary'),
-      [...found.values(), ...unused.values(), ...failed.values()].flat(),
+      [...found.values(), ...findings.values(), ...failed.values()].flat(),
       {
         program,
         counter: element('count'),
@@ -139,7 +141,7 @@ async function open(): Promise<void> {
     const file = paths.find(path => uriOf(path) === uri);
     if (!file) return [];
     return diagnostics
-      .filter(({ severity = 1 }) => severity <= 2)
+      .filter(({ severity = 1, code }) => severity <= 2 && !(isPart && code === 'css-unused-class'))
       .map(({ severity, message, range }) => ({
         kind: severity === 2 ? 'Warning' : 'Error',
         message: typeof message === 'string' ? message : message.value,
@@ -222,7 +224,7 @@ async function open(): Promise<void> {
   // ---- The files ----
 
   const worker = connectWorker(`${folder}worker.js`, fromServer, (uri, files) => {
-    unused.set(
+    findings.set(
       uri,
       files.flatMap(({ uri: file, diagnostics }) => problemsIn(file, diagnostics))
     );
@@ -297,7 +299,7 @@ async function open(): Promise<void> {
   });
   openPictures({
     folder: program.slice(0, program.lastIndexOf('/') + 1),
-    pictures,
+    ...kept,
     taken: [...paths, ...project.media],
     editor: () => ({ view: editors.current(), path: editors.currentPath() }),
     onChange: next => {

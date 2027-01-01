@@ -111,8 +111,8 @@ const diagnostics = document.diagnostics ?? [];
 `package.json` `exports`:
 - `@eligian/language`: compiler, Langium services, CSS module, LSP request/notification contracts
 - `@eligian/language/errors`: the unified error types (`src/errors/`)
-- `@eligian/language/eligius-lint`: `lintCompiledConfig` (Eligius' `lintConfiguration` over a compiled config, `src/compiler/eligius-lint.ts`)
 - `@eligian/language/mcp`: what the `eligian mcp` server reads beyond the root (`src/mcp.ts`)
+- `@eligian/language/program-checks`: the checks of one program after the validation: Eligius' lint, the review pass, its CSS and its accessibility (`src/analysis/program-checks.ts`)
 
 ## Architecture
 

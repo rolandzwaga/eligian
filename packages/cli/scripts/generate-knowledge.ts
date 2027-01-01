@@ -37,6 +37,7 @@ import {
   getOperationsByCategory,
   isConstantValueArray,
   type OperationSignature,
+  REVIEW_CODES,
   STARTERS,
   starterFiles,
 } from '@eligian/language';
@@ -53,7 +54,6 @@ import {
 } from '@eligian/language/mcp';
 import { Effect } from 'effect';
 import { metadata as eligiusMetadata } from 'eligius/metadata';
-import { REVIEW_CODES } from '../src/check/review.js';
 import { BRANCHES, type Question, TREE } from '../src/mcp/brief/tree.js';
 import { configFragment } from '../src/mcp/config-fragment.js';
 import { sourceOf } from '../src/mcp/diagnostics.js';

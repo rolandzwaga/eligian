@@ -33,10 +33,9 @@ const eligiusVersion = JSON.parse(
 const WORKSPACE_SOURCES = {
   '@eligian/devtools/agent': '../devtools/src/agent/index.ts',
   '@eligian/language': '../language/src/index.ts',
-  '@eligian/language/css-check': '../language/src/css/css-check.ts',
-  '@eligian/language/eligius-lint': '../language/src/compiler/eligius-lint.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/language/mcp': '../language/src/mcp.ts',
+  '@eligian/language/program-checks': '../language/src/analysis/program-checks.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
   '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
   '@eligian/shared-utils/message-relay': '../shared-utils/src/message-relay.ts',

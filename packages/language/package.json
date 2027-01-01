@@ -22,17 +22,13 @@
       "types": "./out/errors/index.d.ts",
       "default": "./dist/errors/index.cjs"
     },
-    "./eligius-lint": {
-      "types": "./out/compiler/eligius-lint.d.ts",
-      "default": "./dist/eligius-lint/index.cjs"
-    },
-    "./css-check": {
-      "types": "./out/css/css-check.d.ts",
-      "default": "./dist/css-check/index.cjs"
-    },
     "./mcp": {
       "types": "./out/mcp.d.ts",
       "default": "./dist/mcp/index.cjs"
+    },
+    "./program-checks": {
+      "types": "./out/analysis/program-checks.d.ts",
+      "default": "./dist/program-checks/index.cjs"
     }
   },
   "typesVersions": {

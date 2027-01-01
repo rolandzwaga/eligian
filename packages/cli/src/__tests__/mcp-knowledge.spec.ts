@@ -21,10 +21,10 @@ import {
   getAllOperations,
   getCompilerVersion,
   OPERATION_ORIGINS,
+  REVIEW_CODES,
   STARTERS,
   starterFiles,
 } from '@eligian/language';
-import { LINT_RULES_CHECKED_BY_ELIGIAN } from '@eligian/language/eligius-lint';
 import {
   CONTROLLERS,
   DOM_EVENTS,
@@ -34,6 +34,7 @@ import {
   KEY_COMPLETIONS,
   TIMELINE_EVENTS,
 } from '@eligian/language/mcp';
+import { LINT_RULES_CHECKED_BY_ELIGIAN } from '@eligian/language/program-checks';
 import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateKnowledge } from '../../scripts/generate-knowledge.js';
@@ -49,7 +50,6 @@ import {
   type OperationRanking,
   rankOperations,
 } from '../../scripts/rank-operations.js';
-import { REVIEW_CODES } from '../check/review.js';
 import { TREE } from '../mcp/brief/tree.js';
 import { sourceOf } from '../mcp/diagnostics.js';
 import { chunkFile } from '../mcp/instructions.js';

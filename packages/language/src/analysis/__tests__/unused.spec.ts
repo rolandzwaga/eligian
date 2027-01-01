@@ -6,6 +6,7 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { type CheckDiagnostic, checkFiles as checkEffect } from '../../compiler/index.js';
 import { ANALYSIS_CODES, findingKind } from '../codes.js';
+import { ignoresIn } from '../ignore.js';
 
 const checkFiles = (...args: Parameters<typeof checkEffect>) =>
   Effect.runPromise(checkEffect(...args));
@@ -38,6 +39,12 @@ async function analysis(
 }
 const found = async (...args: Parameters<typeof analysis>) =>
   (await analysis(...args)).map(({ file, line, code }) => [path.basename(file), line, code]);
+
+/** Every finding in one program */
+async function checkText(text: string): Promise<readonly CheckDiagnostic[]> {
+  write({ 'p.eligian': text });
+  return (await checkFiles([path.join(dir, 'p.eligian')], { unused: 'file' }))[0].diagnostics;
+}
 
 /** The text after the quick fix */
 const repaired = (text: string, { data }: CheckDiagnostic): string => {
@@ -306,11 +313,28 @@ describe('the comment that keeps one', () => {
     ]);
   });
 
+  test('works for a warning of the validation too, and never for an error', async () => {
+    const empty = `timeline "t" in "body" using raf {\n}\n`;
+    const [loud] = await checkText(empty);
+    expect(loud.severity).toBe('warning');
+    expect(await checkText(`// eligian-ignore ${loud.code}\n${empty}`)).toEqual([]);
+
+    const wrong = timeline('  at 0s..1s nothingLikeIt()');
+    const error = (await checkText(wrong)).find(({ severity }) => severity === 'error')!;
+    const silenced = wrong.replace('  at', `  // eligian-ignore ${error.code}\n  at`);
+    expect((await checkText(silenced)).map(({ code }) => code)).toContain(error.code);
+  });
+
   test('says nothing when the rule did not run', async () => {
     const library =
       'library l\n// eligian-ignore unused-action\naction a() [ selectElement("p") ]\n';
     expect(await found({ 'l.eligian': library }, 'file')).toEqual([]);
   });
+});
+
+test.each(['"\\"', "'\\'", '/*a'])('reads a file with %s without its end once', part => {
+  // Looking again from every one of them would take minutes
+  expect(ignoresIn(`// eligian-ignore unused-action\n${part.repeat(300_000)}`)).toHaveLength(1);
 });
 
 test('a file with an error has no findings, and neither has anything when it is off', async () => {

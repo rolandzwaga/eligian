@@ -20,9 +20,9 @@ const done = <T>(request: IDBRequest<T>): Promise<T> =>
 /** A browser whose database is broken can say nothing at all: the playground opens without it */
 const MOST_WAIT_MS = 3000;
 
-const withStore = <T>(use: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> =>
+const atMost = <T>(answer: Promise<T>): Promise<T | undefined> =>
   Promise.race([
-    fromStore(use),
+    answer,
     new Promise<undefined>(giveUp => setTimeout(giveUp, MOST_WAIT_MS, undefined)),
   ]);
 
@@ -42,14 +42,26 @@ async function fromStore<T>(use: (store: IDBObjectStore) => IDBRequest<T>): Prom
   }
 }
 
-/** @param key of the project */
-export const keptPictures = async (key: string): Promise<Pictures> =>
-  (await withStore(store => store.get(key) as IDBRequest<Pictures | undefined>)) ?? {};
+/**
+ * @param key of the project
+ * @returns the pictures, and `late`: those of a database that takes longer than the page can wait
+ */
+export async function keptPictures(
+  key: string
+): Promise<{ readonly pictures: Pictures; readonly late?: Promise<Pictures> }> {
+  const answer = fromStore(store => store.get(key) as IDBRequest<Pictures | undefined>).then(
+    pictures => pictures ?? {}
+  );
+  const pictures = await atMost(answer);
+  return pictures ? { pictures } : { pictures: {}, late: answer };
+}
 
 export const keepPictures = (key: string, pictures: Pictures): Promise<unknown> =>
-  Object.keys(pictures).length === 0
-    ? withStore(store => store.delete(key))
-    : withStore(store => store.put(pictures, key));
+  atMost(
+    Object.keys(pictures).length === 0
+      ? fromStore(store => store.delete(key))
+      : fromStore(store => store.put(pictures, key))
+  );
 
 // ---- Made small enough ----
 
@@ -144,13 +156,22 @@ interface PicturesOptions {
   /** The folder of the program */
   readonly folder: string;
   readonly pictures: Pictures;
+  /** Pictures that come later */
+  readonly late?: Promise<Pictures>;
   /** Paths that the project has already */
   readonly taken: readonly string[];
   readonly editor: () => { readonly view: EditorView; readonly path: string };
   readonly onChange: (pictures: Pictures) => void;
 }
 
-export function openPictures({ folder, taken, editor, onChange, ...given }: PicturesOptions): void {
+export function openPictures({
+  folder,
+  taken,
+  editor,
+  onChange,
+  late,
+  ...given
+}: PicturesOptions): void {
   const dialog = element<HTMLDialogElement>('pictures');
   const list = element('picture-list');
   const file = element<HTMLInputElement>('picture-file');
@@ -233,4 +254,7 @@ export function openPictures({ folder, taken, editor, onChange, ...given }: Pict
     void add(chosen);
   });
   show();
+  void late?.then(kept => {
+    if (Object.keys(kept).length > 0) change({ ...kept, ...pictures });
+  });
 }

@@ -13,6 +13,7 @@
 import {
   type AstNode,
   AstUtils,
+  type Cancellation,
   DefaultDocumentValidator,
   type DiagnosticInfo,
   DocumentValidator,
@@ -23,6 +24,7 @@ import {
 } from 'langium';
 import { isValidationProblem } from 'typir';
 import type { Diagnostic } from 'vscode-languageserver-types';
+import { ignoresIn, isSilenced } from './analysis/ignore.js';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
 import { findSimilarClasses } from './css/levenshtein.js';
 import type { EligianServices } from './eligian-module.js';
@@ -37,6 +39,7 @@ import {
   isTimeline,
   isVariableDeclaration,
 } from './generated/ast.js';
+import { codeAndLine } from './utils/diagnostic-record.js';
 import { labeledEvents } from './utils/time-constants.js';
 import { diagnosticCode } from './validators/codes.js';
 
@@ -110,6 +113,28 @@ function unknownMessage(
 export class EligianDocumentValidator extends DefaultDocumentValidator {
   constructor(private readonly services: EligianServices) {
     super(services);
+  }
+
+  /** What a comment in the document silences (spec 069): only these comments know it */
+  private readonly silenced = new WeakMap<LangiumDocument, readonly Diagnostic[]>();
+
+  silencedIn(document: LangiumDocument): readonly Diagnostic[] {
+    return this.silenced.get(document) ?? [];
+  }
+
+  override async validateDocument(
+    document: LangiumDocument,
+    options?: ValidationOptions,
+    cancelToken?: Cancellation.CancellationToken
+  ): Promise<Diagnostic[]> {
+    const found = await super.validateDocument(document, options, cancelToken);
+    const ignores = ignoresIn(document.textDocument.getText());
+    const isKept = (diagnostic: Diagnostic) => !isSilenced(ignores, codeAndLine(diagnostic));
+    this.silenced.set(
+      document,
+      found.filter(diagnostic => !isKept(diagnostic))
+    );
+    return found.filter(isKept);
   }
 
   private messagesAt(node: AstNode): string[] {

@@ -1,9 +1,8 @@
 /**
  * Eligius' configuration lint (`eligius/lint`) over a compiled program, with
- * each finding located at its .eligian source through the Eligian map. Used
- * by `eligian check` and the language server. Imported as
- * `@eligian/language/eligius-lint` (a bundle of its own), not from the
- * package root: the extension host would carry the resolver otherwise.
+ * each finding located at its .eligian source through the Eligian map. One of
+ * the program checks (../analysis/program-checks.ts, a bundle of its own): not
+ * in the package root, where the extension host would carry the resolver.
  *
  * Eligian checks the program, Eligius the JSON, so a finding is either
  * something Eligian does not check (a literal outside an operation's allowed

@@ -1,6 +1,6 @@
 /**
- * The CSS check of `eligian check`, `eligian_check` and the language server. Imported as
- * `@eligian/language/css-check` (a bundle of its own), because css-tree is large. It reports what a browser would skip without a word
+ * The CSS check, one of the program checks (../analysis/program-checks.ts, a bundle of its own:
+ * css-tree is large). It reports what a browser would skip without a word
  * in the stylesheets of a program, and in the local ones they `@import`.
  *
  * - `css-unknown-property`: a property that does not exist (`colr`, `widht`).

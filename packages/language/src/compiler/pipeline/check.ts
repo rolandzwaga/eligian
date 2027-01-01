@@ -13,14 +13,17 @@ import * as path from 'node:path';
 import { Effect } from 'effect';
 import type { LangiumDocument } from 'langium';
 import { URI } from 'langium';
-import { type Diagnostic, DiagnosticSeverity } from 'vscode-languageserver-protocol';
-import { analyze } from '../../analysis/analyze.js';
+import type { Diagnostic } from 'vscode-languageserver-protocol';
+import { analyze, rulesRun } from '../../analysis/analyze.js';
+import { IMPORTER_DRIVEN_CODES, type ProgramCheck } from '../../analysis/codes.js';
+import { ignoreFindings, ignoresIn, isSilenced } from '../../analysis/ignore.js';
 import type { EligianServices } from '../../eligian-module.js';
 import { isLibrary, isProgram, type Library, type Program } from '../../generated/ast.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
 import { messageText } from '../../utils/diagnostic-message.js';
+import { codeOf, severityOf } from '../../utils/diagnostic-record.js';
+import { readFromDisk } from '../../utils/program-files.js';
 import { type DiagnosticCode, diagnosticCode } from '../../validators/codes.js';
-import { IMPORTER_DRIVEN_CODES } from '../../validators/route-references.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 import { type CompileError, compile } from '../pipeline.js';
 import { extractLibraryImports, extractLibraryImportsFromLibrary } from './library-loader.js';
@@ -71,13 +74,6 @@ export interface CheckFileResult {
   readonly diagnostics: readonly CheckDiagnostic[];
 }
 
-const SEVERITY: Record<number, CheckSeverity> = {
-  [DiagnosticSeverity.Error]: 'error',
-  [DiagnosticSeverity.Warning]: 'warning',
-  [DiagnosticSeverity.Information]: 'info',
-  [DiagnosticSeverity.Hint]: 'hint',
-};
-
 /**
  * Check `filePaths` (absolute or relative to the cwd). Never fails: unreadable
  * files and unexpected crashes are reported as error diagnostics of that file.
@@ -94,7 +90,18 @@ export interface CheckOptions {
    * files are all there are, so also what only the whole of them can tell.
    */
   readonly unused?: 'file' | 'project';
+  /**
+   * The checks of one program (`@eligian/language/program-checks`), for every program without
+   * errors. Libraries are checked through the programs that import them.
+   */
+  readonly programs?: {
+    readonly checks: readonly ProgramCheck[];
+    /** The findings, which can be in another file; what it throws is a `compile-failed` error */
+    readonly find: (file: string) => Promise<readonly CheckDiagnostic[]>;
+  };
 }
+
+const byLine = (a: CheckDiagnostic, b: CheckDiagnostic) => a.line - b.line || a.column - b.column;
 
 export const checkFiles = (
   filePaths: readonly string[],
@@ -117,14 +124,105 @@ export const checkFiles = (
       if (failure) diagnostics.push(compileDiagnostic(file, failure));
     }
 
-    return [
+    const checked = [
       ...files.map(file => ({ file, diagnostics: results.get(file)! })),
       ...[...validated.libraries, ...validated.others].map(([file, diagnostics]) => ({
         file,
         diagnostics,
       })),
     ];
+    const all = options.programs
+      ? await withProgramChecks(checked, validated.programs, options.programs.find)
+      : checked;
+    return all.map(result => ({
+      ...result,
+      diagnostics: withoutIgnored(result, files.includes(result.file), validated, options),
+    }));
   });
+
+/** Without what a comment in the file silences; of a file that is checked also what is wrong with the comments. */
+function withoutIgnored(
+  { file, diagnostics }: CheckFileResult,
+  isChecked: boolean,
+  { programs, rules }: ValidatedFiles,
+  { programs: programChecks, selectorNotInLayout = 'off' }: CheckOptions
+): readonly CheckDiagnostic[] {
+  const text = path.extname(file) === '.eligian' ? (readFromDisk(file) ?? '') : '';
+  const ignores = ignoresIn(text);
+  if (ignores.length === 0) return diagnostics;
+  const kept = diagnostics.filter(diagnostic => !isSilenced(ignores, diagnostic));
+  // Of a file with an error nothing is certain
+  if (!isChecked || diagnostics.some(({ severity }) => severity === 'error')) return kept;
+  const comments = ignoreFindings(file, text, diagnostics, {
+    isProgram: programs.has(file),
+    checks: programChecks?.checks ?? [],
+    rules,
+    selectorNotInLayout,
+  });
+  return [...kept, ...comments].sort(byLine);
+}
+
+/**
+ * With what the program checks find. A finding in an imported library or in a stylesheet goes to
+ * the result of that file, which is added when it was not checked itself.
+ */
+async function withProgramChecks(
+  results: readonly CheckFileResult[],
+  programs: ReadonlySet<string>,
+  find: (file: string) => Promise<readonly CheckDiagnostic[]>
+): Promise<readonly CheckFileResult[]> {
+  const extra = new Map<string, CheckDiagnostic[]>();
+  const add = (diagnostic: CheckDiagnostic) => {
+    // Library locations come from document URIs (a lower-case drive on Windows)
+    const owner =
+      [...results.map(r => r.file), ...extra.keys()].find(
+        file => path.relative(file, diagnostic.file) === ''
+      ) ?? diagnostic.file;
+    const own = extra.get(owner) ?? [];
+    // Two programs with the same layout, library or stylesheet both find what is wrong in it
+    const known = own.some(
+      ({ code, line, column, message }) =>
+        (code.startsWith('a11y-') ||
+          (code.startsWith('asset-') && message === diagnostic.message)) &&
+        code === diagnostic.code &&
+        line === diagnostic.line &&
+        column === diagnostic.column
+    );
+    if (!known) extra.set(owner, [...own, { ...diagnostic, file: owner }]);
+  };
+  for (const { file, diagnostics } of results) {
+    if (!programs.has(file) || diagnostics.some(d => d.severity === 'error')) continue;
+    try {
+      for (const diagnostic of await find(file)) add(diagnostic);
+    } catch (error) {
+      add({
+        file,
+        severity: 'error',
+        message: `checks clean but does not compile: ${error instanceof Error ? error.message : String(error)}`,
+        line: 1,
+        column: 1,
+        endLine: 1,
+        endColumn: 2,
+        code: 'compile-failed',
+      });
+    }
+  }
+  const merged = results.map(result => {
+    const added = extra.get(result.file);
+    return added
+      ? {
+          ...result,
+          diagnostics: [...result.diagnostics, ...withoutReported(added, result.diagnostics)].sort(
+            byLine
+          ),
+        }
+      : result;
+  });
+  const unchecked = [...extra.entries()]
+    .filter(([file]) => !results.some(r => r.file === file))
+    .map(([file, diagnostics]) => ({ file, diagnostics: [...diagnostics].sort(byLine) }));
+  return [...merged, ...unchecked];
+}
 
 interface CompileLocation {
   readonly file?: string;
@@ -285,6 +383,8 @@ interface ValidatedFiles {
   readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
   /** What the analysis found in files that are not Eligian: the locales */
   readonly others: ReadonlyMap<string, readonly CheckDiagnostic[]>;
+  /** The codes of the analysis rules that ran */
+  readonly rules: ReadonlySet<string>;
 }
 
 /**
@@ -338,7 +438,7 @@ async function validateLoaded(
     const document = loaded.documentOf(file);
     if (!document) continue;
     const target = results.get(file)!;
-    for (const diagnostic of await validator.validateDocument(document)) {
+    for (const diagnostic of await validateAll(validator, document)) {
       target.push(checkDiagnostic(file, document, diagnostic));
     }
     if (isProgram(document.parseResult.value)) programs.add(file);
@@ -350,13 +450,17 @@ async function validateLoaded(
   for (const [uri, document] of loaded.documents) {
     if (checked.has(uri) || !isLibrary(document.parseResult.value)) continue;
     const file = document.uri.fsPath;
-    const diagnostics = (await validator.validateDocument(document))
+    const diagnostics = (await validateAll(validator, document))
       .filter(diagnostic => IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic)))
       .map(diagnostic => checkDiagnostic(file, document, diagnostic));
     if (diagnostics.length > 0) libraries.set(file, diagnostics);
   }
 
   const others = new Map<string, CheckDiagnostic[]>();
+  const analyzed = {
+    documents: [...loaded.documents.values()],
+    wholeProject: unused === 'project',
+  };
   if (unused) {
     const targets = files.flatMap(file => loaded.documentOf(file) ?? []);
     const fileOf = new Map(files.map(file => [URI.file(file).fsPath, file]));
@@ -366,9 +470,8 @@ async function validateLoaded(
         .map(file => loaded.documentOf(file))
     );
     const found = analyze({
-      documents: [...loaded.documents.values()],
+      ...analyzed,
       targets,
-      wholeProject: unused === 'project',
       hasErrors: document => failed.has(document),
     });
     for (const diagnostic of found) {
@@ -376,12 +479,19 @@ async function validateLoaded(
       if (file) results.get(file)!.push({ ...diagnostic, file });
       else others.set(diagnostic.file, [...(others.get(diagnostic.file) ?? []), diagnostic]);
     }
-    const byLine = (a: CheckDiagnostic, b: CheckDiagnostic) =>
-      a.line - b.line || a.column - b.column;
     for (const file of files) results.get(file)!.sort(byLine);
   }
-  return { programs, libraries, others };
+  return { programs, libraries, others, rules: new Set(unused ? rulesRun(analyzed) : []) };
 }
+
+/** Also what a comment silences: that is taken out at the end, with the findings of the other checks */
+const validateAll = async (
+  validator: LoadedDocuments['services']['validation']['DocumentValidator'],
+  document: LangiumDocument
+): Promise<readonly Diagnostic[]> => [
+  ...(await validator.validateDocument(document)),
+  ...validator.silencedIn(document),
+];
 
 /** A validation diagnostic of `document` as a 1-based record of `file`. */
 function checkDiagnostic(
@@ -392,7 +502,7 @@ function checkDiagnostic(
   const data = dataOf(document, diagnostic);
   return {
     file,
-    severity: SEVERITY[diagnostic.severity ?? DiagnosticSeverity.Error] ?? 'error',
+    severity: severityOf(diagnostic),
     message: messageText(diagnostic.message),
     line: diagnostic.range.start.line + 1,
     column: diagnostic.range.start.character + 1,
@@ -401,6 +511,24 @@ function checkDiagnostic(
     code: codeOf(diagnostic),
     ...(data && { data }),
   };
+}
+
+/**
+ * The review warnings minus the container warnings the validation already
+ * reports (spec 058 FR-050, I-4): `selector_not_in_layout` and
+ * `timeline-container-not-in-layout` both range the timeline's `in` selector.
+ */
+function withoutReported(
+  added: readonly CheckDiagnostic[],
+  validated: readonly CheckDiagnostic[]
+): CheckDiagnostic[] {
+  return added.filter(
+    d =>
+      d.code !== 'timeline-container-not-in-layout' ||
+      !validated.some(
+        v => v.code === 'selector_not_in_layout' && v.line === d.line && v.column === d.column
+      )
+  );
 }
 
 /** `data.suggestions` (a `string[]`) and the selectElement quick fix; undefined when neither exists. */
@@ -421,10 +549,4 @@ function dataOf(
   };
   if (!suggestions && !quickFix) return undefined;
   return { ...(suggestions && { suggestions }), ...(quickFix && { quickFix }) };
-}
-
-/** `code`, else `data.code`; `'uncoded'` (not a registry code) when there is neither. */
-function codeOf(diagnostic: { code?: unknown; data?: unknown }): string {
-  const code = diagnostic.code ?? (diagnostic.data as { code?: unknown } | undefined)?.code;
-  return typeof code === 'string' || typeof code === 'number' ? String(code) : 'uncoded';
 }

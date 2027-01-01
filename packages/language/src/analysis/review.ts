@@ -1,5 +1,5 @@
 /**
- * The review pass of `eligian check` and `eligian_check` (spec 058, FR-030):
+ * The review pass of `eligian check`, `eligian_check` and the editor (spec 058, FR-030):
  * warnings over one compiled program that the language validation cannot
  * see, located at source through the Eligian map.
  *
@@ -40,45 +40,28 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {
-  type CheckDiagnostic,
-  configFiles,
-  type EligianMapAction,
-  hostOperations,
-  isDefaultImport,
-  locateConfigPath,
-  type OperationList,
-  operationLists,
-  type QuickFix,
-} from '@eligian/language';
+import { splitAddress } from '@eligian/shared-utils';
+import type { CompiledProgram } from '../a11y/a11y-check.js';
+import { configFiles } from '../compiler/config-files.js';
 import {
   type ControllerBalance,
   controllerBalance,
-  type LifecycleInsertionPoint,
-  lifecycleInsertionPoints,
-  TIMELINE_REVIEW_CODES,
-  type TimelineFinding,
-  timelineFindings,
   type WalkEvent,
   walkOperations,
-} from '@eligian/language/mcp';
-import { splitAddress } from '@eligian/shared-utils';
-import type { CompileResult } from '../compile-file.js';
+} from '../compiler/controller-balance.js';
+import { type EligianMapAction, locateConfigPath } from '../compiler/eligian-map.js';
+import { type OperationList, operationLists } from '../compiler/operation-lists.js';
+import { hostOperations } from '../compiler/operations/host-operations.js';
+import type { CheckDiagnostic, QuickFix } from '../compiler/pipeline/check.js';
+import { type TimelineFinding, timelineFindings } from '../compiler/timeline-review.js';
+import { isDefaultImport } from '../utils/ast-helpers.js';
+import {
+  type LifecycleInsertionPoint,
+  lifecycleInsertionPoints,
+} from '../utils/timeline-lifecycle.js';
+import type { ReviewCode } from './codes.js';
 
-export const REVIEW_CODES = [
-  'controller-imbalance',
-  'class-never-removed',
-  'state-not-restored',
-  ...TIMELINE_REVIEW_CODES,
-  'asset-file-missing',
-  'asset-address-computed',
-  'host-operation-in-block-without-select',
-  'lottie-web-not-installed',
-  'gsap-not-installed',
-] as const;
-export type ReviewCode = (typeof REVIEW_CODES)[number];
-
-type Compiled = Pick<CompileResult, 'config' | 'map' | 'program'>;
+type Compiled = Pick<CompiledProgram, 'config' | 'map' | 'program'>;
 type Timeline = Compiled['config']['timelines'][number];
 type MapLocation = NonNullable<EligianMapAction['location']>;
 

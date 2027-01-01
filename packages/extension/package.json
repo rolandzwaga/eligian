@@ -94,6 +94,11 @@
           "default": true,
           "description": "Check each program with Eligius' own lint (eligius/lint) a moment after you stop typing, and show its findings at their source line (source 'Eligius lint'), for example a value outside an operation's allowed values. Programs with errors are not checked."
         },
+        "eligian.validation.review": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check each program for what goes wrong while it runs (source 'Eligian review'): classes and controllers that nothing removes, changes that a seek does not undo, and pictures, films and captions that do not exist. Programs with errors are not checked."
+        },
         "eligian.validation.css": {
           "type": "boolean",
           "default": true,
@@ -107,7 +112,7 @@
         "eligian.validation.unused": {
           "type": "boolean",
           "default": true,
-          "description": "Fade out what nothing in the open folder uses (source 'Eligian'): imports, actions, constants, parameters, event labels, declarations of a host module and translations. A comment on the line before keeps one: // eligian-ignore unused-action"
+          "description": "Fade out what nothing in the open folder uses (source 'Eligian'): imports, actions, constants, parameters, event labels, declarations of a host module and translations."
         },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",

@@ -1,4 +1,4 @@
-/** The codes of the CSS check (css-check.ts, a bundle of its own: css-tree is large) */
+/** The codes of the CSS check (css-check.ts, not in the package root: css-tree is large) */
 export const CSS_CODES = [
   'css-unknown-property',
   'css-invalid-value',

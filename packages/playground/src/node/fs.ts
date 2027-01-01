@@ -16,7 +16,10 @@ export function readFileSync(path: string, encoding?: Encoding): string | Buffer
   return encoding ? bytes.toString('utf8') : bytes;
 }
 
-export const existsSync = exists;
+/** The frame has these, or loads them (src/packages.ts), so a program does not miss them */
+const PACKAGE = /\/node_modules\/(?:gsap|lottie-web)\/package\.json$/;
+
+export const existsSync = (path: string): boolean => exists(path) || PACKAGE.test(path);
 
 export function statSync(path: string, options?: { readonly throwIfNoEntry?: boolean }) {
   return options?.throwIfNoEntry === false && !exists(path) ? undefined : statOf(path);

@@ -1,10 +1,8 @@
 import * as path from 'node:path';
 import {
-  A11Y_CHECK_NOTIFICATION,
   ANALYSIS_NOTIFICATION,
   BLOCK_LABELS_REQUEST,
   type BlockLabelsParams,
-  CSS_CHECK_NOTIFICATION,
   CSS_ERROR_NOTIFICATION,
   CSS_IMPORTS_DISCOVERED_NOTIFICATION,
   CSS_REFERENCE_LENSES_REQUEST,
@@ -17,7 +15,6 @@ import {
   createEmptyCSSMetadata,
   cssReferenceLenses,
   cssReferences,
-  ELIGIUS_LINT_NOTIFICATION,
   extractBlockLabels,
   findActionBelow,
   generateJSDocContent,
@@ -48,15 +45,12 @@ import { startLanguageServer } from 'langium/lsp';
 import { NodeFileSystem } from 'langium/node';
 import { createConnection, ProposedFeatures } from 'vscode-languageserver/node';
 import { URI } from 'vscode-uri';
-import { registerAccessibilityCheck } from './a11y-check.js';
+import { registerAnalysis } from './analysis.js';
 import { createAssetUpdateHandlers } from './asset-update-handlers.js';
-import { registerCssCheck } from './css-check.js';
-import { registerEligiusLint } from './eligius-lint.js';
 import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
 import { createRevalidation } from './revalidation.js';
-import { registerUnusedCheck } from './unused-check.js';
 
 // Create a connection to the client
 const connection = createConnection(ProposedFeatures.all);
@@ -340,23 +334,8 @@ connection.onRequest(CSS_REFERENCE_LENSES_REQUEST, (params: { uri: string }) =>
   cssReferenceLenses(Eligian, params.uri)
 );
 
-// Eligius' configuration lint of every program, a while after its validation
-registerEligiusLint(Eligian, params => {
-  connection.sendNotification(ELIGIUS_LINT_NOTIFICATION, params).catch(() => {});
-});
-
-// The CSS check of every program's stylesheets, a while after its validation
-registerCssCheck(Eligian, params => {
-  connection.sendNotification(CSS_CHECK_NOTIFICATION, params).catch(() => {});
-});
-
-// … and the check of its accessibility
-registerAccessibilityCheck(Eligian, params => {
-  connection.sendNotification(A11Y_CHECK_NOTIFICATION, params).catch(() => {});
-});
-
-// … and what nothing in the folder uses
-registerUnusedCheck(Eligian, params => {
+// The program checks and the analysis of the folder, a while after a validation
+registerAnalysis(Eligian, params => {
   connection.sendNotification(ANALYSIS_NOTIFICATION, params).catch(() => {});
 });
 

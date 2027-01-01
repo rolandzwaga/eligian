@@ -76,6 +76,9 @@ How big actions are in the examples (78 of them): 3 operation calls is the media
 | D11 | In which order? | Engine with unused code; the existing checks; duplication and structure; complexity | User, 2027-01-01 |
 | D12 | What if one file is checked, and not a folder? | Only what that file can tell with certainty: its own unused parameters, constants, imports and private actions. What needs the other files is left out, and not guessed | Built so |
 | D13 | And when it is not certain? | Silence. A warning about code that works is worse than one that is missing, as with `css-unused-class` and the accessibility rules | Built so |
+| D14 | What does the playground show? (Q1) | The errors and warnings of all checks. What only informs stays out | User, 2027-01-01 |
+| D15 | How does one ask for the graph? (Q2) | A command, `eligian project [--touches <name or file>]`, and the same answer from `eligian_project` for agents | User, 2027-01-01 |
+| D16 | Which limits for complexity? | An action with more than 25 operation calls, a nesting deeper than 3, or more than 5 parameters. The events of a timeline are only shown in the overview. It never fails a check | User, 2027-01-01 |
 
 ## 5. Phases
 
@@ -104,7 +107,7 @@ Found in the examples: two private actions of `examples/libraries` that nothing 
 
 Exit: the success criterion, without the picture. The examples are clean, or what is unused in them is gone.
 
-### Phase 2: the existing checks move in (G1, G3)
+### Phase 2: the existing checks move in (G1, G3) — built 2027-01-01
 
 1. Before anything moves: a recording of every finding of `check` over the examples and the test fixtures, of all formats.
 2. One at a time, smallest first: stylesheets, accessibility, Eligius' lint, the review, and the validators as one source. `message-unused` and `css-unused-class` get the kind *unused*.
@@ -113,6 +116,8 @@ Exit: the success criterion, without the picture. The examples are clean, or wha
 5. The comment of phase 1 works for all of them except errors.
 
 Exit: the recording is the same, apart from the kind that is new. A new check needs one file and its docs.
+
+Built so: the checks of one program are the list of `analysis/program-checks.ts`, those of the folder the rules of `analysis/analyze.ts`. The validators stay where Langium runs them; the comment filters what they find. The recording (86 codes, four formats) is the same. In the playground an example can be one program out of a folder whose programs share a stylesheet: there `css-unused-class` stays out.
 
 ### Phase 3: duplication and structure
 
@@ -126,16 +131,14 @@ Exit: `eligian check examples` reports the 13 repeats in the tour once. The pict
 
 ### Phase 4: complexity
 
-1. What counts: operation calls, nesting and parameters of an action, and events of a timeline. First measured over real presentations and not only over our examples.
-2. **The limits are a question for the user then**, with those numbers on the table.
+1. What counts: operation calls, nesting and parameters of an action, and events of a timeline.
+2. The limits: see D16.
 3. An overview of the project, the biggest ones first.
 
 Exit: the examples are measured, and what is over the limit is something a person agrees is too big.
 
 ## 6. Open questions
 
-- **Q1 (phase 2):** does the playground show all checks? It has them already (G3), so it costs no download, but the list of problems under a small screen gets longer. Proposed: yes, errors and warnings; what only informs stays out.
-- **Q2 (phase 3):** how does one ask for the graph and for what a change touches? They are answers and not findings, so an option of `check` fits badly. Proposed: `eligian_project` for agents, and for people a command, which D2 did not foresee. Needs your decision.
 - **Q3 (phase 3):** a quick fix that makes an action out of a duplicate, *Extract action*? Useful and much harder than removing something. Proposed: later.
 - **Q4 (phase 1):** the setting in VS Code: one for each kind, as now (`eligian.validation.unused`).
 

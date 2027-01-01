@@ -11,6 +11,8 @@ export interface Project {
   readonly program: string;
   /** The path of a second program that plays beside it, and hears its messages */
   readonly second?: string;
+  /** Other programs, which are not here, use its stylesheets too: a class may be for them */
+  readonly isPart?: boolean;
   /** Path → text */
   readonly files: Readonly<Record<string, string>>;
   /** The paths of the pictures, sound and films */
