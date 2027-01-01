@@ -67,6 +67,8 @@ Read `operations-index` first; a host module is user code that the checker canno
 
 The module is bundled by esbuild for `--bundle`, `eligian dev` and `eligian smoke`; the VS Code preview bundles it only in a trusted workspace. `eligian_smoke` runs smoke in a child process, so the module is executed there, never in the MCP server. A declared name the module does not export is reported by smoke as `smoke-host-export-missing`.
 
+`check` compares the declarations with the TypeScript types of the module (`host-module-mismatch`), so type the operation data of each operation and controller. `operation score(answer: string): { correct: boolean }` declares what the operation leaves in `$operationdata`; without a declared result it is taken from the return type.
+
 ## Order of work
 
 1. Put every asset file in place (or its placeholder) before the timelines reference it.

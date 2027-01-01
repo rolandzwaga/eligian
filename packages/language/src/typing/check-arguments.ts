@@ -148,6 +148,7 @@ export function operationArgumentProblems(
       : [];
   const inType = misfits(argument, parameterTypes(signature)[index]).map(misfit => {
     const certain =
+      !input.fromModule &&
       misfit.kind === 'value' &&
       misfit.depth === 0 &&
       (isLiteral(argument) ||

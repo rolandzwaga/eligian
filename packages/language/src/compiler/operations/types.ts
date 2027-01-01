@@ -82,6 +82,8 @@ export interface OperationParameter {
   description?: string;
   /** Whether this parameter is erased from operation scope after execution (Eligius 1.2.1+) */
   erased?: boolean;
+  /** The type is not declared but read from the TypeScript of the host module: never an error */
+  fromModule?: boolean;
 }
 
 /**

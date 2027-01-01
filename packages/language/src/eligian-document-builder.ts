@@ -53,6 +53,7 @@ import {
 } from 'langium';
 import { resolveLibraryPath } from './compiler/pipeline/library-path.js';
 import { isLibrary, isOperationCall, isProgram } from './generated/ast.js';
+import { loadHostTypes } from './typing/host-types.js';
 import { getLibraryImportsOf } from './utils/action-scope.js';
 
 type CancellationToken = Cancellation.CancellationToken;
@@ -63,6 +64,7 @@ export class EligianDocumentBuilder extends DefaultDocumentBuilder {
 
   constructor(services: LangiumSharedCoreServices, loadImportedLibraries: boolean) {
     super(services);
+    this.onBuildPhase(DocumentState.Parsed, loadHostTypes);
     if (loadImportedLibraries) {
       this.onBuildPhase(DocumentState.Parsed, (documents, cancelToken) =>
         this.loadImportedLibraries(documents, cancelToken)

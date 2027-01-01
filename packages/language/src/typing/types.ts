@@ -193,13 +193,33 @@ function objectFits(from: ObjectType, to: ObjectType): boolean {
 const widened = (type: Type): Type =>
   type.kind === 'literal' ? base(typeof type.value as BaseName) : type;
 
-const showFields = (fields: Readonly<Record<string, Field>>): string => {
+/** As `showType`, of an object with these fields */
+export const showFields = (fields: Readonly<Record<string, Field>>): string => {
   const shown = Object.entries(fields).map(
     ([name, { type, optional }]) =>
       `${/^\w+$/.test(name) ? name : JSON.stringify(name)}${optional ? '?' : ''}: ${showType(type)}`
   );
   return shown.length > 0 ? `{ ${shown.join(', ')} }` : '{}';
 };
+
+/** Whether `showType` gives something that an author can write in the source */
+export function isWritable(type: Type): boolean {
+  switch (type.kind) {
+    case 'any':
+    case 'runtime':
+      return false;
+    case 'literal':
+      return typeof type.value !== 'boolean';
+    case 'object':
+      return !type.values && Object.values(type.fields ?? {}).every(each => isWritable(each.type));
+    case 'list':
+      return [...(type.of ? [type.of] : []), ...(type.items ?? [])].every(isWritable);
+    case 'union':
+      return type.of.every(isWritable);
+    default:
+      return true;
+  }
+}
 
 /** As an author writes it: `"append" | "prepend"`, `string | number` */
 export function showType(type: Type): string {

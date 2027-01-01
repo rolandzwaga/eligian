@@ -663,7 +663,7 @@ with it:
 
 ```eligian
 extensions "./host.ts" {
-  operation trackEvent(eventName: string, data?: object)
+  operation trackEvent(eventName: string, data?: object): { sent: boolean }
   controller Confetti(count: number)
   function formatPrice
   renderer Globe
@@ -686,7 +686,7 @@ objects with those names (Eligius' resource registrations), and the function `se
 export const operations = {
   trackEvent(operationData: { eventName: string; data?: object }) {
     analytics.send(operationData.eventName, operationData.data);
-    return operationData;
+    return { ...operationData, sent: true };
   },
 };
 export const controllers = { Confetti };              // classes implementing IController
@@ -761,7 +761,24 @@ elements marked with `data-flip-id` between two views. Declared at most once
 - **Preview:** in a trusted workspace the VS Code preview bundles and runs the module too; in an
   untrusted one the host operations do nothing (the preview says so), each declared renderer
   is replaced by a stand-in that draws nothing, and `setup` and the GSAP animations do not run.
-- The declarations must match the module: Eligian does not read the module's code.
+- **Results:** `operation score(answer: string): { correct: boolean }` says what the operation
+  leaves in `$operationdata`, by name, next to what was there. Reads after it are checked then
+  (`operation-data-not-set`, `unknown-field`). Without a result, here or in the module, the
+  operation can leave anything, and those checks are silent.
+- **The types of the module:** the command line, the MCP server and, in a trusted workspace, the
+  editor read the types of the module itself with TypeScript, also those in the JSDoc of a JavaScript
+  module. Nothing of the module is run for it.
+  - What cannot both be true is a warning, `host-module-mismatch`: a name that the module does not
+    export, a parameter that the function does not take or that has another type, one that can be
+    left out here but not there, and another result. A quick fix writes the type of the module.
+  - What the declaration leaves out, the types of the parameters and the result, comes from the
+    module, and arguments are checked with it (warnings). *Write down the types that the module
+    gives …* puts them in the declaration.
+  - What TypeScript cannot tell (`any`, `Record<string, …>`, an import that is not installed), and
+    what has no counterpart here (a function, an element, a class), is never reported.
+  - It needs TypeScript 7.1, which comes with the `eligian` package as an optional dependency. The
+    editor uses the one of the `eligian` that the project has installed. Without it, and in the
+    playground, the declarations are all there is. `--no-types` turns the warnings off.
 
 #### 3.2.6 Shader imports
 

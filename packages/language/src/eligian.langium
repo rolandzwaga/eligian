@@ -193,7 +193,7 @@ ImportStatement:
  * declared here so the editor and the compiler know them, and bundled with the presentation.
  *
  *   extensions "./host.ts" {
- *     operation trackEvent(eventName: string, data?: object)
+ *     operation trackEvent(eventName: string, data?: object): { sent: boolean }
  *     controller Confetti(count: number)
  *     function formatPrice
  *     renderer Globe
@@ -217,7 +217,11 @@ HostDeclaration:
     HostOperation | HostController | HostFunction | HostRenderer | HostChoreography | HostSetup;
 
 HostOperation:
-    'operation' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')';
+    'operation' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')' (':' result=HostResult)?;
+
+/** What the operation leaves in `$operationdata`, by name */
+HostResult infers FieldsType:
+    '{' (fields+=TypeField (',' fields+=TypeField)*)? '}';
 
 HostController:
     'controller' name=ActionName '(' (parameters += HostParameter (',' parameters += HostParameter)*)? ')';

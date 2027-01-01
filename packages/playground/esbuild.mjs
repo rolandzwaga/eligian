@@ -14,6 +14,7 @@ const here = (/** @type {string} */ file) => fileURLToPath(new URL(file, import.
 const NODE_MODULES = {
   fs: here('src/node/fs.ts'),
   'fs/promises': here('src/node/fs-promises.ts'),
+  module: here('src/node/module.ts'),
   path: 'path-browserify',
   url: here('src/node/url.ts'),
   crypto: here('src/node/crypto.ts'),

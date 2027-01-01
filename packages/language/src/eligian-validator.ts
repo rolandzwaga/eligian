@@ -7,6 +7,7 @@ import { DataflowValidator } from './validators/dataflow-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
 import { ExtensionsValidator } from './validators/extensions-validator.js';
+import { HostTypesValidator } from './validators/host-types-validator.js';
 import { ImportValidator } from './validators/import-validator.js';
 import { LanguagesValidator } from './validators/languages-validator.js';
 import { MessageValidator } from './validators/message-validator.js';
@@ -41,6 +42,7 @@ export class EligianValidator {
   readonly message: MessageValidator;
   readonly route: RouteValidator;
   readonly extensions: ExtensionsValidator;
+  readonly hostTypes: HostTypesValidator;
   readonly expression: ExpressionValidator;
   readonly operationSequence: OperationSequenceValidator;
   readonly dataflow: DataflowValidator;
@@ -60,6 +62,7 @@ export class EligianValidator {
     this.message = new MessageValidator(services);
     this.route = new RouteValidator(services, labels);
     this.extensions = new ExtensionsValidator(services);
+    this.hostTypes = new HostTypesValidator(services);
     this.expression = new ExpressionValidator(services);
     this.operationSequence = new OperationSequenceValidator(services);
     this.dataflow = new DataflowValidator(services);
@@ -250,6 +253,7 @@ export function registerValidationChecks(services: EligianServices) {
     LibraryImport: v.extensions.checkLibraryFunctions,
   };
   registry.register(extensionsChecks, v.extensions);
+  registry.register<EligianAstType>({ ExtensionsImport: v.hostTypes.checkHostTypes }, v.hostTypes);
 
   const navigateChecks: ValidationChecks<EligianAstType> = {
     InteractionStatement: [

@@ -38,7 +38,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered and *Render Video* is off (both run the workspace's own node_modules/eligian).",
+      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered, *Render Video* is off, and the types of host modules are not read (all three run the workspace's own node_modules/eligian).",
       "restrictedConfigurations": [
         "eligian.mcp.command"
       ]

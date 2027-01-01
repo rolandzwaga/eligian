@@ -188,7 +188,7 @@ Exit: the remaining nothings of §2 are findings. Of the lint rules of D10 none 
 - `E350` and `E351` were already covered by `message-*`, and `E120` by phase 2. What is left of `E341` is in phase 4.
 - Eligius' metadata says `any` for a value that can be anything (`json`, `loadedValue`, `response`, …), where it only said `object`.
 
-### Phase 6: host modules
+### Phase 6: host modules (done 2027-01-02)
 
 Tried: the API of TypeScript 7.1.2 gives the exact types of `operations` and `functions` of a small module, unions and results included, in 0.9 s with starting it.
 
@@ -199,6 +199,16 @@ Tried: the API of TypeScript 7.1.2 gives the exact types of `operations` and `fu
 5. `AGENTS.md` says that TypeScript 7 has no API for JavaScript. That is no longer true.
 
 Exit: in `examples/race`, `gsap-animations` and `canvas-globe` every declaration agrees with its module.
+
+**Outcome.**
+
+- `operation track(kind: "a" | "b"): { sent: boolean }`. After an operation with a result, declared or from the module, reads of `$operationdata` are checked again; without one they stay silent.
+- `typing/read-host-types.ts` reads a module as a program of its own with fixed options, in 70 to 110 ms. Opening it through the `tsconfig.json` around it took 450 ms for this repository, did not find imports without an extension, and crashed the compiler (7.1.2) for a module that the `tsconfig.json` does not include. An answer that never comes is given up after ten seconds.
+- `typing/host-types.ts` loads the types before a document is linked. The command line and the MCP server bring TypeScript as an optional dependency (D22); in the editor it is the one of the project's `eligian`, in a trusted workspace only, and a change of a module validates its programs again (D21). `eligian check` on the tour still takes 2.1 s.
+- `host-module-mismatch`, a warning, for what cannot both be true, with a quick fix (D16). An argument that does not fit a type that only the module has is a warning as well.
+- *Write down the types that the module gives* is an action on an operation or a controller that leaves types out.
+- On the 352 programs of the repository there are two new findings, both true: fixtures that declare something that their module does not export. In the examples every declaration agrees with its module.
+- Functions, renderers and choreographies: only whether the module exports them. They take no arguments in Eligian.
 
 ### Phase 7: JSON files
 

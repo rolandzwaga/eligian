@@ -22,6 +22,10 @@
       "types": "./out/errors/index.d.ts",
       "default": "./dist/errors/index.cjs"
     },
+    "./host-types": {
+      "types": "./out/typing/read-host-types.d.ts",
+      "default": "./dist/host-types/index.cjs"
+    },
     "./mcp": {
       "types": "./out/mcp.d.ts",
       "default": "./dist/mcp/index.cjs"
@@ -68,6 +72,7 @@
     "@types/jsdom": "30.0.0",
     "jquery": "4.1.0",
     "jsdom": "31.3.0",
-    "langium-cli": "4.4.1"
+    "langium-cli": "4.4.1",
+    "typescript": "7.1.2"
   }
 }

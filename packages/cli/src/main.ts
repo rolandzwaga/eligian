@@ -14,7 +14,9 @@ import {
   parseSelectorNotInLayout,
   programFileIn,
   STARTERS,
+  setHostTypesReader,
 } from '@eligian/language';
+import { createHostTypesReader } from '@eligian/language/host-types';
 import { createMessageRelay } from '@eligian/shared-utils/message-relay';
 import chalk from 'chalk';
 import { Command } from 'commander';
@@ -369,6 +371,9 @@ async function bundleCLI(inputPath: string, options: CLIOptions): Promise<void> 
  * Main CLI program
  */
 export default function main(): void {
+  // TypeScript is an optional dependency: without it the declarations in `extensions` are all there is
+  setHostTypesReader(createHostTypesReader(() => [import.meta.url]));
+
   const program = new Command();
 
   program

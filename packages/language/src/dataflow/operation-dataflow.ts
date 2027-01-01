@@ -25,6 +25,7 @@
  * and the compiler (ast-transformer.ts), so both accept the same programs.
  */
 import { type AstNode, AstUtils } from 'langium';
+import { findHostOperation, hostResult } from '../compiler/operations/host-operations.js';
 import {
   findOperationsWithOutput,
   getOperationSignature,
@@ -465,8 +466,8 @@ export class OperationDataflow {
 
     if (hasOperation(name, call)) {
       this.applyOperation(name, call, state, ctx, call.args);
-      const isHost = getOperationSignature(name) === undefined;
-      if (isHost || name === 'customFunction') state.markUncertain();
+      const host = findHostOperation(name, call);
+      if (host ? !hostResult(host) : name === 'customFunction') state.markUncertain();
     }
     // Unknown names are reported by the operation-existence validator
   }
@@ -731,8 +732,10 @@ export class OperationDataflow {
       }
     }
     if (args && applyDynamicOutputs(operation, args, state)) return;
-    state.processOperation(operation, parameter =>
-      typeOf(argumentFor(operation, parameter, args ?? []))
+    state.processOperation(
+      operation,
+      parameter => typeOf(argumentFor(operation, parameter, args ?? [], node)),
+      node
     );
   }
 
@@ -894,9 +897,11 @@ const isGiven = (argument: Expression | undefined): boolean =>
 function argumentFor(
   operation: string,
   name: string,
-  args: readonly Expression[]
+  args: readonly Expression[],
+  context?: AstNode
 ): Expression | undefined {
-  const index = getOperationSignature(operation)?.parameters.findIndex(p => p.name === name) ?? -1;
+  const index =
+    getOperationSignature(operation, context)?.parameters.findIndex(p => p.name === name) ?? -1;
   return index >= 0 ? args[index] : undefined;
 }
 

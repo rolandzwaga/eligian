@@ -80,6 +80,7 @@ const NEW_CODES: readonly string[] = [
   'message-without-channel',
   'send-runtime-argument',
   'unknown-field',
+  'host-module-mismatch',
   'operation-data-not-set',
   'operation-place',
   'unknown-scope-name',

@@ -149,6 +149,7 @@ const HostEntry = Schema.Struct({
       optional: Schema.Boolean,
     })
   ),
+  result: Schema.optionalKey(Schema.String),
 });
 
 const Problem = Schema.Struct({
@@ -563,6 +564,7 @@ function inspect(
       readonly type?: TypeAnnotation;
       readonly optional: boolean;
     }[];
+    readonly result?: TypeAnnotation;
   }) => ({
     name: declaration.name,
     parameters: (declaration.parameters ?? [])
@@ -572,6 +574,7 @@ function inspect(
         ...(parameter.type === undefined ? {} : { type: showAnnotation(parameter.type) }),
         optional: parameter.optional,
       })),
+    ...(declaration.result === undefined ? {} : { result: showAnnotation(declaration.result) }),
   });
 
   const problems: Problem[] = [

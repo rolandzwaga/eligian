@@ -14,6 +14,7 @@
  * - Erased: Properties consumed and deleted by operations (marked erased: true in metadata)
  */
 
+import type { AstNode } from 'langium';
 import { getOperationSignature } from './compiler/operations/index.js';
 import { outputType } from './typing/signature-types.js';
 import { ANY, members, type Type, union } from './typing/types.js';
@@ -108,13 +109,16 @@ export class OperationDataTracker {
    *   removeClass("bar")    → Can still use selectedElement (not erased by addClass)
    *
    * @param operationName - Name of the operation being executed
+   * @param given - The type of the value that a parameter gets
+   * @param context - The call: a host operation is found by the program around it
    * @returns Array of missing dependencies (empty if all dependencies satisfied)
    */
   processOperation(
     operationName: string,
-    given: (parameter: string) => Type = () => ANY
+    given: (parameter: string) => Type = () => ANY,
+    context?: AstNode
   ): string[] {
-    const signature = getOperationSignature(operationName);
+    const signature = getOperationSignature(operationName, context);
     if (!signature) {
       // Unknown operation - can't validate (should be caught by other validators)
       return [];

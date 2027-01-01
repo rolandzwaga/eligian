@@ -89,6 +89,7 @@ const SOURCES = {
   invalid_time_constant: 'validator',
   library_invalid_content: 'validator',
   'missing-action-dependency': 'validator',
+  'host-module-mismatch': 'validator',
   'operation-data-not-set': 'validator',
   'operation-place': 'validator',
   'missing-dependency': 'validator',
@@ -276,4 +277,5 @@ void ([] as (
  * Diagnostic code for missing labels file
  * Feature 039: Label File Creation Quick Fix
  */
+export const HOST_MODULE_MISMATCH_CODE = diagnosticCode('host-module-mismatch');
 export const MISSING_LABELS_FILE_CODE = diagnosticCode('missing_labels_file');

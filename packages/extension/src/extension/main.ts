@@ -20,6 +20,7 @@ import { registerRenderVideoCommand } from './commands/render-video.js';
 import { registerCssReferenceFeatures } from './css-references/css-reference-features.js';
 import { CSSWatcherManager } from './css-watcher.js';
 import { BlockLabelDecorationProvider } from './decorations/block-label-decoration-provider.js';
+import { registerHostTypes } from './host-types.js';
 import { HTMLWatcherManager } from './html-watcher.js';
 import { createLabelEntry } from './label-entry-creator.js';
 import { createLabelsFile } from './label-file-creator.js';
@@ -166,6 +167,9 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
 
   // What the language server finds after a validation: its program checks and the analysis
   context.subscriptions.push(registerAnalysisDiagnostics(client));
+
+  // Spec 070: the types of host modules, in a trusted workspace
+  context.subscriptions.push(registerHostTypes(client));
 
   // Idea #20: the "Eligian Timeline" view (a swimlane per timeline, a bar per event)
   const timelineView = new TimelineViewProvider(context.extensionUri, client);

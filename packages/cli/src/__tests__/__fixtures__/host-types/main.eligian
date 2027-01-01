@@ -1,0 +1,10 @@
+extensions "./host.ts" {
+  operation track(kind: string, page?: number)
+}
+
+timeline "main" in "body" using raf {
+  at 0s..1s [
+    track("click")
+    log($operationdata.snet)
+  ] []
+}

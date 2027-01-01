@@ -41,16 +41,16 @@
       "count": 14
     },
     {
+      "code": "host-operation-in-block-without-select",
+      "count": 11
+    },
+    {
       "code": "media-file-missing",
       "count": 11
     },
     {
       "code": "missing-dependency",
       "count": 11
-    },
-    {
-      "code": "host-operation-in-block-without-select",
-      "count": 10
     },
     {
       "code": "css-unused-class",
@@ -342,9 +342,9 @@
     "controller-imbalance",
     "entry-timeline-without-enter",
     "timeline-empty",
+    "host-operation-in-block-without-select",
     "media-file-missing",
     "missing-dependency",
-    "host-operation-in-block-without-select",
     "css-unused-class",
     "timeline-provider-invalid",
     "circular_library_import",

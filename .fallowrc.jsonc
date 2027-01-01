@@ -3,7 +3,7 @@
   "entry": [
     // Bundled, or put in the place of a module, by an esbuild.mjs
     "packages/extension/media/empty-stub.ts",
-    "packages/playground/src/node/{globals,languageserver,worker-threads}.ts",
+    "packages/playground/src/node/{globals,languageserver,module,worker-threads}.ts",
     // website/build.mjs reads them by their path
     "website/*.css",
     "website/engine/*.{ts,css}"

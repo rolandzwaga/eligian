@@ -18,6 +18,7 @@ import {
   extractBlockLabels,
   findActionBelow,
   generateJSDocContent,
+  HOST_TYPES_NOTIFICATION,
   HTML_IMPORTS_DISCOVERED_NOTIFICATION,
   HTML_UPDATED_NOTIFICATION,
   type HTMLUpdatedParams,
@@ -47,6 +48,7 @@ import { createConnection, ProposedFeatures } from 'vscode-languageserver/node';
 import { URI } from 'vscode-uri';
 import { registerAnalysis } from './analysis.js';
 import { createAssetUpdateHandlers } from './asset-update-handlers.js';
+import { createHostTypesHandler } from './host-types.js';
 import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
@@ -106,6 +108,8 @@ connection.onNotification(LABELS_UPDATED_NOTIFICATION, (params: LabelsUpdatedPar
 connection.onNotification(HTML_UPDATED_NOTIFICATION, (params: HTMLUpdatedParams) =>
   assetHandlers.onHtmlUpdated(params)
 );
+
+connection.onNotification(HOST_TYPES_NOTIFICATION, createHostTypesHandler(shared));
 
 // CRITICAL: Import files MUST be loaded BEFORE validation phase
 // This handler runs during DocumentState.Parsed phase (after parsing, BEFORE validation)

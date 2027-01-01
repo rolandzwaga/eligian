@@ -34,6 +34,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/devtools/agent': '../devtools/src/agent/index.ts',
   '@eligian/language': '../language/src/index.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
+  '@eligian/language/host-types': '../language/src/typing/read-host-types.ts',
   '@eligian/language/mcp': '../language/src/mcp.ts',
   '@eligian/language/program-checks': '../language/src/analysis/program-checks.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
