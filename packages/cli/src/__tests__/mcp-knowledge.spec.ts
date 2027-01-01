@@ -13,6 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   A11Y_CODES,
+  ANALYSIS_CODES,
   CSS_CODES,
   checkFiles,
   compileWithMap,
@@ -332,6 +333,7 @@ describe('generated docs', () => {
       ...CSS_CODES,
       ...A11Y_CODES,
       ...PAGE_A11Y_CODES,
+      ...ANALYSIS_CODES,
       'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
@@ -1007,6 +1009,7 @@ describe('overlays', () => {
         ...CSS_CODES,
         ...A11Y_CODES,
         ...PAGE_A11Y_CODES,
+        ...ANALYSIS_CODES,
         'a11y-color-contrast',
         ...SMOKE_CODES,
         'compile-failed',
@@ -1069,6 +1072,7 @@ describe('overlays', () => {
       ...CSS_CODES,
       ...A11Y_CODES,
       ...PAGE_A11Y_CODES,
+      ...ANALYSIS_CODES,
       'a11y-color-contrast',
       ...SMOKE_CODES,
       'unknown-listener-action',

@@ -12,6 +12,7 @@
  */
 import * as path from 'node:path';
 import {
+  ANALYSIS_CODES,
   type CheckDiagnostic,
   type CheckFileResult,
   type CheckSeverity,
@@ -34,6 +35,7 @@ export type McpDiagnosticSource =
   | 'review'
   | 'css'
   | 'accessibility'
+  | 'analysis'
   | 'fmt'
   | 'smoke';
 
@@ -78,6 +80,7 @@ const MCP_DIAGNOSTIC_SOURCES = [
   'review',
   'css',
   'accessibility',
+  'analysis',
   'fmt',
   'smoke',
 ] as const;
@@ -121,12 +124,14 @@ const REVIEW: ReadonlySet<string> = new Set(REVIEW_CODES);
 
 const CSS: ReadonlySet<string> = new Set(CSS_CODES);
 
+const ANALYSIS: ReadonlySet<string> = new Set(ANALYSIS_CODES);
+
 const SMOKE: ReadonlySet<string> = new Set(SMOKE_CODES);
 
 /**
  * The stage that emitted a code: the registry's source for registry codes, then
  * the CLI-layer codes (`eligius-<rule>`, `compile-failed`, the review codes,
- * the CSS codes, the accessibility codes, the smoke codes); anything else (such as `uncoded`) is `validator`.
+ * the CSS codes, the accessibility codes, those of the analysis, the smoke codes); anything else (such as `uncoded`) is `validator`.
  */
 export function sourceOf(code: string): McpDiagnosticSource {
   const registered = REGISTRY_SOURCES.get(code);
@@ -137,6 +142,7 @@ export function sourceOf(code: string): McpDiagnosticSource {
   if (CSS.has(code)) return 'css';
   // Those of `eligian a11y` too: a rule of axe-core is `a11y-<rule>`
   if (code.startsWith('a11y-')) return 'accessibility';
+  if (ANALYSIS.has(code)) return 'analysis';
   if (SMOKE.has(code)) return 'smoke';
   return 'validator';
 }

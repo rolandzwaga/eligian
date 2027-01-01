@@ -28,6 +28,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   A11Y_CODES,
+  ANALYSIS_CODES,
   CSS_CODES,
   compileWithMap,
   DIAGNOSTIC_CODES,
@@ -1177,6 +1178,7 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       ...CSS_CODES,
       ...A11Y_CODES,
       ...PAGE_A11Y_CODES,
+      ...ANALYSIS_CODES,
       'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
@@ -1197,7 +1199,7 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
     card: 'Every diagnostic code eligian_check and eligian_smoke can report, with the stage that reports it and the id of its overlay (cause + fix). Both tools inline the overlay text in the diagnostic.',
     body: [
       'One line per code: `code · source · overlay id`. The source is the stage that reports it',
-      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `accessibility`, `smoke`). The',
+      '(`parser`, `validator`, `type`, `linker`, `compiler`, `eligius-lint`, `review`, `css`, `accessibility`, `analysis`, `smoke`). The',
       "overlay holds the cause and the fix; the tools put its text in the diagnostic's `fix` field.",
       '`-` means the code has no overlay yet. `eligian_verify` also gives the rules of axe-core, as',
       '`a11y-<rule>`.',

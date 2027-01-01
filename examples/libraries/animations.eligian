@@ -2,7 +2,7 @@
  * Animation Library
  *
  * Reusable animation actions for common UI transitions.
- * Demonstrates: JSDoc comments, type annotations, public/private actions.
+ * Demonstrates: JSDoc comments, type annotations.
  */
 library animations
 
@@ -80,14 +80,4 @@ action scaleIn(selector: string, scale: number, duration: number) [
 action rotate(selector: string, degrees: number, duration: number) [
   selectElement(selector)
   animate({ transform: "rotate(" + degrees + "deg)" }, duration)
-]
-
-/**
- * Private helper to reset all transforms
- * @param selector CSS selector for target element
- */
-private action resetTransforms(selector: string) [
-  selectElement(selector)
-  setStyle({ transform: "none" })
-  setStyle({ opacity: "1" })
 ]

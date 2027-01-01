@@ -22,6 +22,7 @@ import type { EligianServices } from './eligian-module.js';
 import type { Program } from './generated/ast.js';
 import { LanguageBlockCodeActionProvider } from './labels/language-block-code-actions.js';
 import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
+import { removeUnusedCodeActions } from './lsp/remove-unused-action.js';
 import { selectElementCodeActions } from './lsp/select-element-fix.js';
 import { navigateTargetCodeActions } from './lsp/timeline-symbols.js';
 import { unknownCallCodeActions } from './lsp/unknown-call-fix.js';
@@ -131,6 +132,15 @@ export class EligianCodeActionProvider implements CodeActionProvider {
 
       // Spec 060 FR-025: 'Move to init' for a CanvasController attached in a timeline event
       actions.push(...moveToInitCodeActions(document, params.context.diagnostics));
+
+      // Spec 069: 'Remove …' for what nothing uses
+      actions.push(
+        ...removeUnusedCodeActions(
+          document,
+          this.services.shared.workspace.LangiumDocuments.all,
+          params.context.diagnostics
+        )
+      );
 
       // Future: Add more code action providers here
       // - Refactoring actions (extract action, inline action, etc.)

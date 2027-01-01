@@ -4,6 +4,17 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Added
+
+- **`eligian check` reports what nothing uses**: imports, actions, constants, parameters, event labels, declarations of a host module and translations, over the whole folder that you check. They are warnings, so **a build with `--max-warnings 0` can fail now on code that passed before**: remove what it names, keep one with `// eligian-ignore unused-action -- <reason>` on the line above, or turn them all off with `--no-unused`. An action of a library that no program in the folder uses is only a hint. `--only unused` shows nothing else.
+- **In VS Code it fades out**, with a quick fix that removes it (setting `eligian.validation.unused`). The playground lists it too, and agents get it from `eligian_check` and `eligian_verify`.
+
+### Fixed
+
+- The playground opens when the picture database of the browser does not answer. It stayed empty.
+
 ## CLI 1.17.0 and extension 1.13.0 (2026-12-31)
 
 Uses Eligius 4.14.0 (was 4.13.0).

@@ -8,7 +8,12 @@
 
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { getCompilerVersion, parseSelectorNotInLayout, STARTERS } from '@eligian/language';
+import {
+  FINDING_KINDS,
+  getCompilerVersion,
+  parseSelectorNotInLayout,
+  STARTERS,
+} from '@eligian/language';
 import { createMessageRelay } from '@eligian/shared-utils/message-relay';
 import chalk from 'chalk';
 import { Command } from 'commander';
@@ -16,7 +21,7 @@ import { Cause, Effect, Exit, Option } from 'effect';
 import { AGENT_CLIENTS, parseAgentClients, printConfig, runAgentsSetup } from './agents.js';
 import { BundleCompileError, BundleError, createBundle } from './bundler/index.js';
 import { DEFAULT_INLINE_THRESHOLD } from './bundler/types.js';
-import { parseCheckFormat, parseMaxWarnings, runCheck } from './check/check-command.js';
+import { parseCheckFormat, parseKinds, parseMaxWarnings, runCheck } from './check/check-command.js';
 import { CHECK_FORMATS } from './check/reporters.js';
 import {
   eligianMapPath,
@@ -404,6 +409,11 @@ export default function main(): void {
     .option('--no-review', 'skip the review pass')
     .option('--no-css', 'skip the check of the stylesheets')
     .option('--no-a11y', 'skip the accessibility check')
+    .option('--no-unused', 'skip the search for what nothing uses')
+    .option(
+      '--only <kinds>',
+      `report only errors and findings of these kinds: ${FINDING_KINDS.join(', ')}`
+    )
     .option(
       '--selector-not-in-layout <mode>',
       'in a program that imports a layout, warn about selector ids (ids) or ids and classes (all) that are in the CSS but not in the layout HTML: off, ids, all',
@@ -435,6 +445,13 @@ export default function main(): void {
         );
         process.exit(2);
       }
+      const only = cmdOptions.only === undefined ? undefined : parseKinds(String(cmdOptions.only));
+      if (only === null) {
+        console.error(
+          `Error: --only must be a list of ${FINDING_KINDS.join(', ')} (got "${cmdOptions.only}")`
+        );
+        process.exit(2);
+      }
       await printBriefWarnings({ patterns });
       const outcome = await runCheck(patterns, {
         selectorNotInLayout,
@@ -445,6 +462,8 @@ export default function main(): void {
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
         a11y: cmdOptions.a11y !== false,
+        unused: cmdOptions.unused !== false,
+        only,
         cwd: process.cwd(),
         version,
       });

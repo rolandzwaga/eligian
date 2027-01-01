@@ -6,7 +6,7 @@
     },
     {
       "name": "selectElement",
-      "count": 122
+      "count": 121
     },
     {
       "name": "removeClass",
@@ -33,11 +33,11 @@
       "count": 20
     },
     {
-      "name": "setStyle",
-      "count": 11
+      "name": "animate",
+      "count": 9
     },
     {
-      "name": "animate",
+      "name": "setStyle",
       "count": 9
     },
     {
@@ -93,10 +93,6 @@
       "count": 1
     },
     {
-      "name": "log",
-      "count": 1
-    },
-    {
       "name": "runChoreography",
       "count": 1
     },
@@ -126,8 +122,8 @@
     "setParameter",
     "animateParameter",
     "setElementContent",
-    "setStyle",
     "animate",
+    "setStyle",
     "tween",
     "setData",
     "calc",
@@ -141,7 +137,7 @@
     "findInArray",
     "getFormData",
     "loadFromStorage",
-    "log",
-    "runChoreography"
+    "runChoreography",
+    "saveToStorage"
   ]
 }

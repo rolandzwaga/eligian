@@ -5,6 +5,7 @@
  * duplicated file extension extraction patterns.
  */
 
+import * as path from 'node:path';
 import { dirname, extname, join } from 'node:path';
 import { URI } from 'vscode-uri';
 
@@ -141,4 +142,10 @@ export function resolveImportPathToUri(documentUri: string, rawPath: string): st
  */
 export function uriToFsPath(uri: string): string {
   return URI.parse(uri).fsPath;
+}
+
+/** Whether a file is in a directory, or in one below it. */
+export function isBelow(directory: string, file: string): boolean {
+  const relative = path.relative(directory, file);
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
 }

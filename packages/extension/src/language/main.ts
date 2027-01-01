@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import {
   A11Y_CHECK_NOTIFICATION,
+  ANALYSIS_NOTIFICATION,
   BLOCK_LABELS_REQUEST,
   type BlockLabelsParams,
   CSS_CHECK_NOTIFICATION,
@@ -55,6 +56,7 @@ import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
 import { createRevalidation } from './revalidation.js';
+import { registerUnusedCheck } from './unused-check.js';
 
 // Create a connection to the client
 const connection = createConnection(ProposedFeatures.all);
@@ -351,6 +353,11 @@ registerCssCheck(Eligian, params => {
 // … and the check of its accessibility
 registerAccessibilityCheck(Eligian, params => {
   connection.sendNotification(A11Y_CHECK_NOTIFICATION, params).catch(() => {});
+});
+
+// … and what nothing in the folder uses
+registerUnusedCheck(Eligian, params => {
+  connection.sendNotification(ANALYSIS_NOTIFICATION, params).catch(() => {});
 });
 
 // Start the language server with the shared services

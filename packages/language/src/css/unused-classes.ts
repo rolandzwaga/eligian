@@ -41,11 +41,11 @@ function programsBelow(directory: string): string[] {
 
 const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** Matches a class name in a text, whole or by the fixed part of a name that is put together. */
-function mentionOf(name: string): RegExp {
+/** Matches a name in a text, whole or by the fixed part of a name that is put together. */
+function mentionOf(name: string, separators: string): RegExp {
   const forms = [`(?<![\\w-])${escaped(name)}(?![\\w-])`];
   for (let i = 1; i < name.length - 1; i++) {
-    if (name[i] !== '-' && name[i] !== '_') continue;
+    if (!separators.includes(name[i])) continue;
     forms.push(`(?<![\\w-])${escaped(name.slice(0, i + 1))}(?=["'\`]|\\$\\{)`);
     forms.push(`(?<=["'\`}])${escaped(name.slice(i))}(?![\\w-])`);
   }
@@ -56,13 +56,17 @@ function mentionOf(name: string): RegExp {
  * Tells which class names nothing uses that `program` or another program below its directory
  * reaches. The other programs are only read when a name is not in the first one.
  */
-export function unusedNames(program: string, read: ReadText): (name: string) => boolean {
+export function unusedNames(
+  program: string,
+  read: ReadText,
+  { separators = '-_', isRead = (file: string) => !file.endsWith('.css') } = {}
+): (name: string) => boolean {
   const files = programFiles(program, read);
   let all = false;
   const mentioned = (name: string) => {
-    const mention = mentionOf(name);
+    const mention = mentionOf(name, separators);
     return [...files].some(
-      ([file, text]) => text !== undefined && !file.endsWith('.css') && mention.test(text)
+      ([file, text]) => text !== undefined && isRead(file) && mention.test(text)
     );
   };
   return name => {

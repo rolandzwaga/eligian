@@ -65,6 +65,16 @@ describe.skipIf(!hasBrowser)('the page of the playground', () => {
     await isTrue(NO_PROBLEMS);
   });
 
+  it('lists what nothing uses', async () => {
+    await tab.evaluate(`document.getElementById('tab-0').click()`);
+    await type(0, 0, '\nconst left = 1');
+    await isTrue(
+      `document.getElementById('problems').textContent.includes("Nothing uses the constant 'left'")`
+    );
+    await type(0, 1, '', '\nconst left = 1'.length);
+    await isTrue(NO_PROBLEMS);
+  });
+
   it('shows an operation that fails while it plays, at its line', async () => {
     await tab.evaluate(`document.getElementById('tab-0').click()`);
     await type(0, 14, '\n  loadJson("https://127.0.0.1:1/nothing.json")');

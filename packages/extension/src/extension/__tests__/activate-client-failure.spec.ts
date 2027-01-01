@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
   eligiusLint: vi.fn(),
   cssCheck: vi.fn(),
   accessibilityCheck: vi.fn(),
+  unusedCheck: vi.fn(),
   registerEligianMcpServer: vi.fn(),
   mcpDisposable: { dispose() {} },
 }));
@@ -144,6 +145,10 @@ vi.mock('../eligius-lint-diagnostics.js', () => ({
     h.accessibilityCheck(client);
     return disposable();
   },
+  registerUnusedDiagnostics: (client: unknown) => {
+    h.unusedCheck(client);
+    return disposable();
+  },
   registerCssCheckDiagnostics: (client: unknown) => {
     h.cssCheck(client);
     return disposable();
@@ -203,6 +208,7 @@ describe('activate', () => {
     h.eligiusLint.mockReset();
     h.cssCheck.mockReset();
     h.accessibilityCheck.mockReset();
+    h.unusedCheck.mockReset();
     h.registerEligianMcpServer.mockReset();
   });
 
@@ -226,6 +232,7 @@ describe('activate', () => {
     expect(h.eligiusLint).toHaveBeenCalledTimes(1);
     expect(h.cssCheck).toHaveBeenCalledTimes(1);
     expect(h.accessibilityCheck).toHaveBeenCalledTimes(1);
+    expect(h.unusedCheck).toHaveBeenCalledTimes(1);
     expect(h.showErrorMessage).not.toHaveBeenCalled();
   });
 
@@ -270,6 +277,7 @@ describe('activate', () => {
     expect(h.eligiusLint).not.toHaveBeenCalled();
     expect(h.cssCheck).not.toHaveBeenCalled();
     expect(h.accessibilityCheck).not.toHaveBeenCalled();
+    expect(h.unusedCheck).not.toHaveBeenCalled();
   });
 
   it('keeps eligian.generateJSDoc registered as a command that explains the failure', async () => {

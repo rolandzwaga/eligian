@@ -23,6 +23,7 @@ import {
   registerAccessibilityDiagnostics,
   registerCssCheckDiagnostics,
   registerEligiusLintDiagnostics,
+  registerUnusedDiagnostics,
 } from './eligius-lint-diagnostics.js';
 import { HTMLWatcherManager } from './html-watcher.js';
 import { createLabelEntry } from './label-entry-creator.js';
@@ -174,6 +175,8 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
   context.subscriptions.push(registerCssCheckDiagnostics(client));
   // … and of its accessibility
   context.subscriptions.push(registerAccessibilityDiagnostics(client));
+  // … and what nothing in the folder uses
+  context.subscriptions.push(registerUnusedDiagnostics(client));
 
   // Idea #20: the "Eligian Timeline" view (a swimlane per timeline, a bar per event)
   const timelineView = new TimelineViewProvider(context.extensionUri, client);

@@ -199,6 +199,23 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     any `prefers-reduced-motion` rule. Fades do not count. Once per program.
   - `a11y-focus-outline-removed`: `outline: none` for a control that has the focus,
     with nothing in its place.
+- **What nothing uses:** warnings at the declaration; `--no-unused` skips them, and
+  `--only unused` shows nothing else (besides errors). The project is the folder that
+  you check: with single files, only what a file can tell by itself is reported. A name
+  that is only in a text, in the code of a host module or in the global data counts as
+  used.
+  - `unused-import`: an action, HTML file or shader that is imported and not used.
+  - `unused-action`: an action of a program, or a private one of a library. A public
+    action of a library is a hint, when a program in the folder imports the library and
+    none uses the action. A library that nobody imports is left alone.
+  - `unused-constant`, `unused-parameter`, `unused-event-label` (`as intro`).
+  - `unused-host-declaration`: a name in `extensions` that the program does not use.
+  - `unused-locale-key`: a translation that nothing names. A key that is put together
+    counts by its fixed part (`"menu." + id`).
+  - Keep one on purpose with a comment on the line above:
+    `// eligian-ignore unused-action -- the host starts it`. A comment that ignores
+    nothing is a warning too (`ignore-unused`), and so is one without a code
+    (`ignore-invalid`).
 - **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
   that imports a `layout`, warn about selector ids (`ids`), or ids and classes
   (`all`), that the CSS defines but the layout HTML does not contain (the editor
@@ -213,6 +230,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-review` | Skip the review pass. |
 | `--no-css` | Skip the check of the stylesheets. |
 | `--no-a11y` | Skip the accessibility check. |
+| `--no-unused` | Skip the search for what nothing uses. |
+| `--only <kinds>` | Report only errors and findings of these kinds: `unused`. |
 | `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
