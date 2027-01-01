@@ -1,19 +1,13 @@
-import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
+import { AstUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../compiler/operations/index.js';
-import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
-import { reportSelectorIssues } from '../css/selector-validation.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
   type InteractionStatement,
   isActionDefinition,
   isInteractionStatement,
   isProgram,
-  isStringLiteral,
-  isTimedEvent,
   type LibraryImport,
   type Program,
-  type TimedEvent,
-  type WithStatement,
 } from '../generated/ast.js';
 import { DOM_EVENTS, similarDomEvents } from '../utils/dom-events.js';
 import { invalidKeyName } from '../utils/key-names.js';
@@ -45,8 +39,6 @@ function unknownTargetMessage(
  *
  * - The target must name a timeline declared in the same program (hard error);
  *   a click that switches to a non-existent timeline can never succeed.
- * - The selector is validated against imported CSS, like operation-call
- *   selectors (Feature 013) — every selector must resolve to imported CSS.
  * - The event should be a DOM event (warning: custom events exist).
  * - `run` starts an action, with arguments known at compile time.
  */
@@ -154,55 +146,5 @@ export class NavigateValidator extends BaseValidator {
         );
       }
     }
-  }
-
-  /**
-   * Idea #17: the selector of `at … target "<sel>"` and of a `with "<sel>" { }`
-   * block resolve against imported CSS like every selector (a `with` selector
-   * that is not a string literal is checked at runtime).
-   */
-  checkTargetSelector(node: TimedEvent | WithStatement, accept: ValidationAcceptor): void {
-    if (!this.services) return;
-    const program = this.getProgram(node);
-    const documentUri = program?.$document?.uri?.toString();
-    if (!program || !documentUri) return;
-
-    let selector: string | undefined;
-    let reportNode: AstNode = node;
-    let property: string | undefined;
-    if (isTimedEvent(node)) {
-      selector = node.target;
-      property = 'target';
-    } else if (isStringLiteral(node.selector)) {
-      selector = node.selector.value;
-      reportNode = node.selector;
-    }
-    if (selector === undefined) return;
-
-    this.ensureCSSImportsRegistered(program, documentUri);
-    const { classes, ids } = selectorNames(this.services, program, documentUri);
-    reportSelectorIssues(selector, reportNode, classes, ids, accept, property);
-    reportNotInLayout(selector, reportNode, this.services, program, documentUri, accept, property);
-  }
-
-  /**
-   * The navigate selector must resolve against imported CSS.
-   */
-  checkNavigateSelector(node: InteractionStatement, accept: ValidationAcceptor): void {
-    if (!this.services) return;
-    // `on key "…"` without `in "<sel>"`: attached to the timeline container
-    const selector = node.selector;
-    if (selector === undefined) return;
-
-    const program = this.getProgram(node);
-    const documentUri = program?.$document?.uri?.toString();
-    if (!program || !documentUri) return;
-
-    this.ensureCSSImportsRegistered(program, documentUri);
-
-    // Idea #18: classes and ids of the imported CSS and of the layout HTML
-    const { classes, ids } = selectorNames(this.services, program, documentUri);
-    reportSelectorIssues(selector, node, classes, ids, accept);
-    reportNotInLayout(selector, node, this.services, program, documentUri, accept, 'selector');
   }
 }

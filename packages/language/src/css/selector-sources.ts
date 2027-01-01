@@ -4,7 +4,7 @@
  * where most ids live. Class-name arguments (`addClass("x")`) still need a CSS
  * class: only selectors are matched against the layout as well.
  */
-import type { AstNode, ValidationAcceptor } from 'langium';
+import type { AstNode } from 'langium';
 import type { EligianServices } from '../eligian-module.js';
 import { isDefaultImport, type Program } from '../generated/ast.js';
 import {
@@ -12,8 +12,6 @@ import {
   readLayoutHtml,
   scanLayoutElements,
 } from '../html/layout-elements.js';
-import { diagnosticCode } from '../validators/codes.js';
-import { parseSelector } from './selector-parser.js';
 
 export interface SelectorNames {
   readonly classes: Set<string>;
@@ -99,48 +97,31 @@ export function selectorNames(
 }
 
 /**
- * `eligian.validation.selectorNotInLayout` (off by default): warn about a
- * selector id (and, with `all`, class) that the CSS defines but the imported
- * layout HTML does not contain, so it only matches an element an operation
- * creates at runtime. Names in neither are already errors; without a layout
+ * `eligian.validation.selectorNotInLayout` (off by default): the ids (and, with `all`, classes) of a
+ * selector that the CSS defines but the imported layout HTML does not contain, so it only matches an
+ * element an operation creates at runtime. Names in neither are already errors; without a layout
  * import there is nothing to compare with.
  */
-export function reportNotInLayout(
-  selector: string,
-  node: AstNode,
+export function namesNotInLayout(
+  { classes, ids }: { readonly classes: readonly string[]; readonly ids: readonly string[] },
   services: EligianServices,
   program: Program,
-  documentUri: string,
-  accept: ValidationAcceptor,
-  property?: string
-): void {
+  documentUri: string
+): { readonly name: string; readonly layout: string }[] {
   const mode = services.validation.Settings.selectorNotInLayout;
-  if (mode === 'off') return;
-  const layout = layoutElementsOf(services, program, documentUri);
-  if (!layout) return;
-  const { classes, ids, valid } = parseSelector(selector);
-  if (!valid) return;
+  if (mode === 'off') return [];
+  const elements = layoutElementsOf(services, program, documentUri);
+  if (!elements) return [];
   const { cssClasses, cssIds } = selectorNames(services, program, documentUri);
-  const layoutFile = layoutFileName(program);
-  const report = (name: string) =>
-    accept(
-      'warning',
-      `'${name}' is not in the layout (${layoutFile}): the selector only matches an element that an operation creates at runtime`,
-      {
-        node,
-        ...(property ? { property: property as never } : {}),
-        code: diagnosticCode('selector_not_in_layout'),
-      }
-    );
-  for (const id of ids) {
-    if (!layout.ids.has(id) && cssIds.has(id)) report(`#${id}`);
-  }
-  if (mode !== 'all') return;
-  for (const name of classes) {
-    if (!layout.classes.has(name) && cssClasses.has(name)) {
-      report(`.${name}`);
-    }
-  }
+  const missing = (names: readonly string[], css: Set<string>, layout: ReadonlySet<string>) =>
+    names.filter(name => !layout.has(name) && css.has(name));
+  const layout = layoutFileName(program);
+  return [
+    ...missing(ids, cssIds, elements.ids).map(id => `#${id}`),
+    ...(mode === 'all' ? missing(classes, cssClasses, elements.classes) : []).map(
+      name => `.${name}`
+    ),
+  ].map(name => ({ name, layout }));
 }
 
 /** `layout.html` (the file name of the layout import), for messages. */

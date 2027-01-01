@@ -21,8 +21,7 @@ import {
   type TimeSpan,
 } from '../compiler/transformers/time-schedule.js';
 import { parseSelector, selectorSubjects } from '../css/selector-parser.js';
-import { layoutElementsOf, reportNotInLayout, selectorNames } from '../css/selector-sources.js';
-import { reportSelectorIssues } from '../css/selector-validation.js';
+import { layoutElementsOf, selectorNames } from '../css/selector-sources.js';
 import {
   type BinaryTimeExpression,
   type EventTimeReference,
@@ -466,9 +465,8 @@ export class TimelineValidator extends BaseValidator {
    * Scroll timeline container (Feature 049). The element a scroll timeline
    * follows must exist and be scrollable.
    *
-   * - An explicit scroll selector must name ids/classes that the layout HTML or
-   *   the imported CSS defines (error). The default, the container selector, is
-   *   already checked by {@link checkTimelineContainerSelector}.
+   * - An explicit scroll selector must not be empty (error). Its names, and those of the default,
+   *   the container selector, are checked like every selector (css-validator.ts).
    * - Some CSS rule or inline style for it should set `overflow-y` (or
    *   `overflow`) to auto or scroll. This is a heuristic (styles can also come
    *   from runtime operations), so it is a warning. Whether the content is
@@ -493,38 +491,21 @@ export class TimelineValidator extends BaseValidator {
       }
       return;
     }
-    const { classes, ids, valid, error } = parseSelector(selector);
-    if (!valid) {
-      if (explicit) {
-        accept('error', `Invalid CSS selector syntax: ${error}`, {
-          node: timeline,
-          property: 'scrollSelector',
-          data: { code: diagnosticCode('invalid_css_selector_syntax') },
-        });
-      }
-      return;
-    }
+    const { classes, ids, valid } = parseSelector(selector);
+    if (!valid) return;
 
     this.ensureCSSImportsRegistered(program, documentUri);
     const cssRegistry = this.services.css.CSSRegistry;
     const layout = layoutElementsOf(this.services, program, documentUri);
     const property = explicit ? 'scrollSelector' : 'containerSelector';
 
-    if (explicit) {
-      const names = selectorNames(this.services, program, documentUri);
-      const unknown = [
-        ...ids.filter(id => !names.ids.has(id)).map(id => `#${id}`),
-        ...classes.filter(name => !names.classes.has(name)).map(name => `.${name}`),
-      ];
-      for (const token of unknown) {
-        accept(
-          'error',
-          `Unknown scroll container '${token}': it is not in the layout HTML or the imported CSS`,
-          { node: timeline, property, data: { code: diagnosticCode('unknown_scroll_container') } }
-        );
-      }
-      if (unknown.length > 0) return;
-    }
+    // An element that does not exist is reported as that
+    const names = selectorNames(this.services, program, documentUri);
+    if (
+      explicit &&
+      !(ids.every(id => names.ids.has(id)) && classes.every(c => names.classes.has(c)))
+    )
+      return;
 
     // Only the element that the selector ends at scrolls. One without a class or an id (e.g.
     // "main") cannot be matched to rules here
@@ -552,81 +533,18 @@ export class TimelineValidator extends BaseValidator {
   }
 
   /**
-   * Validate timeline container selector against imported CSS (Feature 013)
-   *
-   * Timeline containers must be defined in imported CSS files.
-   * Validates that all classes and IDs in the selector exist.
+   * The container selector must not be empty: that matches nothing. Its names are checked like
+   * every selector (css-validator.ts).
    */
   checkTimelineContainerSelector(timeline: Timeline, accept: ValidationAcceptor): void {
-    if (!this.services) {
+    // Undefined while the timeline is being typed: the missing token is a syntax error already
+    if (timeline.containerSelector === undefined || timeline.containerSelector.trim() !== '')
       return;
-    }
-
-    // Find the root Program node
-    const program = this.getProgram(timeline);
-    const documentUri = program?.$document?.uri?.toString();
-    if (!program || !documentUri) {
-      return;
-    }
-
-    // Register CSS imports before validation
-    this.ensureCSSImportsRegistered(program, documentUri);
-
-    // Idea #18: classes and ids of the imported CSS and of the layout HTML
-    const { classes: availableClasses, ids: availableIDs } = selectorNames(
-      this.services,
-      program,
-      documentUri
-    );
-
-    // Guard against incomplete parses: `containerSelector` is mandatory in the
-    // grammar, but Langium error-recovery yields partial Timeline nodes with an
-    // undefined selector mid-edit. Skip here (the missing token is already a
-    // syntax error) rather than emitting a spurious "invalid selector" diagnostic.
-    if (timeline.containerSelector === undefined) {
-      return;
-    }
-
-    // parseSelector accepts "" and "   " (no selectors, nothing invalid), but an empty
-    // container selector matches nothing at runtime.
-    if (timeline.containerSelector.trim() === '') {
-      accept('error', 'Invalid CSS selector syntax: the timeline container selector is empty', {
-        node: timeline,
-        property: 'containerSelector',
-        data: { code: diagnosticCode('invalid_css_selector_syntax') },
-      });
-      return;
-    }
-
-    const { valid, error } = parseSelector(timeline.containerSelector);
-    if (!valid) {
-      accept('error', `Invalid CSS selector syntax: ${error}`, {
-        node: timeline,
-        property: 'containerSelector',
-        data: { code: diagnosticCode('invalid_css_selector_syntax') },
-      });
-      return;
-    }
-
-    reportSelectorIssues(
-      timeline.containerSelector,
-      timeline,
-      availableClasses,
-      availableIDs,
-      accept,
-      'containerSelector'
-    );
-
-    // Optional (eligian.validation.selectorNotInLayout): in the CSS but not the layout
-    reportNotInLayout(
-      timeline.containerSelector,
-      timeline,
-      this.services,
-      program,
-      documentUri,
-      accept,
-      'containerSelector'
-    );
+    accept('error', 'Invalid CSS selector syntax: the timeline container selector is empty', {
+      node: timeline,
+      property: 'containerSelector',
+      data: { code: diagnosticCode('invalid_css_selector_syntax') },
+    });
   }
 
   /**

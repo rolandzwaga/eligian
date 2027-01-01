@@ -162,8 +162,8 @@ when the chapter is left or a seek goes back before 50 s. An open range is not "
 - **Spot / callout:** `#tok-raf` (in `#code-ch1`); `#cl-provider` "raf = animation clock · video / audio drive from media · scroll = the scroll position · custom".
 - **Effect pane** `#fx-providers`: chips `raf` `video` `audio` `scroll` `custom`.
 - **Note:** the last comment line is the scroll-container check: without `#scroller` in the layout or the CSS,
-  `check` reports `Unknown scroll container '#scroller': it is not in the layout HTML or the imported CSS`
-  (`unknown_scroll_container`); when no rule makes it scroll, it warns `scroll_container_not_scrollable`.
+  `check` reports `Unknown CSS ID in selector: 'scroller'.`
+  (`unknown_css_id_in_selector`); when no rule makes it scroll, it warns `scroll_container_not_scrollable`.
 
 ### Beat 3 — ranges (12–20 s, `as ranges`)
 

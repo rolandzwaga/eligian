@@ -77,7 +77,7 @@ export abstract class BaseValidator {
    * This extracts CSS import statements from the Program node and registers
    * them with the CSSRegistryService. It's called from:
    * - checkCSSImports (Program validator, runs after child validators)
-   * - checkClassNameParameter (OperationCall validator, lazy initialization)
+   * - the CSS validator, before it reads the names
    *
    * @param program - The Program AST node
    * @param documentUri - The document URI

@@ -24,6 +24,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **An error in an imported library stops the programs that use it**: `eligian`, `--bundle`, `check`, `smoke`, `dev` and the preview report it in the library, at its line. Before, such a program passed every check, and the presentation got the wrong values. **A program that compiled until now can fail for an error that was always there.**
 - **A file or pattern that matches nothing is an error** (exit 2) in `eligian check`, `smoke`, `fmt` and `a11y`, and in the tools for agents, also next to others that match. Before, a program that was renamed was no longer checked, and nothing said so. **A script that names files that are not there stops now.**
+- **Every selector and class name is checked in the same way**, also that of `using scroll "…"` and of `on click "…"`: with suggestions, a quick fix, the setting `eligian.validation.selectorNotInLayout`, and only the string underlined. The code `unknown_scroll_container` is gone: it is `unknown_css_id_in_selector` or `unknown_css_class_in_selector` now.
+- **Selectors and class names in the actions of a library** are checked too, against each program that uses them: a warning at the import. `--max-warnings 0` can fail for one that was always wrong.
 - In VS Code the codes of Eligius' lint are the same as on the command line: `eligius-E140`, not `E140`.
 
 ### Fixed

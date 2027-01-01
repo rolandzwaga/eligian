@@ -4546,10 +4546,12 @@ spotlight("#tok-timelin")
 
 - A string literal passed for a role-tagged parameter is validated like one passed to the
   operation, with completion and a *Change to '…'* quick fix for the suggestions.
-- **Selectors** (in operations, actions, `navigate`, `target`, `with` and the timeline container)
-  may use the classes and ids of the imported CSS **and of the layout HTML** (`layout "./x.html"`),
+- **Selectors** (in operations, actions, interactions, `target`, `with`, and the containers of a
+  timeline and of its scroll provider) may use the classes and ids of the imported CSS **and of the layout HTML** (`layout "./x.html"`),
   where most ids live. Class-name arguments still need a class in the CSS.
 - Ids in selectors get *did you mean* suggestions as well.
+- A library has no CSS of its own. Each program that uses it checks the literal selectors and class
+  names in the actions it reaches: a warning at the `import { … }` entry.
 - Hovering an action and its signature help show the parameters' roles.
 - Optional check `eligian.validation.selectorNotInLayout` (`eligian check --selector-not-in-layout`):
   `off` (the default in the editor), `ids` (the default of `eligian check`: warn when a selector's id is in the CSS but not in the layout HTML, so it

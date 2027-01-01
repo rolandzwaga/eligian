@@ -4,7 +4,6 @@ import type { OperationCall, TimedEvent } from '../generated/ast.js';
 import { BaseValidator } from './base-validator.js';
 import { CanvasPlacementValidator } from './operation-call/canvas-placement-validator.js';
 import { ChoreographyValidator } from './operation-call/choreography-validator.js';
-import { CssParameterValidator } from './operation-call/css-parameter-validator.js';
 import { FrameParameterValidator } from './operation-call/frame-parameter-validator.js';
 import { LabelParameterValidator } from './operation-call/label-parameter-validator.js';
 import { ListenerActionValidator } from './operation-call/listener-action-validator.js';
@@ -14,12 +13,11 @@ import { RendererValidator } from './operation-call/renderer-validator.js';
 import { SetDataValidator } from './operation-call/set-data-validator.js';
 
 /**
- * Validations for operation calls (Eligius operations, action calls, CSS/label parameters).
+ * Validations for operation calls (Eligius operations, action calls, label parameters).
  *
  * Thin delegator (W1 decomposition): the former ~1038-line monolith is split into
- * four collaborating, independently-testable validators grouped by check family —
- * existence/resolution, parameter count/type, CSS class/selector, and
- * controller/label-ID parameters. This class keeps the single registered DI
+ * collaborating, independently-testable validators grouped by check family, such as
+ * existence/resolution, parameter count/type and controller/label-ID parameters. This class keeps the single registered DI
  * surface (`services.validation.EligianValidator.operationCall`) so the
  * `OperationCall` check map in {@link registerValidationChecks} is unchanged;
  * each registered method forwards to the owning collaborator.
@@ -27,7 +25,6 @@ import { SetDataValidator } from './operation-call/set-data-validator.js';
 export class OperationCallValidator extends BaseValidator {
   private readonly existence: OperationExistenceValidator;
   private readonly parameters: ParameterValidator;
-  private readonly css: CssParameterValidator;
   private readonly labels: LabelParameterValidator;
   private readonly listeners: ListenerActionValidator;
   private readonly setData: SetDataValidator;
@@ -43,7 +40,6 @@ export class OperationCallValidator extends BaseValidator {
     super(services);
     this.existence = new OperationExistenceValidator(services);
     this.parameters = new ParameterValidator(services);
-    this.css = new CssParameterValidator(services);
     this.labels = labels;
     this.listeners = new ListenerActionValidator(services);
     this.setData = new SetDataValidator(services);
@@ -75,19 +71,6 @@ export class OperationCallValidator extends BaseValidator {
 
   checkParameterTypes(operation: OperationCall, accept: ValidationAcceptor): void {
     this.parameters.checkParameterTypes(operation, accept);
-  }
-
-  checkClassNameParameter(operation: OperationCall, accept: ValidationAcceptor): void {
-    this.css.checkClassNameParameter(operation, accept);
-  }
-
-  checkSelectorParameter(operation: OperationCall, accept: ValidationAcceptor): void {
-    this.css.checkSelectorParameter(operation, accept);
-  }
-
-  /** Idea #18: selectors and class names passed through action parameters. */
-  checkActionCallCssArguments(operation: OperationCall, accept: ValidationAcceptor): void {
-    this.css.checkActionCallCssArguments(operation, accept);
   }
 
   checkControllerCall(operation: OperationCall, accept: ValidationAcceptor): void {

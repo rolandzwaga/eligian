@@ -1,14 +1,26 @@
 /**
- * Shared selector-against-CSS validation.
- *
- * Single source of truth for "parse a selector string, then report unknown
- * classes/IDs (with did-you-mean suggestions) against the imported CSS". Used by
- * both the operation-call selector check and the `navigate` selector check.
+ * What is wrong with a class name or a selector of a program, for every place that has one
+ * (css-strings.ts): a selector that cannot be read, and the classes and ids that the program's
+ * stylesheets and layout do not have, with suggestions.
  */
-import type { AstNode, ValidationAcceptor } from 'langium';
+import type { EligianServices } from '../eligian-module.js';
+import type { Program } from '../generated/ast.js';
 import { diagnosticCode } from '../validators/codes.js';
+import type { CssString } from './css-strings.js';
 import { findSimilarClasses } from './levenshtein.js';
 import { parseSelector } from './selector-parser.js';
+import { namesNotInLayout, selectorNames } from './selector-sources.js';
+
+export interface CssIssue {
+  readonly severity: 'error' | 'warning';
+  readonly code: string;
+  /** What is wrong; a place can follow */
+  readonly subject: string;
+  /** What the message ends with: nothing, or a full stop and the suggestions */
+  readonly end: string;
+  /** For an unknown name only */
+  readonly suggestions?: readonly string[];
+}
 
 /**
  * The class names in the value of a className argument: jQuery, which gets it, takes several with
@@ -16,73 +28,70 @@ import { parseSelector } from './selector-parser.js';
  */
 export const classNamesIn = (value: string): string[] => value.trim().split(/\s+/);
 
-/** Reports each class in a className argument that the imported CSS does not have. */
-export function reportClassIssues(
-  value: string,
-  node: AstNode,
-  availableClasses: Set<string>,
-  accept: ValidationAcceptor
-): void {
-  for (const className of new Set(classNamesIn(value))) {
-    if (availableClasses.has(className)) continue;
-    const suggestions = findSimilarClasses(className, availableClasses, 2, 3);
-    const hint = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
-    accept('error', `Unknown CSS class: '${className}'.${hint}`, {
-      node,
-      data: { code: diagnosticCode('unknown_css_class'), suggestions },
+/** The names of `names` that `known` does not have, each once. */
+function unknownNames(
+  names: Iterable<string>,
+  known: Set<string>,
+  what: string,
+  code: string
+): CssIssue[] {
+  return [...new Set(names)]
+    .filter(name => !known.has(name))
+    .map(name => {
+      const suggestions = findSimilarClasses(name, known, 2, 3);
+      const end = suggestions.length > 0 ? `. Did you mean: ${suggestions.join(', ')}?` : '.';
+      return { severity: 'error', code, subject: `${what}: '${name}'`, end, suggestions };
     });
-  }
 }
 
-/**
- * Validate a selector string against the available CSS classes and IDs,
- * emitting errors on `node` for invalid syntax or unknown classes/IDs.
- */
-export function reportSelectorIssues(
-  selectorString: string,
-  node: AstNode,
-  availableClasses: Set<string>,
-  availableIDs: Set<string>,
-  accept: ValidationAcceptor,
-  /** The node property holding the selector, to highlight just it (idea #17) */
-  property?: string
-): void {
-  const { classes, ids, valid, error } = parseSelector(selectorString);
-
+/** What is wrong with `value` in `program`, whose stylesheets are registered. */
+export function cssStringIssues(
+  { role, value }: Pick<CssString, 'role' | 'value'>,
+  services: EligianServices,
+  program: Program,
+  documentUri: string
+): CssIssue[] {
+  if (value === undefined) return [];
+  const names = selectorNames(services, program, documentUri);
+  if (role === 'className') {
+    return unknownNames(
+      classNamesIn(value),
+      names.cssClasses,
+      'Unknown CSS class',
+      diagnosticCode('unknown_css_class')
+    );
+  }
+  const { classes, ids, valid, error } = parseSelector(value);
   if (!valid) {
-    accept('error', `Invalid CSS selector syntax: ${error}`, {
-      node,
-      ...(property ? { property } : {}),
-      data: { code: diagnosticCode('invalid_css_selector') },
-    });
-    return;
+    return [
+      {
+        severity: 'error',
+        code: diagnosticCode('invalid_css_selector'),
+        subject: `Invalid CSS selector syntax: ${error}`,
+        end: '',
+      },
+    ];
   }
-
-  for (const className of classes) {
-    if (!availableClasses.has(className)) {
-      const suggestions = findSimilarClasses(className, availableClasses, 2, 3);
-      let message = `Unknown CSS class in selector: '${className}'.`;
-      if (suggestions.length > 0) {
-        message += ` Did you mean: ${suggestions.join(', ')}?`;
-      }
-      accept('error', message, {
-        node,
-        ...(property ? { property } : {}),
-        data: { code: diagnosticCode('unknown_css_class_in_selector'), suggestions },
-      });
-    }
-  }
-
-  for (const idName of ids) {
-    if (!availableIDs.has(idName)) {
-      // Idea #18: ids get suggestions too (from the CSS and the layout HTML)
-      const suggestions = findSimilarClasses(idName, availableIDs, 2, 3);
-      const hint = suggestions.length > 0 ? ` Did you mean: ${suggestions.join(', ')}?` : '';
-      accept('error', `Unknown CSS ID in selector: '${idName}'.${hint}`, {
-        node,
-        ...(property ? { property } : {}),
-        data: { code: diagnosticCode('unknown_css_id_in_selector'), suggestions },
-      });
-    }
-  }
+  return [
+    ...unknownNames(
+      classes,
+      names.classes,
+      'Unknown CSS class in selector',
+      diagnosticCode('unknown_css_class_in_selector')
+    ),
+    ...unknownNames(
+      ids,
+      names.ids,
+      'Unknown CSS ID in selector',
+      diagnosticCode('unknown_css_id_in_selector')
+    ),
+    ...namesNotInLayout({ classes, ids }, services, program, documentUri).map(
+      ({ name, layout }): CssIssue => ({
+        severity: 'warning',
+        code: diagnosticCode('selector_not_in_layout'),
+        subject: `'${name}' is not in the layout (${layout}): the selector only matches an element that an operation creates at runtime`,
+        end: '',
+      })
+    ),
+  ];
 }
