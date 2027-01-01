@@ -13,7 +13,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Effect, Option } from 'effect';
-import { expandPatterns } from '../check/files.js';
+import { matchPatterns } from '../check/files.js';
 import { ToolNotFound } from './errors.js';
 
 /** The `effect/ai` module; files under `src/mcp/` take it as a parameter (lazy import, FR-003). */
@@ -35,7 +35,7 @@ interface NoAnnouncedRoot {
 }
 const noAnnouncedRoot: NoAnnouncedRoot = { _tag: 'NoAnnouncedRoot' };
 
-/** `expandPatterns` rejected: a bug, answered as kind internal by `catchDefects`. */
+/** `matchPatterns` rejected: a bug, answered as kind internal by `catchDefects`. */
 interface ExpandFailed {
   readonly _tag: 'ExpandFailed';
   readonly cause: unknown;
@@ -99,7 +99,7 @@ export const resolveInputPath = (
 };
 
 /**
- * Paths/globs through expandPatterns, all under the root; ToolNotFound when nothing matches.
+ * Paths/globs through matchPatterns, all under the root; ToolNotFound when one of them matches nothing.
  * An input that resolves outside the root fails before any glob runs; `!` exclusions read nothing
  * and are passed through.
  */
@@ -113,17 +113,17 @@ export const resolveInputPatterns = (
     .find(file => !isInside(root.root, file));
   if (outside !== undefined) return Effect.fail(outsideRoot(root, outside));
   return Effect.tryPromise({
-    try: () => expandPatterns(inputs, root.root),
+    try: () => matchPatterns(inputs, root.root),
     catch: (cause): ExpandFailed => ({ _tag: 'ExpandFailed', cause }),
   }).pipe(
     Effect.orDie,
-    Effect.flatMap(files => {
+    Effect.flatMap(({ files, unmatched }) => {
       const inside = files.filter(file => isInside(root.root, file));
-      return inside.length > 0
+      return inside.length > 0 && unmatched.length === 0
         ? Effect.succeed(inside)
         : Effect.fail(
             new ToolNotFound({
-              message: `no .eligian files match ${inputs.join(', ')} under the project root ${root.root}`,
+              message: `no .eligian files match ${(unmatched.length > 0 ? unmatched : inputs).join(', ')} under the project root ${root.root}`,
             })
           );
     })

@@ -1,7 +1,7 @@
 /** `eligian a11y <patterns...>`: the options, what it says, and the exit code. */
 import * as fs from 'node:fs/promises';
 import chalk from 'chalk';
-import { expandPatterns, isLibrary, otherFile } from '../check/files.js';
+import { inputFiles, isLibrary } from '../check/files.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
 import { type AccessibilityFinding, type AccessibilityResult, checkAccessibility } from './a11y.js';
 import { parseSize } from './render-options.js';
@@ -102,10 +102,10 @@ export async function runA11y(
     return usage(`--format must be one of ${A11Y_FORMATS.join(', ')} (got "${options.format}")`);
   }
   const cwd = process.cwd();
-  const other = otherFile(patterns, cwd);
-  if (other) return usage(other);
+  const input = await inputFiles(patterns, cwd);
+  if ('error' in input) return usage(input.error);
   const files: string[] = [];
-  for (const file of await expandPatterns(patterns, cwd)) {
+  for (const file of input.files) {
     if (!isLibrary(await fs.readFile(file, 'utf8'))) files.push(file);
   }
   if (files.length === 0) return usage(`no .eligian program matches ${patterns.join(' ')}`);

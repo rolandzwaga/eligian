@@ -16,10 +16,18 @@ export const isLibrary = (source: string): boolean => scanProgram(source).librar
  * file below it; anything else is a glob (`examples/**\/*.eligian`). A pattern starting with
  * `!` excludes the files it matches. node_modules is skipped.
  */
-export async function expandPatterns(patterns: readonly string[], cwd: string): Promise<string[]> {
+export const expandPatterns = async (patterns: readonly string[], cwd: string): Promise<string[]> =>
+  (await matchPatterns(patterns, cwd)).files;
+
+/** The files of `expandPatterns`, and the patterns without one of them */
+export async function matchPatterns(
+  patterns: readonly string[],
+  cwd: string
+): Promise<{ readonly files: string[]; readonly unmatched: readonly string[] }> {
   // `!pattern` excludes matches of the other patterns
   const excludes = patterns.filter(p => p.startsWith('!')).map(p => toGlobPath(p.slice(1)));
   const files = new Set<string>();
+  const unmatched: string[] = [];
   for (const pattern of patterns.filter(p => !p.startsWith('!'))) {
     const absolute = path.resolve(cwd, pattern);
     const stat = fs.statSync(absolute, { throwIfNoEntry: false });
@@ -38,15 +46,37 @@ export async function expandPatterns(patterns: readonly string[], cwd: string): 
       onlyFiles: true,
       ignore: ['**/node_modules/**', ...excludes],
     });
-    for (const match of matches) files.add(path.resolve(match));
+    const found = matches.filter(isEligianFile);
+    for (const match of found) files.add(path.resolve(match));
+    // A file that exists has no match only when another pattern excludes it
+    if (found.length === 0 && !stat?.isFile()) unmatched.push(pattern);
   }
-  return [...files].filter(isEligianFile).sort();
+  return { files: [...files].filter(isEligianFile).sort(), unmatched };
+}
+
+/** What to say about patterns without a file */
+export const noMatch = (patterns: readonly string[]): string =>
+  `No .eligian files match ${patterns.join(' ')}`;
+
+/**
+ * The files a command works on, or why it stops: a pattern that names nothing is a mistake, also
+ * next to one that names a file, since the command would skip that program without a word.
+ */
+export async function inputFiles(
+  patterns: readonly string[],
+  cwd: string
+): Promise<{ readonly files: readonly string[] } | { readonly error: string }> {
+  const other = otherFile(patterns, cwd);
+  if (other) return { error: other };
+  const { files, unmatched } = await matchPatterns(patterns, cwd);
+  if (unmatched.length > 0) return { error: noMatch(unmatched) };
+  return files.length > 0 ? { files } : { error: noMatch(patterns) };
 }
 
 export const isEligianFile = (file: string): boolean => path.extname(file) === '.eligian';
 
 /** What to say when a pattern names an existing file that is not an .eligian file. */
-export function otherFile(patterns: readonly string[], cwd: string): string | undefined {
+function otherFile(patterns: readonly string[], cwd: string): string | undefined {
   const other = patterns.find(
     pattern =>
       !isEligianFile(pattern) &&

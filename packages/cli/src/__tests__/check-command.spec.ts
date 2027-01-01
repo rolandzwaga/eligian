@@ -15,6 +15,8 @@ import {
   runCheck,
 } from '../check/check-command.js';
 import { formatGithub, formatJson, formatSarif, summaryLine } from '../check/reporters.js';
+import { runFmt } from '../fmt.js';
+import { runSmoke } from '../smoke/smoke-command.js';
 import { builtCli } from './fresh-bundle.js';
 
 const REVIEW_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');
@@ -99,6 +101,32 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
     });
   });
 
+  describe('a pattern that names nothing, next to one that does', () => {
+    it.each(['typo.eligian', 'missing/*.eligian', 'empty'])('refuses %s', async pattern => {
+      write('a.eligian', CLEAN);
+      write('empty/notes.txt', '');
+      const error = `No .eligian files match ${pattern}`;
+      const patterns = ['a.eligian', pattern];
+
+      expect(await runCheck(patterns, options())).toEqual({ output: '', error, exitCode: 2 });
+      expect(await runFmt(patterns, { cwd: dir, write: false })).toEqual({
+        output: error,
+        exitCode: 2,
+      });
+      expect(await runSmoke(patterns, { cwd: dir, format: 'pretty', strict: false })).toEqual({
+        output: error,
+        exitCode: 2,
+      });
+    });
+
+    it('accepts a file that another pattern excludes', async () => {
+      write('a.eligian', CLEAN);
+      write('b.eligian', TWO_ERRORS);
+      const outcome = await runCheck(['a.eligian', 'b.eligian', '!b.eligian'], options());
+      expect(outcome.exitCode).toBe(0);
+    });
+  });
+
   describe('exit codes', () => {
     it('is 0 for clean files and 1 when any file has an error, reporting every error', async () => {
       write('clean.eligian', CLEAN);
@@ -132,7 +160,7 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
       const outcome = await runCheck(['missing/**/*.eligian'], options());
       expect(outcome).toEqual({
         output: '',
-        error: 'No files matched: missing/**/*.eligian',
+        error: 'No .eligian files match missing/**/*.eligian',
         exitCode: 2,
       });
     });

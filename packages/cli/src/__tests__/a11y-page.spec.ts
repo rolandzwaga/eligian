@@ -239,7 +239,7 @@ describe('the options of eligian a11y', () => {
   it.each([
     [{ size: '3x3', format: 'pretty' }, '--size must be'],
     [{ size: '320x180', format: 'xml' }, '--format must be one of'],
-    [{ size: '320x180', format: 'json' }, 'no .eligian program matches'],
+    [{ size: '320x180', format: 'json' }, 'No .eligian files match'],
   ])('%j is refused with exit code 2', async (options, message) => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(await runA11y(['nowhere/*.eligian'], options)).toBe(2);

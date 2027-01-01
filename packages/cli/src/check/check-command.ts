@@ -22,10 +22,10 @@ import {
   type SelectorNotInLayout,
 } from '@eligian/language';
 import { Effect } from 'effect';
-import { expandPatterns, isEligianFile, otherFile, projectOf } from './files.js';
+import { inputFiles, isEligianFile, projectOf } from './files.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
 
-export { expandPatterns, isLibrary, otherFile } from './files.js';
+export { expandPatterns, inputFiles, isLibrary } from './files.js';
 
 export interface CheckOptions {
   readonly format: CheckFormat;
@@ -81,18 +81,10 @@ export async function runCheck(
   patterns: readonly string[],
   options: CheckOptions
 ): Promise<CheckOutcome> {
-  const other = otherFile(patterns, options.cwd);
-  if (other) return { output: '', error: other, exitCode: 2 };
-  const files = await expandPatterns(patterns, options.cwd);
-  if (files.length === 0) {
-    return {
-      output: '',
-      error: `No files matched: ${patterns.join(' ')}`,
-      exitCode: 2,
-    };
-  }
+  const input = await inputFiles(patterns, options.cwd);
+  if ('error' in input) return { output: '', error: input.error, exitCode: 2 };
 
-  const checked = await checkPaths(files, {
+  const checked = await checkPaths(input.files, {
     selectorNotInLayout: options.selectorNotInLayout,
     lint: options.lint ?? false,
     review: options.review ?? false,

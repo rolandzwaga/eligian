@@ -368,7 +368,7 @@ timeline "T" in "#stage" using raf {
   `pnpm run check:examples && pnpm run smoke:examples && pnpm run fmt:examples`.
 - **Spot / callout:** `#cc-tok-exit` (the `2`); `#cc-cl-t11` "commander's own usage errors (a missing argument, an
   unknown option) exit 1".
-- **Frame** `#cc-fx-exit`: `$ eligian check "nothing/**"` → `No files matched: nothing/**` · `$ echo $?` → `2` ·
+- **Frame** `#cc-fx-exit`: `$ eligian check "nothing/**"` → `No .eligian files match nothing/**` · `$ echo $?` → `2` ·
   `$ eligian init x --template bogus` → `Unknown template 'bogus'. Use one of: blank, chapters, video, library` ·
   `$ echo $?` → `2` · `$ eligian jump.eligian -o jump.eligian` → `Output path 'jump.eligian' is the same as the input
   file; refusing to overwrite.` · `$ echo $?` → `3`. At +5 s the done card `#cc-fx-done` "Chapter 8 ✓ — the whole
