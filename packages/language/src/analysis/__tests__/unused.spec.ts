@@ -6,6 +6,7 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { type CheckDiagnostic, checkFiles as checkEffect } from '../../compiler/index.js';
 import { ANALYSIS_CODES, findingKind } from '../codes.js';
+import { ignoresIn } from '../ignore.js';
 
 const checkFiles = (...args: Parameters<typeof checkEffect>) =>
   Effect.runPromise(checkEffect(...args));
@@ -329,6 +330,11 @@ describe('the comment that keeps one', () => {
       'library l\n// eligian-ignore unused-action\naction a() [ selectElement("p") ]\n';
     expect(await found({ 'l.eligian': library }, 'file')).toEqual([]);
   });
+});
+
+test.each(['"\\"', "'\\'", '/*a'])('reads a file with %s without its end once', part => {
+  // Looking again from every one of them would take minutes
+  expect(ignoresIn(`// eligian-ignore unused-action\n${part.repeat(300_000)}`)).toHaveLength(1);
 });
 
 test('a file with an error has no findings, and neither has anything when it is off', async () => {

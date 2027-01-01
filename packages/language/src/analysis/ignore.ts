@@ -15,9 +15,12 @@ import {
   programCheckOf,
 } from './codes.js';
 
-/** A comment; a text comes first, because what looks like a comment in it is none */
+/**
+ * A comment; a text comes first, because what looks like a comment in it is none. Without its end
+ * it goes on to the end of the file: looking again from the next quote would take ages.
+ */
 const TEXT_OR_COMMENT =
-  /"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|\/\/[^\r\n]*|\/\*[\s\S]*?\*\//g;
+  /"(?:\\[\s\S]?|[^"\\])*(?:"|$)|'(?:\\[\s\S]?|[^'\\])*(?:'|$)|\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)/g;
 const IGNORE = /^(?:\/\/|\/\*+)\s*eligian-ignore\b[ \t:]*([^*\n\r]*)/;
 const ANALYSIS: ReadonlySet<string> = new Set(ANALYSIS_CODES);
 
