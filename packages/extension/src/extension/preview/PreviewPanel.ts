@@ -21,6 +21,7 @@ import {
   programFiles,
   type SourceLocation,
 } from '@eligian/language';
+import { usesGsap } from '@eligian/shared-utils/gsap';
 import * as vscode from 'vscode';
 import type { HostPayload } from '../../../media/host-registrations.js';
 import { collectCSSImporters, extractCSSFiles } from '../css-loader.js';
@@ -57,15 +58,6 @@ type InitFailurePayload = Pick<
   RuntimeErrorPayload,
   'message' | 'operationSystemName' | 'operationIndex' | 'operationPath'
 > & { readonly phase: 'start' | 'end' };
-
-const GSAP_OPERATIONS: ReadonlySet<unknown> = new Set(['tween', 'loadGsap', 'runChoreography']);
-
-/** Whether a compiled config animates with GSAP, wherever the operation sits (Eligius 4.7). */
-function usesGsap(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) return false;
-  if (GSAP_OPERATIONS.has((value as { systemName?: unknown }).systemName)) return true;
-  return Object.values(value).some(usesGsap);
-}
 
 /**
  * Manages the lifecycle of a single preview webview panel.

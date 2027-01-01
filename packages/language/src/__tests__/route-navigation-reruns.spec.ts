@@ -248,6 +248,13 @@ describe('route-navigation-reruns', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it('a handler of a message that the program broadcasts itself (F150)', async () => {
+    const handler = `message vote(answer: string)\non message vote action got(answer) [ ${CALL} ]`;
+    const own = program('at 0s..2s [ broadcastEvent(["x"], "message", "vote") ] []', handler);
+
+    expect(await reruns(`channel "room"\n${own}`)).toHaveLength(1);
+  });
+
   it('says where the call is and where to navigate from', async () => {
     const [warning] = await reruns(program(EVENT, onEvent('"timeline-time"', 'handler', CALL)));
 

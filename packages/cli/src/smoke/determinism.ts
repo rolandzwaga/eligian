@@ -35,6 +35,7 @@ import {
   type PathKind,
 } from '@eligian/devtools/agent';
 import type { EligianMap, SourceLocation } from '@eligian/language';
+import { LIFECYCLE_ACTION_NAME } from '@eligian/language/mcp';
 import type { IEligiusEngine, IEngineConfiguration, ITimelineConfiguration } from 'eligius';
 import { boundaries } from './boundaries.js';
 import { finishFreeAnimations, injectStyles } from './dom-environment.js';
@@ -67,7 +68,6 @@ const QUIESCE_INTERVAL_MS = 25;
 const QUIESCE_MAX_MS = 1000;
 
 /** The name of the timeline's `on enter` / `on leave` action (open from 0, not a range). */
-const LIFECYCLE_ACTION_NAME = 'timeline-lifecycle';
 
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 

@@ -13,6 +13,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/language/errors': '../language/src/errors/index.ts',
   '@eligian/language/program-checks': '../language/src/analysis/program-checks.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
+  '@eligian/shared-utils/gsap': '../shared-utils/src/gsap.ts',
   '@eligian/shared-utils/language-code': '../shared-utils/src/language-code.ts',
   '@eligian/shared-utils/message-relay': '../shared-utils/src/message-relay.ts',
   '@eligian/shared-utils/translation-keys': '../shared-utils/src/translation-keys.ts',

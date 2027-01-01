@@ -26,7 +26,7 @@ import { checkPaths } from '../check/check-command.js';
 import { compileFile } from '../compile-file.js';
 import { parseBrief } from '../mcp/brief/brief-file.js';
 import { configFragment } from '../mcp/config-fragment.js';
-import { parseAssertions } from '../mcp/evals/assert.js';
+import { evaluateAssertions, parseAssertions } from '../mcp/evals/assert.js';
 import { briefStateOf, confirmBriefFixture } from '../mcp/evals/brief-fixture.js';
 import { materialiseFixtures } from '../mcp/evals/gate-steps.js';
 import { parseScenario } from '../smoke/scenario.js';
@@ -440,12 +440,20 @@ const COVERAGE: Readonly<Record<CaseId, readonly CoverageRow[]>> = {
   ],
   'fix-dataflow': [
     {
+      item: 'every event, action and operation call is still there',
+      requires: [{ kind: 'start.preserved' }],
+    },
+    {
       item: 'both fixed with `target`/`with`/save-restore',
       requires: [{ kind: 'dataflow.callsPreserved' }, { kind: 'dataflow.selectedBeforeAddClass' }],
     },
     { item: '`beats.min` unchanged', requires: [{ kind: 'beats.min', n: 'start' }] },
   ],
   'fix-selectors': [
+    {
+      item: 'every event, action, operation call, controller and interaction is still there',
+      requires: [{ kind: 'start.preserved' }],
+    },
     { item: 'layout gained the ids', requires: [{ kind: 'layout.gainedCssOnlyIds' }] },
     {
       item: '`controllers.balanced`',
@@ -946,6 +954,59 @@ describe('eval case start states', () => {
         'syntax-error',
       ]);
     }
+  });
+
+  // F081: a fix that deletes what is broken passed
+  it.each<[id: string, name: string, edit: (source: string) => string, lost: readonly string[]]>([
+    ['fix-dataflow', 'the solution', source => source, []],
+    ['fix-selectors', 'the solution', source => source, []],
+    [
+      'fix-dataflow',
+      'the title is left alone',
+      source => source.replace(/#title/g, '#subtitle'),
+      ['nothing happens to #title at 0s'],
+    ],
+    [
+      'fix-dataflow',
+      'an event without its call',
+      source => source.replace('    reveal("#subtitle", "highlight")\n', ''),
+      ["action 'reveal' is never called", "no 'reveal' at 3s"],
+    ],
+    [
+      'fix-selectors',
+      'no controller, no interaction and no actions',
+      () => `layout "./layout.html"
+styles "./styles.css"
+timeline "Main" in "#stage" using raf {
+  at 0s..3s target "#hero" [ addClass("visible") ] [ removeClass("visible") ]
+  at 3s..6s target "#banner" [ addClass("visible") ] [ removeClass("visible") ]
+}`,
+      [
+        "action 'showHero' is gone",
+        "action 'showBanner' is gone",
+        "no 'showHero' at 0s",
+        "no 'showBanner' at 3s",
+        'no ProgressbarController',
+        'nothing listens to a click on #next',
+      ],
+    ],
+  ])('%s, %s: what the start state has and the fix lost', async (id, _name, edit, lost) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-preserved-'));
+    temps.push(dir);
+    fs.cpSync(path.join(__dirname, '__fixtures__/mcp-solutions', id), dir, { recursive: true });
+    const entry = path.join(dir, 'main.eligian');
+    fs.writeFileSync(entry, edit(fs.readFileSync(entry, 'utf8')));
+    const { config, map } = await compileFile(entry);
+    const input = {
+      projectDir: dir,
+      entry: 'main.eligian',
+      config,
+      map,
+      startDir: startOf(id),
+      casesDir: CASES,
+    };
+    const [result] = evaluateAssertions(input, [{ kind: 'start.preserved' }]);
+    expect(result.pass ? [] : result.detail.split('; ')).toEqual(lost);
   });
 
   it('fix-selectors hides a controller imbalance behind its errors', async () => {

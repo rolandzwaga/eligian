@@ -120,12 +120,41 @@ describe('controlsOf', () => {
         systemName: 'getControllerInstance',
         operationData: { systemName: 'ProgressbarController' },
       },
+      { systemName: 'addControllerToElement', operationData: {} },
     ];
     const program = {
       timelines: [timeline()],
       initActions: [{ startOperations: operations }],
     } as unknown as IEngineConfiguration;
     expect(controlsOf(program)).toEqual({ fills: ['#fill'], stages: ['#stage'] });
+  });
+
+  it('follows an action, with the arguments of its call (F160)', () => {
+    const start = [
+      { systemName: 'requestAction', operationData: { systemName: 'progress' } },
+      {
+        systemName: 'startAction',
+        operationData: { actionOperationData: { sel: '#bar', selector: '#bar' } },
+      },
+    ];
+    const program = {
+      timelines: [timeline()],
+      initActions: [{ startOperations: start }],
+      actions: [
+        {
+          name: 'progress',
+          startOperations: [
+            { systemName: 'selectElement', operationData: { selector: '$operationdata.sel' } },
+            {
+              systemName: 'getControllerInstance',
+              operationData: { systemName: 'ProgressbarController' },
+            },
+            { systemName: 'addControllerToElement', operationData: {} },
+          ],
+        },
+      ],
+    } as unknown as IEngineConfiguration;
+    expect(controlsOf(program).fills).toEqual(['#bar']);
   });
 });
 

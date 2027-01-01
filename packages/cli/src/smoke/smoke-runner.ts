@@ -33,6 +33,7 @@ import {
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
+import { followsMotion } from '@eligian/shared-utils/gsap';
 import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
 import type {
   IEligiusResourceRegistrations,
@@ -512,7 +513,7 @@ export async function smokeConfig(
       await checkDeterminism(await referenceEnvironment(runnable), config, map, check);
       // Spec 065: again for who asked for less motion, when something follows that (Eligius'
       // `motion` option; the bundle has it on `'system'`)
-      if (hostAsksForMotion || FOLLOWS_MOTION.test(JSON.stringify(config))) {
+      if (hostAsksForMotion || followsMotion(config)) {
         await checkDeterminism(await referenceEnvironment(runnable, 'reduced'), config, map, {
           ...check,
           circumstance: ' with reduced motion',
@@ -539,9 +540,6 @@ export async function smokeConfig(
   }
   return { timelines, problems, ...(steps ? { steps } : {}), ...(trace ? { trace } : {}) };
 }
-
-/** The built-in operations that the engine's `motion` option changes */
-const FOLLOWS_MOTION = /"systemName":"(?:animate|tween|runChoreography)"/;
 
 /** The resource map kinds `mergeRegistrations` combines. */
 const RESOURCE_KINDS = [

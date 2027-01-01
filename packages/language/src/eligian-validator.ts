@@ -247,6 +247,7 @@ export function registerValidationChecks(services: EligianServices) {
     Program: v.extensions.checkSingleExtensionsImport,
     ExtensionsImport: v.extensions.checkExtensionsImport,
     OperationCall: v.extensions.checkCustomFunctionName,
+    LibraryImport: v.extensions.checkLibraryFunctions,
   };
   registry.register(extensionsChecks, v.extensions);
 
@@ -258,6 +259,8 @@ export function registerValidationChecks(services: EligianServices) {
       v.navigate.checkInteractionKeys, // on key: keys the KeyboardController can match
       v.navigate.checkRunCall, // idea #19: run starts an action with compile-time arguments
     ],
+    // The timelines that library actions navigate to, against each program that reaches them
+    LibraryImport: v.navigate.checkLibraryNavigateTargets,
     // Idea #17: `at … target "<sel>"` and `with "<sel>" { }` selectors
     TimedEvent: v.navigate.checkTargetSelector,
     WithStatement: v.navigate.checkTargetSelector,

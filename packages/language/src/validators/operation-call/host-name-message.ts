@@ -1,12 +1,13 @@
 import { findSimilar } from '../../compiler/utils/string-similarity.js';
 
 /** The host declarations an operation or controller names by a string. */
-export type NamedHostKind = 'renderer' | 'choreography' | 'controller' | 'operation';
+export type NamedHostKind = 'renderer' | 'choreography' | 'controller' | 'function' | 'operation';
 
 /** What follows the name in a declaration of each kind. */
 const PARAMETERS: Record<NamedHostKind, string> = {
   renderer: '',
   choreography: '',
+  function: '',
   controller: '(…)',
   operation: '(…)',
 };

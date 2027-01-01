@@ -145,6 +145,19 @@ export function getEventActions(program: Program): EventActionDefinition[] {
 }
 
 /**
+ * The event and the topic that an event action listens to. `on message vote` is the event `message`
+ * with the message's own name as its topic (spec 067).
+ */
+export const listenedEvent = ({
+  message,
+  eventName,
+  eventTopic,
+}: EventActionDefinition): { readonly name?: string; readonly topic?: string } =>
+  message
+    ? { name: 'message', topic: message.ref?.name ?? message.$refText }
+    : { name: eventName, topic: eventTopic };
+
+/**
  * Get all interaction statements (`on click "#sel" navigate "Hub"`, `on click
  * "#play" toggle`, …) anywhere in a program or library (navigate sugar, idea #19).
  *

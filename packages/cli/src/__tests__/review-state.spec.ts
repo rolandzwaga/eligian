@@ -50,6 +50,12 @@ const CASES: readonly Case[] = [
     ],
   },
   {
+    name: 'a plain text, and one that the other operation puts back',
+    body: `at 1s..2s target "#a" [ setElementText("new") ] []
+  at 3s..4s target "#b" [ setElementText("new") ] [ setElementContent("B") ]`,
+    found: ['setElementText() on "#a" is not undone'],
+  },
+  {
     name: 'an end block that sets the same text again',
     body: 'at 1s..2s target "#a" [ setElementContent("new") ] [ setElementContent("new") ]',
     found: ['setElementContent() on "#a" sets the same in the start block and in the end block'],

@@ -3,17 +3,15 @@
  * language package beyond its root (spec 058, phase 1, plan A7).
  */
 
-export { ROUTE_ACTION_PREFIX } from './compiler/constants.js';
 export {
   type ActionBody,
-  type ControllerBalance,
-  controllerBalance,
-  resolveOperationData,
   type WalkEvent,
   type WalkedOperation,
   type WalkResult,
   walkOperations,
-} from './compiler/controller-balance.js';
+} from './compiler/config-walk.js';
+export { LIFECYCLE_ACTION_NAME, ROUTE_ACTION_PREFIX } from './compiler/constants.js';
+export { type ControllerBalance, controllerBalance } from './compiler/controller-balance.js';
 export {
   hostChoreographies,
   hostControllers,

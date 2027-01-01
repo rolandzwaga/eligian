@@ -4,6 +4,8 @@
  * refuses a file that is not exactly the one in the npm package that this was built with.
  */
 
+import { usesGsap } from '@eligian/shared-utils/gsap';
+
 /** esbuild.mjs: the version, and the hash of each file by its name without `.min.js` */
 declare const GSAP: { readonly version: string; readonly files: Readonly<Record<string, string>> };
 
@@ -33,7 +35,6 @@ function loadFile(name: string): Promise<void> {
   return loaded;
 }
 
-const IN_CONFIG = /"systemName":"(tween|loadGsap|runChoreography)"/;
 const IN_CODE = /\brequire\((['"])gsap(?:\/(\w+))?\1\)/g;
 
 /**
@@ -43,7 +44,7 @@ const IN_CODE = /\brequire\((['"])gsap(?:\/(\w+))?\1\)/g;
  */
 export async function gsapFor(config: unknown, code = ''): Promise<Record<string, unknown>> {
   const imports = [...code.matchAll(IN_CODE)];
-  if (imports.length === 0 && !IN_CONFIG.test(JSON.stringify(config))) return {};
+  if (imports.length === 0 && !usesGsap(config)) return {};
   const plugins = [...new Set(imports.flatMap(([, , plugin]) => plugin ?? []))];
   // A plugin registers itself with the GSAP that is there
   await loadFile('gsap');

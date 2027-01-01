@@ -8,11 +8,12 @@ import type { IEngineConfiguration } from 'eligius';
 import { describe, expect, it } from 'vitest';
 import {
   type ActionBody,
-  controllerBalance,
   resolveOperationData,
   type WalkedOperation,
   walkOperations,
-} from '../controller-balance.js';
+} from '../config-walk.js';
+import { controllerBalance } from '../controller-balance.js';
+import { getAllOperations } from '../operations/index.js';
 
 const op = (systemName: string, operationData?: Record<string, unknown>): WalkedOperation =>
   operationData === undefined ? { systemName } : { systemName, operationData };
@@ -207,6 +208,84 @@ describe('walkOperations', () => {
       className: 'after',
       at: 4,
     });
+  });
+
+  it('gives every operation that runs, with its data and the selection', () => {
+    const actions = new Map<string, ActionBody>([
+      ['show', { startOperations: [op('setStyle', { properties: { top: '$operationdata.y' } })] }],
+    ]);
+    const { operations, events } = walkOperations(
+      [op('selectElement', { selector: '#a' }), ...call('show', { y: 3 }), op('log')],
+      actions
+    );
+    expect(operations).toEqual([
+      { name: 'selectElement', data: { selector: '#a' }, selector: '#a', at: 0 },
+      { name: 'setStyle', data: { properties: { top: 3 } }, selector: '#a', at: 2 },
+      { name: 'log', data: {}, selector: '#a', at: 3 },
+    ]);
+    expect(events).toEqual([
+      { kind: 'style-set', operation: 'setStyle', selector: '#a', values: { top: 3 }, at: 2 },
+    ]);
+  });
+
+  it('forgets what clearOperationData and override take away', () => {
+    const actions = new Map<string, ActionBody>([
+      [
+        'mark',
+        {
+          startOperations: [
+            op('clearOperationData', { properties: ['className'] }),
+            op('addClass'),
+            op('clearOperationData'),
+            op('addClass', { className: '$operationdata.other' }),
+            op('selectElement', { selector: '#b' }),
+            op('setOperationData', { properties: { className: 'kept' }, override: true }),
+            op('addClass'),
+          ],
+        },
+      ],
+    ]);
+    const { events } = walkOperations(
+      [op('selectElement', { selector: '#a' }), ...call('mark', { className: 'lost', other: 'x' })],
+      actions
+    );
+    expect(events).toEqual([
+      { kind: 'class-added', selector: '#a', className: undefined, at: 2 },
+      { kind: 'class-added', selector: undefined, className: undefined, at: 2 },
+      { kind: 'class-added', selector: undefined, className: 'kept', at: 2 },
+    ]);
+  });
+
+  /** An operation that works on the selected element, and why the walker has no event for it */
+  const WITHOUT_EVENT: Readonly<Record<string, string>> = {
+    animate: 'an animation: what it leaves depends on time and on reduced motion',
+    animateWithClass: 'takes its class away itself',
+    runChoreography: 'undone by the timeline',
+    tween: 'undone by the timeline',
+    getAttributesFromElement: 'reads',
+    getControllerFromElement: 'reads',
+    getElementDimensions: 'reads',
+    getFormData: 'reads',
+    getTextContent: 'reads',
+    isElementInViewport: 'reads',
+    validateForm: 'reads',
+    scrollToElement: 'moves the view, not the element',
+    setFocus: 'moves the focus, not the element',
+    setFormValue: 'the value of a field, which is for the viewer to change',
+    reparentElement: 'moves the element: its state stays',
+    toggleElement: 'shows or hides: which of the two is only known while playing',
+    toggleFormElement: 'switches on or off: which of the two is only known while playing',
+  };
+
+  it('has an event, or a reason for none, for every operation on the selected element', () => {
+    const names = getAllOperations()
+      .filter(({ dependencies }) => dependencies.some(({ name }) => name === 'selectedElement'))
+      .map(({ systemName }) => systemName);
+    expect(names.length).toBeGreaterThan(20);
+    const silent = names.filter(
+      name => walkOperations([op(name, { className: 'a' })], new Map()).events.length === 0
+    );
+    expect(silent.sort()).toEqual(Object.keys(WITHOUT_EVENT).sort());
   });
 });
 

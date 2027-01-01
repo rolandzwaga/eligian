@@ -187,6 +187,7 @@ describe('ASSERTION_KINDS', () => {
         'library.imports',
         'library.jsdoc',
         'library.checksClean',
+        'start.preserved',
         'dataflow.callsPreserved',
         'dataflow.selectedBeforeAddClass',
         'storyboard.exists',

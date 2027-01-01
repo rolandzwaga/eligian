@@ -1,4 +1,6 @@
 /** The options of `eligian render` (spec 063): what they mean, and what is wrong with them. */
+import { operationLists } from '@eligian/language';
+import { walkOperations } from '@eligian/language/mcp';
 import type { IEngineConfiguration } from 'eligius';
 import { findLanguage } from 'eligius/metadata';
 import { findTimeline, type NamedTimeline } from '../timeline-choice.js';
@@ -102,29 +104,18 @@ export function whyNotRendered(
 
 /** Where the player controls of a program are, for `page/controls.ts` */
 export function controlsOf(config: IEngineConfiguration): ControlsOptions {
-  const fills = new Set<string>();
-  const walk = (value: unknown): void => {
-    if (typeof value !== 'object' || value === null) return;
-    if (Array.isArray(value)) {
-      let selected: unknown;
-      for (const { systemName, operationData } of value.filter(isOperation)) {
-        if (systemName === 'selectElement') selected = operationData?.selector;
-        // `addController` compiles to operations that get the controller by its name
-        if (operationData?.systemName === 'ProgressbarController' && typeof selected === 'string') {
-          fills.add(selected);
-        }
-      }
-    }
-    for (const part of Object.values(value)) walk(part);
-  };
-  walk(config);
-  return { fills: [...fills], stages: config.timelines.map(({ selector }) => selector) };
+  const actions = new Map((config.actions ?? []).map(action => [action.name, action]));
+  const fills = operationLists(config)
+    .flatMap(({ operations }) => walkOperations(operations, actions).events)
+    .flatMap(event =>
+      event.kind === 'controller-added' &&
+      event.controller === 'ProgressbarController' &&
+      typeof event.selector === 'string'
+        ? [event.selector]
+        : []
+    );
+  return { fills: [...new Set(fills)], stages: config.timelines.map(({ selector }) => selector) };
 }
-
-const isOperation = (
-  value: unknown
-): value is { systemName?: string; operationData?: Record<string, unknown> } =>
-  typeof value === 'object' && value !== null;
 
 /** The frames of `from` up to `to`, or what is wrong with the two. */
 export function frameRange(

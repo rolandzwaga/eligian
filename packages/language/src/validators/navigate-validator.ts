@@ -1,12 +1,17 @@
-import type { AstNode, ValidationAcceptor } from 'langium';
+import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../compiler/operations/index.js';
 import { reportNotInLayout, selectorNames } from '../css/selector-sources.js';
 import { reportSelectorIssues } from '../css/selector-validation.js';
+import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
   type InteractionStatement,
   isActionDefinition,
+  isInteractionStatement,
+  isProgram,
   isStringLiteral,
   isTimedEvent,
+  type LibraryImport,
+  type Program,
   type TimedEvent,
   type WithStatement,
 } from '../generated/ast.js';
@@ -17,6 +22,22 @@ import { getTimelines } from '../utils/program-helpers.js';
 import { runtimeValueIn } from '../utils/runtime-value.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { reportOnEntries } from './operation-call/library-host-names.js';
+
+/** Why the program has no timeline to navigate to; undefined when it has. */
+function unknownTargetMessage(
+  program: Program,
+  target: string
+): { readonly subject: string; readonly known: string } | undefined {
+  const names = getTimelines(program).map(({ name }) => name);
+  if (names.includes(target)) return undefined;
+  const available =
+    names.length > 0 ? ` Available timelines: ${names.map(name => `'${name}'`).join(', ')}.` : '';
+  return {
+    subject: `Unknown navigate target: '${target}'`,
+    known: `. No timeline with this name exists.${available}`,
+  };
+}
 
 /**
  * Validates interaction statements (`on <event> "<sel>" <verb>`: `navigate` for
@@ -39,17 +60,38 @@ export class NavigateValidator extends BaseValidator {
     // Partial AST (recovered after a syntax error): the parse error is enough.
     if (node.target === undefined) return;
 
-    const timelineNames = getTimelines(program).map(t => t.name);
-    if (!timelineNames.includes(node.target)) {
-      let message = `Unknown navigate target: '${node.target}'. No timeline with this name exists.`;
-      if (timelineNames.length > 0) {
-        message += ` Available timelines: ${timelineNames.map(n => `'${n}'`).join(', ')}.`;
-      }
-      accept('error', message, {
+    const message = unknownTargetMessage(program, node.target);
+    if (message !== undefined) {
+      accept('error', `${message.subject}${message.known}`, {
         node,
         property: 'target',
         data: { code: diagnosticCode('unknown_navigate_target') },
       });
+    }
+  }
+
+  /**
+   * A library has no timelines, so the targets in its actions are checked by the programs that
+   * reach them: on the import entry, once per entry and name.
+   */
+  checkLibraryNavigateTargets(node: LibraryImport, accept: ValidationAcceptor): void {
+    const program = node.$container;
+    if (!isProgram(program)) return;
+    const scope = this.services.references.ScopeProvider as EligianScopeProvider;
+    const report = reportOnEntries(node, accept);
+    for (const { libraryImport, entry, action, libraryPath } of scope.getLibraryActions(program)) {
+      if (libraryImport !== node) continue;
+      for (const { target } of AstUtils.streamAllContents(action).filter(isInteractionStatement)) {
+        const message = target === undefined ? undefined : unknownTargetMessage(program, target);
+        if (target === undefined || message === undefined) continue;
+        report(
+          entry,
+          target,
+          'error',
+          `${message.subject} in action '${action.name}' (${libraryPath})${message.known}`,
+          diagnosticCode('unknown_navigate_target')
+        );
+      }
     }
   }
 

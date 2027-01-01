@@ -28,6 +28,7 @@ import {
   SCROLL_DURATION_REQUIRED_MESSAGE,
 } from '../../utils/time-units.js';
 import { duplicateLifecycleMessage, lifecycleBlocks } from '../../utils/timeline-lifecycle.js';
+import { LIFECYCLE_ACTION_NAME } from '../constants.js';
 import { findActionByName } from '../name-resolver.js';
 import type { SourceLocation } from '../types/common.js';
 import type { ConstantMap } from '../types/constant-folding.js';
@@ -306,7 +307,7 @@ const transformLifecycle = (
       op.origin === 'source' ? { ...op, origin: 'lifecycle' } : op;
     return {
       id: crypto.randomUUID(),
-      name: 'timeline-lifecycle',
+      name: LIFECYCLE_ACTION_NAME,
       duration: { start: 0, end: -1 },
       lifecycle: true as const,
       open: true as const,

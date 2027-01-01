@@ -4,6 +4,7 @@
   "entry": "main.eligian",
   "model": "claude-sonnet-5-5",
   "assertions": [
+    { "kind": "start.preserved" },
     { "kind": "dataflow.callsPreserved" },
     { "kind": "dataflow.selectedBeforeAddClass" },
     { "kind": "beats.min", "n": "start" }
