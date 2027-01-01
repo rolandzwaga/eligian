@@ -1,0 +1,186 @@
+# Roadmap: types that know values, fields and steps (spec 070)
+
+What the code does was read and tried on 2027-01-01 (Eligius 4.15.0, CLI 1.18.0, extension 1.14.0, Typir 0.3.4, TypeScript 7.1.2); re-verify it before use.
+
+## 1. Goal and non-goals
+
+### Goal
+
+The type system follows a value from where it is written to the operation that uses it: through a constant, the parameter of an action, the field of an object, the item of a list and `$operationdata`. What Eligius' lint finds in the compiled JSON and a type can express is reported in the source, at the argument that is wrong.
+
+### Non-goals
+
+- Full dependent types, with any expression inside a type. A type depends on **known values** only: a literal, a name, the steps before it.
+- Types that an author has to write. A program without any annotation gets all checks.
+- `$globaldata`. It can be written anywhere and in any order, so its type stays unknown.
+- Names for types (`type Card = …`), and annotations for kinds of text (`el: selector`).
+- Replacing Eligius' lint. It stays, as a safety net and for the mistakes of our own compiler.
+
+### Success criterion
+
+None of these three mistakes gives a finding now. Afterwards each gives one, on the argument or the field that is wrong, and the thirteen examples have no finding that is not true.
+
+```eligian
+action place(text, how) [ setElementContent(text, how) ]
+// place("x", "apend")                         the call: "apend" is not one of overwrite, append, prepend
+// for (c in [{title: "A"}]) { setElementText(@@c.titel) }           no field 'titel', did you mean 'title'
+// getElementDimensions() setElementText($operationdata.dimensions.widht)                no field 'widht'
+```
+
+## 2. What there is now
+
+Typir knows `string`, `number`, `boolean`, `object` and `array`, and a type for what is only known at runtime, which fits everywhere. It infers the type of an expression and checks `if` and `for`. Typir knows no operations and no actions: `validators/operation-call/parameter-validator.ts` checks the arguments against the registry, and asks Typir for the type of a constant, a parameter or an operator.
+
+Tried with small programs, `eligian check`:
+
+| Mistake | Now |
+|---|---|
+| `animate("x", 500)` | error |
+| `const d = "slow"`, used as a duration | warning |
+| `setElementContent("x", "apend")` | error, with a suggestion |
+| the same through a constant | only by the lint (`eligius-E120`) |
+| the same through a parameter, with or without `: string` | nothing |
+| `action a(c) [ … addClass(c) ]`, called as `a(5)` | nothing |
+| `@@c.titel` for a list of `{title: …}` | nothing |
+| `addClass(@@c)` where the item is an object | nothing |
+| `$operationdata.dimensons` | only by the lint (`eligius-W151`) |
+| `$operationdata.dimensions.widht` | nothing |
+| `setOperationData({n: 5})`, then `addClass($operationdata.n)` | nothing |
+| `for (i in $operationdata.scrollX)`, a number | nothing |
+| `validateForm({name: {requird: true}})` | nothing |
+| `tween({opacity: 0, delay: "x"})` | nothing |
+
+- **G1.** A type has no values in it, so a fixed list is checked for a literal that stands in the call itself, and nowhere else.
+- **G2.** A parameter without an annotation has no type, and its calls are not checked.
+- **G3.** An object is `object` and a list is `array`. Fields and items are unknown.
+- **G4.** `OperationDataTracker` knows which names are in `$operationdata` at each step, but not their types, although the registry has the types of the outputs.
+- **G5.** Some checks are dependent types, written by hand for one case each: the arguments of `addController("X", …)`, the arguments of a message, and the selectors and class names that are followed through parameters (`css/parameter-roles.ts`).
+- **G6.** The metadata of Eligius says `object` for many results and settings (23 parameters, and results such as `dimensions`), without the fields.
+- **G7.** The lint runs only on a program without errors, and its place is the operation, not the argument.
+
+## 3. Decisions
+
+| # | Question | Decision | Status |
+|---|---|---|---|
+| D1 | Where do the types live? | A trial first, of one case in both ways: a small module of our own (plain values and pure functions, Typir as the link to the editor), and custom types inside Typir. Then the choice, by what was measured | User, 2027-01-01 |
+| D2 | A parameter without an annotation? | Its type comes from how the action uses it, always, also through nested and library actions | User, 2027-01-01 |
+| D3 | New syntax? | Lists of values, lists of items and objects with fields: `"append" \| "prepend"`, `string[]`, `{title: string, year?: number}` | User, 2027-01-01 |
+| D4 | How strict? | An error when it is certain, otherwise a warning | User, 2027-01-01 |
+| D5 | When is it certain? | When the operation is known to throw, or to do nothing, with such a value. What the engine converts (`addClass(5)`) is a warning | User, 2027-01-01 |
+| D6 | Where is the message? | At the call that passes the wrong value. It names the operation in the action that needs it | User, 2027-01-01 |
+| D7 | How far is `$operationdata` followed? | Through every step of a block, `if` and `for` included, and through the actions that it calls | User, 2027-01-01 |
+| D8 | The fields that Eligius does not describe? | Added to the metadata in Eligius, with a release of it | User, 2027-01-01 |
+| D9 | A lint rule that the types cover? | The lint still runs. Its finding is dropped when the type check reported the same place | User, 2027-01-01 |
+| D10 | Which lint rules move? | Values and settings (`E120`, `E341`, `E342`, `E350`, `E351`), `$operationdata` (`E111`, `W110`, `W151`), `$scope` (`E160`, `E161`, `W160`), and where an operation is allowed (`E340`) | User, 2027-01-01 |
+| D11 | The editor? | Hover, completion, a quick fix that writes the inferred type, and inlay hints | User, 2027-01-01 |
+| D12 | Kinds of text (selector, class name, translation key, route, timeline)? | Inside the type system only; they replace `css/parameter-roles.ts`. Authors write `string` | User, 2027-01-01 |
+| D13 | A field that the type does not name? | A warning when the object is written at that place, as in TypeScript. An object from elsewhere may have more | User, 2027-01-01 |
+| D14 | The contents of a JSON file? | Read from a local file, in a later phase. A file from the web stays unknown | User, 2027-01-01 |
+| D15 | Host modules? | The new syntax in `extensions { … }`, results included, and the types of the TypeScript module itself | User, 2027-01-01 |
+| D16 | What happens with the types of the module? | Compared with the declaration: a contradiction is a warning. What the declaration leaves out is filled in. A quick fix writes it down | User, 2027-01-01 |
+| D17 | Where does TypeScript come from? | It is a dependency of the CLI | User, 2027-01-01 |
+| D18 | Releases? | One, at the end. Finished phases go to a branch of their own, which is merged into `main` once | User, 2027-01-01 |
+| D19 | What is an error now? | Stays an error, as does what the lint calls an error when its rule moves. D4 is about what is new | Proposed |
+| D20 | And when it is not certain that something is wrong? | Silence, as in all other checks | Proposed |
+
+## 4. Phases
+
+Each phase ends with the examples clean, with what a rule reports there looked at by hand, and with `eligian check` on the tour measured against now (D1 sets the limit).
+
+### Phase 1: the trial
+
+One case, in both ways, outside the product code: `place("x", "apend")` through two nested actions, one of them in a library.
+
+1. What is measured: the time of a check of the tour, the time after one keystroke, the memory after 1,000 edits of a document, and the lines of code.
+2. What decides beside the numbers: whether a type of `$operationdata` that differs per step fits in, because Typir gives one node one type.
+3. What the engine does with a wrong value (D5): every operation is run in jsdom with a wrong value for each parameter, and the outcome is *throws*, *does nothing* or *converts*. This table is needed in either way.
+
+Exit: a choice, written into D1, and the table of step 3.
+
+### Phase 2: values and parameters (G1, G2, G5)
+
+1. Literal types and unions. The fixed lists of the registry become unions of literals.
+2. The type of a parameter, from all its uses in the action: what fits every use. Uses that contradict each other are a finding in the action itself.
+3. Calls are checked against it, with the message of D6, also for `stagger … with`, `run`, event actions and controllers.
+4. Kinds of text (D12). `css/parameter-roles.ts` goes, and the selector and class name checks give the same findings as before.
+5. `E120` moves (D9, D10).
+
+Exit: the first two nothings of §2 are findings. A recording of all findings over the examples and the fixtures, made before step 4, is the same after it, apart from what is new.
+
+### Phase 3: fields and items (G3)
+
+1. The syntax of D3 in parameters. `object` and `array` keep working, and mean any object and any list.
+2. Objects and lists in literals and constants get fields and items; `@@item.field` and `@param.field` are followed. A missing required field, a wrong field and an unknown field (D13) are findings, with a suggestion.
+3. Messages: the arguments use the same check. `E350` and `E351` move.
+4. The formatter, the highlighting, `LANGUAGE_SPEC.md` and the playground know the syntax.
+
+Exit: `titel` is found, in a loop over a literal list, a constant and a typed parameter.
+
+### Phase 4: what Eligius describes (G6)
+
+1. In Eligius: fields for the results (`dimensions`, and the others that always have the same ones) and for the settings (`validateForm`, `tween`). Its lint can use them too. **A release of Eligius**, made by the user.
+2. In Eligian: the registry carries them. `E341` and `E342` move.
+
+Exit: `requird` and `delay: "x"` are found. `onComplete` in a `tween` is reported at that field.
+
+### Phase 5: `$operationdata` per step (G4)
+
+1. `OperationDataTracker` keeps a type for each name. After an `if` the types of both sides are joined; a `for` may run zero times; `break` ends a path.
+2. The contract of an action gets types: what it reads and what it leaves behind, also for library actions.
+3. `$scope` gets a type with fields that are read-only. `E111`, `W110`, `W151`, `E160`, `E161` and `W160` move.
+4. Where an operation is allowed (`E340`) is a property of the block: a block has a kind, and an operation names the kinds that it works in.
+
+Exit: the remaining nothings of §2 are findings. Of the lint rules of D10 none reports something in the test programs that the type check does not.
+
+### Phase 6: host modules
+
+Tried: the API of TypeScript 7.1.2 gives the exact types of `operations` and `functions` of a small module, unions and results included, in 0.9 s with starting it.
+
+1. The new syntax in `extensions { … }`, and what an operation returns: proposed `operation track(kind: "a" | "b"): {sent: boolean}`.
+2. The types of the module, through TypeScript, for operations, controllers and functions. What has no counterpart in Eligian is unknown, and silent. The result is kept until the module or a file that it imports changes.
+3. The comparison, the filling in and the quick fix of D16.
+4. Without TypeScript (Q1, the playground) the declaration is all there is, as now.
+5. `AGENTS.md` says that TypeScript 7 has no API for JavaScript. That is no longer true.
+
+Exit: in `examples/race`, `gsap-animations` and `canvas-globe` every declaration agrees with its module.
+
+### Phase 7: JSON files
+
+1. `loadJson` with a local path that is a literal, and JSON imports: the type comes from the file. Items of a list are joined, and a field that only some have is optional.
+2. The editor looks again when the file changes. Large files: only the shape is kept.
+
+Exit: a typo in a field of a loaded file is found, and a change of the file moves the finding.
+
+### Phase 8: the editor, the docs and the release
+
+1. Hover with the type of a parameter, constant, loop item and `$operationdata` field, and whether it is inferred.
+2. Completion of the values of a list and of fields, in the calls of your own actions too.
+3. The quick fix *Add type*, and inlay hints with a setting of their own.
+4. The docs for agents, with every new code; a question in the brief is not needed. The README of the type system is written anew, and `eligian_docs` says that types are inferred.
+5. The branch goes to `main`, the changelog starts with what can fail now, and the CLI, the extension and the playground go out.
+
+Exit: the success criterion.
+
+## 5. Open questions
+
+- **Q1 (phase 6): TypeScript in VS Code.** The compiler is a program for each platform, and the extension is one package for all. Proposed: the extension uses the one that the `eligian` of the project brings, and the declaration alone when there is none.
+- **Q2 (phase 6): the size.** TypeScript makes an installation of the CLI about 36 MB larger (31 MB compiler, 5 MB around it; the CLI itself is 5 MB). Most projects have no host module. Proposed: as decided in D17, and an optional dependency, so that a platform without a compiler can still install the CLI.
+- **Q3 (phase 2): one setting, or one for each kind?** Proposed: none for errors, and one setting and option (`eligian.validation.types`, `--no-types`) for the warnings.
+- **Q4 (phase 1): the name of the branch.** Proposed: `type-system`. CI runs only for pull requests to `main`, so `ci.yml` gets this branch too, until the end.
+
+## 6. Risks
+
+- **Wrong findings.** They are worse than missing ones, and D4 makes some of them stop a program. Hence the table of phase 1, and D20.
+- **Programs that compiled stop compiling.** What D4 means, for values that never worked. It is at the top of the changelog, with an example of each.
+- **The branch drifts from `main`.** Eight phases are long. `main` is merged into it at the start of every phase, and after every release in between.
+- **One big release** shows problems late. The playground on the website cannot show the branch. Before the release the examples and the reference solutions of the evals run through it, and an early version of the extension can go out as a pre-release, if wanted.
+- **The editor gets slower.** The type of a parameter depends on other files. What was worked out is kept per document and dropped with it: types per action stayed in Typir's graph after their document was gone, which is why they were removed in CLI 1.18.0.
+- **TypeScript's API is young.** It can change with every version, so the version is pinned and all calls are in one file.
+
+## 7. Seen on the way, not part of this
+
+`setOperationData({__proto__: 1})` gives no finding, though the lint has a rule for it (`E141`). It looks as if the key gets lost before the lint sees it.
+
+## 8. Size
+
+Phases 2, 3 and 5 are large. Phases 1, 4, 6 and 8 are medium, and phase 7 is small. Only phase 4 needs something from the user in between: the release of Eligius.
