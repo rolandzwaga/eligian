@@ -77,7 +77,7 @@
     "@eligian/devtools": "workspace:*",
     "@eligian/language": "workspace:*",
     "@eligian/shared-utils": "workspace:*",
-    "@modelcontextprotocol/inspector": "2.20.0",
+    "@modelcontextprotocol/inspector": "2.21.0",
     "@types/jsdom": "30.0.0",
     "@types/three": "0.188.0",
     "gsap": "3.15.1",
