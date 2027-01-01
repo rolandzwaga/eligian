@@ -1,4 +1,5 @@
 /** What is open: the program that the playground starts with, or an example of the website */
+import { attempt } from './attempt.js';
 import { readLink } from './link.js';
 import layoutHtml from './starter/layout.html';
 import mainEligian from './starter/main.eligian';
@@ -35,15 +36,6 @@ export interface OpenProject extends Project {
   readonly original: Project['files'];
   /** Keeps what changed for the next visit */
   readonly save: (files: Project['files']) => void;
-}
-
-/** Private windows and full disks have no storage: then nothing is kept */
-function attempt<T>(use: () => T): T | undefined {
-  try {
-    return use();
-  } catch {
-    return undefined;
-  }
 }
 
 /** A short name for a link, for its changes in the storage */

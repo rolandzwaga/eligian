@@ -556,7 +556,10 @@ export async function startDevServer(entry: string, options: DevServerOptions): 
       for (const outsideWatcher of outsideWatchers.values()) outsideWatcher.close();
       for (const client of clients) client.end();
       clients.clear();
-      await new Promise<void>(resolve => server.close(() => resolve()));
+      const gone = new Promise<void>(resolve => server.close(() => resolve()));
+      // A page that connects at this moment would be waited for without an end
+      server.closeAllConnections();
+      await gone;
       await building;
       await writes;
       // Nobody would look for it later, and the next one has another port

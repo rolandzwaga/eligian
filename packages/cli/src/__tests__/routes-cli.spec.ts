@@ -204,5 +204,6 @@ describe('smoke --timeline on the routed tour (spec 061 phase 4)', () => {
     expect(files).toHaveLength(1);
     expect(files[0].problems).toEqual([]);
     expect(files[0].timelines.map(timeline => timeline.name)).toEqual(TIMELINES);
-  });
+    // It plays the whole tour: 8 s on a quiet machine, more than 30 on a busy runner
+  }, 120_000);
 });

@@ -44,24 +44,37 @@ const choose = (...files: readonly { name: string; type: string; width: number }
 
 const pictures = `[...document.querySelectorAll('#picture-list span')].map(s => s.textContent).join()`;
 
-/** What the database of the browser has, or what is wrong with it */
-const STORED = `Promise.race([
-  new Promise(answer => setTimeout(answer, 2000, 'no answer')),
-  new Promise(answer => {
+/** What the database of the browser has, or which step gets no answer, and what still answers then */
+const STORED = `(async () => {
+  let step = 'open';
+  const within = (ms, answer) =>
+    Promise.race([answer, new Promise(late => setTimeout(late, ms, 'no answer'))]);
+  const done = request => new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => { step += ' (blocked)'; };
+  });
+  const count = async () => {
     const opening = indexedDB.open('eligian-playground', 1);
     opening.onupgradeneeded = () => opening.transaction.abort();
-    opening.onerror = () => answer('' + opening.error);
-    opening.onsuccess = () => {
-      const database = opening.result;
-      const all = database.transaction('pictures').objectStore('pictures').getAll();
-      all.onerror = () => answer('' + all.error);
-      all.onsuccess = () => {
-        database.close();
-        answer(Object.keys(all.result[0] ?? {}).length + ' pictures');
-      };
-    };
-  }),
-])`;
+    const database = await done(opening);
+    step = 'read';
+    const all = await done(database.transaction('pictures').objectStore('pictures').getAll());
+    database.close();
+    return Object.keys(all[0] ?? {}).length + ' pictures';
+  };
+  const answer = await within(2000, count().catch(String));
+  if (answer !== 'no answer') return answer;
+  const others = {
+    databases: indexedDB.databases().then(all => all.length),
+    other: done(indexedDB.open('another')).then(() => 'opens'),
+    estimate: navigator.storage.estimate().then(({ usage, quota }) => usage + ' of ' + quota),
+  };
+  const rest = await Promise.all(
+    Object.entries(others).map(async ([name, one]) => name + ': ' + (await within(1000, one.catch(String))))
+  );
+  return ['no answer at ' + step, ...rest, navigator.userAgent].join('; ');
+})()`;
 
 describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', () => {
   usePage();
@@ -149,6 +162,8 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
   it('takes your own pictures, makes a photo smaller, and gives each a name of its own', async () => {
     await openPage('');
     await isTrue(NO_PROBLEMS);
+    // Nobody had a picture until now: leaving a page that opens its database can lock that
+    expect(await tab.evaluate('indexedDB.databases().then(all => all.length)')).toBe(0);
     await tab.evaluate(`document.getElementById('open-pictures').click()`);
     await choose(
       { name: 'Mijn hond é.png', type: 'image/png', width: 40 },
@@ -180,7 +195,6 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     const line = `document.querySelector('#file-${layout} .cm-line').textContent`;
     await isTrue(`${line}.endsWith('<img src="./mijn-hond-e.png" alt="">')`);
     await isTrue(`(localStorage.getItem('eligian-playground:') ?? '').includes('mijn-hond-e.png')`);
-    // A page that is left while its database is still writing keeps nothing
     await vi.waitFor(async () => expect(await tab.evaluate(STORED)).toBe('3 pictures'), {
       timeout: 30_000,
       interval: 500,
@@ -248,6 +262,7 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
   });
 
   it('opens when the database of the browser never answers', async () => {
+    await tab.evaluate(`localStorage.setItem('eligian-playground:#pictures', 'yes')`);
     const source = 'IDBFactory.prototype.open = () => ({});';
     const { identifier } = await tab.send<{ identifier: string }>(
       'Page.addScriptToEvaluateOnNewDocument',
