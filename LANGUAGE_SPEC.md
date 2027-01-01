@@ -1,10 +1,13 @@
 # Eligian Language Specification
 
-**Version**: 1.18.0
-**Last Updated**: 2026-12-31
+**Version**: 1.19.0
+**Last Updated**: 2027-01-01
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.18.0):
+**Recent Changes** (v1.19.0):
+- The comment `// eligian-ignore <code>`, which keeps something that nothing uses (section 2.1)
+
+**Previous Changes** (v1.18.0):
 - Notes for the speaker: `note "<text>" at <time>` in a timeline, for the speaker view of
   `eligian dev` and `--bundle --speaker` (section 6.3)
 - Keyword `note` (contextual), grammar summary updated
@@ -205,6 +208,16 @@ Eligian source files use the `.eligian` extension.
 /* Multi-line
    comment */
 ```
+
+**Comments that keep something unused**: `eligian check` and the editor report what nothing uses (`unused-*`). A comment on the line above keeps one on purpose:
+```eligian
+// eligian-ignore unused-action -- the host module starts it
+action startConfetti() [
+  selectElement("#confetti")
+]
+```
+
+It names one or more codes, with commas; what follows `--` is the reason. Comments without code may come in between. A comment without a code is a warning (`ignore-invalid`), and so is one that has nothing to ignore (`ignore-unused`).
 
 **JSDoc documentation comments**:
 ```eligian
@@ -4888,6 +4901,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |
 | 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |
 | 1.17.0 | 2026-12-31 | **Spec 067 - Messages between presentations** (Eligius 4.13; section 5.13): `message <name>(…) kept?` in a library or program, `channel "<name>"`, the statement and interaction verb `send`, `on message <name> action …`; a library exports its messages (section 3.1.2). The codes `channel-duplicate`, `channel-name-empty`, `message-argument-count`, `message-argument-type`, `message-as-html`, `message-duplicate`, `message-name-conflict`, `message-unused`, `message-without-channel` and `send-runtime-argument`. The operations `sendMessage` and `setElementText`. Keywords `channel`, `kept`, `message` and `send` (contextual). |
 | 1.16.0 | 2026-12-30 | **Eligius 4.10 - Captions and reduced motion** (spec 065): the block `captions` (section 6.1, "Captions") with the codes `captions-not-media`, `captions-duplicate`, `captions-file-missing` and `captions-not-webvtt`; `CaptionsToggleController` (section 8.1.1); `keepMotion` on `tween` and `runChoreography` (section 8.1.4). Keywords `captions` and `shown` (contextual). `setFocus` leaves the focus alone when a seek starts or ends its event. |

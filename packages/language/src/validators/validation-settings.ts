@@ -16,6 +16,9 @@
  *
  * `eligian.validation.accessibility` (default on): it checks the accessibility of every program
  * (`packages/extension/src/language/a11y-check.ts`).
+ *
+ * `eligian.validation.unused` (default on): it reports what nothing in the folder uses
+ * (`packages/extension/src/language/unused-check.ts`).
  */
 import type { EligianServices } from '../eligian-module.js';
 
@@ -36,6 +39,8 @@ export class ValidationSettings {
   css = true;
   /** `eligian.validation.accessibility`: it checks the accessibility of each program */
   accessibility = true;
+  /** `eligian.validation.unused`: it reports what nothing in the folder uses */
+  unused = true;
 
   constructor(services?: EligianServices) {
     if (!services) return;
@@ -53,7 +58,13 @@ export class ValidationSettings {
     configuration.onConfigurationSectionUpdate(update => {
       if (update.section !== 'eligian') return;
       const values = () =>
-        [this.selectorNotInLayout, this.eligiusLint, this.css, this.accessibility].join();
+        [
+          this.selectorNotInLayout,
+          this.eligiusLint,
+          this.css,
+          this.accessibility,
+          this.unused,
+        ].join();
       const before = values();
       this.apply(update.configuration?.validation);
       if (values() === before) return;
@@ -70,5 +81,6 @@ export class ValidationSettings {
     this.eligiusLint = values.eligiusLint !== false;
     this.css = values.css !== false;
     this.accessibility = values.accessibility !== false;
+    this.unused = values.unused !== false;
   }
 }

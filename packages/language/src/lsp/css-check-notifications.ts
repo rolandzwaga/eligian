@@ -1,4 +1,5 @@
 import type { Diagnostic } from 'vscode-languageserver-types';
+import { findingKind } from '../analysis/codes.js';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import type { EligiusLintParams } from './eligius-lint-notifications.js';
 
@@ -15,10 +16,13 @@ export type CssCheckParams = EligiusLintParams;
 /** The diagnostic source of a CSS finding */
 export const CSS_CHECK_SOURCE = 'Eligian CSS';
 
+/** LSP's DiagnosticSeverity */
+const SEVERITY = { error: 1, warning: 2, info: 3, hint: 4 } as const;
+
 /** LSP's DiagnosticTag.Unnecessary: the editor fades it out */
 const UNNECESSARY = 1;
 
-/** The findings of a program's CSS (or its accessibility: `source`) as diagnostics, per file. */
+/** The findings of a program's CSS (or of another check: `source`) as diagnostics, per file. */
 export function cssFindingsToParams(
   programUri: string,
   findings: readonly CheckDiagnostic[],
@@ -26,7 +30,7 @@ export function cssFindingsToParams(
   source: string = CSS_CHECK_SOURCE
 ): CssCheckParams {
   const files = new Map<string, Diagnostic[]>();
-  for (const { file, line, column, endLine, endColumn, message, code } of findings) {
+  for (const { file, severity, line, column, endLine, endColumn, message, code } of findings) {
     const uri = fileUri(file);
     files.set(uri, [
       ...(files.get(uri) ?? []),
@@ -35,11 +39,11 @@ export function cssFindingsToParams(
           start: { line: line - 1, character: column - 1 },
           end: { line: endLine - 1, character: endColumn - 1 },
         },
-        severity: 2,
+        severity: SEVERITY[severity],
         source,
         code,
         message,
-        ...(code === 'css-unused-class' ? { tags: [UNNECESSARY] } : {}),
+        ...(findingKind(code) === 'unused' ? { tags: [UNNECESSARY] } : {}),
       },
     ]);
   }

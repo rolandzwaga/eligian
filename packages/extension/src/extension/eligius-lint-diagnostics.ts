@@ -1,11 +1,12 @@
 /**
  * What the language server finds a while after it validated a program (Eligius'
  * lint: ELIGIUS_LINT_NOTIFICATION; the CSS check: CSS_CHECK_NOTIFICATION;
- * the accessibility check: A11Y_CHECK_NOTIFICATION), each shown in a diagnostic collection of its own, so the server's validations do
+ * the accessibility check: A11Y_CHECK_NOTIFICATION; what nothing uses: ANALYSIS_NOTIFICATION), each shown in a diagnostic collection of its own, so the server's validations do
  * not replace it while typing.
  */
 import {
   A11Y_CHECK_NOTIFICATION,
+  ANALYSIS_NOTIFICATION,
   CSS_CHECK_NOTIFICATION,
   ELIGIUS_LINT_NOTIFICATION,
   type EligiusLintParams,
@@ -58,7 +59,8 @@ function toVscode(diagnostic: Diagnostic): vscode.Diagnostic {
   const result = new vscode.Diagnostic(
     new vscode.Range(start.line, start.character, end.line, end.character),
     messageText(diagnostic.message),
-    diagnostic.severity === 1 ? vscode.DiagnosticSeverity.Error : vscode.DiagnosticSeverity.Warning
+    // The protocol counts from 1, VS Code from 0
+    (diagnostic.severity ?? 2) - 1
   );
   result.source = diagnostic.source;
   if (diagnostic.code !== undefined) result.code = diagnostic.code;
@@ -78,6 +80,10 @@ export const registerCssCheckDiagnostics = (client: LanguageClient): vscode.Disp
 /** Show the language server's accessibility findings in Problems. */
 export const registerAccessibilityDiagnostics = (client: LanguageClient): vscode.Disposable =>
   showFindings(client, A11Y_CHECK_NOTIFICATION, 'eligian-accessibility');
+
+/** Show what nothing in the folder uses, faded out. */
+export const registerUnusedDiagnostics = (client: LanguageClient): vscode.Disposable =>
+  showFindings(client, ANALYSIS_NOTIFICATION, 'eligian-unused');
 
 function showFindings(
   client: LanguageClient,

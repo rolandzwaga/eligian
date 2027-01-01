@@ -11,6 +11,7 @@ The core package: Langium grammar + LSP (validation, scoping, hover, completion)
 - `compiler/` — Effect-based DSL→Eligius JSON pipeline: parse → validate → type-check → transform → optimize → emit. `pipeline.ts` exports `compile`. Key modules: `ast-transformer.ts`, `type-checker.ts`, `optimizer.ts`, `constant-folder.ts`, `expression-evaluator.ts`, `emitter.ts`, `error-reporter.ts`, `name-resolver.ts`; `effects/` (`Compiler.ts`, `FileSystem.ts`, `Logger.ts`, `layers.ts`); `types/eligius-ir.ts`; `constants.ts`, `html-import-utils.ts`. Subdirs: `pipeline/` (parser, services, library-loader, document-errors), `transformers/` (per-construct: action, timeline, operation, expression, time, config-builder, library-imports, scope, source-location), `operations/` (operation registry — `registry.generated.ts` is produced by `generate-registry.ts`, do not hand-edit — plus mapper/validator), `utils/`.
 - `type-system-typir/` — Typir + typir-langium type system (opt-in static typing). See its `README.md`.
 - `css/` — CSS class/selector validation + IDE helpers (PostCSS).
+- `analysis/` — what nothing uses, over the linked documents of a project (spec 069): `analyze.ts` runs the list of rules, `project.ts` says who names what, `ignore.ts` reads `// eligian-ignore`. A rule is silent when it is not certain.
 - `jsdoc/ hover/ asset-loading/ lsp/ completion/ html/ labels/ locales/ errors/ utils/ types/ schemas/`.
 - `generated/` — Langium-generated, do not edit.
 - `__tests__/` — `*.spec.ts` + `test-helpers.ts`; compiler tests under `compiler/__tests__/`.

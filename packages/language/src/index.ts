@@ -13,6 +13,13 @@ export {
 } from '@eligian/shared-utils';
 export { checkProgramAccessibility } from './a11y/a11y-check.js';
 export * from './a11y/a11y-codes.js';
+export { analyze } from './analysis/analyze.js';
+export {
+  ANALYSIS_CODES,
+  FINDING_KINDS,
+  type FindingKind,
+  findingKind,
+} from './analysis/codes.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';
 export {
@@ -61,6 +68,7 @@ export { type LocaleKeys, NO_LOCALE_KEYS, readLocaleKeys } from './locales/local
 export { extractTranslationKeys } from './locales/translation-key-extractor.js';
 // Eligius' configuration lint in the editor (the lint itself: @eligian/language/eligius-lint)
 export * from './lsp/a11y-check-notifications.js';
+export * from './lsp/analysis-notifications.js';
 // Shared asset notification base types (D7)
 export * from './lsp/asset-notifications.js';
 // Block-label detection (parse-free core + LSP request contract)

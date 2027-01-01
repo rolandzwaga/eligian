@@ -29,6 +29,7 @@ import postcss, {
 } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
+import { isBelow } from '../utils/path-utils.js';
 import { type ReadText, readFromDisk } from '../utils/program-files.js';
 import type { CssCode } from './css-check-codes.js';
 import { findSimilarClasses, levenshteinDistance } from './levenshtein.js';
@@ -279,11 +280,6 @@ export interface ProgramCssOptions {
   /** What is done already, so a stylesheet that several programs share is reported once */
   readonly checked?: Set<string>;
 }
-
-const isBelow = (directory: string, file: string): boolean => {
-  const relative = path.relative(directory, file);
-  return !relative.startsWith('..') && !path.isAbsolute(relative);
-};
 
 /**
  * The CSS findings of a program: every local stylesheet it uses and what those `@import`, except

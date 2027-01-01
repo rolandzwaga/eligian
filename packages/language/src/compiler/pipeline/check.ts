@@ -14,6 +14,7 @@ import { Effect } from 'effect';
 import type { LangiumDocument } from 'langium';
 import { URI } from 'langium';
 import { type Diagnostic, DiagnosticSeverity } from 'vscode-languageserver-protocol';
+import { analyze } from '../../analysis/analyze.js';
 import type { EligianServices } from '../../eligian-module.js';
 import { isLibrary, isProgram, type Library, type Program } from '../../generated/ast.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
@@ -82,11 +83,17 @@ const SEVERITY: Record<number, CheckSeverity> = {
  * files and unexpected crashes are reported as error diagnostics of that file.
  *
  * One result per file, in order, then one per imported library that is not in
- * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES).
+ * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES), and one per locales
+ * file with translations that nothing uses.
  */
 export interface CheckOptions {
   /** `eligian.validation.selectorNotInLayout` for this check (default: off) */
   readonly selectorNotInLayout?: SelectorNotInLayout;
+  /**
+   * Also report what nothing uses (spec 069). `file`: what a file can tell by itself; `project`: the
+   * files are all there are, so also what only the whole of them can tell.
+   */
+  readonly unused?: 'file' | 'project';
 }
 
 export const checkFiles = (
@@ -112,7 +119,10 @@ export const checkFiles = (
 
     return [
       ...files.map(file => ({ file, diagnostics: results.get(file)! })),
-      ...[...validated.libraries].map(([file, diagnostics]) => ({ file, diagnostics })),
+      ...[...validated.libraries, ...validated.others].map(([file, diagnostics]) => ({
+        file,
+        diagnostics,
+      })),
     ];
   });
 
@@ -273,6 +283,8 @@ interface ValidatedFiles {
   readonly programs: ReadonlySet<string>;
   /** Importer-driven diagnostics of the imported libraries that are not among the files, by path */
   readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
+  /** What the analysis found in files that are not Eligian: the locales */
+  readonly others: ReadonlyMap<string, readonly CheckDiagnostic[]>;
 }
 
 /**
@@ -294,7 +306,7 @@ function validateFiles(
       const previous = settings.selectorNotInLayout;
       settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
       try {
-        return await validateLoaded(files, results, loaded, validator);
+        return await validateLoaded(files, results, loaded, validator, options.unused);
       } finally {
         settings.selectorNotInLayout = previous;
       }
@@ -318,7 +330,8 @@ async function validateLoaded(
   files: readonly string[],
   results: Map<string, CheckDiagnostic[]>,
   loaded: LoadedDocuments,
-  validator: LoadedDocuments['services']['validation']['DocumentValidator']
+  validator: LoadedDocuments['services']['validation']['DocumentValidator'],
+  unused: CheckOptions['unused']
 ): Promise<ValidatedFiles> {
   const programs = new Set<string>();
   for (const file of files) {
@@ -342,7 +355,32 @@ async function validateLoaded(
       .map(diagnostic => checkDiagnostic(file, document, diagnostic));
     if (diagnostics.length > 0) libraries.set(file, diagnostics);
   }
-  return { programs, libraries };
+
+  const others = new Map<string, CheckDiagnostic[]>();
+  if (unused) {
+    const targets = files.flatMap(file => loaded.documentOf(file) ?? []);
+    const fileOf = new Map(files.map(file => [URI.file(file).fsPath, file]));
+    const failed = new Set(
+      files
+        .filter(file => results.get(file)!.some(({ severity }) => severity === 'error'))
+        .map(file => loaded.documentOf(file))
+    );
+    const found = analyze({
+      documents: [...loaded.documents.values()],
+      targets,
+      wholeProject: unused === 'project',
+      hasErrors: document => failed.has(document),
+    });
+    for (const diagnostic of found) {
+      const file = fileOf.get(diagnostic.file);
+      if (file) results.get(file)!.push({ ...diagnostic, file });
+      else others.set(diagnostic.file, [...(others.get(diagnostic.file) ?? []), diagnostic]);
+    }
+    const byLine = (a: CheckDiagnostic, b: CheckDiagnostic) =>
+      a.line - b.line || a.column - b.column;
+    for (const file of files) results.get(file)!.sort(byLine);
+  }
+  return { programs, libraries, others };
 }
 
 /** A validation diagnostic of `document` as a 1-based record of `file`. */

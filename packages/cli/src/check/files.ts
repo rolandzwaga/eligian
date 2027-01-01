@@ -55,5 +55,16 @@ export function otherFile(patterns: readonly string[], cwd: string): string | un
   return other === undefined ? undefined : `${other} is not an .eligian file`;
 }
 
+/**
+ * Whether the patterns stand for a whole project: a directory or a glob, and not one file by its
+ * name. Only then is it certain that nobody uses a library's action.
+ */
+export const isWholeProject = (patterns: readonly string[], cwd: string): boolean =>
+  patterns.some(
+    pattern =>
+      !pattern.startsWith('!') &&
+      !fs.statSync(path.resolve(cwd, pattern), { throwIfNoEntry: false })?.isFile()
+  );
+
 /** Globs use forward slashes, also on Windows. */
 export const toGlobPath = (p: string) => p.split(path.sep).join('/');

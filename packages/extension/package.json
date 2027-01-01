@@ -104,6 +104,11 @@
           "default": true,
           "description": "Check the accessibility of each program (source 'Eligian accessibility'): images without a text, controls without a name, clicks that the keyboard cannot do, a focus that does not show, movement without a rule for prefers-reduced-motion, and setFocus in a timed event. Programs with errors are not checked. A change in the layout or a stylesheet shows when you save it."
         },
+        "eligian.validation.unused": {
+          "type": "boolean",
+          "default": true,
+          "description": "Fade out what nothing in the open folder uses (source 'Eligian'): imports, actions, constants, parameters, event labels, declarations of a host module and translations. A comment on the line before keeps one: // eligian-ignore unused-action"
+        },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",
           "default": true,

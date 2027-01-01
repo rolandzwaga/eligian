@@ -45,6 +45,7 @@ import hint from "./hint.html"
 // @mcp-example extensions-declaration Declare a host module with extensions
 extensions "./host.js" {
   operation stampTime(selector: string)
+  // eligian-ignore unused-host-declaration -- chapter 05 shows this block
   function shout
   controller PageText()
   renderer Orbit

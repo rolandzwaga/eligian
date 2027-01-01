@@ -109,6 +109,7 @@ async function open(): Promise<void> {
   // ---- What is wrong ----
 
   const found = new Map<string, readonly Problem[]>();
+  const unused = new Map<string, readonly Problem[]>();
   /** By program */
   const failed = new Map<string, readonly Problem[]>();
   const maps = new Map<string, EligianMap>();
@@ -116,7 +117,7 @@ async function open(): Promise<void> {
     showProblems(
       element('problems'),
       element('summary'),
-      [...found.values(), ...failed.values()].flat(),
+      [...found.values(), ...unused.values(), ...failed.values()].flat(),
       {
         program,
         counter: element('count'),
@@ -134,20 +135,20 @@ async function open(): Promise<void> {
       }
     );
 
-  const fromServer = (uri: string, diagnostics: readonly Diagnostic[]) => {
+  const problemsIn = (uri: string, diagnostics: readonly Diagnostic[]): readonly Problem[] => {
     const file = paths.find(path => uriOf(path) === uri);
-    if (!file) return;
-    found.set(
-      file,
-      diagnostics
-        .filter(({ severity = 1 }) => severity <= 2)
-        .map(({ severity, message, range }) => ({
-          kind: severity === 2 ? 'Warning' : 'Error',
-          message: typeof message === 'string' ? message : message.value,
-          file,
-          position: range.start,
-        }))
-    );
+    if (!file) return [];
+    return diagnostics
+      .filter(({ severity = 1 }) => severity <= 2)
+      .map(({ severity, message, range }) => ({
+        kind: severity === 2 ? 'Warning' : 'Error',
+        message: typeof message === 'string' ? message : message.value,
+        file,
+        position: range.start,
+      }));
+  };
+  const fromServer = (uri: string, diagnostics: readonly Diagnostic[]) => {
+    found.set(uri, problemsIn(uri, diagnostics));
     showAll();
   };
 
@@ -203,7 +204,7 @@ async function open(): Promise<void> {
       } else if (hostProblem) {
         const file = paths.find(other => pathOf(other) === hostProblem.path);
         failed.set(path, [{ ...hostProblem, kind: 'Error', file }]);
-      } else if (error && !found.has(path)) {
+      } else if (error && !found.has(uriOf(path))) {
         // The server reports only on a file that has been opened
         failed.set(path, [{ kind: 'Error', message: error, file: path }]);
       } else failed.delete(path);
@@ -220,7 +221,13 @@ async function open(): Promise<void> {
 
   // ---- The files ----
 
-  const worker = connectWorker(`${folder}worker.js`, fromServer);
+  const worker = connectWorker(`${folder}worker.js`, fromServer, (uri, files) => {
+    unused.set(
+      uri,
+      files.flatMap(({ uri: file, diagnostics }) => problemsIn(file, diagnostics))
+    );
+    showAll();
+  });
   worker.send({
     playground: 'files',
     // Of the media only the names: the program can refer to them, and the frame loads them

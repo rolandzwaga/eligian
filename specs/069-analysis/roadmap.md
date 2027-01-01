@@ -74,12 +74,12 @@ How big actions are in the examples (78 of them): 3 operation calls is the media
 | D9 | What is a duplicate? | At least three operations in a row of the same shape, where only values differ | User, 2027-01-01 |
 | D10 | What belongs to structure? | The graph of the project, what a change touches, files that nobody uses, actions in the wrong place | User, 2027-01-01 |
 | D11 | In which order? | Engine with unused code; the existing checks; duplication and structure; complexity | User, 2027-01-01 |
-| D12 | What if one file is checked, and not a folder? | Only what that file can tell with certainty: its own unused parameters, constants, imports and private actions. What needs the other files is left out, and not guessed | Proposed |
-| D13 | And when it is not certain? | Silence. A warning about code that works is worse than one that is missing, as with `css-unused-class` and the accessibility rules | Proposed |
+| D12 | What if one file is checked, and not a folder? | Only what that file can tell with certainty: its own unused parameters, constants, imports and private actions. What needs the other files is left out, and not guessed | Built so |
+| D13 | And when it is not certain? | Silence. A warning about code that works is worse than one that is missing, as with `css-unused-class` and the accessibility rules | Built so |
 
 ## 5. Phases
 
-### Phase 1: the engine, and unused code (G2, G4)
+### Phase 1: the engine, and unused code (G2, G4) — built 2027-01-01
 
 1. **The engine**, in `packages/language`. A rule has a code, a kind, a severity, what it needs (the AST of a program, its compiled config, or the project) and a function that returns findings. A finding has the place, the text and the quick fix of today's `CheckDiagnostic`.
 2. **The project**: the linked documents of a folder, which files each program reaches (`programFiles`, `configFiles`), and who uses what.
@@ -92,13 +92,15 @@ How big actions are in the examples (78 of them): 3 operation calls is the media
    | Public action of a library | D5, a hint |
    | Constant | always |
    | Parameter | it is not read as `$operationdata.<name>` either. Not for the parameters of an event action or a message, which the sender decides |
-   | Mark; label of an event | always |
+   | Label of an event | always. Not a mark: the speaker view lists marks as places to go to, which can be all that one is for (found while building) |
    | Operation, controller, function, renderer of `extensions` | always |
    | Locale key | the key is nowhere in the project as a text. Silent when a program puts keys together |
 
 4. **The comment** that silences: `// eligian-ignore <code>` on the line before. Without a code it is refused, and one that silences nothing is a finding itself (`ignore-unused`), or they stay forever.
 5. **Everywhere at once**: `eligian check` with `--only`; VS Code, where unused code fades out (`DiagnosticTag.Unnecessary`) with a quick fix; `eligian_check`, and so `eligian_verify`; the error list of the playground.
 6. The docs: each code in the diagnostics of the curriculum, `LANGUAGE_SPEC.md` for the comment, the READMEs.
+
+Found in the examples: two private actions of `examples/libraries` that nothing used (removed), and `shout` in the tour, which is there to be shown (kept with a comment).
 
 Exit: the success criterion, without the picture. The examples are clean, or what is unused in them is gone.
 
@@ -135,14 +137,14 @@ Exit: the examples are measured, and what is over the limit is something a perso
 - **Q1 (phase 2):** does the playground show all checks? It has them already (G3), so it costs no download, but the list of problems under a small screen gets longer. Proposed: yes, errors and warnings; what only informs stays out.
 - **Q2 (phase 3):** how does one ask for the graph and for what a change touches? They are answers and not findings, so an option of `check` fits badly. Proposed: `eligian_project` for agents, and for people a command, which D2 did not foresee. Needs your decision.
 - **Q3 (phase 3):** a quick fix that makes an action out of a duplicate, *Extract action*? Useful and much harder than removing something. Proposed: later.
-- **Q4 (phase 1):** the setting in VS Code: one for each kind, or one for all? Proposed: one for each kind, as now.
+- **Q4 (phase 1):** the setting in VS Code: one for each kind, as now (`eligian.validation.unused`).
 
 ## 7. Risks
 
 - **Wrong warnings.** The one unused thing that the prototype found in the examples was in use. Every rule needs tests with the ways around a reference: `$operationdata`, names that are put together, host modules, the locale files. The thirteen examples are the first test, and what a rule reports there is looked at by hand.
 - **CI of existing projects fails after an update**, when they use `--max-warnings 0` and have unused code. That is what D6 means, but it has to be at the top of the changelog, with how to silence it.
 - **Phase 2 changes what nobody asked for.** Hence the recording first, and one check at a time.
-- **The editor gets slower.** The rules that need the project run with a delay, as the separate checks do now, and only for what changed. A test sets a limit on the tour, the largest program.
+- **The editor gets slower.** The rules that need the project run with a delay, as the separate checks do now, and only for what changed. The analysis of the tour, the largest program, takes 0.1 s (phase 1).
 - **The language server sees another project than CI**: it knows the folder that is open, and CI the folder that is checked. What is reported in the editor about other files must say which folder it looked at.
 
 ## 8. Size

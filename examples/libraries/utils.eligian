@@ -67,11 +67,3 @@ action batchRemoveClass(selectors: array, className: string) [
     safeRemoveClass(@@selector, className)
   }
 ]
-
-/**
- * Private helper to log debug information
- * @param message Debug message to log
- */
-private action debugLog(message: string) [
-  log("DEBUG: " + message)
-]

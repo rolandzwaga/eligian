@@ -103,13 +103,11 @@ Located in `libraries/`:
   - `fadeIn()`, `fadeOut()` - Opacity animations
   - `slideInLeft()`, `slideInRight()`, `slideOut()` - Transform animations
   - `scaleIn()`, `rotate()` - Scale and rotation effects
-  - Private helper `resetTransforms()`
 
 - **[utils.eligian](libraries/utils.eligian)** - Safe utility actions:
   - `safeAddClass()`, `safeRemoveClass()`, `safeToggleClass()` - Class manipulation helpers
   - `safeSetContent()` - Content setting helper
   - `batchAddClass()`, `batchRemoveClass()` - Batch operations on multiple elements
-  - Private helper `debugLog()`
 
 - **[nested/](libraries/nested/)** - Library import chains:
   - `chain-test.eligian` imports `a.eligian`, which imports `b.eligian`, which imports `c.eligian`

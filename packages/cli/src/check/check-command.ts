@@ -18,11 +18,14 @@ import {
   type CheckFileResult,
   checkFiles,
   checkProgramAccessibility,
+  FINDING_KINDS,
+  type FindingKind,
+  findingKind,
   type SelectorNotInLayout,
 } from '@eligian/language';
 import { Effect } from 'effect';
 import { compileFile } from '../compile-file.js';
-import { expandPatterns, isLibrary, otherFile } from './files.js';
+import { expandPatterns, isEligianFile, isLibrary, isWholeProject, otherFile } from './files.js';
 import { lintCompiled } from './lint.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
 import { reviewConfig } from './review.js';
@@ -47,6 +50,10 @@ export interface CheckOptions {
   readonly css?: boolean;
   /** Also check the accessibility of the programs (default: on) */
   readonly a11y?: boolean;
+  /** Also report what nothing uses (default: on) */
+  readonly unused?: boolean;
+  /** Only errors and findings of these kinds (default: everything) */
+  readonly only?: readonly FindingKind[];
 }
 
 export interface CheckOutcome {
@@ -60,6 +67,14 @@ export interface CheckOutcome {
 /** Parse --format; undefined when it is not a known format. */
 export function parseCheckFormat(value: string): CheckFormat | undefined {
   return (CHECK_FORMATS as readonly string[]).includes(value) ? (value as CheckFormat) : undefined;
+}
+
+/** Parse --only: kinds with commas in between; null when one is not known. */
+export function parseKinds(value: string): readonly FindingKind[] | null {
+  const kinds = value.split(',').map(kind => kind.trim());
+  const isKind = (kind: string): kind is FindingKind =>
+    (FINDING_KINDS as readonly string[]).includes(kind);
+  return kinds.every(isKind) ? kinds : null;
 }
 
 /** Parse --max-warnings: a non-negative whole number; undefined otherwise. */
@@ -82,13 +97,20 @@ export async function runCheck(
     };
   }
 
-  const results = await checkPaths(files, {
+  const checked = await checkPaths(files, {
     selectorNotInLayout: options.selectorNotInLayout,
     lint: options.lint ?? false,
     review: options.review ?? false,
     css: options.css,
     a11y: options.a11y,
+    unused:
+      options.unused === false
+        ? undefined
+        : isWholeProject(patterns, options.cwd)
+          ? 'project'
+          : 'file',
   });
+  const results = options.only ? onlyKinds(checked, options.only) : checked;
   const summary = summarize(results);
   const output = formatResults(options.format, results, options.cwd, options.version);
 
@@ -105,6 +127,21 @@ export async function runCheck(
     exitCode: failed ? 1 : 0,
   };
 }
+
+/** The errors, and the findings of these kinds. A file that is not Eligian is there for its findings. */
+const onlyKinds = (
+  results: readonly CheckFileResult[],
+  kinds: readonly FindingKind[]
+): CheckFileResult[] =>
+  results
+    .map(({ file, diagnostics }) => ({
+      file,
+      diagnostics: diagnostics.filter(({ severity, code }) => {
+        const kind = findingKind(code);
+        return severity === 'error' || (kind !== undefined && kinds.includes(kind));
+      }),
+    }))
+    .filter(({ file, diagnostics }) => isEligianFile(file) || diagnostics.length > 0);
 
 /** The checks that need a compiled program. */
 export interface CompiledChecks {
@@ -123,10 +160,15 @@ export async function checkPaths(
   files: readonly string[],
   options: {
     readonly selectorNotInLayout?: SelectorNotInLayout;
+    /** Also report what nothing uses: of a whole project, or what a file can tell by itself */
+    readonly unused?: 'file' | 'project';
   } & CompiledChecks
 ): Promise<CheckFileResult[]> {
   const checked = await Effect.runPromise(
-    checkFiles(files, { selectorNotInLayout: options.selectorNotInLayout })
+    checkFiles(files, {
+      selectorNotInLayout: options.selectorNotInLayout,
+      unused: options.unused,
+    })
   );
   return withCompiledChecks(checked, options);
 }
@@ -168,6 +210,7 @@ export async function withCompiledChecks(
     if (!known) extra.set(owner, [...own, { ...diagnostic, file: owner }]);
   };
   for (const result of results) {
+    if (!isEligianFile(result.file)) continue;
     if (result.diagnostics.some(d => d.severity === 'error')) continue;
     if (isLibrary(await fs.promises.readFile(result.file, 'utf-8'))) continue;
     try {

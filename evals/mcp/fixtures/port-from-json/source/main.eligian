@@ -123,5 +123,5 @@ timeline "Timeline & Time" in "#stage" using raf {
   at 0s for @beat as open [ reveal("#c3-beat-1") ] [ conceal("#c3-beat-1") ]
   at open.end for @beat as ranges [ reveal("#c3-beat-2") ] [ conceal("#c3-beat-2") ]
   at ranges.end for 4s as targets target "#c3-box" [ addClass("is-lit") ] [ removeClass("is-lit") ]
-  at targets.end for @beat as recap [ reveal("#c3-beat-3") ] [ conceal("#c3-beat-3") ]
+  at targets.end for @beat [ reveal("#c3-beat-3") ] [ conceal("#c3-beat-3") ]
 }
