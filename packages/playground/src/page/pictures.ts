@@ -3,8 +3,8 @@
  * address in the code. They stay out of a link, which would get far too long.
  */
 import type { EditorView } from '@codemirror/view';
+import { attempt } from './attempt.js';
 import { extensionOf } from './editors.js';
-import { attempt } from './project.js';
 
 export type Pictures = Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
 
