@@ -14,6 +14,7 @@ const CODES = new Set([
   'unknown_css_class_in_selector',
   'unknown_css_id_in_selector',
   'parameter_type',
+  'unknown-field',
 ]);
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -30,10 +31,10 @@ export function didYouMeanCodeActions(
     };
     if (!code || !CODES.has(code)) continue;
     const text = document.textDocument.getText(diagnostic.range);
-    // A value outside a fixed list is the whole string; a selector or class name is a part of it
+    // A value outside a fixed list is the whole string, or the name of a field; a selector or class name is a part of it
     const unknown =
       code === 'parameter_type'
-        ? /^(["'])(.+)\1$/.exec(text)?.[2]
+        ? /^(["']?)(.+)\1$/.exec(text)?.[2]
         : /'([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
 

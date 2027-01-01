@@ -25,6 +25,7 @@ import type {
 import { isDefaultImport, isOperationCall, isStringLiteral } from '../generated/ast.js';
 import { inferAssetTypeFromKeyword } from '../type-system-typir/inference/import-inference.js';
 import type { LabelRegistryService } from '../type-system-typir/utils/label-registry.js';
+import { showAnnotation } from '../typing/types.js';
 import { inferAssetType } from '../utils/asset-type-inference.js';
 import { createMarkdownHover } from '../utils/hover-utils.js';
 import { MarkdownBuilder } from '../utils/markdown-builder.js';
@@ -110,7 +111,7 @@ export function buildEventActionHoverMarkdown(eventAction: EventActionDefinition
   if (eventAction.parameters.length > 0) {
     builder.text('**Parameters:**');
     const paramItems = eventAction.parameters.map((param, i) => {
-      const type = param.type ? ` (\`${param.type}\`)` : '';
+      const type = param.type ? ` (\`${showAnnotation(param.type)}\`)` : '';
       return `\`${param.name}\`${type} - index ${i} in \`eventArgs\``;
     });
     builder.list(paramItems).blank();

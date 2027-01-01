@@ -267,6 +267,22 @@ describe('formatter (audit idea #15)', () => {
     expect(formatted.text).toBe(property);
   });
 
+  test('the types of parameters (spec 070)', async () => {
+    const source =
+      'action f(a :  string [ ], b:{title:string,year ? :number}  [], c:"a"|  "b", d:(  "a"|"b" )[ ]) [ log(a) ]';
+    const once = await formatSource(source);
+    expect(once.errors).toEqual([]);
+    expect(once.text).toBe(
+      'action f(a: string[], b: { title: string, year?: number }[], c: "a" | "b", d: ("a" | "b")[]) [ log(a) ]'
+    );
+    expect((await formatSource(once.text)).text).toBe(once.text);
+
+    const long = 'action f(a: {\ntitle:string,\n    year: number }, b) [ log(a) ]';
+    expect((await formatSource(long)).text).toBe(
+      'action f(a: {\n  title: string,\n  year: number\n}, b) [ log(a) ]'
+    );
+  });
+
   test('a document with syntax errors is not formatted', async () => {
     const result = await formatSource('action a( [ ');
     expect(result.changed).toBe(false);

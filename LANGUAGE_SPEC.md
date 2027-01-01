@@ -736,7 +736,7 @@ elements marked with `data-flip-id` between two views. Declared at most once
 
 - **Declarations** give the editor and the compiler the signatures: validation (argument
   count and types), completion and signature help work as for Eligius operations. A parameter
-  is `name`, `name?` (optional) or `name: string|number|boolean|object|array`; an untyped one
+  is `name`, `name?` (optional) or `name: <type>` ([9.2](#92-supported-types)); an untyped one
   takes any value. The arguments become the operation data under the parameter names.
 - **Rules:** one extensions import per program; a relative path to a `.js`, `.mjs`, `.ts`,
   `.mts`, `.jsx` or `.tsx` file; no name of an Eligius operation or controller (Eligius refuses
@@ -2296,7 +2296,7 @@ timeline "phone" in "#app" using raf {
 ```
 
 - **`message <name>(<name>: <type>, …)? kept?`** in a library or a program. The types are
-  `string`, `number` and `boolean`, and every argument has one. Without arguments the parentheses
+  `string`, `number`, `boolean` and lists of values (`"A" | "B"`), and every argument has one. Without arguments the parentheses
   may be left out.
 - **`channel "<name>"`**, once in a program, connects it to the other presentations on the
   channel with that name. Without it, a program that sends or receives is an error
@@ -3940,6 +3940,12 @@ action demo(selector: string, duration: number) [
 | `boolean` | Boolean values | `true`, `false` |
 | `object` | Object literals | `{opacity: 1}` |
 | `array` | Array literals | `[1, 2, 3]` |
+| `"append" \| "prepend"` | One of these values (texts or numbers) | `"append"` |
+| `string[]` | A list of texts; any type can come before `[]` | `["a", "b"]` |
+| `{ title: string, year?: number }` | An object with these fields; with `?` a field may be left out | `{ title: "x" }` |
+
+They can be combined: `{ title: string, tags: string[] }[]`, `("a" | "b")[]`, `string | number`.
+`object` and `array` stand for any object and any list.
 
 ### 9.3 Type Checking
 
@@ -3964,36 +3970,59 @@ timeline "test" in "#app" using raf {
 }
 ```
 
-The type of an argument is followed through constants, annotated parameters and operators. A wrong
-type is an **error** in an action call that is an event itself (`at`, its `for` and `if`, a
-`sequence` item) and for a literal argument of an operation. Everywhere else it is a **warning**:
-`selectElement(@n)` with `const n = 5`, and an action call in a block, in another action, in
-`stagger … with` or in `run`. What is only known while the presentation plays (`$operationdata.x`, a
-parameter without an annotation) is not checked.
+The type of an argument is followed through constants, annotated parameters, operators, and the
+items and fields of lists and objects. A wrong value is an **error** when the operation that gets
+it throws, or does nothing with it, for a literal argument of an operation, and in an action call
+that is an event itself (`at`, its `for` and `if`, a `sequence` item). Otherwise it is a
+**warning**. What is only known while the presentation plays is not checked. The setting
+`eligian.validation.types` and `eligian check --no-types` turn the warnings off.
+
+**Fields and items** are checked down to the one that is wrong:
+
+```eligian
+action card(item: { title: string, year?: number }) [
+  selectElement("#card")
+  setElementText($operationdata.item.title)
+]
+
+const MORE = { title: "x", size: 5 }
+
+timeline "test" in "#app" using raf {
+  at 0s..1s card({ title: "x" })     // ✅ 'year' may be left out
+  at 1s..2s card({ titel: "x" })     // ⚠ takes no field 'titel'. Did you mean: title?
+  at 2s..3s card(@MORE)            // ✅ a constant may have more fields
+}
+```
+
+A field that is read and that is not there is a warning too (`unknown-field`): `@@c.titel` in
+`for (c in [{ title: "x" }])`, also when the list is a constant or a parameter with a type.
 
 ### 9.4 Parameters without an annotation
 
-A parameter without a type annotation is not checked, and its type is not inferred from the
-operations that use it: `action f(selector) [ selectElement(selector) ]` accepts `f(42)`.
-Write `selector: string` to have the calls checked.
+What an action does with a parameter says what it takes, also when it gives the parameter to
+another action:
+
+```eligian
+action place(text, mode) [
+  selectElement("#a")
+  setElementContent(text, mode)
+]
+
+timeline "test" in "#app" using raf {
+  // ❌ ERROR: Parameter 'mode' of action 'place' gets "apend", but 'insertionType' of
+  // 'setElementContent' expects one of: overwrite, append, prepend. Did you mean: append?
+  at 0s..1s place("x", "apend")
+}
+```
+
+This goes for the fields that it reads too: `for (c in cards) { setElementText(@@c.title) }` asks
+for a list of objects with a `title`. What stands under an `if` that looks at a value, or comes
+after the action wrote the parameter itself (`setOperationData`), does not count.
 
 ### 9.5 Gradual Typing
 
-Type checking is **opt-in**. Untyped code works unchanged:
-
-```eligian
-// ✅ No type annotations - no type checking
-action oldStyle(selector, duration) [
-  selectElement(selector)
-  animate({opacity: 1}, duration)
-]
-
-// ✅ Mixed typed/untyped parameters
-action mixed(selector: string, duration) [
-  selectElement(selector)  // selector type-checked
-  animate({opacity: 1}, duration)  // duration not checked
-]
-```
+Annotations stay **optional**. They say what an action takes when its operations do not, and they
+name the fields of an object for whoever calls the action.
 
 ---
 

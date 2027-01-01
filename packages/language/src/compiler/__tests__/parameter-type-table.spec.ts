@@ -2,20 +2,20 @@ import { PARAMETER_TYPES } from 'eligius/metadata';
 import type { AstNode } from 'langium';
 import { describe, expect, it } from 'vitest';
 import type { Expression } from '../../generated/ast.js';
-import { operationArgumentProblem } from '../../typing/check-arguments.js';
+import { operationArgumentProblems } from '../../typing/check-arguments.js';
 
-const LITERALS: readonly (AstNode & { readonly value?: unknown })[] = [
+const LITERALS: readonly (AstNode & Record<string, unknown>)[] = [
   { $type: 'StringLiteral', value: 'x' },
   { $type: 'NumberLiteral', value: 1 },
   { $type: 'BooleanLiteral', value: true },
-  { $type: 'ObjectLiteral' },
-  { $type: 'ArrayLiteral' },
+  { $type: 'ObjectLiteral', properties: [] },
+  { $type: 'ArrayLiteral', elements: [] },
 ];
 
 const accepted = (type: (typeof PARAMETER_TYPES)[number]): string[] =>
   LITERALS.filter(
     literal =>
-      operationArgumentProblem(
+      operationArgumentProblems(
         {
           systemName: 'x',
           description: '',
@@ -24,8 +24,8 @@ const accepted = (type: (typeof PARAMETER_TYPES)[number]): string[] =>
           outputs: [],
         },
         0,
-        literal as Expression
-      ) === undefined
+        literal as AstNode as Expression
+      ).length === 0
   ).map(({ $type }) => $type);
 
 describe('the literals that fit a parameter type of Eligius', () => {

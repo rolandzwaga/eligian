@@ -12,8 +12,8 @@ import {
 } from '../../generated/ast.js';
 import {
   type ArgumentProblem,
-  actionArgumentProblem,
-  operationArgumentProblem,
+  actionArgumentProblems,
+  operationArgumentProblems,
 } from '../../typing/check-arguments.js';
 import { itemsOf } from '../../typing/expression-types.js';
 import { implicitArguments } from '../../typing/parameter-uses.js';
@@ -160,9 +160,10 @@ export class ParameterValidator extends BaseValidator {
     const { signature, from } = receiver;
     call.args.slice(from).forEach((argument, index) => {
       if (signature.parameters[index]?.name === SEPARATELY_CHECKED[signature.systemName]) return;
-      const problem = operationArgumentProblem(signature, index, argument);
-      if (problem)
-        this.report(problem, { node: call, property: 'args', index: index + from }, accept);
+      const place = { node: call, property: 'args', index: index + from };
+      for (const problem of operationArgumentProblems(signature, index, argument)) {
+        this.report(problem, place, accept);
+      }
     });
   }
 
@@ -176,26 +177,30 @@ export class ParameterValidator extends BaseValidator {
     if (call.args.length !== parameters.length) return; // checkParameterCount
     const isEvent = isEventCall(call);
     parameters.forEach((parameter, index) => {
-      const problem = actionArgumentProblem(action, parameter, call.args[index], isEvent);
-      if (problem) this.report(problem, { node: call, property: 'args', index }, accept);
+      const place = { node: call, property: 'args', index };
+      for (const problem of actionArgumentProblems(action, parameter, call.args[index], isEvent)) {
+        this.report(problem, place, accept);
+      }
     });
     const stagger = call.$container;
     const [item] = action.parameters;
     if (implicit === 0 || !item || !isStaggerBlock(stagger)) return;
     for (const { value, node } of itemsOf(stagger.items)) {
-      const problem = actionArgumentProblem(action, item, value, false);
-      if (problem) this.report(problem, { node }, accept);
+      const place = value === node ? undefined : { node };
+      for (const problem of actionArgumentProblems(action, item, value, false, place)) {
+        this.report(problem, { node }, accept);
+      }
     }
   }
 
   private report(
-    { severity, message, suggestions }: ArgumentProblem,
-    place: DiagnosticInfo<AstNode>,
+    { severity, message, suggestions, place }: ArgumentProblem,
+    argument: DiagnosticInfo<AstNode>,
     accept: ValidationAcceptor
   ): void {
     if (severity === 'warning' && !this.services.validation.Settings.types) return;
     const code = diagnosticCode('parameter_type');
     const data = suggestions.length > 0 ? { data: { code, suggestions } } : {};
-    accept(severity, message, { ...place, code, ...data });
+    accept(severity, message, { ...(place ?? argument), code, ...data } as DiagnosticInfo<AstNode>);
   }
 }

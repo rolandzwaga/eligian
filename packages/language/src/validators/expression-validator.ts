@@ -22,12 +22,15 @@ import {
   isObjectProperty,
   isUnaryExpression,
   isVariableDeclaration,
+  type PropertyChainReference,
   type SystemPropertyReference,
   type UnaryExpression,
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
+import { unknownField } from '../typing/expression-types.js';
 import { isEngineScopeName, itemNamesAt } from '../utils/scope-names.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 
@@ -141,6 +144,30 @@ export class ExpressionValidator extends BaseValidator {
       `Nothing sets '@@${node.name}' here, so it has no value at runtime. ${hint}`,
       { node, data: { code: UNKNOWN_SCOPE_NAME_CODE } }
     );
+  }
+
+  /** `@@card.titel`, where the items of the list have a `title` */
+  checkField(
+    node: SystemPropertyReference | PropertyChainReference,
+    accept: ValidationAcceptor
+  ): void {
+    if (!this.services.validation.Settings.types) return;
+    const unknown = unknownField(node);
+    if (!unknown) return;
+    const { name, names } = unknown;
+    const suggestions = findSimilar(name, names);
+    const hint =
+      suggestions.length > 0
+        ? `. Did you mean: ${suggestions.join(', ')}?`
+        : ` (it has: ${names.join(', ') || 'no fields'})`;
+    const code = diagnosticCode('unknown-field');
+    accept('warning', `There is no field '${name}' in this value${hint}`, {
+      node,
+      property: 'properties',
+      index: node.properties.indexOf(name),
+      code,
+      data: { code, ...(suggestions.length > 0 && { suggestions }) },
+    });
   }
 
   /**

@@ -27,7 +27,7 @@ import type {
 } from '../generated/ast.js';
 import { isEventActionDefinition } from '../generated/ast.js';
 import { typeOf } from '../typing/expression-types.js';
-import { jsonType } from '../typing/types.js';
+import { annotated, jsonType } from '../typing/types.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
 import { registerImportInference } from './inference/import-inference.js';
@@ -187,14 +187,16 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
       Parameter: (param: Parameter) => {
         if (param.type) {
           // Map type annotation to Typir type
-          return this.resolveTypirPrimitiveType(param.type) ?? this.unknownType;
+          return (
+            this.resolveTypirPrimitiveType(jsonType(annotated(param.type))) ?? this.unknownType
+          );
         }
         // The handler of a message knows the types from its declaration (spec 067)
         const handler = param.$container;
         if (isEventActionDefinition(handler)) {
           const message = handler.message?.ref;
           const type = message && handlerArguments(message)[param.$containerIndex ?? 0]?.type;
-          if (type) return this.resolveTypirPrimitiveType(type) ?? this.unknownType;
+          if (type) return this.resolveTypirPrimitiveType(jsonType(type)) ?? this.unknownType;
         }
         // No annotation - let Typir infer from usage
         return InferenceRuleNotApplicable;
@@ -240,7 +242,7 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
   private operatorType(node: UnaryExpression | BinaryExpression): Type {
     const name = jsonType(typeOf(node));
-    return (name && this.resolveTypirPrimitiveType(name)) ?? this.dynamicType;
+    return this.resolveTypirPrimitiveType(name) ?? this.dynamicType;
   }
 
   /**
@@ -253,7 +255,7 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
    * @param typeName Type annotation text
    * @returns The matching primitive type, or `undefined` if unmapped
    */
-  private resolveTypirPrimitiveType(typeName: string): PrimitiveType | undefined {
+  private resolveTypirPrimitiveType(typeName: string | undefined): PrimitiveType | undefined {
     switch (typeName) {
       case 'string':
         return this.stringType;

@@ -9,7 +9,7 @@ import { getAllOperationNames, hasOperation } from '../../compiler/operations/in
 import { validateParameterCount } from '../../compiler/operations/validator.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import { isInteractionStatement, isProgram, type LibraryImport } from '../../generated/ast.js';
-import { operationArgumentProblem } from '../../typing/check-arguments.js';
+import { operationArgumentProblems } from '../../typing/check-arguments.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
@@ -65,13 +65,9 @@ export class LibraryOperationValidator extends BaseValidator {
         continue;
       }
       for (const [index, argument] of call.args.entries()) {
-        const problem = operationArgumentProblem(signature, index, argument);
-        if (!problem) continue;
-        report(
-          `${name}(…)${where}: ${problem.message}`,
-          diagnosticCode('parameter_type'),
-          problem.severity
-        );
+        for (const { message, severity } of operationArgumentProblems(signature, index, argument)) {
+          report(`${name}(…)${where}: ${message}`, diagnosticCode('parameter_type'), severity);
+        }
       }
     }
   }

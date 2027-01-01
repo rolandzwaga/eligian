@@ -20,7 +20,7 @@ import {
 import { translateParameterType } from '../hover/hover-builders.js';
 import { extractJSDoc } from '../jsdoc/jsdoc-extractor.js';
 import { textKinds } from '../typing/parameter-uses.js';
-import { TEXT_KIND_NAMES } from '../typing/types.js';
+import { showAnnotation, TEXT_KIND_NAMES } from '../typing/types.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 export interface CallParameter {
@@ -52,7 +52,7 @@ export function messageCallSignature(
     documentation: jsdoc?.description || undefined,
     parameters: message.parameters.map(({ name, type }) => ({
       name,
-      type,
+      type: showAnnotation(type),
       optional: false,
       description: jsdoc?.params.find(param => param.name === name)?.description,
     })),
@@ -87,7 +87,7 @@ function actionSignature(action: ActionDefinition, comments?: CommentProvider): 
       const doc = jsdoc?.params.find(p => p.name === parameter.name);
       return {
         name: parameter.name,
-        type: parameter.type ?? doc?.type,
+        type: parameter.type ? showAnnotation(parameter.type) : doc?.type,
         optional: doc?.optional === true,
         description:
           [roleNote(parameter.name), doc?.description ?? ''].filter(Boolean).join(' · ') ||

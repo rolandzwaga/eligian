@@ -83,7 +83,7 @@ Eligian checks far more than syntax, and the checks are the main reason to write
 
 - **Operation dataflow**: each operation declares what it needs in the operation data (`addClass` needs a `selectedElement`), what it provides and what it erases. Calling `addClass` in a block that has selected nothing is an error at compile time, not a silent no-op at runtime.
 - **Selectors and class names** are checked against the imported CSS and layout HTML, with "did you mean" suggestions. `eligian_check` treats an id selector that is in the CSS but not in the layout as a warning.
-- **Types**: optional annotations on action parameters (`selector: string`), checked at every call. Types are `string`, `number`, `boolean`, `object`, `array`; a parameter without an annotation is not checked.
+- **Types**: optional annotations on action parameters (`selector: string`), checked at every call. Types are `string`, `number`, `boolean`, `object`, `array`, lists of values (`"on" | "off"`), `string[]` and `{ title: string, year?: number }`. A parameter without an annotation is checked against the operations that use it.
 - **Eligius lint**: the compiled configuration is linted by Eligius' own linter, findings mapped back to the source line.
 - **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) a class that is added and never removed (`class-never-removed`) or a state that a seek would leave wrong (`state-not-restored`).
 - **Project**: what nothing uses (`unused-*`, warnings), and as information what is written twice (`repeated-operations`, `same-action`), in the wrong place (`action-for-one-program`) or too big (`large-action`).

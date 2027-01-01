@@ -6,6 +6,7 @@ import {
   isExtensionsImport,
   isOperationCall,
 } from '../generated/ast.js';
+import { annotated, jsonType, showAnnotation } from '../typing/types.js';
 import { eligiusTypeToDslAnnotation } from '../utils/event-arg-types.js';
 import { isMessageHandler } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -310,17 +311,17 @@ export class EventActionValidator extends BaseValidator {
       if (expected === undefined) {
         accept(
           'error',
-          `Type mismatch for parameter '${param.name}': declared as '${param.type}' but event provides '${eventArg.type}', which has no Eligian type annotation. Remove the annotation.`,
+          `Type mismatch for parameter '${param.name}': declared as '${showAnnotation(param.type)}' but event provides '${eventArg.type}', which has no Eligian type annotation. Remove the annotation.`,
           {
             node: param,
             property: 'type',
             code: diagnosticCode('event_type_mismatch'),
           }
         );
-      } else if (param.type !== expected) {
+      } else if (jsonType(annotated(param.type)) !== expected) {
         accept(
           'error',
-          `Type mismatch for parameter '${param.name}': declared as '${param.type}' but event provides '${eventArg.type}' (annotate as '${expected}')`,
+          `Type mismatch for parameter '${param.name}': declared as '${showAnnotation(param.type)}' but event provides '${eventArg.type}' (annotate as '${expected}')`,
           {
             node: param,
             property: 'type',

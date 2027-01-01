@@ -55,6 +55,7 @@ describe('@eligian/language/mcp', () => {
       'resolveRouteTime',
       'scanLayoutElements',
       'selectorNames',
+      'showAnnotation',
       'similarTimelineNames',
       'textKinds',
       'timelineFindings',

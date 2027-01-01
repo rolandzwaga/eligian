@@ -75,7 +75,7 @@ import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
 import { cssUseAt } from './lsp/css-navigation.js';
 import type { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
 import { textKinds } from './typing/parameter-uses.js';
-import { TEXT_KIND_NAMES, type TextKind } from './typing/types.js';
+import { showAnnotation, TEXT_KIND_NAMES, type TextKind } from './typing/types.js';
 import { createMarkdownHover } from './utils/hover-utils.js';
 import { getOperationCallName } from './utils/operation-call-utils.js';
 import { resolveImportRelativePath } from './utils/path-utils.js';
@@ -354,7 +354,7 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
           // No JSDoc found, show basic action signature
           const params = actionDef.parameters
             .map(p => {
-              const type = p.type ? `: ${p.type}` : '';
+              const type = p.type ? `: ${showAnnotation(p.type)}` : '';
               return `${p.name}${type}`;
             })
             .join(', ');

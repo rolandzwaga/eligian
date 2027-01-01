@@ -26,7 +26,12 @@ import { AstUtils } from 'langium';
 import { OperationDataflow } from '../dataflow/operation-dataflow.js';
 import type { TransformError } from '../errors/index.js';
 import type { ActionDefinition, Program } from '../generated/ast.js';
-import { channelOf, messagesOfProgram, resolveMessage } from '../utils/message-scope.js';
+import {
+  channelOf,
+  messageArgumentType,
+  messagesOfProgram,
+  resolveMessage,
+} from '../utils/message-scope.js';
 import {
   getEventActions,
   getInteractionStatements,
@@ -411,7 +416,9 @@ const messagesConfig = (
       channel,
       declarations: messages.map(({ name, parameters, kept }) => ({
         name,
-        ...(parameters.length > 0 ? { argumentTypes: parameters.map(({ type }) => type) } : {}),
+        ...(parameters.length > 0
+          ? { argumentTypes: parameters.flatMap(({ type }) => messageArgumentType(type) ?? []) }
+          : {}),
         ...(kept ? { kept } : {}),
       })),
     },

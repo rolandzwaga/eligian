@@ -12,17 +12,18 @@ import {
   isActionDefinition,
   isForStatement,
   isIfStatement,
-  isObjectLiteral,
   isOperationCall,
   isParameterReference,
+  isPropertyChainReference,
   isStaggerBlock,
+  isSystemPropertyReference,
   isWithStatement,
   type OperationCall,
   type Parameter,
 } from '../generated/ast.js';
-import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
-import { base, LIST, members, type TextKind, type Type } from './types.js';
+import { base, LIST, listOf, members, type TextKind, type Type } from './types.js';
 
 export interface ParameterUse {
   readonly type: Type;
@@ -31,10 +32,14 @@ export interface ParameterUse {
   /** The parameter of the receiver */
   readonly input: string;
   /**
-   * Under an `if` that looks at a parameter of an action, or after the action wrote another value
+   * Under an `if` that looks at a value that is only known while playing, or after the action wrote another value
    * in its place: the value of a call may never come here.
    */
   readonly depends: boolean;
+  /** How many fields and items deep in the value of the parameter: 0 is the value itself */
+  readonly depth: number;
+  /** The receiver does without it too */
+  readonly optional?: boolean;
 }
 
 type Uses = ReadonlyMap<string, readonly ParameterUse[]>;
@@ -64,17 +69,29 @@ export function argumentUses(
   const input = receiver?.signature.parameters[index - receiver.from];
   if (!receiver || !input) return [];
   const type = parameterTypes(receiver.signature)[index - receiver.from];
-  return [{ type, receiver: receiver.signature.systemName, input: input.name, depends: false }];
+  return [
+    {
+      type,
+      receiver: receiver.signature.systemName,
+      input: input.name,
+      depends: false,
+      depth: 0,
+      optional: !input.required,
+    },
+  ];
 }
 
-/** Whether `node` only runs when a condition on a parameter holds */
+const isRuntimeRead = (node: AstNode): boolean =>
+  isParameterReference(node) || isSystemPropertyReference(node) || isPropertyChainReference(node);
+
+/** Whether `node` only runs when a condition on a value holds */
 function underCondition(node: AstNode, action: ActionDefinition): boolean {
   for (let at: AstNode = node; at !== action && at.$container; at = at.$container) {
     const container = at.$container;
     if (
       isIfStatement(container) &&
       at.$containerProperty !== 'condition' &&
-      AstUtils.streamAst(container.condition).some(isParameterReference)
+      AstUtils.streamAst(container.condition).some(isRuntimeRead)
     ) {
       return true;
     }
@@ -82,13 +99,29 @@ function underCondition(node: AstNode, action: ActionDefinition): boolean {
   return false;
 }
 
-/** The names that `setOperationData({ … })` and `setData({ "$operationdata.…": … })` write */
-function writtenNames(call: OperationCall): readonly string[] {
-  const name = getOperationCallName(call);
-  const [data] = call.args;
-  if ((name !== 'setOperationData' && name !== 'setData') || !isObjectLiteral(data)) return [];
-  return data.properties.map(({ key }) => String(key).replace(/^\$operationdata\./, ''));
+/** What `expression` reads of a parameter: the names after it, `null` for an item of a list */
+function partOf(
+  expression: Expression
+): { readonly parameter: Parameter; readonly path: readonly (string | null)[] } | undefined {
+  if (isParameterReference(expression)) {
+    const parameter = expression.parameter?.ref;
+    return parameter && { parameter, path: [] };
+  }
+  const read = readOf(expression);
+  if (!read) return undefined;
+  if (read.parameter) return { parameter: read.parameter, path: read.fields };
+  const list = partOf(read.collection);
+  return list && { ...list, path: [...list.path, null, ...read.fields] };
 }
+
+/** What a value is that has `type` at `path`. `optional`: the last field does not have to be there. */
+const around = (type: Type, path: readonly (string | null)[], optional = false): Type =>
+  path.reduceRight((inner: Type, step, index): Type => {
+    if (step === null) return listOf(inner);
+    const isOptional = optional && index === path.length - 1;
+    const field = { type: inner, ...(isOptional && { optional }) };
+    return { kind: 'object', open: true, fields: { [step]: field } };
+  }, type);
 
 interface Known {
   readonly uses: Uses;
@@ -129,13 +162,18 @@ export function usesOf(
   const calls: [OperationCall, ActionDefinition | undefined][] = [];
   const written = new Set<string>();
   const note = (node: AstNode, value: Expression | undefined, of: readonly ParameterUse[]) => {
-    if (of.length === 0 || !isParameterReference(value)) return;
-    const parameter = value.parameter?.ref;
-    if (!parameter || !action.parameters.includes(parameter)) return;
+    const part = of.length > 0 && value ? partOf(value) : undefined;
+    if (!part || !action.parameters.includes(part.parameter)) return;
+    const { parameter, path } = part;
     const depends = written.has(parameter.name) || underCondition(node, action);
     uses.set(parameter.name, [
       ...(uses.get(parameter.name) ?? []),
-      ...of.map(use => (depends ? { ...use, depends } : use)),
+      ...of.map(use => ({
+        ...use,
+        type: around(use.type, path, use.optional),
+        depth: use.depth + path.length,
+        depends: depends || use.depends,
+      })),
     ]);
   };
 
@@ -143,16 +181,16 @@ export function usesOf(
     if (isWithStatement(node)) {
       const type = base('string', 'selector');
       note(node, node.selector, [
-        { type, receiver: 'selectElement', input: 'selector', depends: false },
+        { type, receiver: 'selectElement', input: 'selector', depends: false, depth: 0 },
       ]);
     } else if (isForStatement(node)) {
       note(node, node.collection, [
-        { type: LIST, receiver: 'for', input: 'collection', depends: false },
+        { type: LIST, receiver: 'for', input: 'collection', depends: false, depth: 0 },
       ]);
     } else if (isOperationCall(node)) {
       calls.push([node, calledAction(node)]);
       node.args.forEach((argument, index) => {
-        if (isParameterReference(argument)) {
+        if (partOf(argument)) {
           note(node, argument, argumentUses(node, index, inside));
         }
       });

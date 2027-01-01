@@ -96,7 +96,7 @@ ChannelDeclaration:
  *
  * With `kept`, a presentation that opens later receives the last one too.
  * Declared in a library, both sides import the same message. An argument is a
- * string, a number or a boolean.
+ * string, a number or a boolean, or one of a list of them (`"A" | "B"`).
  */
 MessageDeclaration:
     'message' name=ActionName
@@ -104,10 +104,7 @@ MessageDeclaration:
     kept?='kept'?;
 
 MessageParameter:
-    name=Identifier ':' type=MessageArgumentType;
-
-MessageArgumentType returns string:
-    'string' | 'number' | 'boolean';
+    name=Identifier ':' type=TypeAnnotation;
 
 /** A message with its arguments, after `send`. */
 MessageCall:
@@ -444,16 +441,31 @@ Parameter:
     name=Identifier (':' type=TypeAnnotation)?;
 
 /**
- * Type Annotation - Optional type hint for parameters
+ * Type Annotation - what a parameter takes (spec 070)
  *
- * Supported types:
- *   string  - String literals and selectors
- *   number  - Numeric values (durations, offsets, etc.)
- *   boolean - Boolean values
- *   object  - Object literals
- *   array   - Array literals
+ *   string, number, boolean
+ *   object, array                       any object, any list
+ *   "append" | "prepend"                one of these values
+ *   string[]                            a list of texts
+ *   { title: string, year?: number }      an object with these fields
+ *   { title: string }[], ("a" | "b")[]    lists of those
  */
-TypeAnnotation returns string:
+TypeAnnotation:
+    ListType ({infer UnionType.types+=current} ('|' types+=ListType)+)?;
+
+ListType infers TypeAnnotation:
+    SingleType ({infer ListType.item=current} '[' ']')*;
+
+SingleType infers TypeAnnotation:
+    {infer NamedType} typeName=TypeName
+    | {infer ValueType} value=(STRING | NUMBER)
+    | {infer FieldsType} '{' (fields+=TypeField (',' fields+=TypeField)*)? '}'
+    | '(' TypeAnnotation ')';
+
+TypeField:
+    key=(FeatureName | STRING) (optional?='?')? ':' type=TypeAnnotation;
+
+TypeName returns string:
     'string' | 'number' | 'boolean' | 'object' | 'array';
 
 /**

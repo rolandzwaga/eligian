@@ -60,6 +60,7 @@ export {
   isInlineEndableAction,
   isProgram,
   type Program,
+  type TypeAnnotation,
 } from './generated/ast.js';
 export { rewriteHtmlAddresses } from './html/html-addresses.js';
 // JSDoc exports (for template generation)

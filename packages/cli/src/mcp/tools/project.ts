@@ -34,6 +34,7 @@ import {
   readLocaleKeys,
   resolveImportRelativePath,
   STARTERS,
+  type TypeAnnotation,
   touchesOf,
   withLoadedDocuments,
 } from '@eligian/language';
@@ -49,6 +50,7 @@ import {
   programRoutes,
   resolveRouteTime,
   selectorNames,
+  showAnnotation,
   textKinds,
   timelineFindings,
   timelineNamed,
@@ -558,7 +560,7 @@ function inspect(
     readonly name: string;
     readonly parameters?: readonly {
       readonly name: string;
-      readonly type?: string;
+      readonly type?: TypeAnnotation;
       readonly optional: boolean;
     }[];
   }) => ({
@@ -567,7 +569,7 @@ function inspect(
       .filter(({ name }) => name)
       .map(parameter => ({
         name: parameter.name,
-        ...(parameter.type === undefined ? {} : { type: parameter.type }),
+        ...(parameter.type === undefined ? {} : { type: showAnnotation(parameter.type) }),
         optional: parameter.optional,
       })),
   });

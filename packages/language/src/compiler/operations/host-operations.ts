@@ -32,6 +32,7 @@ import {
   isProgram,
   type Program,
 } from '../../generated/ast.js';
+import { annotated, jsonType, members } from '../../typing/types.js';
 import type { OperationParameter, OperationSignature, ParameterType } from './types.js';
 
 /** The extensions import of the program containing `context`, if any. */
@@ -70,19 +71,25 @@ export function hostChoreographies(context: AstNode | undefined): HostChoreograp
   return declarationsOf(extensionsImportOf(context)).filter(isHostChoreography);
 }
 
-const TYPES: Record<string, ParameterType> = {
+const TYPES = {
   string: 'ParameterType:string',
   number: 'ParameterType:number',
   boolean: 'ParameterType:boolean',
   object: 'ParameterType:object',
   array: 'ParameterType:array',
-};
+} as const;
 
 function parameter(declaration: HostParameter): OperationParameter {
+  const shape = declaration.type && annotated(declaration.type);
+  const types = (shape ? members(shape) : []).flatMap(type => {
+    const json = jsonType(type);
+    return json ? [TYPES[json]] : [];
+  });
   return {
     name: declaration.name,
     // Untyped: any of the basic types (an empty list would accept nothing)
-    type: declaration.type ? [TYPES[declaration.type]] : Object.values(TYPES),
+    type: types.length > 0 ? [...new Set<ParameterType>(types)] : Object.values(TYPES),
+    ...(shape && { shape }),
     required: !declaration.optional,
     description: undefined,
   };

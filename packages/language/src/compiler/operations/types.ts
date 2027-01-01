@@ -13,6 +13,7 @@
  */
 
 import type { IEngineConfiguration, metadata } from 'eligius';
+import type { Type } from '../../typing/types.js';
 
 /**
  * Rich parameter types from Eligius metadata.
@@ -71,6 +72,8 @@ export interface OperationParameter {
   name: string;
   /** Parameter type - array of semantic types OR array of allowed constant values */
   type: ParameterType[] | ConstantValue[];
+  /** The same, and more exact: the fields of an object, the items of a list (spec 070) */
+  shape?: Type;
   /** Whether this parameter is required */
   required: boolean;
   /** Default value if parameter is optional and not provided */

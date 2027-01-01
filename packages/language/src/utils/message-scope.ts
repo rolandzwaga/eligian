@@ -20,7 +20,9 @@ import {
   type MessageCall,
   type MessageDeclaration,
   type Program,
+  type TypeAnnotation,
 } from '../generated/ast.js';
+import { annotated, base, jsonType, showAnnotation, type Type } from '../typing/types.js';
 import {
   type ActionScopeRoot,
   getActionScopeRoot,
@@ -119,10 +121,18 @@ export function messagesOfProgram(
  */
 export const handlerArguments = (
   message: MessageDeclaration
-): readonly { readonly name: string; readonly type: string }[] => [
-  ...message.parameters,
-  { name: 'the sender', type: 'string' },
+): readonly { readonly name: string; readonly type: Type }[] => [
+  ...message.parameters.map(({ name, type }) => ({ name, type: annotated(type) })),
+  { name: 'the sender', type: base('string') },
 ];
+
+/** What the engine calls the type of an argument. Another one is an error (`checkMessage`). */
+export function messageArgumentType(
+  annotation: TypeAnnotation | undefined
+): 'string' | 'number' | 'boolean' | undefined {
+  const type = jsonType(annotated(annotation));
+  return type === 'object' || type === 'array' ? undefined : type;
+}
 
 /** Whether `node` is an `on message …`, also while its message is not there yet. */
 export const isMessageHandler = (node: EventActionDefinition): boolean =>
@@ -131,4 +141,4 @@ export const isMessageHandler = (node: EventActionDefinition): boolean =>
 
 /** `vote(answer: string)`, as in its declaration. */
 export const messageSignature = (message: MessageDeclaration, name = message.name): string =>
-  `${name}(${message.parameters.map(({ name, type }) => `${name}: ${type}`).join(', ')})`;
+  `${name}(${message.parameters.map(({ name, type }) => `${name}: ${showAnnotation(type)}`).join(', ')})`;

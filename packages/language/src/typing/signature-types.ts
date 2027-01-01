@@ -9,10 +9,10 @@ import { isStringLiteral, type OperationCall } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import {
   ANY,
-  annotated,
   type BaseName,
   base,
   literal,
+  named,
   type TextKind,
   type Type,
   union,
@@ -52,7 +52,7 @@ function metadataType(tag: string): Type {
   if (RUNTIME_ONLY.has(name)) return { kind: 'runtime', name };
   const json = PARAMETER_JSON_TYPES[name as keyof typeof PARAMETER_JSON_TYPES];
   const text = TEXT_KINDS[name];
-  return text && json === 'string' ? base(json as BaseName, text) : annotated(json ?? name);
+  return text && json === 'string' ? base(json as BaseName, text) : named(json ?? name);
 }
 
 const known = new WeakMap<OperationSignature, readonly Type[]>();
@@ -61,10 +61,11 @@ const known = new WeakMap<OperationSignature, readonly Type[]>();
 export function parameterTypes(signature: OperationSignature): readonly Type[] {
   const before = known.get(signature);
   if (before) return before;
-  const types = signature.parameters.map(({ name, type }): Type => {
+  const types = signature.parameters.map(({ name, type, shape }): Type => {
     const id = `${signature.systemName}.${name}`;
     if (TAKES_ANYTHING.has(id)) return ANY;
     if (id === 'navigateToRoute.routeName') return base('string', 'route');
+    if (shape) return shape;
     return isConstantValueArray(type)
       ? union(type.map(({ value }) => literal(value as string)))
       : union(type.map(metadataType));

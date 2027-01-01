@@ -138,7 +138,7 @@ Exit: the first two nothings of §2 are findings. A recording of all findings ov
 - Of the kinds of text, translation keys and routes now go through parameters as well, for the check and the completion. No operation takes the name of a timeline, so that kind is not there.
 - The arguments of a `broadcastEvent` are not checked against the event actions: also the page around the presentation can send those events.
 
-### Phase 3: fields and items (G3)
+### Phase 3: fields and items (G3) (done 2027-01-01)
 
 1. The syntax of D3 in parameters. `object` and `array` keep working, and mean any object and any list.
 2. Objects and lists in literals and constants get fields and items; `@@item.field` and `@param.field` are followed. A missing required field, a wrong field and an unknown field (D13) are findings, with a suggestion.
@@ -146,6 +146,14 @@ Exit: the first two nothings of §2 are findings. A recording of all findings ov
 4. The formatter, the highlighting, `LANGUAGE_SPEC.md` and the playground know the syntax.
 
 Exit: `titel` is found, in a loop over a literal list, a constant and a typed parameter.
+
+**Outcome.** The recording over the 352 programs stayed the same.
+
+- There is no syntax for `param.field`: a field of a parameter is read as `$operationdata.param.field`, which is followed when the action does not write the parameter itself.
+- What an action reads of a parameter counts as well: `for (c in cards) { setElementText(@@c.title) }` asks its callers for a list of objects with a `title`. An input that Eligius calls optional does not ask for its field; `setElementContent.template` is one of those, although it does nothing without it.
+- A field that is read and is not there is a new code, `unknown-field`. Wrong, missing and extra fields of an argument are `parameter_type`, at the field.
+- `E350` and `E351` have nothing left to find: a program only sends with `send`, whose message is a reference and whose arguments were checked already. A message argument can now also be a list of values (`"A" | "B"`); the engine gets its kind, `string`.
+- The type of a parameter of a host operation can be written in full too, which was planned for phase 6.
 
 ### Phase 4: what Eligius describes (G6)
 

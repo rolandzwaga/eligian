@@ -314,7 +314,8 @@ export function registerValidationChecks(services: EligianServices) {
     // An end block referencing a runtime const of its start block
     VariableReference: v.expression.checkEndBlockConstReference,
     // `@@name` that is no loop item and nothing the engine has
-    SystemPropertyReference: v.expression.checkScopeName,
+    SystemPropertyReference: [v.expression.checkScopeName, v.expression.checkField],
+    PropertyChainReference: v.expression.checkField,
   };
   registry.register(expressionChecks, v.expression);
 }

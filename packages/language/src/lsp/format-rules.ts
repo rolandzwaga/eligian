@@ -27,6 +27,7 @@ import {
   isBinaryTimeExpression,
   isEndableActionDefinition,
   isEventActionDefinition,
+  isFieldsType,
   isInitBlock,
   isLanguagesBlock,
   isLibrary,
@@ -42,6 +43,8 @@ import {
   isTimeline,
   isTimeRange,
   isTimeValue,
+  isTypeAnnotation,
+  isTypeField,
   isUnaryExpression,
 } from '../generated/ast.js';
 import { isOpenTimeRange } from '../utils/time-constants.js';
@@ -214,8 +217,13 @@ export function formatNode(node: AstNode, formatter: NodeFormatter<AstNode>): vo
   }
 
   // Arrays and objects: commas and (when written over several lines) one element per line
-  if (isArrayLiteral(node) || isObjectLiteral(node)) {
+  if (isArrayLiteral(node) || isObjectLiteral(node) || isFieldsType(node)) {
     formatCollection(node, formatter);
+    if (isFieldsType(node)) formatType(node, formatter);
+    return;
+  }
+  if (isTypeAnnotation(node) || isTypeField(node)) {
+    formatType(node, formatter);
     return;
   }
 
@@ -403,6 +411,25 @@ function formatTokens(node: AstNode, formatter: NodeFormatter<AstNode>): void {
   }
 }
 
+function itemsOf(node: AstNode): readonly AstNode[] {
+  if (isArrayLiteral(node)) return node.elements;
+  if (isObjectLiteral(node)) return node.properties;
+  return isFieldsType(node) ? node.fields : [];
+}
+
+/** `"a" | "b"`, `string[]`, `(string | number)[]`, `{ title: string, year?: number }` */
+function formatType(node: AstNode, formatter: NodeFormatter<AstNode>): void {
+  const each = (keyword: string) => ownKeywords(node, keyword).map(cst => region(formatter, [cst]));
+  for (const bar of each('|')) bar.surround(Formatting.oneSpace());
+  for (const mark of each('?')) mark.prepend(Formatting.noSpace());
+  for (const colon of each(':')) {
+    colon.prepend(Formatting.noSpace()).append(Formatting.oneSpace());
+  }
+  for (const open of each('[')) open.surround(Formatting.noSpace());
+  for (const open of each('(')) open.append(Formatting.noSpace());
+  for (const close of each(')')) close.prepend(Formatting.noSpace());
+}
+
 /** Arrays and objects: `[a, b]` on one line; one element per line when written over several. */
 function formatCollection(node: AstNode, formatter: NodeFormatter<AstNode>): void {
   const [open, close] = isArrayLiteral(node) ? ['[', ']'] : ['{', '}'];
@@ -414,7 +441,7 @@ function formatCollection(node: AstNode, formatter: NodeFormatter<AstNode>): voi
   for (const cst of ownKeywords(node, ':')) {
     region(formatter, [cst]).prepend(Formatting.noSpace()).append(Formatting.oneSpace());
   }
-  const items = isArrayLiteral(node) ? node.elements : isObjectLiteral(node) ? node.properties : [];
+  const items = itemsOf(node);
   if (spansLines(openNode, closeNode) && items.length > 0) {
     formatter.nodes(...items).prepend(Formatting.indent());
     if (closeNode) region(formatter, [closeNode]).prepend(Formatting.newLine());
