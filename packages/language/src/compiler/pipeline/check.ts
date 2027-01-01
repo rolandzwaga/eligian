@@ -91,7 +91,7 @@ export interface CheckFileResult {
  * files and unexpected crashes are reported as error diagnostics of that file.
  *
  * One result per file, in order, then one per imported library that is not in
- * `filePaths` and has a diagnostic its importers cause (IMPORTER_DRIVEN_CODES), and one per
+ * `filePaths` and has an error or a diagnostic its importers cause (IMPORTER_DRIVEN_CODES), and one per
  * other file with a finding: locales with translations that nothing uses, a picture.
  */
 export interface CheckOptions {
@@ -345,7 +345,7 @@ interface ValidatedFiles {
   readonly programs: ReadonlySet<string>;
   /** What the programs without an error compile to */
   readonly compiled: ReadonlyMap<string, CompiledWithMap & { readonly program: Program }>;
-  /** Of the imported libraries that are not among the files: what their importers cause, by path */
+  /** Of the imported libraries that are not among the files: errors and what their importers cause, by path */
   readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
   /** What the analysis found in files that are not Eligian */
   readonly others: ReadonlyMap<string, readonly CheckDiagnostic[]>;
@@ -356,8 +356,8 @@ interface ValidatedFiles {
 /**
  * Load, link and validate the files plus every library they import, recording
  * the diagnostics of `files` in `results`. Of a library that is only imported,
- * the diagnostics its importers cause are returned; its own are reported when
- * the library itself is checked.
+ * its errors and the diagnostics its importers cause are returned; its other ones
+ * are reported when the library itself is checked.
  */
 function validateFiles(
   files: readonly string[],
@@ -417,7 +417,10 @@ async function validateLoaded(
     if (checked.has(uri) || !isLibrary(document.parseResult.value)) continue;
     const file = document.uri.fsPath;
     const diagnostics = (await validateAll(validator, document))
-      .filter(diagnostic => IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic)))
+      .filter(
+        diagnostic =>
+          severityOf(diagnostic) === 'error' || IMPORTER_DRIVEN_CODES.has(codeOf(diagnostic))
+      )
       .map(diagnostic => checkDiagnostic(file, document, diagnostic));
     if (diagnostics.length > 0) libraries.set(file, diagnostics);
   }
@@ -449,6 +452,12 @@ async function validateLoaded(
     }
     for (const file of files) results.get(file)!.sort(byLine);
   }
+  const withErrors = new Set(
+    [...results, ...libraries]
+      .filter(([, diagnostics]) => diagnostics.some(({ severity }) => severity === 'error'))
+      .map(([file]) => URI.file(file).toString())
+  );
+  const hasErrors = (library: LangiumDocument) => withErrors.has(library.uri.toString());
   const compiled: [string, CompiledWithMap & { readonly program: Program }][] = [];
   for (const file of files) {
     const own = results.get(file)!;
@@ -457,23 +466,22 @@ async function validateLoaded(
     const program = document.parseResult.value;
     const exit = await Effect.runPromise(
       Effect.result(
-        Effect.andThen(checkLibraries(document, loaded), compileProgramWithMap(program, file))
+        Effect.andThen(checkLibraries(document, loaded), used =>
+          // Its errors are reported in the library; what the program compiles to is wrong then
+          used.some(hasErrors) ? Effect.succeed(undefined) : compileProgramWithMap(program, file)
+        )
       )
     );
     if (exit._tag === 'Success') {
+      if (!exit.success) continue;
       compiled.push([file, { ...exit.success, program }]);
       continue;
     }
     const { hint: _hint, ...failure } = compileDiagnostic(exit.failure, file);
     const owner = files.find(f => path.relative(f, failure.file) === '') ?? failure.file;
     const known = results.get(owner) ?? libraries.get(owner) ?? [];
-    // Of a library that is checked too, or that several programs import
-    if (
-      known.some(
-        d => d.line === failure.line && d.column === failure.column && d.severity === 'error'
-      )
-    )
-      continue;
+    // Of a library whose errors are reported already, also by an other program that imports it
+    if (known.some(({ severity }) => severity === 'error')) continue;
     const diagnostic: CheckDiagnostic = { ...failure, file: owner, severity: 'error' };
     if (results.has(owner)) results.get(owner)!.push(diagnostic);
     else libraries.set(owner, [...known, diagnostic]);
@@ -490,8 +498,8 @@ async function validateLoaded(
 }
 
 /**
- * Fail as the compiler does when a library of the program cannot be read or parsed, or imports
- * itself. The documents are the ones that are loaded.
+ * The libraries of the program, also those that they import. Fails as the compiler does when one
+ * cannot be read or parsed, or imports itself. The documents are the ones that are loaded.
  */
 const checkLibraries = (document: LangiumDocument<Program>, { documents }: LoadedDocuments) => {
   const known = new Map<string, LangiumDocument[]>();
@@ -505,17 +513,14 @@ const checkLibraries = (document: LangiumDocument<Program>, { documents }: Loade
           Effect.die(new Error(`${uri.fsPath} is not loaded`))
         );
   };
-  return Effect.forEach(
-    libraryImports(document.parseResult.value),
-    library =>
-      loadLibraryRecursive(
-        resolveLibraryPath(document.uri, library.path),
-        getSourceLocation(library),
-        known,
-        open
-      ),
-    { discard: true }
-  );
+  return Effect.forEach(libraryImports(document.parseResult.value), library =>
+    loadLibraryRecursive(
+      resolveLibraryPath(document.uri, library.path),
+      getSourceLocation(library),
+      known,
+      open
+    )
+  ).pipe(Effect.map(loadedLibraries => loadedLibraries.flat()));
 };
 
 /** Also what a comment silences: that is taken out at the end, with the findings of the other checks */

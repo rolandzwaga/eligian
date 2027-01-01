@@ -96,8 +96,8 @@ export function parseLibraryDocument(
       libraryUri
     );
 
-    // Build document (parse only, NO validation yet)
-    // Feature 032 US3: Validation happens later after all nested libraries are loaded
+    // Build document (parse only, NO validation yet: `parseSource` validates it when the program
+    // and all its libraries are linked)
     yield* Effect.tryPromise({
       try: async () => {
         await services.shared.workspace.DocumentBuilder.build([document], {

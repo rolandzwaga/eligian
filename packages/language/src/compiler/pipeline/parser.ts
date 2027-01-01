@@ -18,7 +18,7 @@ import { isLibrary, type Program } from '../../generated/ast.js';
 import { resolveImportRelativePath } from '../../utils/path-utils.js';
 import { getSourceLocation } from '../transformers/source-location.js';
 import { extractDocumentErrors } from './document-errors.js';
-import { libraryImports, loadLibraryRecursive } from './library-loader.js';
+import { checkLibraryDocument, libraryImports, loadLibraryRecursive } from './library-loader.js';
 import { resolveLibraryPath } from './library-path.js';
 import { exclusively, getOrCreateServices } from './services.js';
 
@@ -221,11 +221,13 @@ const parseSourceInner = (
         }
       }
 
-      // CRITICAL: Reset main document to Parsed state before final build
-      // Why: We already built it once to extract imports (reached state 5)
-      // Now we need to re-link it with libraries available, so reset to Parsed
-      // This forces it to go through IndexedContent → Linked again
-      services.shared.workspace.DocumentBuilder.resetToState(mainDocument, 1); // DocumentState.Parsed
+      // CRITICAL: Reset all documents to Parsed state before final build
+      // Why: We already built them once to extract their imports (reached state 5)
+      // Now we need to re-link them with their libraries available, so reset to Parsed
+      // This forces them to go through IndexedContent → Linked again
+      for (const document of [mainDocument, ...libraryDocuments]) {
+        services.shared.workspace.DocumentBuilder.resetToState(document, 1); // DocumentState.Parsed
+      }
 
       // CRITICAL: Build ALL documents together in ONE call
       // This ensures proper linking order:
@@ -283,6 +285,10 @@ const parseSourceInner = (
         // Now run validation with CSS loaded
         document.diagnostics =
           await services.Eligian.validation.DocumentValidator.validateDocument(document);
+        for (const library of libraryDocuments) {
+          library.diagnostics =
+            await services.Eligian.validation.DocumentValidator.validateDocument(library);
+        }
 
         return document;
       },
@@ -302,6 +308,7 @@ const parseSourceInner = (
     yield* extractDocumentErrors(document, {
       lexerMessagePrefix: 'Lexer error: ',
     });
+    yield* Effect.forEach(libraryDocuments, checkLibraryDocument, { discard: true });
 
     // Return parsed AST
     return document.parseResult.value;

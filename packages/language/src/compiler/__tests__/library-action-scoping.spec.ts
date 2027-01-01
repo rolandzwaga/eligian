@@ -504,7 +504,7 @@ timeline "T" in ".container" using raf {
   // Audit regression: a library defining AND importing `fade` compiled its own
   // calls to the imported action. Its own action now wins (and the IDE reports
   // the collision in the library).
-  test("a library's own action wins over an import of the same name", async () => {
+  test('an action of a library with the name of one of its imports is an error, at its place', async () => {
     await fs.writeFile(
       path.join(tmpdir, 'libs', 'm.eligian'),
       `library mlib
@@ -541,13 +541,14 @@ timeline "T" in ".container" using raf {
 `;
     await fs.writeFile(mainPath, source);
 
-    const program = await Effect.runPromise(parseSource(source, URI.file(mainPath).toString()));
-    const ir = await Effect.runPromise(transformAST(program));
+    const error = await Effect.runPromise(
+      Effect.flip(parseSource(source, URI.file(mainPath).toString()))
+    );
 
-    expect(requestedActions(actionNamed(ir, 'pub'))).toEqual(['llib.fade']);
-    const fade = actionNamed(ir, 'llib.fade');
-    const addClass = fade?.startOperations.find(op => op.systemName === 'addClass');
-    expect(JSON.stringify(addClass?.operationData)).toContain('fromL');
-    expect(ir.config.actions.map(a => a.name)).not.toContain('mlib.fade');
+    expect(error).toMatchObject({
+      _tag: 'ValidationError',
+      message: "Import name collision: action 'fade' conflicts with locally-defined action",
+      location: { file: path.join(tmpdir, 'libs', 'l.eligian'), line: 3 },
+    });
   });
 });

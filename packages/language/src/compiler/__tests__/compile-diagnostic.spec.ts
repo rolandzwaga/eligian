@@ -78,11 +78,18 @@ timeline "t" in "#a" using raf {
       write('two.eligian', program('broken.eligian')),
     ];
     const results = await Effect.runPromise(checkFiles(files));
-    expect(results.filter(r => r.diagnostics.length > 0)).toEqual([
-      {
-        file: library,
-        diagnostics: [expect.objectContaining({ file: library, line: 4, severity: 'error' })],
-      },
+    expect(
+      results
+        .filter(r => r.diagnostics.length > 0)
+        .map(r => [r.file, r.diagnostics.map(d => [d.file, d.line, d.code])])
+    ).toEqual([
+      [
+        library,
+        [
+          [library, 4, 'invalid_setdata_target'],
+          [library, 4, 'runtime_operator_operand'],
+        ],
+      ],
     ]);
   });
 
@@ -98,8 +105,11 @@ timeline "t" in "#a" using raf {
     );
     expect(failure).toMatchObject({ _tag: 'ParseError', location: site });
     const results = await Effect.runPromise(checkFiles([main]));
-    expect(results.flatMap(r => r.diagnostics)).toEqual([
-      expect.objectContaining({ ...site, code: 'compile-parse-error' }),
+    expect(
+      results.flatMap(r => r.diagnostics).map(d => [d.file, d.line, d.code, d.severity])
+    ).toEqual([
+      [middle, 2, 'unresolved-reference', 'error'],
+      [middle, 2, 'import_file_not_found', 'error'],
     ]);
   });
 
