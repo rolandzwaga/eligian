@@ -12,23 +12,31 @@ export const ANALYSIS_CODES = [
   'unused-event-label',
   'unused-host-declaration',
   'unused-locale-key',
+  'unused-file',
+  'repeated-operations',
+  'same-action',
+  'action-for-one-program',
   'ignore-invalid',
   'ignore-unused',
 ] as const;
 export type AnalysisCode = (typeof ANALYSIS_CODES)[number];
 
-/** What `eligian check --only` can choose */
-export const FINDING_KINDS = ['unused'] as const;
+/** What `eligian check --only` can choose, and what an option or a setting turns off */
+export const FINDING_KINDS = ['unused', 'duplicates', 'structure'] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
+
+const KINDS: Readonly<Record<string, FindingKind>> = {
+  'ignore-unused': 'unused',
+  'message-unused': 'unused',
+  'css-unused-class': 'unused',
+  'repeated-operations': 'duplicates',
+  'same-action': 'structure',
+  'action-for-one-program': 'structure',
+};
 
 /** The kind of a code; undefined for what has none yet */
 export const findingKind = (code: string): FindingKind | undefined =>
-  code.startsWith('unused-') ||
-  code === 'ignore-unused' ||
-  code === 'message-unused' ||
-  code === 'css-unused-class'
-    ? 'unused'
-    : undefined;
+  code.startsWith('unused-') ? 'unused' : KINDS[code];
 
 export const REVIEW_CODES = [
   'controller-imbalance',
@@ -65,7 +73,7 @@ export const IMPORTER_DRIVEN_CODES: ReadonlySet<string> = new Set([
 ]);
 
 const IN_ELIGIAN: ReadonlySet<string> = new Set([
-  ...ANALYSIS_CODES.filter(code => code.startsWith('unused-')),
+  ...ANALYSIS_CODES.filter(code => code !== 'unused-file' && !code.startsWith('ignore-')),
   ...REVIEW_CODES,
   ...A11Y_CODES,
 ]);

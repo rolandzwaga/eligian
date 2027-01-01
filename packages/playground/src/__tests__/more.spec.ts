@@ -44,6 +44,25 @@ const choose = (...files: readonly { name: string; type: string; width: number }
 
 const pictures = `[...document.querySelectorAll('#picture-list span')].map(s => s.textContent).join()`;
 
+/** What the database of the browser has, or what is wrong with it */
+const STORED = `Promise.race([
+  new Promise(answer => setTimeout(answer, 2000, 'no answer')),
+  new Promise(answer => {
+    const opening = indexedDB.open('eligian-playground', 1);
+    opening.onupgradeneeded = () => opening.transaction.abort();
+    opening.onerror = () => answer('' + opening.error);
+    opening.onsuccess = () => {
+      const database = opening.result;
+      const all = database.transaction('pictures').objectStore('pictures').getAll();
+      all.onerror = () => answer('' + all.error);
+      all.onsuccess = () => {
+        database.close();
+        answer(Object.keys(all.result[0] ?? {}).length + ' pictures');
+      };
+    };
+  }),
+])`;
+
 describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', () => {
   usePage();
 
@@ -161,6 +180,11 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     const line = `document.querySelector('#file-${layout} .cm-line').textContent`;
     await isTrue(`${line}.endsWith('<img src="./mijn-hond-e.png" alt="">')`);
     await isTrue(`(localStorage.getItem('eligian-playground:') ?? '').includes('mijn-hond-e.png')`);
+    // A page that is left while its database is still writing keeps nothing
+    await vi.waitFor(async () => expect(await tab.evaluate(STORED)).toBe('3 pictures'), {
+      timeout: 30_000,
+      interval: 500,
+    });
     await openPage('');
     await isTrue(NO_PROBLEMS);
     await isTrue(`${pictures} === 'mijn-hond-e.png,mijn-hond-e-2.png,foto.jpg'`);

@@ -25,13 +25,13 @@ const BEAT = '  at 0s..1s [ selectElement("p") ] [ ]';
 /** The findings of the analysis, in the Eligian files that are written */
 async function analysis(
   files: Readonly<Record<string, string>>,
-  unused: 'file' | 'project' = 'project'
+  scope: 'file' | 'project' = 'project'
 ): Promise<CheckDiagnostic[]> {
   write(files);
   const sources = Object.keys(files).filter(name => name.endsWith('.eligian'));
   const results = await checkFiles(
     sources.map(name => path.join(dir, name)),
-    { unused }
+    { analysis: { scope, kinds: ['unused'] } }
   );
   const all = results.flatMap(({ diagnostics }) => diagnostics);
   expect(all.filter(({ severity }) => severity === 'error')).toEqual([]);
@@ -43,7 +43,8 @@ const found = async (...args: Parameters<typeof analysis>) =>
 /** Every finding in one program */
 async function checkText(text: string): Promise<readonly CheckDiagnostic[]> {
   write({ 'p.eligian': text });
-  return (await checkFiles([path.join(dir, 'p.eligian')], { unused: 'file' }))[0].diagnostics;
+  return (await checkFiles([path.join(dir, 'p.eligian')], { analysis: { scope: 'file' } }))[0]
+    .diagnostics;
 }
 
 /** The text after the quick fix */
@@ -126,7 +127,7 @@ describe('actions', () => {
     write({ 'p.eligian': USER, 'l.eligian': LIBRARY, 'q.eligian': 'import { left from' });
     const results = await checkFiles(
       ['p', 'l', 'q'].map(name => path.join(dir, `${name}.eligian`)),
-      { unused: 'project' }
+      { analysis: { scope: 'project' } }
     );
     expect(results.flatMap(r => r.diagnostics).filter(d => d.severity === 'hint')).toEqual([]);
   });
@@ -200,7 +201,9 @@ describe('parameters', () => {
     ['by an operation that gets it without an argument', 'className', 'addClass()', 0],
   ])('used %s', async (_, parameter, body, count) => {
     write({ 'p.eligian': program(parameter, body) });
-    const [{ diagnostics }] = await checkFiles([path.join(dir, 'p.eligian')], { unused: 'file' });
+    const [{ diagnostics }] = await checkFiles([path.join(dir, 'p.eligian')], {
+      analysis: { scope: 'file' },
+    });
     const errors = diagnostics.filter(({ severity }) => severity === 'error');
     // An operation without its argument can be an error: then nothing is reported either
     if (errors.length > 0) expect(count).toBe(0);
@@ -341,14 +344,16 @@ test('a file with an error has no findings, and neither has anything when it is 
   const text = `const left = 1\n${timeline('  at 0s..1s nothingLikeIt()')}`;
   write({ 'p.eligian': text, 'q.eligian': `const left = 1\n${timeline(BEAT)}` });
   const files = ['p', 'q'].map(name => path.join(dir, `${name}.eligian`));
-  const codes = async (unused?: 'file') =>
-    (await checkFiles(files, { unused })).map(({ diagnostics }) =>
+  const codes = async (scope?: 'file') =>
+    (await checkFiles(files, { analysis: scope && { scope } })).map(({ diagnostics }) =>
       diagnostics.some(({ code }) => code === 'unused-constant')
     );
   expect(await codes('file')).toEqual([false, true]);
   expect(await codes()).toEqual([false, false]);
 });
 
-test('every code but one about a wrong comment is of the kind unused', () => {
-  expect(ANALYSIS_CODES.filter(code => findingKind(code) !== 'unused')).toEqual(['ignore-invalid']);
+test('every code but one about a wrong comment has a kind', () => {
+  expect(ANALYSIS_CODES.filter(code => findingKind(code) === undefined)).toEqual([
+    'ignore-invalid',
+  ]);
 });

@@ -212,6 +212,18 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `unused-host-declaration`: a name in `extensions` that the program does not use.
   - `unused-locale-key`: a translation that nothing names. A key that is put together
     counts by its fixed part (`"menu." + id`).
+  - `unused-file`: a layout, stylesheet, locales file, picture, sound, video or captions
+    file below the directory of a program that no program uses. Only when you check a
+    directory. One that any other text in the folder names, such as a README, counts as
+    used, and so does a file in a directory out of which a program puts an address together.
+- **What is written twice:** information, which never fails a check; `--no-duplicates`
+  skips it.
+  - `repeated-operations`: three or more operations in a row that are also somewhere else,
+    where only values differ. Once per repeat, with the other places and what differs.
+- **Actions in the wrong place:** information too; `--no-structure` skips it.
+  - `same-action`: two programs have the same action.
+  - `action-for-one-program`: a library that several files share has an action that only
+    one program uses.
 - **Keep one on purpose** with a comment on the line above, for any warning in an
   `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. Errors
   cannot be ignored. A comment that ignores nothing is a warning too (`ignore-unused`),
@@ -231,7 +243,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-css` | Skip the check of the stylesheets. |
 | `--no-a11y` | Skip the accessibility check. |
 | `--no-unused` | Skip the search for what nothing uses. |
-| `--only <kinds>` | Report only errors and findings of these kinds: `unused`. |
+| `--no-duplicates` | Skip the search for operations that are written more than once. |
+| `--no-structure` | Skip the search for actions in the wrong place. |
+| `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`. |
 | `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
@@ -1076,6 +1090,25 @@ then the code, `eligian_check`, `eligian_verify` and `eligian_look`:
 ```text
 /mcp__eligian__add-to-presentation "a French translation"
 ```
+
+
+## See how a project hangs together: `eligian project`
+
+```bash
+eligian project examples
+```
+
+lists every program with its libraries and files, and every library with the programs that
+use each of its actions. Before you change something that is shared, ask what it reaches:
+
+```bash
+eligian project --touches fadeIn
+```
+
+shows the actions that use `fadeIn`, and per program the timelines and events that reach it,
+with their lines. `--touches` takes the name of an action, or a file: a library, a layout, a
+stylesheet or a picture. The folder is the current directory unless you name one, and
+`--format json` gives the same for a script. Exit code **2** when nothing has that name.
 
 ## Options
 

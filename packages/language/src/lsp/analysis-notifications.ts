@@ -54,7 +54,8 @@ export function findingsToParams(
       source: sourceOf(code),
       code,
       message,
-      ...(findingKind(code) === 'unused' ? { tags: [UNNECESSARY] } : {}),
+      // Not a file: that would fade out its first line
+      ...(findingKind(code) === 'unused' && code !== 'unused-file' ? { tags: [UNNECESSARY] } : {}),
     };
     files.set(uri, [...(files.get(uri) ?? []), diagnostic]);
   }

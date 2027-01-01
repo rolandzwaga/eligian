@@ -23,6 +23,13 @@ export {
   REVIEW_CODES,
   type ReviewCode,
 } from './analysis/codes.js';
+export {
+  type ProjectGraph,
+  projectGraph,
+  type TouchedPlace,
+  type Touches,
+  touchesOf,
+} from './analysis/graph.js';
 export { ignoreFindings, ignoresIn, isSilenced } from './analysis/ignore.js';
 // Asset loading exports (only for CLI use - minimal exports)
 export { hasImports, loadProgramAssets } from './asset-loading/compiler-integration.js';

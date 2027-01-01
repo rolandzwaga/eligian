@@ -12,6 +12,10 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **In VS Code it fades out**, with a quick fix that removes it (setting `eligian.validation.unused`). The playground lists it too, and agents get it from `eligian_check` and `eligian_verify`.
 - **VS Code shows the review** that `eligian check` already had: classes and controllers that nothing removes, changes that a seek does not undo, and pictures, films and captions that do not exist (setting `eligian.validation.review`).
 - **The playground lists every error and warning**, also those about stylesheets, accessibility, Eligius' lint and the review. It showed only the errors of the language and what nothing uses.
+- **Pictures, stylesheets and other files that no program uses** are a warning (`unused-file`) when you check a directory. A file that any other text in the folder names, such as the README, counts as used.
+- **What is written twice**: three or more operations in a row that are also somewhere else, where only values differ, with the other places and the values that would be parameters (`repeated-operations`). This is information: it never fails a check. `--no-duplicates` and the setting `eligian.validation.duplicates` turn it off.
+- **Actions in the wrong place**, also information: the same action in two programs (`same-action`), and an action of a shared library that one program uses (`action-for-one-program`). `--no-structure` and the setting `eligian.validation.structure` turn it off.
+- **`eligian project`** shows which program uses which library, action and file, and `eligian project --touches fadeIn` what a change of that action reaches: programs, timelines and events. It takes a file as well. Agents get the same from `eligian_project`.
 - **`// eligian-ignore <code>` works for every warning** in an `.eligian` file. An error cannot be ignored.
 
 ### Changed

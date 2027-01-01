@@ -263,6 +263,7 @@ describe('what nothing uses', () => {
     const { show, sent } = start(QUIET);
     expect(await show({ 'p.eligian': using('one, two'), 'l.eligian': LIBRARY })).toEqual({
       'p.eligian': ['p.eligian:1 unused-import'],
+      's.css': ['s.css:1 unused-file'],
     });
     expect(sent[0].files[0].diagnostics[0].tags).toEqual([1]);
     expect(await show({ 'p.eligian': using('one') })).toEqual({
@@ -362,5 +363,24 @@ init [
       ),
     });
     expect(JSON.stringify(sent).split('eligius-E001').length - 1).toBe(count);
+  });
+
+  test('shows a file that no program uses, and not faded', async () => {
+    write('old.png', '');
+    write('p.eligian', program());
+    const { sent, show } = start();
+    const texts = { 'p.eligian': program() };
+    expect((await show(texts))['old.png']).toEqual(['old.png:1 unused-file']);
+    const params = sent.find(({ programUri }) => programUri.endsWith('old.png'));
+    expect(params?.files[0].diagnostics[0].tags).toBeUndefined();
+    expect(await start({ unused: false }).show(texts)).toEqual({});
+  });
+
+  test('shows what is written twice, unless the setting is off', async () => {
+    const row = '[\n  selectElement("#a")\n  wait(1)\n  show()\n]';
+    const text = `styles "./s.css"\ntimeline "t" in "#stage" using raf {\n at 0s..1s ${row}\n at 1s..2s ${row}\n}`;
+    const texts = { 'p.eligian': text.replace(/show\(\)/g, 'setElementText("a")') };
+    expect((await start().show(texts))['p.eligian']).toEqual(['p.eligian:4 repeated-operations']);
+    expect(await start({ duplicates: false }).show(texts)).toEqual({});
   });
 });

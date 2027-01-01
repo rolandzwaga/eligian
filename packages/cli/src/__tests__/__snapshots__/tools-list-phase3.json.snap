@@ -1087,7 +1087,7 @@
   },
   {
     "name": "eligian_check",
-    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review pass (controllers never removed, classes never removed), the CSS of the program (unknown properties, invalid values), its accessibility (`a11y-*`) and what nothing uses (`unused-*`). Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI `eligian check`: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the layout HTML is reported) and `maxWarnings: 0`. `next`: what to do now. `update`: a newer eligian; tell the user.",
+    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review pass (controllers never removed, classes never removed), the CSS of the program (unknown properties, invalid values), its accessibility (`a11y-*`), what nothing uses (`unused-*`) and what is written twice (`repeated-operations`). Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI `eligian check`: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the layout HTML is reported) and `maxWarnings: 0`. `next`: what to do now. `update`: a newer eligian; tell the user.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1977,7 +1977,7 @@
   },
   {
     "name": "eligian_project",
-    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `routes` lists every declared route in program order (the first is the home route) with its timeline and resolved position. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. `versions` compares the eligian of the project and of this server with the newest on npm; with `status: 'update-available'` it lists what changed since (`releases`) and what to do (`advice`): tell the user, and never update without their yes. Nothing in the project is written.",
+    "description": "The project inventory of an Eligian program: the css classes and ids, layout ids and classes, the selectors it may use, locales (languages, keys), host names, assets problems, files, outline and STORYBOARD.md counts. `path` is an entry .eligian file or a directory (every program under it gets a section; library files are listed under `files`). Read it before writing selectors or labels: `selectors` is what a selector may name (the CSS plus the layout HTML), `locales.keys` what a label may name. The `outline` lists the timelines (container, provider, `from`, compiled duration) with their events at resolved times, the actions with the role of each parameter, event actions, constants and named imports. `routes` lists every declared route in program order (the first is the home route) with its timeline and resolved position. `assets.problems` names missing media and named-import files, media timelines sharing one file and timeline containers missing from the layout. `storyboard` compares the beat rows of STORYBOARD.md per timeline with the compiled ranged timeline actions (`null` counts when the program does not compile). `response_format: 'detailed'` adds file sizes, the languages of each locale key and the starters. `versions` compares the eligian of the project and of this server with the newest on npm; with `status: 'update-available'` it lists what changed since (`releases`) and what to do (`advice`): tell the user, and never update without their yes. Of a directory, `libraries` lists which programs use each library and each of its actions. `touches` (the name of an action, or a file) answers only what a change of it reaches in the directory: `touches.programs` with the line, timeline and event of every use, also through other actions (`found` is empty for an unknown name); ask it before changing what programs share. Nothing in the project is written.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1990,6 +1990,9 @@
             "concise",
             "detailed"
           ]
+        },
+        "touches": {
+          "type": "string"
         }
       },
       "required": [
@@ -2769,6 +2772,178 @@
             ],
             "additionalProperties": true
           }
+        },
+        "libraries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "programs": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "actions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "line": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "programs": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "line",
+                    "programs"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            },
+            "required": [
+              "file",
+              "programs",
+              "actions"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "touches": {
+          "type": "object",
+          "properties": {
+            "found": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "action",
+                      "library",
+                      "program",
+                      "file"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name",
+                  "file"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "actions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string"
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "name",
+                  "file",
+                  "line"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "programs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string"
+                  },
+                  "places": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "file": {
+                          "type": "string"
+                        },
+                        "line": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "timeline": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "file",
+                        "line",
+                        "text"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "through": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "file",
+                  "places",
+                  "through"
+                ],
+                "additionalProperties": true
+              }
+            }
+          },
+          "required": [
+            "found",
+            "actions",
+            "programs"
+          ],
+          "additionalProperties": true
         },
         "starters": {
           "type": "array",

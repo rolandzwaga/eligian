@@ -30,9 +30,11 @@ import {
   isDefaultImport,
   type LoadedDocuments,
   type Program,
+  projectGraph,
   readLocaleKeys,
   resolveImportRelativePath,
   STARTERS,
+  touchesOf,
   withLoadedDocuments,
 } from '@eligian/language';
 import {
@@ -55,6 +57,7 @@ import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import { Effect, Fiber, Schema } from 'effect';
 import { isLibrary } from '../../check/check-command.js';
 import { type CompileResult, compileFile } from '../../compile-file.js';
+import { askedFor } from '../../project.js';
 import { briefStatusOf } from '../brief/gate.js';
 import { readKey } from '../brief/signature.js';
 import { GATE_CODES } from '../brief/wire.js';
@@ -85,7 +88,11 @@ export const DESCRIPTION =
   'languages of each locale key and the starters. ' +
   '`versions` compares the eligian of the project and of this server with the newest on npm; with ' +
   "`status: 'update-available'` it lists what changed since (`releases`) and what to do (`advice`): " +
-  'tell the user, and never update without their yes. Nothing in the project is written.';
+  'tell the user, and never update without their yes. Of a directory, `libraries` lists which ' +
+  'programs use each library and each of its actions. `touches` (the name of an action, or a ' +
+  'file) answers only what a change of it reaches in the directory: `touches.programs` with the ' +
+  'line, timeline and event of every use, also through other actions (`found` is empty for an ' +
+  'unknown name); ask it before changing what programs share. Nothing in the project is written.';
 
 export const KEYWORDS: readonly string[] = [
   'project',
@@ -100,6 +107,7 @@ export const KEYWORDS: readonly string[] = [
 export const Parameters = Schema.Struct({
   path: Schema.String,
   response_format: Schema.optionalKey(Schema.Literals(['concise', 'detailed'])),
+  touches: Schema.optionalKey(Schema.String),
 });
 
 const FILE_KINDS = [
@@ -240,12 +248,56 @@ const Versions = Schema.Struct({
   advice: Schema.optionalKey(Schema.Array(Schema.String)),
 });
 
+const Place = Schema.Struct({ name: Schema.String, file: Schema.String, line: Schema.Int });
+
+const TouchesAnswer = Schema.Struct({
+  found: Schema.Array(
+    Schema.Struct({
+      kind: Schema.Literals(['action', 'library', 'program', 'file']),
+      name: Schema.String,
+      file: Schema.String,
+      line: Schema.optionalKey(Schema.Int),
+    })
+  ),
+  actions: Schema.Array(Place),
+  programs: Schema.Array(
+    Schema.Struct({
+      file: Schema.String,
+      places: Schema.Array(
+        Schema.Struct({
+          file: Schema.String,
+          line: Schema.Int,
+          text: Schema.String,
+          timeline: Schema.optionalKey(Schema.String),
+        })
+      ),
+      through: Schema.Array(Schema.String),
+    })
+  ),
+});
+
+const LibraryUse = Schema.Struct({
+  file: Schema.String,
+  programs: Schema.Array(Schema.String),
+  actions: Schema.Array(
+    Schema.Struct({
+      name: Schema.String,
+      line: Schema.Int,
+      programs: Schema.Array(Schema.String),
+    })
+  ),
+});
+
 export const Success = Schema.Struct({
   header: Schema.String,
   root: Schema.String,
   versions: Versions,
   files: Schema.Array(ProjectFile),
   programs: Schema.Array(ProjectProgram),
+  /** Of a directory: who uses its libraries */
+  libraries: Schema.optionalKey(Schema.Array(LibraryUse)),
+  /** The answer to `touches`; `programs` is empty then */
+  touches: Schema.optionalKey(TouchesAnswer),
   starters: Schema.optionalKey(
     Schema.Array(Schema.Struct({ name: Schema.String, description: Schema.String }))
   ),
@@ -651,6 +703,16 @@ const inspectProgram = (
     };
   });
 
+/** Who uses whom in these files, or what a change of `asked` touches. Under the lock. */
+const readGraph = <T>(files: readonly string[], read: (loaded: LoadedDocuments) => T) =>
+  Effect.tryPromise({
+    try: () => withLoadedDocuments([...files], read),
+    catch: cause =>
+      new ToolInternal({
+        message: `reading the project failed: ${cause instanceof Error ? cause.message : String(cause)}`,
+      }),
+  });
+
 export const handle = (
   params: typeof Parameters.Type,
   context: ToolContext
@@ -672,7 +734,11 @@ export const handle = (
     const key = yield* Effect.tryPromise(() => readKey(context.gate.stateDir)).pipe(
       Effect.orElseSucceed(() => undefined)
     );
-    const programFiles = sources.filter(source => !source.library).map(source => source.file);
+    const { touches: asked } = params;
+    const programFiles =
+      asked === undefined
+        ? sources.filter(source => !source.library).map(source => source.file)
+        : [];
     const briefs = yield* Effect.forEach(programFiles, file =>
       Effect.tryPromise({
         try: () => briefStatusOf(root.root, file, record, key),
@@ -699,6 +765,22 @@ export const handle = (
         .run(context.requestId, inspectProgram(file, detailed))
         .pipe(Effect.map(section => ({ ...section, brief: briefs[index] })))
     );
+    const isDirectory = fs.statSync(input, { throwIfNoEntry: false })?.isDirectory() ?? false;
+    const target = asked === undefined ? undefined : askedFor(asked, [input, root.root]);
+    if (target?.file !== undefined) yield* resolveInputPath(root, target.file);
+    const touched =
+      target &&
+      (yield* lock.run(
+        context.requestId,
+        readGraph(matched, ({ documents }) => touchesOf(documents.values(), target))
+      ));
+    const shared =
+      !target && isDirectory && sources.some(source => source.library)
+        ? yield* lock.run(
+            context.requestId,
+            readGraph(matched, ({ documents }) => projectGraph(documents.values()).libraries)
+          )
+        : undefined;
     // A directory's library files (FR-020); a program's own libraries are in its section
     const libraries: ProjectFile[] = sources
       .filter(source => source.library)
@@ -711,9 +793,7 @@ export const handle = (
     const newest = yield* Fiber.join(latest);
     const versions = yield* Effect.promise(() =>
       versionsReport({
-        dir: fs.statSync(input, { throwIfNoEntry: false })?.isDirectory()
-          ? input
-          : path.dirname(input),
+        dir: isDirectory ? input : path.dirname(input),
         root: root.root,
         server: context.versions.compiler,
         ...(context.serverDir === undefined ? {} : { serverDir: context.serverDir }),
@@ -726,6 +806,8 @@ export const handle = (
       versions,
       files: libraries,
       programs,
+      ...(shared ? { libraries: shared } : {}),
+      ...(touched ? { touches: touched } : {}),
       ...(detailed
         ? {
             starters: STARTERS.map(starter => ({

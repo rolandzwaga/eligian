@@ -78,7 +78,7 @@ timeline "t" in "body" using raf {
       ...OWN,
       ['s.css', 'css-unused-class'],
     ]);
-    expect((await check(['.'], { only: ['unused'], unused: false })).found).toEqual([
+    expect((await check(['.'], { only: ['unused'], kinds: [] })).found).toEqual([
       ['s.css', 'css-unused-class'],
     ]);
   });

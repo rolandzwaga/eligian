@@ -1,6 +1,6 @@
 /**
  * Everything beyond the validation, in the language server (spec 069): the program checks
- * (`checkProgram`) of each program and what nothing uses in the folder (`analyze`), the same as in
+ * (`checkProgram`) of each program and the analysis of the folder (`analyze`), the same as in
  * `eligian check`. It runs a while after the last validation, on the documents as they are in the
  * editor; other files are read from disk, so what changed in one shows when it is saved.
  *
@@ -101,13 +101,19 @@ export function registerAnalysis(
   };
 
   const findAll = (documents: readonly LangiumDocument[]): readonly AnalysisParams[] => {
+    const folders = (WorkspaceManager.workspaceFolders ?? [])
+      .map(({ uri }) => URI.parse(uri))
+      .filter(({ scheme }) => scheme === 'file')
+      .map(({ fsPath }) => fsPath);
     const analyzed = {
       documents,
       // Without a folder there may be other programs that use a library
-      wholeProject: (WorkspaceManager.workspaceFolders?.length ?? 0) > 0,
+      wholeProject: folders.length > 0,
+      folders,
+      kinds: Settings.analysisKinds,
     };
-    const unused = Settings.unused ? analyze({ ...analyzed, hasErrors }) : [];
-    const rules = new Set(Settings.unused ? rulesRun(analyzed) : []);
+    const together = analyze({ ...analyzed, hasErrors });
+    const rules = rulesRun(analyzed);
     const ignores = new Map(
       documents.map(({ uri, textDocument }) => [uri.toString(), ignoresIn(textDocument.getText())])
     );
@@ -116,8 +122,8 @@ export function registerAnalysis(
     const byUri = new Map(
       documents.map(document => [document.uri.toString(), [...programFindings(document)]])
     );
-    // A finding in a file of translations goes with that file
-    for (const finding of unused) {
+    // A finding in a file of translations or a picture goes with that file
+    for (const finding of together) {
       const uri = fileUri(finding.file);
       byUri.set(uri, [...(byUri.get(uri) ?? []), finding]);
     }
