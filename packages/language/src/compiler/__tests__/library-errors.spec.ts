@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { createParseError, createValidationError } from '../../errors/index.js';
+import { createParseError, createValidationError } from '../../__tests__/compile-errors.js';
 import { formatError } from '../error-reporter.js';
 import { createSourceLocation } from '../types/common.js';
 

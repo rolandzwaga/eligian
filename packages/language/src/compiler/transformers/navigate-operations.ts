@@ -239,26 +239,6 @@ export const resolveNavPosition = (
   position ? compileTime(position, 0, labels) : Effect.succeed(0);
 
 /**
- * The three call-site operations a DOM-event interaction expands to: a DOM
- * `eventName` listener on `selector` that runs `actionName` (with
- * `actionOperationData`, the arguments of a `run` call).
- */
-export function buildNavigateOperations(
-  selector: string,
-  actionName: string,
-  sourceLocation: SourceLocation,
-  eventName = 'click',
-  actionOperationData?: Record<string, JsonValue>
-): OperationConfigIR[] {
-  return buildInteractionOperations(
-    { selector, controller: DOM_EVENT_LISTENER_CONTROLLER, data: { eventName } },
-    actionName,
-    sourceLocation,
-    actionOperationData
-  );
-}
-
-/**
  * The three call-site operations an interaction expands to: `selectElement`,
  * `getControllerInstance` and `addControllerToElement` with the listener's
  * data and `actions: [actionName]` (and `actionOperationData`, the arguments

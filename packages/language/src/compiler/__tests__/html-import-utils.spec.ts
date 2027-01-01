@@ -11,7 +11,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { normalizePath } from '@eligian/shared-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadHTMLFile, resolveHTMLPath, validateHTMLSize } from '../html-import-utils.js';
+import { loadHTMLFile, resolveHTMLPath } from '../html-import-utils.js';
 
 // Test fixture directory
 const FIXTURES_DIR = normalizePath(join(process.cwd(), '__test-fixtures-html-utils__'));
@@ -141,8 +141,8 @@ describe('loadHTMLFile', () => {
   });
 
   it('should throw PermissionError if file is not readable', () => {
-    // Skip on Windows (chmod doesn't work the same way)
-    if (process.platform === 'win32') {
+    // Skip on Windows (chmod doesn't work the same way), and for root, who can read every file
+    if (process.platform === 'win32' || process.getuid?.() === 0) {
       return;
     }
 
@@ -158,60 +158,5 @@ describe('loadHTMLFile', () => {
       // Restore permissions for cleanup
       fs.chmodSync(htmlFile, 0o644);
     }
-  });
-});
-
-describe('validateHTMLSize', () => {
-  it('should return undefined for small HTML files', () => {
-    const content = '<div>Small content</div>';
-
-    const result = validateHTMLSize(content);
-
-    expect(result).toBeUndefined();
-  });
-
-  it('should return undefined for files under 1MB', () => {
-    const content = 'x'.repeat(1024 * 1024 - 1); // 1MB - 1 byte
-
-    const result = validateHTMLSize(content);
-
-    expect(result).toBeUndefined();
-  });
-
-  it('should return warning for files over 1MB', () => {
-    const content = 'x'.repeat(1024 * 1024 + 1); // 1MB + 1 byte
-
-    const result = validateHTMLSize(content);
-
-    expect(result).toContain('Warning');
-    expect(result).toContain('1048577 bytes');
-  });
-
-  it('should use custom size limit', () => {
-    const content = 'x'.repeat(1001); // 1001 bytes
-    const maxSize = 1000; // 1000 byte limit
-
-    const result = validateHTMLSize(content, maxSize);
-
-    expect(result).toContain('Warning');
-    expect(result).toContain('1001 bytes');
-    expect(result).toContain('1000 bytes');
-  });
-
-  it('should handle empty content', () => {
-    const content = '';
-
-    const result = validateHTMLSize(content);
-
-    expect(result).toBeUndefined();
-  });
-
-  it('should handle multi-byte UTF-8 characters', () => {
-    // Unicode characters can be multiple bytes
-    const content = '🎉'.repeat(300000); // Emoji is 4 bytes each = ~1.2MB
-
-    const result = validateHTMLSize(content);
-
-    expect(result).toContain('Warning');
   });
 });

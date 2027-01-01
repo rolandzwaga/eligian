@@ -33,19 +33,12 @@ This directory contains the Typir-based type system for Eligian DSL. Typir provi
 type-system-typir/
 ├── types/                  # Custom type factories
 │   ├── import-type.ts      # ImportType factory (US1)
-│   ├── timeline-event-type.ts  # TimelineEventType factory (US3)
-│   ├── timeline-type.ts    # TimelineType factory (US5)
-│   ├── languages-type.ts   # LanguagesType factory (Feature 037)
 │   └── typir-types.ts      # Shared type definitions (AssetType, RESERVED_KEYWORDS, ...)
 ├── inference/              # Type inference rules
-│   ├── import-inference.ts # Import statement inference (US1)
-│   ├── event-inference.ts  # Timeline event inference (US3)
-│   ├── timeline-inference.ts # Timeline inference (US5)
-│   └── languages-inference.ts # Languages block inference (Feature 037)
+│   └── import-inference.ts # Import statement inference (US1)
 ├── validation/             # Validation rules
 │   ├── import-validation.ts    # Import validation (US1)
 │   ├── constant-validation.ts  # Constant validation (US2)
-│   ├── event-validation.ts     # Event validation (US3)
 │   ├── control-flow-validation.ts # Control flow validation (US4)
 │   ├── timeline-validation.ts  # Timeline validation (US5)
 │   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
@@ -85,11 +78,6 @@ Also: a time with a unit (`TimeValue`, `7s`) is a `number`; `-x` is a `number`, 
 | Type | Description | Hover Display | User Story |
 |------|-------------|---------------|------------|
 | `ImportType` | Asset import type information | `Import<css>` | US1 |
-| `TimelineEventType` | Timeline event timing information | `TimedEvent: 0s → 5s` | US3 |
-| `TimelineType` | Timeline configuration | `Timeline<video>` | US5 |
-| `LanguagesType` | `languages { ... }` block | `Languages: 3 languages, default: en-US` | Feature 037 |
-
-`TimelineEventType` also covers sequences (`SequenceEvent: 2s duration`) and staggers (`StaggerEvent: 200ms delay, 1s duration`).
 
 ### Operation Type Checking
 
@@ -160,7 +148,7 @@ action demo(selector, duration) [
   - Prevent use of reserved keywords as constant names
   - 13 keywords validated ('if', 'else', 'for', 'break', 'continue', 'const', 'action', etc.; `RESERVED_KEYWORDS` in `types/typir-types.ts`)
   - Self-referencing constants (`const a = @a`, `const a = @b` + `const b = @a`) are reported (`utils/const-cycles.ts`)
-- [x] **US3**: Timeline event validation and hover
+- [x] **US3**: Timeline event validation
   - Time range validation (startTime ≥ 0, endTime > startTime, `for` duration > 0)
   - Sequence item duration validation (duration > 0)
   - Stagger delay and duration validation (> 0)
@@ -174,7 +162,7 @@ action demo(selector, duration) [
   - (Provider-source consistency, video/audio require a source, is checked by the Langium timeline validator, `checkSourceRequired`, not Typir)
   - (Container selector syntax is validated by the Langium timeline validator's PostCSS parser, not Typir)
   - Hover shows timeline type (`Timeline<video>`)
-- [x] **Feature 037**: Languages block type (`Languages: 3 languages, default: en-US`), duplicate language codes, exactly one `*` default when several languages are declared
+- [x] **Feature 037**: Languages block: duplicate language codes, exactly one `*` default when several languages are declared
 
 **Test Coverage** (at the completion of Feature 021):
 - 1462 tests passing (1323+ existing + 139 new)
@@ -235,7 +223,7 @@ Read-only reference: import from the installed `typir` / `typir-langium` package
 ### Unit Tests
 
 Type system logic tested in isolation, next to the code:
-- `type-system-typir/__tests__/` - action call argument inference, cross-document action calls, languages type
+- `type-system-typir/__tests__/` - action call argument inference, cross-document action calls, the languages block
 - `types/__tests__/`, `inference/__tests__/`, `validation/__tests__/`, `utils/__tests__/` - type factories, inference and validation rules, time expressions, asset type inference
 
 ### Integration Tests

@@ -177,7 +177,9 @@ function extractCodeSnippet(sourceCode: string, location: SourceLocation): strin
       const padding = ' '.repeat(
         prefix.length + String(lineNum).length + 3 + Math.max(0, location.column - 1)
       );
-      const underline = '^'.repeat(Math.max(1, location.length || 1));
+      // A location can span several lines: only the rest of this one is marked
+      const rest = lines[i].trimEnd().length - Math.max(0, location.column - 1);
+      const underline = '^'.repeat(Math.max(1, Math.min(location.length || 1, rest)));
       snippet += `${padding}${underline}\n`;
     }
   }

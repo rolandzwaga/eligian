@@ -135,13 +135,12 @@ function gate() {
 function pairedRecorder() {
   const answered: string[] = [];
   const waiting: { count: number; resolve: () => void }[] = [];
-  const rec = recorder(() => {
+  const rec = recorder(async () => {
+    await sleep(5); // the other calls arrive meanwhile
     const released = rec.of('release').length;
-    return answered.length >= released
-      ? Promise.resolve()
-      : new Promise<void>(resolve => {
-          waiting.push({ count: released, resolve });
-        });
+    if (answered.length < released) {
+      await new Promise<void>(resolve => waiting.push({ count: released, resolve }));
+    }
   });
   const answer = (tool: string) => {
     answered.push(tool);
@@ -280,7 +279,9 @@ async function runIterations(
 }
 
 describe('the compiler lock', () => {
-  const locked = recorder();
+  /** Long enough for the other calls to arrive while a section has the lock */
+  const hold = () => sleep(5);
+  const locked = recorder(hold);
   let lockedRun: Promise<IterationRun> | undefined;
   /** The 20 locked iterations, run once for the two tests that read them. */
   const lockedIterations = () => {

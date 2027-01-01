@@ -1,6 +1,9 @@
 import type { ILocalesConfiguration } from 'eligius';
 import { describe, expect, it } from 'vitest';
-import { mergeLocaleEntry, mergeLocaleEntryWithSkipped } from '../label-entry-generator.js';
+import { mergeLocaleEntryWithSkipped } from '../label-entry-generator.js';
+
+const mergeLocaleEntry = (...args: Parameters<typeof mergeLocaleEntryWithSkipped>) =>
+  mergeLocaleEntryWithSkipped(...args).config;
 
 describe('mergeLocaleEntry $ref handling (audit #33)', () => {
   const existing = {

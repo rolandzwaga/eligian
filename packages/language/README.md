@@ -146,7 +146,6 @@ src/
 │   ├── error-reporter.ts        # Error formatting
 │   ├── eligian-map.ts           # Compiled JSON → .eligian source locations
 │   ├── eligius-lint.ts          # Eligius' lint over a compiled config
-│   ├── effects/                 # Effect services and layers
 │   ├── operations/              # Operation registry & validation
 │   │   ├── types.ts             # Operation type definitions
 │   │   ├── generate-registry.ts # Generates registry.generated.ts

@@ -1,37 +1,15 @@
 /**
- * generateLocaleEntry / mergeLocaleEntry key handling (audit findings #38, #43).
+ * mergeLocaleEntryWithSkipped: key handling (audit findings #38, #43).
  */
 
 import type { ILocalesConfiguration } from 'eligius';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  generateLocaleEntry,
-  isSafeTranslationKey,
-  mergeLocaleEntry,
-  mergeLocaleEntryWithSkipped,
-} from '../label-entry-generator.js';
+import { isSafeTranslationKey, mergeLocaleEntryWithSkipped } from '../label-entry-generator.js';
 
+const mergeLocaleEntry = (...args: Parameters<typeof mergeLocaleEntryWithSkipped>) =>
+  mergeLocaleEntryWithSkipped(...args).config;
 const cfg = (value: unknown) => value as ILocalesConfiguration;
 const asRecord = (value: unknown) => value as Record<string, any>;
-
-describe('generateLocaleEntry', () => {
-  it('creates a top-level key in every language', () => {
-    expect(generateLocaleEntry('title', ['en-US', 'nl-NL'])).toEqual({
-      'en-US': { title: '' },
-      'nl-NL': { title: '' },
-    });
-  });
-
-  it('creates nested objects for dotted keys', () => {
-    expect(generateLocaleEntry('nav.menu.home', ['en-US'])).toEqual({
-      'en-US': { nav: { menu: { home: '' } } },
-    });
-  });
-
-  it('returns an empty configuration for no languages', () => {
-    expect(generateLocaleEntry('a.b', [])).toEqual({});
-  });
-});
 
 describe('mergeLocaleEntry', () => {
   it('adds a new top-level key without touching siblings', () => {
@@ -126,12 +104,6 @@ describe('prototype pollution guard (audit #38)', () => {
     expect(asRecord({}).polluted).toBeUndefined();
   });
 
-  it('generateLocaleEntry does not pollute either', () => {
-    const result = generateLocaleEntry('__proto__.polluted', ['en-US']);
-    expect(result).toEqual({ 'en-US': {} });
-    expect(asRecord({}).polluted).toBeUndefined();
-  });
-
   it.each(['__proto__', 'constructor', 'prototype'])(
     'ignores the language code %s and leaves Object.prototype untouched',
     code => {
@@ -150,13 +122,6 @@ describe('prototype pollution guard (audit #38)', () => {
       expect(asRecord({}).polluted).toBeUndefined();
     }
   );
-
-  it('generateLocaleEntry ignores a __proto__ language code', () => {
-    const result = generateLocaleEntry('polluted', ['en-US', '__proto__']);
-    expect(result).toEqual({ 'en-US': { polluted: '' } });
-    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
-    expect(asRecord({}).polluted).toBeUndefined();
-  });
 
   it('isSafeTranslationKey accepts normal keys and rejects empty segments', () => {
     expect(isSafeTranslationKey('nav.home')).toBe(true);

@@ -20,12 +20,7 @@ import { type AstNode, AstUtils } from 'langium';
 import { isType } from 'typir';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { createTestContext, type TestContext } from '../../../__tests__/test-helpers.js';
-import {
-  isDefaultImport,
-  isLanguagesBlock,
-  isNamedImport,
-  isTimedEvent,
-} from '../../../generated/ast.js';
+import { isDefaultImport, isNamedImport } from '../../../generated/ast.js';
 
 describe('Typir inference rules resolve to finished types (regression: B10/B11/B12/B29)', () => {
   let ctx: TestContext;
@@ -71,34 +66,5 @@ describe('Typir inference rules resolve to finished types (regression: B10/B11/B
     const node = AstUtils.streamAst(program).find(isNamedImport);
     expect(node).toBeDefined();
     expect(inferTypeName(node as AstNode)).toBe('Import<shader>');
-  });
-
-  test('LanguagesBlock infers a resolved Languages type with count and default', async () => {
-    const program = await buildProgram(`
-      languages {
-        * "en-US" "English"
-          "nl-NL" "Nederlands"
-      }
-
-      timeline "demo" in "#app" using raf {}
-    `);
-
-    const node = AstUtils.streamAst(program).find(isLanguagesBlock);
-    expect(node).toBeDefined();
-    expect(inferTypeName(node as AstNode)).toBe('Languages: 2 languages, default: en-US');
-  });
-
-  test('TimedEvent infers a resolved TimelineEventType with start/end times', async () => {
-    const program = await buildProgram(`
-      styles "./main.css"
-
-      timeline "demo" in "#app" using raf {
-        at 0s..5s selectElement("#box")
-      }
-    `);
-
-    const node = AstUtils.streamAst(program).find(isTimedEvent);
-    expect(node).toBeDefined();
-    expect(inferTypeName(node as AstNode)).toBe('TimedEvent: 0s → 5s');
   });
 });

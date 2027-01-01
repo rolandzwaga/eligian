@@ -13,11 +13,11 @@
  */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { Program, SourceLocation } from '@eligian/language';
+import type { CompileDiagnostic, Program, SourceLocation } from '@eligian/language';
 import { timelineNamed, timelineNames } from '@eligian/language/mcp';
 import { expandPatterns, isLibrary, otherFile } from '../check/check-command.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
-import { compileFile } from '../compile-file.js';
+import { CompilationError, compileFile, ParseError } from '../compile-file.js';
 import type { TraceFilter } from '../trace/trace.js';
 import type { Scenario } from './scenario.js';
 import {
@@ -119,6 +119,8 @@ export async function runSmoke(
   return { output: format(results, options), exitCode: failed ? 1 : 0 };
 }
 
+const placeOf = ({ file, line, column }: CompileDiagnostic) => ({ file, line, column });
+
 /** Each timeline's declaration (its 1-based start), by config index: FR-031's fallback location. */
 export function timelineLocations(program: Program): (SourceLocation | undefined)[] {
   return timelineNames(program).map(name => {
@@ -158,15 +160,15 @@ export async function smokeFile(file: string, options: SmokeCommandOptions): Pro
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    // compileFile throws ParseError / CompilationError, whose messages are in `formatted`
-    const listed =
-      (error as { errors?: { message: string }[] }).errors ??
-      (error as { formatted?: { message: string }[] }).formatted;
-    const details = listed?.map(e => e.message).join('; ');
+    const formatted =
+      error instanceof ParseError || error instanceof CompilationError ? error.formatted : [];
+    const details = formatted.map(e => e.message).join('; ');
+    const [first] = formatted;
     const problem: SmokeProblem = {
       code: 'smoke-compile-failed',
       severity: 'error',
       message: `does not compile: ${details ? `${message}: ${details}` : message}`,
+      ...(first ? { location: placeOf(first.diagnostic) } : {}),
     };
     listener.problem?.(problem);
     return { timelines: [], problems: [problem] };

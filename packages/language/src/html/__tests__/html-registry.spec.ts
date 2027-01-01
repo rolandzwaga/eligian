@@ -29,7 +29,6 @@ describe('HTMLRegistryService', () => {
 
     expect(registry.getHTMLFileURI('file:///p.eligian')).toBe('file:///b.html');
     expect(registry.getHTMLForDocument('file:///p.eligian')?.content).toBe('b');
-    expect(registry.getDocumentsForHTMLFile('file:///a.html')).toEqual([]);
     // Old metadata is gone: re-importing it requires a fresh updateHTMLFile
     registry.registerImports('file:///q.eligian', 'file:///a.html');
     expect(registry.getHTMLForDocument('file:///q.eligian')).toBeUndefined();

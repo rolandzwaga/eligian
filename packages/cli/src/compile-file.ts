@@ -8,19 +8,16 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import {
-  type AssetError as AssetValidationError,
   type CompilerError,
-  compileWithMap,
+  compileWithProgram,
   type EligianMap,
-  formatErrors,
+  type FormattedCompileError,
+  formatCompileError,
   getProgramWarnings,
   type HostModule,
-  hasImports,
   hostModuleOf,
   type IEngineConfiguration,
-  loadProgramAssets,
   type Program,
-  parseSource,
 } from '@eligian/language';
 import { Cause, Effect, Exit, Option } from 'effect';
 
@@ -77,7 +74,7 @@ export interface CompileResult {
 export class CompileError extends Error {
   constructor(
     message: string,
-    public readonly phase: 'parse' | 'asset' | 'compile' | 'io',
+    public readonly phase: 'parse' | 'compile' | 'io',
     public readonly details?: unknown
   ) {
     super(message);
@@ -91,88 +88,11 @@ export class CompileError extends Error {
 export class ParseError extends CompileError {
   constructor(
     message: string,
-    public readonly formatted: Array<{
-      message: string;
-      codeSnippet?: string;
-      hint?: string;
-    }>
+    public readonly formatted: readonly FormattedCompileError[]
   ) {
     super(message, 'parse', formatted);
     this.name = 'ParseError';
   }
-}
-
-/**
- * Error thrown when asset validation fails
- */
-export class AssetError extends CompileError {
-  constructor(
-    message: string,
-    public readonly errors: Array<{
-      message: string;
-      filePath: string;
-      absolutePath: string;
-      sourceLocation: { file: string; line: number; column: number };
-      hint?: string;
-      details?: string;
-    }>
-  ) {
-    super(message, 'asset', errors);
-    this.name = 'AssetError';
-  }
-}
-
-/**
- * Adapt an asset-validation discriminated-union member ({@link AssetValidationError})
- * to the flat shape the CLI's {@link AssetError} class (and `printAssetErrors`)
- * consume. Centralizes all knowledge of the union's per-`_tag` shape so the CLI
- * error class and its formatter stay unchanged.
- */
-function toCliAssetError(err: AssetValidationError): {
-  message: string;
-  filePath: string;
-  absolutePath: string;
-  sourceLocation: { file: string; line: number; column: number };
-  hint?: string;
-  details?: string;
-} {
-  // CssParseError carries its location as filePath + line/column (no separate
-  // relative/absolute path or `location` object).
-  if (err._tag === 'CssParseError') {
-    return {
-      message: err.message,
-      filePath: err.filePath,
-      absolutePath: err.absolutePath ?? err.filePath,
-      sourceLocation: {
-        file: err.absolutePath ?? err.filePath,
-        line: err.line,
-        column: err.column,
-      },
-      hint: err.hint,
-      details: `Line ${err.line}, Column ${err.column}`,
-    };
-  }
-
-  // Remaining members share FileImportErrorBase (filePath/absolutePath/location).
-  let details: string | undefined;
-  if (err._tag === 'LocalesImportError') {
-    details = err.details;
-  } else if (err._tag === 'HtmlImportError' && err.line !== undefined && err.column !== undefined) {
-    details = `Line ${err.line}, Column ${err.column}`;
-  }
-
-  return {
-    message: err.message,
-    filePath: err.filePath,
-    absolutePath: err.absolutePath,
-    sourceLocation: {
-      file: err.location.file ?? '',
-      line: err.location.line,
-      column: err.location.column,
-    },
-    hint: err.hint,
-    details,
-  };
 }
 
 /**
@@ -181,11 +101,7 @@ function toCliAssetError(err: AssetValidationError): {
 export class CompilationError extends CompileError {
   constructor(
     message: string,
-    public readonly formatted: Array<{
-      message: string;
-      codeSnippet?: string;
-      hint?: string;
-    }>
+    public readonly formatted: readonly FormattedCompileError[]
   ) {
     super(message, 'compile', formatted);
     this.name = 'CompilationError';
@@ -227,7 +143,6 @@ function causeToError<E>(cause: Cause.Cause<E>): E {
  * @param options - Compilation options
  * @returns The compiled configuration and JSON string
  * @throws {ParseError} If the source cannot be parsed
- * @throws {AssetError} If asset validation fails
  * @throws {CompilationError} If compilation fails
  * @throws {IOError} If file cannot be read
  *
@@ -263,24 +178,21 @@ export async function compileFile(
   // Get absolute path for URI resolution
   const absoluteInputPath = path.resolve(inputPath);
 
-  // Parse source to AST
-  const parseExit = await Effect.runPromiseExit(parseSource(sourceCode, absoluteInputPath));
-  if (Exit.isFailure(parseExit)) {
-    const actualError = causeToError(parseExit.cause) as CompilerError;
-    const formatted = formatErrors([actualError], sourceCode).map(err => ({
-      message: err.message,
-      codeSnippet: err.codeSnippet,
-      hint: err.hint,
-    }));
-    // parseSource runs both parsing and Langium semantic validation. Surface
-    // validation diagnostics as a CompilationError (not ParseError) so the error
-    // category matches the message ("Validation Error", not "Parse failed").
-    if (actualError._tag === 'ValidationError') {
-      throw new CompilationError('Validation failed', formatted);
+  const exit = await Effect.runPromiseExit(
+    compileWithProgram(sourceCode, { optimize, minify, sourceUri: absoluteInputPath })
+  );
+  if (Exit.isFailure(exit)) {
+    const error = causeToError(exit.cause) as CompilerError;
+    const formatted = [formatCompileError(error, sourceCode, absoluteInputPath)];
+    if (error._tag === 'ParseError') {
+      throw new ParseError('Failed to parse Eligian source', formatted);
     }
-    throw new ParseError('Failed to parse Eligian source', formatted);
+    throw new CompilationError(
+      error._tag === 'ValidationError' ? 'Validation failed' : 'Compilation failed',
+      formatted
+    );
   }
-  const program: Program = parseExit.value;
+  const { config, map, templates, program, assets } = exit.value;
 
   // Non-error diagnostics never fail the build; collect them for the caller.
   const warnings: CompileWarning[] = getProgramWarnings(program).map(w => ({
@@ -291,45 +203,11 @@ export async function compileFile(
     column: w.location.column,
   }));
 
-  // Validate and load assets if imports exist
-  let assetCount = 0;
-  if (hasImports(program)) {
-    const assetResult = loadProgramAssets(program, absoluteInputPath);
-
-    if (assetResult.errors.length > 0) {
-      throw new AssetError(
-        `Asset validation failed with ${assetResult.errors.length} error(s)`,
-        assetResult.errors.map(toCliAssetError)
-      );
-    }
-
-    assetCount =
-      (assetResult.layoutTemplate ? 1 : 0) +
-      assetResult.cssFiles.length +
-      Object.keys(assetResult.importMap).length;
-  }
-
-  // Run compiler pipeline
-  const compileExit = await Effect.runPromiseExit(
-    compileWithMap(sourceCode, {
-      optimize,
-      minify,
-      sourceUri: absoluteInputPath,
-    })
-  );
-  if (Exit.isFailure(compileExit)) {
-    const actualError = causeToError(compileExit.cause) as CompilerError;
-    const formatted = formatErrors([actualError], sourceCode);
-    throw new CompilationError(
-      'Compilation failed',
-      formatted.map(err => ({
-        message: err.message,
-        codeSnippet: err.codeSnippet,
-        hint: err.hint,
-      }))
-    );
-  }
-  const { config, map, templates } = compileExit.value;
+  const assetCount = assets
+    ? (assets.layoutTemplate ? 1 : 0) +
+      assets.cssFiles.length +
+      Object.keys(assets.importMap).length
+    : 0;
 
   // Generate output JSON
   const json = minify ? JSON.stringify(config) : JSON.stringify(config, null, 2);

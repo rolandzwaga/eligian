@@ -42,7 +42,7 @@ export { BundleError, OutputExistsError } from './types.js';
  * Bundle failure caused by the Eligian compile step.
  *
  * Wraps the original typed {@link CompileError} (ParseError, CompilationError,
- * AssetError, IOError) so callers can still present the line/snippet/hint
+ * IOError) so callers can still present the line/snippet/hint
  * details instead of a flattened "Compilation failed: ParseError: ..." string.
  */
 export class BundleCompileError extends BundleError {

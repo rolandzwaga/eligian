@@ -68,8 +68,6 @@ describe('selectorNotInLayout (audit idea #18)', () => {
   });
 
   test('nothing to compare with without a layout', async () => {
-    const html = ctx.services.Eligian.html.HTMLRegistry;
-    html.clearHTMLFile('file:///layout.html');
     expect(await warnings('all', null)).toEqual([]);
   });
 

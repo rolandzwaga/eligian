@@ -146,20 +146,9 @@ describe('No Duplicate Error Definitions (Feature 018 - US3)', () => {
 
       // I/O errors
       expect(content).toContain('IOError');
-      expect(content).toContain('FileNotFoundError');
 
       // Constructor functions
-      expect(content).toContain('createParseError');
-      expect(content).toContain('createValidationError');
       expect(content).toContain('createCssImportError');
-
-      // Type guards
-      expect(content).toContain('isCompilerError');
-      expect(content).toContain('isAssetError');
-      expect(content).toContain('isIOError');
-
-      // Formatters
-      expect(content).toContain('formatError');
     });
   });
 });

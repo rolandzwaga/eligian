@@ -57,8 +57,7 @@ import { ELIGIAN_VERSION, ELIGIUS_VERSION } from './version.js';
 // `compiler/index.ts` barrel keep their public surface unchanged.
 export type { DocumentWarning } from './pipeline/document-errors.js';
 export {
-  extractLibraryImports,
-  extractLibraryImportsFromLibrary,
+  libraryImports,
   loadLibraryFile,
   parseLibraryDocument,
 } from './pipeline/library-loader.js';
@@ -68,7 +67,7 @@ export { parseSource, validateAST } from './pipeline/parser.js';
 /**
  * Compilation options
  */
-interface CompileOptions {
+export interface CompileOptions {
   /**
    * Enable optimization passes (default: true)
    */
@@ -160,6 +159,13 @@ const assetErrorToValidationError = (
  */
 export type CompileError = ParseError | ValidationError | TransformError | TypeError | EmitError;
 
+/** An IR, the program it comes from, and the assets of that program */
+interface LoadedIR {
+  readonly ir: EligiusIR;
+  readonly program: Program;
+  readonly assets: AssetLoadingResult | undefined;
+}
+
 /**
  * Shared front end of compile() and compileToIR(): parse, reject library files,
  * validate, load assets when a `sourceUri` is provided, and transform to IR.
@@ -174,14 +180,14 @@ export type CompileError = ParseError | ValidationError | TransformError | TypeE
 const sourceToIR = (
   source: string,
   options: CompileOptions
-): Effect.Effect<EligiusIR, ParseError | ValidationError | TransformError> =>
+): Effect.Effect<LoadedIR, ParseError | ValidationError | TransformError> =>
   exclusively(
     Effect.acquireUseRelease(
       parseSourceTracked(source, options.sourceUri),
       ({ program }) =>
         Effect.gen(function* () {
-          const { program: validatedProgram, assets } = yield* loadProgram(program, options);
-          return yield* transformAST(validatedProgram, assets);
+          const loaded = yield* loadProgram(program, options);
+          return { ...loaded, ir: yield* transformAST(loaded.program, loaded.assets) };
         }),
       ({ release }) => Effect.sync(release)
     )
@@ -239,7 +245,7 @@ export const compile = (
 ): Effect.Effect<IEngineConfiguration, CompileError> =>
   Effect.gen(function* () {
     // T076 + T050-T059: Parse, validate, load assets, transform AST to IR
-    const ir = yield* sourceToIR(source, options);
+    const { ir } = yield* sourceToIR(source, options);
 
     // T060-T064: Type check IR
     const typedIR = yield* typeCheck(ir);
@@ -253,6 +259,32 @@ export const compile = (
     return config;
   });
 
+/** A configuration and where it comes from */
+export interface CompiledWithMap {
+  config: IEngineConfiguration;
+  map: EligianMap;
+  /** Idea #24: the extensions module, for the preview and the bundler */
+  host?: HostModule;
+  /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
+  templates?: Readonly<Record<string, string>>;
+}
+
+/** The stages after the transformation, for every result with a map. */
+const emitWithMap = (
+  ir: EligiusIR,
+  options: CompileOptions = {}
+): Effect.Effect<CompiledWithMap, TypeError | EmitError> =>
+  Effect.gen(function* () {
+    const typed = yield* typeCheck(ir);
+    const optimized = options.optimize === false ? typed : yield* optimize(typed);
+    return {
+      config: yield* emitJSON(optimized),
+      map: buildEligianMap(optimized),
+      ...(optimized.host ? { host: optimized.host } : {}),
+      ...(optimized.templates ? { templates: optimized.templates } : {}),
+    };
+  });
+
 /**
  * Idea #14: compile() plus the Eligian map (compiled JSON → .eligian source),
  * for tools that report runtime errors or follow the playhead (the preview,
@@ -261,26 +293,20 @@ export const compile = (
 export const compileWithMap = (
   source: string,
   options: CompileOptions = {}
-): Effect.Effect<
-  {
-    config: IEngineConfiguration;
-    map: EligianMap;
-    host?: HostModule;
-    /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
-    templates?: Readonly<Record<string, string>>;
-  },
-  CompileError
-> =>
+): Effect.Effect<CompiledWithMap, CompileError> =>
+  sourceToIR(source, options).pipe(Effect.flatMap(({ ir }) => emitWithMap(ir, options)));
+
+/**
+ * compileWithMap() with the program itself and its assets, from one parse, for the command line.
+ * The warnings of the program are {@link getProgramWarnings}.
+ */
+export const compileWithProgram = (
+  source: string,
+  options: CompileOptions = {}
+): Effect.Effect<CompiledWithMap & Omit<LoadedIR, 'ir'>, CompileError> =>
   Effect.gen(function* () {
-    const ir = yield* compileToIR(source, options);
-    const config = yield* emitJSON(ir);
-    // Idea #24: the extensions module, for the preview and the bundler
-    return {
-      config,
-      map: buildEligianMap(ir),
-      ...(ir.host ? { host: ir.host } : {}),
-      ...(ir.templates ? { templates: ir.templates } : {}),
-    };
+    const { ir, program, assets } = yield* sourceToIR(source, options);
+    return { ...(yield* emitWithMap(ir, options)), program, assets };
   });
 
 /**
@@ -293,28 +319,10 @@ export const compileWithMap = (
 export const compileProgramWithMap = (
   program: Program,
   sourcePath: string
-): Effect.Effect<
-  {
-    config: IEngineConfiguration;
-    map: EligianMap;
-    host?: HostModule;
-    /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
-    templates?: Readonly<Record<string, string>>;
-  },
-  CompileError
-> =>
+): Effect.Effect<CompiledWithMap, CompileError> =>
   Effect.gen(function* () {
     const loaded = yield* loadProgram(program, { sourceUri: sourcePath });
-    const ir = yield* optimize(
-      yield* typeCheck(yield* transformAST(loaded.program, loaded.assets))
-    );
-    const config = yield* emitJSON(ir);
-    return {
-      config,
-      map: buildEligianMap(ir),
-      ...(ir.host ? { host: ir.host } : {}),
-      ...(ir.templates ? { templates: ir.templates } : {}),
-    };
+    return yield* emitWithMap(yield* transformAST(loaded.program, loaded.assets));
   });
 
 /**
@@ -325,15 +333,7 @@ export const compileProgramWithMap = (
 export const tryCompileProgramWithMap = (
   program: Program,
   sourcePath: string
-):
-  | {
-      config: IEngineConfiguration;
-      map: EligianMap;
-      host?: HostModule;
-      /** Spec 060 FR-010: the shader templates (`shader/<path>` → text); absent without shader imports or a source path */
-      templates?: Readonly<Record<string, string>>;
-    }
-  | undefined => {
+): CompiledWithMap | undefined => {
   const exit = Effect.runSyncExit(compileProgramWithMap(program, sourcePath));
   return exit._tag === 'Success' ? exit.value : undefined;
 };
@@ -379,7 +379,7 @@ export const compileToIR = (
   Effect.gen(function* () {
     // Same front end as compile(): sourceUri-aware parsing, library-file
     // rejection, and asset loading
-    const ir = yield* sourceToIR(source, options);
+    const { ir } = yield* sourceToIR(source, options);
 
     // Type check IR
     const typedIR = yield* typeCheck(ir);

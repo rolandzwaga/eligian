@@ -34,16 +34,6 @@ export type {
   ValidationErrorKind,
 } from './compiler-errors.js';
 
-// Export constructor functions (Feature 018 - US1)
-export {
-  createEmitError,
-  createOptimizationError,
-  createParseError,
-  createTransformError,
-  createTypeError,
-  createValidationError,
-} from './compiler-errors.js';
-
 // ============================================================================
 // Asset Errors
 // ============================================================================
@@ -76,7 +66,6 @@ export {
 
 import type { IOError } from './io-errors.js';
 
-// Note: I/O error type guards are exported from type-guards.js (see below)
 export type { IOError } from './io-errors.js';
 
 // ============================================================================
@@ -96,21 +85,10 @@ export type AllErrors = CompilerError | AssetError | IOError;
 // ============================================================================
 
 /**
- * Related information for multi-location errors
- *
- * Used when an error spans multiple locations or has contextual information
- * from other parts of the codebase.
- */
-export type RelatedInfo = {
-  readonly message: string;
-  readonly location: SourceLocation;
-};
-
-/**
  * Formatted error for display (CLI, VS Code diagnostics)
  *
  * This type represents an error formatted for human consumption, with
- * optional code snippets and related information.
+ * an optional hint and code snippet.
  */
 export type FormattedError = {
   readonly severity: 'error' | 'warning' | 'info';
@@ -118,39 +96,4 @@ export type FormattedError = {
   readonly location?: SourceLocation;
   readonly hint?: string;
   readonly codeSnippet?: string;
-  readonly relatedInfo?: ReadonlyArray<RelatedInfo>;
 };
-
-// ============================================================================
-// Error Formatters (Feature 018 - US1)
-// ============================================================================
-
-export type { VSCodeDiagnostic } from './formatters.js';
-export { formatError, formatForVSCode } from './formatters.js';
-
-// ============================================================================
-// Type Guards (Feature 018 - US2)
-// ============================================================================
-
-export {
-  isAssetError,
-  isCompilerError,
-  isCssImportError,
-  isCssParseError,
-  isEligianError,
-  isEmitError,
-  isFileNotFoundError,
-  isHtmlImportError,
-  isIOError,
-  isLocalesImportError,
-  isMediaImportError,
-  isOptimizationError,
-  isParseError,
-  isPermissionError,
-  isReadError,
-  isSecurityError,
-  isShaderImportError,
-  isTransformError,
-  isTypeError,
-  isValidationError,
-} from './type-guards.js';

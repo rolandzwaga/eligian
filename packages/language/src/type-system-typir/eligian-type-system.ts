@@ -37,20 +37,8 @@ import {
 } from '../generated/ast.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
-import { registerEventInference } from './inference/event-inference.js';
 import { registerImportInference } from './inference/import-inference.js';
-import { registerLanguagesInference } from './inference/languages-inference.js';
-import { registerTimelineInference } from './inference/timeline-inference.js';
 import { createImportTypeFactory, type ImportTypeProperties } from './types/import-type.js';
-import {
-  createLanguagesTypeFactory,
-  type LanguagesTypeProperties,
-} from './types/languages-type.js';
-import {
-  createEventTypeFactory,
-  type TimelineEventTypeProperties,
-} from './types/timeline-event-type.js';
-import { createTimelineTypeFactory, type TimelineType } from './types/timeline-type.js';
 import { isCheckedAsFunctionCall } from './utils/checked-calls.js';
 import { findConstCycle } from './utils/const-cycles.js';
 import { registerConstantValidation } from './validation/constant-validation.js';
@@ -90,9 +78,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
   private dynamicType!: BottomType;
   // Custom type factories
   private _importFactory!: CustomKind<ImportTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for US1
-  private _languagesFactory!: CustomKind<LanguagesTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for Feature 037 US5
-  private _eventFactory!: CustomKind<TimelineEventTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for US3
-  private _timelineFactory!: CustomKind<TimelineType, EligianSpecifics>; // Initialized in onInitialize() for US5
 
   /**
    * Public getters for factories and services (used by inference/validation modules)
@@ -108,18 +93,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
   get importFactory(): CustomKind<ImportTypeProperties, EligianSpecifics> {
     return this._importFactory;
-  }
-
-  get languagesFactory(): CustomKind<LanguagesTypeProperties, EligianSpecifics> {
-    return this._languagesFactory;
-  }
-
-  get eventFactory(): CustomKind<TimelineEventTypeProperties, EligianSpecifics> {
-    return this._eventFactory;
-  }
-
-  get timelineFactory(): CustomKind<TimelineType, EligianSpecifics> {
-    return this._timelineFactory;
   }
 
   /**
@@ -198,33 +171,11 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
     // Register import validation rules (duplicate detection, type mismatch warnings)
     registerImportValidation(typir);
 
-    // ═══════════════════════════════════════════════════════════════════
-    // STEP 1.6: Feature 037 User Story 5 - Languages Type Integration (T057)
-    // ═══════════════════════════════════════════════════════════════════
-
-    // Create LanguagesType factory
-    this._languagesFactory = createLanguagesTypeFactory(typir);
-
-    // Register languages inference rules (LanguagesBlock)
-    registerLanguagesInference(typir, this._languagesFactory);
-
     // Register constant validation rules (reserved keyword detection)
     registerConstantValidation(typir);
 
-    // Create TimelineEventType factory (US3)
-    this._eventFactory = createEventTypeFactory(typir);
-
-    // Register timeline event inference rules (TimedEvent, SequenceBlock, StaggerBlock)
-    registerEventInference(typir, this._eventFactory);
-
     // Register control flow validation rules (if/for statement type checking) - US4
     registerControlFlowValidation(typir);
-
-    // Create TimelineType factory (US5)
-    this._timelineFactory = createTimelineTypeFactory(typir);
-
-    // Register timeline inference rules (Timeline AST node)
-    registerTimelineInference(this);
 
     // Register timeline validation rules (provider-source consistency, empty timeline).
     // Container selector syntax is validated by the Langium timeline validator's real parser.

@@ -11,4 +11,3 @@
 
 // Re-export all I/O error types from shared-utils
 export type { FileOperationError as IOError } from '@eligian/shared-utils';
-// Re-export type guards for I/O errors

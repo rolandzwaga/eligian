@@ -162,55 +162,6 @@ export class HTMLRegistryService {
   }
 
   /**
-   * Get all documents that import a specific HTML file
-   *
-   * Used when HTML file changes to determine which documents need re-validation.
-   *
-   * @param htmlFileUri - Absolute URI of the HTML file
-   * @returns Array of document URIs that import this HTML file
-   *
-   * @example
-   * ```typescript
-   * const docs = registry.getDocumentsForHTMLFile('file:///layout.html');
-   * // Re-validate each document
-   * for (const docUri of docs) {
-   *   revalidate(docUri);
-   * }
-   * ```
-   */
-  getDocumentsForHTMLFile(htmlFileUri: string): string[] {
-    const documents: string[] = [];
-    for (const [docUri, fileUri] of this.htmlFileByDocument.entries()) {
-      if (fileUri === htmlFileUri) {
-        documents.push(docUri);
-      }
-    }
-    return documents;
-  }
-
-  /**
-   * Check if an HTML file has errors
-   *
-   * @param fileUri - Absolute URI of the HTML file
-   * @returns true if file has parse errors
-   */
-  hasErrors(fileUri: string): boolean {
-    const metadata = this.htmlByFile.get(fileUri);
-    return !!metadata?.errors && metadata.errors.length > 0;
-  }
-
-  /**
-   * Get errors for an HTML file
-   *
-   * @param fileUri - Absolute URI of the HTML file
-   * @returns Array of parse errors
-   */
-  getErrors(fileUri: string): Array<{ message: string; line?: number; column?: number }> {
-    const metadata = this.htmlByFile.get(fileUri);
-    return metadata?.errors || [];
-  }
-
-  /**
    * Clear all data for a document
    *
    * Called when a document is closed or deleted.
@@ -222,23 +173,6 @@ export class HTMLRegistryService {
     this.htmlFileByDocument.delete(documentUri);
     if (previous !== undefined) {
       this.pruneIfUnreferenced(previous);
-    }
-  }
-
-  /**
-   * Clear all data for an HTML file
-   *
-   * Called when an HTML file is deleted.
-   *
-   * @param fileUri - Absolute URI of the HTML file
-   */
-  clearHTMLFile(fileUri: string): void {
-    this.htmlByFile.delete(fileUri);
-    // Remove any document imports of this file
-    for (const [docUri, htmlUri] of this.htmlFileByDocument.entries()) {
-      if (htmlUri === fileUri) {
-        this.htmlFileByDocument.delete(docUri);
-      }
     }
   }
 }

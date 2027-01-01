@@ -30,7 +30,9 @@ interface CompileResult {
     severity: 'error' | 'warning';
     line?: number;
     column?: number;
-    length?: number;
+    endLine?: number;
+    endColumn?: number;
+    file?: string;
     code?: string;
   }>;
   timestamp: number;
@@ -212,11 +214,13 @@ function openPanel(): PreviewPanel {
 
 const count = (type: string) => h.messages.filter(m => m.type === type).length;
 
-function failure(message: string): CompileResult {
+function failure(message: string, file?: string): CompileResult {
   return {
     success: false,
     config: null,
-    errors: [{ message, severity: 'error', line: 2, column: 3, length: 4, code: 'ParseError' }],
+    errors: [
+      { message, severity: 'error', file, line: 2, column: 3, endLine: 2, endColumn: 7, code: 'x' },
+    ],
     timestamp: 0,
   };
 }
@@ -317,7 +321,7 @@ describe('PreviewPanel diagnostics (#59)', () => {
     const diagnostics = h.diagnostics.get(documentPath) as any[];
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0].message).toBe('Unexpected token');
-    expect(diagnostics[0].code).toBe('ParseError');
+    expect(diagnostics[0].code).toBe('x');
     expect(diagnostics[0].source).toBe('Eligian Preview');
     expect(diagnostics[0].range).toMatchObject({
       startLine: 1,
@@ -327,6 +331,22 @@ describe('PreviewPanel diagnostics (#59)', () => {
     });
   });
 
+  test('an error in a library is reported in the library, until the preview closes (F089)', async () => {
+    const library = path.join(tmp, 'lib.eligian');
+    h.compileResults.push(failure('Wrong', library));
+    openPanel();
+    await vi.waitFor(() => expect(count('showError')).toBe(1));
+
+    expect(h.diagnostics.get(library)).toHaveLength(1);
+    expect(h.diagnostics.get(documentPath) ?? []).toEqual([]);
+    expect(h.messages.find(m => m.type === 'showError')).toMatchObject({
+      payload: { errors: [{ message: 'lib.eligian: Wrong' }] },
+    });
+
+    panel?.dispose();
+    expect(h.diagnostics.has(library)).toBe(false);
+  });
+
   test('closing the preview clears its diagnostics', async () => {
     h.compileResults.push(failure('Unexpected token'));
     openPanel();
@@ -334,7 +354,7 @@ describe('PreviewPanel diagnostics (#59)', () => {
 
     panel?.dispose();
 
-    expect(h.diagnosticDeletes).toEqual([documentPath]);
+    expect(new Set(h.diagnosticDeletes)).toEqual(new Set([documentPath]));
     expect(h.diagnostics.has(documentPath)).toBe(false);
   });
 

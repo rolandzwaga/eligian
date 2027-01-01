@@ -1,9 +1,7 @@
 /**
  * `compileFile` leaves no document in the shared workspace (spec 058 phase 2, SC-004(4),
- * T015 ruling). A regression guard, green before and after the phase: the validation
- * rejection releases through `parseSource`'s `onError`, the clean path through
- * `acquireUseRelease`. The only leaking branch (`AssetError`) is unreachable for a file
- * on disk, since the validator reports every asset error first.
+ * T015 ruling): the validation rejection releases through the `onError` of `parseSourceTracked`, the
+ * clean path through `acquireUseRelease`.
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';

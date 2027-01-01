@@ -61,18 +61,3 @@ export function loadHTMLFile(absolutePath: string): string {
 
   return result.content;
 }
-
-/**
- * Validate HTML file size (warn if >1MB)
- *
- * @param content - HTML content
- * @param maxSizeBytes - Maximum size in bytes (default: 1MB)
- * @returns Warning message if file is too large, undefined otherwise
- */
-export function validateHTMLSize(content: string, maxSizeBytes = 1024 * 1024): string | undefined {
-  const sizeBytes = Buffer.byteLength(content, 'utf-8');
-  if (sizeBytes > maxSizeBytes) {
-    return `Warning: HTML file size (${sizeBytes} bytes) exceeds ${maxSizeBytes} bytes. Large files may impact compilation performance.`;
-  }
-  return undefined;
-}

@@ -16,8 +16,9 @@ import { createEmptyCSSMetadata, parseCSS } from '../../css/css-parser.js';
 import type { ParseError, ValidationError } from '../../errors/index.js';
 import { isLibrary, type Program } from '../../generated/ast.js';
 import { resolveImportRelativePath } from '../../utils/path-utils.js';
+import { getSourceLocation } from '../transformers/source-location.js';
 import { extractDocumentErrors } from './document-errors.js';
-import { extractLibraryImports, loadLibraryRecursive } from './library-loader.js';
+import { libraryImports, loadLibraryRecursive } from './library-loader.js';
 import { resolveLibraryPath } from './library-path.js';
 import { exclusively, getOrCreateServices } from './services.js';
 
@@ -125,7 +126,7 @@ export const parseSourceTracked = (
  * the documents are released: a reference first touched afterwards (by the
  * transformer) would no longer find library actions and fail to resolve.
  */
-function resolveAllReferences(documents: Iterable<LangiumDocument>): void {
+export function resolveAllReferences(documents: Iterable<LangiumDocument>): void {
   for (const document of documents) {
     for (const node of AstUtils.streamAst(document.parseResult.value)) {
       for (const reference of AstUtils.streamReferences(node)) {
@@ -195,8 +196,6 @@ const parseSourceInner = (
         });
       }
 
-      const importPaths = extractLibraryImports(tempProgram);
-
       // Feature 032 US3: Load each library recursively (including nested dependencies).
       // Shared across imports so a library reached twice is loaded once.
       const loadedLibraries = new Map<string, LangiumDocument[]>();
@@ -205,14 +204,11 @@ const parseSourceInner = (
           touched.libraries.set(libDoc.uri.toString(), libDoc.uri);
         }
       };
-      for (const importPath of importPaths) {
-        const libraryUri = resolveLibraryPath(documentUri, importPath);
-
+      for (const libraryImport of libraryImports(tempProgram)) {
         // Recursively load library and all its dependencies with cycle detection
         const nestedLibraries = yield* loadLibraryRecursive(
-          libraryUri,
-          documentUri,
-          new Map(),
+          resolveLibraryPath(documentUri, libraryImport.path),
+          getSourceLocation(libraryImport),
           loadedLibraries
         );
 

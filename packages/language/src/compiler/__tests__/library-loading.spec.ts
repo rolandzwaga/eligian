@@ -5,7 +5,7 @@
  * Constitution Principle II: Comprehensive Testing
  *
  * Test Coverage:
- * - T006: extractLibraryImports() - Extract import paths from AST
+ * - T006: libraryImports() - Extract import paths from AST
  * - T007: resolveLibraryPath() - Convert relative paths to absolute URIs
  * - T008: loadLibraryFile() - Read file content with error handling
  * - T009: parseLibraryDocument() - Parse library content into Langium document
@@ -20,15 +20,16 @@ import {
   createTestContextWithMockFS,
   type TestContext,
 } from '../../__tests__/test-helpers.js';
-import type { Program } from '../../generated/ast.js';
+import type { Library, Program } from '../../generated/ast.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 import {
-  extractLibraryImports,
-  extractLibraryImportsFromLibrary,
+  libraryImports,
   loadLibraryFile,
   parseLibraryDocument,
   resolveLibraryPath,
 } from '../pipeline.js';
+
+const pathsOf = (root: Program | Library) => libraryImports(root).map(({ path }) => path);
 
 describe('Library Loading (T006-T010)', () => {
   let ctx: TestContext;
@@ -48,7 +49,7 @@ describe('Library Loading (T006-T010)', () => {
     return document.parseResult.value;
   }
 
-  describe('T006: extractLibraryImports()', () => {
+  describe('T006: libraryImports()', () => {
     it('should return empty array when no imports exist', async () => {
       const program = await parseDSL(
         `
@@ -62,7 +63,7 @@ describe('Library Loading (T006-T010)', () => {
         'file:///test/t006/no-imports.eligian'
       );
 
-      const imports = extractLibraryImports(program);
+      const imports = pathsOf(program);
       expect(imports).toEqual([]);
     });
 
@@ -77,7 +78,7 @@ describe('Library Loading (T006-T010)', () => {
         'file:///test/t006/single-import.eligian'
       );
 
-      const imports = extractLibraryImports(program);
+      const imports = pathsOf(program);
       expect(imports).toEqual(['./animations.eligian']);
     });
 
@@ -94,7 +95,7 @@ describe('Library Loading (T006-T010)', () => {
         'file:///test/t006/multiple-imports.eligian'
       );
 
-      const imports = extractLibraryImports(program);
+      const imports = pathsOf(program);
       expect(imports).toHaveLength(3);
       expect(imports).toContain('./animations.eligian');
       expect(imports).toContain('./utils.eligian');
@@ -113,7 +114,7 @@ describe('Library Loading (T006-T010)', () => {
         'file:///test/t006/duplicate-imports.eligian'
       );
 
-      const imports = extractLibraryImports(program);
+      const imports = pathsOf(program);
       expect(imports).toHaveLength(1);
       expect(imports).toEqual(['./animations.eligian']);
     });
@@ -167,8 +168,9 @@ describe('Library Loading (T006-T010)', () => {
     it('should return ParseError for missing file', async () => {
       const libraryUri = URI.parse('file:///test/t008/nonexistent-file.eligian');
 
-      // Effect.runPromise rejects on failure
-      await expect(Effect.runPromise(loadLibraryFile(libraryUri))).rejects.toThrow();
+      const site = { line: 3, column: 1, length: 40 };
+      const error = await Effect.runPromise(Effect.flip(loadLibraryFile(libraryUri, site)));
+      expect(error).toMatchObject({ _tag: 'ParseError', location: site });
     });
   });
 
@@ -182,7 +184,8 @@ describe('Library Loading (T006-T010)', () => {
       `;
       const libraryUri = URI.parse('file:///test/animations.eligian');
 
-      const result = await Effect.runPromise(parseLibraryDocument(libraryContent, libraryUri));
+      const document = await Effect.runPromise(parseLibraryDocument(libraryContent, libraryUri));
+      const result = document.parseResult.value as Library;
 
       expect(result).toBeDefined();
       expect(result.$type).toBe('Library');
@@ -312,7 +315,7 @@ describe('Library Loading (T006-T010)', () => {
     });
   });
 
-  describe('extractLibraryImportsFromLibrary()', () => {
+  describe('libraryImports() of a library', () => {
     it('should extract imports from library with nested dependencies', async () => {
       // Create a library document that imports from another library
       const libraryDoc = await createLibraryDocument(
@@ -329,7 +332,7 @@ describe('Library Loading (T006-T010)', () => {
       );
 
       const library = libraryDoc.parseResult.value;
-      const imports = extractLibraryImportsFromLibrary(library as any);
+      const imports = pathsOf(library as Library);
 
       expect(imports).toContain('./animations.eligian');
     });

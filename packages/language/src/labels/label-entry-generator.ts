@@ -24,45 +24,6 @@ const withEmptyText = (data: TLocaleData, key: string): TLocaleData =>
   (getTranslation(data, key) ?? undefined) === undefined ? withTranslation(data, key, '') : data;
 
 /**
- * Generate a partial ILocalesConfiguration with a new translation key.
- *
- * Creates a locale configuration structure matching the Eligius 2.2+ schema:
- * ```json
- * {
- *   "en-US": { "nav": { "home": "" } },
- *   "nl-NL": { "nav": { "home": "" } }
- * }
- * ```
- *
- * @param translationKey - Dot-notation translation key (e.g., "nav.home")
- * @param languageCodes - Array of language codes to create translations for
- * @returns Partial ILocalesConfiguration with the new key added to each locale
- *
- * @example
- * ```typescript
- * const entry = generateLocaleEntry('nav.home', ['en-US', 'nl-NL']);
- * // Result:
- * // {
- * //   "en-US": { "nav": { "home": "" } },
- * //   "nl-NL": { "nav": { "home": "" } }
- * // }
- * ```
- */
-export function generateLocaleEntry(
-  translationKey: string,
-  languageCodes: string[]
-): ILocalesConfiguration {
-  const result: ILocalesConfiguration = {};
-
-  for (const localeCode of languageCodes) {
-    if (!isSafeName(localeCode)) continue;
-    result[localeCode as TLanguageCode] = withEmptyText({}, translationKey);
-  }
-
-  return result;
-}
-
-/**
  * Result of {@link mergeLocaleEntryWithSkipped}.
  */
 export interface MergeLocaleEntryResult {
@@ -144,37 +105,4 @@ export function mergeLocaleEntryWithSkipped(
   }
 
   return { config: result, skipped, invalidKey: false, invalidLanguageCodes };
-}
-
-/**
- * Merge a new translation key into an existing ILocalesConfiguration.
- *
- * Same as {@link mergeLocaleEntryWithSkipped} but returns only the configuration.
- * `$ref` locale entries are preserved unchanged; use {@link mergeLocaleEntryWithSkipped}
- * to learn which locales were skipped.
- *
- * @param existing - Existing locale configuration (not mutated)
- * @param translationKey - Dot-notation translation key to add
- * @param languageCodes - Language codes to add the key to
- * @returns New ILocalesConfiguration with the key merged in
- *
- * @example
- * ```typescript
- * const existing = {
- *   "en-US": { "nav": { "home": "Home" } }
- * };
- * const result = mergeLocaleEntry(existing, 'nav.about', ['en-US', 'nl-NL']);
- * // Result:
- * // {
- * //   "en-US": { "nav": { "home": "Home", "about": "" } },
- * //   "nl-NL": { "nav": { "about": "" } }
- * // }
- * ```
- */
-export function mergeLocaleEntry(
-  existing: ILocalesConfiguration,
-  translationKey: string,
-  languageCodes: string[]
-): ILocalesConfiguration {
-  return mergeLocaleEntryWithSkipped(existing, translationKey, languageCodes).config;
 }
