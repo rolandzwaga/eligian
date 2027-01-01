@@ -2,6 +2,8 @@
 // Bundles the playground: dist/page.js (the editor), dist/frame.js (the presentation) and
 // dist/worker.js, the language server of the VS Code extension for a web worker. Its source stays
 // as it is; Node's modules are replaced by the stand-ins in src/node.
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as esbuild from 'esbuild';
 import { workspaceSources } from '../extension/workspace-sources.mjs';
@@ -18,6 +20,19 @@ const NODE_MODULES = {
   worker_threads: here('src/node/worker-threads.ts'),
 };
 
+/** What src/page/gsap.ts loads, and which plugins there are for src/packages.ts */
+const gsapFolder = here('../../node_modules/gsap/');
+const hashOf = (/** @type {string} */ file) =>
+  `sha384-${createHash('sha384').update(readFileSync(file)).digest('base64')}`;
+const gsap = {
+  version: JSON.parse(readFileSync(`${gsapFolder}package.json`, 'utf8')).version,
+  files: Object.fromEntries(
+    readdirSync(`${gsapFolder}dist`)
+      .filter(name => name.endsWith('.min.js'))
+      .map(name => [name.replace('.min.js', ''), hashOf(`${gsapFolder}dist/${name}`)])
+  ),
+};
+
 /** @satisfies {esbuild.BuildOptions} */
 const common = {
   absWorkingDir: here('.'),
@@ -30,6 +45,7 @@ const common = {
   // Effect and Langium show names in their messages
   keepNames: true,
   // Also for the libraries of the other packages: one copy of each
+  define: { GSAP: JSON.stringify(gsap) },
   nodePaths: [here('node_modules')],
   plugins: [workspaceSources],
 };
@@ -54,7 +70,7 @@ const page = esbuild.build({
   entryPoints: { page: 'src/page/main.ts', frame: 'src/page/frame.ts' },
   // The files that the playground starts with
   loader: { '.eligian': 'text', '.html': 'text', '.css': 'text' },
-  // GSAP is not on the website: a program that uses it says so
+  // src/page/gsap.ts loads it when a program uses it
   alias: { gsap: here('../extension/media/gsap-shim.cjs') },
 });
 

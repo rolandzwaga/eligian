@@ -30,8 +30,8 @@ import { initialLanguage, timelinesOf } from '../../../extension/media/preview-c
 import { scrollSelectorOf } from '../../../extension/media/scroll-check.js';
 import { createMessageRelay, relayTransport } from '../../../shared-utils/src/message-relay.js';
 import type { FromFrame, MovedBy, ToFrame } from '../frame-protocol.js';
-import type { HOST_PACKAGES } from '../packages.js';
 import type { Compiled } from '../protocol.js';
+import { gsapFor } from './gsap.js';
 
 /** Storage for as long as the frame is there: without an origin, a browser gives it none */
 function memoryStorage(): Storage {
@@ -107,18 +107,22 @@ function setLanguage(code: string | undefined): void {
 const relay = createMessageRelay();
 relay.join('page', message => post({ type: 'relay', message }));
 
-const packages: Record<(typeof HOST_PACKAGES)[number], unknown> = {
+/** With what gsap.ts loads: HOST_PACKAGES of ../packages.ts */
+const packages = {
   eligius,
   jquery: $,
   'lottie-web': lottie,
 };
-/** Runs the code that host-module.ts made */
-const runModule = async (code: string) => new Function('packages', code)(packages);
 
 const queue = createEngineLifecycleQueue<Compiled & { readonly host?: HostPayload }>({
   initialize: async ({ config, templates, host }) => {
     // First, so that a module that fails leaves the last version that worked
-    const { registrations, setup } = await hostRegistrations(host, runModule);
+    const gsapPackages = await gsapFor(config, host?.url);
+    const { registrations, setup } = await hostRegistrations(host, async code =>
+      new Function('packages', code)({ ...packages, ...gsapPackages })
+    );
+    // What media/gsap-shim.cjs hands to Eligius
+    Object.assign(window, { __eligianGsap: (window as { gsap?: unknown }).gsap });
     playhead = capturePlayhead(running?.engine ?? null) ?? playhead;
     await running?.destroy().catch(report);
     running = undefined;

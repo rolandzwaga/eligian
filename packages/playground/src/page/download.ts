@@ -24,8 +24,12 @@ export async function zipOf(
   mediaFolder: string
 ): Promise<{ readonly fileName: string; readonly bytes: Uint8Array<ArrayBuffer> }> {
   const packageName = packageNameFor(name);
-  // Eligius plays Lottie files with it, but does not bring it
-  const usesLottie = Object.values(files).some(text => text.includes('LottieController'));
+  // Eligius uses them, but does not bring them
+  const uses = (pattern: RegExp) => Object.values(files).some(text => pattern.test(text));
+  const packages = {
+    ...(uses(/LottieController/) ? { 'lottie-web': '^5.13.0' } : {}),
+    ...(uses(/\bfrom ['"]gsap|\b(tween|runChoreography|loadGsap)\(/) ? { gsap: '^3.15.0' } : {}),
+  };
   const loaded = await Promise.all(
     media.map(async path => {
       const response = await fetch(`${mediaFolder}/${path}`);
@@ -34,9 +38,7 @@ export async function zipOf(
     })
   );
   const bytes = zipSync({
-    'package.json': strToU8(
-      packageJson(packageName, program, usesLottie ? { 'lottie-web': '^5.13.0' } : {})
-    ),
+    'package.json': strToU8(packageJson(packageName, program, packages)),
     'README.md': strToU8(readme(name, [program, ...(second ? [second] : [])])),
     ...Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])),
     ...Object.fromEntries(loaded),

@@ -2,9 +2,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-/** Not on the website because of its licence: a program that uses it cannot run in the playground */
-const usesGsap = files => Object.values(files).some(text => /\bfrom ['"]gsap/.test(text));
-
 /** A stylesheet that is not there gives no error in the playground: only a presentation that looks wrong */
 function checkImports(id, files) {
   for (const [file, text] of Object.entries(files)) {
@@ -32,8 +29,7 @@ export function playgroundProjects(examples, folder) {
     readdirSync(path.join(folder, directory))
       .filter(name => MEDIA.test(name))
       .map(name => `${directory}/${name}`);
-  return examples
-    .map(({ id, name, file, files, phone }) => {
+  return examples.map(({ id, name, file, files, phone }) => {
       const directory = path.posix.dirname(file);
       const paths = [file, ...files.map(other => path.posix.join(directory, other))].filter(other => TEXT.test(other));
       return {
@@ -45,8 +41,5 @@ export function playgroundProjects(examples, folder) {
         media: [...mediaIn(directory), ...mediaIn('cast')],
       };
     })
-    .filter(({ id, files }) => {
-      checkImports(id, files);
-      return !usesGsap(files);
-    });
+
 }

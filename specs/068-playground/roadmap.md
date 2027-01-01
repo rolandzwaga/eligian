@@ -110,12 +110,12 @@ Exit: the success criterion, by the user, on a phone.
 
 ### Phase 4: more examples (G4), if wanted
 
-**Status: built on 2026-12-31**, except for GSAP. Twelve of the thirteen examples open in it.
+**Status: built on 2026-12-31**. All thirteen examples open in it.
 
-- Host modules: a small converter (Sucrase, MIT, 55 KB compressed) instead of `esbuild-wasm` (3.8 MB). It has no packages from npm except the three that are in the frame anyway: `eligius`, `jquery` and `lottie-web`. A mistake in a module is in the list of problems, with its line.
+- Host modules: a small converter (Sucrase, MIT, 55 KB compressed) instead of `esbuild-wasm` (3.8 MB). It has no packages from npm except the three that are in the frame anyway, `eligius`, `jquery` and `lottie-web`, and GSAP. A mistake in a module is in the list of problems, with its line.
 - `live-quiz`: two frames, and the page passes their messages on. `Project.second` is the second program; a link can have one too.
 - Pictures: made smaller when they are large, kept in the browser, and in the download. They are not in a link: one photo is already far longer than what apps accept. A photo is drawn again, which leaves out the place where it was taken.
-- **Open: GSAP**, for the example Cards. It is not copied, so it would have to be loaded from its own CDN. The user decides, after a look at its licence.
+- GSAP, for the example Cards: loaded from jsDelivr, and only when a program uses it. The user decided this on 2027-01-01. The licence forbids it in tools that make animations *without code* and compete with Webflow's; the playground is for writing code.
 
 1. Host modules in TypeScript and JavaScript. Weigh `esbuild-wasm` (3.8 MB, loaded only then) against a small converter that only removes types and joins the files.
 2. **GSAP is not copied** into the website's files (its licence), as everywhere in this repository. Whether loading it from its own CDN is allowed and wanted is a question for then.

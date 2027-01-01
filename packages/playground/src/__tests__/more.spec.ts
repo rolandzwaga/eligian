@@ -1,11 +1,12 @@
 /** Spec 068 phase 4: host modules, two programs that talk, and your own pictures, in a browser */
 import { unzipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   hasBrowser,
   isTrue,
   NO_PROBLEMS,
   openPage,
+  requested,
   tab,
   textOf,
   type,
@@ -58,8 +59,8 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
 
   it('says that a package is not there', async () => {
     const host = await openFile('host.ts');
-    await type(host, 5, "import { gsap } from 'gsap'; gsap.to('p', {});");
-    await isTrue(`/host.ts, line 6 The playground does not have .*"gsap"/.test(${PROBLEMS})`);
+    await type(host, 5, "import { Scene } from 'three'; new Scene();");
+    await isTrue(`/host.ts, line 6 The playground does not have .*"three"/.test(${PROBLEMS})`);
   });
 
   it('says which name a host module does not export', async () => {
@@ -67,6 +68,27 @@ describe.skipIf(!hasBrowser)('the playground, beyond one program and its text', 
     await isTrue(NO_PROBLEMS);
     await type(await openFile('main.eligian'), 12, '\n  function nothing');
     await isTrue(`${PROBLEMS}.includes('does not export functions.nothing')`);
+  });
+
+  it('loads GSAP only for a program that uses it, with the plugins of its host module', async () => {
+    expect(requested.filter(file => file.startsWith('dist/'))).toEqual([]);
+    await openPage('?example=cards');
+    await isTrue(NO_PROBLEMS);
+    await vi.waitFor(() => expect(requested).toContain('dist/Flip.min.js'));
+    expect(requested.filter(file => file.startsWith('dist/'))).toEqual([
+      'dist/gsap.min.js',
+      'dist/Flip.min.js',
+    ]);
+  });
+
+  it('can animate with GSAP without a host module', async () => {
+    await openPage('');
+    await isTrue(NO_PROBLEMS);
+    const before = requested.length;
+    await type(0, 2, '\n  at 0s..1s [ selectElement("#words") tween({ opacity: 0 }) ] [ ]');
+    await vi.waitFor(() => expect(requested.slice(before)).toContain('dist/gsap.min.js'), 10_000);
+    await isTrue(NO_PROBLEMS);
+    await tab.evaluate(`localStorage.clear()`);
   });
 
   it('passes the messages of two programs on', async () => {
