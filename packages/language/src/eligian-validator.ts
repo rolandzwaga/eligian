@@ -2,6 +2,7 @@ import type { ValidationChecks } from 'langium';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianAstType } from './generated/ast.js';
 import { ActionValidator } from './validators/action-validator.js';
+import { CssValidator } from './validators/css-validator.js';
 import { DataflowValidator } from './validators/dataflow-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
@@ -32,6 +33,7 @@ export class EligianValidator {
   readonly imports: ImportValidator;
   readonly timeline: TimelineValidator;
   readonly operationCall: OperationCallValidator;
+  readonly css: CssValidator;
   readonly action: ActionValidator;
   readonly languages: LanguagesValidator;
   readonly eventAction: EventActionValidator;
@@ -50,6 +52,7 @@ export class EligianValidator {
     // One label validator: its lazy locales registration is shared by operation calls and routes
     const labels = new LabelParameterValidator(services);
     this.operationCall = new OperationCallValidator(services, labels);
+    this.css = new CssValidator(services);
     this.action = new ActionValidator(services);
     this.languages = new LanguagesValidator(services);
     this.eventAction = new EventActionValidator(services);
@@ -134,8 +137,8 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
       v.timeline.checkNotes, // `note "<text>" at <time>`: the same
       v.timeline.checkMarks, // `mark <name> at <time>`: a known time within the timeline
-      v.timeline.checkScrollContainer, // Feature 049: scroll container exists and can scroll
-      v.timeline.checkTimelineContainerSelector, // Feature 013: Validate timeline container selector against CSS
+      v.timeline.checkScrollContainer, // Feature 049: scroll container can scroll
+      v.timeline.checkTimelineContainerSelector, // Feature 013: a container selector that is empty
     ],
     // A property chain used as a time compiles to nothing (the compiler rejects it)
     PropertyChainReference: v.timeline.checkPropertyChainInTime,
@@ -158,9 +161,6 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkOperationExists,
       v.operationCall.checkParameterCount,
       v.operationCall.checkParameterTypes,
-      v.operationCall.checkClassNameParameter, // Feature 013 T017: Validate className parameters
-      v.operationCall.checkSelectorParameter, // Feature 013 T020: Validate selector parameters
-      v.operationCall.checkActionCallCssArguments, // Idea #18: selectors/classes through action parameters
       v.operationCall.checkLabelIDParameter, // Feature 034: Validate label ID parameters
       v.operationCall.checkSetDataTargets, // setData keys must be $operationdata./$globaldata./$scope. targets
       v.operationCall.checkParameterTarget, // spec 060 FR-015
@@ -254,18 +254,25 @@ export function registerValidationChecks(services: EligianServices) {
   const navigateChecks: ValidationChecks<EligianAstType> = {
     InteractionStatement: [
       v.navigate.checkNavigateTarget, // navigate target must name an existing timeline
-      v.navigate.checkNavigateSelector, // navigate selector must resolve against imported CSS
       v.navigate.checkInteractionEvent, // idea #19: a DOM event name
       v.navigate.checkInteractionKeys, // on key: keys the KeyboardController can match
       v.navigate.checkRunCall, // idea #19: run starts an action with compile-time arguments
     ],
     // The timelines that library actions navigate to, against each program that reaches them
     LibraryImport: v.navigate.checkLibraryNavigateTargets,
-    // Idea #17: `at … target "<sel>"` and `with "<sel>" { }` selectors
-    TimedEvent: v.navigate.checkTargetSelector,
-    WithStatement: v.navigate.checkTargetSelector,
   };
   registry.register(navigateChecks, v.navigate);
+
+  // The class names and selectors in every place that has them (css/css-strings.ts)
+  const cssChecks: ValidationChecks<EligianAstType> = {
+    OperationCall: v.css.checkCssStrings,
+    InteractionStatement: v.css.checkCssStrings,
+    TimedEvent: v.css.checkCssStrings,
+    WithStatement: v.css.checkCssStrings,
+    Timeline: v.css.checkCssStrings,
+    LibraryImport: v.css.checkLibraryCssStrings,
+  };
+  registry.register(cssChecks, v.css);
 
   // Spec 061: routes (names, locale keys; times, duplicates, positions and the home route per program)
   // Spec 067: messages between presentations

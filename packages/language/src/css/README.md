@@ -207,7 +207,7 @@ console.log(classes); // e.g. Set { 'button', 'header' }
 
 ## CSS Validation (Feature 013)
 
-Real-time validation of CSS class names and selectors used in operation calls. The checks live in the validators (`validators/operation-call/css-parameter-validator.ts`, `validators/navigate-validator.ts`, `validators/timeline-validator.ts`) and use this module's helpers.
+Real-time validation of CSS class names and selectors used in operation calls. The checks live in the validators (`validators/css-validator.ts`; what is about timelines only: `validators/timeline-validator.ts`) and go over the strings that `css-strings.ts` finds.
 
 **Features**:
 - Validates `className` parameters (addClass, removeClass, toggleClass, animateWithClass: every operation whose registry parameter type is `ParameterType:className`, `parameter-roles.ts`)

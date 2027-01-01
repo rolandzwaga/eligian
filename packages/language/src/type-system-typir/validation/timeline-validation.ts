@@ -9,7 +9,7 @@
  * `validators/timeline-validator.ts`), not here.
  *
  * Container selector syntax is deliberately NOT checked here. The Langium timeline
- * validator (`checkTimelineContainerSelector` in `validators/timeline-validator.ts`)
+ * validator (`checkCssStrings` in `validators/css-validator.ts`)
  * parses the selector with the PostCSS-based selector parser and reports
  * "Invalid CSS selector syntax", so one real parser decides validity. A former
  * ASCII-only character whitelist here rejected valid selectors such as `#café`,

@@ -1,8 +1,8 @@
 /**
  * Where a program has a class name or a selector in a string: operation and action arguments (by
  * their roles), a `with` selector, `on <event> "<sel>"`, `at … target "<sel>"`, and the container
- * of a timeline and of its scroll provider. Hover, completion, Go to Definition and the references
- * from a stylesheet all read this one list.
+ * of a timeline and of its scroll provider. The checks, hover, completion, Go to Definition and the
+ * references from a stylesheet all read this one list.
  */
 import { type AstNode, type CstNode, CstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import {
@@ -19,27 +19,36 @@ export interface CssString {
   /** The string token, with its quotes */
   readonly token: CstNode;
   readonly role: ParameterRole;
+  /** What the string says; undefined when the source is not complete */
+  readonly value: string | undefined;
 }
 
 /** The class-name and selector strings that `node` itself has. */
 export function cssStringsOf(node: AstNode): CssString[] {
-  const selector = (token: CstNode | undefined): CssString[] =>
-    token ? [{ token, role: 'selector' }] : [];
-  const property = (name: string) =>
-    selector(GrammarUtils.findNodeForProperty(node.$cstNode, name));
+  const selector = (token: CstNode | undefined, value: string | undefined): CssString[] =>
+    token ? [{ token, role: 'selector', value }] : [];
+  const property = (name: string, value: string | undefined) =>
+    selector(GrammarUtils.findNodeForProperty(node.$cstNode, name), value);
 
   if (isOperationCall(node)) {
     return node.args.flatMap((arg, index) => {
-      const role = isStringLiteral(arg) ? argumentRole(node, index) : undefined;
-      return arg.$cstNode && role ? [{ token: arg.$cstNode, role }] : [];
+      if (!isStringLiteral(arg) || !arg.$cstNode) return [];
+      const role = argumentRole(node, index);
+      return role ? [{ token: arg.$cstNode, role, value: arg.value }] : [];
     });
   }
   if (isWithStatement(node)) {
-    return isStringLiteral(node.selector) ? selector(node.selector.$cstNode) : [];
+    return isStringLiteral(node.selector)
+      ? selector(node.selector.$cstNode, node.selector.value)
+      : [];
   }
-  if (isInteractionStatement(node)) return property('selector');
-  if (isTimedEvent(node)) return property('target');
-  if (isTimeline(node)) return [...property('containerSelector'), ...property('scrollSelector')];
+  if (isInteractionStatement(node)) return property('selector', node.selector);
+  if (isTimedEvent(node)) return property('target', node.target);
+  if (isTimeline(node))
+    return [
+      ...property('containerSelector', node.containerSelector),
+      ...property('scrollSelector', node.scrollSelector),
+    ];
   return [];
 }
 

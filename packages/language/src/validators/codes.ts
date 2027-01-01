@@ -125,7 +125,6 @@ const SOURCES = {
   unknown_label_id: 'validator',
   unknown_navigate_target: 'validator',
   unknown_operation: 'validator',
-  unknown_scroll_container: 'validator',
   unnecessary_type_annotation: 'validator',
 
   // Validator codes added in Phase 0

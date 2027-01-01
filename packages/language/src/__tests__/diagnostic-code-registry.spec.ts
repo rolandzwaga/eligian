@@ -5,7 +5,7 @@
  * baseline, kept verbatim) plus the new kebab-case codes of plan A1.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -159,8 +159,11 @@ interface BaselineEntry {
   readonly sites: readonly string[];
 }
 
-/** Codes of the baseline that nothing emitted, removed with their dead code (audit F165) */
-const REMOVED_CODES: ReadonlySet<string> = new Set(['DUPLICATE_DEFAULT_IMPORT']);
+/** Codes of the baseline that are gone */
+const REMOVED_CODES: ReadonlySet<string> = new Set([
+  'DUPLICATE_DEFAULT_IMPORT', // nothing emitted it (audit 2026, F165)
+  'unknown_scroll_container', // one check for all selectors (audit 2027-01-01, B3)
+]);
 
 function readBaseline(): readonly BaselineEntry[] {
   const entries = JSON.parse(readFileSync(BASELINE_PATH, 'utf-8')) as BaselineEntry[];
@@ -195,13 +198,15 @@ function sourceFilesUnder(relativeDir: string): string[] {
 
 /**
  * The FR-001 scope (plan A2): `validators/**`, `eligian-validator.ts`,
- * `type-system-typir/validation/**`, plus every file of a `kind: 'literal'` baseline site.
+ * `type-system-typir/validation/**`, plus every file of a `kind: 'literal'` baseline site that is
+ * still there.
  */
 function registryScope(): string[] {
   const prefix = 'packages/language/src/';
   const literalFiles = readBaseline()
     .filter(e => e.kind === 'literal')
-    .flatMap(e => e.sites.map(site => site.replace(/:\d+$/, '').slice(prefix.length)));
+    .flatMap(e => e.sites.map(site => site.replace(/:\d+$/, '').slice(prefix.length)))
+    .filter(file => existsSync(path.join(srcDir, file)));
   return [
     ...new Set([
       ...sourceFilesUnder('validators'),

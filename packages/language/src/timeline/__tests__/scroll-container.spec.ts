@@ -41,17 +41,18 @@ ${layout}timeline "story" in "#stage" using ${options.using} duration 60s {
     const [result] = await Effect.runPromise(checkFiles([file]));
     return result.diagnostics
       .filter(
-        d => d.code === 'unknown_scroll_container' || d.code === 'scroll_container_not_scrollable'
+        d => d.code === 'unknown_css_id_in_selector' || d.code === 'scroll_container_not_scrollable'
       )
       .map(d => [d.severity, d.code, d.message]);
   }
 
-  test('an explicit scroll selector that nothing defines is an error', async () => {
-    expect(await diagnosticsFor({ css: '', using: 'scroll "#scroller"' })).toEqual([
+  test('an explicit scroll selector that nothing defines is an error, with suggestions', async () => {
+    const css = '#scroller { overflow: auto }';
+    expect(await diagnosticsFor({ css, using: 'scroll "#scrolle"' })).toEqual([
       [
         'error',
-        'unknown_scroll_container',
-        "Unknown scroll container '#scroller': it is not in the layout HTML or the imported CSS",
+        'unknown_css_id_in_selector',
+        "Unknown CSS ID in selector: 'scrolle'. Did you mean: scroller?",
       ],
     ]);
   });
