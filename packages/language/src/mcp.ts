@@ -68,7 +68,7 @@ export {
 } from './lsp/timeline-symbols.js';
 export { DOM_EVENTS } from './utils/dom-events.js';
 export { eligiusTypeToDslAnnotation } from './utils/event-arg-types.js';
-export { KEY_COMPLETIONS } from './utils/key-names.js';
+export { KEY_COMPLETIONS, keyPressOf } from './utils/key-names.js';
 export {
   type LifecycleInsertionPoint,
   lifecycleInsertionPoints,

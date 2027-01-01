@@ -21,6 +21,7 @@ import {
   type Program,
 } from '../generated/ast.js';
 import { programFiles, type ReadText, readFromDisk } from '../utils/program-files.js';
+import { namesStartedBy } from '../utils/started-actions.js';
 
 /** The names that a file uses. By name and not by reference: an import has a name of its own. */
 export interface Names {
@@ -66,14 +67,17 @@ export function namesIn(nodes: readonly AstNode[]): Names {
     texts.add(value);
     for (const [, name] of value.matchAll(/\.([A-Za-z_]\w*)/g)) properties.add(name);
   };
+  // After a syntax error a call or a reference can be there without its name
+  const add = (names: Set<string>, name: string | undefined) => {
+    if (name) names.add(name);
+  };
   for (const node of nodes) {
-    if (isOperationCall(node)) calls.add(node.operationName.$refText);
-    else if (isMessageCall(node)) calls.add(node.message.$refText);
-    else if (isEventActionDefinition(node)) {
-      if (node.message) calls.add(node.message.$refText);
-    } else if (isVariableReference(node)) values.add(node.variable.$refText);
-    else if (isStringLiteral(node)) text(node.value);
-    else if (isObjectProperty(node)) text(node.key);
+    if (isOperationCall(node)) for (const name of namesStartedBy(node)) calls.add(name);
+    else if (isMessageCall(node)) add(calls, node.message?.$refText);
+    else if (isEventActionDefinition(node)) add(calls, node.message?.$refText);
+    else if (isVariableReference(node)) add(values, node.variable?.$refText);
+    else if (isStringLiteral(node)) text(node.value ?? '');
+    else if (isObjectProperty(node)) text(node.key ?? '');
     else if (isPropertyChainReference(node)) {
       for (const property of node.properties) properties.add(property);
     }

@@ -103,6 +103,7 @@ export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> 
   broadcastEvent: new Set(['eventArgs']),
   calc: new Set(['left', 'right', 'operator']),
   createElement: new Set(['elementName', 'attributes', 'text']),
+  // One string only, not the items of an array literal (resolvesItself)
   forEach: new Set(['collection']),
   math: new Set(['args', 'functionName']),
   runChoreography: new Set(['options']),
@@ -116,7 +117,9 @@ export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> 
   otherwise: '*',
 };
 
-function resolvesItself(systemName: string, property: string): boolean {
+function resolvesItself(systemName: string, property: string, value: JsonValue): boolean {
+  // Only one chain: the items of an array stay as they are
+  if (systemName === 'forEach') return property === 'collection' && typeof value === 'string';
   const resolved = SELF_RESOLVED[systemName];
   return resolved === '*' || (resolved?.has(property) ?? false);
 }
@@ -232,7 +235,7 @@ function lowerOperation(
   const materialized: Record<string, JsonValue> = {};
   const remaining: Record<string, JsonValue> = {};
   for (const [key, value] of Object.entries(resolvedData)) {
-    if (containsPropertyChain(value) && !resolvesItself(op.systemName, key)) {
+    if (containsPropertyChain(value) && !resolvesItself(op.systemName, key, value)) {
       materialized[key] = value;
     } else {
       remaining[key] = value;

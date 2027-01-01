@@ -100,6 +100,14 @@ describe('actions', () => {
     ).toEqual([]);
   });
 
+  test('one whose end a click starts is used', async () => {
+    const glow = 'endable action glow() [ selectElement("p") ] [ selectElement("p") ]\n';
+    const listen = (name: string) =>
+      `  on enter [ selectElement("p") addController("DOMEventListenerController", "click", ["${name}"]) ]`;
+    const text = (name: string) => `${glow}${timeline(`${listen(name)}\n${BEAT}`)}`;
+    expect(await found({ 'p.eligian': text('end:glow') })).toEqual([]);
+  });
+
   const LIBRARY = `library l\n${show('used')}${show('left')}private ${show('hidden')}`;
   const USER = `import { used } from "./l.eligian"\n${timeline('  at 0s..1s used()')}`;
 

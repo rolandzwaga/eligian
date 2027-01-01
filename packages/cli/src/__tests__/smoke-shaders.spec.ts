@@ -7,18 +7,15 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { EligianMap, HostModule } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import type { ElementSnapshot, ScenarioStepResult } from '../smoke/scenario.js';
 import { smokeConfig } from '../smoke/smoke-runner.js';
+import { builtCli } from './fresh-bundle.js';
 
 const FIXTURE = path.join(__dirname, '__fixtures__', 'shaders-smoke');
-const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const repoRoot = path.resolve(packageRoot, '..', '..');
-const CLI = path.join(repoRoot, 'packages', 'cli', 'bin', 'cli.js');
 
 /** A diagnostic line of `eligian check` / `eligian smoke` located in the program. */
 const DIAGNOSTIC_LINE =
@@ -89,7 +86,7 @@ describe('a shader reaches the renderer through smoke (spec 060 phase 4)', () =>
   }, 30000);
 
   it('the real entry: smoke --determinism exits 0', () => {
-    const smoke = spawnSync(process.execPath, [CLI, 'smoke', main, '--determinism'], {
+    const smoke = spawnSync(process.execPath, [builtCli(), 'smoke', main, '--determinism'], {
       encoding: 'utf8',
     });
     expect(smoke.stdout).not.toMatch(DIAGNOSTIC_LINE);

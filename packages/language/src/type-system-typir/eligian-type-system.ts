@@ -357,7 +357,9 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
   }
 
   /** Infer an operand's type, or `undefined` when Typir cannot infer it. */
-  private inferExpressionType(expression: Expression): Type | undefined {
+  private inferExpressionType(expression: Expression | undefined): Type | undefined {
+    // While somebody types, the right operand is not there yet
+    if (!expression) return undefined;
     const result = this.typirServices.Inference.inferType(expression);
     return isType(result) ? result : undefined;
   }

@@ -7,8 +7,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { firstDifference, lineDiff, runFmt } from '../fmt.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const MESSY = 'action a(sel) [\nselectElement( sel )\n]\n';
 const FORMATTED = 'action a(sel) [\n  selectElement(sel)\n]\n';
 
@@ -64,10 +64,10 @@ describe('eligian fmt (audit idea #15)', () => {
   });
 
   it('runs from the real CLI entry', () => {
-    const run = spawnSync('node', [CLI_PATH, 'fmt', '--check', dir], { encoding: 'utf-8' });
+    const run = spawnSync('node', [builtCli(), 'fmt', '--check', dir], { encoding: 'utf-8' });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain('1 file would be reformatted');
-    const both = spawnSync('node', [CLI_PATH, 'fmt', '--check', '--write', dir], {
+    const both = spawnSync('node', [builtCli(), 'fmt', '--check', '--write', dir], {
       encoding: 'utf-8',
     });
     expect(both.status).toBe(2);
@@ -89,12 +89,12 @@ describe('eligian fmt (audit idea #15)', () => {
   });
 
   it('--format must be text or github', () => {
-    const run = spawnSync('node', [CLI_PATH, 'fmt', dir, '--format', 'json'], {
+    const run = spawnSync('node', [builtCli(), 'fmt', dir, '--format', 'json'], {
       encoding: 'utf-8',
     });
     expect(run.status).toBe(2);
     expect(run.stderr).toContain('--format must be one of text, github');
-    const github = spawnSync('node', [CLI_PATH, 'fmt', '.', '--format', 'github'], {
+    const github = spawnSync('node', [builtCli(), 'fmt', '.', '--format', 'github'], {
       encoding: 'utf-8',
       cwd: dir,
     });

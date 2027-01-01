@@ -329,6 +329,7 @@ export const transformAST = (
     // Build SourceMap (T280): Track all entity IDs → source locations
     const sourceMap: SourceMap = buildSourceMap(
       getSourceLocation(program),
+      timelineNodes.map(({ name }) => name),
       initActions,
       actions,
       eventActions,

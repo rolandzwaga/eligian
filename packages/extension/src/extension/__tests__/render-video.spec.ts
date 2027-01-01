@@ -91,7 +91,11 @@ const open = (text: string, isDirty = false) => {
   };
 };
 
-const at = (timelineUri: string, position: number) => () => ({ timelineUri, position });
+const at = (name: string, position: number) => () => ({
+  timelineUri: `./${name}.mp4`,
+  timelineNames: [name],
+  position,
+});
 const nowhere = () => undefined;
 const run = (playheadOf: Parameters<typeof renderVideo>[1]) =>
   renderVideo(ui.document as Parameters<typeof renderVideo>[0], playheadOf);
@@ -155,7 +159,7 @@ describe('Eligian: Render Video…', () => {
     const command = registerRenderVideoCommand(() => uri as never);
     firePreviewPlayhead({
       documentUri: 'file:main',
-      playhead: { timelineUri: 'film', position: 4 },
+      playhead: at('film', 4)(),
     });
     ui.showQuickPick.mockImplementationOnce(async (items: unknown[]) => items[1]);
     await ui.registerCommand.mock.calls[0][1]();

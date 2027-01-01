@@ -90,6 +90,15 @@ const functions = new Set(
     .map(type => type.slice(0, -2))
 );
 
+/** css-tree throws for some values and media queries, whatever `onParseError` is */
+function parsed(text: string, options: NonNullable<Parameters<typeof parse>[1]>) {
+  try {
+    return parse(text, { ...options, onParseError: () => undefined });
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * What browsers would skip in one stylesheet, and the classes that are `unused` (asked by name;
  * without it they are not checked).
@@ -150,7 +159,23 @@ export function checkCss(
     // Vendor prefixes
     if (/(^|[^\w-])-[a-z]+-/i.test(text)) return;
     if (NEWER_SYNTAX.test(text)) return;
-    const value = parse(text, { context: 'value', onParseError: () => undefined });
+    const value = parsed(text, { context: 'value' });
+    if (!value) {
+      // What is in a function that css-tree does not know can be newer, or a filter of an old IE
+      const called = [...text.matchAll(/([\w-]+)\(/g)].map(([, name]) => name.toLowerCase());
+      if (
+        /^\s*progid:/i.test(text) ||
+        called.some(name => name === 'var' || !functions.has(name))
+      ) {
+        return;
+      }
+      report(
+        'css-invalid-value',
+        `Invalid value '${text.trim()}' for '${property}': browsers ignore it.`,
+        [start, text.length]
+      );
+      return;
+    }
     const called: string[] = [];
     walk(value, node => {
       if (node.type === 'Function') called.push(node.name.toLowerCase());
@@ -195,12 +220,18 @@ export function checkCss(
   const checkMedia = ({ params, raws }: AtRule, start: number) => {
     const text = raws.params?.raw ?? params;
     const offset = start + '@media'.length + (raws.afterName ?? ' ').length;
-    const query = parse(text, {
-      context: 'atrulePrelude',
-      atrule: 'media',
-      positions: true,
-      onParseError: () => undefined,
-    });
+    const query = parsed(text, { context: 'atrulePrelude', atrule: 'media', positions: true });
+    if (!query) {
+      // Certainly wrong is only a query that stops in the middle
+      if (/(^|[\s)])(and|or|not|only)\s*(,|$)/i.test(text)) {
+        report(
+          'css-unknown-media-feature',
+          `The media query '${text.trim()}' is not complete: browsers never apply it.`,
+          [offset, text.length]
+        );
+      }
+      return;
+    }
     const checkFeature = (name: string, at: number) => {
       const feature = name.toLowerCase();
       if (feature.includes('--') || feature.startsWith('-') || MEDIA_FEATURES.has(feature)) return;
@@ -277,6 +308,8 @@ export function checkCss(
 export interface ProgramCssOptions {
   /** Reads the stylesheets and the texts that may use their classes (default: from disk) */
   readonly read?: ReadText;
+  /** Every program of the run or the workspace: one in another folder can use a class too */
+  readonly programs?: readonly string[];
   /** What is done already, so a stylesheet that several programs share is reported once */
   readonly checked?: Set<string>;
 }
@@ -289,10 +322,10 @@ export interface ProgramCssOptions {
 export function checkProgramCss(
   program: string,
   cssFiles: readonly string[],
-  { read = readFromDisk, checked = new Set() }: ProgramCssOptions = {}
+  { read = readFromDisk, programs, checked = new Set() }: ProgramCssOptions = {}
 ): CheckDiagnostic[] {
   const directory = path.dirname(program);
-  const unused = unusedNames(program, read);
+  const unused = unusedNames(program, read, { others: programs });
   return programStylesheets(program, cssFiles, read).flatMap(file => {
     if (isInPackage(file)) return [];
     const own = isBelow(directory, file);

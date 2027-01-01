@@ -15,7 +15,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { timelineNames } from '@eligian/language/mcp';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import { smokeWindow } from '../smoke/dom-environment.js';
 import { timelineLocations } from '../smoke/smoke-command.js';
@@ -25,10 +25,9 @@ import {
   type SmokeResult,
   smokeConfig,
 } from '../smoke/smoke-runner.js';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const FIXTURES = path.join(HERE, '__fixtures__', 'mcp', 'determinism');
 const fixture = (name: string) => path.join(FIXTURES, name, 'main.eligian');
 
@@ -325,8 +324,6 @@ describe('the route path (spec 061 phase 3)', () => {
 });
 
 describe('the CLI', () => {
-  beforeAll(() => requireFreshBundle());
-
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-determinism-cli-'));
   afterAll(() => {
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -335,7 +332,7 @@ describe('the CLI', () => {
   /** Run `eligian smoke <args>` on the built CLI to its exit: stdout, stderr and the exit code. */
   const cli = (args: readonly string[]) =>
     new Promise<{ stdout: string; stderr: string; exitCode: number | null }>((resolve, reject) => {
-      const child = spawn(process.execPath, [BIN, 'smoke', ...args], { cwd: FIXTURES });
+      const child = spawn(process.execPath, [builtCli(), 'smoke', ...args], { cwd: FIXTURES });
       let stdout = '';
       let stderr = '';
       child.stdout.setEncoding('utf-8').on('data', (chunk: string) => {

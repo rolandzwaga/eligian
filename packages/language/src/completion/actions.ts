@@ -37,14 +37,16 @@ export function getActionCompletions(
   callableActions?: CallableActionSource
 ): CompletionItem[] {
   // Local actions (declared in this document)
-  const items = getAllActions(document).map(action => toCompletionItem(action.name, action, false));
+  const items = getAllActions(document)
+    .filter(({ name }) => name)
+    .map(action => toCompletionItem(action.name, action, false));
 
   // Imported actions: an own action shadows an import of the same name
   if (callableActions) {
     const seen = new Set(items.map(item => item.insertText));
     const root = document.parseResult.value;
     for (const callable of callableActions.getCallableActions(root)) {
-      if (callable.imported && !seen.has(callable.name)) {
+      if (callable.imported && callable.name && !seen.has(callable.name)) {
         seen.add(callable.name);
         items.push(toCompletionItem(callable.name, callable.action, true));
       }

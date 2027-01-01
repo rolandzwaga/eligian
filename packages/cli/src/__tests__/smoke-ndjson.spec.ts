@@ -10,10 +10,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const FIXTURES = path.join(HERE, '__fixtures__', 'mcp', 'smoke');
 const TWO_TIMELINES = path.join(FIXTURES, 'two-timelines.eligian');
 const SLOW = path.join(FIXTURES, 'slow.eligian');
@@ -26,7 +25,7 @@ interface Line {
 }
 
 function start(args: readonly string[]): ChildProcessWithoutNullStreams {
-  const child = spawn(process.execPath, [BIN, ...args], { cwd: FIXTURES });
+  const child = spawn(process.execPath, [builtCli(), ...args], { cwd: FIXTURES });
   child.stdout.setEncoding('utf-8');
   child.stderr.setEncoding('utf-8');
   return child;

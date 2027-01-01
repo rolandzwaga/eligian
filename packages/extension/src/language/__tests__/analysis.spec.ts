@@ -279,6 +279,17 @@ describe('what nothing uses', () => {
     expect(await show({ 'p.eligian': using('one'), 'l.eligian': LIBRARY })).toEqual({});
   });
 
+  test('the left side of a diff is not a second program', async () => {
+    const text = `action twice() [ selectElement("p") addClass("a") removeClass("a") ]
+timeline "t" in "body" using raf {\n  at 0s..1s twice()\n}\n`;
+    const { services, show } = start(QUIET);
+    const { LangiumDocuments, LangiumDocumentFactory } = services.shared.workspace;
+    const uri = URI.parse(uriOf('p.eligian')).with({ scheme: 'git', query: 'HEAD' });
+    LangiumDocuments.addDocument(LangiumDocumentFactory.fromString(text, uri));
+    const codes = (await show({ 'p.eligian': text }))['p.eligian'] ?? [];
+    expect(codes.filter(code => code.includes('same-action'))).toEqual([]);
+  });
+
   test('has a quick fix that removes it', async () => {
     const { services, show } = start(QUIET);
     await show({ 'p.eligian': using('one, two'), 'l.eligian': LIBRARY });

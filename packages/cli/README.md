@@ -102,7 +102,8 @@ deep link), and the browser's Back button returns to where a `navigate to route`
 
 - `-o <dir>` is the output directory (default `<input>.bundle` next to the input). An existing
   directory is an error (exit 1) unless you pass `--force`, which replaces the bundler's own
-  files (`index.html`, `bundle.js`, `speaker.html`, `messages.json`, `assets/`) and leaves anything else.
+  files (`index.html`, `bundle.js`, `speaker.html`, `messages.json`, `assets/` as a whole) and leaves anything else.
+  A bundle that would replace a file of the program itself is refused, also with `--force`.
 - `--inline-threshold <bytes>` (default 51200): smaller images are inlined as data URIs, larger
   ones copied to `assets/`; `0` inlines none.
 - `--minify` minifies the bundle's JS and CSS; `--sourcemap` adds an inline source map to
@@ -182,7 +183,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
   - `css-unused-class`: a class that is not in the program, its libraries, its
     layout or its host module, nor in another program in or below the same
-    directory. Any mention counts, a comment too, and `"card-" + i` uses
+    directory, nor in a checked program that imports the stylesheet. Any mention counts, a comment too, and `"card-" + i` uses
     `.card-1`. A stylesheet outside the program's directory is shared, so its
     classes are left alone.
 - **Accessibility:** what the source of a program without errors can tell about
@@ -542,7 +543,7 @@ tour.eligian
   too: a layout whose `data-route` elements name one of them makes the menu
   (`NavigationController`) fail with `names an unknown route`, so include those timelines.
   `--step-timeout-ms <n>` is the longest one engine step may take (default 10000); a slower step
-  is a `smoke-step-timeout` error.
+  is a `smoke-step-timeout` error. The time of a `wait` step does not count.
 - Library files are skipped (nothing to play). Video / audio timelines are played on a media
   clock that stands in for the media element (see Limits below). jsdom has no layout:
   scrolling and observers are no-ops, so what depends on sizes or positions is not checked.
@@ -598,7 +599,7 @@ Steps (one kind per step):
 |---|---|
 | `{ "seek": <s> }` | seeks the active timeline to `s` seconds |
 | `{ "click": "<selector>" }` | a bubbling `click` on the first element the selector matches |
-| `{ "key": "<key>", "in"?: "<selector>" }` | `keydown` then `keyup` with that `key`, sent to the `in` element, else to the first element with a `KeyboardController`, else to the document |
+| `{ "key": "<key>", "in"?: "<selector>" }` | `keydown` then `keyup` with that `key` (modifiers in front: `ctrl+b`), sent to the `in` element, else to the first element with a `KeyboardController`, else to the document |
 | `{ "navigate": "<timeline>" }` | switches to that timeline (by its source name) at 0 s |
 | `{ "wait": <ms> }` | waits `ms` milliseconds of real time (raf timelines keep playing) |
 | `{ "message": "<name>", "args"?: [ … ] }` | sends a [message](../../LANGUAGE_SPEC.md) as another presentation on the channel would, so `on message` runs; put a `seek` before it for the time |

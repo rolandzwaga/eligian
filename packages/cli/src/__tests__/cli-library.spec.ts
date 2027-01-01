@@ -18,8 +18,8 @@ import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 /**
  * A fresh temp dir per test, outside `__fixtures__`: `brief-known-programs.spec.ts` globs the
  * fixtures' `.eligian` files, and a scratch dir there, removed after each test, raced with it.
@@ -76,7 +76,7 @@ timeline "test" in ".container" using raf {
     const outputPath = path.join(LIBRARY_TEST_DIR, 'output.json');
 
     // ACT: Run CLI
-    const result = execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+    const result = execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
       encoding: 'utf-8',
     });
 
@@ -146,7 +146,7 @@ timeline "test" in ".container" using raf {
     const outputPath = path.join(LIBRARY_TEST_DIR, 'output.json');
 
     // ACT
-    const result = execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+    const result = execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
       encoding: 'utf-8',
     });
 
@@ -207,7 +207,7 @@ timeline "test" in ".container" using raf {
     const outputPath = path.join(LIBRARY_TEST_DIR, 'output.json');
 
     // ACT
-    const result = execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+    const result = execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
       encoding: 'utf-8',
     });
 

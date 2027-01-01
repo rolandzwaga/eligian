@@ -7,7 +7,6 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { boundaries } from '../smoke/boundaries.js';
-import { loadEligius } from '../smoke/dom-environment.js';
 import {
   isLibrary,
   runSmoke,
@@ -335,7 +334,7 @@ describe('--timeline with routes (spec 061 phase 3)', () => {
   it.each([
     { how: 'the walk', determinism: false },
     { how: 'the walk and --determinism', determinism: true },
-  ])('$how leaves out the routes of a left-out timeline', async ({ determinism }) => {
+  ])('$how plays without the left-out timeline', async ({ determinism }) => {
     const result = await smokeOne('main.eligian', { timelines: ['Main'], determinism });
     expect(result.problems).toEqual([]);
     expect(result.timelines.map(timeline => timeline.name)).toEqual(['Main']);
@@ -352,12 +351,9 @@ describe('--timeline with routes (spec 061 phase 3)', () => {
     expect(result.problems).toEqual([]);
   });
 
-  it('no routes key when none remain', async () => {
-    const { EngineFactory } = await loadEligius();
-    const createEngine = vi.spyOn(EngineFactory.prototype, 'createEngine');
+  it('routes of a left-out timeline only are no problem', async () => {
     const result = await smokeOne('one-sided.eligian', { timelines: ['Main'] });
-    expect(createEngine).toHaveBeenCalled();
-    expect(createEngine.mock.calls[0][0]).not.toHaveProperty('routes');
+    expect(result.timelines).toHaveLength(1);
     expect(result.problems).toEqual([]);
   });
 });

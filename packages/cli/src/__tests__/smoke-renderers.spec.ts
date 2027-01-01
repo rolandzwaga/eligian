@@ -7,18 +7,15 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { EligianMap, HostModule } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileFile } from '../compile-file.js';
 import type { ElementSnapshot, ScenarioStepResult } from '../smoke/scenario.js';
 import { smokeConfig } from '../smoke/smoke-runner.js';
+import { builtCli } from './fresh-bundle.js';
 
 const FIXTURE = path.join(__dirname, '__fixtures__', 'renderers-smoke');
-const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const repoRoot = path.resolve(packageRoot, '..', '..');
-const CLI = path.join(repoRoot, 'packages', 'cli', 'bin', 'cli.js');
 
 /** A diagnostic line of `eligian check` / `eligian smoke` located in the program. */
 const DIAGNOSTIC_LINE =
@@ -67,11 +64,11 @@ describe('smoke runs a declared renderer (spec 060 phase 3)', () => {
   }, 30000);
 
   it('the real entry: check and smoke exit 0', () => {
-    const check = spawnSync(process.execPath, [CLI, 'check', main], { encoding: 'utf8' });
+    const check = spawnSync(process.execPath, [builtCli(), 'check', main], { encoding: 'utf8' });
     expect(check.stdout).not.toMatch(DIAGNOSTIC_LINE);
     expect(check.status).toBe(0);
 
-    const smoke = spawnSync(process.execPath, [CLI, 'smoke', main], { encoding: 'utf8' });
+    const smoke = spawnSync(process.execPath, [builtCli(), 'smoke', main], { encoding: 'utf8' });
     expect(smoke.stdout).not.toMatch(DIAGNOSTIC_LINE);
     expect(smoke.status).toBe(0);
   }, 60000);

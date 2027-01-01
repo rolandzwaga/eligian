@@ -79,7 +79,7 @@ function importersOf(project: Project, library: ProjectFile, name: string) {
     file.imports.some(
       node =>
         project.libraryOf(file, node) === library &&
-        node.actions.some(({ action }) => action.$refText === name)
+        node.actions.some(({ action }) => action?.$refText === name)
     )
   );
   return { importers, users };

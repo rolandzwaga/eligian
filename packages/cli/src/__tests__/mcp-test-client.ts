@@ -13,12 +13,12 @@
  * speaks newline-delimited JSON-RPC to it, with the line-buffered parser of `package-bin.spec.ts`.
  */
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import { type Cause, Effect, Exit, Fiber, Layer, Queue, Scope, Sink, Stdio, Stream } from 'effect';
 import type { McpClient, McpSchema } from 'effect/ai';
 import { expect } from 'vitest';
 import { makeServerLayer, type ServerOptions } from '../mcp/server.js';
+import { builtCli } from './fresh-bundle.js';
 
 export interface JsonRpcError {
   readonly code: number;
@@ -322,9 +322,7 @@ export interface SpawnedServer {
 }
 
 /** The repo launcher `bin/cli.js`, or `ELIGIAN_BIN` (an installed package's). */
-export const BIN =
-  process.env.ELIGIAN_BIN ??
-  path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'bin', 'cli.js');
+export const cliBin = (): string => process.env.ELIGIAN_BIN ?? builtCli();
 
 export function spawnServer(
   options: {
@@ -337,7 +335,7 @@ export function spawnServer(
 ): SpawnedServer {
   const args = [
     ...(options.preload === undefined ? [] : ['--import', pathToFileURL(options.preload).href]),
-    BIN,
+    cliBin(),
     ...(options.args ?? ['mcp']),
   ];
   const child = spawn(process.execPath, args, {

@@ -15,8 +15,8 @@ import {
   runCheck,
 } from '../check/check-command.js';
 import { formatGithub, formatJson, formatSarif, summaryLine } from '../check/reporters.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
 const REVIEW_FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');
 
 describe('eligian check', () => {
@@ -236,20 +236,22 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
       // --no-review: CLEAN adds a class it never removes (class-never-removed)
       const check = spawnSync(
         process.execPath,
-        [CLI, 'check', '*.eligian', '--format', 'github', '--no-review'],
+        [builtCli(), 'check', '*.eligian', '--format', 'github', '--no-review'],
         { cwd: dir, encoding: 'utf-8' }
       );
       expect(check.status).toBe(1);
       expect(check.stdout).toContain('::error file=bad.eligian,line=2');
       expect(check.stdout).toContain('2 files, 2 errors, 0 warnings');
 
-      const compile = spawnSync(process.execPath, [CLI, input, '-o', '-'], { encoding: 'utf-8' });
+      const compile = spawnSync(process.execPath, [builtCli(), input, '-o', '-'], {
+        encoding: 'utf-8',
+      });
       expect(compile.status).toBe(0);
       expect(JSON.parse(compile.stdout).timelines).toHaveLength(1);
 
       const badFormat = spawnSync(
         process.execPath,
-        [CLI, 'check', 'cli.eligian', '--format', 'xml'],
+        [builtCli(), 'check', 'cli.eligian', '--format', 'xml'],
         {
           cwd: dir,
           encoding: 'utf-8',
@@ -261,7 +263,6 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
 });
 
 describe('eligian check --selector-not-in-layout (audit idea #18)', () => {
-  const CLI = path.join(__dirname, '../../bin/cli.js');
   let dir: string;
 
   beforeEach(() => {
@@ -292,7 +293,9 @@ describe('eligian check --selector-not-in-layout (audit idea #18)', () => {
   });
 
   const run = (...args: string[]) =>
-    spawnSync('node', [CLI, 'check', path.join(dir, 'p.eligian'), ...args], { encoding: 'utf-8' });
+    spawnSync('node', [builtCli(), 'check', path.join(dir, 'p.eligian'), ...args], {
+      encoding: 'utf-8',
+    });
 
   it('`off` turns it off; `ids` warns about an id the layout does not contain', () => {
     // --no-review: the program adds classes it never removes (class-never-removed)
@@ -317,10 +320,9 @@ describe('eligian check --selector-not-in-layout (audit idea #18)', () => {
 describe('check defaults (1.1.0)', () => {
   const REPO_ROOT = path.resolve(__dirname, '..', '..', '..', '..');
   const CHECK_DATA = path.join(__dirname, '__fixtures__', 'check-data');
-  const built = fs.existsSync(path.resolve(__dirname, '..', '..', 'dist', 'cli.mjs'));
 
   const check = (args: string[], cwd = CHECK_DATA) =>
-    spawnSync(process.execPath, [CLI, 'check', ...args], { cwd, encoding: 'utf-8' });
+    spawnSync(process.execPath, [builtCli(), 'check', ...args], { cwd, encoding: 'utf-8' });
   const codesOf = (stdout: string) =>
     (
       JSON.parse(stdout) as { files: Array<{ diagnostics: Array<{ code?: string }> }> }
@@ -328,86 +330,62 @@ describe('check defaults (1.1.0)', () => {
   const isReviewCode = (code: string | undefined) =>
     (REVIEW_CODES as readonly (string | undefined)[]).includes(code);
 
-  it.skipIf(!built)(
-    'a layout program with a CSS-only id warns with no flags',
-    () => {
-      const result = check(['css-only-id.eligian', '--format', 'json']);
-      expect(result.status).toBe(0);
-      expect(codesOf(result.stdout)).toContain('selector_not_in_layout');
-    },
-    60000
-  );
+  it('a layout program with a CSS-only id warns with no flags', () => {
+    const result = check(['css-only-id.eligian', '--format', 'json']);
+    expect(result.status).toBe(0);
+    expect(codesOf(result.stdout)).toContain('selector_not_in_layout');
+  }, 60000);
 
-  it.skipIf(!built)(
-    '--selector-not-in-layout off removes it',
-    () => {
-      const result = check([
-        'css-only-id.eligian',
-        '--format',
-        'json',
-        '--selector-not-in-layout',
-        'off',
-      ]);
-      expect(result.status).toBe(0);
-      expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
-    },
-    60000
-  );
+  it('--selector-not-in-layout off removes it', () => {
+    const result = check([
+      'css-only-id.eligian',
+      '--format',
+      'json',
+      '--selector-not-in-layout',
+      'off',
+    ]);
+    expect(result.status).toBe(0);
+    expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
+  }, 60000);
 
-  it.skipIf(!built)(
-    '--no-review removes the review warnings',
-    () => {
-      const imbalance = path.join(REVIEW_FIXTURES, 'imbalance-with-leave.eligian');
-      const reviewed = check([imbalance, '--format', 'json']);
-      expect(codesOf(reviewed.stdout).filter(isReviewCode)).toEqual(['controller-imbalance']);
+  it('--no-review removes the review warnings', () => {
+    const imbalance = path.join(REVIEW_FIXTURES, 'imbalance-with-leave.eligian');
+    const reviewed = check([imbalance, '--format', 'json']);
+    expect(codesOf(reviewed.stdout).filter(isReviewCode)).toEqual(['controller-imbalance']);
 
-      const unreviewed = check([imbalance, '--format', 'json', '--no-review']);
-      expect(unreviewed.status).toBe(0);
-      expect(codesOf(unreviewed.stdout).filter(isReviewCode)).toEqual([]);
-    },
-    60000
-  );
+    const unreviewed = check([imbalance, '--format', 'json', '--no-review']);
+    expect(unreviewed.status).toBe(0);
+    expect(codesOf(unreviewed.stdout).filter(isReviewCode)).toEqual([]);
+  }, 60000);
 
-  it.skipIf(!built)(
-    'no layout import, no not-in-layout warning',
-    () => {
-      const result = check(['no-layout.eligian', '--format', 'json']);
-      expect(result.status).toBe(0);
-      expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
-    },
-    60000
-  );
+  it('no layout import, no not-in-layout warning', () => {
+    const result = check(['no-layout.eligian', '--format', 'json']);
+    expect(result.status).toBe(0);
+    expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
+  }, 60000);
 
-  it.skipIf(!built)(
-    'JSON without data is byte-identical to before',
-    () => {
-      const before = fs.readFileSync(
-        path.join(__dirname, '__snapshots__', 'check-json-before.json'),
-        'utf-8'
-      );
-      const result = check(
-        ['packages/cli/src/__tests__/__fixtures__/warning-only.eligian', '--format', 'json'],
-        REPO_ROOT
-      );
-      expect(result.stdout).toBe(`${JSON.stringify(JSON.parse(before), null, 2)}\n`);
-    },
-    60000
-  );
+  it('JSON without data is byte-identical to before', () => {
+    const before = fs.readFileSync(
+      path.join(__dirname, '__snapshots__', 'check-json-before.json'),
+      'utf-8'
+    );
+    const result = check(
+      ['packages/cli/src/__tests__/__fixtures__/warning-only.eligian', '--format', 'json'],
+      REPO_ROOT
+    );
+    expect(result.stdout).toBe(`${JSON.stringify(JSON.parse(before), null, 2)}\n`);
+  }, 60000);
 
-  it.skipIf(!built)(
-    'JSON carries data when present',
-    async () => {
-      const result = check(['missing-select.eligian', '--format', 'json']);
-      expect(result.status).toBe(1);
-      await expect(result.stdout).toMatchFileSnapshot('./__snapshots__/check-json-data.json.snap');
-      const report = JSON.parse(result.stdout) as {
-        files: Array<{ diagnostics: Array<{ code?: string; data?: { quickFix?: unknown } }> }>;
-      };
-      const missing = report.files[0]!.diagnostics.find(d => d.code === 'missing-dependency');
-      expect(missing?.data?.quickFix).toBeDefined();
-    },
-    60000
-  );
+  it('JSON carries data when present', async () => {
+    const result = check(['missing-select.eligian', '--format', 'json']);
+    expect(result.status).toBe(1);
+    await expect(result.stdout).toMatchFileSnapshot('./__snapshots__/check-json-data.json.snap');
+    const report = JSON.parse(result.stdout) as {
+      files: Array<{ diagnostics: Array<{ code?: string; data?: { quickFix?: unknown } }> }>;
+    };
+    const missing = report.files[0]!.diagnostics.find(d => d.code === 'missing-dependency');
+    expect(missing?.data?.quickFix).toBeDefined();
+  }, 60000);
 });
 
 describe('checkPaths', () => {

@@ -7,8 +7,8 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
 const FIXTURE = path.join(__dirname, '__fixtures__', 'renderers-library');
 const MAIN = path.join(FIXTURE, 'main.eligian');
 
@@ -21,7 +21,7 @@ function importEntryPosition(text: string): { line: number; column: number } {
 
 describe('eligian check: library renderers (spec 060 phase 3)', () => {
   it('eligian check reports the library renderer at the program import', () => {
-    const result = spawnSync(process.execPath, [CLI, 'check', MAIN], {
+    const result = spawnSync(process.execPath, [builtCli(), 'check', MAIN], {
       cwd: FIXTURE,
       encoding: 'utf8',
     });

@@ -417,13 +417,16 @@ function scanRulesLeniently(css: string): { rules: LenientRule[]; imports: strin
       parenDepth++;
     } else if (ch === ')') {
       parenDepth = Math.max(0, parenDepth - 1);
-    } else if (parenDepth === 0 && (ch === ';' || ch === '}')) {
+    } else if (ch === '}' || (parenDepth === 0 && ch === ';')) {
+      // No parenthesis goes on after a block: a missing ')' must not hide the rules after it
+      parenDepth = 0;
       if (ch === ';') {
         const statement = stripComments(css.slice(segmentStart, i)).trim();
         if (/^@import\s/i.test(statement)) imports.push(statement.replace(/^@import\s+/i, ''));
       }
       segmentStart = i + 1;
-    } else if (parenDepth === 0 && ch === '{') {
+    } else if (ch === '{') {
+      parenDepth = 0;
       const raw = css.slice(segmentStart, i);
       const selector = raw.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, ' ').trim();
       if (selector && !selector.startsWith('@')) {

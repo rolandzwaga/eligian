@@ -126,7 +126,7 @@ export {
   resolveImportRelativePath,
   stripImportQuotes,
 } from './utils/path-utils.js';
-export { programFiles } from './utils/program-files.js';
+export { programFileIn, programFiles, programInputs, readFromDisk } from './utils/program-files.js';
 // Spec 058 (FR-001a): the diagnostic code registry
 export {
   DIAGNOSTIC_CODES,

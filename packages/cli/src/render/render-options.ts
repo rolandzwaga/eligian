@@ -1,6 +1,7 @@
 /** The options of `eligian render` (spec 063): what they mean, and what is wrong with them. */
 import type { IEngineConfiguration } from 'eligius';
 import { findLanguage } from 'eligius/metadata';
+import { findTimeline, type NamedTimeline } from '../timeline-choice.js';
 import type { ControlsOptions } from './page/controls.js';
 
 export interface FrameRange {
@@ -34,20 +35,22 @@ export function parsePosition(text: string): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-type Timeline = IEngineConfiguration['timelines'][number];
-
 /** What of the program the video shows */
-export interface Choice {
-  readonly timeline: Timeline;
+export interface Choice extends NamedTimeline {
   /** Where on it the route lies, in seconds */
   readonly from?: number;
 }
 
 const listed = (names: readonly string[]) => names.map(name => `"${name}"`).join(', ');
 
+/** The timeline that a route is on */
+const findByUri = (timelines: readonly NamedTimeline[], uri: string): NamedTimeline =>
+  timelines.find(({ timeline }) => timeline.uri === uri)!;
+
 /** The timeline with a name, that of a route, or the first; or what is wrong with the name. */
 export function chooseTimeline(
-  { timelines, routes = [] }: IEngineConfiguration,
+  { routes = [] }: Pick<IEngineConfiguration, 'routes'>,
+  timelines: readonly NamedTimeline[],
   { timeline: name, route: routeName }: { readonly timeline?: string; readonly route?: string }
 ): Choice | string {
   if (routeName !== undefined) {
@@ -57,14 +60,13 @@ export function chooseTimeline(
         ? '--route: the program has no routes'
         : `--route: there is no route "${routeName}". The routes: ${listed(routes.map(({ name }) => name))}`;
     }
-    const timeline = timelines.find(({ uri }) => uri === route.timelineUri)!;
-    return { timeline, from: route.position };
+    return { ...findByUri(timelines, route.timelineUri), from: route.position };
   }
-  const timeline = name === undefined ? timelines[0] : timelines.find(({ uri }) => uri === name);
-  if (timeline) return { timeline };
+  const chosen = name === undefined ? timelines[0] : findTimeline(timelines, name);
+  if (chosen) return chosen;
   return name === undefined
     ? 'the program has no timeline'
-    : `--timeline: there is no timeline "${name}". The timelines: ${listed(timelines.map(({ uri }) => uri))}`;
+    : `--timeline: there is no timeline "${name}". The timelines: ${listed(timelines.map(({ name }) => name))}`;
 }
 
 /** The language of the program that Eligius takes for this code, `fr` for `fr-FR`; or what is wrong with it. */
@@ -81,17 +83,17 @@ export function chooseLanguage(
 
 /** Why a timeline cannot be rendered; undefined when it can. */
 export function whyNotRendered(
-  timeline: Timeline,
-  others: readonly Timeline[]
+  { name: source, timeline }: NamedTimeline,
+  others: readonly NamedTimeline[]
 ): string | undefined {
-  const name = `timeline "${timeline.uri}"`;
+  const name = `timeline "${source}"`;
   // It lasts as long as the video or the recording, which the browser knows
   if (timeline.type === 'mediaplayer') return undefined;
   if ((timeline.positionSource?.systemName ?? 'RafPositionSource') !== 'RafPositionSource') {
     return `${name} is moved by the viewer, and a video has none: render needs raf, video or audio`;
   }
   if (!(timeline.duration > 0)) {
-    const names = others.filter(other => !whyNotRendered(other, [])).map(({ uri }) => uri);
+    const names = others.filter(other => !whyNotRendered(other, [])).map(({ name }) => name);
     const hint = names.length === 0 ? '' : `. Choose another one with --timeline: ${listed(names)}`;
     return `${name} has no length: a program that opens with a menu waits for a click${hint}`;
   }

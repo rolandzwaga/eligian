@@ -9,7 +9,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { BRIEF_FILE, parseBrief } from '../mcp/brief/brief-file.js';
 import { type AnswerInput, EMPTY_BRIEF, evaluate, pickRound } from '../mcp/brief/engine.js';
@@ -17,9 +16,6 @@ import { TREE } from '../mcp/brief/tree.js';
 import { makeFacts } from '../mcp/tools/brief.js';
 import { loadPersona } from './brief-persona-driver.js';
 import { type SpawnedServer, spawnServer } from './mcp-test-client.js';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const built = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 
 const INITIALIZE = {
   protocolVersion: '2025-11-25',
@@ -95,44 +91,40 @@ async function answerRound(
 
 const idsOf = (round: readonly { readonly id: string }[]) => round.map(item => item.id);
 
-test.skipIf(!built)(
-  'rounds survive a server restart',
-  async () => {
-    const file = path.join(root, BRIEF_FILE);
-    const firstRound = idsOf(pickRound(TREE, evaluate(TREE, EMPTY_BRIEF, makeFacts(root, root))));
+test('rounds survive a server restart', async () => {
+  const file = path.join(root, BRIEF_FILE);
+  const firstRound = idsOf(pickRound(TREE, evaluate(TREE, EMPTY_BRIEF, makeFacts(root, root))));
 
-    // Process A: rounds 1 and 2, then exit.
-    const a = await start();
-    const afterOne = await answerRound(a, firstRound, { idea: TERSE.idea });
-    expect(afterOne.file).toBe(file);
-    const afterTwo = await answerRound(a, idsOf(afterOne.round));
-    const exitA = await a.close();
-    servers.splice(servers.indexOf(a), 1);
-    expect(exitA.signal, a.stderr()).toBeNull();
+  // Process A: rounds 1 and 2, then exit.
+  const a = await start();
+  const afterOne = await answerRound(a, firstRound, { idea: TERSE.idea });
+  expect(afterOne.file).toBe(file);
+  const afterTwo = await answerRound(a, idsOf(afterOne.round));
+  const exitA = await a.close();
+  servers.splice(servers.indexOf(a), 1);
+  expect(exitA.signal, a.stderr()).toBeNull();
 
-    // Process B: a fresh process on the same project records round 3, then reports status.
-    const b = await start();
-    expect(b.child.pid).not.toBe(a.child.pid);
-    await answerRound(b, idsOf(afterTwo.round));
-    const status = await brief(b, { action: 'status' });
+  // Process B: a fresh process on the same project records round 3, then reports status.
+  const b = await start();
+  expect(b.child.pid).not.toBe(a.child.pid);
+  await answerRound(b, idsOf(afterTwo.round));
+  const status = await brief(b, { action: 'status' });
 
-    const parsed = parseBrief(fs.readFileSync(file, 'utf8'));
-    expect(
-      [...new Set(parsed.brief.answers.map(answer => answer.round))].sort((x, y) => x - y)
-    ).toEqual([1, 2, 3]);
-    expect(parsed.brief.idea).toBe(TERSE.idea);
+  const parsed = parseBrief(fs.readFileSync(file, 'utf8'));
+  expect(
+    [...new Set(parsed.brief.answers.map(answer => answer.round))].sort((x, y) => x - y)
+  ).toEqual([1, 2, 3]);
+  expect(parsed.brief.idea).toBe(TERSE.idea);
 
-    const evaluation = evaluate(TREE, parsed.brief, makeFacts(root, path.dirname(file)));
-    expect({
-      state: status.state,
-      round: idsOf(status.round),
-      counts: status.counts,
-    }).toEqual({
-      state: evaluation.state,
-      round: idsOf(pickRound(TREE, evaluation)),
-      // The reply always carries fromCode (Phase 2 FR-045); the engine only when above 0.
-      counts: { ...evaluation.counts, fromCode: evaluation.counts.fromCode ?? 0 },
-    });
-  },
-  120_000
-);
+  const evaluation = evaluate(TREE, parsed.brief, makeFacts(root, path.dirname(file)));
+  expect({
+    state: status.state,
+    round: idsOf(status.round),
+    counts: status.counts,
+  }).toEqual({
+    state: evaluation.state,
+    round: idsOf(pickRound(TREE, evaluation)),
+    // The reply always carries fromCode (Phase 2 FR-045); the engine only when above 0.
+    counts: { ...evaluation.counts, fromCode: evaluation.counts.fromCode ?? 0 },
+  });
+}, 120_000);

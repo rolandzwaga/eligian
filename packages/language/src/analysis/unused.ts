@@ -65,7 +65,7 @@ const unusedImport: Rule = {
         ];
       }
       if (!isActionImport(node) || !isLibraryImport(node.$container)) return [];
-      const name = node.alias ?? node.action.$refText;
+      const name = node.alias ?? node.action?.$refText;
       if (calls.has(name) || texts.has(name) || !node.action.ref) return [];
       return [
         {
@@ -111,7 +111,7 @@ function importedFrom(project: Project, library: ProjectFile): ReadonlySet<strin
   );
   return imports.length === 0
     ? undefined
-    : new Set(imports.flatMap(({ actions }) => actions.map(({ action }) => action.$refText)));
+    : new Set(imports.flatMap(({ actions }) => actions.map(({ action }) => action?.$refText)));
 }
 
 /** A library that nobody here imports is meant for others: no word about its actions. */
@@ -165,7 +165,7 @@ function isReadByOperation(analyzed: Analyzed, action: ActionDefinition, name: s
   return AstUtils.streamAllContents(action)
     .filter(isOperationCall)
     .some(call => {
-      const called = call.operationName.$refText;
+      const called = call.operationName?.$refText;
       if (call.operationName.ref) return false;
       // A library can call an operation that only the program declares: that one has no signature here
       const signature = getOperationSignature(called, call);
@@ -190,7 +190,7 @@ const unusedParameter: Rule = {
       if (action.parameters.length === 0) return [];
       const inside = AstUtils.streamAllContents(action).toArray();
       const references = new Set(
-        inside.filter(isParameterReference).map(({ parameter }) => parameter.$refText)
+        inside.filter(isParameterReference).map(({ parameter }) => parameter?.$refText)
       );
       const properties = namesIn(
         inside.filter(node => !isPropertyChainReference(node) || node.scope === 'operationdata')

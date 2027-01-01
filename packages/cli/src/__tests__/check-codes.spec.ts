@@ -8,8 +8,8 @@ import * as path from 'node:path';
 import { DIAGNOSTIC_CODES, isDiagnosticCode } from '@eligian/language';
 import { describe, expect, it } from 'vitest';
 import { runCheck } from '../check/check-command.js';
+import { builtCli } from './fresh-bundle.js';
 
-const bin = path.join(__dirname, '../../bin/cli.js');
 const FIXTURES = path.join(__dirname, '__fixtures__/check-codes');
 
 interface JsonDiagnostic {
@@ -27,7 +27,7 @@ function check(fixture: string): readonly JsonDiagnostic[] {
   const file = path.join(FIXTURES, fixture);
   let stdout: string;
   try {
-    stdout = execFileSync(process.execPath, [bin, 'check', file, '--format', 'json'], {
+    stdout = execFileSync(process.execPath, [builtCli(), 'check', file, '--format', 'json'], {
       encoding: 'utf-8',
     });
   } catch (error) {

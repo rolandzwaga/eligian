@@ -6,17 +6,21 @@ import * as path from 'node:path';
 import { type LangiumDocument, URI } from 'langium';
 import { NodeFileSystem } from 'langium/node';
 import { describe, expect, it, vi } from 'vitest';
+import { analyze } from '../analysis/analyze.js';
+import { projectGraph } from '../analysis/graph.js';
 import { createEligianServices } from '../eligian-module.js';
 import { messageText } from '../utils/diagnostic-message.js';
 
 const { shared, Eligian } = createEligianServices(NodeFileSystem);
 
-const PROGRAM = `import { helper as h } from "./lib.eligian"
+const PROGRAM = `extensions "./host.ts" { operation go(a: string) controller Box(count: number) setup }
+import { helper as h } from "./lib.eligian"
 const beat = 2s
 action show(selector: string) [
   selectElement(selector)
-  if (true) { addClass("on") } else { removeClass("on") }
+  if (true && 1 + 2 > 2) { addClass("on") } else { removeClass("on") }
   for (item in ["a", "b"]) { setData({ "operationdata.name": @@item }) }
+  log("a" + @beat) go("x")
   animate({ opacity: 1 }, 500)
 ]
 on event "done" action finished(detail) [ h("#t") ]
@@ -67,6 +71,9 @@ async function crashesOf(document: LangiumDocument, offset: number): Promise<str
         context: { diagnostics: document.diagnostics ?? [] },
       }),
   };
+  const analysis = () => analyze({ documents: [document], wholeProject: true });
+  const graph = () => JSON.stringify(projectGraph([document]));
+  Object.assign(features, { analysis, graph });
   const messages = (document.diagnostics ?? []).map(({ message }) => messageText(message));
   const crashes = [
     ...(document.diagnostics ?? [])
@@ -118,6 +125,9 @@ timeline "m" in "main" using raf { ${timeline} at 0s..1s one("p") }`;
     ['an import without a name', program('', '', 'import { as x } from "./lib.eligian"')],
     ['an if without a condition', program('if')],
     ['a for without a collection', program('for')],
+    ['a value without a name', program('log(@ )')],
+    ['a condition that stops', program('if (selector &&) { log(1) }')],
+    ['a concatenation that stops', program('log(1 + )')],
   ])('%s is a syntax error, and nothing else', async (_name, text) => {
     const library = shared.workspace.LangiumDocumentFactory.fromString(
       'library lib\naction helper() [ selectElement("p") ]',
@@ -125,8 +135,23 @@ timeline "m" in "main" using raf { ${timeline} at 0s..1s one("p") }`;
     );
     shared.workspace.LangiumDocuments.addDocument(library);
     const document = await build(text);
+    expect(() => analyze({ documents: [document, library], wholeProject: true })).not.toThrow();
     release(document);
     release(library);
     expect((document.diagnostics ?? []).map(({ code }) => code)).toEqual(['syntax-error']);
+  });
+
+  it.each([
+    ['an action', 'action (x) [ ]'],
+    ['a host operation', 'extensions "./h.ts" { operation (a: string) operation go() }'],
+  ])('%s without a name leaves the operations in completion', async (_name, text) => {
+    const document = await build(`${text}\naction a() [  ]`);
+    const offset = document.textDocument.getText().length - 2;
+    const list = await Eligian.lsp.CompletionProvider?.getCompletion(document, {
+      textDocument: { uri: document.uri.toString() },
+      position: document.textDocument.positionAt(offset),
+    });
+    release(document);
+    expect(list?.items.map(({ insertText }) => insertText)).toContain('selectElement');
   });
 });

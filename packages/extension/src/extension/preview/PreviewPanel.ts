@@ -120,6 +120,8 @@ export class PreviewPanel {
   private pendingPreviewAt: { timelineUri: string; seconds: number } | undefined;
   /** Idea #14: compiled JSON → source locations, from the latest successful compile */
   private eligianMap: EligianMap | undefined;
+  /** The compiled timelines, in the order of their names in the map */
+  private timelines: readonly { readonly uri: string }[] = [];
   /** Files this panel reported runtime errors for (cleared on recompile and close) */
   private runtimeErrorUris = new Map<string, vscode.Uri>();
   /** Idea #24: bundles the host module (created on first use) */
@@ -504,6 +506,7 @@ export class PreviewPanel {
         // replaced before `initialize` is posted, so a failure the webview reports for it
         // (or for the previous engine's destroy) is located against this map, after the clear
         this.eligianMap = result.map;
+        this.timelines = result.config.timelines;
         this.clearRuntimeErrors();
 
         // Initialize Eligius engine with the compiled config
@@ -706,10 +709,14 @@ export class PreviewPanel {
         // Idea #14: mark the events running at the playhead in the editor
         this.playheadDecorator ??= new PlayheadDecorator(this.documentUri);
         {
+          const { timelineUri, position } = message.payload ?? {};
           const playhead = message.payload
             ? {
-                timelineUri: message.payload.timelineUri,
-                position: message.payload.position,
+                timelineUri,
+                timelineNames: (this.eligianMap?.timelineNames ?? []).filter(
+                  (_, index) => this.timelines[index]?.uri === timelineUri
+                ),
+                position,
               }
             : null;
           this.playheadDecorator.update(this.eligianMap, playhead);

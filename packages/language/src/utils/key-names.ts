@@ -63,21 +63,16 @@ const KEYS: ReadonlySet<string> = new Set([
   ...Array.from({ length: 19 }, (_, i) => `f${i + 1}`),
 ]);
 
+/** The flag of a KeyboardEvent, by what a modifier is called */
+const MODIFIER_FLAGS = {
+  shiftKey: ['⇧', 'shift'],
+  altKey: ['⌥', 'alt', 'option'],
+  ctrlKey: ['⌃', 'ctrl', 'control'],
+  metaKey: ['⌘', 'cmd', 'meta', 'command'],
+} as const;
+
 /** hotkeys-js modifier names (lower case). */
-const MODIFIERS: ReadonlySet<string> = new Set([
-  '⇧',
-  'shift',
-  '⌥',
-  'alt',
-  'option',
-  '⌃',
-  'ctrl',
-  'control',
-  '⌘',
-  'cmd',
-  'meta',
-  'command',
-]);
+const MODIFIERS: ReadonlySet<string> = new Set(Object.values(MODIFIER_FLAGS).flat());
 
 /** Keys offered by completion after `on key "`, with what they are. */
 export const KEY_COMPLETIONS: ReadonlyMap<string, string> = new Map([
@@ -124,4 +119,30 @@ export function invalidKeyName(keys: string): string | undefined {
     if (!KEYS.has(key.toLowerCase()) && !/^[a-z0-9]$/i.test(key)) return key;
   }
   return undefined;
+}
+
+/** What a KeyboardEvent gets */
+export type KeyPress = { readonly key: string } & Partial<
+  Readonly<Record<keyof typeof MODIFIER_FLAGS, boolean>>
+>;
+
+/**
+ * The event of pressing one shortcut, as `ctrl+b`; undefined when it is none. The key can also be
+ * any single character, or a name that only `KeyboardEvent.key` has (`AudioVolumeUp`).
+ */
+export function keyPressOf(shortcut: string): KeyPress | undefined {
+  if ([...shortcut].length === 1) return { key: shortcut };
+  const parts = shortcut.split('+');
+  // The plus key itself: `ctrl++`
+  const key = shortcut.endsWith('++') ? '+' : (parts.pop() ?? '');
+  const modifiers = (shortcut.endsWith('++') ? parts.slice(0, -2) : parts).map(part =>
+    part.trim().toLowerCase()
+  );
+  const isKey =
+    [...key].length === 1 || KEYS.has(key.toLowerCase()) || /^[A-Z][A-Za-z0-9]+$/.test(key);
+  if (!isKey || modifiers.some(modifier => !MODIFIERS.has(modifier))) return undefined;
+  const flags = Object.entries(MODIFIER_FLAGS).filter(([, names]) =>
+    modifiers.some(modifier => (names as readonly string[]).includes(modifier))
+  );
+  return { key, ...Object.fromEntries(flags.map(([flag]) => [flag, true])) };
 }

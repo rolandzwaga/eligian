@@ -6,7 +6,7 @@
  * `telemetry` and `paths at the server` run the whole server: in-process through
  * `startInMemoryServer` (docs generated into a temp dir once), and spawned for the roots cases,
  * through the raw NDJSON client `__fixtures__/mcp/roots-client.mjs` (`effect/ai`'s McpClient
- * cannot advertise roots). The spawned runs need the built CLI (`test.skipIf(!built)`).
+ * cannot advertise roots). The spawned runs need the built CLI (`test`).
  */
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -31,7 +31,7 @@ import {
 } from '../mcp/paths.js';
 import type { TelemetryLine } from '../mcp/telemetry.js';
 import {
-  BIN,
+  cliBin,
   type InMemoryServer,
   startInMemoryServer,
   type ToolCallResult,
@@ -232,7 +232,6 @@ const FIXTURES = path.join(HERE, '__fixtures__', 'mcp');
 const OUTSIDE = path.join(FIXTURES, 'outside');
 const INNER = path.join(OUTSIDE, 'inner');
 const ROOTS_CLIENT = path.join(FIXTURES, 'roots-client.mjs');
-const built = fs.existsSync(path.resolve(HERE, '..', '..', 'dist', 'cli.mjs'));
 
 /** A declared failure on the wire (FR-005, FR-006): its `error`, after the shape checks. */
 const expectFailure = (result: ToolCallResult, kind: string) => {
@@ -396,7 +395,7 @@ describe('the server', () => {
       input: string,
       root?: string
     ): Promise<RootsRun> => {
-      const args = [ROOTS_CLIENT, '--bin', BIN, '--roots', mode, '--path', input];
+      const args = [ROOTS_CLIENT, '--bin', cliBin(), '--roots', mode, '--path', input];
       if (root !== undefined) args.push('--root', root);
       const { stdout } = await execFileAsync(process.execPath, args, { cwd });
       return JSON.parse(stdout.trim()) as RootsRun;
@@ -412,47 +411,39 @@ describe('the server', () => {
       };
     };
 
-    test.skipIf(!built)(
-      'announced root',
-      async () => {
-        // the spawn cwd holds no main.eligian: only the announced root resolves it
-        const spawnCwd = path.join(base, 'announced-cwd');
-        fs.mkdirSync(spawnCwd);
-        const root = path.join(copyOutside('announced'), 'inner');
-        const file = path.join(root, 'main.eligian');
+    test('announced root', async () => {
+      // the spawn cwd holds no main.eligian: only the announced root resolves it
+      const spawnCwd = path.join(base, 'announced-cwd');
+      fs.mkdirSync(spawnCwd);
+      const root = path.join(copyOutside('announced'), 'inner');
+      const file = path.join(root, 'main.eligian');
 
-        const run = await runRootsClient(spawnCwd, 'ok', 'main.eligian', root);
+      const run = await runRootsClient(spawnCwd, 'ok', 'main.eligian', root);
 
+      expect(run.rootsRequests).toBeGreaterThanOrEqual(1);
+      const payload = checkPayload(run);
+      expect(payload.root).toBe(root);
+      expect(payload.files.map(f => f.file)).toEqual([file]);
+      expect(payload.header.endsWith(` · eligian_check · ${file}`)).toBe(true);
+    }, 60_000);
+
+    test('roots/list fails', async () => {
+      const spawnCwd = path.join(copyOutside('roots-fail'), 'inner');
+      const file = path.join(spawnCwd, 'main.eligian');
+
+      // run 1: roots/list is answered with a JSON-RPC error -32603
+      const errored = await runRootsClient(spawnCwd, 'error', 'main.eligian');
+      // run 2: roots/list is never answered; the server waits out its 2 s timeout
+      const silent = await runRootsClient(spawnCwd, 'silent', 'main.eligian');
+      expect(silent.ms).toBeGreaterThanOrEqual(2000);
+
+      for (const run of [errored, silent]) {
         expect(run.rootsRequests).toBeGreaterThanOrEqual(1);
         const payload = checkPayload(run);
-        expect(payload.root).toBe(root);
+        expect(payload.root).toBe(spawnCwd);
         expect(payload.files.map(f => f.file)).toEqual([file]);
-        expect(payload.header.endsWith(` · eligian_check · ${file}`)).toBe(true);
-      },
-      60_000
-    );
-
-    test.skipIf(!built)(
-      'roots/list fails',
-      async () => {
-        const spawnCwd = path.join(copyOutside('roots-fail'), 'inner');
-        const file = path.join(spawnCwd, 'main.eligian');
-
-        // run 1: roots/list is answered with a JSON-RPC error -32603
-        const errored = await runRootsClient(spawnCwd, 'error', 'main.eligian');
-        // run 2: roots/list is never answered; the server waits out its 2 s timeout
-        const silent = await runRootsClient(spawnCwd, 'silent', 'main.eligian');
-        expect(silent.ms).toBeGreaterThanOrEqual(2000);
-
-        for (const run of [errored, silent]) {
-          expect(run.rootsRequests).toBeGreaterThanOrEqual(1);
-          const payload = checkPayload(run);
-          expect(payload.root).toBe(spawnCwd);
-          expect(payload.files.map(f => f.file)).toEqual([file]);
-        }
-      },
-      60_000
-    );
+      }
+    }, 60_000);
 
     it('no roots', async () => {
       const server = await start(INNER);

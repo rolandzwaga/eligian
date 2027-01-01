@@ -15,8 +15,8 @@ import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 /**
  * A fresh temp dir per test, outside `__fixtures__`: `brief-known-programs.spec.ts` globs the
  * fixtures' `.eligian` files, and a scratch dir there, removed after each test, raced with it.
@@ -65,7 +65,7 @@ timeline "test" in ".container" using raf {
 
       // ACT & ASSERT: Run CLI and expect failure
       try {
-        execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+        execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
           encoding: 'utf-8',
           stdio: 'pipe',
         });
@@ -116,7 +116,7 @@ timeline "test" in ".container" using raf {
 
       // ACT & ASSERT
       try {
-        execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+        execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
           encoding: 'utf-8',
           stdio: 'pipe',
         });
@@ -169,7 +169,7 @@ timeline "test" in ".container" using raf {
 
       // ACT & ASSERT
       try {
-        execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+        execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
           encoding: 'utf-8',
           stdio: 'pipe',
         });
@@ -220,7 +220,7 @@ timeline "test" in ".container" using raf {
 
       // ACT & ASSERT
       try {
-        execSync(`node "${CLI_PATH}" "${mainPath}" -o "${outputPath}"`, {
+        execSync(`node "${builtCli()}" "${mainPath}" -o "${outputPath}"`, {
           encoding: 'utf-8',
           stdio: 'pipe',
         });

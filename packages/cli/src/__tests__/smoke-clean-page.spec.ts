@@ -1,10 +1,12 @@
 /** Smoke: any value can be logged or rejected with, and every engine starts with a clean page. */
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describe as describeValue } from '../smoke/describe.js';
 import { smokeFile } from '../smoke/smoke-command.js';
+import { builtCli } from './fresh-bundle.js';
 
 const circular: Record<string, unknown> = {};
 circular.self = circular;
@@ -48,15 +50,68 @@ timeline "One" in "#box" using raf {
     fs.writeFileSync(path.join(dir, 'style.css'), '.dark #late { display: none; }\n#box {}\n');
     fs.writeFileSync(
       path.join(dir, 'host.ts'),
-      `export const operations = {
+      `const box = () => document.getElementById('box')!;
+export const operations = {
   reject(data: object) { Promise.reject(); return data; },
   circular(data: object) { const a: any = {}; a.a = a; console.warn(a); return data; },
+  timer(data: object) { setTimeout(() => { throw new Error('in a timer'); }); return data; },
+  frame(data: object) { requestAnimationFrame(() => { throw new Error('in a frame'); }); return data; },
+  listener(data: object) { box().onclick = () => { throw new Error('in a listener'); }; box().click(); return data; },
+  keys(data: object) { document.onkeydown = e => box().classList.add(\`\${e.key}-\${e.ctrlKey}\`); return data; },
   dark(data: object) { document.body.classList.add('dark'); return data; },
 };
 `
     );
   });
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it.each(['frame', 'listener'])(
+    'reports what throws in a %s, once, and goes on',
+    async operation => {
+      const { problems, timelines } = await smoke(operation);
+      expect(problems.map(({ code, message }) => [code, message])).toEqual([
+        ['smoke-uncaught-exception', `uncaught exception: in a ${operation}`],
+      ]);
+      expect(timelines).toHaveLength(1);
+    }
+  );
+
+  it('reports what throws in a timer, and plays the next file too', async () => {
+    await smoke('timer');
+    await smoke('circular');
+    const files = ['timer.eligian', 'circular.eligian'];
+    const { stdout } = spawnSync(
+      process.execPath,
+      [builtCli(), 'smoke', ...files, '--format', 'json'],
+      {
+        cwd: dir,
+        encoding: 'utf-8',
+      }
+    );
+    const results: { file: string; problems: unknown[]; timelines: unknown[] }[] =
+      JSON.parse(stdout);
+    const [timer, circular] = files.map(name => results.find(({ file }) => file.endsWith(name)));
+    expect(timer?.problems).toMatchObject([
+      { code: 'smoke-uncaught-exception', message: 'uncaught exception: in a timer' },
+    ]);
+    expect(circular?.timelines).toHaveLength(1);
+  });
+
+  it('presses a key with its modifiers, and waits longer than a step may take', async () => {
+    const { problems, steps } = await smoke('keys', {
+      stepTimeoutMs: 500,
+      scenario: {
+        steps: [{ seek: 5 }, { key: 'ctrl+b' }, { key: 'c' }, { wait: 700 }, { snapshot: 'end' }],
+        assertions: ['b-true', 'c-false'].map(hasClass => ({
+          after: 'end',
+          selector: '#box',
+          hasClass,
+        })),
+      },
+    });
+    expect(problems).toEqual([]);
+    expect(steps).toHaveLength(5);
+  });
 
   it('reports a rejection without a reason and a circular object', async () => {
     const messages = async (operation: string) =>

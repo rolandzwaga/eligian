@@ -412,8 +412,9 @@ function outlineNode(symbol: Symbol, program: Program, topLevel: boolean): Outli
   if (timeline) {
     return {
       ...base,
-      container: timeline.containerSelector,
-      provider: timeline.provider,
+      // Not there yet in a program that is being written
+      ...(timeline.containerSelector ? { container: timeline.containerSelector } : {}),
+      ...(timeline.provider ? { provider: timeline.provider } : {}),
       ...(timeline.source === undefined ? {} : { from: timeline.source }),
       ...withChildren,
     };
@@ -428,10 +429,12 @@ function outlineNode(symbol: Symbol, program: Program, topLevel: boolean): Outli
     const roles = parameterRoles(action);
     return {
       ...base,
-      parameters: action.parameters.map(parameter => {
-        const role = roles.get(parameter.name);
-        return role === undefined ? { name: parameter.name } : { name: parameter.name, role };
-      }),
+      parameters: action.parameters
+        .filter(({ name }) => name)
+        .map(parameter => {
+          const role = roles.get(parameter.name);
+          return role === undefined ? { name: parameter.name } : { name: parameter.name, role };
+        }),
       ...withChildren,
     };
   }
@@ -481,7 +484,7 @@ function readLocales(
 /** The declared routes in program order; one with a syntax error is left out, as in the outline. */
 const routesOf = (program: Program): ProjectRoute[] =>
   programRoutes(program)
-    .filter(route => route.name !== undefined && route.time !== undefined)
+    .filter(route => route.name && route.time && route.$container.name)
     .map(route => ({
       name: route.name,
       timeline: route.$container.name,
@@ -562,11 +565,13 @@ function inspect(
     }[];
   }) => ({
     name: declaration.name,
-    parameters: (declaration.parameters ?? []).map(parameter => ({
-      name: parameter.name,
-      ...(parameter.type === undefined ? {} : { type: parameter.type }),
-      optional: parameter.optional,
-    })),
+    parameters: (declaration.parameters ?? [])
+      .filter(({ name }) => name)
+      .map(parameter => ({
+        name: parameter.name,
+        ...(parameter.type === undefined ? {} : { type: parameter.type }),
+        optional: parameter.optional,
+      })),
   });
 
   const problems: Problem[] = [

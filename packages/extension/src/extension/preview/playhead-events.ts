@@ -5,7 +5,12 @@
  */
 export interface PreviewPlayhead {
   readonly documentUri: string;
-  readonly playhead: { readonly timelineUri: string; readonly position: number } | null;
+  readonly playhead: {
+    readonly timelineUri: string;
+    /** In the source: several timelines can play one video */
+    readonly timelineNames: readonly string[];
+    readonly position: number;
+  } | null;
 }
 
 type Listener = (event: PreviewPlayhead) => void;

@@ -19,6 +19,7 @@ import { type BundleResult, createBundle } from '../bundler/index.js';
 import { describeFailure, describeReport } from '../dev/dev-server.js';
 import { parseRuntimeReport } from '../dev/runtime-reports.js';
 import { contentType, serveFile } from '../serve-file.js';
+import { namedTimelines } from '../timeline-choice.js';
 import { type Browser, BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
 import type { EncoderAnswer, VideoShape } from './page/encoder.js';
 import type { SoundClip } from './page/media.js';
@@ -110,8 +111,10 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
     undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
     const bundle = await buildBundle(entry, directory);
     const { config } = bundle;
-    const { timeline, from = options.from } = orRefuse(chooseTimeline(config, options));
-    const refused = whyNotRendered(timeline, config.timelines);
+    const timelines = namedTimelines(config, bundle.map);
+    const chosen = orRefuse(chooseTimeline(config, timelines, options));
+    const { timeline, from = options.from } = chosen;
+    const refused = whyNotRendered(chosen, timelines);
     if (refused) throw new RenderError(refused);
     const language =
       options.language === undefined
@@ -146,7 +149,7 @@ export async function renderVideo(entry: string, options: RenderOptions): Promis
 
     const check = createReporter(bundle, entry, options.onWarning);
     const pageOptions = {
-      timeline: timeline.uri,
+      timeline: chosen.index,
       language,
       controls: options.keepControls ? undefined : controlsOf(config),
       hidden: options.hide,

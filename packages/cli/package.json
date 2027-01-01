@@ -32,6 +32,7 @@
     "bin/cli.js",
     "dist/cli.mjs",
     "dist/page-agent.js",
+    "dist/present-page.js",
     "dist/render-encoder.js",
     "dist/render-page.js",
     "dist/speaker-page.js",

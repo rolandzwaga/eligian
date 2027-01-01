@@ -13,13 +13,12 @@ import { Effect } from 'effect';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkPaths, isLibrary } from '../check/check-command.js';
 import { compileFile } from '../compile-file.js';
+import { builtCli } from './fresh-bundle.js';
 
 const FIXTURES = path.join(__dirname, '__fixtures__', 'mcp', 'review');
 const fixture = (name: string) => path.join(FIXTURES, `${name}.eligian`);
 const caseFile = (name: string) => path.join(FIXTURES, name, 'main.eligian');
 const TOUR = path.resolve(__dirname, '../../../../examples/eligian-tour');
-const CLI = path.resolve(__dirname, '..', '..', 'bin', 'cli.js');
-const built = fs.existsSync(path.resolve(__dirname, '..', '..', 'dist', 'cli.mjs'));
 
 const review = async (file: string): Promise<CheckDiagnostic[]> =>
   reviewConfig(await compileFile(file), file);
@@ -416,24 +415,20 @@ describe('reviewConfig', () => {
       }
     });
 
-    it.skipIf(!built)(
-      'the tour checks clean with the defaults',
-      () => {
-        const files = fs
-          .readdirSync(TOUR)
-          .filter(name => name.endsWith('.eligian'))
-          .map(name => path.join(TOUR, name));
-        expect(files.length).toBeGreaterThan(0);
-        const result = spawnSync(
-          process.execPath,
-          [CLI, 'check', ...files, '--max-warnings', '0'],
-          { encoding: 'utf-8' }
-        );
-        expect(result.stdout).toContain('0 errors, 0 warnings');
-        expect(result.status).toBe(0);
-      },
-      60000
-    );
+    it('the tour checks clean with the defaults', () => {
+      const files = fs
+        .readdirSync(TOUR)
+        .filter(name => name.endsWith('.eligian'))
+        .map(name => path.join(TOUR, name));
+      expect(files.length).toBeGreaterThan(0);
+      const result = spawnSync(
+        process.execPath,
+        [builtCli(), 'check', ...files, '--max-warnings', '0'],
+        { encoding: 'utf-8' }
+      );
+      expect(result.stdout).toContain('0 errors, 0 warnings');
+      expect(result.status).toBe(0);
+    }, 60000);
   });
 });
 

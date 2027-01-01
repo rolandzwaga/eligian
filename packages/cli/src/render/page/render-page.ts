@@ -15,7 +15,7 @@ import { installScroll } from './scroll.js';
 /** What `render.ts` wants of the page; in `window.__eligianRenderOptions` before this script */
 export interface PageOptions extends HideOptions {
   /** The uri of the timeline that is rendered: the presentation opens with it */
-  readonly timeline: string;
+  readonly timeline: number;
   readonly language?: string;
   /** A smooth scroll takes no time */
   readonly instantScroll?: boolean;
@@ -138,8 +138,7 @@ function install(page: RenderedWindow, options: PageOptions): void {
     if (!config) return;
     if (options.language) config.language = options.language as typeof config.language;
     // The engine opens with the first timeline
-    const chosen = config.timelines.findIndex(({ uri }) => uri === options.timeline);
-    config.timelines.unshift(...config.timelines.splice(chosen, 1));
+    config.timelines.unshift(...config.timelines.splice(options.timeline, 1));
   });
   const { hidden } = options;
   let hidesNothing = hidden !== undefined;

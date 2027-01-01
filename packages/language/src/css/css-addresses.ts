@@ -1,5 +1,6 @@
 /**
- * The addresses in a stylesheet: every `url(…)`, and the string of an `@import`. Read as a browser
+ * The addresses in a stylesheet: every `url(…)`, the string of an `@import` and those of an
+ * `image-set(…)`. Read as a browser
  * does: a quoted address runs to its own closing quote, a backslash escapes, and comments and other
  * strings are skipped. The class check, the bundler and the preview use it.
  */
@@ -7,7 +8,7 @@
 export interface CssAddress {
   /** The address, without quotes and escapes */
   readonly address: string;
-  /** Where it is written: what is between the parentheses of `url(…)`, or the string of an `@import` */
+  /** Where it is written: what is between the parentheses of `url(…)`, or the string itself */
   readonly start: number;
   readonly end: number;
   /** Where what holds it ends: behind the `)` of `url(…)`, or the same as `end` */
@@ -22,6 +23,7 @@ const UNQUOTED = /(?:\\[0-9a-f]{1,6}[ \t\r\n\f]?|\\[\s\S]|[^\\"'()\s]+)*/iy;
 const REMNANT = /(?:\\[\s\S]|[^\\)]+)*\)?/y;
 const URL_OPEN = /url\(/iy;
 const IMPORT = /@import(?![\w-])/iy;
+const IMAGE_SET = /^(?:-webkit-)?image-set$/i;
 const NAME = /(?:\\[\s\S]|[\w-]+|[^\0-\x7f]+)+/y;
 
 /** The end of what `pattern` (sticky) matches at `at`; `at` itself when it does not match */
@@ -95,6 +97,8 @@ export function readImportTarget(css: string, at = 0): CssAddress | undefined {
 /** Every address in a stylesheet, or a part of one, in order. */
 export function cssAddresses(css: string): CssAddress[] {
   const found: CssAddress[] = [];
+  /** For every open parenthesis: whether it is that of an `image-set(` */
+  const open: boolean[] = [];
   let at = 0;
   while (at < css.length) {
     if (css.startsWith('/*', at)) {
@@ -102,9 +106,13 @@ export function cssAddresses(css: string): CssAddress[] {
       continue;
     }
     if (isQuote(css[at])) {
+      const picture = open[open.length - 1] ? quoted(css, at) : undefined;
+      if (picture) found.push(picture);
       at = stringEnd(css, at).end;
       continue;
     }
+    if (/[{};]/.test(css[at])) open.length = 0;
+    else if (css[at] === ')') open.pop();
     const params = skip(IMPORT, css, at);
     const content = params === at ? skip(URL_OPEN, css, at) : at;
     if (params > at) {
@@ -117,7 +125,13 @@ export function cssAddresses(css: string): CssAddress[] {
       at = after;
     } else {
       // A whole name at once: `my-url(` is another function
-      at = Math.max(skip(NAME, css, at), at + 1);
+      const end = skip(NAME, css, at);
+      if (css[end] === '(') {
+        open.push(IMAGE_SET.test(css.slice(at, end)));
+        at = end + 1;
+      } else {
+        at = Math.max(end, at + 1);
+      }
     }
   }
   return found;

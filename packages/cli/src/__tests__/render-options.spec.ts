@@ -13,6 +13,7 @@ import {
   parseSize,
   whyNotRendered,
 } from '../render/render-options.js';
+import { namedTimelines } from '../timeline-choice.js';
 
 describe('the options', () => {
   it('reads a size, with even sides that H.264 can have', () => {
@@ -59,22 +60,35 @@ const timeline = (more: object = {}) =>
 
 describe('chooseTimeline', () => {
   const [main, second] = [timeline(), timeline({ uri: 'second' })];
+  const film = timeline({ uri: './film.mp4', type: 'mediaplayer' });
+  const named = namedTimelines(
+    { timelines: [main, second, film, film] },
+    { timelineNames: ['main', 'second', 'intro', 'credits'] }
+  );
   const program = {
-    timelines: [main, second],
     routes: [{ name: 'later', timelineUri: 'second', position: 3 }],
   } as unknown as IEngineConfiguration;
 
   it('gives the first, the one with the name, or that of the route', () => {
-    expect(chooseTimeline(program, {})).toEqual({ timeline: main });
-    expect(chooseTimeline(program, { timeline: 'second' })).toEqual({ timeline: second });
-    expect(chooseTimeline(program, { route: 'later' })).toEqual({ timeline: second, from: 3 });
+    expect(chooseTimeline(program, named, {})).toBe(named[0]);
+    expect(chooseTimeline(program, named, { timeline: 'second' })).toBe(named[1]);
+    expect(chooseTimeline(program, named, { route: 'later' })).toEqual({ ...named[1], from: 3 });
+  });
+
+  it('takes a video timeline by its name, and by its file', () => {
+    const indexOf = (wanted: string) => {
+      const choice = chooseTimeline(program, named, { timeline: wanted });
+      return typeof choice === 'string' ? choice : choice.index;
+    };
+    expect(['intro', 'credits', './film.mp4'].map(indexOf)).toEqual([2, 3, 2]);
   });
 
   it('lists the names that there are', () => {
-    expect(chooseTimeline(program, { timeline: 'x' })).toMatch(/The timelines: "main", "second"/);
-    expect(chooseTimeline(program, { route: 'x' })).toMatch(/The routes: "later"/);
-    const without = { timelines: [main] } as unknown as IEngineConfiguration;
-    expect(chooseTimeline(without, { route: 'x' })).toMatch(/has no routes/);
+    expect(chooseTimeline(program, named, { timeline: 'x' })).toMatch(
+      /The timelines: "main", "second", "intro", "credits"$/
+    );
+    expect(chooseTimeline(program, named, { route: 'x' })).toMatch(/The routes: "later"/);
+    expect(chooseTimeline({}, named, { route: 'x' })).toMatch(/has no routes/);
   });
 });
 
@@ -116,9 +130,10 @@ describe('controlsOf', () => {
 });
 
 describe('whyNotRendered', () => {
+  const one = (more: object = {}) => namedTimelines({ timelines: [timeline(more)] }, {})[0];
   it('accepts a timeline on the clock of the browser, a video or a recording', () => {
-    expect(whyNotRendered(timeline(), [])).toBeUndefined();
-    expect(whyNotRendered(timeline({ type: 'mediaplayer', duration: 0 }), [])).toBeUndefined();
+    expect(whyNotRendered(one(), [])).toBeUndefined();
+    expect(whyNotRendered(one({ type: 'mediaplayer', duration: 0 }), [])).toBeUndefined();
   });
 
   it.each([
@@ -126,12 +141,12 @@ describe('whyNotRendered', () => {
     ['scrolling', { positionSource: { systemName: 'ScrollPositionSource' } }, /by the viewer/],
     ['a menu', { duration: 0 }, /waits for a click/],
   ])('refuses %s', (_, more, reason) => {
-    expect(whyNotRendered(timeline(more), [])).toMatch(reason);
+    expect(whyNotRendered(one(more), [])).toMatch(reason);
   });
 
   it('names the timelines that can be rendered instead of a menu', () => {
-    const menu = timeline({ uri: 'menu', duration: 0 });
-    expect(whyNotRendered(menu, [menu, timeline()])).toMatch(/with --timeline: "main"$/);
+    const menu = one({ uri: 'menu', duration: 0 });
+    expect(whyNotRendered(menu, [menu, one()])).toMatch(/with --timeline: "main"$/);
   });
 });
 

@@ -1182,6 +1182,7 @@ function diagnosticsChunk(overlays: ReturnType<typeof diagnosticOverlays>): Chun
       'a11y-color-contrast',
       ...SMOKE_CODES,
       'compile-failed',
+      'check-failed',
       ...ELIGIUS_LINT_RULES.map(rule => `eligius-${rule}`),
     ]),
   ].sort(byText);

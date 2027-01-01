@@ -1,4 +1,5 @@
 /** The CSS check: what browsers skip, and what nothing uses (css-check.ts, unused-classes.ts) */
+import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkCss, checkProgramCss } from '../css-check.js';
 import { unusedNames } from '../unused-classes.js';
@@ -43,6 +44,24 @@ describe('checkCss', () => {
       ['css-invalid-value', 1, 26, 29],
       ['css-invalid-value', 1, 40, 45],
     ]);
+  });
+
+  it('reports a value or query that css-tree cannot read at all', () => {
+    expect(problems('#a { color: $red; width: 10pz }')).toEqual([
+      ['css-invalid-value', 1, 13, 17],
+      ['css-invalid-value', 1, 26, 30],
+    ]);
+    expect(problems('@media screen and { #a { widht: 1px } }').map(([code]) => code)).toEqual([
+      'css-unknown-media-feature',
+      'css-unknown-property',
+    ]);
+  });
+
+  it('is silent about old filters and newer syntax that css-tree cannot read', () => {
+    const old =
+      "filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#1', endColorstr='#2')";
+    const newer = 'width: 50%; width: if(media(width > 700px): 50%; else: 100%)';
+    expect(problems(`#a { ${old}; filter: alpha(opacity=50); ${newer} }`)).toEqual([]);
   });
 
   it('says what a property takes when that is short', () => {
@@ -149,6 +168,22 @@ timeline "t" in "#s" using raf { at 0s..1s [ addClass("in-program") ] }`,
     expect(unused(files, [...used, 'layout', 'gone'])).toEqual(['gone']);
     // Part of a longer name is no mention
     expect(unused(files, ['program', 'library'])).toEqual(['program']);
+  });
+
+  it('looks in another program with the same stylesheet, not in one without', () => {
+    const root = process.platform === 'win32' ? 'C:\\p\\' : '/p/';
+    const files: Record<string, string> = {
+      'a/main.eligian': 'styles "./s.css"',
+      'a/s.css': '',
+      'b/with.eligian': 'styles "../a/s.css"\naddClass("used")',
+      'b/without.eligian': 'addClass("elsewhere")',
+    };
+    const read = (file: string) => files[file.slice(root.length).replace(/\\/g, '/')];
+    const others = Object.keys(files)
+      .filter(file => file.endsWith('.eligian'))
+      .map(file => path.normalize(`${root}${file}`));
+    const isUnused = unusedNames(others[0], read, { others });
+    expect(['used', 'elsewhere'].filter(isUnused)).toEqual(['elsewhere']);
   });
 
   it('reads a layout with a space in its name', () => {

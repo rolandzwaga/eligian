@@ -5,6 +5,7 @@
  */
 import { isBuiltInOperation } from '@eligian/language';
 import type { IEngineConfiguration } from 'eligius';
+import type { NamedTimeline } from '../timeline-choice.js';
 
 export interface AccessibilityFeatures {
   /** What the `on enter` of each timeline does for who does not see the view change */
@@ -33,7 +34,10 @@ const LIFECYCLE_ACTION = 'timeline-lifecycle';
 const PAUSES = /"(?:PlayToggleController|timeline-pause-request|timeline-play-toggle-request)"/;
 const SHOWS_CAPTIONS = /"showCaptions":true|"CaptionsToggleController"|"captions-toggle-request"/;
 
-export function accessibilityFeatures(config: IEngineConfiguration): AccessibilityFeatures {
+export function accessibilityFeatures(
+  config: IEngineConfiguration,
+  timelines: readonly NamedTimeline[]
+): AccessibilityFeatures {
   const actions = new Map((config.actions ?? []).map(action => [action.name, action]));
 
   /** The names of the operations, with those of the actions they start */
@@ -47,7 +51,7 @@ export function accessibilityFeatures(config: IEngineConfiguration): Accessibili
 
   const text = JSON.stringify(config);
   return {
-    views: config.timelines.map(({ uri, timelineActions }) => {
+    views: timelines.map(({ name: timeline, timeline: { timelineActions } }) => {
       const names = namesOf(
         timelineActions
           .filter(({ name }) => name === LIFECYCLE_ACTION)
@@ -56,7 +60,7 @@ export function accessibilityFeatures(config: IEngineConfiguration): Accessibili
       // An operation of the host module may do either
       const unknown = names.some(name => !isBuiltInOperation(name));
       return {
-        timeline: uri,
+        timeline,
         focus: unknown || names.includes('setFocus'),
         announce: unknown || names.includes('announceToScreenReader'),
       };

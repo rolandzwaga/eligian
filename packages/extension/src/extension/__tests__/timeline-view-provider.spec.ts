@@ -246,14 +246,17 @@ describe('TimelineViewProvider', () => {
     const { posted } = create();
     firePreviewPlayhead({
       documentUri: 'file:///talk/main.eligian',
-      playhead: { timelineUri: 'Main', position: 4 },
+      playhead: { timelineUri: 'Main', timelineNames: ['Main'], position: 4 },
     });
     firePreviewPlayhead({
       documentUri: 'file:///other.eligian',
-      playhead: { timelineUri: 'X', position: 1 },
+      playhead: { timelineUri: 'X', timelineNames: ['X'], position: 1 },
     });
     expect(posted.filter(m => (m as { type: string }).type === 'playhead')).toEqual([
-      { type: 'playhead', playhead: { timelineUri: 'Main', position: 4 } },
+      {
+        type: 'playhead',
+        playhead: { timelineUri: 'Main', timelineNames: ['Main'], position: 4 },
+      },
     ]);
   });
 

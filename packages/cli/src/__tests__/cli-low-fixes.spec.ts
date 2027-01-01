@@ -22,8 +22,8 @@ import { collectAssets, rewriteConfigAssetRefs } from '../bundler/asset-collecto
 import { createBundle, deriveTitle, unsafeForceCleanupReason } from '../bundler/index.js';
 import { bundleRuntime } from '../bundler/runtime-bundler.js';
 import { parseInlineThreshold, validateOptionCombination } from '../cli-options.js';
+import { builtCli } from './fresh-bundle.js';
 
-const CLI_PATH = path.join(__dirname, '../../bin/cli.js');
 const CLI_DIR = path.join(__dirname, '../..');
 const PACKAGES_DIR = path.join(CLI_DIR, '..');
 
@@ -297,7 +297,7 @@ describe('#46 --verbose output goes to stderr', () => {
     fs.writeFileSync(source, VALID_SOURCE);
     fs.writeFileSync(path.join(tmpdir, 't.css'), VALID_CSS);
 
-    const run = spawnSync('node', [CLI_PATH, source, '-o', '-', '-v'], { encoding: 'utf-8' });
+    const run = spawnSync('node', [builtCli(), source, '-o', '-', '-v'], { encoding: 'utf-8' });
 
     expect(run.status).toBe(0);
     expect(() => JSON.parse(run.stdout)).not.toThrow();
@@ -330,7 +330,7 @@ describe('#47 CLI option validation', () => {
     const source = path.join(tmpdir, 'v.eligian');
     fs.writeFileSync(source, VALID_SOURCE);
 
-    const run = spawnSync('node', [CLI_PATH, source, '--inline-threshold', '8k'], {
+    const run = spawnSync('node', [builtCli(), source, '--inline-threshold', '8k'], {
       encoding: 'utf-8',
     });
 
@@ -343,7 +343,7 @@ describe('#47 CLI option validation', () => {
     const out = path.join(tmpdir, 'v.bundle');
     fs.writeFileSync(source, VALID_SOURCE);
 
-    const run = spawnSync('node', [CLI_PATH, source, '--bundle', '--check', '-o', out], {
+    const run = spawnSync('node', [builtCli(), source, '--bundle', '--check', '-o', out], {
       encoding: 'utf-8',
     });
 
@@ -441,6 +441,45 @@ describe('#48 --force cleans previous bundle output', () => {
       ])
     ).toBeUndefined();
     expect(unsafeForceCleanupReason(path.join(base, 'dist'), base, [input])).toBeUndefined();
+  });
+
+  /** A program in `src` whose layout, `@import` and text are in the output directory */
+  const inOutput = async (layout: string, outputDir: string) => {
+    const input = path.join(workDir, 'src', 'show.eligian');
+    await fsp.mkdir(path.dirname(input));
+    await fsp.mkdir(path.join(outputDir, 'assets'), { recursive: true });
+    const files = {
+      [layout]: '<div id="app" class="k"></div>',
+      [path.join(outputDir, 'assets', 'base.css')]: '#app { color: red; }',
+      [path.join(outputDir, 'assets', 'other.txt')]: 'mine',
+      [path.join(workDir, 'src', 't.css')]: `@import "../site/assets/base.css";\n${VALID_CSS}`,
+      [input]: VALID_SOURCE.replace(
+        'styles',
+        `layout "${path.relative(path.dirname(input), layout).split(path.sep).join('/')}"\nstyles`
+      ),
+    };
+    for (const [file, text] of Object.entries(files)) await fsp.writeFile(file, text);
+    const exit = await Effect.runPromiseExit(createBundle(input, { outputDir, force: true }));
+    const left = Object.entries(files).filter(
+      ([file, text]) => fs.existsSync(file) && fs.readFileSync(file, 'utf-8') === text
+    );
+    return { exit, kept: left.length === Object.keys(files).length };
+  };
+
+  it('keeps a layout and an imported stylesheet in <outputDir>/assets', async () => {
+    const outputDir = path.join(workDir, 'site');
+    const { exit, kept } = await inOutput(path.join(outputDir, 'assets', 'l.html'), outputDir);
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    expect(kept).toBe(true);
+  });
+
+  it('refuses to replace the layout of the program by its page', async () => {
+    const outputDir = path.join(workDir, 'site');
+    const { exit, kept } = await inOutput(path.join(outputDir, 'index.html'), outputDir);
+
+    expect(String(Exit.isFailure(exit) && exit.cause)).toContain('a file that the program uses');
+    expect(kept).toBe(true);
   });
 
   it('leaves the previous bundle intact when the rebuild fails', async () => {

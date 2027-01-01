@@ -4,8 +4,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-const CLI = path.join(__dirname, '../../bin/cli.js');
+import { builtCli } from './fresh-bundle.js';
 
 describe('long output through a pipe', () => {
   let dir: string;
@@ -21,7 +20,7 @@ describe('long output through a pipe', () => {
 
   const run = (args: string[], read: (child: ReturnType<typeof spawn>) => void) =>
     new Promise<{ code: number | null; stderr: string }>(resolve => {
-      const child = spawn(process.execPath, [CLI, ...args], { cwd: dir });
+      const child = spawn(process.execPath, [builtCli(), ...args], { cwd: dir });
       let stderr = '';
       child.stderr.setEncoding('utf8').on('data', chunk => {
         stderr += chunk;

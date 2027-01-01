@@ -5,7 +5,9 @@
  * with the compiled JSON.
  */
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -105,6 +107,20 @@ describe('eligian.compile command guards', () => {
     registered.editor = makeEditor('file', path.join('proj', 'tour.json'));
     await registered.handler?.();
     expect(registered.errors[0]).toMatch(/overwrite the source/);
+    expect(writeFile).not.toHaveBeenCalled();
+  });
+
+  test('refuses when the output is a file of the program, such as its locales', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'eligian-compile-'));
+    const file = path.join(dir, 'talk.eligian');
+    writeFileSync(path.join(dir, 'talk.json'), '{}');
+    const { document } = makeEditor('file', file);
+    const text = 'locales "./talk.json"\n';
+    writeFileSync(file, text);
+    registered.editor = { document: { ...document, getText: () => text } };
+    await registered.handler?.();
+    rmSync(dir, { recursive: true, force: true });
+    expect(registered.errors[0]).toContain('talk.json');
     expect(writeFile).not.toHaveBeenCalled();
   });
 });

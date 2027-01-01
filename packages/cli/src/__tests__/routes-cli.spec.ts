@@ -18,10 +18,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { requireFreshBundle } from './fresh-bundle.js';
+import { builtCli, requireFreshBundle } from './fresh-bundle.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BIN = path.resolve(HERE, '..', '..', 'bin', 'cli.js');
 const FIXTURE_DIR = path.join(HERE, '__fixtures__', 'routes');
 const MAIN = path.join(FIXTURE_DIR, 'main.eligian');
 const SCENARIO = path.join(FIXTURE_DIR, 'routes.scenario.json');
@@ -34,7 +33,7 @@ interface SmokeReportFile {
 
 /** Runs the built CLI, whatever its exit status. */
 const runCli = (...args: string[]) =>
-  spawnSync(process.execPath, [BIN, ...args], { cwd: FIXTURE_DIR, encoding: 'utf8' });
+  spawnSync(process.execPath, [builtCli(), ...args], { cwd: FIXTURE_DIR, encoding: 'utf8' });
 
 /** Runs the built CLI, which must exit 0 (its stderr is the failure message): its stdout. */
 const cli = (...args: string[]): string => {
@@ -44,8 +43,6 @@ const cli = (...args: string[]): string => {
 };
 
 describe('the CLI on a program with routes (spec 061 phase 3)', () => {
-  beforeAll(() => requireFreshBundle());
-
   it('check: no error, no warning', () => {
     const report = JSON.parse(cli('check', MAIN, '--format', 'json')) as {
       readonly files: readonly { readonly diagnostics: readonly unknown[] }[];
@@ -184,17 +181,13 @@ describe('smoke --timeline on the routed tour (spec 061 phase 4)', () => {
     'The Command Line',
   ];
 
-  beforeAll(() => requireFreshBundle());
-
-  it('the hub alone fails: its menu names routes of left-out timelines', () => {
+  it('the hub alone: its menu still has the routes of the left-out timelines', () => {
     const result = runCli('smoke', TOUR, '--timeline', 'Hub', '--format', 'json');
     const output = `${result.stderr}\n${result.stdout}`;
-    expect(result.status, output).toBe(1);
+    expect(result.status, output).toBe(0);
     const files = JSON.parse(result.stdout) as SmokeReportFile[];
     expect(files).toHaveLength(1);
-    expect(files[0].problems.map(problem => problem.message)).toContainEqual(
-      expect.stringContaining('names an unknown route')
-    );
+    expect(files[0].problems).toEqual([]);
   });
 
   it('every timeline of the menu named: no problem', () => {

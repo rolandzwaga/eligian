@@ -15,6 +15,7 @@ import * as path from 'node:path';
 import { programFiles } from '@eligian/language';
 import { timelineHeader } from '@eligian/shared-utils/program-scan';
 import type { IEngineConfiguration } from 'eligius';
+import { type NamedTimeline, namedTimelines } from '../timeline-choice.js';
 import { type AccessibilityFeatures, accessibilityFeatures } from './a11y-features.js';
 import { BrowserError, findBrowser, launchBrowser, type Tab } from './browser.js';
 import type { AuditAnswer, Focused, RuleHit, TabStop } from './page/accessibility.js';
@@ -279,16 +280,17 @@ export async function checkAccessibility(
     undo.push(() => fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }));
     const bundle = await buildBundle(entry, directory);
     const { config } = bundle;
+    const all = namedTimelines(config, bundle.map);
     const timelines = options.timelines
-      ? options.timelines.map(name => orRefuse(chooseTimeline(config, { timeline: name })).timeline)
-      : config.timelines;
+      ? options.timelines.map(name => orRefuse(chooseTimeline(config, all, { timeline: name })))
+      : all;
     const language =
       options.language === undefined
         ? undefined
         : orRefuse(chooseLanguage(config, options.language)).code;
     stopIfAborted();
 
-    const features = accessibilityFeatures(config);
+    const features = accessibilityFeatures(config, all);
     const browser = await startBrowser(options.browser);
     if ('skipped' in browser) {
       return { skipped: browser.skipped, features, timelines: [], findings: [], review: [] };
@@ -299,12 +301,12 @@ export async function checkAccessibility(
     const check = createReporter(bundle, entry, options.onWarning);
     const axe = axeSource();
 
-    const open = async (timeline: Timeline, motion: 'no-preference' | 'reduce') => {
+    const open = async ({ index }: NamedTimeline, motion: 'no-preference' | 'reduce') => {
       const page = await openPresentation(
         browser,
         site.url,
         options,
-        { timeline: timeline.uri, language, instantScroll: true },
+        { timeline: index, language, instantScroll: true },
         check,
         motion
       );
@@ -314,16 +316,13 @@ export async function checkAccessibility(
       return page;
     };
 
-    const visit = async (timeline: Timeline): Promise<Visit[]> => {
-      const [page, calm] = await Promise.all([
-        open(timeline, 'no-preference'),
-        open(timeline, 'reduce'),
-      ]);
+    const visit = async (named: NamedTimeline): Promise<Visit[]> => {
+      const [page, calm] = await Promise.all([open(named, 'no-preference'), open(named, 'reduce')]);
       await page.evaluate(`${axe};undefined`);
       /** The stops of every walk: the same ones are walked once */
       const walked = new Set<string>();
       const visits: Visit[] = [];
-      for (const wanted of beatPositions(timeline)) {
+      for (const wanted of beatPositions(named.timeline)) {
         stopIfAborted();
         const lookFrom = async (tab: Tab) => {
           const seen = await tab.evaluate<LookAnswer>(`__eligianRender.look(${wanted}, true)`);
@@ -372,13 +371,13 @@ export async function checkAccessibility(
     const visitNext = async (): Promise<void> => {
       const index = waiting.shift();
       if (index === undefined) return;
-      const timeline = timelines[index]!;
-      visits[index] = { timeline: timeline.uri, visits: await visit(timeline) };
+      const named = timelines[index]!;
+      visits[index] = { timeline: named.name, visits: await visit(named) };
       await visitNext();
     };
     await Promise.all(Array.from({ length: LANES }, visitNext));
     const placeOf = createPlaces(path.resolve(entry));
-    const all = (kind: 'findings' | 'review') =>
+    const hitsOf = (kind: 'findings' | 'review') =>
       grouped(
         visits.flatMap(({ timeline, visits }) =>
           visits.map(one => ({ timeline, position: one.position, hits: one[kind] }))
@@ -391,8 +390,8 @@ export async function checkAccessibility(
         name: timeline,
         positions: visits.length,
       })),
-      findings: all('findings'),
-      review: all('review'),
+      findings: hitsOf('findings'),
+      review: hitsOf('review'),
     };
   } finally {
     for (const step of undo.reverse()) await step().catch(() => {});

@@ -10,6 +10,7 @@
  * pass, `css` its stylesheets and `a11y` its accessibility. `checkPaths` is the check
  * `eligian_check` shares.
  */
+import * as path from 'node:path';
 import {
   type CheckFileResult,
   checkFiles,
@@ -156,12 +157,13 @@ export async function checkPaths(
   const isOn = { lint, review, css, a11y };
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
+  const programs = files.map(file => path.resolve(file)).filter(isEligianFile);
   const find = async (file: string) => {
     // Loaded when it is needed: css-tree is large
     const { checkProgram } = await import('@eligian/language/program-checks');
     const compiled = await compileFile(file);
     const cssFiles = compiled.config.cssFiles ?? [];
-    return checkProgram({ file, compiled, cssFiles, checkedCss }, checks);
+    return checkProgram({ file, compiled, cssFiles, programs, checkedCss }, checks);
   };
   return Effect.runPromise(
     checkFiles(files, {

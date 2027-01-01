@@ -19,6 +19,7 @@ import {
   isTimeline,
 } from '../generated/ast.js';
 import { programFiles, type ReadText } from '../utils/program-files.js';
+import { listedActionName } from '../utils/started-actions.js';
 import { type ActionSize, isAnyAction, sizeOf } from './complexity.js';
 import { openProject, type Project, type ProjectFile } from './project.js';
 
@@ -126,7 +127,9 @@ function usersOf(project: Project, targets: readonly ActionDefinition[]) {
         const uses =
           (isOperationCall(node) && node.operationName.ref === action) ||
           // `startAction("…")`, or the action that a controller starts
-          (isStringLiteral(node) && node.value === action.name && !isCss(node));
+          (isStringLiteral(node) &&
+            listedActionName(node.value).name === action.name &&
+            !isCss(node));
         if (!uses) continue;
         const around = AstUtils.getContainerOfType(node, isActionDefinition);
         if (around) used.add(around);
