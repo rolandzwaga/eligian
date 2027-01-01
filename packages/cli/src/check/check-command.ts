@@ -13,6 +13,7 @@
 import * as path from 'node:path';
 import {
   type CheckFileResult,
+  type CheckOptions as CheckFilesOptions,
   checkFiles,
   FINDING_KINDS,
   type FindingKind,
@@ -21,7 +22,6 @@ import {
   type SelectorNotInLayout,
 } from '@eligian/language';
 import { Effect } from 'effect';
-import { compileFile } from '../compile-file.js';
 import { expandPatterns, isEligianFile, otherFile, projectOf } from './files.js';
 import { CHECK_FORMATS, type CheckFormat, formatResults, summarize } from './reporters.js';
 
@@ -150,7 +150,7 @@ export async function checkPaths(
   files: readonly string[],
   options: {
     readonly selectorNotInLayout?: SelectorNotInLayout;
-    readonly analysis?: NonNullable<Parameters<typeof checkFiles>[1]>['analysis'];
+    readonly analysis?: CheckFilesOptions['analysis'];
   } & CompiledChecks
 ): Promise<readonly CheckFileResult[]> {
   const { selectorNotInLayout, analysis, lint, review, css = true, a11y = true } = options;
@@ -158,10 +158,9 @@ export async function checkPaths(
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
   const programs = files.map(file => path.resolve(file)).filter(isEligianFile);
-  const find = async (file: string) => {
+  const find: NonNullable<CheckFilesOptions['programs']>['find'] = async (file, compiled) => {
     // Loaded when it is needed: css-tree is large
     const { checkProgram } = await import('@eligian/language/program-checks');
-    const compiled = await compileFile(file);
     const cssFiles = compiled.config.cssFiles ?? [];
     return checkProgram({ file, compiled, cssFiles, programs, checkedCss }, checks);
   };

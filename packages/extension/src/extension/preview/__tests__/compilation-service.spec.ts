@@ -4,7 +4,7 @@
  * generic errors and file-read failures were untested.
  */
 
-import { createEmitError, createParseError, formatError } from '@eligian/language/errors';
+import type { CompilerError } from '@eligian/language/errors';
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -22,7 +22,8 @@ vi.mock('vscode', () => ({
   },
 }));
 
-vi.mock('@eligian/language', () => ({
+vi.mock('@eligian/language', async original => ({
+  ...(await original<typeof import('@eligian/language')>()),
   // Idea #14: the preview compiles with the Eligian map
   compileWithMap: (source: string, options: unknown) =>
     (h.compile!(source, options) as Effect.Effect<unknown, unknown>).pipe(
@@ -64,13 +65,14 @@ describe('CompilationService.compile', () => {
     ]);
   });
 
-  test('converts a compiler error with a location (formatted message, line, column, tag)', async () => {
-    const error = createParseError({
+  test('converts a compiler error with a location (text, file, range, code)', async () => {
+    const error: CompilerError = {
+      _tag: 'ParseError',
       message: 'Unexpected token',
       location: { file: 'story.eligian', line: 4, column: 9, length: 2 },
       expected: '}',
       actual: 'EOF',
-    });
+    };
     h.compile = () => Effect.fail(error);
 
     const result = await new CompilationService().compile(documentUri);
@@ -79,17 +81,20 @@ describe('CompilationService.compile', () => {
     expect(result.config).toBeNull();
     expect(result.errors).toEqual([
       {
-        message: formatError(error),
+        message: 'Unexpected token',
+        file: 'story.eligian',
         line: 4,
         column: 9,
-        code: 'ParseError',
+        endLine: 4,
+        endColumn: 11,
+        code: 'compile-parse-error',
         severity: 'error',
       },
     ]);
   });
 
   test('converts a compiler error without a location', async () => {
-    const error = createEmitError({ message: 'Cannot emit config' });
+    const error: CompilerError = { _tag: 'EmitError', message: 'Cannot emit config' };
     h.compile = () => Effect.fail(error);
 
     const result = await new CompilationService().compile(documentUri);
@@ -97,12 +102,13 @@ describe('CompilationService.compile', () => {
     expect(result.success).toBe(false);
     expect(result.errors).toHaveLength(1);
     expect(result.errors[0]).toMatchObject({
-      message: formatError(error),
-      code: 'EmitError',
+      message: 'Cannot emit config',
+      file: documentUri.fsPath,
+      line: 1,
+      column: 1,
+      code: 'compile-emit-error',
       severity: 'error',
     });
-    expect(result.errors[0].line).toBeUndefined();
-    expect(result.errors[0].column).toBeUndefined();
   });
 
   test('converts an untagged error', async () => {

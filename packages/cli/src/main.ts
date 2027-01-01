@@ -31,7 +31,6 @@ import {
   validateOptionCombination,
 } from './cli-options.js';
 import {
-  AssetError,
   CompilationError,
   type CompileWarning,
   compileFile,
@@ -140,7 +139,7 @@ interface CLIOptions {
  */
 function printFormattedErrors(
   header: string,
-  formatted: Array<{ message: string; codeSnippet?: string; hint?: string }>
+  formatted: readonly { message: string; codeSnippet?: string; hint?: string }[]
 ): void {
   console.error(chalk.red(`\n${header}\n`));
 
@@ -172,34 +171,6 @@ function printWarnings(warnings: ReadonlyArray<CompileWarning>): void {
 }
 
 /**
- * Format and print asset errors to console
- */
-function printAssetErrors(error: AssetError): void {
-  console.error(chalk.red('\nAsset validation failed:\n'));
-
-  for (const err of error.errors) {
-    console.error(chalk.red(`✗ ${err.message}`));
-    console.error(chalk.gray(`  File: ${err.filePath}`));
-    console.error(chalk.gray(`  Path: ${err.absolutePath}`));
-    console.error(
-      chalk.gray(
-        `  Location: ${err.sourceLocation.file}:${err.sourceLocation.line}:${err.sourceLocation.column}`
-      )
-    );
-
-    if (err.hint) {
-      console.error(chalk.yellow(`  💡 ${err.hint}`));
-    }
-
-    if (err.details) {
-      console.error(chalk.gray(`  Details: ${err.details}`));
-    }
-
-    console.error(); // blank line
-  }
-}
-
-/**
  * Print a compile-step error with its full details (line, snippet, hint) and
  * exit with the matching code. Shared by the compile and bundle commands so
  * bundle mode does not flatten errors to a single message line.
@@ -207,11 +178,6 @@ function printAssetErrors(error: AssetError): void {
 function reportCompileError(error: unknown): never {
   if (error instanceof ParseError) {
     printFormattedErrors('Parse failed:', error.formatted);
-    process.exit(EXIT_COMPILE_ERROR);
-  }
-
-  if (error instanceof AssetError) {
-    printAssetErrors(error);
     process.exit(EXIT_COMPILE_ERROR);
   }
 

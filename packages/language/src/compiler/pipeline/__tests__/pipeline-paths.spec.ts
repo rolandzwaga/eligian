@@ -144,7 +144,7 @@ describe('parseSource with real filesystem paths', () => {
 
     const l1Uri = URI.file(path.join(dir, 'a', 'l1.eligian'));
     const result = await Effect.runPromise(
-      Effect.result(loadLibraryRecursive(l1Uri, URI.file(path.join(dir, 'main.eligian'))))
+      Effect.result(loadLibraryRecursive(l1Uri, { line: 1, column: 1 }))
     );
 
     expect(result._tag).toBe('Failure');
@@ -153,6 +153,11 @@ describe('parseSource with real filesystem paths', () => {
       expect(result.failure.message).toContain('Circular dependency detected');
       // The cycle chain is reported with normalized paths (no '..' segments)
       expect(result.failure.message).not.toContain('..');
+      // At the import that closes the cycle
+      expect('location' in result.failure && result.failure.location).toMatchObject({
+        file: URI.file(path.join(dir, 'b', 'l2.eligian')).fsPath,
+        line: 3,
+      });
     }
   });
 });

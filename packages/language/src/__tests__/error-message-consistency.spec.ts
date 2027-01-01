@@ -1,7 +1,7 @@
 /**
  * Error Message Consistency Tests (Feature 018 - US1)
  *
- * Tests that CompilerError messages are formatted consistently across all contexts
+ * Tests that asset error messages are formatted consistently across all contexts
  * where they are created (validator, transformer, type checker, etc.).
  *
  * This test file follows Test-First Development (TFD) and was written BEFORE implementation.
@@ -19,148 +19,7 @@ import {
   createHtmlImportError,
   createMediaImportError,
 } from '../errors/asset-errors.js';
-// Import constructor functions (WILL FAIL UNTIL IMPLEMENTED)
-import {
-  createEmitError,
-  createOptimizationError,
-  createParseError,
-  createTransformError,
-  createTypeError,
-  createValidationError,
-} from '../errors/compiler-errors.js';
 import type { SourceLocation } from '../errors/index.js';
-
-describe('CompilerError Constructor Consistency', () => {
-  const testLocation: SourceLocation = {
-    file: 'test.eligian',
-    line: 10,
-    column: 5,
-    length: 8,
-  };
-
-  describe('createParseError()', () => {
-    test('creates ParseError with required fields', () => {
-      const error = createParseError({
-        message: 'Unexpected token',
-        location: testLocation,
-        expected: '}',
-        actual: 'EOF',
-      });
-
-      expect(error._tag).toBe('ParseError');
-      expect(error.message).toBe('Unexpected token');
-      expect(error.location).toEqual(testLocation);
-      expect(error.expected).toBe('}');
-      expect(error.actual).toBe('EOF');
-    });
-
-    test('creates ParseError without optional fields', () => {
-      const error = createParseError({
-        message: 'Syntax error',
-        location: testLocation,
-      });
-
-      expect(error._tag).toBe('ParseError');
-      expect(error.message).toBe('Syntax error');
-      expect(error.expected).toBeUndefined();
-      expect(error.actual).toBeUndefined();
-    });
-  });
-
-  describe('createValidationError()', () => {
-    test('creates ValidationError with hint', () => {
-      const error = createValidationError({
-        kind: 'UndefinedReference',
-        message: "Action 'fadeIn' not defined",
-        location: testLocation,
-        hint: 'Define the action before using it',
-      });
-
-      expect(error._tag).toBe('ValidationError');
-      expect(error.kind).toBe('UndefinedReference');
-      expect(error.message).toBe("Action 'fadeIn' not defined");
-      expect(error.location).toEqual(testLocation);
-      expect(error.hint).toBe('Define the action before using it');
-    });
-
-    test('creates ValidationError without hint', () => {
-      const error = createValidationError({
-        kind: 'DuplicateDefinition',
-        message: "Action 'fadeIn' already defined",
-        location: testLocation,
-      });
-
-      expect(error._tag).toBe('ValidationError');
-      expect(error.hint).toBeUndefined();
-    });
-  });
-
-  describe('createTypeError()', () => {
-    test('creates TypeError with all fields', () => {
-      const error = createTypeError({
-        message: 'Type mismatch',
-        location: testLocation,
-        expected: 'string',
-        actual: 'number',
-        hint: 'Convert to string',
-      });
-
-      expect(error._tag).toBe('TypeError');
-      expect(error.message).toBe('Type mismatch');
-      expect(error.location).toEqual(testLocation);
-      expect(error.expected).toBe('string');
-      expect(error.actual).toBe('number');
-      expect(error.hint).toBe('Convert to string');
-    });
-  });
-
-  describe('createTransformError()', () => {
-    test('creates TransformError with astNode', () => {
-      const error = createTransformError({
-        kind: 'UnknownNode',
-        message: 'Unknown AST node type',
-        location: testLocation,
-        astNode: 'FutureConstruct',
-      });
-
-      expect(error._tag).toBe('TransformError');
-      expect(error.kind).toBe('UnknownNode');
-      expect(error.message).toBe('Unknown AST node type');
-      expect(error.location).toEqual(testLocation);
-      expect(error.astNode).toBe('FutureConstruct');
-    });
-  });
-
-  describe('createOptimizationError()', () => {
-    test('creates OptimizationError', () => {
-      const error = createOptimizationError({
-        message: 'Optimization failed',
-        pass: 'deadCodeElimination',
-        hint: 'This is a compiler bug',
-      });
-
-      expect(error._tag).toBe('OptimizationError');
-      expect(error.message).toBe('Optimization failed');
-      expect(error.pass).toBe('deadCodeElimination');
-      expect(error.hint).toBe('This is a compiler bug');
-    });
-  });
-
-  describe('createEmitError()', () => {
-    test('creates EmitError', () => {
-      const error = createEmitError({
-        message: 'Failed to emit JSON',
-        ir: '{ invalid IR }',
-        hint: 'Check IR structure',
-      });
-
-      expect(error._tag).toBe('EmitError');
-      expect(error.message).toBe('Failed to emit JSON');
-      expect(error.ir).toBe('{ invalid IR }');
-      expect(error.hint).toBe('Check IR structure');
-    });
-  });
-});
 
 describe('AssetError Constructor Consistency', () => {
   const testLocation: SourceLocation = {
@@ -286,24 +145,6 @@ describe('Error Message Pattern Consistency', () => {
     line: 10,
     column: 5,
   };
-
-  test('ValidationErrors for undefined references use consistent pattern', () => {
-    const actionError = createValidationError({
-      kind: 'UndefinedReference',
-      message: "Action 'fadeIn' is not defined",
-      location: testLocation,
-    });
-
-    const timelineError = createValidationError({
-      kind: 'UndefinedReference',
-      message: "Timeline 'main' is not defined",
-      location: testLocation,
-    });
-
-    // Both should follow similar pattern: "X 'name' is not defined"
-    expect(actionError.message).toMatch(/^(Action|Timeline) '.+' is not defined$/);
-    expect(timelineError.message).toMatch(/^(Action|Timeline) '.+' is not defined$/);
-  });
 
   test('Asset import errors use consistent pattern', () => {
     const htmlError = createHtmlImportError({

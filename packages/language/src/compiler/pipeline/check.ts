@@ -22,17 +22,25 @@ import {
 } from '../../analysis/codes.js';
 import { ignoreFindings, ignoresIn, isSilenced } from '../../analysis/ignore.js';
 import type { EligianServices } from '../../eligian-module.js';
-import { isLibrary, isProgram, type Library, type Program } from '../../generated/ast.js';
+import { isLibrary, isProgram, type Program } from '../../generated/ast.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
 import { messageText } from '../../utils/diagnostic-message.js';
 import { codeOf, severityOf } from '../../utils/diagnostic-record.js';
 import { readFromDisk } from '../../utils/program-files.js';
-import { type DiagnosticCode, diagnosticCode } from '../../validators/codes.js';
+import { diagnosticCode } from '../../validators/codes.js';
 import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
-import { type CompileError, compile } from '../pipeline.js';
-import { extractLibraryImports, extractLibraryImportsFromLibrary } from './library-loader.js';
+import { compileDiagnostic } from '../compile-diagnostic.js';
+import { type CompiledWithMap, compileProgramWithMap } from '../pipeline.js';
+import { getSourceLocation } from '../transformers/source-location.js';
+import {
+  checkLibraryDocument,
+  libraryImports,
+  loadLibraryFile,
+  loadLibraryRecursive,
+  type OpenLibrary,
+} from './library-loader.js';
 import { resolveLibraryPath } from './library-path.js';
-import { loadCssImports, releaseWorkspaceDocuments } from './parser.js';
+import { loadCssImports, releaseWorkspaceDocuments, resolveAllReferences } from './parser.js';
 import { exclusively, getOrCreateServices } from './services.js';
 
 export type CheckSeverity = 'error' | 'warning' | 'info' | 'hint';
@@ -108,7 +116,10 @@ export interface CheckOptions {
   readonly programs?: {
     readonly checks: readonly ProgramCheck[];
     /** The findings, which can be in another file; what it throws is a `compile-failed` error */
-    readonly find: (file: string) => Promise<readonly CheckDiagnostic[]>;
+    readonly find: (
+      file: string,
+      compiled: CompiledWithMap & { readonly program: Program }
+    ) => Promise<readonly CheckDiagnostic[]>;
   };
 }
 
@@ -123,18 +134,6 @@ export const checkFiles = (
     const results = new Map<string, CheckDiagnostic[]>(files.map(f => [f, []]));
     const validated = await validateFiles(files, results, options);
 
-    // Compile the programs that validate cleanly: compile-only errors
-    for (const file of files) {
-      const diagnostics = results.get(file)!;
-      if (!validated.programs.has(file) || diagnostics.some(d => d.severity === 'error')) continue;
-      const failure = await Effect.runPromise(
-        Effect.flip(compile(readFileSync(file, 'utf-8'), { sourceUri: file })).pipe(
-          Effect.orElseSucceed(() => undefined)
-        )
-      );
-      if (failure) diagnostics.push(compileDiagnostic(file, failure));
-    }
-
     const checked = [
       ...files.map(file => ({ file, diagnostics: results.get(file)! })),
       ...[...validated.libraries, ...validated.others].map(([file, diagnostics]) => ({
@@ -143,7 +142,7 @@ export const checkFiles = (
       })),
     ];
     const all = options.programs
-      ? await withProgramChecks(checked, validated.programs, options.programs.find)
+      ? await withProgramChecks(checked, validated.compiled, options.programs.find)
       : checked;
     return all.map(result => ({
       ...result,
@@ -179,8 +178,8 @@ function withoutIgnored(
  */
 async function withProgramChecks(
   results: readonly CheckFileResult[],
-  programs: ReadonlySet<string>,
-  find: (file: string) => Promise<readonly CheckDiagnostic[]>
+  programs: ValidatedFiles['compiled'],
+  find: NonNullable<CheckOptions['programs']>['find']
 ): Promise<readonly CheckFileResult[]> {
   const extra = new Map<string, CheckDiagnostic[]>();
   const add = (diagnostic: CheckDiagnostic) => {
@@ -201,10 +200,9 @@ async function withProgramChecks(
     );
     if (!known) extra.set(owner, [...own, { ...diagnostic, file: owner }]);
   };
-  for (const { file, diagnostics } of results) {
-    if (!programs.has(file) || diagnostics.some(d => d.severity === 'error')) continue;
+  for (const [file, compiled] of programs) {
     try {
-      for (const diagnostic of await find(file)) add(diagnostic);
+      for (const diagnostic of await find(file, compiled)) add(diagnostic);
     } catch (error) {
       add({
         file,
@@ -235,48 +233,6 @@ async function withProgramChecks(
   return [...merged, ...unchecked];
 }
 
-interface CompileLocation {
-  readonly file?: string;
-  readonly line?: number;
-  readonly column?: number;
-  readonly length?: number;
-}
-
-const COMPILE_ERROR_CODES: Record<CompileError['_tag'], DiagnosticCode> = {
-  ParseError: 'compile-parse-error',
-  ValidationError: 'compile-validation-error',
-  TypeError: 'compile-type-error',
-  TransformError: 'compile-transform-error',
-  EmitError: 'compile-emit-error',
-};
-
-/** One registry code per compile-error `_tag`; `kind` is ignored. */
-export function compileErrorCode(error: Pick<CompileError, '_tag'>): DiagnosticCode {
-  return COMPILE_ERROR_CODES[error._tag];
-}
-
-function compileDiagnostic(
-  file: string,
-  error: Pick<CompileError, '_tag' | 'message'> & { readonly location?: CompileLocation }
-): CheckDiagnostic {
-  const location = error.location ?? {};
-  // A location in an imported library is reported on line 1 of the checked file
-  const inThisFile = !location.file || path.resolve(location.file) === file;
-  const line = inThisFile && location.line ? location.line : 1;
-  const column = inThisFile && location.column ? location.column : 1;
-  const message = inThisFile ? error.message : `${error.message} (in ${location.file})`;
-  return {
-    file,
-    severity: 'error',
-    message,
-    line,
-    column,
-    endLine: line,
-    endColumn: column + (inThisFile && location.length ? location.length : 0),
-    code: compileErrorCode(error),
-  };
-}
-
 /** The documents {@link withLoadedDocuments} loaded, while its callback runs. */
 export interface LoadedDocuments {
   /** The shared compiler services: the singleton checkFiles and compileFile use */
@@ -292,7 +248,8 @@ export interface LoadedDocuments {
  * imports into the CSS registry, run `use`, then clear the CSS and locales registrations and release
  * every loaded document (also when `use` throws). No validation is run.
  *
- * Nothing else is loaded or compiled meanwhile, so `use` must not compile, check or load itself.
+ * Nothing else is loaded or compiled meanwhile, so `use` must not compile a source, check or load
+ * itself. A loaded program it can compile with `compileProgramWithMap`, which loads nothing.
  *
  * A file that cannot be read is skipped and reported through `onUnreadable`.
  */
@@ -347,12 +304,8 @@ async function loadDocuments<T>(
     while (pending.length > 0) {
       const document = pending.pop()!;
       const root = document.parseResult.value;
-      const imports = isLibrary(root)
-        ? extractLibraryImportsFromLibrary(root as Library)
-        : isProgram(root)
-          ? extractLibraryImports(root as Program)
-          : [];
-      for (const importPath of imports) {
+      const imports = isLibrary(root) || isProgram(root) ? libraryImports(root) : [];
+      for (const { path: importPath } of imports) {
         const libraryUri = resolveLibraryPath(document.uri, importPath);
         if (documents.has(libraryUri.toString())) continue;
         const library = addDocument(libraryUri.fsPath);
@@ -390,7 +343,9 @@ async function loadDocuments<T>(
 interface ValidatedFiles {
   /** The programs among the files (library files are validated but not compiled) */
   readonly programs: ReadonlySet<string>;
-  /** Importer-driven diagnostics of the imported libraries that are not among the files, by path */
+  /** What the programs without an error compile to */
+  readonly compiled: ReadonlyMap<string, CompiledWithMap & { readonly program: Program }>;
+  /** Of the imported libraries that are not among the files: what their importers cause, by path */
   readonly libraries: ReadonlyMap<string, readonly CheckDiagnostic[]>;
   /** What the analysis found in files that are not Eligian */
   readonly others: ReadonlyMap<string, readonly CheckDiagnostic[]>;
@@ -494,8 +449,74 @@ async function validateLoaded(
     }
     for (const file of files) results.get(file)!.sort(byLine);
   }
-  return { programs, libraries, others, rules: new Set(analysis ? rulesRun(analyzed) : []) };
+  const compiled: [string, CompiledWithMap & { readonly program: Program }][] = [];
+  for (const file of files) {
+    const own = results.get(file)!;
+    if (!programs.has(file) || own.some(({ severity }) => severity === 'error')) continue;
+    const document = loaded.documentOf(file) as LangiumDocument<Program>;
+    const program = document.parseResult.value;
+    const exit = await Effect.runPromise(
+      Effect.result(
+        Effect.andThen(checkLibraries(document, loaded), compileProgramWithMap(program, file))
+      )
+    );
+    if (exit._tag === 'Success') {
+      compiled.push([file, { ...exit.success, program }]);
+      continue;
+    }
+    const { hint: _hint, ...failure } = compileDiagnostic(exit.failure, file);
+    const owner = files.find(f => path.relative(f, failure.file) === '') ?? failure.file;
+    const known = results.get(owner) ?? libraries.get(owner) ?? [];
+    // Of a library that is checked too, or that several programs import
+    if (
+      known.some(
+        d => d.line === failure.line && d.column === failure.column && d.severity === 'error'
+      )
+    )
+      continue;
+    const diagnostic: CheckDiagnostic = { ...failure, file: owner, severity: 'error' };
+    if (results.has(owner)) results.get(owner)!.push(diagnostic);
+    else libraries.set(owner, [...known, diagnostic]);
+  }
+  // A program is compiled while its libraries are loaded; its references outlive them
+  resolveAllReferences(loaded.documents.values());
+  return {
+    programs,
+    compiled: new Map(compiled),
+    libraries,
+    others,
+    rules: new Set(analysis ? rulesRun(analyzed) : []),
+  };
 }
+
+/**
+ * Fail as the compiler does when a library of the program cannot be read or parsed, or imports
+ * itself. The documents are the ones that are loaded.
+ */
+const checkLibraries = (document: LangiumDocument<Program>, { documents }: LoadedDocuments) => {
+  const known = new Map<string, LangiumDocument[]>();
+  const open: OpenLibrary = (uri, site) => {
+    const library = documents.get(uri.toString());
+    // Not loaded: it could not be read, and then this fails with the reason
+    return library
+      ? Effect.as(checkLibraryDocument(library), library)
+      : Effect.andThen(
+          loadLibraryFile(uri, site),
+          Effect.die(new Error(`${uri.fsPath} is not loaded`))
+        );
+  };
+  return Effect.forEach(
+    libraryImports(document.parseResult.value),
+    library =>
+      loadLibraryRecursive(
+        resolveLibraryPath(document.uri, library.path),
+        getSourceLocation(library),
+        known,
+        open
+      ),
+    { discard: true }
+  );
+};
 
 /** Also what a comment silences: that is taken out at the end, with the findings of the other checks */
 const validateAll = async (

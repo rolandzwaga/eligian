@@ -140,28 +140,6 @@ export type TimelineConfigIR = {
   readonly sourceLocation: SourceLocation;
 };
 
-/**
- * T278: TimelineType now uses Eligius TimelineTypes
- * Eligius defines: 'animation' | 'mediaplayer'
- * We extend with legacy types for backward compatibility during DSL parsing
- */
-type TimelineType =
-  | TimelineTypes // Eligius types: 'animation' | 'mediaplayer'
-  | 'raf' // Legacy - mapped to 'animation' during transformation
-  | 'video' // Legacy - mapped to 'mediaplayer' during transformation
-  | 'audio' // Legacy - mapped to 'mediaplayer' during transformation
-  | 'custom'; // Custom providers (may not be in Eligius core types)
-
-/**
- * DEPRECATED: Old timeline IR (kept for backward compatibility during migration)
- */
-export type TimelineIR = {
-  readonly provider: TimelineType;
-  readonly source?: string; // e.g., "video.mp4", "audio.mp3"
-  readonly options?: Readonly<Record<string, JsonValue>>;
-  readonly sourceLocation: SourceLocation;
-};
-
 /** Eligius' IDuration, read-only and always with an end (see `open` below) */
 type DurationIR = {
   readonly start: number;
@@ -225,122 +203,8 @@ export type EventActionIR = {
 export type OperationConfigIR = IOperationConfiguration<TOperationData> & {
   readonly sourceLocation: SourceLocation;
   readonly origin: OperationOrigin;
-};
-
-/**
- * DEPRECATED: Old Event IR (kept for backward compatibility during migration)
- * This represents the DSL's simplified "event" concept, which maps to Eligius's TimelineAction
- */
-export type EventIR = {
-  readonly id: string;
-  readonly start: number;
-  readonly end: number;
-  readonly actions: ReadonlyArray<ActionIR>;
-  readonly conditions?: ReadonlyArray<ConditionIR>;
-  readonly metadata?: Readonly<Record<string, JsonValue>>;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Action definition - reusable action template (like a function)
- *
- * These are standalone actions that can be invoked from events using
- * action calls. This enables powerful code reuse and composition.
- */
-export type ActionDefinitionIR = {
-  readonly name: string;
-  readonly parameters: ReadonlyArray<ParameterIR>;
-  readonly operations: ReadonlyArray<OperationIR>;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Parameter definition for action definitions
- */
-export type ParameterIR = {
-  readonly name: string;
-  readonly type: ParameterType;
-  readonly defaultValue?: JsonValue;
-  readonly sourceLocation: SourceLocation;
-};
-
-type ParameterType = 'selector' | 'number' | 'string' | 'boolean';
-
-/**
- * Action - what happens when an event triggers
- *
- * Actions can be either:
- * 1. Built-in high-level actions (show, hide, animate, trigger)
- * 2. Calls to user-defined action definitions
- * 3. Raw Eligius operations
- */
-export type ActionIR = BuiltInActionIR | ActionCallIR | RawOperationIR;
-
-/**
- * Built-in high-level action
- */
-export type BuiltInActionIR = {
-  readonly kind: 'built-in';
-  readonly type: BuiltInActionType;
-  readonly target?: TargetSelector;
-  readonly properties?: Readonly<Record<string, JsonValue>>;
-  readonly sourceLocation: SourceLocation;
-};
-
-type BuiltInActionType = 'show' | 'hide' | 'animate' | 'trigger';
-
-/**
- * Call to a user-defined action
- */
-export type ActionCallIR = {
-  readonly kind: 'action-call';
-  readonly actionName: string;
-  readonly arguments: ReadonlyArray<ArgumentIR>;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Argument passed to an action call
- */
-type ArgumentIR = {
-  readonly value: JsonValue | TargetSelector;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Raw Eligius operation (escape hatch)
- */
-export type RawOperationIR = {
-  readonly kind: 'raw-operation';
-  readonly operation: OperationIR;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Eligius operation - atomic function
- */
-export type OperationIR = {
-  readonly systemName: string;
-  readonly operationData?: Readonly<Record<string, JsonValue>>;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Target selector - CSS-like element selector
- */
-export type TargetSelector = {
-  readonly kind: 'id' | 'class' | 'element' | 'query';
-  readonly value: string;
-  readonly sourceLocation: SourceLocation;
-};
-
-/**
- * Condition - predicate for conditional event triggering
- */
-type ConditionIR = {
-  readonly kind: 'expression';
-  readonly expression: string; // Boolean expression
-  readonly sourceLocation: SourceLocation;
+  /** Optional inputs that the call left out (see transformers/left-out-inputs.ts); not emitted. */
+  readonly leftOut?: readonly string[];
 };
 
 /**

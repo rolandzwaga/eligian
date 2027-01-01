@@ -10,7 +10,7 @@ import {
   createTransformError,
   createTypeError,
   createValidationError,
-} from '../../errors/index.js';
+} from '../../__tests__/compile-errors.js';
 import { formatError, formatErrors } from '../error-reporter.js';
 import { createSourceLocation } from '../types/common.js';
 

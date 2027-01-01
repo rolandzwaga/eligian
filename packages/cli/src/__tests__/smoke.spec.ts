@@ -256,7 +256,7 @@ timeline "Shared" in "#stage" using raf {
     expect(pretty.output).toMatch(/^ {2}error {2}does not compile: \S/m);
     const github = await smoke(['uncompilable.eligian'], 'github');
     expect(github.output).toMatch(
-      /^::error file=uncompilable\.eligian,title=eligian smoke::does not compile: \S/m
+      /^::error file=uncompilable\.eligian,line=\d+,col=\d+,title=eligian smoke::does not compile: \S/m
     );
     const [result] = JSON.parse((await smoke(['uncompilable.eligian'], 'json')).output);
     expect(result.problems).toEqual([
@@ -264,6 +264,7 @@ timeline "Shared" in "#stage" using raf {
         code: 'smoke-compile-failed',
         severity: 'error',
         message: expect.stringMatching(/^does not compile: \S/),
+        location: expect.objectContaining({ file: path.join(cwd, 'uncompilable.eligian') }),
       },
     ]);
   });

@@ -33,24 +33,16 @@ This directory contains the Typir-based type system for Eligian DSL. Typir provi
 type-system-typir/
 ├── types/                  # Custom type factories
 │   ├── import-type.ts      # ImportType factory (US1)
-│   ├── timeline-event-type.ts  # TimelineEventType factory (US3)
-│   ├── timeline-type.ts    # TimelineType factory (US5)
-│   ├── languages-type.ts   # LanguagesType factory (Feature 037)
 │   └── typir-types.ts      # Shared type definitions (AssetType, RESERVED_KEYWORDS, ...)
 ├── inference/              # Type inference rules
-│   ├── import-inference.ts # Import statement inference (US1)
-│   ├── event-inference.ts  # Timeline event inference (US3)
-│   ├── timeline-inference.ts # Timeline inference (US5)
-│   └── languages-inference.ts # Languages block inference (Feature 037)
+│   └── import-inference.ts # Import statement inference (US1)
 ├── validation/             # Validation rules
 │   ├── import-validation.ts    # Import validation (US1)
 │   ├── constant-validation.ts  # Constant validation (US2)
-│   ├── event-validation.ts     # Event validation (US3)
 │   ├── control-flow-validation.ts # Control flow validation (US4)
 │   ├── timeline-validation.ts  # Timeline validation (US5)
 │   └── label-id-validation.ts  # Translation key lookup (used by the Langium label-parameter validator)
 └── utils/                  # Utility functions
-    ├── checked-calls.ts    # Which action calls Typir checks as function calls
     ├── const-cycles.ts     # Detect self-referencing constants
     ├── label-registry.ts   # LabelRegistryService (translation keys per document)
     └── locale-metadata-extractor.ts # Extract locale metadata for the label registry
@@ -60,7 +52,7 @@ type-system-typir/
 
 **Phase 1**: Primitive types (string, number, boolean, object, array, unknown)
 **Phase 2**: Operation function types (loaded from OPERATION_REGISTRY; removed 2026-10 — built-in operation arguments are validated by the Langium operation-call validator)
-**Phase 3**: Action function types, constant inference, parameter validation
+**Phase 3**: Constant inference, parameter validation
 **Phase 4-7** (021): Enhanced Typir integration - 5 user stories implemented ✅
 
 ---
@@ -85,11 +77,6 @@ Also: a time with a unit (`TimeValue`, `7s`) is a `number`; `-x` is a `number`, 
 | Type | Description | Hover Display | User Story |
 |------|-------------|---------------|------------|
 | `ImportType` | Asset import type information | `Import<css>` | US1 |
-| `TimelineEventType` | Timeline event timing information | `TimedEvent: 0s → 5s` | US3 |
-| `TimelineType` | Timeline configuration | `Timeline<video>` | US5 |
-| `LanguagesType` | `languages { ... }` block | `Languages: 3 languages, default: en-US` | Feature 037 |
-
-`TimelineEventType` also covers sequences (`SequenceEvent: 2s duration`) and staggers (`StaggerEvent: 200ms delay, 1s duration`).
 
 ### Operation Type Checking
 
@@ -115,16 +102,14 @@ action fadeIn(selector: string, duration: number) [
   animate({opacity: 1}, $operationdata.duration)
 ]
 
-// Type-checked at timeline call sites (US4: onNewAstNode creates a function type per action):
+// Type-checked at timeline call sites:
 timeline "test" in "#app" using raf {
   at 0s..1s fadeIn("#box", 500)    // ✅ Correct
   at 1s..2s fadeIn(123, "slow")    // ❌ Both args wrong type
 }
 ```
 
-Typir checks the action calls that are an event themselves (an `at` event, also inside its `for` / `if`, and `sequence` items; `utils/checked-calls.ts`): a mismatch is an error. It is reported only when the argument count matches and every argument has an inferred type.
-
-The parameter validator (`validators/operation-call/parameter-validator.ts`) checks all other arguments: of action calls in action bodies, inline `[ ... ]` blocks, `on enter` / `on leave`, `run` and `stagger … with`, and of operations and controllers. It asks Typir for the type of the argument. There a literal of a wrong type for an operation is an error, and everything else a warning (`parameter_type`).
+The parameter validator (`validators/operation-call/parameter-validator.ts`) checks the arguments of all calls: actions, operations and controllers. It asks Typir for the type of the argument; there are no function types, because Typir would keep them past the document that they are from. Errors are a wrong type in an action call that is an event itself (an `at` event, also inside its `for` / `if`, and a `sequence` item) and a literal of a wrong type for an operation; everything else is a warning (`parameter_type`).
 
 ### Gradual Typing
 
@@ -148,7 +133,7 @@ action demo(selector, duration) [
 - [x] Primitive type inference (string, number, boolean, object, array, unknown)
 - [x] Operation call argument validation (Langium operation-call validator, not Typir)
 - [x] Variable type checking (const declarations)
-- [x] Action function types with parameter validation
+- [x] Parameter validation of action calls (Langium parameter validator, not Typir)
 - [x] Type error reporting in IDE (red squiggles, hover messages)
 
 **Enhanced Typir Integration** (Feature 021):
@@ -160,7 +145,7 @@ action demo(selector, duration) [
   - Prevent use of reserved keywords as constant names
   - 13 keywords validated ('if', 'else', 'for', 'break', 'continue', 'const', 'action', etc.; `RESERVED_KEYWORDS` in `types/typir-types.ts`)
   - Self-referencing constants (`const a = @a`, `const a = @b` + `const b = @a`) are reported (`utils/const-cycles.ts`)
-- [x] **US3**: Timeline event validation and hover
+- [x] **US3**: Timeline event validation
   - Time range validation (startTime ≥ 0, endTime > startTime, `for` duration > 0)
   - Sequence item duration validation (duration > 0)
   - Stagger delay and duration validation (> 0)
@@ -174,7 +159,7 @@ action demo(selector, duration) [
   - (Provider-source consistency, video/audio require a source, is checked by the Langium timeline validator, `checkSourceRequired`, not Typir)
   - (Container selector syntax is validated by the Langium timeline validator's PostCSS parser, not Typir)
   - Hover shows timeline type (`Timeline<video>`)
-- [x] **Feature 037**: Languages block type (`Languages: 3 languages, default: en-US`), duplicate language codes, exactly one `*` default when several languages are declared
+- [x] **Feature 037**: Languages block: duplicate language codes, exactly one `*` default when several languages are declared
 
 **Test Coverage** (at the completion of Feature 021):
 - 1462 tests passing (1323+ existing + 139 new)
@@ -208,9 +193,8 @@ initializeLangiumTypirServices(Eligian, Eligian.typir);
 ### Type System Lifecycle
 
 1. **Initialization**: `onInitialize()` creates primitive types and registers inference/validation rules
-2. **AST Processing**: `onNewAstNode()` creates a function type per action, used to type-check timeline action calls
-3. **Validation**: Typir validates type constraints automatically
-4. **Error Reporting**: Langium displays type errors in IDE
+2. **Validation**: Typir validates type constraints automatically
+3. **Error Reporting**: Langium displays type errors in IDE
 
 ---
 
@@ -235,7 +219,7 @@ Read-only reference: import from the installed `typir` / `typir-langium` package
 ### Unit Tests
 
 Type system logic tested in isolation, next to the code:
-- `type-system-typir/__tests__/` - action call argument inference, cross-document action calls, languages type
+- `type-system-typir/__tests__/` - action call argument inference, cross-document action calls, the languages block
 - `types/__tests__/`, `inference/__tests__/`, `validation/__tests__/`, `utils/__tests__/` - type factories, inference and validation rules, time expressions, asset type inference
 
 ### Integration Tests

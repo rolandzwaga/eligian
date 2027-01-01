@@ -36,7 +36,6 @@ import {
   isOperationCall,
   isParameterReference,
   isProgram,
-  isSequenceBlock,
   isTimeline,
   isVariableDeclaration,
   isVariableReference,
@@ -61,8 +60,8 @@ import {
   libraryHostNameUses,
   type ReachedAction,
 } from './utils/library-host-names.js';
+import { localConstantsBefore } from './utils/local-constants.js';
 import { getVisibleMessages, ownMessages, type VisibleMessage } from './utils/message-scope.js';
-import { operationListInfo, operationListOf } from './utils/operation-lists.js';
 import {
   type DeclaredTargets,
   declaredParameterTargets,
@@ -380,14 +379,11 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     // These imports are treated as VariableDeclarations for scoping purposes
     // A declaration whose name did not parse (`const = 5`) is left out: a scope
     // entry without a name makes the linker throw
-    const descriptions = [
-      ...referenceableImports
-        .filter(imp => imp.name)
-        .map(imp => this.descriptions.createDescription(imp, imp.name, document)),
-      ...visibleVariables
-        .filter(varDecl => varDecl.name)
-        .map(varDecl => this.descriptions.createDescription(varDecl, varDecl.name, document)),
-    ];
+    // The first one with a name counts. A local const comes before an import; one of the program
+    // with the name of an import is an error (ProgramDuplicateValidator)
+    const descriptions = [...visibleVariables, ...referenceableImports]
+      .filter(({ name }) => name)
+      .map(node => this.descriptions.createDescription(node, node.name, document));
 
     // Create scope from descriptions
     return this.createScope(descriptions);
@@ -486,15 +482,7 @@ export class EligianScopeProvider extends DefaultScopeProvider {
       }
     };
 
-    let child: AstNode = node;
-    let parent = node.$container;
-    while (parent && !isProgram(parent) && !isLibrary(parent)) {
-      for (const varDecl of getPrecedingDeclarations(child, parent)) {
-        add(varDecl);
-      }
-      child = parent;
-      parent = parent.$container;
-    }
+    localConstantsBefore(node).forEach(add);
 
     // Global variables: only top-level statements count as globals. Descending
     // into the whole AST (streamAst) would leak actions' local declarations.
@@ -571,43 +559,4 @@ export class EligianScopeProvider extends DefaultScopeProvider {
     );
     return this.createScope(descriptions);
   }
-}
-
-/**
- * The const declarations that precede `child` in the statement list of
- * `parent` holding it, nearest first. Empty when `child` is not held in a
- * list (e.g. an if condition). Only statement lists can hold
- * VariableDeclarations, so any other list (call arguments, object literal
- * properties) contributes nothing.
- */
-function getPrecedingDeclarations(child: AstNode, parent: AstNode): VariableDeclaration[] {
-  const index = child.$containerIndex;
-  const property = child.$containerProperty;
-  if (index === undefined || property === undefined) {
-    return [];
-  }
-  const siblings = (parent as unknown as Record<string, unknown>)[property];
-  if (!Array.isArray(siblings)) {
-    return [];
-  }
-  const declarations: VariableDeclaration[] = [];
-  for (let i = index - 1; i >= 0; i--) {
-    const sibling: unknown = siblings[i];
-    if (isVariableDeclaration(sibling)) {
-      declarations.push(sibling);
-    }
-  }
-  // An end block also sees the consts of its start block, last first.
-  // (The `then` of a sequence does not see the consts of its `each`: every item has its own.)
-  const list = isSequenceBlock(parent) ? undefined : operationListInfo(parent, property);
-  const startList = list?.isEnd && list.pair ? operationListOf(parent, list.pair) : undefined;
-  if (startList) {
-    for (let i = startList.length - 1; i >= 0; i--) {
-      const statement = startList[i];
-      if (isVariableDeclaration(statement)) {
-        declarations.push(statement);
-      }
-    }
-  }
-  return declarations;
 }

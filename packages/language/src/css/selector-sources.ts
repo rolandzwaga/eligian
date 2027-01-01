@@ -18,6 +18,32 @@ import { parseSelector } from './selector-parser.js';
 export interface SelectorNames {
   readonly classes: Set<string>;
   readonly ids: Set<string>;
+  /** Those of the imported CSS alone */
+  readonly cssClasses: Set<string>;
+  readonly cssIds: Set<string>;
+}
+
+interface Reading {
+  layout?: { readonly elements: LayoutElements | undefined };
+  names?: SelectorNames;
+}
+
+/**
+ * What the validation that runs for a program has read: hundreds of selectors ask for the same
+ * names, and outside the editor the layout comes from the disk. Nothing is kept after it, because
+ * a stylesheet or a layout can change before the next one.
+ */
+const readings = new WeakMap<AstNode, Reading>();
+
+/** Reads the layout and collects the names for `root` once while `validate` runs. */
+export async function readingNamesOnce<T>(root: AstNode, validate: () => Promise<T>): Promise<T> {
+  const reading: Reading = {};
+  readings.set(root, reading);
+  try {
+    return await validate();
+  } finally {
+    if (readings.get(root) === reading) readings.delete(root);
+  }
 }
 
 /** Scans by layout text (validation asks for the same layout many times per document). */
@@ -40,11 +66,15 @@ export function layoutElementsOf(
   program: Program,
   documentUri: string
 ): LayoutElements | undefined {
+  const reading = readings.get(program);
+  if (reading?.layout) return reading.layout.elements;
   const html = readLayoutHtml(
     program,
     services.html.HTMLRegistry.getHTMLForDocument(documentUri)?.content
   );
-  return html === undefined ? undefined : scan(html);
+  const elements = html === undefined ? undefined : scan(html);
+  if (reading) reading.layout = { elements };
+  return elements;
 }
 
 /** CSS classes and ids of the document, plus those of its layout HTML. */
@@ -53,13 +83,19 @@ export function selectorNames(
   program: Program,
   documentUri: string
 ): SelectorNames {
-  const cssRegistry = services.css.CSSRegistry;
-  const classes = new Set(cssRegistry.getClassesForDocument(documentUri));
-  const ids = new Set(cssRegistry.getIDsForDocument(documentUri));
+  const reading = readings.get(program);
+  if (reading?.names) return reading.names;
+  const cssClasses = services.css.CSSRegistry.getClassesForDocument(documentUri);
+  const cssIds = services.css.CSSRegistry.getIDsForDocument(documentUri);
   const layout = layoutElementsOf(services, program, documentUri);
-  for (const name of layout?.classes ?? []) classes.add(name);
-  for (const id of layout?.ids ?? []) ids.add(id);
-  return { classes, ids };
+  const names: SelectorNames = {
+    classes: new Set([...cssClasses, ...(layout?.classes ?? [])]),
+    ids: new Set([...cssIds, ...(layout?.ids ?? [])]),
+    cssClasses,
+    cssIds,
+  };
+  if (reading) reading.names = names;
+  return names;
 }
 
 /**
@@ -84,7 +120,7 @@ export function reportNotInLayout(
   if (!layout) return;
   const { classes, ids, valid } = parseSelector(selector);
   if (!valid) return;
-  const cssRegistry = services.css.CSSRegistry;
+  const { cssClasses, cssIds } = selectorNames(services, program, documentUri);
   const layoutFile = layoutFileName(program);
   const report = (name: string) =>
     accept(
@@ -97,11 +133,11 @@ export function reportNotInLayout(
       }
     );
   for (const id of ids) {
-    if (!layout.ids.has(id) && cssRegistry.getIDsForDocument(documentUri).has(id)) report(`#${id}`);
+    if (!layout.ids.has(id) && cssIds.has(id)) report(`#${id}`);
   }
   if (mode !== 'all') return;
   for (const name of classes) {
-    if (!layout.classes.has(name) && cssRegistry.getClassesForDocument(documentUri).has(name)) {
+    if (!layout.classes.has(name) && cssClasses.has(name)) {
       report(`.${name}`);
     }
   }

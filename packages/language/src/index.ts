@@ -70,9 +70,7 @@ export { rewriteHtmlAddresses } from './html/html-addresses.js';
 export { generateJSDocContent } from './jsdoc/jsdoc-template-generator.js';
 // Labels exports (for label entry quick fix - Feature 041)
 export {
-  generateLocaleEntry,
   isSafeTranslationKey,
-  mergeLocaleEntry,
   mergeLocaleEntryWithSkipped,
 } from './labels/label-entry-generator.js';
 export { type LocaleKeys, NO_LOCALE_KEYS, readLocaleKeys } from './locales/locales-file.js';
@@ -111,7 +109,6 @@ export {
   type StarterName,
   starterFiles,
 } from './starters/starters.js';
-export { extractLocaleMetadata } from './type-system-typir/utils/locale-metadata-extractor.js';
 // AST helper exports (for language server)
 export { isDefaultImport } from './utils/ast-helpers.js';
 // AST navigation exports (for JSDoc generation)

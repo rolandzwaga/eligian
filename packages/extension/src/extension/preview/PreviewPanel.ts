@@ -27,7 +27,7 @@ import { collectCSSImporters, extractCSSFiles } from '../css-loader.js';
 import { CSSWatcherManager } from '../css-watcher.js';
 import { PlayheadDecorator } from '../decorations/playhead-decoration-provider.js';
 import { WebviewCSSInjector } from '../webview-css-injector.js';
-import { CompilationService } from './CompilationService.js';
+import { type CompilationError, CompilationService } from './CompilationService.js';
 import { EligiusEngineService, type EngineEvent } from './EligiusEngineService.js';
 import { FileWatcher } from './FileWatcher.js';
 import { HostBundler } from './host-bundler.js';
@@ -122,6 +122,9 @@ export class PreviewPanel {
   private eligianMap: EligianMap | undefined;
   /** The compiled timelines, in the order of their names in the map */
   private timelines: readonly { readonly uri: string }[] = [];
+  /** Files this panel reported compile errors for (cleared on recompile and close) */
+  private readonly compileErrorUris = new Map<string, vscode.Uri>();
+
   /** Files this panel reported runtime errors for (cleared on recompile and close) */
   private runtimeErrorUris = new Map<string, vscode.Uri>();
   /** Idea #24: bundles the host module (created on first use) */
@@ -367,7 +370,7 @@ export class PreviewPanel {
     // Nothing recompiles this document's preview any more, so its
     // 'Eligian Preview' entries would otherwise stay in Problems until reload.
     // (In-flight compiles stop applying results once isDisposed is set.)
-    PreviewPanel.diagnostics?.delete(this.documentUri);
+    this.clearCompileErrors();
     this.clearRuntimeErrors();
     this.playheadDecorator?.dispose();
     this.hostBundler?.dispose();
@@ -497,10 +500,7 @@ export class PreviewPanel {
           return;
         }
 
-        // Clear diagnostics on successful compilation
-        if (PreviewPanel.diagnostics) {
-          PreviewPanel.diagnostics.set(this.documentUri, []);
-        }
+        this.clearCompileErrors();
 
         // Idea #14: a new engine runs, so earlier runtime errors are stale. Spec 060 (C-3):
         // replaced before `initialize` is posted, so a failure the webview reports for it
@@ -552,40 +552,20 @@ export class PreviewPanel {
 
         console.log(`[Preview] ✓ Successfully compiled ${path.basename(this.documentUri.fsPath)}`);
       } else {
-        // Add diagnostics to Problems panel
-        if (PreviewPanel.diagnostics) {
-          const vsDiagnostics = result.errors.map(error => {
-            const line = (error.line || 1) - 1; // VS Code uses 0-based line numbers
-            const column = (error.column || 1) - 1; // VS Code uses 0-based column numbers
-            const length = error.length || 1;
-
-            const range = new vscode.Range(line, column, line, column + length);
-
-            const diagnostic = new vscode.Diagnostic(
-              range,
-              error.message,
-              error.severity === 'warning'
-                ? vscode.DiagnosticSeverity.Warning
-                : vscode.DiagnosticSeverity.Error
-            );
-
-            if (error.code) {
-              diagnostic.code = error.code;
-            }
-            diagnostic.source = 'Eligian Preview';
-
-            return diagnostic;
-          });
-
-          PreviewPanel.diagnostics.set(this.documentUri, vsDiagnostics);
-        }
+        this.clearCompileErrors();
+        this.reportCompileErrors(result.errors);
 
         // Send errors to webview
         console.log('[Preview] Sending showError message with errors:', result.errors);
         await this.panel.webview.postMessage({
           type: 'showError',
           payload: {
-            errors: result.errors,
+            errors: result.errors.map(error =>
+              // The page names the program above the list: an error in a library says where it is
+              error.file === undefined || this.isProgram(error.file)
+                ? error
+                : { ...error, message: `${path.basename(error.file)}: ${error.message}` }
+            ),
             sourceFile: path.basename(this.documentUri.fsPath),
           },
         });
@@ -917,6 +897,38 @@ export class PreviewPanel {
   /** ` (in 'a' → 'b')`: the actions called on the way to an operation. */
   private static through(via: readonly string[]): string {
     return via.length > 0 ? ` (in ${via.map(name => `'${name}'`).join(' → ')})` : '';
+  }
+
+  private isProgram(file: string): boolean {
+    return path.relative(this.documentUri.fsPath, file) === '';
+  }
+
+  /** Each error in the Problems list of the file that it is in. */
+  private reportCompileErrors(errors: readonly CompilationError[]): void {
+    const diagnostics = PreviewPanel.diagnostics;
+    if (!diagnostics) return;
+    for (const error of errors) {
+      const { line = 1, column = 1, endLine = line, endColumn = column, file } = error;
+      const diagnostic = new vscode.Diagnostic(
+        new vscode.Range(line - 1, column - 1, endLine - 1, Math.max(endColumn, column + 1) - 1),
+        error.message,
+        error.severity === 'warning'
+          ? vscode.DiagnosticSeverity.Warning
+          : vscode.DiagnosticSeverity.Error
+      );
+      if (error.code) diagnostic.code = error.code;
+      diagnostic.source = 'Eligian Preview';
+      const uri =
+        file === undefined || this.isProgram(file) ? this.documentUri : vscode.Uri.file(file);
+      this.compileErrorUris.set(uri.toString(), uri);
+      diagnostics.set(uri, [...(diagnostics.get(uri) ?? []), diagnostic]);
+    }
+  }
+
+  private clearCompileErrors(): void {
+    const uris = new Map(this.compileErrorUris).set(this.documentUri.toString(), this.documentUri);
+    for (const uri of uris.values()) PreviewPanel.diagnostics?.delete(uri);
+    this.compileErrorUris.clear();
   }
 
   private clearRuntimeErrors(): void {

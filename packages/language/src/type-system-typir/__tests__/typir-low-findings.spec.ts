@@ -104,7 +104,7 @@ describe('Typir low-severity audit findings', () => {
       expect(cycleErrors).toHaveLength(1);
       expect(cycleErrors[0].message).toContain("Constant 'a' refers to itself (a -> a)");
       // no type: the call is not reported as a mismatch on top of the cycle error
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
     test('a cyclic const used inside an action body does not crash validation', async () => {
@@ -156,9 +156,7 @@ describe('Typir low-severity audit findings', () => {
       `);
       expect(errors.filter(e => messageText(e.message).includes('refers to itself'))).toEqual([]);
       // number const passed to a string parameter: still a type mismatch
-      expect(
-        errors.filter(e => messageText(e.message).includes("don't match")).length
-      ).toBeGreaterThan(0);
+      expect(errors.filter(e => e.code === 'parameter_type').length).toBeGreaterThan(0);
     });
   });
 
@@ -177,7 +175,7 @@ describe('Typir low-severity audit findings', () => {
         messageText(e.message).includes('expects 2 argument(s) but got 1')
       );
       expect(arity).toHaveLength(1);
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
       expect(errors.filter(e => messageText(e.message).includes('any'))).toEqual([]);
     });
 
@@ -194,7 +192,7 @@ describe('Typir low-severity audit findings', () => {
       expect(
         errors.filter(e => messageText(e.message).includes('expects 1 argument(s) but got 2'))
       ).toHaveLength(1);
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
     test('correct arity with a wrong type is still reported by Typir', async () => {
@@ -207,9 +205,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(1, 2)
         }
       `);
-      expect(
-        errors.filter(e => messageText(e.message).includes("don't match")).length
-      ).toBeGreaterThan(0);
+      expect(errors.filter(e => e.code === 'parameter_type').length).toBeGreaterThan(0);
     });
   });
 
@@ -246,7 +242,7 @@ describe('Typir low-severity audit findings', () => {
       // the linking error is still there ...
       expect(errors.length).toBeGreaterThan(0);
       // ... but no Typir call mismatch on top of it
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
     test('if condition on an unresolved reference adds no warning', async () => {
@@ -277,7 +273,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s [ ${name}(123) ] [ ]
         }
       `);
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
     test('a call inside an action body is not type-checked by Typir', async () => {
@@ -294,7 +290,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${caller}()
         }
       `);
-      expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+      expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
     });
 
     test('a timeline call with a wrongly typed literal is reported', async () => {
@@ -307,7 +303,7 @@ describe('Typir low-severity audit findings', () => {
           at 0s..3s ${name}(123)
         }
       `);
-      const mismatch = errors.filter(e => messageText(e.message).includes("don't match"));
+      const mismatch = errors.filter(e => e.code === 'parameter_type');
       expect(mismatch.length).toBeGreaterThan(0);
       expect(mismatch[0].severity).toBe(DiagnosticSeverity.Error);
     });
@@ -334,7 +330,7 @@ describe('Typir low-severity audit findings', () => {
             at 0s..3s ${name}()
           }
         `);
-        expect(errors.filter(e => messageText(e.message).includes("don't match"))).toEqual([]);
+        expect(errors.filter(e => e.code === 'parameter_type')).toEqual([]);
       } finally {
         inference.inferType = original;
       }

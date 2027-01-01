@@ -15,7 +15,7 @@ The five findings that matter most:
 
 ## Fix plan
 
-160 findings: 50 ordinary batches in Eligian, 6 in Eligius (one release), 4 findings that break something and need a decision, and one that needs a choice (D1). Done so far: batches 1 to 12. Sizes: S is under 200 changed lines, M under 800, L more; they are estimates from the code involved, not measurements.
+160 findings: 50 ordinary batches in Eligian, 6 in Eligius (one release), 4 findings that break something and need a decision, and one that needs a choice (D1). Done so far: batches 1 to 21. Sizes: S is under 200 changed lines, M under 800, L more; they are estimates from the code involved, not measurements.
 
 **Before CLI 1.18.0 and extension 1.14.0 are published.** The version is already in the repository, and on 2027-01-01 npm still had 1.17.0. Batches 1 and 2 should go in before it: 1 because `eligian present` cannot pass on a message from the package, 2 because the analysis that crashes `eligian check` is new in 1.18.0. Batches 11 and 12 and the `"end:x"` part of batch 8 repair false warnings of checks that are new in this release, one of which advises to delete files that are in use; they are worth having in it too. Batch 9 repairs *Render Video* for video and audio timelines, but that fault is older.
 

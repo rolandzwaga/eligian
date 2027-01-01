@@ -17,12 +17,6 @@ export interface LanguageCodeInfo {
    * Typically the first language code alphabetically
    */
   isDefault: boolean;
-
-  /**
-   * Optional: Source label group ID where this code was first found
-   * Useful for debugging and error messages
-   */
-  sourceGroupId?: string;
 }
 
 /**

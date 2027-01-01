@@ -8,54 +8,34 @@
 
 import { readFileSync } from 'node:fs';
 import { Effect } from 'effect';
-import type { LangiumDocument, URI } from 'langium';
-import type { ParseError, ValidationError } from '../../errors/index.js';
-import { isLibrary, isLibraryImport, type Library, type Program } from '../../generated/ast.js';
+import type { AstNode, LangiumDocument, URI } from 'langium';
+import type { ParseError, SourceLocation, ValidationError } from '../../errors/index.js';
+import {
+  isLibrary,
+  isLibraryImport,
+  type Library,
+  type LibraryImport,
+  type Program,
+} from '../../generated/ast.js';
+import { getSourceLocation } from '../transformers/source-location.js';
 import { extractDocumentErrors } from './document-errors.js';
 import { libraryPathKey, resolveLibraryPath } from './library-path.js';
 import { getOrCreateServices } from './services.js';
 
 /**
- * T012: Extract library imports from AST
- *
- * Extracts all LibraryImport statements from the program AST and returns
- * an array of unique library file paths.
- *
- * Deduplicates imports - if multiple statements import from the same file,
- * only returns the path once.
+ * The library imports of a program or a library (Feature 032 US3: libraries can import libraries),
+ * one per file: several statements can import from the same one. `path` is undefined in a partial
+ * AST (`import { a } from`); the parse error is reported later, so such an import is left out.
  */
-export function extractLibraryImports(program: Program): string[] {
-  const importPaths = new Set<string>();
-
-  for (const statement of program.statements) {
-    // `path` is undefined in a partial AST (`import { a } from`); the parse
-    // error is reported later, so skip it rather than crash resolving it.
-    if (isLibraryImport(statement) && statement.path) {
-      importPaths.add(statement.path);
+export function libraryImports(root: Program | Library): LibraryImport[] {
+  const statements = isLibrary(root) ? (root.imports ?? []) : root.statements;
+  const byPath = new Map<string, LibraryImport>();
+  for (const statement of statements) {
+    if (isLibraryImport(statement) && statement.path && !byPath.has(statement.path)) {
+      byPath.set(statement.path, statement);
     }
   }
-
-  return Array.from(importPaths);
-}
-
-/**
- * Feature 032 US3: Extract library imports from Library AST node
- *
- * Similar to extractLibraryImports but for Library nodes.
- * Libraries can now import other libraries (nested dependencies).
- *
- * Returns array of unique library file paths.
- */
-export function extractLibraryImportsFromLibrary(library: Library): string[] {
-  const importPaths = new Set<string>();
-
-  for (const importStmt of library.imports || []) {
-    if (isLibraryImport(importStmt) && importStmt.path) {
-      importPaths.add(importStmt.path);
-    }
-  }
-
-  return Array.from(importPaths);
+  return [...byPath.values()];
 }
 
 /**
@@ -63,12 +43,12 @@ export function extractLibraryImportsFromLibrary(library: Library): string[] {
  *
  * Reads a library file from the file system and returns its content as a string.
  *
- * Returns Effect with typed errors:
- * - FileNotFoundError: File does not exist
- * - PermissionError: File cannot be read due to permissions
- * - ReadError: Other I/O errors
+ * What goes wrong is reported at `site`, the import.
  */
-export function loadLibraryFile(libraryUri: URI): Effect.Effect<string, ParseError> {
+export function loadLibraryFile(
+  libraryUri: URI,
+  site: SourceLocation
+): Effect.Effect<string, ParseError> {
   return Effect.try({
     try: () => {
       const content = readFileSync(libraryUri.fsPath, 'utf-8');
@@ -78,7 +58,7 @@ export function loadLibraryFile(libraryUri: URI): Effect.Effect<string, ParseErr
       return {
         _tag: 'ParseError' as const,
         message: `Failed to load library file: ${(error as Error).message}`,
-        location: { line: 1, column: 1, length: 0 },
+        location: site,
         hint: `Check that the file exists at: ${libraryUri.fsPath}`,
       };
     },
@@ -97,7 +77,7 @@ export function loadLibraryFile(libraryUri: URI): Effect.Effect<string, ParseErr
 export function parseLibraryDocument(
   content: string,
   libraryUri: URI
-): Effect.Effect<Library, ParseError | ValidationError> {
+): Effect.Effect<LangiumDocument, ParseError | ValidationError> {
   return Effect.gen(function* () {
     // Reuse the shared Langium services
     const services = getOrCreateServices();
@@ -137,6 +117,17 @@ export function parseLibraryDocument(
       }),
     });
 
+    yield* checkLibraryDocument(document);
+    return document;
+  });
+}
+
+/** Fail with the first lexer, parser or validation error of a library, or when it is a program. */
+export function checkLibraryDocument(
+  document: LangiumDocument
+): Effect.Effect<void, ParseError | ValidationError> {
+  return Effect.gen(function* () {
+    const libraryUri = document.uri;
     // Check for lexer / parser / semantic-validation errors. The library's file
     // goes on each location so it is not rendered against the main program.
     const libraryFile = libraryUri.scheme === 'file' ? libraryUri.fsPath : libraryUri.toString();
@@ -149,19 +140,28 @@ export function parseLibraryDocument(
     });
 
     // Validate that parsed content is a Library, not a Program
-    const root: any = document.parseResult.value;
+    const root: AstNode = document.parseResult.value;
     if (!isLibrary(root)) {
       return yield* Effect.fail({
         _tag: 'ParseError' as const,
-        message: `File is not a library (found ${root.$type || 'unknown'} instead)`,
+        message: `File is not a library (found ${root.$type} instead)`,
         location: { file: libraryFile, line: 1, column: 1, length: 0 },
         hint: `Library files must start with "library <name>". File: ${libraryUri.fsPath}`,
       });
     }
-
-    return root;
   });
 }
+
+/** Gives the document of a library that is imported at `site`. */
+export type OpenLibrary = (
+  libraryUri: URI,
+  site: SourceLocation
+) => Effect.Effect<LangiumDocument, ParseError | ValidationError>;
+
+const openFromDisk: OpenLibrary = (libraryUri, site) =>
+  loadLibraryFile(libraryUri, site).pipe(
+    Effect.flatMap(content => parseLibraryDocument(content, libraryUri))
+  );
 
 /**
  * Feature 032 US3: Recursively load library and all its dependencies
@@ -177,7 +177,8 @@ export function parseLibraryDocument(
  * 6. Return all loaded library documents
  *
  * @param libraryUri - URI of library file to load
- * @param documentUri - URI of document importing this library (for path resolution)
+ * @param site - Where it is imported: a missing file and a cycle are reported there
+ * @param open - Gives the document of a library (default: read and parse the file)
  * @param loadingStack - Libraries currently being loaded, keyed by
  *   {@link libraryPathKey} with the display path as value (for cycle detection)
  * @param loaded - Libraries already loaded in this compilation, keyed by
@@ -188,9 +189,10 @@ export function parseLibraryDocument(
  */
 export function loadLibraryRecursive(
   libraryUri: URI,
-  _documentUri: URI,
-  loadingStack: ReadonlyMap<string, string> = new Map(),
-  loaded: Map<string, LangiumDocument[]> = new Map()
+  site: SourceLocation,
+  loaded: Map<string, LangiumDocument[]> = new Map(),
+  open: OpenLibrary = openFromDisk,
+  loadingStack: ReadonlyMap<string, string> = new Map()
 ): Effect.Effect<LangiumDocument[], ParseError | ValidationError> {
   return Effect.gen(function* () {
     const uriPath = libraryUri.fsPath;
@@ -199,69 +201,34 @@ export function loadLibraryRecursive(
     // T029: Circular dependency detection, on the canonical key so routes
     // through `..` or differently-cased spellings cannot evade it
     if (loadingStack.has(key)) {
-      // Build cycle chain for error message
-      const chain = Array.from(loadingStack.values());
-      chain.push(uriPath);
-      const cycleChain = chain.join(' → ');
-
       return yield* Effect.fail({
         _tag: 'ParseError' as const,
-        message: `Circular dependency detected: ${cycleChain}`,
-        location: { line: 1, column: 1, length: 0 },
+        message: `Circular dependency detected: ${[...loadingStack.values(), uriPath].join(' → ')}`,
+        location: site,
         hint: 'Remove circular import to break the cycle',
       });
     }
 
     // Already loaded in this compilation (diamond import): reuse it
     const alreadyLoaded = loaded.get(key);
-    if (alreadyLoaded) {
-      return alreadyLoaded;
-    }
+    if (alreadyLoaded) return alreadyLoaded;
 
-    // Add current library to loading stack
-    const newStack = new Map(loadingStack);
-    newStack.set(key, uriPath);
-
-    // Load library file content
-    const content = yield* loadLibraryFile(libraryUri);
-
-    // Parse library document
-    const library = yield* parseLibraryDocument(content, libraryUri);
-
-    // Get library document from workspace
-    const services = getOrCreateServices();
-    const libDoc = services.shared.workspace.LangiumDocuments.getDocument(libraryUri);
-    if (!libDoc) {
-      return yield* Effect.fail({
-        _tag: 'ParseError' as const,
-        message: `Failed to retrieve library document from workspace: ${uriPath}`,
-        location: { line: 1, column: 1, length: 0 },
-        hint: 'Internal error - library was parsed but not added to workspace',
-      });
-    }
-
-    // Collect all library documents (self + dependencies)
-    const allLibraries: LangiumDocument[] = [libDoc];
-
-    // Extract imports from this library
-    const importPaths = extractLibraryImportsFromLibrary(library);
-
-    // Recursively load each imported library
-    for (const importPath of importPaths) {
-      const nestedLibraryUri = resolveLibraryPath(libraryUri, importPath);
-
-      // Recursively load nested library and its dependencies
-      const nestedLibraries = yield* loadLibraryRecursive(
-        nestedLibraryUri,
-        libraryUri,
-        newStack,
-        loaded
+    const document = yield* open(libraryUri, site);
+    const stack = new Map(loadingStack).set(key, uriPath);
+    const documents: LangiumDocument[] = [document];
+    for (const nested of libraryImports(document.parseResult.value as Library)) {
+      documents.push(
+        ...(yield* loadLibraryRecursive(
+          resolveLibraryPath(libraryUri, nested.path),
+          getSourceLocation(nested),
+          loaded,
+          open,
+          stack
+        ))
       );
-
-      allLibraries.push(...nestedLibraries);
     }
 
-    loaded.set(key, allLibraries);
-    return allLibraries;
+    loaded.set(key, documents);
+    return documents;
   });
 }

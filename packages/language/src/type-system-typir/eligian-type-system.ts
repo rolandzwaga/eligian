@@ -13,16 +13,13 @@ import type {
   ArrayLiteral,
   BinaryExpression,
   BooleanLiteral,
-  EndableActionDefinition,
   Expression,
   NullLiteral,
   NumberLiteral,
   ObjectLiteral,
-  OperationCall,
   Parameter,
   ParameterReference,
   PropertyChainReference,
-  RegularActionDefinition,
   StringLiteral,
   SystemPropertyReference,
   TimeValue,
@@ -30,28 +27,11 @@ import type {
   VariableDeclaration,
   VariableReference,
 } from '../generated/ast.js';
-import {
-  isEndableActionDefinition,
-  isEventActionDefinition,
-  isRegularActionDefinition,
-} from '../generated/ast.js';
+import { isEventActionDefinition } from '../generated/ast.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import type { EligianSpecifics } from './eligian-specifics.js';
-import { registerEventInference } from './inference/event-inference.js';
 import { registerImportInference } from './inference/import-inference.js';
-import { registerLanguagesInference } from './inference/languages-inference.js';
-import { registerTimelineInference } from './inference/timeline-inference.js';
 import { createImportTypeFactory, type ImportTypeProperties } from './types/import-type.js';
-import {
-  createLanguagesTypeFactory,
-  type LanguagesTypeProperties,
-} from './types/languages-type.js';
-import {
-  createEventTypeFactory,
-  type TimelineEventTypeProperties,
-} from './types/timeline-event-type.js';
-import { createTimelineTypeFactory, type TimelineType } from './types/timeline-type.js';
-import { isCheckedAsFunctionCall } from './utils/checked-calls.js';
 import { findConstCycle } from './utils/const-cycles.js';
 import { registerConstantValidation } from './validation/constant-validation.js';
 import { registerControlFlowValidation } from './validation/control-flow-validation.js';
@@ -71,10 +51,8 @@ import { registerTimelineValidation } from './validation/timeline-validation.js'
  * document lifecycle and validation infrastructure.
  */
 export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpecifics> {
-  // Store Typir services reference for use in onNewAstNode()
   private _typirServices!: TypirLangiumServices<EligianSpecifics>;
 
-  // Store primitive type references for use in action function type creation
   private stringType!: PrimitiveType;
   private numberType!: PrimitiveType;
   private booleanType!: PrimitiveType;
@@ -90,9 +68,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
   private dynamicType!: BottomType;
   // Custom type factories
   private _importFactory!: CustomKind<ImportTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for US1
-  private _languagesFactory!: CustomKind<LanguagesTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for Feature 037 US5
-  private _eventFactory!: CustomKind<TimelineEventTypeProperties, EligianSpecifics>; // Initialized in onInitialize() for US3
-  private _timelineFactory!: CustomKind<TimelineType, EligianSpecifics>; // Initialized in onInitialize() for US5
 
   /**
    * Public getters for factories and services (used by inference/validation modules)
@@ -108,18 +83,6 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
 
   get importFactory(): CustomKind<ImportTypeProperties, EligianSpecifics> {
     return this._importFactory;
-  }
-
-  get languagesFactory(): CustomKind<LanguagesTypeProperties, EligianSpecifics> {
-    return this._languagesFactory;
-  }
-
-  get eventFactory(): CustomKind<TimelineEventTypeProperties, EligianSpecifics> {
-    return this._eventFactory;
-  }
-
-  get timelineFactory(): CustomKind<TimelineType, EligianSpecifics> {
-    return this._timelineFactory;
   }
 
   /**
@@ -198,33 +161,11 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
     // Register import validation rules (duplicate detection, type mismatch warnings)
     registerImportValidation(typir);
 
-    // ═══════════════════════════════════════════════════════════════════
-    // STEP 1.6: Feature 037 User Story 5 - Languages Type Integration (T057)
-    // ═══════════════════════════════════════════════════════════════════
-
-    // Create LanguagesType factory
-    this._languagesFactory = createLanguagesTypeFactory(typir);
-
-    // Register languages inference rules (LanguagesBlock)
-    registerLanguagesInference(typir, this._languagesFactory);
-
     // Register constant validation rules (reserved keyword detection)
     registerConstantValidation(typir);
 
-    // Create TimelineEventType factory (US3)
-    this._eventFactory = createEventTypeFactory(typir);
-
-    // Register timeline event inference rules (TimedEvent, SequenceBlock, StaggerBlock)
-    registerEventInference(typir, this._eventFactory);
-
     // Register control flow validation rules (if/for statement type checking) - US4
     registerControlFlowValidation(typir);
-
-    // Create TimelineType factory (US5)
-    this._timelineFactory = createTimelineTypeFactory(typir);
-
-    // Register timeline inference rules (Timeline AST node)
-    registerTimelineInference(this);
 
     // Register timeline validation rules (provider-source consistency, empty timeline).
     // Container selector syntax is validated by the Langium timeline validator's real parser.
@@ -296,10 +237,8 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
       BinaryExpression: (node: BinaryExpression) => this.inferBinaryExpressionType(node),
     });
 
-    // Note: Variables don't have type annotations in Eligian grammar. Timeline action call
-    // arguments are type-checked by Typir via the action function types created in
-    // onNewAstNode(); all other arguments by the Langium operation-call validator, which infers
-    // their types here.
+    // Note: Variables don't have type annotations in Eligian grammar. The arguments of
+    // calls are checked by the Langium operation-call validator, which infers their types here.
   }
 
   /**
@@ -397,96 +336,9 @@ export class EligianTypeSystem implements LangiumTypeSystemDefinition<EligianSpe
   }
 
   /**
-   * Handle new AST nodes (user-defined types).
-   *
-   * This method is called for each AST node when a document is processed.
-   * Types created here are associated with the document and invalidated when it changes.
-   *
-   * User Story 4: Create function types for user-defined actions to enable
-   * type checking of action calls (e.g., fadeIn(123, 1000) with typed parameters).
-   *
-   * @param languageNode AST node from the parsed document
+   * No types of a document: a type per action would outlive the document that it is from when
+   * another one has an action of the same name and types. The calls of actions are checked by
+   * `validators/operation-call/parameter-validator.ts`.
    */
-  onNewAstNode(languageNode: AstNode): void {
-    // ═══════════════════════════════════════════════════════════════════
-    // User Story 4 (T060): Create function types for user-defined actions
-    // ═══════════════════════════════════════════════════════════════════
-
-    // Handle regular actions: action myAction(param1: type1, param2) [...]
-    if (isRegularActionDefinition(languageNode)) {
-      this.createActionFunctionType(languageNode, languageNode.parameters);
-    }
-
-    // Handle endable actions: endable action myAction(param1: type1) [...] [...]
-    if (isEndableActionDefinition(languageNode)) {
-      this.createActionFunctionType(languageNode, languageNode.parameters);
-    }
-  }
-
-  /**
-   * Create a function type for a user-defined action.
-   *
-   * This enables Typir to type-check action calls just like operation calls.
-   * For example:
-   *   action fadeIn(selector: string, duration: number) [...]
-   *   fadeIn(123, 1000)  // ERROR: 123 is not a string
-   *
-   * @param action The action definition (regular or endable)
-   * @param parameters The action's parameters
-   * @param typir Typir services
-   */
-  private createActionFunctionType(
-    action: RegularActionDefinition | EndableActionDefinition,
-    parameters: Parameter[]
-  ): void {
-    // Use stored primitive type references
-
-    // Map action parameters to Typir function input parameters
-    const inputParams = parameters.map(param => ({
-      name: param.name,
-      // Use explicit type annotation if present, otherwise unknown
-      type: param.type
-        ? (this.resolveTypirPrimitiveType(param.type) ?? this.unknownType)
-        : this.unknownType,
-    }));
-
-    // Create function type for this action
-    this.typirServices.factory.Functions.create({
-      functionName: action.name,
-      outputParameter: {
-        name: '$return',
-        type: this.unknownType, // Actions don't return values
-      },
-      inputParameters: inputParams,
-    })
-      .inferenceRuleForCalls({
-        languageKey: 'OperationCall',
-        matching: (call: OperationCall) => {
-          // Only match calls that resolve to THIS action definition. Every loaded document
-          // registers a function type per action, so matching by name would treat
-          // same-named actions from other documents as overloads (a call passes if any of
-          // them accepts it) and would never match an aliased import
-          // (`import { show as display }`). The scope provider resolves local actions and
-          // (aliased) imports to the defining ActionDefinition, and linking completes
-          // before validation, so the resolved reference identifies the callee exactly.
-          // An unresolved call (`ref` undefined) matches no action type.
-          if (call.operationName?.ref !== action) {
-            return false;
-          }
-
-          return isCheckedAsFunctionCall(call);
-        },
-        inputArguments: (call: OperationCall) => call.args,
-        // Type-check action call arguments, but only report a mismatch when:
-        // - the argument count matches. A wrong count is already reported (once, in Eligian
-        //   wording) by the Langium ParameterValidator, so Typir's nested copy is suppressed.
-        // - every argument has an inferred type. An argument Typir cannot infer is not
-        //   evidence of a wrong type (unknown = opt-out), so it must never surface as a hard
-        //   call error.
-        validateArgumentsOfFunctionCalls: (call: OperationCall) =>
-          call.args.length === parameters.length &&
-          call.args.every(arg => isType(this.typirServices.Inference.inferType(arg))),
-      })
-      .finish();
-  }
+  onNewAstNode(): void {}
 }

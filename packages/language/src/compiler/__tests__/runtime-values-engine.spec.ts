@@ -8,7 +8,7 @@ import { Effect } from 'effect';
 import { EligiusResourceImporter, EngineFactory, type IEngineConfiguration } from 'eligius';
 import { EmptyFileSystem } from 'langium';
 import { parseHelper } from 'langium/test';
-import { expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
 import { emitJSON, optimize, transformAST, typeCheck } from '../pipeline.js';
@@ -75,4 +75,37 @@ test('a loop over an array literal runs over the values of its parameters', asyn
     ]
     timeline "t" in "#stage" using raf { at 0s..1s show("1", "2") }`);
   expect(texts).toEqual(['12', '1-2-', '12']);
+});
+
+describe('a const in an inner block leaves the one around it alone (F050)', () => {
+  const inner = (block: string) => `${WRITE}
+    action show(t: string) [
+      const v = t
+      ${block}
+      write("#b", @v)
+      write("#d", "done")
+    ]
+    timeline "t" in "#stage" using raf { at 0s..1s [ const g = "g" show("outer") ] [] }`;
+
+  test.each([
+    ['for', 'for (i in ["inner"]) { const v = @@i write("#a", @v) }'],
+    ['if', 'if (t == "outer") { const v = "in" + t write("#a", @v) }'],
+    ['with', 'with "#a" { const v = "in" + t setElementText(@v) }'],
+  ])('%s', async (_name, block) => {
+    const texts = await play(inner(block));
+    expect(texts[0]).toMatch(/^in/);
+    expect(texts[1]).toBe('outer');
+  });
+
+  test('a const that is known already, in a with', async () => {
+    const texts = await play(`${WRITE}
+      action show() [
+        const v = "outer"
+        with "#a" { const v = "inner" setElementText(@v) }
+        write("#b", @v)
+        write("#d", "done")
+      ]
+      timeline "t" in "#stage" using raf { at 0s..1s show() }`);
+    expect(texts.slice(0, 2)).toEqual(['inner', 'outer']);
+  });
 });

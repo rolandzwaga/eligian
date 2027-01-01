@@ -5,6 +5,7 @@ import { isLocalAddress, splitAddress } from '@eligian/shared-utils';
 import postcss, { type AtRule, type CssSyntaxError, type Root, type Rule } from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import { readImportTarget } from './css-addresses.js';
+import { selectorSubjects } from './selector-parser.js';
 
 /**
  * CSS source location with start/end line/column information
@@ -330,30 +331,16 @@ export function declaresVerticalScroll(ruleText: string): boolean {
   return false;
 }
 
-/** Classes / IDs of the subject (last compound) of each selector in `selectorList`. */
+/** Classes / IDs of the element that each selector in `selectorList` ends at. */
 function recordScrollableSubjects(
   selectorList: string,
   classes: Set<string>,
   ids: Set<string>
 ): void {
-  selectorParser(selectors => {
-    selectors.each(selector => {
-      let subjectClasses: string[] = [];
-      let subjectIds: string[] = [];
-      for (const node of selector.nodes) {
-        if (node.type === 'combinator') {
-          subjectClasses = [];
-          subjectIds = [];
-        } else if (node.type === 'class') {
-          subjectClasses.push(node.value);
-        } else if (node.type === 'id') {
-          subjectIds.push(node.value);
-        }
-      }
-      for (const name of subjectClasses) classes.add(name);
-      for (const name of subjectIds) ids.add(name);
-    });
-  }).processSync(selectorList);
+  for (const subject of selectorSubjects(selectorList)) {
+    for (const name of subject.classes) classes.add(name);
+    for (const name of subject.ids) ids.add(name);
+  }
 }
 
 interface LenientRule {

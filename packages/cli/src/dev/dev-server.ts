@@ -39,7 +39,7 @@ import {
 import { Cause, Effect, Exit, Option } from 'effect';
 import type { IEngineConfiguration } from 'eligius';
 import { BundleCompileError, type BundleResult, createBundle } from '../bundler/index.js';
-import { AssetError, CompilationError, ParseError } from '../compile-file.js';
+import { CompilationError, ParseError } from '../compile-file.js';
 import { listen, parseJson, readBody } from '../http.js';
 import { videoOfPartial } from '../render/partial-file.js';
 import { MIME, serveFile } from '../serve-file.js';
@@ -595,14 +595,6 @@ export function describeFailure(cause: Cause.Cause<unknown>): string {
           .join('\n\n')
       )
       .join('\n\n');
-  }
-  if (error instanceof AssetError) {
-    return error.errors
-      .map(
-        e =>
-          `${e.message}\n  ${e.sourceLocation.file}:${e.sourceLocation.line}:${e.sourceLocation.column}`
-      )
-      .join('\n');
   }
   return error instanceof Error ? error.message : String(error);
 }

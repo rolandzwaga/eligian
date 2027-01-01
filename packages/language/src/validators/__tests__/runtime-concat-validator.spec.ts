@@ -53,7 +53,7 @@ describe('ExpressionValidator: runtime string concatenation', () => {
       containerSelector: '#container',
       actionParams: params,
       actionBody: `selectElement("#app")\n  ${actionBody}`,
-      timelineBody: 'at 0s..1s testAction()',
+      timelineBody: `at 0s..1s testAction(${params.map(() => '"v"').join(', ')})`,
     })}`;
 
   async function check(code: string) {

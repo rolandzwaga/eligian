@@ -27,6 +27,10 @@
  * The parameters of an event action are in one property, `eventArgs`, which `broadcastEvent` has as
  * an input of its own. That one is kept the same way, for all of them together.
  *
+ * An operation can also find a parameter that it must not use: `createElement("span")` takes `text`
+ * from the operation data when it is there. Such a parameter is cleared before the operation
+ * (left-out-inputs.ts), and kept like one that the operation takes away.
+ *
  * Copying is done by `setOperationData`, which has the inputs `properties` and
  * `override` itself, so parameters with these names cannot be copied that way.
  * A call passes them under their private name as well ({@link withPrivateCopies}).
@@ -119,7 +123,7 @@ function takenBy(operation: OperationConfigIR, parameters: readonly string[]): s
   if (operation.systemName === 'clearOperationData') {
     // A literal list clears those names; anything else may clear every parameter
     return Array.isArray(properties)
-      ? parameters.filter(name => properties.includes(name))
+      ? parameters.filter(name => name === 'properties' || properties.includes(name))
       : [...parameters];
   }
   const signature = getOperationSignature(operation.systemName);
@@ -264,12 +268,27 @@ export function keepParameters(
       const operation = withOwnOptions(original, parameters);
       const data = operation.operationData ?? {};
       const inputs = getOperationSignature(operation.systemName)?.parameters ?? [];
+      const leftOut =
+        operation.leftOut ?? inputs.filter(i => !i.required && !(i.name in data)).map(i => i.name);
+      const unwanted = parameters.filter(name => leftOut.includes(name) && !taken.has(name));
+      if (unwanted.length > 0) {
+        const clear: OperationConfigIR = {
+          id: crypto.randomUUID(),
+          systemName: 'clearOperationData',
+          operationData: { properties: unwanted },
+          sourceLocation,
+          origin: 'left-out',
+        };
+        result.push(clear);
+        for (const name of takenBy(clear, parameters)) taken.add(name);
+      }
       // Left out because the operation finds the parameter in the operation data
       const missing =
         operation.origin === 'source' || operation.origin === 'with'
           ? parameters.filter(
               name =>
                 taken.has(name) &&
+                !leftOut.includes(name) &&
                 !bound.has(name) &&
                 !(name in data) &&
                 inputs.some(input => input.name === name)

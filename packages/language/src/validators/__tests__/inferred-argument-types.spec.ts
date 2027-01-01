@@ -20,7 +20,7 @@ async function findings(statements: string, body = '') {
   const { diagnostics } = await ctx.parseAndValidate(`${HEADER}${statements}
 timeline "t" in "#stage" using raf { at 0s..1s any(1) ${body} }`);
   return diagnostics
-    .filter(({ code }) => code === 'parameter_type' || code === 'type-mismatch')
+    .filter(({ code }) => code === 'parameter_type')
     .map(({ severity, message }) => ({
       severity,
       message: messageText(message),
@@ -69,6 +69,9 @@ describe('action calls', () => {
 
   test.each([
     ['a block', 'at 0s..1s [ num("a") ] [ ]'],
+    ['a block of a sequence item', 'sequence { for 1s [ num("a") ] [ ] }'],
+    ['the prelude of a sequence', 'sequence each [ num("a") ] { any(1) for 1s }'],
+    ['a block of a stagger', 'stagger 100ms [1, 2] for 1s [ num("a") ] [ ]'],
     ['on enter', 'on enter [ num("a") ]'],
     ['a loop in a block', 'at 0s..1s [ for (i in [1]) { num(@text) } ] [ ]'],
     ['stagger', 'stagger 100ms [1, 2] with pair("a") for 1s'],

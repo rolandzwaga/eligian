@@ -10,6 +10,7 @@ export const OPERATION_ORIGINS = [
   'param-binding',
   'erased-save',
   'erased-restore',
+  'left-out',
   'concat',
   'saved-result',
   'target',

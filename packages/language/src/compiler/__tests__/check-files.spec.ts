@@ -7,17 +7,18 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, it, test } from 'vitest';
-import { createTestContext } from '../../__tests__/test-helpers.js';
 import {
   createEmitError,
   createParseError,
   createTransformError,
   createTypeError,
   createValidationError,
-} from '../../errors/index.js';
+} from '../../__tests__/compile-errors.js';
+import { createTestContext } from '../../__tests__/test-helpers.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
 import { isDiagnosticCode } from '../../validators/codes.js';
-import { checkFiles, compileErrorCode } from '../pipeline/check.js';
+import { compileErrorCode } from '../compile-diagnostic.js';
+import { checkFiles } from '../pipeline/check.js';
 import { getOrCreateServices } from '../pipeline/services.js';
 import type { CompileError } from '../pipeline.js';
 

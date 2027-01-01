@@ -9,21 +9,13 @@
 
 import { ELIGIAN_VERSION } from './version.js';
 
-// Effect services and layers
+// Error formatting exports
 export {
-  type CompileOptions,
-  CompilerService,
-  defaultCompileOptions,
-  FileSystemLive,
-  FileSystemService,
-  FileSystemTest,
-  LoggerLive,
-  LoggerService,
-  LoggerTest,
-  type LogLevel,
-  MainLayer,
-  TestLayer,
-} from './effects/index.js';
+  type CompileDiagnostic,
+  compileDiagnostic,
+  type FormattedCompileError,
+  formatCompileError,
+} from './compile-diagnostic.js';
 // Idea #14: compiled JSON → .eligian source (runtime errors, live playhead)
 export {
   activeTimelineActions,
@@ -43,7 +35,6 @@ export {
   locateOperationPath,
   type OperationPathQuery,
 } from './eligian-map.js';
-// Error formatting exports
 export { formatErrors } from './error-reporter.js';
 // Operation registry exports
 export {
@@ -95,6 +86,7 @@ export {
   type CheckDiagnostic,
   type CheckDiagnosticData,
   type CheckFileResult,
+  type CheckOptions,
   type CheckSeverity,
   checkFiles,
   type LoadedDocuments,
@@ -110,6 +102,7 @@ export { getOrCreateServices, resetServices } from './pipeline/services.js';
 // Compilation pipeline exports
 export {
   type CompileError,
+  type CompileOptions,
   compile,
   compileProgramWithMap,
   compileString,
@@ -117,6 +110,7 @@ export {
   compileToJSON,
   compileWithDefaults,
   compileWithMap,
+  compileWithProgram,
   type DocumentWarning,
   emitJSON,
   getCompilerVersion,
@@ -135,13 +129,8 @@ export {
 } from './types/common.js';
 // Type exports
 export type {
-  ActionCallIR,
-  ActionDefinitionIR,
-  ActionIR,
-  BuiltInActionIR,
   // Our IR types
   EligiusIR,
-  EventIR,
   IActionConfiguration,
   IDuration,
   IEndableActionConfiguration,
@@ -154,12 +143,6 @@ export type {
   ITimelineConfiguration,
   JsonObject,
   JsonValue,
-  OperationIR,
-  ParameterIR,
-  RawOperationIR,
-  // Common types
-  TargetSelector,
-  TimelineIR,
   TimelineTypes,
 } from './types/index.js';
 // Spec 058 Phase 3 (FR-040): operation provenance

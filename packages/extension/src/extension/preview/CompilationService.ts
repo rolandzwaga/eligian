@@ -7,30 +7,27 @@
  *
  * Constitution Principle I: Simplicity & Documentation
  * Constitution Principle VI: Functional Programming (pure compilation wrapper)
- *
- * Feature 018 (US1): Uses consistent error formatting via formatError()
- * from the @eligian/language error formatting module.
  */
 
 import {
+  type CompileDiagnostic,
+  type CompilerError,
+  compileDiagnostic,
   compileWithMap,
   type EligianMap,
   type HostModule,
   type IEngineConfiguration,
 } from '@eligian/language';
-// Feature 018 (US1): Import error types from unified error system
-import { type AllErrors, formatError } from '@eligian/language/errors';
 import { Effect } from 'effect';
 import * as vscode from 'vscode';
 
 /**
  * Represents a single compilation error.
  */
-interface CompilationError {
+export interface CompilationError
+  extends Partial<Omit<CompileDiagnostic, 'message' | 'hint' | 'code'>> {
+  /** The text and the hint. The place is apart: an error can be in an imported library. */
   message: string;
-  line?: number;
-  column?: number;
-  length?: number;
   code?: string;
   severity: 'error' | 'warning';
 }
@@ -159,7 +156,7 @@ export class CompilationService {
       };
     } catch (error) {
       // Convert compiler errors to our format
-      const errors = this.convertCompilerError(error);
+      const errors = this.convertCompilerError(error, documentUri.fsPath);
 
       return {
         success: false,
@@ -171,24 +168,15 @@ export class CompilationService {
 
   /**
    * Convert compiler error to CompilationError format.
-   *
-   * Feature 018 (US1): Uses formatError() for consistent error messages
-   * across all Eligian tools (CLI, extension, language server).
    */
-  private convertCompilerError(error: unknown): CompilationError[] {
+  private convertCompilerError(error: unknown, program: string): CompilationError[] {
     // Handle Effect-style errors (from compiler)
     if (error && typeof error === 'object' && '_tag' in error) {
-      const compileError = error as AllErrors;
-
-      // Use the consistent formatError() function
-      const formattedMessage = formatError(compileError);
-
+      const { hint, message, ...place } = compileDiagnostic(error as CompilerError, program);
       return [
         {
-          message: formattedMessage,
-          line: 'location' in compileError ? compileError.location?.line : undefined,
-          column: 'location' in compileError ? compileError.location?.column : undefined,
-          code: compileError._tag,
+          ...place,
+          message: hint === undefined ? message : `${message}\nHint: ${hint}`,
           severity: 'error',
         },
       ];

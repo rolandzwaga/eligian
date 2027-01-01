@@ -34,7 +34,11 @@ export function didYouMeanCodeActions(
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)
     const text = document.textDocument.getText(diagnostic.range);
     const prefix =
-      code === 'unknown_css_id_in_selector' ? '#' : code.includes('selector') ? '\\.' : '';
+      code === 'unknown_css_id_in_selector'
+        ? '#'
+        : code.includes('selector')
+          ? '\\.'
+          : '(?<![\\w-])';
     const match = new RegExp(`${prefix}(${escapeRegExp(unknown)})(?![\\w-])`).exec(text);
     if (!match) continue;
     const startOffset =

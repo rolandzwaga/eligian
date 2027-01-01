@@ -5,6 +5,8 @@ import {
   type EventActionDefinition,
   isEventActionDefinition,
   isLibraryImport,
+  isNamedImport,
+  type NamedImport,
   type Program,
   type RegularActionDefinition,
   type VariableDeclaration,
@@ -15,6 +17,8 @@ import {
   getElements,
   getInitBlocks,
   getTimelines,
+  isHtmlImport,
+  isShaderImport,
 } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
@@ -147,9 +151,18 @@ export class ProgramDuplicateValidator extends BaseValidator {
       (element): element is VariableDeclaration => element.$type === 'VariableDeclaration'
     );
 
-    this.reportDuplicatesByName(
-      constants,
-      element => `Duplicate constant declaration '${element.name}'. Constant already defined.`,
+    // `@name` can name an import of HTML or of a shader too. Two imports with one name are
+    // reported as such (ProgramImportNameValidator)
+    const imports = program.statements
+      .filter(isNamedImport)
+      .filter(statement => isHtmlImport(statement) || isShaderImport(statement));
+    const imported = new Map(imports.map(statement => [statement.name, statement]));
+    this.reportDuplicatesByName<NamedImport | VariableDeclaration>(
+      [...imported.values(), ...constants],
+      ({ name }) =>
+        imported.has(name)
+          ? `Duplicate constant declaration '${name}'. An import has this name.`
+          : `Duplicate constant declaration '${name}'. Constant already defined.`,
       'duplicate_constant',
       accept
     );

@@ -10,11 +10,14 @@ import {
 import {
   type ActionDefinition,
   type Expression,
+  isForStatement,
+  isIfStatement,
+  isSequenceItem,
   isStaggerBlock,
   isStringLiteral,
+  isTimedEvent,
   type OperationCall,
 } from '../../generated/ast.js';
-import { isCheckedAsFunctionCall } from '../../type-system-typir/utils/checked-calls.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
@@ -27,6 +30,16 @@ const SEPARATELY_CHECKED: Readonly<Record<string, string>> = {
   CanvasController: 'renderer', // renderer-not-literal
   PinnedLabelController: 'anchor', // invalid-pinned-label-anchor
 };
+
+/** The call of an `at` event, also in its `for` / `if`, or of a `sequence` item */
+function isEventCall(call: AstNode): boolean {
+  const container = call.$container;
+  if (isForStatement(container) || isIfStatement(container)) return isEventCall(container);
+  return (
+    isTimedEvent(container) ||
+    (isSequenceItem(container) && call.$containerProperty === 'actionCall')
+  );
+}
 
 /**
  * Validates operation/action call argument counts, parameter types, and
@@ -149,7 +162,7 @@ export class ParameterValidator extends BaseValidator {
 
     const action = findCallableActionByName(this.services, opName, operation);
     if (action) {
-      if (!isCheckedAsFunctionCall(operation)) this.checkActionArguments(action, operation, accept);
+      this.checkActionArguments(action, operation, accept);
       return;
     }
 
@@ -186,8 +199,9 @@ export class ParameterValidator extends BaseValidator {
   }
 
   /**
-   * The arguments of an action call that Typir does not check: in a block, in an action, in
-   * `stagger … with` and in `run` (audit F165). A parameter without an annotation takes anything.
+   * The arguments of an action call. A wrong type is an error when the call is an event itself,
+   * and a warning in a block, in an action, in `stagger … with` and in `run`. A parameter without
+   * an annotation takes anything.
    */
   private checkActionArguments(
     action: ActionDefinition,
@@ -198,12 +212,13 @@ export class ParameterValidator extends BaseValidator {
       isStaggerBlock(call.$container) && call.$containerProperty === 'actionCall' ? 1 : 0;
     const parameters = action.parameters.slice(implicitArgs);
     if (call.args.length !== parameters.length) return; // checkParameterCount
+    const severity = isEventCall(call) ? 'error' : 'warning';
     for (const [index, { name, type }] of parameters.entries()) {
       if (!type) continue;
       const actual = argumentType(this.services, call.args[index]);
       if (actual === type || UNKNOWN_TYPES.has(actual)) continue;
       accept(
-        'warning',
+        severity,
         `Parameter '${name}' of action '${action.name}' expects type '${type}' but got '${actual}'`,
         { node: call, property: 'args', index, code: diagnosticCode('parameter_type') }
       );

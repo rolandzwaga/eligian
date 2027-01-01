@@ -62,10 +62,9 @@ function usesIn(document: LangiumDocument, { token, role }: CssString): CssUse[]
     },
   });
   if (role === 'className') {
-    const name = inner.trim();
-    if (!name || /\s/.test(name)) return [];
-    const start = inner.indexOf(name);
-    return [use('class', name, start, start + name.length)];
+    return [...inner.matchAll(/\S+/g)].map(({ 0: name, index }) =>
+      use('class', name, index, index + name.length)
+    );
   }
   return parseSelectorIdentifiers(inner).map(({ type, name, start, end }) =>
     use(type, name, start, end)

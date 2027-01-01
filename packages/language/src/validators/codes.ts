@@ -17,8 +17,6 @@ const SOURCES = {
   'syntax-error': 'parser',
   // Langium linking errors (EligianDocumentValidator)
   'unresolved-reference': 'linker',
-  // Typir core type mismatches (EligianDocumentValidator fallback)
-  'type-mismatch': 'type',
 
   // Captions of a video or audio timeline (spec 065)
   'captions-duplicate': 'validator',

@@ -10,7 +10,7 @@
 import { describe, expect, test } from 'vitest';
 import { createSourceLocation } from '../../types/common.js';
 import {
-  buildNavigateOperations,
+  buildInteractionOperations,
   buildNavTargetAction,
   syntheticNavActionName,
 } from '../navigate-operations.js';
@@ -61,9 +61,17 @@ describe('syntheticNavActionName', () => {
   });
 });
 
-describe('buildNavigateOperations', () => {
+describe('buildInteractionOperations', () => {
   test('expands to selectElement + getControllerInstance + addControllerToElement', () => {
-    const ops = buildNavigateOperations('#card-ch1', '__nav__chapter_one', loc);
+    const ops = buildInteractionOperations(
+      {
+        selector: '#card-ch1',
+        controller: 'DOMEventListenerController',
+        data: { eventName: 'click' },
+      },
+      '__nav__chapter_one',
+      loc
+    );
 
     expect(ops.map(o => o.systemName)).toEqual([
       'selectElement',

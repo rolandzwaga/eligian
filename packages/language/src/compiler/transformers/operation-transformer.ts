@@ -24,6 +24,7 @@ import {
   type Program,
   type VariableDeclaration,
 } from '../../generated/ast.js';
+import { runtimeVariableName } from '../../utils/local-constants.js';
 import { loopsAround } from '../../utils/loops.js';
 import { messageSignature, resolveMessage } from '../../utils/message-scope.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
@@ -36,6 +37,7 @@ import { mapParameters } from '../operations/mapper.js';
 import { validateOperation } from '../operations/validator.js';
 import type { JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import { buildActionCallOperations } from './action-call-operations.js';
+import { transformCallArguments } from './call-arguments.js';
 import { transformCondition } from './condition-transformer.js';
 import {
   endOf,
@@ -45,6 +47,7 @@ import {
   withoutForwardedParameters,
 } from './erased-parameters.js';
 import { transformExpression } from './expression-transformer.js';
+import { inputsLeftOutBy, leftOutInputs } from './left-out-inputs.js';
 import { resolveCompilerLibrary } from './library-imports.js';
 import {
   buildInteractionOperations,
@@ -158,6 +161,7 @@ export const transformOperationCall = (
       operationData: Object.keys(operationData).length > 0 ? operationData : undefined,
       sourceLocation: getSourceLocation(opCall),
       origin: 'source',
+      leftOut: leftOutInputs(opCall, declaring),
     };
   });
 
@@ -304,6 +308,7 @@ const transformStatement = (
             operationData: withEmittedActionNames(parameterData, stmt, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'source',
+            leftOut: leftOutInputs(stmt, declaring),
           });
 
           return operations;
@@ -320,29 +325,10 @@ const transformStatement = (
           // This is an action call - expand to requestAction + startAction/endAction
           // If isEndOperation is true and action is endable, use endAction instead of startAction
 
-          // Transform arguments to actionOperationData
-          let actionOperationData: Record<string, JsonValue> | undefined;
-          if (stmt.args && stmt.args.length > 0) {
-            const parameters = actionDef.parameters || [];
-
-            // Check argument count matches parameter count
-            if (stmt.args.length !== parameters.length) {
-              return yield* Effect.fail({
-                _tag: 'TransformError' as const,
-                kind: 'ValidationError' as const,
-                message: `Action '${operationName}' expects ${parameters.length} argument(s) but got ${stmt.args.length}. Expected: ${parameters.map(p => p.name).join(', ')}`,
-                location: getSourceLocation(stmt),
-              });
-            }
-
-            actionOperationData = {};
-            for (let i = 0; i < parameters.length; i++) {
-              const paramName = parameters[i].name;
-              const argValue = yield* transformExpression(stmt.args[i], scope);
-              if (isForwardedByCall(paramName, argValue, scope)) continue;
-              actionOperationData[paramName] = argValue;
-            }
-          }
+          const data = yield* transformCallArguments(stmt, actionDef, scope);
+          const actionOperationData = Object.fromEntries(
+            Object.entries(data).filter(([name, value]) => !isForwardedByCall(name, value, scope))
+          );
 
           // startAction or endAction (depending on context and action type)
           const isEndableAction = actionDef.$type === 'EndableActionDefinition';
@@ -350,13 +336,19 @@ const transformStatement = (
 
           // Library helpers are emitted under library-qualified names
           const systemName = scope.actionSystemNames?.get(operationName);
-          return buildActionCallOperations(
+          const [request, start] = buildActionCallOperations(
             systemName ?? operationName,
             actionOperationData,
             getSourceLocation(stmt),
             actionOperation,
             systemName !== undefined && systemName !== operationName ? 'library-qualified' : 'call'
           );
+          const resolve = (call: OperationCall) =>
+            findActionByName(getOperationCallName(call), allActions ?? program ?? []);
+          const leftOut = scope.inActionBody
+            ? inputsLeftOutBy(actionDef, resolve, program ?? stmt)
+            : [];
+          return [request, { ...start, leftOut }];
         }
 
         // Not an action - treat as normal operation
@@ -399,16 +391,19 @@ const transformStatement = (
             operationData: withoutForwardedParameters({ selector }, scope),
             sourceLocation: getSourceLocation(stmt),
             origin: 'with',
+            leftOut: ['useSelectedElementAsRoot'],
           },
         ]);
         const bodyStart = endOf(stmt.selector);
         const kept = keepParameters(stmt, select, scope, bodyStart);
         const body: OperationConfigIR[] = [];
+        // A copy, so constants of the block do not leak out
+        const bodyScope = { ...scope, scopedConstants: new Map(scope.scopedConstants) };
         for (const statement of stmt.body) {
           body.push(
             ...(yield* transformOperationStatement(
               statement,
-              scope,
+              bodyScope,
               isEndOperation,
               program,
               allActions
@@ -550,25 +545,12 @@ const transformRunInteraction = (
         location,
       });
     }
-    const parameters = actionDef.parameters || [];
-    if (call.args.length !== parameters.length) {
-      return yield* Effect.fail({
-        _tag: 'TransformError' as const,
-        kind: 'ValidationError' as const,
-        message: `Action '${name}' expects ${parameters.length} argument(s) but got ${call.args.length}. Expected: ${parameters.map(p => p.name).join(', ')}`,
-        location: getSourceLocation(call),
-      });
-    }
-    const actionOperationData: Record<string, JsonValue> = {};
-    for (let i = 0; i < parameters.length; i++) {
-      actionOperationData[parameters[i].name] = yield* transformExpression(call.args[i], scope);
-    }
     return buildInteractionOperations(
       listener,
       // Library helpers are emitted under library-qualified names
       scope.actionSystemNames?.get(name) ?? name,
       location,
-      actionOperationData
+      yield* transformCallArguments(call, actionDef, scope)
     );
   });
 
@@ -910,7 +892,7 @@ export const transformVariableDeclaration = (
       id: crypto.randomUUID(),
       systemName: 'setVariable',
       operationData: {
-        name: stmt.name,
+        name: runtimeVariableName(stmt),
         value,
       },
       sourceLocation: getSourceLocation(stmt),
