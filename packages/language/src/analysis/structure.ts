@@ -7,10 +7,9 @@ import {
   isLibrary,
   isProgram,
 } from '../generated/ast.js';
-import { placesText } from './places.js';
+import { nameOf, placesText } from './places.js';
 import type { Project, ProjectFile } from './project.js';
-import { spanOf } from './removal.js';
-import type { Found, ProjectRule } from './rule.js';
+import type { ProjectRule } from './rule.js';
 
 /** What an action does, without its name, its comments and its white space */
 export function contentOf(action: ActionDefinition): string {
@@ -54,15 +53,6 @@ export function sameActions(files: readonly ProjectFile[]): readonly (readonly P
     placed => new Set(placed.map(({ document }) => document)).size > 1
   );
 }
-
-const nameOf = (action: ActionDefinition): Found['at'] => {
-  const { offset, end } = spanOf(action);
-  const text = action.$cstNode?.text ?? '';
-  const at = new RegExp(`\\b${action.name}\\b`).exec(text)?.index;
-  return at === undefined
-    ? { offset, end }
-    : { offset: offset + at, end: offset + at + action.name.length };
-};
 
 const sameAction: ProjectRule = {
   code: 'same-action',

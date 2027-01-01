@@ -224,6 +224,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `same-action`: two programs have the same action.
   - `action-for-one-program`: a library that several files share has an action that only
     one program uses.
+- **Actions that are too big:** information too; `--no-complexity` skips it.
+  - `large-action`: more than 25 operations, more than 5 parameters, or a `for`, `if` or
+    `with` that is nested more than 3 deep.
 - **Keep one on purpose** with a comment on the line above, for any warning in an
   `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. Errors
   cannot be ignored. A comment that ignores nothing is a warning too (`ignore-unused`),
@@ -245,7 +248,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-unused` | Skip the search for what nothing uses. |
 | `--no-duplicates` | Skip the search for operations that are written more than once. |
 | `--no-structure` | Skip the search for actions in the wrong place. |
-| `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`. |
+| `--no-complexity` | Skip the search for actions that are too big. |
+| `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`, `complexity`. |
 | `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
@@ -1099,7 +1103,8 @@ eligian project examples
 ```
 
 lists every program with its libraries and files, and every library with the programs that
-use each of its actions. Before you change something that is shared, ask what it reaches:
+use each of its actions. At the end are the ten biggest actions, with their operations,
+nesting and parameters, and the ten timelines with the most events. Before you change something that is shared, ask what it reaches:
 
 ```bash
 eligian project --touches fadeIn

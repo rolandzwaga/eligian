@@ -16,13 +16,14 @@ export const ANALYSIS_CODES = [
   'repeated-operations',
   'same-action',
   'action-for-one-program',
+  'large-action',
   'ignore-invalid',
   'ignore-unused',
 ] as const;
 export type AnalysisCode = (typeof ANALYSIS_CODES)[number];
 
 /** What `eligian check --only` can choose, and what an option or a setting turns off */
-export const FINDING_KINDS = ['unused', 'duplicates', 'structure'] as const;
+export const FINDING_KINDS = ['unused', 'duplicates', 'structure', 'complexity'] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 const KINDS: Readonly<Record<string, FindingKind>> = {
@@ -32,6 +33,7 @@ const KINDS: Readonly<Record<string, FindingKind>> = {
   'repeated-operations': 'duplicates',
   'same-action': 'structure',
   'action-for-one-program': 'structure',
+  'large-action': 'complexity',
 };
 
 /** The kind of a code; undefined for what has none yet */

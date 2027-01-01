@@ -124,6 +124,11 @@
           "default": true,
           "description": "Show actions in the wrong place (source 'Eligian'): the same action in two programs, and an action of a shared library that one program uses. Information only."
         },
+        "eligian.validation.complexity": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show actions that are too big (source 'Eligian'): more than 25 operations, more than 5 parameters, or a nesting deeper than 3. Information only."
+        },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",
           "default": true,

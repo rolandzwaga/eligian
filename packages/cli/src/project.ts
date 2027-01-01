@@ -27,6 +27,9 @@ export interface ProjectOptions {
   readonly touches?: string;
 }
 
+/** Of the actions and of the timelines; `--format json` has all */
+const MOST_SHOWN = 10;
+
 interface ProjectOutcome {
   readonly output: string;
   readonly error?: string;
@@ -86,11 +89,32 @@ export async function runProject(
 
 const count = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 
-function graphText({ programs, libraries }: ProjectGraph, show: (file: string) => string): string {
+function graphText(
+  { programs, libraries, actions, timelines }: ProjectGraph,
+  show: (file: string) => string
+): string {
   const list = (title: string, items: readonly string[]) =>
     items.length === 0 ? [] : [`  ${title}`, ...items.map(item => `    ${item}`)];
   const usedBy = (users: readonly string[]) =>
     users.length === 0 ? chalk.gray('nobody') : users.map(show).join(', ');
+  const number = (n: number) => String(n).padStart(3);
+  const biggest = <
+    T extends { readonly name: string; readonly file: string; readonly line: number },
+  >(
+    title: string,
+    all: readonly T[],
+    size: (each: T) => string
+  ) =>
+    all.length === 0
+      ? []
+      : [
+          [
+            title,
+            ...all
+              .slice(0, MOST_SHOWN)
+              .map(each => `  ${size(each)}  ${each.name}  ${show(each.file)}:${each.line}`),
+          ],
+        ];
   const blocks = [
     ...programs.map(program => [
       chalk.underline(show(program.file)),
@@ -101,6 +125,13 @@ function graphText({ programs, libraries }: ProjectGraph, show: (file: string) =
       `${chalk.underline(show(file))}  library, used by ${count(users.length, 'program')}`,
       ...actions.map(({ name, programs: own }) => `  ${name}  ${usedBy(own)}`),
     ]),
+    ...biggest(
+      'biggest actions (operations, nesting, parameters)',
+      actions,
+      ({ operations, nesting, parameters }) =>
+        [operations, nesting, parameters].map(number).join(' ')
+    ),
+    ...biggest('biggest timelines (events)', timelines, ({ events }) => number(events)),
   ];
   const total = `${count(programs.length, 'program')}, ${count(libraries.length, 'library', 'libraries')}`;
   return [...blocks.map(lines => lines.join('\n')), total].join('\n\n');

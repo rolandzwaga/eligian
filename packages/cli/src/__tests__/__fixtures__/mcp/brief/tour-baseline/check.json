@@ -14,6 +14,33 @@
       {
         "source": "analysis",
         "severity": "info",
+        "code": "large-action",
+        "message": "The action 'labelChapter6' has 29 operations (more than 25): smaller actions are easier to follow",
+        "file": "<TMP>/tour.eligian",
+        "line": 191,
+        "column": 8,
+        "endLine": 191,
+        "endColumn": 21,
+        "excerpt": "action labelChapter6() [",
+        "docs": "diagnostic/large-action",
+        "fix": "**Cause:** an action has more than 25 operations, more than 5 parameters, or a `for`, `if` or `with` that is nested more than 3 deep. Information, not a fault. **Fix:** split it into actions with a name for what each part does; an action can call them. Give rows of the same call to one action with parameters. A flat list that is only long, such as labels for a whole chapter, can stay."
+      },
+      {
+        "source": "analysis",
+        "severity": "info",
+        "code": "large-action",
+        "message": "The action 'labelChapter7' has 31 operations (more than 25): smaller actions are easier to follow",
+        "file": "<TMP>/tour.eligian",
+        "line": 223,
+        "column": 8,
+        "endLine": 223,
+        "endColumn": 21,
+        "excerpt": "action labelChapter7() [",
+        "docs": "diagnostic/large-action"
+      },
+      {
+        "source": "analysis",
+        "severity": "info",
         "code": "repeated-operations",
         "message": "These 5 operations are also at line 572, line 676, line 794 and 4 more, with another value for 'view' and 'selector': one action can do them",
         "file": "<TMP>/tour.eligian",
@@ -73,7 +100,7 @@
     "content": [
       {
         "type": "text",
-        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"root\":\"<TMP>\",\"files\":[{\"file\":\"<TMP>/tour.eligian\",\"errors\":0,\"warnings\":0}],\"diagnostics\":[{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 5 operations are also at line 572, line 676, line 794 and 4 more, with another value for 'view' and 'selector': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":458,\"column\":5,\"endLine\":462,\"endColumn\":41,\"excerpt\":\"    enterChapter(\\\"#ch1\\\")\\n    on click \\\"#c1-to-hub\\\" navigate to route \\\"hub\\\"\\n    on key \\\"Escape\\\" navigate to route \\\"hub\\\"\",\"docs\":\"diagnostic/repeated-operations\",\"fix\":\"**Cause:** three or more operations in a row are also somewhere else, and only values differ; the message names the other places and the values. Information, not a fault. **Fix:** put them in one action with a parameter for each value that differs, and call it in every place; for a row of the same call on many elements, use `stagger … with`. Leave it when the places are alike by chance and will change apart.\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 4 operations are also at line 482, line 493, line 512 and 6 more, with another value for 'line', 'selector' and 'chip': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":472,\"column\":5,\"endLine\":475,\"endColumn\":24,\"excerpt\":\"    clearSpots()\\n    narrate(\\\"#c1-say-open\\\")\\n    spotlight(\\\"#tok-timeline\\\")\",\"docs\":\"diagnostic/repeated-operations\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 3 operations are also at line 592, line 599, line 606 and 55 more, with another value for 'line', 'selector' and 'chip': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":585,\"column\":7,\"endLine\":587,\"endColumn\":31,\"excerpt\":\"      narrate(\\\"#c2-say-b1\\\")\\n      spotlight(\\\"#c2-tok-action\\\")\\n      callout(\\\"#c2-cl-action\\\")\",\"docs\":\"diagnostic/repeated-operations\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 3 operations are also at line 857 and line 1141, with another value for 'line' and 'selector': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":740,\"column\":5,\"endLine\":742,\"endColumn\":31,\"excerpt\":\"    clearSpots()\\n    narrate(\\\"#c3-say-b8\\\")\\n    spotlight(\\\"#c3-tok-sigil\\\")\",\"docs\":\"diagnostic/repeated-operations\"}],\"summary\":\"1 file: 0 errors, 0 warnings (max 0)\",\"next\":\"Not done yet: call eligian_verify({\\\"paths\\\":[\\\"tour.eligian\\\"]}). It formats, plays every timeline and compares playing with seeking, which a check cannot do.\"}"
+        "text": "{\"header\":\"<HEADER>\",\"ok\":true,\"root\":\"<TMP>\",\"files\":[{\"file\":\"<TMP>/tour.eligian\",\"errors\":0,\"warnings\":0}],\"diagnostics\":[{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"large-action\",\"message\":\"The action 'labelChapter6' has 29 operations (more than 25): smaller actions are easier to follow\",\"file\":\"<TMP>/tour.eligian\",\"line\":191,\"column\":8,\"endLine\":191,\"endColumn\":21,\"excerpt\":\"action labelChapter6() [\",\"docs\":\"diagnostic/large-action\",\"fix\":\"**Cause:** an action has more than 25 operations, more than 5 parameters, or a `for`, `if` or `with` that is nested more than 3 deep. Information, not a fault. **Fix:** split it into actions with a name for what each part does; an action can call them. Give rows of the same call to one action with parameters. A flat list that is only long, such as labels for a whole chapter, can stay.\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"large-action\",\"message\":\"The action 'labelChapter7' has 31 operations (more than 25): smaller actions are easier to follow\",\"file\":\"<TMP>/tour.eligian\",\"line\":223,\"column\":8,\"endLine\":223,\"endColumn\":21,\"excerpt\":\"action labelChapter7() [\",\"docs\":\"diagnostic/large-action\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 5 operations are also at line 572, line 676, line 794 and 4 more, with another value for 'view' and 'selector': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":458,\"column\":5,\"endLine\":462,\"endColumn\":41,\"excerpt\":\"    enterChapter(\\\"#ch1\\\")\\n    on click \\\"#c1-to-hub\\\" navigate to route \\\"hub\\\"\\n    on key \\\"Escape\\\" navigate to route \\\"hub\\\"\",\"docs\":\"diagnostic/repeated-operations\",\"fix\":\"**Cause:** three or more operations in a row are also somewhere else, and only values differ; the message names the other places and the values. Information, not a fault. **Fix:** put them in one action with a parameter for each value that differs, and call it in every place; for a row of the same call on many elements, use `stagger … with`. Leave it when the places are alike by chance and will change apart.\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 4 operations are also at line 482, line 493, line 512 and 6 more, with another value for 'line', 'selector' and 'chip': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":472,\"column\":5,\"endLine\":475,\"endColumn\":24,\"excerpt\":\"    clearSpots()\\n    narrate(\\\"#c1-say-open\\\")\\n    spotlight(\\\"#tok-timeline\\\")\",\"docs\":\"diagnostic/repeated-operations\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 3 operations are also at line 592, line 599, line 606 and 55 more, with another value for 'line', 'selector' and 'chip': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":585,\"column\":7,\"endLine\":587,\"endColumn\":31,\"excerpt\":\"      narrate(\\\"#c2-say-b1\\\")\\n      spotlight(\\\"#c2-tok-action\\\")\\n      callout(\\\"#c2-cl-action\\\")\",\"docs\":\"diagnostic/repeated-operations\"},{\"source\":\"analysis\",\"severity\":\"info\",\"code\":\"repeated-operations\",\"message\":\"These 3 operations are also at line 857 and line 1141, with another value for 'line' and 'selector': one action can do them\",\"file\":\"<TMP>/tour.eligian\",\"line\":740,\"column\":5,\"endLine\":742,\"endColumn\":31,\"excerpt\":\"    clearSpots()\\n    narrate(\\\"#c3-say-b8\\\")\\n    spotlight(\\\"#c3-tok-sigil\\\")\",\"docs\":\"diagnostic/repeated-operations\"}],\"summary\":\"1 file: 0 errors, 0 warnings (max 0)\",\"next\":\"Not done yet: call eligian_verify({\\\"paths\\\":[\\\"tour.eligian\\\"]}). It formats, plays every timeline and compares playing with seeking, which a check cannot do.\"}"
       }
     ],
     "structuredContent": {
@@ -88,6 +115,33 @@
         }
       ],
       "diagnostics": [
+        {
+          "source": "analysis",
+          "severity": "info",
+          "code": "large-action",
+          "message": "The action 'labelChapter6' has 29 operations (more than 25): smaller actions are easier to follow",
+          "file": "<TMP>/tour.eligian",
+          "line": 191,
+          "column": 8,
+          "endLine": 191,
+          "endColumn": 21,
+          "excerpt": "action labelChapter6() [",
+          "docs": "diagnostic/large-action",
+          "fix": "**Cause:** an action has more than 25 operations, more than 5 parameters, or a `for`, `if` or `with` that is nested more than 3 deep. Information, not a fault. **Fix:** split it into actions with a name for what each part does; an action can call them. Give rows of the same call to one action with parameters. A flat list that is only long, such as labels for a whole chapter, can stay."
+        },
+        {
+          "source": "analysis",
+          "severity": "info",
+          "code": "large-action",
+          "message": "The action 'labelChapter7' has 31 operations (more than 25): smaller actions are easier to follow",
+          "file": "<TMP>/tour.eligian",
+          "line": 223,
+          "column": 8,
+          "endLine": 223,
+          "endColumn": 21,
+          "excerpt": "action labelChapter7() [",
+          "docs": "diagnostic/large-action"
+        },
         {
           "source": "analysis",
           "severity": "info",

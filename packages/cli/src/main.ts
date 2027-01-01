@@ -413,6 +413,7 @@ export default function main(): void {
     .option('--no-unused', 'skip the search for what nothing uses')
     .option('--no-duplicates', 'skip the search for operations that are written more than once')
     .option('--no-structure', 'skip the search for actions in the wrong place')
+    .option('--no-complexity', 'skip the search for actions that are too big')
     .option(
       '--only <kinds>',
       `report only errors and findings of these kinds: ${FINDING_KINDS.join(', ')}`
@@ -800,7 +801,9 @@ export default function main(): void {
   // Project command (spec 069): how the files hang together, and what a change touches
   program
     .command('project')
-    .description('show which program uses which library, action and file')
+    .description(
+      'show which program uses which library, action and file, and the biggest actions and timelines'
+    )
     .argument('[folder]', 'the folder of the project', '.')
     .option(
       '--touches <name>',
