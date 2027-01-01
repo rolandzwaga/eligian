@@ -71,7 +71,6 @@ import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
 import { startSmokeTrace } from './smoke-trace.js';
-import { isTeardownReport } from './teardown.js';
 
 /** The code of every smoke problem (spec 058 FR-032; plan C1). */
 export const SMOKE_CODES = [
@@ -338,8 +337,6 @@ export async function smokeConfig(
       ).createEngine(configuration);
       engine.on('error', error => {
         const info = error as unknown as EngineErrorInfo & { message: string; cause?: unknown };
-        // Spec 060 FR-020: a detach during renderer setup is a teardown, not a problem
-        if (isTeardownReport(info.message)) return;
         const located = locateEngineError(map, info);
         const timelineUri = located?.action.timelineUri;
         report({
@@ -366,11 +363,6 @@ export async function smokeConfig(
       return engine;
     };
 
-    // Spec 060 FR-020: a step rejected by a detach during renderer setup counts as settled
-    const settleTeardown = (error: unknown) => {
-      if (isTeardownReport(describe(error))) return undefined;
-      throw error;
-    };
     // Spec 060 FR-032: one animation frame after the settle, for the writes Eligius makes on the
     // next frame (a released animateParameter binding), so `stop` cannot run `on leave` first;
     // raced against a timeout so a window without frames cannot hang a step
@@ -383,7 +375,7 @@ export async function smokeConfig(
         });
       });
     const step = async (what: string, run: () => unknown, waits = 0) => {
-      await withTimeout(Promise.resolve(run()).catch(settleTeardown), timeout + waits, what);
+      await withTimeout(Promise.resolve(run()), timeout + waits, what);
       await new Promise(resolve => setTimeout(resolve, SETTLE_MS));
       await nextFrame();
       recording?.sample();
@@ -592,8 +584,6 @@ function captureRuntime(
     const text = args.map(describe).join(' ');
     // Node's own runtime warnings (`(node:1234) TimeoutNegativeWarning: …`) are not the presentation's
     if (/^\(node:\d+\)/.test(text)) return;
-    // Spec 060 FR-020: a detach during renderer setup (the line stays swallowed)
-    if (isTeardownReport(text)) return;
     // Spec 061 phase 3 (FR-036): a route error gets its cause, which names the route, and its source
     const route = describeRouteError(map, { message: text, ...errorDetails(args, text) });
     report({
@@ -620,8 +610,6 @@ function captureRuntime(
     report({ code: 'smoke-console-warn', severity: 'warning', message: text });
   };
   const onRejection = (reason: unknown) => {
-    // Spec 060 FR-020: a detach during renderer setup
-    if (isTeardownReport(describe(reason))) return;
     report({
       code: 'smoke-unhandled-rejection',
       severity: 'error',
@@ -632,7 +620,7 @@ function captureRuntime(
   const thrown = new Set<string>();
   const onException = (error: unknown) => {
     const text = describe(error);
-    if (thrown.has(text) || isTeardownReport(text)) return;
+    if (thrown.has(text)) return;
     thrown.add(text);
     report({
       code: 'smoke-uncaught-exception',

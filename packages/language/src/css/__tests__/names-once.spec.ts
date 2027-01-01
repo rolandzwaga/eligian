@@ -66,7 +66,7 @@ describe('names for the class and selector checks', () => {
     program('selectElement("#one") addClass(" a  c b dd ")');
     expect((await check()).map(([, , message]) => message)).toEqual([
       "Unknown CSS class: 'c'. Did you mean: a, b?",
-      "Unknown CSS class: 'dd'. Did you mean: a, b?",
+      "Unknown CSS class: 'dd'.",
     ]);
   });
 });

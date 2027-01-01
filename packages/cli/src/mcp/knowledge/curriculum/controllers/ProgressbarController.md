@@ -37,6 +37,5 @@ timeline "Progress" in "#stage" using raf {
 
 ## Pitfalls
 
-- Its metadata also lists a `textElement` for a percentage text; Eligian has no argument for it,
-  so the percentage text is not rendered.
+- Its metadata also lists a `textElement` for a percentage text; Eligian has no argument for it.
 - Selecting the track instead of the fill makes the whole track grow.

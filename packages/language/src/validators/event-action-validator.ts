@@ -1,6 +1,5 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
 import { TIMELINE_EVENTS } from '../completion/metadata/timeline-events.generated.js';
-import { findSimilarClasses } from '../css/levenshtein.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
   type EventActionDefinition,
@@ -10,6 +9,7 @@ import {
 import { eligiusTypeToDslAnnotation } from '../utils/event-arg-types.js';
 import { isMessageHandler } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { constantString } from './route-references.js';
@@ -165,7 +165,7 @@ export class EventActionValidator extends BaseValidator {
     // Event not found - generate suggestions using Levenshtein distance
     const allEventNames = TIMELINE_EVENTS.map((event: { name: string }) => event.name);
     const eventNameSet = new Set(allEventNames);
-    const suggestions = findSimilarClasses(eventName, eventNameSet, 2, 3);
+    const suggestions = findSimilar(eventName, eventNameSet);
 
     let message: string;
     if (suggestions.length > 0) {

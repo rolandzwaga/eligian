@@ -11,7 +11,7 @@ layout "./probe-layout.html"
 
 action submitSignup [
   selectElement("form")
-  validateForm({ email: { required: true, email: true }, name: { minLength: 2 } })
+  validateForm({ email: { required: true, email: true }, name: { required: true, minLength: 2 } })
   selectElement("#box")
   if ($operationdata.isValid) {
     removeClass("highlight")
@@ -38,12 +38,14 @@ timeline "main" in "#stage" using raf {
   `if ($operationdata.isValid) { … } else { … }`.
 - Rules per field `name`: `required`, `minLength`, `maxLength`, `pattern` (a regex as a
   string) and `email`. Read a message as `$operationdata.validationErrors.<name>`.
+- A field that is left empty only has to pass `required`, as in HTML: for one that must be
+  filled in, give `required: true` next to `email`, `pattern` or `minLength`.
 
 ## Pitfalls
 
 - The selection must be a `<form>`: an empty selection or another element makes the engine
   throw (`selectedElement is required` / `must be a form element`). The layout must hold it.
-- Fields without a `name` attribute are skipped.
+- Fields without a `name` attribute are skipped, and so are disabled, read-only and hidden ones.
 - Checkboxes and radios are checked once per name: `required` means one of them is checked.
 - The messages are fixed English texts or the browser's own; translate them yourself.
 - `validationRules` is erased; `isValid` and `validationErrors` persist.

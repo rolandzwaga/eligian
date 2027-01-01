@@ -19,7 +19,6 @@ packages/language/src/css/
 ├── selector-validation.ts  # Shared "unknown class/ID in selector" check
 ├── selector-sources.ts     # Selector names: imported CSS ∪ layout HTML; selectorNotInLayout
 ├── parameter-roles.ts      # selector / className roles of action parameters
-├── levenshtein.ts          # Edit distance for suggestions
 ├── css-completion.ts       # IDE autocompletion
 ├── css-hover.ts            # IDE hover information
 ├── css-code-actions.ts     # IDE quick fixes (create missing class / ID)
@@ -28,7 +27,7 @@ packages/language/src/css/
 └── code-action-helpers.ts  # Code action utilities
 ```
 
-There is no barrel file: the package root (`src/index.ts`) re-exports `css-parser`, `css-registry`, `css-service`, `levenshtein`, `selector-parser` and `isCssImport`.
+There is no barrel file: the package root (`src/index.ts`) re-exports `css-parser`, `css-registry`, `css-service`, `selector-parser` and `isCssImport`.
 
 ## CSS Service API (Feature 017)
 
@@ -215,7 +214,7 @@ Real-time validation of CSS class names and selectors used in operation calls. T
 - Validates string literals passed to action parameters with a `selector` / `className` role (`parameter-roles.ts`: roles are inferred from how the action uses the parameter, through nested and library action calls), e.g. `spotlight("#tok-timelin")`
 - Validates the selectors of `with "<sel>" { }`, `at … target "<sel>"`, `on <event> "<sel>"` interactions and the timeline container
 - Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. Optional warning for a selector name the CSS defines but the layout does not contain (the editor setting `eligian.validation.selectorNotInLayout`, off by default; `eligian check --selector-not-in-layout`, `ids` by default)
-- Provides "Did you mean?" suggestions using Levenshtein distance (`findSimilarClasses`)
+- Provides "Did you mean?" suggestions (`findSimilar` of `utils/similar-names.ts`)
 - Validates CSS file syntax errors
 - Hot-reloads validation when CSS files change
 
@@ -280,7 +279,6 @@ type FileOperationError =
 
 **Unit Tests** (`css/__tests__/`):
 - `css-parser.spec.ts`, `css-parser-import.spec.ts`, `css-parser-recovery.spec.ts` (PostCSS parsing, `@import`, error recovery)
-- `levenshtein.spec.ts` (edit distance)
 - `css-registry.spec.ts` (metadata tracking)
 - `selector-parser.spec.ts` (selector parsing)
 - `css-service.spec.ts`, `css-service-url-rewrite.spec.ts`, `css-service-url-rewrite-extra.spec.ts` (CSS service API, URL rewriting)

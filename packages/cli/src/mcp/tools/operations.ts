@@ -18,7 +18,7 @@ import {
   controllerMetadata,
   findOperationsWithDependency,
   findOperationsWithOutput,
-  findSimilarClasses,
+  findSimilar,
   getOperationSignature,
   getOperationsByCategory,
   hostOperations,
@@ -265,7 +265,7 @@ function entriesAnswer(
     cards: [],
     unknown: [...requested]
       .filter(name => !known.has(name))
-      .map(name => ({ name, suggestions: findSimilarClasses(name, known) })),
+      .map(name => ({ name, suggestions: findSimilar(name, known) })),
     entries: all.filter(entry => requested.has(entry.name)),
   };
 }

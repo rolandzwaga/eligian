@@ -1,6 +1,6 @@
 ---
 operation: setFormValue
-card: "Sets the value of the selected input, select or textarea: setFormValue(value), a string, number or boolean. It needs selectedElement. A boolean on a checkbox or radio button sets its checked state; anything else becomes the control's value. getFormData reads a form back into formData."
+card: "Sets the value of the selected input, select or textarea: setFormValue(value), a string, number or boolean. It needs selectedElement. A boolean on a checkbox or radio button sets its checked state; another value checks the ones with that value. On other controls it becomes the value. getFormData reads a form back into formData."
 ---
 
 ## Example
@@ -30,7 +30,8 @@ timeline "main" in "#stage" using raf {
 ## Idioms
 
 - Prefill or reset a control: `selectElement("#email")` then `setFormValue("")` in `on enter`.
-- Check or uncheck a box with `setFormValue(true)` / `setFormValue(false)`.
+- Check or uncheck a box with `setFormValue(true)` / `setFormValue(false)`. Choose one of a group of
+  radio buttons by its value: `selectElement("[name=size]")` then `setFormValue("large")`.
 - Read the form with `getFormData` (on the form element); `validateForm` checks it.
 
 ## Pitfalls

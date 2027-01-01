@@ -5,9 +5,9 @@
  */
 import type { EligianServices } from '../eligian-module.js';
 import type { Program } from '../generated/ast.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { diagnosticCode } from '../validators/codes.js';
 import type { CssString } from './css-strings.js';
-import { findSimilarClasses } from './levenshtein.js';
 import { parseSelector } from './selector-parser.js';
 import { namesNotInLayout, selectorNames } from './selector-sources.js';
 
@@ -38,7 +38,7 @@ function unknownNames(
   return [...new Set(names)]
     .filter(name => !known.has(name))
     .map(name => {
-      const suggestions = findSimilarClasses(name, known, 2, 3);
+      const suggestions = findSimilar(name, known);
       const end = suggestions.length > 0 ? `. Did you mean: ${suggestions.join(', ')}?` : '.';
       return { severity: 'error', code, subject: `${what}: '${name}'`, end, suggestions };
     });

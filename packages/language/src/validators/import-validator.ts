@@ -1,12 +1,12 @@
 import { AstUtils, type LangiumDocument, UriUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../compiler/operations/index.js';
 import { libraryPathKey, resolveLibraryPath } from '../compiler/pipeline/library-path.js';
-import { findSimilarClasses } from '../css/levenshtein.js';
 import type { EligianServices } from '../eligian-module.js';
 import type { DefaultImport, Library, LibraryImport, NamedImport } from '../generated/ast.js';
 import { isLibrary, isLibraryImport } from '../generated/ast.js';
 import { getLibraryImportsOf } from '../utils/action-scope.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { validateAssetType } from './asset-type-validator.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -280,7 +280,7 @@ export class ImportValidator extends BaseValidator {
 
       if (!availableActions.includes(actionName)) {
         // Action not found - suggest similar names using Levenshtein distance
-        const suggestions = findSimilarClasses(actionName, new Set(availableActions));
+        const suggestions = findSimilar(actionName, availableActions);
         const suggestionText =
           suggestions.length > 0 ? ` (Did you mean: ${suggestions.join(', ')}?)` : '';
 

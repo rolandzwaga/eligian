@@ -3,7 +3,9 @@
  * controllers it attaches, and the texts and attributes it sets. What a
  * click or a key starts (`run action()`) counts too.
  */
+
 import type { IEngineConfiguration } from 'eligius';
+import { isPropertyChain } from 'eligius/metadata';
 import {
   type ActionBody,
   type OperationData,
@@ -18,12 +20,9 @@ export type EffectLocation = EligianMapAction['location'];
 
 export type Effect = WalkEvent & { readonly location: EffectLocation };
 
-/** A value the engine resolves at runtime */
-const RUNTIME_CHAIN = /\$(?:operationdata|globaldata|scope)\./;
-
 /** A selector that is known here: not from an item of a loop or from a click */
 export const isKnown = (selector: unknown): selector is string =>
-  typeof selector === 'string' && !RUNTIME_CHAIN.test(selector);
+  typeof selector === 'string' && !isPropertyChain(selector);
 
 /** The actions that a listener starts, with the arguments of the call */
 export function listenerActions(data: OperationData): {

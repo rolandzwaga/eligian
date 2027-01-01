@@ -207,6 +207,7 @@ describe('ELIGIUS_LINT_RULES', () => {
       'E140',
       'E141',
       'E160',
+      'E161',
       'E310',
       'E321',
       'E340',

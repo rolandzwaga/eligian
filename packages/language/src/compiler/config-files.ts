@@ -5,8 +5,10 @@
  * files of the bundle, the preview to addresses of its webview, and `eligian check` reports the
  * ones that do not exist.
  */
+
 import { fileType, isLocalAddress } from '@eligian/shared-utils';
 import type { IEngineConfiguration } from 'eligius';
+import { isPropertyChain } from 'eligius/metadata';
 import { rewriteCssAddresses } from '../css/css-addresses.js';
 import { rewriteHtmlAddresses } from '../html/html-addresses.js';
 
@@ -48,7 +50,6 @@ const ADDRESS_NAME =
 const TEXT_NAME = /^(?:template|text)$/;
 
 const RELATIVE = /^\.\.?\//;
-const RUNTIME_CHAIN = /\$(?:operationdata|globaldata|scope)\./;
 
 /** Between the parts of a text that is put together while playing, and in the place of a part that is not known here */
 const BETWEEN = '\uE000';
@@ -71,7 +72,8 @@ function mapped(
   path: string,
   at?: number
 ): string | undefined {
-  if (!isLocalAddress(address) || RUNTIME_CHAIN.test(address)) return undefined;
+  const isChain: boolean = isPropertyChain(address);
+  if (isChain || !isLocalAddress(address)) return undefined;
   if (isComputed(address)) {
     // The start tells that it is a file of the presentation, the end that it is a picture or so
     if (/^[^\s/\uE000\uE001][^\s\uE000\uE001]*\//.test(address) && fileType(address)) {
@@ -104,7 +106,7 @@ function mapText(walk: Walk, text: string, name: string, path: string): string {
 
 /** The parts of a text that `concatenateStrings` puts together, read as one: an address or a tag can go across them */
 function mapParts(walk: Walk, parts: readonly unknown[], path: string): unknown[] {
-  const isKnown = (part: unknown) => typeof part === 'string' && !RUNTIME_CHAIN.test(part);
+  const isKnown = (part: unknown) => typeof part === 'string' && !isPropertyChain(part);
   const text = parts.map(part => (isKnown(part) ? part : UNKNOWN)).join(BETWEEN);
   const known = mapText(walk, text, 'strings', path).split(BETWEEN);
   return parts.map((part, index) => (isKnown(part) ? known[index] : part));

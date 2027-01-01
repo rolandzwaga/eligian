@@ -6,7 +6,7 @@
  */
 
 import type { AstNode } from 'langium';
-import { findSimilar } from '../utils/string-similarity.js';
+import { findSimilar } from '../../utils/similar-names.js';
 import { findHostOperation, hostSignature } from './host-operations.js';
 import { OPERATION_REGISTRY as GENERATED_REGISTRY } from './registry.generated.js';
 import type { OperationSignature } from './types.js';
@@ -219,19 +219,14 @@ export function searchOperations(query: string): OperationSignature[] {
  * Uses Levenshtein distance for similarity matching.
  *
  * @param unknownName - The unknown operation name
- * @param maxSuggestions - Maximum number of suggestions to return (default: 3)
- * @returns Array of suggested operation names
+ * @returns At most three operation names
  *
  * @example
  * const suggestions = suggestSimilarOperations('adClass'); // typo
  * // ['addClass', 'toggleClass', 'removeClass']
  */
-export function suggestSimilarOperations(
-  unknownName: string,
-  maxSuggestions: number = 3,
-  maxDistance: number = 3
-): string[] {
-  return findSimilar(unknownName, Object.keys(OPERATION_REGISTRY), maxSuggestions, maxDistance);
+export function suggestSimilarOperations(unknownName: string): string[] {
+  return findSimilar(unknownName, Object.keys(OPERATION_REGISTRY));
 }
 
 /**

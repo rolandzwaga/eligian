@@ -1,6 +1,5 @@
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { hasOperation } from '../../compiler/operations/index.js';
-import { findSimilar } from '../../compiler/utils/string-similarity.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import {
   type Expression,
@@ -25,6 +24,7 @@ import {
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { operationListOwner } from '../../utils/operation-list-owner.js';
 import { operationListInfo } from '../../utils/operation-lists.js';
+import { findSimilar } from '../../utils/similar-names.js';
 import { isOpenEvent } from '../../utils/time-constants.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';

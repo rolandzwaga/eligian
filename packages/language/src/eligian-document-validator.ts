@@ -26,7 +26,6 @@ import { isValidationProblem } from 'typir';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { ignoresIn, isSilenced } from './analysis/ignore.js';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
-import { findSimilarClasses } from './css/levenshtein.js';
 import { readingNamesOnce } from './css/selector-sources.js';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianScopeProvider } from './eligian-scope-provider.js';
@@ -41,6 +40,7 @@ import {
   isVariableDeclaration,
 } from './generated/ast.js';
 import { codeAndLine } from './utils/diagnostic-record.js';
+import { findSimilar } from './utils/similar-names.js';
 import { labeledEvents } from './utils/time-constants.js';
 import { diagnosticCode } from './validators/codes.js';
 
@@ -90,7 +90,7 @@ function unknownLabel(
     };
   }
   const names = timeline ? labeledEvents(timeline).map(label => label.name!) : [];
-  const suggestions = findSimilarClasses(name, new Set(names));
+  const suggestions = findSimilar(name, names);
   return {
     message:
       suggestions.length > 0 ? `${message} Did you mean: ${suggestions.join(', ')}?` : message,
@@ -103,7 +103,7 @@ function unknownMessage(
   name: string,
   names: readonly string[]
 ): { message: string; suggestions: string[] } {
-  const suggestions = findSimilarClasses(name, new Set(names));
+  const suggestions = findSimilar(name, names);
   const hint =
     suggestions.length > 0
       ? `Did you mean: ${suggestions.join(', ')}?`

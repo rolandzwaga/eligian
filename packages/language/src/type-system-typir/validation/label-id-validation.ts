@@ -7,7 +7,7 @@
  * @module type-system-typir/validation/label-id-validation
  */
 
-import { findSimilarClasses } from '../../css/levenshtein.js';
+import { findSimilar } from '../../utils/similar-names.js';
 import { diagnosticCode } from '../../validators/codes.js';
 import type { LabelRegistryService } from '../utils/label-registry.js';
 
@@ -71,7 +71,7 @@ export function validateLabelID(
   }
 
   // Generate suggestions using Levenshtein distance (threshold: ≤2)
-  const suggestions = findSimilarClasses(labelId, new Set(availableLabelIDs), 2);
+  const suggestions = findSimilar(labelId, availableLabelIDs);
 
   const hint =
     suggestions.length > 0

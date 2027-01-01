@@ -3,7 +3,7 @@
  * ("did you mean …?") and completion. Not exhaustive: an unknown name is a
  * warning, since an element can also receive custom events.
  */
-import { levenshteinDistance } from '../css/levenshtein.js';
+import { findSimilar } from './similar-names.js';
 
 /** Common DOM events, grouped by kind, with a short description for completion. */
 export const DOM_EVENTS: ReadonlyMap<string, string> = new Map([
@@ -60,12 +60,5 @@ export const DOM_EVENTS: ReadonlyMap<string, string> = new Map([
   ['load', 'A resource (image, iframe) has loaded'],
 ]);
 
-/** Known event names within edit distance 2 of `name`, closest first (at most 3). */
-export function similarDomEvents(name: string): string[] {
-  return [...DOM_EVENTS.keys()]
-    .map(event => ({ event, distance: levenshteinDistance(name, event, 2) }))
-    .filter(candidate => candidate.distance <= 2)
-    .sort((a, b) => a.distance - b.distance)
-    .slice(0, 3)
-    .map(candidate => candidate.event);
-}
+/** Known event names close to `name`, closest first (at most 3). */
+export const similarDomEvents = (name: string): string[] => findSimilar(name, DOM_EVENTS.keys());
