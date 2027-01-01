@@ -15,7 +15,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import type { CompileDiagnostic, Program, SourceLocation } from '@eligian/language';
 import { timelineNamed, timelineNames } from '@eligian/language/mcp';
-import { expandPatterns, isLibrary, otherFile } from '../check/check-command.js';
+import { inputFiles, isLibrary } from '../check/check-command.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
 import { CompilationError, compileFile, ParseError } from '../compile-file.js';
 import type { TraceFilter } from '../trace/trace.js';
@@ -71,12 +71,9 @@ export async function runSmoke(
   patterns: readonly string[],
   options: SmokeCommandOptions
 ): Promise<SmokeOutcome> {
-  const other = otherFile(patterns, options.cwd);
-  if (other) return { output: other, exitCode: 2 };
-  const files = await expandPatterns(patterns, options.cwd);
-  if (files.length === 0) {
-    return { output: `No .eligian files match ${patterns.join(' ')}`, exitCode: 2 };
-  }
+  const input = await inputFiles(patterns, options.cwd);
+  if ('error' in input) return { output: input.error, exitCode: 2 };
+  const { files } = input;
   const libraries = new Set<string>();
   for (const file of files) {
     if (isLibrary(await fs.readFile(file, 'utf-8'))) libraries.add(file);

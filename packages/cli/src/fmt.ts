@@ -10,7 +10,7 @@
  */
 import * as fs from 'node:fs/promises';
 import { formatSource } from '@eligian/language';
-import { expandPatterns, otherFile } from './check/check-command.js';
+import { inputFiles } from './check/check-command.js';
 import { displayPath, escapeData, escapeProperty } from './check/reporters.js';
 
 export interface FmtOptions {
@@ -137,12 +137,9 @@ export async function runFmt(
   patterns: readonly string[],
   options: FmtOptions
 ): Promise<FmtOutcome> {
-  const other = otherFile(patterns, options.cwd);
-  if (other) return { output: other, exitCode: 2 };
-  const files = await expandPatterns(patterns, options.cwd);
-  if (files.length === 0) {
-    return { output: `No .eligian files match ${patterns.join(' ')}`, exitCode: 2 };
-  }
+  const input = await inputFiles(patterns, options.cwd);
+  if ('error' in input) return { output: input.error, exitCode: 2 };
+  const { files } = input;
   const out: string[] = [];
   let unformatted = 0;
   let failed = 0;
