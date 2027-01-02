@@ -18,12 +18,22 @@ const CODES = new Set([
   'operation-data-not-set',
 ]);
 
+const HINT = 'Did you mean: ';
+
+/** The names at the end of a message: `… Did you mean: red, rend?` */
+function suggestedIn(message: string): readonly string[] {
+  const start = message.lastIndexOf(HINT);
+  return start >= 0 && message.endsWith('?')
+    ? message.slice(start + HINT.length, -1).split(', ')
+    : [];
+}
+
 /**
  * What to write in the place of `text`, for the CSS that operations set (style-check.ts). Those
  * findings come back from the editor without their data, so the message has to say it.
  */
 function cssReplacements({ code, message }: Diagnostic, text: string): readonly string[] {
-  const suggested = /Did you mean: (.+)\?$/.exec(messageText(message))?.[1].split(', ') ?? [];
+  const suggested = suggestedIn(messageText(message));
   const quote = /^["']/.exec(text)?.[0] ?? '';
   if (code === 'css-unknown-property') return suggested.map(name => `${quote}${name}${quote}`);
   // `rgb()` is only the name of a function
@@ -33,7 +43,7 @@ function cssReplacements({ code, message }: Diagnostic, text: string): readonly 
 }
 
 /** A number of which the nearest that fits is known (`-5` → `0`) is only replaced by that when it is written there */
-const isNumber = (text: string): boolean => /^-?\d*\.?\d+$/.test(text);
+const isNumber = (text: string): boolean => /^-?(?:\d+(?:\.\d+)?|\.\d+)$/.test(text);
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
