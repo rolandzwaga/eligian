@@ -12,10 +12,17 @@ import {
   type Parameter,
 } from '../generated/ast.js';
 import { findSimilar } from '../utils/similar-names.js';
+import { conditionsAround } from './branch-conditions.js';
+import { canHold } from './conditions.js';
 import { engineFails } from './engine-failures.js';
 import { declaredType } from './expression-types.js';
 import { type Misfit, misfits, type Place } from './misfits.js';
-import { type ParameterUse, usesOfParameter } from './parameter-uses.js';
+import {
+  implicitArguments,
+  type ParameterUse,
+  usesOfParameter,
+  whenCalled,
+} from './parameter-uses.js';
 import { parameterTypes } from './signature-types.js';
 import { givesTo, type TweenProblem, tweenProblems } from './tween-vars.js';
 import { fits, fixedValues, jsonType, showType, type Type } from './types.js';
@@ -164,12 +171,13 @@ export function operationArgumentProblems(
 /**
  * What is wrong with the value that `parameter` of `action` gets. A wrong type is an error when
  * the engine cannot do anything with it, and, for a parameter with an annotation, in a call that is
- * an event itself (`isEvent`). `place`: where to report it, when that is not the argument itself.
+ * an event itself (`isEvent`). `place`: where to report an item of a `stagger`, which is no argument.
  */
 export function actionArgumentProblems(
   action: ActionDefinition,
   parameter: Parameter,
   argument: Expression,
+  call: OperationCall,
   isEvent: boolean,
   place?: Place
 ): readonly ArgumentProblem[] {
@@ -178,9 +186,15 @@ export function actionArgumentProblems(
   const declared = declaredType(parameter);
   const undeclared = misfits(argument, declared, at);
   const promised = isPromised(argument);
-  const ofUses = usesOfParameter(parameter)
+  const around = conditionsAround(call);
+  const item = implicitArguments(call) > 0 ? argument : undefined;
+  const uses = usesOfParameter(parameter).filter(({ when }) => {
+    const reached = whenCalled(when, action, call, item);
+    return canHold(reached) === 'possible' && canHold(reached, around) !== 'impossible';
+  });
+  const ofUses = uses
     // One that contradicts the annotation is reported in the action
-    .filter(use => !use.depends && fits(declared, use.type))
+    .filter(use => fits(declared, use.type))
     .flatMap(use =>
       misfits(argument, use.type, at).map(misfit => ({
         misfit,
@@ -208,8 +222,8 @@ export function actionArgumentProblems(
     if (!before || (each.fails && !before.fails)) byPath.set(key, each);
   }
   const tweens = new Map(
-    usesOfParameter(parameter).flatMap(({ receiver, input, depends, depth }) =>
-      receiver === 'tween' && isSide(input) && !depends && depth === 0
+    uses.flatMap(({ receiver, input, depth }) =>
+      receiver === 'tween' && isSide(input) && depth === 0
         ? tweenProblems(input, argument).map(problem => [problem.path, problem] as const)
         : []
     )

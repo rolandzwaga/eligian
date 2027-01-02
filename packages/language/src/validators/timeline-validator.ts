@@ -4,14 +4,12 @@ import { interactionLabelTimes } from '../compiler/transformers/navigate-operati
 import {
   markTimeUnknownMessage,
   NOTE_TIME_UNKNOWN_MESSAGE,
-  outsideTimeline,
   reportedElsewhere,
   resolveRouteTime,
 } from '../compiler/transformers/route-times.js';
 import {
   evaluateTimeAt,
   labelSpans,
-  rangeLength,
   resolveTimelineTimes,
 } from '../compiler/transformers/time-resolver.js';
 import {
@@ -49,6 +47,13 @@ import {
   type TimeValue,
   type VariableReference,
 } from '../generated/ast.js';
+import {
+  endsTooSoon,
+  isAfterLength,
+  isBeforeStart,
+  isNoLength,
+  outOfPlace,
+} from '../typing/places.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   containsRelativeTime,
@@ -261,7 +266,7 @@ export class TimelineValidator extends BaseValidator {
     }
     const { duration } = resolveTimelineTimes(timeline);
     if (duration === undefined) return; // The time has an error of its own
-    if (duration <= 0) {
+    if (isNoLength(duration)) {
       accept('error', `Timeline duration must be greater than 0 (got ${duration}s)`, {
         node: timeline,
         property: 'duration',
@@ -285,7 +290,7 @@ export class TimelineValidator extends BaseValidator {
     const startOf = (event: TimelineEvent, start: TimeExpression | undefined) =>
       resolved.events.get(event)?.[0]?.start ?? evaluateTimeAt(start, undefined, labels);
     const checkStart = (start: number | undefined, info: DiagnosticInfo<AstNode>) => {
-      if (start === undefined || start >= 0) return;
+      if (start === undefined || !isBeforeStart(start)) return;
       accept(
         'error',
         `Timeline event start time cannot be negative (got ${formatSeconds(start)})`,
@@ -307,7 +312,7 @@ export class TimelineValidator extends BaseValidator {
         return;
       }
       const length = lengthOf(expr, labels);
-      if (length !== undefined && roundTime(length) <= 0) {
+      if (length !== undefined && isNoLength(roundTime(length))) {
         accept('error', `${what} must be greater than 0 (got ${formatSeconds(length)})`, {
           ...info,
           code,
@@ -357,8 +362,11 @@ export class TimelineValidator extends BaseValidator {
           continue;
         }
         const span = resolved.events.get(event)?.[0];
-        const length = span?.end === undefined ? rangeLength(range, labels) : span.end - span.start;
-        if (length === undefined || length > 0) continue;
+        const isTooShort =
+          span?.end === undefined
+            ? endsTooSoon(range, labels)
+            : isNoLength(roundTime(span.end - span.start));
+        if (!isTooShort) continue;
         const text = (seconds: number | undefined, expr: TimeExpression | undefined) =>
           seconds === undefined ? expr?.$cstNode?.text : formatSeconds(seconds);
         accept(
@@ -381,16 +389,16 @@ export class TimelineValidator extends BaseValidator {
     const { events, duration } = resolveTimelineTimes(timeline);
     for (const [event, spans] of events) {
       if (isSequenceBlock(event)) continue;
-      const late = spans.findIndex(({ start }) => outsideTimeline(start, timeline, duration));
+      const late = spans.findIndex(({ start }) => outOfPlace(start, timeline, duration));
       // Before the start: event-start-negative
-      if (late === -1 || spans[late].start < 0) continue;
+      if (late === -1 || isBeforeStart(spans[late].start)) continue;
       const what = isStaggerBlock(event) ? `Item ${late + 1} of this stagger` : 'This event';
       const fix = timeline.duration
         ? "raise the timeline's duration"
         : 'an event without an end does not make the timeline longer, so state its duration ("using raf duration 10s")';
       accept(
         'warning',
-        `${what} ${outsideTimeline(spans[late].start, timeline, duration)}, so it never starts: ${fix}`,
+        `${what} ${outOfPlace(spans[late].start, timeline, duration)}, so it never starts: ${fix}`,
         {
           node: event,
           ...(isTimedEvent(event) ? { property: 'timeRange' as const } : {}),
@@ -415,7 +423,9 @@ export class TimelineValidator extends BaseValidator {
       `${what} ends at ${formatSeconds(end)}, after the timeline's duration (${formatSeconds(duration)}), so its end is never reached`;
     // One that also starts too late is reported there
     const isLate = (span: EventSpan | undefined): span is TimeSpan =>
-      span?.end !== undefined && span.end > duration && span.start <= duration;
+      span?.end !== undefined &&
+      isAfterLength(span.end, duration) &&
+      !isAfterLength(span.start, duration);
     for (const [event, spans] of events) {
       if (isTimedEvent(event)) {
         const [span] = spans;
@@ -462,7 +472,7 @@ export class TimelineValidator extends BaseValidator {
         property: 'step',
         code: diagnosticCode('timeline-step-invalid'),
       });
-    } else if (step !== undefined && step <= 0) {
+    } else if (step !== undefined && isNoLength(step)) {
       accept('error', `The step of a timeline must be greater than 0 (got ${step}s)`, {
         node: timeline,
         property: 'step',
@@ -712,7 +722,7 @@ export class TimelineValidator extends BaseValidator {
           report(markTimeUnknownMessage(mark.name), 'mark-time-unknown');
         }
       } else {
-        const outside = outsideTimeline(time, timeline, duration);
+        const outside = outOfPlace(time, timeline, duration);
         if (outside) report(`Mark '${mark.name}' ${outside}`, 'mark-time-out-of-range');
       }
     }
@@ -730,7 +740,7 @@ export class TimelineValidator extends BaseValidator {
       if (time === undefined) {
         if (!reportedElsewhere(note.time)) report(NOTE_TIME_UNKNOWN_MESSAGE, 'note-time-unknown');
       } else {
-        const outside = outsideTimeline(time, timeline, resolved.duration);
+        const outside = outOfPlace(time, timeline, resolved.duration);
         if (outside) report(`This note ${outside}`, 'note-time-out-of-range');
       }
     }

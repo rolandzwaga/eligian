@@ -9,6 +9,7 @@ import {
   type LibraryImport,
   type Program,
 } from '../generated/ast.js';
+import { positionProblem } from '../typing/places.js';
 import { DOM_EVENTS, similarDomEvents } from '../utils/dom-events.js';
 import { invalidKeyName } from '../utils/key-names.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -17,6 +18,8 @@ import { runtimeValueIn } from '../utils/runtime-value.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { reportOnEntries } from './operation-call/library-host-names.js';
+
+const POSITION_CODE = diagnosticCode('position-out-of-range');
 
 /** Why the program has no timeline to navigate to; undefined when it has. */
 function unknownTargetMessage(
@@ -62,8 +65,24 @@ export class NavigateValidator extends BaseValidator {
     }
   }
 
+  /** The position of a `seek` or `navigate … at` lies in the timeline. */
+  checkPosition(node: InteractionStatement, accept: ValidationAcceptor): void {
+    const program = this.getProgram(node);
+    const problem = program && positionProblem(node, program);
+    if (!problem || this.isOff(problem.severity)) return;
+    accept(problem.severity, problem.message, {
+      node,
+      property: 'position',
+      code: POSITION_CODE,
+    });
+  }
+
+  private isOff(severity: 'error' | 'warning'): boolean {
+    return severity === 'warning' && !this.services.validation.Settings.types;
+  }
+
   /**
-   * A library has no timelines, so the targets in its actions are checked by the programs that
+   * A library has no timelines, so the targets and positions in its actions are checked by the programs that
    * reach them: on the import entry, once per entry and name.
    */
   checkLibraryNavigateTargets(node: LibraryImport, accept: ValidationAcceptor): void {
@@ -73,7 +92,18 @@ export class NavigateValidator extends BaseValidator {
     const report = reportOnEntries(node, accept);
     for (const { libraryImport, entry, action, libraryPath } of scope.getLibraryActions(program)) {
       if (libraryImport !== node) continue;
-      for (const { target } of AstUtils.streamAllContents(action).filter(isInteractionStatement)) {
+      for (const statement of AstUtils.streamAllContents(action).filter(isInteractionStatement)) {
+        const { target, position } = statement;
+        const problem = positionProblem(statement, program);
+        if (problem && !this.isOff(problem.severity)) {
+          report(
+            entry,
+            `${statement.verb} ${target ?? ''} ${position?.$cstNode?.text}`,
+            problem.severity,
+            `${problem.message} (in action '${action.name}', ${libraryPath})`,
+            POSITION_CODE
+          );
+        }
         const message = target === undefined ? undefined : unknownTargetMessage(program, target);
         if (target === undefined || message === undefined) continue;
         report(

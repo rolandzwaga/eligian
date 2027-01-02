@@ -178,7 +178,13 @@ export class ParameterValidator extends BaseValidator {
     const isEvent = isEventCall(call);
     parameters.forEach((parameter, index) => {
       const place = { node: call, property: 'args', index };
-      for (const problem of actionArgumentProblems(action, parameter, call.args[index], isEvent)) {
+      for (const problem of actionArgumentProblems(
+        action,
+        parameter,
+        call.args[index],
+        call,
+        isEvent
+      )) {
         this.report(problem, place, accept);
       }
     });
@@ -187,7 +193,7 @@ export class ParameterValidator extends BaseValidator {
     if (implicit === 0 || !item || !isStaggerBlock(stagger)) return;
     for (const { value, node } of itemsOf(stagger.items)) {
       const place = value === node ? undefined : { node };
-      for (const problem of actionArgumentProblems(action, item, value, false, place)) {
+      for (const problem of actionArgumentProblems(action, item, value, call, false, place)) {
         this.report(problem, { node }, accept);
       }
     }

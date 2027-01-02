@@ -41,11 +41,14 @@ export type Condition =
 
 export type Answer = 'possible' | 'impossible' | 'unknown';
 
+const sumOfName = (name: string): Sum => ({
+  names: new Map([[name, { over: 1n, under: 1n }]]),
+  constant: ZERO,
+});
+
 /** A number, or the value of a name */
 export function sumOf(value: number | string): Sum | undefined {
-  if (typeof value === 'string') {
-    return { names: new Map([[value, { over: 1n, under: 1n }]]), constant: ZERO };
-  }
+  if (typeof value === 'string') return sumOfName(value);
   const constant = fractionOf(value);
   return constant && { names: new Map(), constant };
 }
@@ -85,6 +88,8 @@ export const dividedBy = (a: Operand, b: Operand): Operand =>
     : undefined;
 
 export const UNKNOWN: Condition = { kind: 'unknown' };
+export const ALWAYS: Condition = { kind: 'all', of: [] };
+export const NEVER: Condition = { kind: 'any', of: [] };
 export const all = (...of: readonly Condition[]): Condition => ({ kind: 'all', of });
 export const any = (...of: readonly Condition[]): Condition => ({ kind: 'any', of });
 export const oneOf = (name: string, values: readonly (string | boolean)[]): Condition => ({
@@ -287,17 +292,24 @@ function numbersCanHold(way: Way): Answer {
 const best = (answers: readonly Answer[]): Answer =>
   (['possible', 'unknown'] as const).find(answer => answers.includes(answer)) ?? 'impossible';
 
-/** `"5" > 3` converts, and `"a"` is neither above 3 nor not: no certain answer for such a name */
-const mixesKinds = ({ texts, limits, zeros, others }: Way): boolean =>
-  texts.size > 0 &&
-  [...limits.map(({ sum }) => sum), ...zeros, ...others].some(({ names }) =>
-    [...names.keys()].some(name => texts.has(name))
+/** The names that are compared with texts and with numbers */
+const mixedNames = ({ texts, limits, zeros, others }: Way): readonly Texts[] => {
+  const numbers = new Set(
+    [...limits.map(({ sum }) => sum), ...zeros, ...others].flatMap(({ names }) => [...names.keys()])
   );
+  return [...texts].filter(([name]) => numbers.has(name)).map(([, each]) => each);
+};
 
+/**
+ * `"5" > 3` converts, and `"a"` is neither above 3 nor not. So of a name that can be a text there is
+ * no certain answer, unless it is enough that it is a number.
+ */
 function wayCanHold(way: Way): Answer {
-  if (mixesKinds(way)) return 'unknown';
+  const mixed = mixedNames(way);
   const answer = numbersCanHold(way);
-  return answer === 'possible' && way.unsure ? 'unknown' : answer;
+  if (mixed.length === 0) return answer === 'possible' && way.unsure ? 'unknown' : answer;
+  const canBeNumbers = mixed.every(({ allowed }) => allowed === undefined);
+  return answer === 'possible' && canBeNumbers && !way.unsure ? 'possible' : 'unknown';
 }
 
 /** Whether there are values with which all of `conditions` are true */
@@ -334,4 +346,78 @@ export function canHold(...conditions: readonly Condition[]): Answer {
     return found;
   };
   return from(START, conditions, []);
+}
+
+/** Whether `condition` cannot be true where `facts` are, which can be true themselves */
+export const breaks = (condition: Condition, ...facts: readonly Condition[]): boolean =>
+  canHold(...facts) !== 'impossible' && canHold(...facts, condition) === 'impossible';
+
+/** Whether `condition` is always true */
+export const follows = (condition: Condition): boolean => canHold(not(condition)) === 'impossible';
+
+/** What comes in the place of a name: a number or another name, or a text or a boolean */
+export type Filling = { readonly sum: Sum } | { readonly value: string | boolean };
+
+/** A name that stays as it is */
+export const sameName = (name: string): Filling => ({ sum: sumOfName(name) });
+
+/** The name that `sum` is, when it is nothing more than that */
+function onlyName({ names, constant }: Sum): string | undefined {
+  const [[name, factor] = []] = names;
+  return names.size === 1 && signOf(constant) === 0 && factor?.over === 1n && factor.under === 1n
+    ? name
+    : undefined;
+}
+
+/** `a = b` where `a` is the text or boolean `value`. A text is no number, as in the engine (`===`) */
+function equalToValue(sum: Sum, name: string, value: string | boolean, is: boolean): Condition {
+  const factor = sum.names.get(name);
+  const rest = factor && join(scale(sum, invert(negative(factor))), sumOfName(name));
+  const other = rest && onlyName(rest);
+  if (other !== undefined) return { kind: 'one of', name: other, values: [value], is };
+  return rest?.names.size === 0 ? (is ? NEVER : ALWAYS) : UNKNOWN;
+}
+
+/**
+ * `condition` with other values in the place of its names: what an action asks, for one of its
+ * calls. `fill` gives `undefined` for what is not known there.
+ */
+export function fillIn(
+  condition: Condition,
+  fill: (name: string) => Filling | undefined
+): Condition {
+  switch (condition.kind) {
+    case 'unknown':
+      return condition;
+    case 'all':
+    case 'any':
+      return { kind: condition.kind, of: condition.of.map(each => fillIn(each, fill)) };
+    case 'one of': {
+      const filling = fill(condition.name);
+      if (!filling) return UNKNOWN;
+      if ('value' in filling) {
+        return condition.values.includes(filling.value) === condition.is ? ALWAYS : NEVER;
+      }
+      const name = onlyName(filling.sum);
+      if (name !== undefined) return { ...condition, name };
+      return filling.sum.names.size > 0 ? UNKNOWN : condition.is ? NEVER : ALWAYS;
+    }
+    case 'sum': {
+      const { sum, relation } = condition;
+      let filled: Sum = { names: new Map(), constant: sum.constant };
+      for (const [name, factor] of sum.names) {
+        const filling = fill(name);
+        if (!filling) return UNKNOWN;
+        if ('value' in filling) {
+          const isEquality = relation === '=' || relation === '!=';
+          // One at a time: what is left has the other name, which is filled in as well
+          return isEquality
+            ? fillIn(equalToValue(sum, name, filling.value, relation === '='), fill)
+            : UNKNOWN;
+        }
+        filled = join(filled, scale(filling.sum, factor));
+      }
+      return { kind: 'sum', sum: filled, relation };
+    }
+  }
 }

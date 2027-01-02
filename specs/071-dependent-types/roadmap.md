@@ -130,7 +130,7 @@ Exit: no answer that contradicts Z3, and the table of step 4.
 | `tween` with a `duration`, `delay` or `repeatDelay` below 0 | throws, and is an error in Eligian already |
 | `calc` divided by 0 | `Infinity` or `NaN`, which the next operation gets |
 
-### Phase 2: places, and the checks that exist (G3, G4)
+### Phase 2: places, and the checks that exist (G3, G4) (done 2027-01-02)
 
 1. The facts of a place: the length of a timeline (also of a media file, with its margin of 0.1 s), an event, an item of a `sequence` or `stagger`, and a list that is written in the program. An open range, an `on leave` and the verb of an interaction have no event length.
 2. The conditions of the `if`s around a value, in the action and in the actions that it calls.
@@ -138,6 +138,17 @@ Exit: no answer that contradicts Z3, and the table of step 4.
 4. New: `seek` and `navigate … at` outside the timeline.
 
 Exit: the recording is the same, apart from step 4. `outsideTimeline` is gone.
+
+What came out:
+
+- The places are in `typing/places.ts`, the conditions of the `if`s in `typing/branch-conditions.ts`. `ParameterUse.depends` became `when`, a condition on the parameters of the action; each call fills in its values.
+- The recording of every program in the repository (600 findings) is the same, and nothing in it had a wrong `seek`.
+- By D6, `seek` is an error and `navigate … at` a warning. Tried on the engine: `seek(99)` and `seek(-1)` leave the position alone, `switchTimeline(uri, 50)` goes to the end and `-1` to the start. Both have the code `position-out-of-range`.
+- In an action, a `seek` is about the timeline that plays then, so it has to be wrong in all timelines of the program.
+- A condition on a value that is only known while playing (`if ($globaldata.compact)`) leaves both ways open, so a wrong value inside it is a finding (D4). A condition on a field of a loop item says nothing certain, because each item can be another one.
+- Labels that come later are still found by their order in the file. That is about a name, not about a value, and a condition would only hide the comparison.
+- The facts of an event, an item and a list wait for phase 4, the first that asks for them: a fact that nothing uses is dead code.
+- `eligian check` on the tour: 2.03 s, before and after.
 
 ### Phase 3: what Eligius describes (G2)
 

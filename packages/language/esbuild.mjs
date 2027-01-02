@@ -14,7 +14,7 @@ const ctxCjs = await esbuild.context({
   entryPoints: ['src/index.ts'],
   outfile: 'dist/index.cjs',
   bundle: true,
-  target: 'ES2017',
+  target: 'ES2020',
   format: 'cjs',
   loader: { '.ts': 'ts', '.json': 'json' },
   // Bundle everything except vscode and problematic ESM packages

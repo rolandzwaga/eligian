@@ -27,7 +27,9 @@ action place(text, how) [ selectElement("#a") setElementContent(text, how) ]
 | `misfits.ts`, `check-arguments.ts` | Where a value does not fit, and what to say about it |
 | `check-control-flow.ts` | Whether a value fits as the condition of an `if`, and as the list of a `for` |
 | `engine-failures.ts` | With which values an operation throws or does nothing, and the limits of its numbers |
-| `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)). No check uses it yet |
+| `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)) |
+| `places.ts` | What is known of the place of a time: the length of its timeline, and what came before. The checks of events, marks, notes, routes, `seek` and `navigate … at` |
+| `branch-conditions.ts` | The `if`s around a place, as conditions. `parameter-uses.ts` keeps them with each use (`when`), and fills in the values of a call |
 | `step-types.ts` | What `$operationdata.<name>` is at each step. `../dataflow/operation-dataflow.ts` writes it down while it walks through the operations |
 | `tween-vars.ts` | The settings of a `tween`, by Eligius' own rules |
 | `json-type.ts` | The type of a file that `loadJson` reads |

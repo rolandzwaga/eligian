@@ -1,6 +1,6 @@
 # Eligian Language Specification
 
-**Version**: 1.20.0
+**Version**: 1.21.0
 **Last Updated**: 2027-01-01
 **Status**: Living Document - Updated with every language feature change
 
@@ -2570,7 +2570,9 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   statement is in (in an action: of the first timeline).
 - **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the marks and
   labels of the timeline it is in, in any order (`seek vscode`, `seek intro.end`); a `navigate`
-  position those of the target timeline (`navigate "Chapter" at vscode`). See
+  position those of the target timeline (`navigate "Chapter" at vscode`). A position
+  that the timeline does not have is `position-out-of-range`: an error for `seek`, which the engine
+  then ignores, and a warning for `navigate`, which goes to the start or the end. See
   "Time Constants, Marks and Event Labels" in §6.3.
 - **`run`** starts an action (not an operation: wrap it in an action). The listener stores the
   arguments, so they must be known at compile time: literals and constants, not parameters,
@@ -4959,6 +4961,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |
 | 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |
