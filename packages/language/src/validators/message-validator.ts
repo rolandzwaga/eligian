@@ -1,8 +1,10 @@
-import { AstUtils, type ValidationAcceptor } from 'langium';
+import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import {
+  type ArrayLiteral,
   type EventActionDefinition,
   type InteractionStatement,
+  isArrayLiteral,
   isChannelDeclaration,
   isEventActionDefinition,
   isLibraryImport,
@@ -13,31 +15,50 @@ import {
   type LibraryImport,
   type MessageCall,
   type MessageDeclaration,
+  type OperationCall,
   type Program,
   type SendStatement,
 } from '../generated/ast.js';
 import { expected, given } from '../typing/check-arguments.js';
 import { typeOf } from '../typing/expression-types.js';
 import { ANY, annotated, fits, jsonType, showAnnotation } from '../typing/types.js';
+import { getActionScopeRoot } from '../utils/action-scope.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   channelOf,
+  getVisibleMessages,
   handlerArguments,
   isMessageHandler,
   messageArgumentType,
   messageCallsIn,
   messageSignature,
+  messagesOfProgram,
   ownMessages,
   resolveMessage,
 } from '../utils/message-scope.js';
 import { messageTextAsHtml } from '../utils/message-text.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { getActions } from '../utils/program-helpers.js';
 import { runtimeValueIn } from '../utils/runtime-value.js';
+import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
+import { constantString } from './route-references.js';
 
 const NO_CHANNEL =
   'This program has no channel, so the message reaches nobody. Add one, the same in every presentation that belongs together: channel "<name>"';
+
+const unknownMessage = (name: string, known: readonly MessageDeclaration[]): string => {
+  if (known.length === 0) {
+    return `There is no message '${name}': the program declares none. Declare it: message ${name}()`;
+  }
+  const similar = findSimilar(
+    name,
+    known.map(message => message.name)
+  );
+  const hint = similar.length > 0 ? `. Did you mean: ${similar.join(', ')}?` : '';
+  return `There is no message '${name}'${hint}`;
+};
 
 /** Validations of messages between presentations (spec 067). */
 export class MessageValidator extends BaseValidator {
@@ -129,19 +150,85 @@ export class MessageValidator extends BaseValidator {
   checkMessageCall(call: MessageCall, accept: ValidationAcceptor): void {
     const message = call.message?.ref;
     if (!message) return; // unresolved-reference, or a syntax error
-    const name = call.message.$refText;
+    this.reportArguments(message, call.message.$refText, call, accept);
+  }
+
+  /** The same for the operation `sendMessage("<name>", [ … ])`, which `send` compiles to. */
+  checkSendMessage(call: OperationCall, accept: ValidationAcceptor): void {
+    if (getOperationCallName(call) !== 'sendMessage') return;
+    const [messageName, messageArgs] = call.args;
+    const name = constantString(messageName);
+    const known = this.messagesAround(call);
+    if (name === undefined || !known) return;
+    const message = known.find(each => each.name === name);
+    if (message) {
+      if (isArrayLiteral(messageArgs)) {
+        this.reportArguments(message, name, messageArgs, accept);
+      }
+      return;
+    }
+    // The program that imports a library can know more messages
+    if (!this.getProgram(call)) return;
+    accept('error', unknownMessage(name, known), {
+      node: messageName,
+      code: diagnosticCode('unknown-message'),
+    });
+  }
+
+  /** `on event "message"` runs for the message that its topic names. */
+  checkMessageTopic(node: EventActionDefinition, accept: ValidationAcceptor): void {
+    if (node.eventName !== 'message' || !this.getProgram(node)) return;
+    const known = this.messagesAround(node) ?? [];
+    const { eventTopic: topic } = node;
+    // Without messages it can be an event of the page that embeds the presentation
+    if (known.length === 0 || known.some(({ name }) => name === topic)) return;
+    accept(
+      'warning',
+      formatValidationMessage(
+        topic === undefined
+          ? 'No message starts this: a message comes with its name as the topic'
+          : `No message starts this. ${unknownMessage(topic, known)}`,
+        'Write `on message <name> action …`'
+      ),
+      {
+        node,
+        property: topic === undefined ? 'eventName' : 'eventTopic',
+        code: diagnosticCode('unknown-message'),
+      }
+    );
+  }
+
+  /** The messages by the names they have on the channel; undefined when nothing knows them */
+  private messagesAround(node: AstNode): readonly MessageDeclaration[] | undefined {
+    const { resolveLibrary } = this.scope;
+    const program = this.getProgram(node);
+    if (program) {
+      const actions = this.scope.getLibraryActions(program).map(({ action }) => action);
+      return messagesOfProgram(program, actions, resolveLibrary);
+    }
+    const root = getActionScopeRoot(node);
+    return root && getVisibleMessages(root, resolveLibrary).map(({ message }) => message);
+  }
+
+  private reportArguments(
+    message: MessageDeclaration,
+    name: string,
+    call: MessageCall | ArrayLiteral,
+    accept: ValidationAcceptor
+  ): void {
+    const args = isArrayLiteral(call) ? call.elements : call.args;
     const { parameters } = message;
-    if (call.args.length !== parameters.length) {
+    if (args.length !== parameters.length) {
       const count = parameters.length;
       accept(
         'error',
-        `Message ${messageSignature(message, name)} takes ${count} argument${count === 1 ? '' : 's'}, but got ${call.args.length}`,
+        `Message ${messageSignature(message, name)} takes ${count} argument${count === 1 ? '' : 's'}, but got ${args.length}`,
         { node: call, code: diagnosticCode('message-argument-count') }
       );
       return;
     }
     for (const [index, parameter] of parameters.entries()) {
-      const argument = call.args[index];
+      const argument = args[index];
       const value = typeOf(argument);
       const type = annotated(parameter.type);
       if (!isNullLiteral(argument) && fits(value, type)) continue;
@@ -152,7 +239,7 @@ export class MessageValidator extends BaseValidator {
       accept(
         isSent ? 'warning' : 'error',
         `Parameter '${parameter.name}' of message '${name}' expects ${expected(type)}; got ${actual}`,
-        { node: call, property: 'args', index, code: diagnosticCode('message-argument-type') }
+        { node: argument, code: diagnosticCode('message-argument-type') }
       );
     }
   }

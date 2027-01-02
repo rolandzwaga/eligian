@@ -19,8 +19,8 @@ timeline "main" in "#stage" using raf {
 
 ## Idioms
 
-- `send question(1)` compiles to `sendMessage("question", [1])`. Use the statement; the operation
-  itself checks nothing before it runs.
+- `send question(1)` compiles to `sendMessage("question", [1])`. Use the statement,
+  which also completes the name as you type.
 - The declaration, the channel and the other end: `map-messages`.
 
 ## Pitfalls

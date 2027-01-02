@@ -41,6 +41,6 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- `continue` outside a `for` is an error (`continue-outside-loop`). A raw
-  `continueForEach()` outside a loop passes `check`, so write the keyword.
+- `continue` outside a `for` is an error (`continue-outside-loop`), and so is a raw
+  `continueForEach()`.
 - Whatever an iteration provided before the `continue` stays in the bag for the next one.

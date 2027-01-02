@@ -43,7 +43,6 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- `break` outside a `for` is an error (`break-outside-loop`); a raw `breakForEach()` outside a
-  loop passes `check`, so write the keyword.
+- `break` outside a `for` is an error (`break-outside-loop`), and so is a raw `breakForEach()`.
 - The operations after the loop still run; `break` leaves the loop, not the action.
 - The end block of a range does not know where the loop stopped: undo every item there.

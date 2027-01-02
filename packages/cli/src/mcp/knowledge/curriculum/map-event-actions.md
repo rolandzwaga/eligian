@@ -38,7 +38,7 @@ no end operations.
 - **Several handlers.** Every event action of the event (and topic) runs, each with its own copy
   of the arguments.
 - **Names.** Event actions share one namespace with actions in Eligius: an event action named
-  like an action is rejected by the engine (`check` reports it, `eligius-E001`).
+  like an action is an error (`event_action_name_conflict`).
 
 ## Broadcasting
 

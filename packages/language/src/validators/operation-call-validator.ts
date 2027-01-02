@@ -10,6 +10,7 @@ import { ListenerActionValidator } from './operation-call/listener-action-valida
 import { OperationExistenceValidator } from './operation-call/operation-existence-validator.js';
 import { ParameterValidator } from './operation-call/parameter-validator.js';
 import { RendererValidator } from './operation-call/renderer-validator.js';
+import { RequestedActionValidator } from './operation-call/requested-action-validator.js';
 import { SetDataValidator } from './operation-call/set-data-validator.js';
 
 /**
@@ -32,6 +33,7 @@ export class OperationCallValidator extends BaseValidator {
   private readonly canvasPlacement: CanvasPlacementValidator;
   private readonly renderers: RendererValidator;
   private readonly choreographies: ChoreographyValidator;
+  private readonly requested: RequestedActionValidator;
 
   constructor(
     services: EligianServices,
@@ -47,6 +49,7 @@ export class OperationCallValidator extends BaseValidator {
     this.canvasPlacement = new CanvasPlacementValidator(services);
     this.renderers = new RendererValidator(services);
     this.choreographies = new ChoreographyValidator(services);
+    this.requested = new RequestedActionValidator(services);
   }
 
   checkSetDataTargets(operation: OperationCall, accept: ValidationAcceptor): void {
@@ -119,5 +122,10 @@ export class OperationCallValidator extends BaseValidator {
   /** Eligius 4.7: the choreography a `runChoreography` names is declared. */
   checkChoreographyName(operation: OperationCall, accept: ValidationAcceptor): void {
     this.choreographies.checkChoreographyName(operation, accept);
+  }
+
+  /** The action of a raw `requestAction` is there. */
+  checkRequestedAction(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.requested.checkRequestedAction(operation, accept);
   }
 }

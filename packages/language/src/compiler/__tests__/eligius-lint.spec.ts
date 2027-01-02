@@ -118,6 +118,7 @@ timeline "t" in "#stage" using raf { at 0s..1s [ track("x") ] }`;
       'W151',
       'W160',
       'W331',
+      'W352',
     ]);
   });
 
@@ -187,10 +188,10 @@ timeline "t" in "#stage" using raf {
   const addControllerLine = (source: string) =>
     source.split('\n').findIndex(line => line.includes('addController(')) + 1;
 
-  it('a misspelt literal is E001 at the addController line', async () => {
+  it('a misspelt name is E001 at the addController line', async () => {
     const source = program(
       'import f from "./globe.frag"',
-      '{ a: @f, b: "template:shader/glob.frag" }'
+      '{ a: @f, b: "template:shader/" + "glob.frag" }'
     );
     const e001 = (await lintWithTemplates(source)).filter(f => f.rule === 'E001');
     expect(e001).toHaveLength(1);
@@ -204,8 +205,8 @@ timeline "t" in "#stage" using raf {
     expect(findings.filter(f => f.rule === 'E001')).toHaveLength(0);
   });
 
-  it('no shader import: a template: literal is E001', async () => {
-    const findings = await lintWithTemplates(program('', '{ b: "template:x" }'));
+  it('no shader import: a template: name is E001', async () => {
+    const findings = await lintWithTemplates(program('', '{ b: "template:" + "x" }'));
     expect(findings.filter(f => f.rule === 'E001')).toHaveLength(1);
   });
 
@@ -223,6 +224,7 @@ timeline "t" in "#stage" using raf {
       'W151',
       'W160',
       'W331',
+      'W352',
     ]);
   });
 });

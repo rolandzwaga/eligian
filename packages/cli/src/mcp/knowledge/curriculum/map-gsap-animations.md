@@ -53,7 +53,7 @@ anything is shown. A `loadGsap()` in your own `init` block replaces it.
 - Write it in the **start** operations of a timed event, on the current selection. In an `action`,
   also one a timed event calls, and in end operations it does not work (`operation-place`).
 - The clock is the number of seconds since the event starts. Without `duration` the tween lasts as
-  long as the event. An open event (`at 5s..`) needs a `duration` (`eligius-E341`).
+  long as the event. An open event (`at 5s..`) needs a `duration` (`parameter_type`).
 - With both sides, the timing keys go in `to`: `duration`, `delay`, `ease`, `repeat`,
   `repeatDelay`, `yoyo`, `stagger`, `keyframes`, … One in `from` is an error (`parameter_type`).
 - Allowed vars: the timing keys, GSAP's transform names (`x`, `y`, `scale`, `rotation`, …),

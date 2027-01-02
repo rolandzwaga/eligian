@@ -196,7 +196,7 @@ describe('events', () => {
 });
 
 describe('ELIGIUS_LINT_RULES', () => {
-  test('is the 21 curated rules', () => {
+  test('is the curated rules', () => {
     expect(ELIGIUS_LINT_RULES).toEqual([
       'E001',
       'E101',
@@ -211,7 +211,6 @@ describe('ELIGIUS_LINT_RULES', () => {
       'E350',
       'E351',
       'W150',
-      'W352',
     ]);
   });
 });

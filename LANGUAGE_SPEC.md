@@ -1,8 +1,11 @@
 # Eligian Language Specification
 
-**Version**: 1.21.0
+**Version**: 1.22.0
 **Last Updated**: 2027-01-02
 **Status**: Living Document - Updated with every language feature change
+
+**Recent Changes** (v1.22.0):
+- Rules that only Eligius' lint had are checked in the source: `unknown-requested-action`, `unknown-message`, `unknown-template`, `forbidden-property`
 
 **Recent Changes** (v1.21.0):
 - **Positions** (section 5): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`
@@ -823,8 +826,8 @@ At runtime the renderer's `setup` receives the file's text in `context.options` 
   reach a renderer.
 - A shader file used as `layout` or imported `as html` is an error (`shader-file-as-html`).
 - A shader file that does not exist or cannot be read is an error (`shader-import-error`).
-- A literal `"template:…"` string whose name is not one of the program's templates is reported by
-  the Eligius lint as `eligius-E001` (with the closest name as a suggestion).
+- A literal `"template:…"` string whose name is not one of the program's templates is an error
+  (`unknown-template`).
 
 **Where the templates go**: the shader text is never inlined in the configuration. Every runtime
 registers the program's templates with the engine: `--bundle`, `eligian dev`, `eligian smoke` and
@@ -1977,6 +1980,13 @@ on event "timeline-play" topic "nav" action AnotherNavPlay() [...]
 // ⚠️ WARNING: Multiple handlers defined for event 'timeline-play' with topic 'nav'. This may cause unexpected behavior.
 ```
 
+**Name of an action** (error, `event_action_name_conflict`): Eligius has one list of names for actions and event actions.
+```eligian
+action reset() [...]
+on event "timeline-play" action reset() [...]
+// ❌ ERROR: Event action 'reset' has the same name as an action, which the engine refuses. Rename one of them.
+```
+
 **Note**: Only errors block compilation (CLI and extension compile command); a program with warnings compiles.
 
 **Name Collision with Built-in Operations**:
@@ -2363,7 +2373,9 @@ What to know:
 **Compiles to** `messages` of the configuration (`channel`, `declarations`), the operation
 `sendMessage(messageName, messageArgs)`, and an event action on the event `message` with the name
 of the message as its topic. The verb `send` runs a synthetic action `__send__<name>`. The name on
-the channel is that of the declaration, whatever alias a program gives it.
+the channel is that of the declaration, whatever alias a program gives it. A raw `sendMessage` is
+checked as `send` is, with the code `unknown-message` for the name; the same code warns for an
+`on event "message"` whose topic is no message of the program.
 
 A complete example is `examples/live-quiz`.
 
@@ -3765,7 +3777,7 @@ timeline "intro" in "#stage" using raf {
   `repeat`, `repeatDelay`, `yoyo`, `stagger`, `keyframes`, …) belong in `to`.
 - **Vars** are plain data: the timing keys, GSAP's transform names, `autoAlpha`, camelCase CSS
   properties, CSS variables and `attr`. Callbacks and plugin keys are refused, at the
-  key itself (`parameter_type`). An open event without a `duration` is `eligius-E341`, and a
+  key itself (`parameter_type`). So is an open event without a `duration`, and a
   tween with neither side is `missing-dependency`. Runtime values may be used in them, also nested.
 - **At the end of the event** the elements get back the style they had, before the end operations
   run. An exit animation is therefore an event of its own, and a lasting state is a class.
@@ -3779,9 +3791,8 @@ timeline "intro" in "#stage" using raf {
 
 `runChoreography("<name>", options?)` runs an animation that a class of the host module builds
 (section 3.2.5), at the same place and by the same rules. The name must be declared:
-`unknown-choreography` is reported for a string literal, with a "did you mean" hint, also for a
-library action, at the import of the program that uses it. A name from a constant is checked by
-Eligius' lint (`eligius-E321`).
+`unknown-choreography` is reported for a string literal or a constant, with a "did you mean" hint, also for a
+library action, at the import of the program that uses it.
 
 **Loading**: a program with a `tween` or `runChoreography` in a timeline gets a generated init
 action `init-gsap` with one `loadGsap`, after `init-globaldata` and before the program's own `init`
@@ -5006,6 +5017,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.22.0 | 2027-01-02 | **Rules of Eligius' lint in the source**: `unknown-requested-action`, `unknown-message` (section 5.13), `unknown-template` (section 3.2.6) and `forbidden-property`; `break-outside-loop` for a raw `breakForEach()`, a `tween` without a `duration` in an open event (section 8.1.4), and an event action with the name of an action is an error (section 5.6). |
 | 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. **CSS in operations** (section 12.3c). |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |

@@ -83,9 +83,9 @@ export class ProgramDuplicateValidator extends BaseValidator {
    * Validate event action names:
    * - Error (`duplicate_event_action`) on the second and later event action
    *   with the same name.
-   * - Warning (`event_action_name_conflict`) when an event action shares its
-   *   name with a regular/endable action or an imported action, which makes the
-   *   emitted action names ambiguous.
+   * - Error (`event_action_name_conflict`) when an event action shares its
+   *   name with a regular/endable action or an imported action: Eligius has one
+   *   list of names for both, and refuses the configuration.
    * - Warning (`event_action_name_builtin_conflict`) when an event action is
    *   named like a built-in operation. Event actions cannot be called, so this
    *   is a warning, not the error regular actions get.
@@ -119,8 +119,8 @@ export class ProgramDuplicateValidator extends BaseValidator {
     for (const eventAction of eventActions) {
       if (actionNames.has(eventAction.name)) {
         accept(
-          'warning',
-          `Event action '${eventAction.name}' has the same name as an action. Use a distinct name to keep emitted action names unambiguous.`,
+          'error',
+          `Event action '${eventAction.name}' has the same name as an action, which the engine refuses. Rename one of them.`,
           {
             node: eventAction,
             property: 'name',

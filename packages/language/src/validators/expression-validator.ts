@@ -16,20 +16,32 @@ import {
 import {
   type BinaryExpression,
   type Expression,
+  isArrayLiteral,
   isBinaryExpression,
   isExpression,
   isIfStatement,
+  isObjectLiteral,
   isObjectProperty,
+  isOperationCall,
+  isStringLiteral,
+  isSystemPropertyReference,
   isUnaryExpression,
   isVariableDeclaration,
   type PropertyChainReference,
+  type StringLiteral,
   type SystemPropertyReference,
   type UnaryExpression,
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
 import { unknownField } from '../typing/expression-types.js';
+import {
+  forbiddenIn,
+  forbiddenInText,
+  isForbiddenProperty,
+} from '../utils/forbidden-properties.js';
 import { isEngineScopeName, itemNamesAt, scopeNamesAt } from '../utils/scope-names.js';
+import { getShaderImports, shaderTemplateName, TEMPLATE_PREFIX } from '../utils/shader-imports.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -133,6 +145,7 @@ export class ExpressionValidator extends BaseValidator {
    */
   checkScopeName(node: SystemPropertyReference, accept: ValidationAcceptor): void {
     if (!node.name || isEngineScopeName(node.name)) return;
+    if (isForbiddenProperty(node.name)) return; // `forbidden-property` has it
     const available = itemNamesAt(node);
     if (available.includes(node.name)) return;
     const hint =
@@ -217,6 +230,47 @@ export class ExpressionValidator extends BaseValidator {
       { node, data: { code: END_BLOCK_RUNTIME_CONST_CODE } }
     );
   }
+
+  /** Eligius refuses to go through a property such as `constructor`, whatever it is a property of. */
+  checkForbiddenProperty(
+    node: PropertyChainReference | SystemPropertyReference | StringLiteral,
+    accept: ValidationAcceptor
+  ): void {
+    const name = isStringLiteral(node)
+      ? forbiddenInText(node.value)
+      : forbiddenIn(
+          isSystemPropertyReference(node) ? [node.name, ...node.properties] : node.properties
+        );
+    if (name === undefined || (isStringLiteral(node) && !isGivenToCall(node))) return;
+    accept('error', `The engine refuses to read a property with the name '${name}'`, {
+      node,
+      code: diagnosticCode('forbidden-property'),
+    });
+  }
+
+  /** A text `"template:<name>"`: the only templates of a program are its shader imports. */
+  checkTemplateName(node: StringLiteral, accept: ValidationAcceptor): void {
+    const program = this.getProgram(node);
+    if (!program || !node.value.startsWith(TEMPLATE_PREFIX) || !isGivenToCall(node)) return;
+    const names = getShaderImports(program).map(({ path }) => shaderTemplateName(path));
+    const name = node.value.slice(TEMPLATE_PREFIX.length);
+    if (names.includes(name)) return;
+    const known = names.length > 0 ? ` It has: ${names.join(', ')}.` : '';
+    accept(
+      'error',
+      `The engine reads this text as the name of a template, and the program has no template '${name}'.${known} Import a shader and use its name, or start the text in another way.`,
+      { node, code: diagnosticCode('unknown-template') }
+    );
+  }
+}
+
+/** Whether `text` is, as it is written, a value that a call gets, or a part of one */
+function isGivenToCall(text: StringLiteral): boolean {
+  let owner: AstNode | undefined = text.$container;
+  while (isObjectProperty(owner) || isObjectLiteral(owner) || isArrayLiteral(owner)) {
+    owner = owner.$container;
+  }
+  return isOperationCall(owner);
 }
 
 function operandsOf(node: OperatorExpression): Expression[] {

@@ -439,7 +439,7 @@ describe('checkPaths', () => {
       write('s.css', '#stage {}\n#a {}\n');
       write(
         'lib.eligian',
-        'library helpers\naction jump() [\n  selectElement("#a")\n  log($operationdata.constructor)\n]\n'
+        'library helpers\naction jump() [\n  selectElement("#a")\n  log("$operationdata" + ".constructor")\n]\n'
       );
       const program = write(
         'uses-lib.eligian',

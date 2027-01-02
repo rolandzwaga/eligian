@@ -203,10 +203,10 @@ describe('a missing shader through the real entry', () => {
 });
 
 describe('a misspelt template through the real entry', () => {
-  it('eligian check prints one eligius-E001', () => {
+  it('eligian check prints one unknown-template', () => {
     const dir = path.dirname(copyFixture('shaders-lint'));
     const run = cli(dir, ['check', 'main.eligian']);
     expect(run.status).not.toBe(0);
-    expect(run.stdout.match(/eligius-E001/g), run.stdout).toHaveLength(1);
+    expect(run.stdout.match(/unknown-template/g), run.stdout).toHaveLength(1);
   });
 });

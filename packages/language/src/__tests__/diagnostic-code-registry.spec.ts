@@ -111,6 +111,11 @@ const NEW_CODES: readonly string[] = [
   'timeline-required',
   'validation-exception',
   'unknown-listener-action', // Phase 2 (FR-055)
+  // the rules of Eligius' lint, on the source
+  'unknown-requested-action',
+  'unknown-message',
+  'unknown-template',
+  'forbidden-property',
   // spec 060 phase 1
   'invalid-pinned-label-anchor',
   'animate-parameter-placement',

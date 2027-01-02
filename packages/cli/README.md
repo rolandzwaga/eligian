@@ -140,10 +140,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 - **Eligius lint:** each program without errors is also checked by Eligius' own
   configuration lint (`eligius/lint`) as the engine would get it, and each finding
   is reported at its source line with the code `eligius-<rule>`, for example
-  `eligius-E140` for a property chain with a segment that the engine refuses.
-  A finding in an imported library is reported in the library. Four rules that Eligian
-  checks itself are left out: W111 (action parameters), E320 (renderers), E330 and W331
-  (routes). `--no-lint` skips the lint.
+  `eligius-E130` for a raw `when("…")` whose text is no condition. Most of its rules
+  are checked in the program itself too, at the exact place; the lint catches what is left.
+  A finding in an imported library is reported in the library. Rules that Eligian
+  checks completely itself are left out. `--no-lint` skips the lint.
 - **Review:** each compiled program is also reviewed for what neither the
   validation nor Eligius' lint can see, with warnings at the source.
   `--no-review` skips it.

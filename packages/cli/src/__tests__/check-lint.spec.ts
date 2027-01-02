@@ -26,7 +26,7 @@ describe('eligian check: Eligius lint', () => {
       `${STYLES}timeline "t" in "#stage" using raf {
   at 0s..1s [
     selectElement("#a")
-    log($operationdata.constructor)
+    log("$operationdata" + ".constructor")
   ]
 }
 `
@@ -48,7 +48,7 @@ describe('eligian check: Eligius lint', () => {
       `library helpers
 action jump() [
   selectElement("#a")
-  log($operationdata.constructor)
+  log("$operationdata" + ".constructor")
 ]
 `
     );

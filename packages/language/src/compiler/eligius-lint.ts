@@ -5,8 +5,8 @@
  * in the package root, where the extension host would carry the resolver.
  *
  * Eligian checks the program, Eligius the JSON, so a finding is either
- * something Eligian does not check (a literal outside an operation's allowed
- * values, an `$operationdata` read nothing provides) or a compiler bug. W111
+ * something Eligian does not see (the text of a raw `when`, a name that is put
+ * together) or a compiler bug. W111
  * ("a required property that nothing provides", for lists that start with
  * caller-owned data) is left out: in a named action that data is the action's
  * parameters, and Eligian checks every call for them (the
@@ -20,7 +20,12 @@ import type { HostModule } from './operations/host-operations.js';
 import type { SourceLocation } from './types/common.js';
 
 /**
- * Lint rules Eligian checks on the source already. E320 (a CanvasController
+ * Lint rules Eligian checks completely on the source, so that they can find nothing more. The others
+ * stay, also those that Eligian checks where it can: a program with errors is not linted, so nothing
+ * is reported twice, and the lint catches what only the compiled config shows (a name in a library, a
+ * text that is put together). W352 (an `on event "message"` without the name of a message)
+ * is `unknown-message`.
+ * E320 (a CanvasController
  * renderer outside `customRenderers`) is reported by the validator at its
  * source, an undeclared renderer argument (spec 060 D5, FR-005 / FR-027);
  * `customRenderers` is still passed so a renderer used as an operation is E001.
@@ -28,15 +33,10 @@ import type { SourceLocation } from './types/common.js';
  * `route-unknown`, W331 (a `navigateToRoute` the engine runs on its own, again
  * on every seek) its `route-navigation-reruns` (spec 061 FR-015, FR-016).
  *
- * E321 (an undeclared choreography) stays: the validator reports a literal name
- * (`unknown-choreography`, an error, and a program with errors is not linted),
- * so what is left for the lint is a name that came from a constant.
- *
  * Spec 070: what a step needs of the steps before it (E111, W110, W151), and
  * where a `tween` works and what it needs (E340, E342), are the dataflow's;
  * a key of `setData` (E160, E161, W160) is the validator's. E341 is the type
- * check's (`typing/tween-vars.ts`, an error) for the vars that are written, so what is left for the lint is a `tween` without a `duration` in an
- * event without an end.
+ * check's (`typing/tween-vars.ts`) for what is written in the program.
  */
 export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = [
   'E111',
@@ -51,6 +51,7 @@ export const LINT_RULES_CHECKED_BY_ELIGIAN: readonly string[] = [
   'W151',
   'W160',
   'W331',
+  'W352',
 ];
 
 export interface EligiusLintFinding {

@@ -6,6 +6,6 @@ styles "./styles.css"
 timeline "main" in "#stage" using raf {
   at 0s..1s [
     selectElement("#box")
-    log($operationdata.constructor)
+    log("$operationdata" + ".constructor")
   ]
 }

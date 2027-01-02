@@ -68,7 +68,7 @@ describe('Duplicate timelines and event action names', () => {
       expect(found[0].message).toContain("'foo'");
     });
 
-    test('warns when an event action has the same name as an action', async () => {
+    test('reports an event action with the same name as an action', async () => {
       const found = await diagnosticsWithCode(
         `
           ${header}
@@ -79,11 +79,11 @@ describe('Duplicate timelines and event action names', () => {
         'event_action_name_conflict'
       );
       expect(found).toHaveLength(1);
-      expect(found[0].severity).toBe(DiagnosticSeverity.Warning);
+      expect(found[0].severity).toBe(DiagnosticSeverity.Error);
       expect(found[0].message).toContain("'foo'");
     });
 
-    test('warns when an event action has the same name as an endable action', async () => {
+    test('reports an event action with the same name as an endable action', async () => {
       const found = await diagnosticsWithCode(
         `
           ${header}

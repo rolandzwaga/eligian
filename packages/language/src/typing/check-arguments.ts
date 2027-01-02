@@ -24,7 +24,7 @@ import {
   whenCalled,
 } from './parameter-uses.js';
 import { parameterTypes } from './signature-types.js';
-import { givesTo, type TweenProblem, tweenProblems } from './tween-vars.js';
+import { givesTo, isEndless, type TweenProblem, tweenProblems } from './tween-vars.js';
 import { fits, fixedValues, jsonType, type NumberMeaning, showType, type Type } from './types.js';
 
 export interface ArgumentProblem {
@@ -189,7 +189,12 @@ export function operationArgumentProblems(
   const to = signature.parameters.findIndex(({ name }) => name === 'to');
   const tween =
     systemName === 'tween' && isSide(input.name)
-      ? tweenProblems(input.name, argument, call !== undefined && givesTo(call, to))
+      ? tweenProblems(
+          input.name,
+          argument,
+          call !== undefined && givesTo(call, to),
+          call !== undefined && isEndless(call)
+        )
       : [];
   const found = misfits(argument, parameterTypes(signature)[index])
     // `tweenProblems` has them

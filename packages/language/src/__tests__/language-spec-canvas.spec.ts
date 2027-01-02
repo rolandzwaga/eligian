@@ -156,7 +156,7 @@ describe('§3.2.2 and §3.2.6 shaders', () => {
     'shader-file-as-html',
     'shader-import-error',
     '.templates.json',
-    'eligius-E001',
+    'unknown-template',
   ])('§3.2.6 names %s', term => {
     expect(sectionOf(SPEC, '#### 3.2.6')).toContain(term);
   });

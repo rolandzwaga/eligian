@@ -30,8 +30,8 @@ ${before}timeline "t" in "#stage" using raf {
     ${operations}
   ]
 }`;
-/** Eligian accepts a property chain with a forbidden segment, Eligius' lint does not */
-const FORBIDDEN = 'log($operationdata.constructor)';
+/** Only Eligius' lint sees a forbidden segment in a text that is put together */
+const FORBIDDEN = 'log("$operationdata" + ".constructor")';
 
 /** The language server's part, with a folder open unless `folder` is false */
 function start(settings: Record<string, unknown> = {}, folder = true) {
@@ -108,7 +108,7 @@ describe('registerAnalysis (the language server)', () => {
       severity: 1,
       source: 'Eligius lint',
       // The whole call
-      range: { start: { line: 4, character: 4 }, end: { line: 4, character: 35 } },
+      range: { start: { line: 4, character: 4 }, end: { line: 4, character: 42 } },
     });
   });
 
@@ -355,7 +355,7 @@ ${event}
   });
 
   test.each([
-    ['{ a: @f, b: "template:shader/glob.frag" }', 1],
+    ['{ a: @f, b: "template:shader/" + "glob.frag" }', 1],
     ['{ a: @f }', 0],
   ])('knows the names of the shaders: %s', async (options, count) => {
     write('globe.frag', '// globe.frag\nvoid main() {}\n');

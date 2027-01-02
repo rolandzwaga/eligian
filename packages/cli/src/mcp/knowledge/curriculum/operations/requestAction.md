@@ -38,9 +38,8 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- The name must be an emitted action. A name that does not exist compiles; `check` reports it
-  as `eligius-E310` (Eligius lint, run once the program has no errors) and the engine throws
-  at `requestAction`.
+- The name must be an emitted action. One that does not exist is an error
+  (`unknown-requested-action`; `eligius-E310` in a library): the engine throws at `requestAction`.
 - The emitted name can differ from the source name: an alias of an import, or
   `<library>.<action>` for a library helper reached through calls. A call gets it right; a
   hand-written string does not follow renames.

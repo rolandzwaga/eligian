@@ -72,6 +72,7 @@ import { loadedJsonType } from '../typing/json-type.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
+import { isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { misplaced, type OperationPlace } from '../utils/operation-places.js';
 import { findSimilar } from '../utils/similar-names.js';
@@ -130,9 +131,6 @@ export interface DataflowEnvironment {
  * KeyboardEvent.key (undefined for other DOM events).
  */
 const DOM_EVENT_CONTROLLER_PROVIDES = ['eventTarget', 'eventKey'];
-
-/** Eligius refuses to read them: its lint reports that (`E140`) */
-const NEVER_READ: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
 
 interface WalkContext {
   /** Entry body: its starting state is known, so unmet dependencies are errors. */
@@ -665,7 +663,7 @@ export class OperationDataflow {
     state: OperationDataTracker,
     ctx: WalkContext
   ): void {
-    if (NEVER_READ.has(property)) return;
+    if (isForbiddenProperty(property)) return; // `forbidden-property` has it
     const erasure =
       state.findErasurePoint(property) ?? (ctx.entry ? undefined : state.findClearing(property));
     if (!ctx.entry && !erasure) {

@@ -81,8 +81,7 @@ A plain `eligian compile -o story.json` writes the templates next to the configu
 with `view: "full"`.
 
 Write `@name`, not the literal. A literal `"template:…"` string that names no template of the
-program is reported by `eligian check` as `eligius-E001` (Eligius lint), and fails at
-`createEngine` at runtime.
+program is an error (`unknown-template`): it would fail at `createEngine` at runtime.
 
 ```eligian probe
 styles "./probe.css"

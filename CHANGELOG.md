@@ -4,6 +4,19 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## Unreleased
+
+### Changed
+
+- **What only Eligius' lint found is checked in the program itself now**, at the exact place, in VS Code while you type, and also in a program with other errors:
+  - `unknown-requested-action`: a raw `requestAction("nope")`.
+  - `unknown-message`: a raw `sendMessage` with a name that is no message, and an `on event "message"` whose topic is none. Its arguments are checked as those of `send` are.
+  - `unknown-template`: a text such as `"template:nope"`, which the engine reads as the name of a template.
+  - `forbidden-property`: `$scope.constructor.x`, and the same with `__proto__` and `prototype`.
+  - `breakForEach()` and `continueForEach()` outside a loop, `runChoreography` with a wrong name in a constant, and a `tween` without a `duration` in an open event have the code of their normal form.
+- **An event action with the name of an action** is an error (`event_action_name_conflict`, was a warning): the engine refuses it.
+- The lint still runs on what the compiler makes, for what only shows there. `eligius-W352` is gone: it is `unknown-message`. An `// eligian-ignore` with that code has to go.
+
 ## CLI 1.20.0 and extension 1.16.0 (2027-01-02)
 
 Uses Eligius 4.17.0 (was 4.16.0).

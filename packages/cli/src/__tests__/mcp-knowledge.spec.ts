@@ -896,7 +896,7 @@ const CANVAS_CHUNK_TERMS: readonly (readonly [string, readonly string[]])[] = [
       'shader-file-as-html',
       'shader-import-error',
       '.templates.json',
-      'eligius-E001',
+      'unknown-template',
     ],
   ],
 ];

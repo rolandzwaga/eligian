@@ -185,6 +185,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkCanvasControllerPlacement, // spec 060 FR-024
       v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
       v.operationCall.checkChoreographyName, // Eligius 4.7
+      v.operationCall.checkRequestedAction,
     ],
     TimedEvent: v.operationCall.checkEndableCallsEnd, // `at … if (…) { endable() }` never ends it
   };
@@ -304,11 +305,13 @@ export function registerValidationChecks(services: EligianServices) {
     LibraryImport: v.message.checkLibraryMessages,
     MessageDeclaration: v.message.checkMessageParameters,
     MessageCall: v.message.checkMessageCall,
+    OperationCall: v.message.checkSendMessage,
     SendStatement: v.message.checkHasChannel,
     InteractionStatement: [v.message.checkSendInteraction, v.message.checkHasChannel],
     EventActionDefinition: [
       v.message.checkHasChannel,
       v.message.checkMessageHandler,
+      v.message.checkMessageTopic,
       v.message.checkMessageAsHtml,
     ],
   };
@@ -336,8 +339,17 @@ export function registerValidationChecks(services: EligianServices) {
     // An end block referencing a runtime const of its start block
     VariableReference: v.expression.checkEndBlockConstReference,
     // `@@name` that is no loop item and nothing the engine has
-    SystemPropertyReference: [v.expression.checkScopeName, v.expression.checkField],
-    PropertyChainReference: [v.expression.checkField, v.expression.checkScopeField],
+    SystemPropertyReference: [
+      v.expression.checkScopeName,
+      v.expression.checkField,
+      v.expression.checkForbiddenProperty,
+    ],
+    PropertyChainReference: [
+      v.expression.checkField,
+      v.expression.checkScopeField,
+      v.expression.checkForbiddenProperty,
+    ],
+    StringLiteral: [v.expression.checkForbiddenProperty, v.expression.checkTemplateName],
   };
   registry.register(expressionChecks, v.expression);
 
