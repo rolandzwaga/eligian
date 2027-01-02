@@ -116,6 +116,7 @@ const NEW_CODES: readonly string[] = [
   'unknown-message',
   'unknown-template',
   'forbidden-property',
+  'invalid-condition',
   // spec 060 phase 1
   'invalid-pinned-label-anchor',
   'animate-parameter-placement',

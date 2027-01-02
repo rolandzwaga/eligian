@@ -13,9 +13,14 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
   - `unknown-message`: a raw `sendMessage` with a name that is no message, and an `on event "message"` whose topic is none. Its arguments are checked as those of `send` are.
   - `unknown-template`: a text such as `"template:nope"`, which the engine reads as the name of a template.
   - `forbidden-property`: `$scope.constructor.x`, and the same with `__proto__` and `prototype`.
+  - `invalid-condition`: a raw `when("…")` whose text is no condition, by Eligius' own parser. What it reads from `$operationdata` is checked too, as in an `if`.
   - `breakForEach()` and `continueForEach()` outside a loop, `runChoreography` with a wrong name in a constant, and a `tween` without a `duration` in an open event have the code of their normal form.
 - **An event action with the name of an action** is an error (`event_action_name_conflict`, was a warning): the engine refuses it.
 - The lint still runs on what the compiler makes, for what only shows there. `eligius-W352` is gone: it is `unknown-message`. An `// eligian-ignore` with that code has to go.
+
+### Fixed
+
+- **An `if` with an apostrophe in a text** (`label == "it's" && expression == "a"`) compared a parameter with the name `expression` wrongly after that text.
 
 ## CLI 1.20.0 and extension 1.16.0 (2027-01-02)
 

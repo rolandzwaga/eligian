@@ -18,8 +18,10 @@ const CODES: ReadonlySet<unknown> = new Set([
   'event_action_name_conflict',
   'forbidden-property',
   'invalid_setdata_target',
+  'invalid-condition',
   'message-argument-count',
   'message-argument-type',
+  'operation-data-not-set',
   'parameter_type',
   'unknown-choreography',
   'unknown-message',
@@ -72,11 +74,29 @@ describe("the rules of Eligius' lint in the source", () => {
       ['break-outside-loop breakForEach()'],
     ],
     ['a break in a loop', inEvent('for (x in [1]) { if (@@x == 1) { breakForEach() } }'), []],
+    // E130, E131
+    [
+      'the text of a raw when',
+      inEvent(
+        `when("1==1)") endWhen() when("foo == 1") endWhen() when("$globaldata.a == 'b'") endWhen()`
+      ),
+      ['invalid-condition "1==1)"', 'invalid-condition "foo == 1"'],
+    ],
+    [
+      'the chains in the text of a raw when',
+      inEvent(`when("$scope.constructor+a == 1 && 'x' == '$scope.prototype.b'") endWhen()`),
+      [`forbidden-property "$scope.constructor+a == 1 && 'x' == '$scope.prototype.b'"`],
+    ],
+    [
+      'what a raw when reads, as an if does',
+      `action a(label: string) [ when("$operationdata.label == 'a'") endWhen() ]\n${inEvent('when("$operationdata.nope == 1") endWhen() a("b") selectElement("div") when("$operationdata.selectedElement") endWhen()')}`,
+      ['operation-data-not-set "$operationdata.nope == 1"'],
+    ],
     // E140
     [
       'a chain through constructor',
-      inEvent('log($operationdata.a.constructor)'),
-      ['forbidden-property $operationdata.a.constructor'],
+      inEvent('log($globaldata.a.constructor)'),
+      ['forbidden-property $globaldata.a.constructor'],
     ],
     ['a name on the scope', inEvent('log(@@prototype)'), ['forbidden-property @@prototype']],
     [

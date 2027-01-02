@@ -140,7 +140,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 - **Eligius lint:** each program without errors is also checked by Eligius' own
   configuration lint (`eligius/lint`) as the engine would get it, and each finding
   is reported at its source line with the code `eligius-<rule>`, for example
-  `eligius-E130` for a raw `when("…")` whose text is no condition. Most of its rules
+  `eligius-E310` for a `requestAction` in a library with a name that the program does not have. Most of its rules
   are checked in the program itself too, at the exact place; the lint catches what is left.
   A finding in an imported library is reported in the library. Rules that Eligian
   checks completely itself are left out. `--no-lint` skips the lint.

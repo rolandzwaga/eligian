@@ -47,4 +47,5 @@ timeline "main" in "#stage" using raf {
 - A bare value is true when truthy: the strings `'false'` and `'0'` are true.
 - Comparisons do not chain: write `0 < x && x < 5`.
 - After an `if` / `else`, only what both branches provide is certain.
+- A raw `when("…")` whose text is no condition is an error (`invalid-condition`).
 - A raw `when(…)` without `endWhen()` is an error (`control_flow`); write `if`.

@@ -2,7 +2,7 @@
  * Condition transformation (Langium Expression → Eligius `when` expression string).
  *
  * Eligius 3's `when` operation takes `operationData: { expression: string }` and parses it with
- * its own grammar (`eligius/src/operation/helper/parse-expression.ts`):
+ * its own grammar (`parseExpression` of `eligius/metadata`):
  *
  *   or         := and ('||' and)*
  *   and        := comparison ('&&' comparison)*
@@ -20,6 +20,7 @@
 import { Effect } from 'effect';
 import type { TransformError } from '../../errors/index.js';
 import type { Expression } from '../../generated/ast.js';
+import { quoted } from '../../utils/condition-text.js';
 import { evaluateExpression } from '../expression-evaluator.js';
 import { transformExpression } from './expression-transformer.js';
 import { createEmptyScope, type ScopeContext } from './scope.js';
@@ -33,10 +34,6 @@ type ConditionPart =
 
 const comparisonOperators = new Set(['==', '!=', '>=', '<=', '>', '<']);
 const logicalOperators = new Set(['&&', '||']);
-
-// Characters that end an operand in the Eligius tokenizer. A quote inside a string literal
-// followed by one of these would end the string early.
-const unsafeQuotePattern = /'[\s()!=<>&|]/;
 
 /**
  * Transform an `if` condition → Eligius `when` expression string.
@@ -166,13 +163,14 @@ const operandText = (
 const literalText = (value: Literal, expr: Expression): Effect.Effect<string, TransformError> =>
   Effect.gen(function* () {
     if (typeof value === 'string') {
-      if (unsafeQuotePattern.test(value)) {
+      const text = quoted(value);
+      if (text === undefined) {
         return yield* failCondition(
           expr,
           `String "${value}" cannot be used in a condition: a quote followed by a space, operator or parenthesis would end the string`
         );
       }
-      return `'${value}'`;
+      return text;
     }
     if (typeof value === 'number' && !Number.isFinite(value)) {
       return yield* failCondition(expr, `Number ${value} cannot be used in a condition`);

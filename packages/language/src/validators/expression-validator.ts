@@ -1,3 +1,4 @@
+import { findForbiddenProperty } from 'eligius/metadata';
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import {
   ARITHMETIC_OPERATORS,
@@ -35,11 +36,8 @@ import {
   type VariableReference,
 } from '../generated/ast.js';
 import { unknownField } from '../typing/expression-types.js';
-import {
-  forbiddenIn,
-  forbiddenInText,
-  isForbiddenProperty,
-} from '../utils/forbidden-properties.js';
+import { forbiddenIn, isForbiddenProperty } from '../utils/forbidden-properties.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { isEngineScopeName, itemNamesAt, scopeNamesAt } from '../utils/scope-names.js';
 import { getShaderImports, shaderTemplateName, TEMPLATE_PREFIX } from '../utils/shader-imports.js';
 import { findSimilar } from '../utils/similar-names.js';
@@ -237,12 +235,12 @@ export class ExpressionValidator extends BaseValidator {
     accept: ValidationAcceptor
   ): void {
     const name = isStringLiteral(node)
-      ? forbiddenInText(node.value)
+      ? findForbiddenProperty(node.value)
       : forbiddenIn(
           isSystemPropertyReference(node) ? [node.name, ...node.properties] : node.properties
         );
     if (name === undefined || (isStringLiteral(node) && !isGivenToCall(node))) return;
-    accept('error', `The engine refuses to read a property with the name '${name}'`, {
+    accept('error', forbiddenPropertyMessage(name), {
       node,
       code: diagnosticCode('forbidden-property'),
     });
@@ -264,13 +262,18 @@ export class ExpressionValidator extends BaseValidator {
   }
 }
 
+/** The `forbidden-property` message */
+export const forbiddenPropertyMessage = (name: string): string =>
+  `The engine refuses to read a property with the name '${name}'`;
+
 /** Whether `text` is, as it is written, a value that a call gets, or a part of one */
 function isGivenToCall(text: StringLiteral): boolean {
   let owner: AstNode | undefined = text.$container;
   while (isObjectProperty(owner) || isObjectLiteral(owner) || isArrayLiteral(owner)) {
     owner = owner.$container;
   }
-  return isOperationCall(owner);
+  // The text of a `when` has a check of its own (`checkConditionText`)
+  return isOperationCall(owner) && getOperationCallName(owner) !== 'when';
 }
 
 function operandsOf(node: OperatorExpression): Expression[] {

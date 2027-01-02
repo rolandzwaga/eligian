@@ -161,6 +161,7 @@ const SOURCES = {
   'unknown-message': 'validator',
   'unknown-template': 'validator',
   'forbidden-property': 'validator',
+  'invalid-condition': 'validator',
 
   // Validator codes added in spec 060 phase 1
   'invalid-pinned-label-anchor': 'validator',

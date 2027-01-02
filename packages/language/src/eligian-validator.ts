@@ -361,6 +361,7 @@ export function registerValidationChecks(services: EligianServices) {
     {
       IfStatement: [v.controlFlow.checkCondition, v.controlFlow.checkThenBranch],
       ForStatement: [v.controlFlow.checkCollection, v.controlFlow.checkBody],
+      OperationCall: v.controlFlow.checkConditionText,
     },
     v.controlFlow
   );

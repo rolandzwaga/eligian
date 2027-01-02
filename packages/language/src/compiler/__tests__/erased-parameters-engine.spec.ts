@@ -26,10 +26,12 @@ test('parameters survive the operations that erase them', async () => {
     action forward(selector) [ selectElement(selector) addClass("outer") mark(selector) ]
     action chain(selector) [ selectElement(selector) forward(selector) ]
     action repeat(selector) [ for (x in ["a", "b"]) { selectElement(selector) addClass(@@x) } ]
+    action choose(expression, label) [ if (label == "it's" && expression == "a") { selectElement("#c") addClass("yes") } ]
     timeline "t" in "#stage" using raf {
       at 0s..1s twice("#t")
       at 0s..1s chain("#f")
       at 0s..1s repeat("#r")
+      at 0s..1s choose("a", "it's")
     }`);
   expect(doc.parseResult.parserErrors).toEqual([]);
   const config = await Effect.runPromise(
@@ -42,7 +44,8 @@ test('parameters survive the operations that erase them', async () => {
   const runnable = {
     ...config,
     containerSelector: '#app',
-    layoutTemplate: '<div id="stage"><div id="t"></div><div id="f"></div><div id="r"></div></div>',
+    layoutTemplate:
+      '<div id="stage"><div id="t"></div><div id="f"></div><div id="r"></div><div id="c"></div></div>',
   } as unknown as IEngineConfiguration;
   const { engine } = new EngineFactory(new EligiusResourceImporter(), window).createEngine(
     runnable
@@ -54,6 +57,8 @@ test('parameters survive the operations that erase them', async () => {
   await vi.waitFor(() => expect(classes('r')).toEqual(['a', 'b']));
   expect(classes('t')).toEqual(['one', 'two']);
   expect(classes('f')).toEqual(['outer', 'on']);
+  // `when` takes `expression`, also in a condition with an apostrophe
+  expect(classes('c')).toEqual(['yes']);
   expect(errors).toEqual([]);
   await engine.destroy();
 });

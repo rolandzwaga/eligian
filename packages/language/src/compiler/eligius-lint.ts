@@ -5,7 +5,7 @@
  * in the package root, where the extension host would carry the resolver.
  *
  * Eligian checks the program, Eligius the JSON, so a finding is either
- * something Eligian does not see (the text of a raw `when`, a name that is put
+ * something Eligian does not see (a name in a library, a text that is put
  * together) or a compiler bug. W111
  * ("a required property that nothing provides", for lists that start with
  * caller-owned data) is left out: in a named action that data is the action's

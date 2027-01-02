@@ -43,6 +43,7 @@ import {
   isParameterReference,
   isPropertyChainReference,
 } from '../../generated/ast.js';
+import { replaceChains } from '../../utils/condition-text.js';
 import { getOperationSignature } from '../operations/index.js';
 import type { JsonValue, OperationConfigIR } from '../types/eligius-ir.js';
 import type { OperationOrigin } from '../types/operation-origin.js';
@@ -157,16 +158,14 @@ function readCopies(
     read.add(name);
     return `$operationdata.${preservedParameterKey(name)}`;
   };
-  // A chain is a whole string; the expression of `when` has chains and quoted strings in it
-  const pattern =
-    operation.systemName === 'when'
-      ? /'[^']*'|\$operationdata\.([\w$-]+)/gi
-      : /^\$operationdata\.([\w$-]+)/i;
+  const replaceChain = (chain: string): string =>
+    chain.replace(/^\$operationdata\.([\w$-]+)/i, (text, name: string) => copyOf(name) ?? text);
+  // A chain is a whole string; the expression of `when` has chains in it
+  const replaceText = (text: string): string =>
+    operation.systemName === 'when' ? replaceChains(text, replaceChain) : replaceChain(text);
   const replace = (value: JsonValue): JsonValue => {
     if (typeof value === 'string') {
-      return value.replace(pattern, (text, name?: string) =>
-        name === undefined ? text : (copyOf(name) ?? text)
-      );
+      return replaceText(value);
     }
     if (Array.isArray(value)) return value.map(replace);
     if (value !== null && typeof value === 'object') {

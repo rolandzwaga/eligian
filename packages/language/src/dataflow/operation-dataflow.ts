@@ -71,6 +71,7 @@ import { declaredType, typeOf } from '../typing/expression-types.js';
 import { loadedJsonType } from '../typing/json-type.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, LIST, type Type } from '../typing/types.js';
+import { readCondition } from '../utils/condition-text.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -634,16 +635,20 @@ export class OperationDataflow {
         recordNames(chain, Object.fromEntries(fields));
         continue;
       }
-      const owner = AstUtils.getContainerOfType(
-        chain,
-        (each): each is ActionDefinition | EventActionDefinition =>
-          isActionDefinition(each) || isEventActionDefinition(each)
-      );
       // The compiler keeps the value of a parameter, and `readOf` has its type
-      if (owner?.parameters.some(({ name }) => name === property)) continue;
+      if (isParameterAt(chain, property)) continue;
       const type = state.typeOf(property);
       if (!ctx.silent) this.recordStep(chain, type ?? ANY);
       if (type === undefined) this.unset(property, chain, state, ctx);
+    }
+    // `when("$operationdata.a == 1")`: the chains are in the text
+    if (isOperationCall(node) && getOperationCallName(node) === 'when') {
+      const [text] = node.args;
+      for (const { chain } of isStringLiteral(text) ? readCondition(text.value).chains : []) {
+        const [scope, property] = chain.split(/[.[+]/);
+        if (scope.toLowerCase() !== '$operationdata' || isParameterAt(text, property)) continue;
+        if (state.typeOf(property) === undefined) this.unset(property, text, state, ctx);
+      }
     }
     // `setData({ "$operationdata.card.title": … })` needs the card
     if (isOperationCall(node) && getOperationCallName(node) === 'setData') {
@@ -913,6 +918,14 @@ const elementOf = (selector: unknown): Type => ({
   name: 'jQuery',
   ...(typeof selector === 'string' && { selector }),
 });
+
+/** Whether the action around `node` has a parameter `name` */
+const isParameterAt = (node: AstNode, name: string): boolean =>
+  AstUtils.getContainerOfType(
+    node,
+    (each): each is ActionDefinition | EventActionDefinition =>
+      isActionDefinition(each) || isEventActionDefinition(each)
+  )?.parameters.some(parameter => parameter.name === name) ?? false;
 
 const isGiven = (argument: Expression | undefined): boolean =>
   argument !== undefined && !isNullLiteral(argument);
