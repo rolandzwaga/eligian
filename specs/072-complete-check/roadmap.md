@@ -57,8 +57,11 @@ What can be built on:
 | D13 | How does it get on `main`? | One PR at the end. `main` is merged into the branch after each phase, so that the two do not grow apart | User; merging `main`: proposed |
 | D14 | How do we know what is caught? | The programs of section 2 become a table in a spec: the mistake, its code, and a correct program next to it that has to stay quiet. What is not caught yet is in it as such, so a phase has to change the table | Proposed |
 | D15 | Turning it off? | The new warnings about values go with `--no-types`, those about HTML, CSS and accessibility with their own options. Errors stay on | Proposed |
+| D16 | What does an agent learn about silencing? | That it is no way to solve a finding. Its goal is always a valid Eligian program: it corrects the cause. Turning a check off as a workaround is wrong, and the MCP server says so | User, 2027-01-02 |
+| D17 | When may an agent silence something, then? | When the finding is not true, or the program is meant to be so, and the user has agreed. Never an option or setting that turns a check off for everything. It tells the user what it silenced and why | Proposed |
+| D18 | Is that only advice? | No. `eligian_check` and `eligian_verify` list what is silenced, with its line and reason, so that hiding a finding does not look like solving it. A silenced error needs a reason (`-- <reason>`), otherwise the comment does nothing and is `ignore-invalid` | Proposed |
 
-Every new code gets a page in the docs for agents, a quick fix where there is one right answer ("Did you mean"), and a row in `engine-failures.ts` when the engine fails, so that a spec runs it against the installed Eligius.
+Every new code gets a page in the docs for agents (`eligian_docs`), in the phase that makes the code: the cause, the correct program, and for an error whether it can be silenced at all. It also gets a quick fix where there is one right answer ("Did you mean"), and a row in `engine-failures.ts` when the engine fails, so that a spec runs it against the installed Eligius.
 
 ## 4. Phases
 
@@ -67,8 +70,14 @@ Every new code gets a page in the docs for agents, a quick fix where there is on
 1. The table of D14, as a spec in `packages/language`, and in the CLI for what needs the program checks.
 2. B1: the type of `template` in Eligius, in a local copy until the release.
 3. B2: `smoke` ends what a program leaves running before the next starts.
+4. What the MCP server says about findings (D16 to D18), before there are more of them:
+   - **The instructions** of the server and the `AGENTS.md` block that `eligian_init` writes get the rule. Now they say nothing about silencing.
+   - **A docs page** on reading and solving findings: what an error, a warning and an info mean, correcting the cause first, and only at the end how `eligian-ignore` works and when it may be used.
+   - **The pages of the codes.** Several name the comment right after the fix, as if it were as good. They get the same order as the docs page. A spec checks that no page gives silencing as the fix.
+   - **The tools** list what is silenced (D18). Messages and quick fixes never propose to silence.
+   - **The evals**: a run fails when the agent silenced a finding or turned a check off that the case does not ask for.
 
-Exit: the table runs, and a crash in the first of two programs says nothing about the second.
+Exit: the table runs, a crash in the first of two programs says nothing about the second, and a silenced finding is in the answer of `eligian_check`.
 
 ### Phase 2: values that the engine refuses
 
@@ -187,9 +196,10 @@ Info, which never makes a check fail: `wait(2)` and `animate(…, 2)`, two handl
 - **Wrong findings.** They cost an AI model more than a missed mistake, because it changes what was right. So each mistake in the table has a correct program next to it, and a check that is not quiet on the examples does not go in.
 - **New errors in programs that build now.** D3 and D4 do that. The changelog lists them first.
 - **A long branch.** Nothing reaches `main` or users before the end (D12, D13), and the PR will be large. Merging `main` after each phase limits that, and the phases are separate commits, so that it can still be split.
+- **Silencing instead of solving.** More errors give an agent more reason to hide them. D16 to D18 are against that: a rule, a list of what is hidden, and a reason that an error needs.
 - **Time.** There is no limit (D10), but the editor runs these checks as well. What needs the whole program goes with the analysis, 300 ms after the last edit, and not in the validators.
 - **A second truth about the engine.** Each rule about what Eligius does is in its metadata or in `engine-failures.ts`, where a spec compares it with the engine.
 
 ## 7. Size
 
-Phases 3, 5 and 9 are large, 2, 4, 6, 7, 8 and 10 medium, 1, 11 and 12 small. Phases 2 to 9 do not need each other, except that 7 uses the types of 3 and 6. Only phase 12 needs the user.
+Phases 3, 5 and 9 are large, 1, 2, 4, 6, 7, 8 and 10 medium, 11 and 12 small. Phases 2 to 9 do not need each other, except that 7 uses the types of 3 and 6. Only phase 12 needs the user.
