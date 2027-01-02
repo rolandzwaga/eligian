@@ -25,7 +25,7 @@ import {
 } from './parameter-uses.js';
 import { parameterTypes } from './signature-types.js';
 import { givesTo, type TweenProblem, tweenProblems } from './tween-vars.js';
-import { fits, fixedValues, jsonType, showType, type Type } from './types.js';
+import { fits, fixedValues, jsonType, type NumberMeaning, showType, type Type } from './types.js';
 
 export interface ArgumentProblem {
   readonly severity: 'error' | 'warning';
@@ -39,6 +39,19 @@ export interface ArgumentProblem {
 export function expected(type: Type): string {
   const values = fixedValues(type);
   return values ? `one of: ${values.join(', ')}` : showType(type);
+}
+
+/** `0 or more`, `above 0`, `between 0 and 2147483647`, with its unit when that is a time */
+function limitsOf({ unit, minimum, above, maximum }: NumberMeaning): string {
+  const limits =
+    minimum !== undefined && maximum !== undefined
+      ? `between ${minimum} and ${maximum}`
+      : minimum !== undefined
+        ? `of ${minimum} or more`
+        : above !== undefined
+          ? `above ${above}`
+          : `of ${maximum} or less`;
+  return `a number ${limits}${unit === 'milliseconds' || unit === 'seconds' ? ` (${unit})` : ''}`;
 }
 
 /** The value, when it is known, else its type: in full when it is the kind that `type` asks for */
@@ -78,6 +91,10 @@ const isPromised = (expression: AstNode): boolean =>
       isPropertyChainReference(node)
   );
 
+/** Outside its limits, where the engine throws or does nothing */
+const isRefused = (misfit: Misfit): boolean =>
+  misfit.kind === 'limit' && misfit.number.otherwise !== 'another value';
+
 const isLiteral = (expression: Expression): boolean =>
   !isVariableReference(expression) &&
   !isPromised(expression) &&
@@ -112,6 +129,13 @@ function problemOf(
     }
     case 'unknown':
       return problem(`${subject} takes no field '${misfit.name}'`, misfit.suggestions);
+    case 'limit':
+      return problem(
+        reader
+          ? `${subject} gets ${misfit.value}, but ${reader} expects ${limitsOf(misfit.number)}`
+          : `${subject} expects ${limitsOf(misfit.number)}; got ${misfit.value}`,
+        []
+      );
     case 'value': {
       const value = given(misfit.value, misfit.type);
       const type = expected(misfit.type);
@@ -153,16 +177,20 @@ export function operationArgumentProblems(
     systemName === 'tween' && isSide(input.name)
       ? tweenProblems(input.name, argument, call !== undefined && givesTo(call, to))
       : [];
-  const inType = misfits(argument, parameterTypes(signature)[index]).map(misfit => {
+  const found = misfits(argument, parameterTypes(signature)[index])
+    // `tweenProblems` has them
+    .filter(({ kind }) => kind !== 'limit' || systemName !== 'tween');
+  const inType = found.map(misfit => {
     const certain =
-      !input.fromModule &&
-      misfit.kind === 'value' &&
-      misfit.depth === 0 &&
-      (isLiteral(argument) ||
-        // Eligius' lint has an error for every value that is not in a fixed list
-        (!isPromised(argument) &&
-          (fixedValues(misfit.type) !== undefined ||
-            fails(misfit.value, misfit.type, systemName, input.name))));
+      isRefused(misfit) ||
+      (!input.fromModule &&
+        misfit.kind === 'value' &&
+        misfit.depth === 0 &&
+        (isLiteral(argument) ||
+          // Eligius' lint has an error for every value that is not in a fixed list
+          (!isPromised(argument) &&
+            (fixedValues(misfit.type) !== undefined ||
+              fails(misfit.value, misfit.type, systemName, input.name)))));
     return problemOf(misfit, certain ? 'error' : 'warning', input.name, `'${systemName}'`);
   });
   return [...tween.map(problem => refused(input.name, problem)), ...inType];
@@ -196,15 +224,18 @@ export function actionArgumentProblems(
     // One that contradicts the annotation is reported in the action
     .filter(use => fits(declared, use.type))
     .flatMap(use =>
-      misfits(argument, use.type, at).map(misfit => ({
-        misfit,
-        use,
-        fails:
-          !promised &&
-          misfit.kind === 'value' &&
-          misfit.depth === use.depth &&
-          fails(misfit.value, misfit.type, use.receiver, use.input),
-      }))
+      misfits(argument, use.type, at)
+        .filter(({ kind }) => kind !== 'limit' || use.receiver !== 'tween' || !isSide(use.input))
+        .map(misfit => ({
+          misfit,
+          use,
+          fails:
+            isRefused(misfit) ||
+            (!promised &&
+              misfit.kind === 'value' &&
+              misfit.depth === use.depth &&
+              fails(misfit.value, misfit.type, use.receiver, use.input)),
+        }))
     );
   const problems = undeclared.map(misfit => {
     const isWhole = misfit.kind === 'value' && misfit.depth === 0;
@@ -217,7 +248,7 @@ export function actionArgumentProblems(
   const byPath = new Map<string, (typeof ofUses)[number]>();
   for (const each of ofUses) {
     const { misfit } = each;
-    const key = misfit.kind === 'value' ? misfit.path : `${misfit.path}.${misfit.name}`;
+    const key = 'name' in misfit ? `${misfit.path}.${misfit.name}` : misfit.path;
     const before = byPath.get(key);
     if (!before || (each.fails && !before.fails)) byPath.set(key, each);
   }

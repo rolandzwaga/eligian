@@ -194,6 +194,8 @@ const SOURCES = {
   'note-time-out-of-range': 'validator',
   'route-name-invalid': 'validator',
   'position-out-of-range': 'validator',
+  'longer-than-event': 'validator',
+  'parameter-two-units': 'validator',
   'route-name-duplicate': 'validator',
   'route-time-unknown': 'validator',
   'route-time-out-of-range': 'validator',

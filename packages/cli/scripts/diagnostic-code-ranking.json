@@ -37,6 +37,10 @@
       "count": 16
     },
     {
+      "code": "longer-than-event",
+      "count": 14
+    },
+    {
       "code": "timeline-empty",
       "count": 14
     },
@@ -341,6 +345,7 @@
     "unknown_css_class_in_selector",
     "controller-imbalance",
     "entry-timeline-without-enter",
+    "longer-than-event",
     "timeline-empty",
     "host-operation-in-block-without-select",
     "media-file-missing",
@@ -357,7 +362,6 @@
     "timeline-source-unused",
     "unknown-listener-action",
     "unresolved-reference",
-    "locales-import-error",
-    "parameter_count"
+    "locales-import-error"
   ]
 }

@@ -10,6 +10,13 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 - **A `seek` outside the timeline is an error** (`position-out-of-range`), because Eligius ignores it. `navigate … at` a time that the other timeline does not have is a warning: it goes to the start or the end. Also in a library, at the import.
 - **An `if` no longer turns off the check of a value.** `if (mode != "none") { setElementContent(text, mode) }` still takes `"none"`, but `"apend"` is an error now, also through the actions that it calls.
+- **A step that is longer than its event** is a warning (`longer-than-event`): `at 0s..1s show(5000)` when `show` animates for that long, or a `wait` and an `animate` that take longer together. What goes on after its event on purpose gets `// eligian-ignore longer-than-event`.
+- **A number outside its limits** is checked for every operation and controller, also as a sum (`2 - 5`) and through actions: an error when the engine throws or does nothing with it, otherwise a warning.
+- **A parameter that is milliseconds for one operation and seconds for another** is an error (`parameter-two-units`).
+
+### Added
+
+- **Times with a unit as values**: `show(500ms)`, `wait(@beat / 2)` and `tween(null, { x: 5, duration: 500ms })`. The compiler converts them to what the operation counts in. Where no time is asked for, as in `log(2s)`, they stay an error.
 
 ## CLI 1.19.0 and extension 1.15.0 (2027-01-02)
 

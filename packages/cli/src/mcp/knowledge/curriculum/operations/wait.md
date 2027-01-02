@@ -31,6 +31,7 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- The argument is milliseconds (`500`), not an Eligian time (`0.5s`).
+- A plain number is milliseconds (`500`). A time with a unit works too: `wait(0.5s)`, `wait(@beat)`.
+- Longer than its event, with the steps before it, is a warning: `longer-than-event`.
 - It is a plain timer, not a timeline position: pausing the timeline does not pause a
   running `wait`. Anything that should follow the timeline belongs in its own `at` range.

@@ -143,6 +143,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkSourceRequired,
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
       v.timeline.checkEventTimes, // no event that never plays: times and lengths above 0
+      v.timeline.checkStepsWithinEvents, // spec 071: no step that goes on after its event
       v.timeline.checkTimelineLifecycle, // Audit idea #6: one `on enter` / `on leave` each
       v.timeline.checkCaptions, // spec 065: caption files of a video or audio timeline
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
@@ -193,6 +194,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkActionNameCollision, // T039: US2 - Name collision detection
       v.action.checkRecursiveActionCalls, // Detect infinite recursion
       v.action.checkActionParameters, // Duplicate / reserved parameter names
+      v.action.checkParameterUnits, // spec 071: no time that is both ms and seconds
       v.action.checkControlFlowPairing,
       v.action.checkPrivateOnlyInLibraries, // T056: US3 - Validate 'private' only in libraries
     ],
@@ -200,6 +202,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkActionNameCollision, // T039: US2 - Name collision detection
       v.action.checkRecursiveActionCalls, // Detect infinite recursion
       v.action.checkActionParameters, // Duplicate / reserved parameter names
+      v.action.checkParameterUnits, // spec 071: no time that is both ms and seconds
       v.action.checkControlFlowPairingInStartOps,
       v.action.checkControlFlowPairingInEndOps,
       v.action.checkPrivateOnlyInLibraries, // T056: US3 - Validate 'private' only in libraries

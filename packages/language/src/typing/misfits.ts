@@ -10,7 +10,8 @@ import {
 } from '../generated/ast.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { typeOf } from './expression-types.js';
-import { fits, has, members, type Type } from './types.js';
+import { timeAs } from './time-values.js';
+import { fits, has, literal, members, type NumberMeaning, type Type } from './types.js';
 
 export interface Place {
   readonly node: AstNode;
@@ -40,6 +41,8 @@ export type Misfit = Found &
         readonly similar?: string;
       }
     | { readonly kind: 'unknown'; readonly name: string; readonly suggestions: readonly string[] }
+    /** The type is right, but the number is outside its limits */
+    | { readonly kind: 'limit'; readonly value: number; readonly number: NumberMeaning }
   );
 
 const VALUE: Found = { path: '', depth: 0 };
@@ -105,13 +108,37 @@ export function misfits(
       ),
     ];
   }
-  const value = typeOf(expression, constants);
+  const time = timeAs(expression, type);
+  const value = time === undefined ? typeOf(expression, constants) : literal(time);
   return misfitsOfType(value, type, at);
+}
+
+const isOutside = (value: number, { minimum, above, maximum }: NumberMeaning): boolean =>
+  (minimum !== undefined && value < minimum) ||
+  (above !== undefined && value <= above) ||
+  (maximum !== undefined && value > maximum);
+
+/** The limits that `value` is outside of; undefined when one of the types has room for it */
+function passedLimits(value: Type, type: Type) {
+  if (value.kind !== 'literal' || typeof value.value !== 'number') return undefined;
+  const { value: number } = value;
+  const meanings = members(type).flatMap(each =>
+    each.kind === 'any' || (each.kind === 'base' && each.name === 'number')
+      ? [each.kind === 'base' ? each.number : undefined]
+      : []
+  );
+  const [first] = meanings;
+  return first && meanings.every(each => each && isOutside(number, each))
+    ? { value: number, number: first }
+    : undefined;
 }
 
 /** Where a value of which only the type is known does not fit */
 function misfitsOfType(value: Type, type: Type, at: Found): readonly Misfit[] {
-  if (fits(value, type)) return [];
+  if (fits(value, type)) {
+    const number = passedLimits(value, type);
+    return number ? [{ ...at, kind: 'limit', ...number }] : [];
+  }
   const whole: Misfit = { ...at, kind: 'value', value, type };
   const inside = (step: string, from: Type, to: Type) =>
     misfitsOfType(from, to, { ...at, path: at.path + step, depth: at.depth + 1 });

@@ -103,7 +103,7 @@ function evaluate(
 
 /**
  * Whether the constant holds a time value (`7s`), directly or through the
- * constants it refers to. Such a constant only has a meaning in times.
+ * constants it refers to. Such a constant only has a meaning where a time is asked for.
  */
 export function isTimeConstant(
   declaration: VariableDeclaration,
@@ -111,27 +111,38 @@ export function isTimeConstant(
 ): boolean {
   if (visiting.has(declaration)) return false;
   visiting.add(declaration);
-  const involves = (expr: Expression | undefined): boolean => {
-    if (!expr) return false;
-    if (isTimeValue(expr)) return true;
-    if (isUnaryExpression(expr)) return involves(expr.operand);
-    if (isBinaryExpression(expr)) return involves(expr.left) || involves(expr.right);
-    if (isVariableReference(expr)) {
-      const target = expr.variable?.ref;
-      return isVariableDeclaration(target) && isTimeConstant(target, visiting);
-    }
-    return false;
-  };
-  return involves(declaration.value);
+  return isTimeExpression(declaration.value, visiting);
 }
 
-/** Message for a time constant used where it has no meaning (an operation argument, ...). */
-export const timeConstantMisuseMessage = (name: string): string =>
-  `'@${name}' is a time constant: it can only be used in times (at, for, sequence, stagger, duration)`;
+/** Whether `expr` is a time with a unit: `500ms`, `@beat * 2` */
+export function isTimeExpression(
+  expr: Expression | undefined,
+  visiting: Set<VariableDeclaration> = new Set()
+): boolean {
+  const involves = (part: Expression | undefined) => isTimeExpression(part, visiting);
+  if (isTimeValue(expr)) return true;
+  if (isUnaryExpression(expr)) return involves(expr.operand);
+  if (isBinaryExpression(expr)) return involves(expr.left) || involves(expr.right);
+  if (isVariableReference(expr)) {
+    const target = expr.variable?.ref;
+    return isVariableDeclaration(target) && isTimeConstant(target, visiting);
+  }
+  return false;
+}
 
-/** Message for a time value (`7s`) outside a program-level constant. */
-export const TIME_VALUE_PLACEMENT_MESSAGE =
-  "A time like 7s can only be the value of a program-level const (const beat = 7s); refer to it as '@beat' in times";
+/** The seconds that a time expression outside a time position is, as `@beat / 2` in an argument */
+export const secondsOfExpression = (expr: Expression): TimeConstantValue =>
+  evaluate(expr, expr.$cstNode?.text.replace(/^@/, '') ?? '?', new Set());
+
+const WHERE_A_TIME_CAN_BE =
+  'in times (at, for, sequence, stagger, duration) and as an argument that is a time, such as the duration of animate';
+
+/** Message for a time constant used where it has no meaning (the text of an element, ...). */
+export const timeConstantMisuseMessage = (name: string): string =>
+  `'@${name}' is a time constant: it can only be used ${WHERE_A_TIME_CAN_BE}`;
+
+/** Message for a time value (`7s`) where no time is asked for. */
+export const TIME_VALUE_PLACEMENT_MESSAGE = `A time like 7s can only be the value of a program-level const (const beat = 7s), or be used ${WHERE_A_TIME_CAN_BE}`;
 
 /** The edges an event time reference may name. */
 export type EventEdge = 'start' | 'end';

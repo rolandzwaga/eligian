@@ -10,7 +10,9 @@ import {
   type ActionDefinition,
   type Expression,
   isActionDefinition,
+  isArrayLiteral,
   isForStatement,
+  isObjectProperty,
   isOperationCall,
   isParameterReference,
   isPropertyChainReference,
@@ -25,7 +27,17 @@ import { changedNames, conditionsAround, fillingOf } from './branch-conditions.j
 import { ALWAYS, all, type Condition, fillIn, sameName, UNKNOWN } from './conditions.js';
 import { readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
-import { ANY, base, LIST, listOf, members, type TextKind, type Type } from './types.js';
+import {
+  ANY,
+  base,
+  fieldOf,
+  itemType,
+  LIST,
+  listOf,
+  members,
+  type TextKind,
+  type Type,
+} from './types.js';
 
 export interface ParameterUse {
   readonly type: Type;
@@ -85,6 +97,36 @@ export function argumentUses(
 }
 
 /**
+ * What is asked for where `expression` stands: as an argument, or as a field or an item in one
+ * (`500ms` in `tween({ duration: 500ms })`). Empty when nothing says it.
+ */
+export function askedAt(
+  expression: Expression,
+  visiting?: ReadonlySet<ActionDefinition>
+): readonly ParameterUse[] {
+  const { $container: container } = expression;
+  if (isOperationCall(container)) {
+    return argumentUses(container, expression.$containerIndex ?? 0, visiting);
+  }
+  if (isStaggerBlock(container) && container.actionCall) {
+    const uses = argumentUses(container.actionCall, -1, visiting);
+    return uses.map(use => ({ ...use, type: listOf(use.type) }));
+  }
+  if (isArrayLiteral(container)) {
+    return askedAt(container, visiting).map(use => ({ ...use, type: itemType(use.type) }));
+  }
+  if (!isObjectProperty(container)) return [];
+  return askedAt(container.$container, visiting).map(use => {
+    const field = fieldOf(use.type, container.key);
+    return {
+      ...use,
+      input: `${use.input}.${container.key}`,
+      type: field.found ? field.type : ANY,
+    };
+  });
+}
+
+/**
  * `when`, which is about the parameters of `action`, for the values that `call` gives them. `item`:
  * what a `stagger` gives the first one.
  */
@@ -134,6 +176,13 @@ const fieldReadsIn = (argument: Expression): readonly Expression[] =>
         isPropertyChainReference(node) || isSystemPropertyReference(node)
     )
     .filter(node => (partOf(node)?.path.length ?? 0) > 0)
+    .toArray();
+
+/** The parameters that are a field or an item in the argument: `{ duration: ms }` */
+const partsOf = (argument: Expression): readonly Expression[] =>
+  AstUtils.streamAllContents(argument)
+    .filter(isParameterReference)
+    .filter(node => isObjectProperty(node.$container) || isArrayLiteral(node.$container))
     .toArray();
 
 /** The value itself can be anything there, but the field has to exist */
@@ -226,6 +275,14 @@ export function usesOf(
           note(node, argument, argumentUses(node, index, inside));
         } else {
           for (const read of fieldReadsIn(argument)) note(node, read, readIn(node, index));
+          for (const part of partsOf(argument)) {
+            // `optional` is about the whole argument
+            note(
+              node,
+              part,
+              askedAt(part, inside).map(use => ({ ...use, optional: false }))
+            );
+          }
         }
       });
       for (const name of writtenNames(node)) written.add(name);

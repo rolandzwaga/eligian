@@ -36,5 +36,6 @@ timeline "main" in "#stage" using raf {
 - It needs `selectedElement`; on an empty selection it resolves at once.
 - Values animate numerically (`opacity`, `width`, `left`, …). jQuery does not animate colours
   or `transform` strings; add a class with a CSS `transition` for those.
-- The duration is in milliseconds (`1000`), not an Eligian time (`1s`).
+- A plain number is milliseconds (`1000`). A time with a unit works too: `1s`, `@beat`.
+- Longer than its event, with the steps before it, is a warning: `longer-than-event`.
 - The animation's inline style stays after it ends; the end block (or `on leave`) resets it.

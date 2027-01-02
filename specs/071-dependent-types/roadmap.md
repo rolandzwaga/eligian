@@ -168,7 +168,7 @@ What came out:
 - In Eligian a number has its meaning in its type (`Type`, `number`), as a text has its kind. So it goes through fields, lists and parameters by itself. The table `NUMBER_LIMITS` of phase 1 is gone: Eligius has it now.
 - Until 4.17.0 is released, CI fails on this branch: it installs 4.16.0, which does not have the new metadata.
 
-### Phase 4: durations and units (G1, G6)
+### Phase 4: durations and units (G1, G6) (done 2027-01-02)
 
 1. Conditions on the numbers of operations, and through the parameters of actions, with the message of D8.
 2. The time that the steps of a block take together. After an `if` the shortest way counts; the steps of a `for` only when the length of its list is known.
@@ -176,6 +176,15 @@ What came out:
 4. Relations between settings, such as `delay` and `duration` of a `tween`, which is cut off at the end of its event.
 
 Exit: the first three mistakes of the success criterion, and the two calls that should work.
+
+What came out:
+
+- `typing/durations.ts` follows each event from its first step, into the actions that it calls and with what it gives them. `typing/time-values.ts` says which unit a place asks for; the validators and the compiler both ask it, so they agree.
+- New codes: `longer-than-event` (a warning) and `parameter-two-units` (an error). Limits are `parameter_type`.
+- **The count for D7: none** in the examples and the reference solutions. Fourteen in the programs of our own tests, which all do wait for too long: thirteen on purpose, and one in an old demo. So the decision stands.
+- At most one finding per event: the first step that goes on for too long. What comes after it is late because of it.
+- `repeat`, `stagger` and `keyframes` of a `tween` are not counted.
+- A `tween` only works in the event itself, so `parameter-two-units` needs a host operation or a controller that counts in seconds to be more than a second message about the same mistake.
 
 ### Phase 5: elements (G5)
 

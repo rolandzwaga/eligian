@@ -13,6 +13,7 @@ import type {
   SequenceItem,
   TimelineLifecycle,
 } from '../generated/ast.js';
+import { unitConflict } from '../typing/time-values.js';
 import { operationCallsIn, operationListsOf } from '../utils/operation-lists.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
@@ -81,6 +82,19 @@ export class ActionValidator extends BaseValidator {
       'duplicate_parameter',
       accept
     );
+  }
+
+  /** A time that one operation counts in milliseconds and another in seconds (spec 071) */
+  checkParameterUnits(
+    action: RegularActionDefinition | EndableActionDefinition,
+    accept: ValidationAcceptor
+  ): void {
+    for (const parameter of action.parameters) {
+      const message = unitConflict(parameter);
+      if (message) {
+        accept('error', message, { node: parameter, code: diagnosticCode('parameter-two-units') });
+      }
+    }
   }
 
   /**

@@ -151,7 +151,10 @@ export function fieldOf(type: Type, name: string): FieldRead {
     return { found: true, type: types[0].values };
   }
   const objects = types.map(each =>
-    each.kind === 'object' && each.fields && !each.open ? each.fields : undefined
+    // What else an open object has is not known
+    each.kind === 'object' && each.fields && (!each.open || has(each.fields, name))
+      ? each.fields
+      : undefined
   );
   const found = objects.flatMap(fields => (fields && has(fields, name) ? [fields[name].type] : []));
   if (found.length === objects.length) return { found: true, type: union(found) };

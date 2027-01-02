@@ -47,6 +47,7 @@ import {
   type TimeValue,
   type VariableReference,
 } from '../generated/ast.js';
+import { stepsTooLong } from '../typing/durations.js';
 import {
   endsTooSoon,
   isAfterLength,
@@ -54,6 +55,7 @@ import {
   isNoLength,
   outOfPlace,
 } from '../typing/places.js';
+import { timeArgument } from '../typing/time-values.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   containsRelativeTime,
@@ -456,6 +458,17 @@ export class TimelineValidator extends BaseValidator {
     }
   }
 
+  /**
+   * A step that is still busy when its event ends goes on after it (spec 071), and a `tween` is cut
+   * off there.
+   */
+  checkStepsWithinEvents(timeline: Timeline, accept: ValidationAcceptor): void {
+    if (!this.services?.validation.Settings.types) return;
+    for (const { node, message } of stepsTooLong(timeline)) {
+      accept('warning', message, { node, code: diagnosticCode('longer-than-event') });
+    }
+  }
+
   /** `step <time>`: how far an arrow key moves a keyboard timeline; for that provider only. */
   private checkTimelineStep(timeline: Timeline, accept: ValidationAcceptor): void {
     if (!timeline.step) return;
@@ -582,24 +595,16 @@ export class TimelineValidator extends BaseValidator {
   }
 
   /**
-   * Idea #10: a time with a unit (`7s`) is only a program-level const's value
-   * (also inside arithmetic: `const outro = @beat * 2 + 500ms`).
+   * Idea #10: a time with a unit (`7s`) is a program-level const's value (also inside
+   * arithmetic: `const outro = @beat * 2 + 500ms`), or an argument that is a time (spec 071).
    */
   checkTimeValuePlacement(node: TimeValue, accept: ValidationAcceptor): void {
-    let current: AstNode | undefined = node.$container;
-    while (isBinaryExpression(current) || isUnaryExpression(current)) {
-      current = current.$container;
-    }
-    if (isVariableDeclaration(current) && isProgram(current.$container)) return;
-    accept('error', TIME_VALUE_PLACEMENT_MESSAGE, {
-      node,
-      code: diagnosticCode('time_value_placement'),
-    });
+    this.reportMisplacedTime(node, 'time_value_placement', TIME_VALUE_PLACEMENT_MESSAGE, accept);
   }
 
   /**
    * Idea #10: `@beat` in a time must be a time constant; a time constant may
-   * only be used in times and in other constants' values.
+   * only be used in times, in other constants' values and where an argument is a time.
    */
   checkTimeConstantReference(node: VariableReference, accept: ValidationAcceptor): void {
     const declaration = node.variable?.ref;
@@ -612,15 +617,25 @@ export class TimelineValidator extends BaseValidator {
       return;
     }
     if (!isVariableDeclaration(declaration) || !isTimeConstant(declaration)) return;
+    const message = timeConstantMisuseMessage(declaration.name);
+    this.reportMisplacedTime(node, 'time_constant_misuse', message, accept);
+  }
+
+  /** A time outside times, program-level constants and arguments that are a time */
+  private reportMisplacedTime(
+    node: TimeValue | VariableReference,
+    code: 'time_value_placement' | 'time_constant_misuse',
+    message: string,
+    accept: ValidationAcceptor
+  ): void {
     let current: AstNode | undefined = node.$container;
     while (isBinaryExpression(current) || isUnaryExpression(current)) {
       current = current.$container;
     }
     if (isVariableDeclaration(current) && isProgram(current.$container)) return;
-    accept('error', timeConstantMisuseMessage(declaration.name), {
-      node,
-      code: diagnosticCode('time_constant_misuse'),
-    });
+    const { value, error } = timeArgument(node);
+    if (value !== undefined) return;
+    accept('error', error ?? message, { node, code: diagnosticCode(code) });
   }
 
   /**

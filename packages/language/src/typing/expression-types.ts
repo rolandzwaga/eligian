@@ -1,5 +1,6 @@
 /** The type of an expression, as far as it is known before the presentation plays (spec 070). */
 import { type AstNode, AstUtils } from 'langium';
+import { constantsReferencedBy, evaluateExpression } from '../compiler/expression-evaluator.js';
 import {
   type Expression,
   isActionDefinition,
@@ -153,6 +154,13 @@ export function unknownField(
   return undefined;
 }
 
+/** The value of `300 * 2` and `-@step`, when it is written */
+function knownValue(expression: Expression): Type | undefined {
+  const { canEvaluate, value } = evaluateExpression(expression, constantsReferencedBy(expression));
+  const isSimple = ['string', 'number', 'boolean'].includes(typeof value);
+  return canEvaluate && isSimple ? literal(value as string | number | boolean) : undefined;
+}
+
 /**
  * `constants`: the constants that are being followed, because one that refers to itself has no type
  * (its own check reports it).
@@ -197,9 +205,11 @@ export function typeOf(
       }, chain.start);
     }
     case 'UnaryExpression':
-      return base(expression.op === '!' ? 'boolean' : 'number');
+      return knownValue(expression) ?? base(expression.op === '!' ? 'boolean' : 'number');
     case 'BinaryExpression': {
       const { op } = expression;
+      const value = knownValue(expression);
+      if (value) return value;
       if (COMPARISONS.has(op)) return base('boolean');
       if (op !== '+' && op !== '&&' && op !== '||') return base('number');
       const sides = [jsonType(of(expression.left)), jsonType(of(expression.right))];

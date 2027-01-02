@@ -45,6 +45,8 @@ const SOURCES: readonly DiagnosticSource[] = ['parser', 'validator', 'type', 'li
 const NEW_CODES: readonly string[] = [
   'required-after-optional',
   'position-out-of-range',
+  'longer-than-event',
+  'parameter-two-units',
   'locale-name-with-dot',
   // parser
   'syntax-error',
