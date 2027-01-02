@@ -289,7 +289,6 @@ describe('eligian init', () => {
       const outcome = await runCheck(['**/*.eligian'], {
         format: 'json',
         warningsAsErrors: true,
-        selectorNotInLayout: 'ids',
         review: true,
         kinds: ['unused'],
         cwd,
@@ -334,7 +333,6 @@ describe('eligian init', () => {
       const outcome = await runCheck(['**/*.eligian'], {
         format: 'json',
         warningsAsErrors: true,
-        selectorNotInLayout: 'ids',
         review: true,
         kinds: ['unused'],
         cwd,

@@ -1,0 +1,823 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\">\n  <h1 id=\"title\">Meet the cast</h1>\n  <div id=\"cards\">\n    <button type=\"button\" class=\"card\" id=\"hare\" data-flip-id=\"hare\">\n      <span class=\"face\"><img src=\"../cast/hare.svg\" alt=\"\"><b>The hare</b><span class=\"text\">The fastest animal in the field. Has never lost a race, and will tell you so.</span></span>\n    </button>\n    <button type=\"button\" class=\"card\" id=\"tortoise\" data-flip-id=\"tortoise\">\n      <span class=\"face\"><img src=\"../cast/tortoise.svg\" alt=\"\"><b>The tortoise</b><span class=\"text\">One steady step after the other. Has never stopped halfway either.</span></span>\n    </button>\n    <button type=\"button\" class=\"card\" id=\"tree\" data-flip-id=\"tree\">\n      <span class=\"face\"><img src=\"../cast/tree.svg\" alt=\"\"><b>The tree</b><span class=\"text\">Offers shade, and asks no questions. The real winner, some say.</span></span>\n    </button>\n  </div>\n  <button type=\"button\" id=\"back\">All cards</button>\n</div>\n<div id=\"controls\"><div id=\"player\"></div></div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init-gsap",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "loadGsap",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "showControls"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "html": "<button type=\"button\" id=\"play\" aria-label=\"Play or pause\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path class=\"i-play\" d=\"M4 2.5v15l13-7.5z\"/><path class=\"i-pause\" d=\"M4 3h4v14H4zM12 3h4v14h-4z\"/></svg></button>\n<input type=\"range\" id=\"bar\" aria-label=\"Position\">\n"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#hare"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__hare:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tortoise"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__tortoise:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tree"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__tree:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#back"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__cards:play"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "page",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#stage"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "captureFlipState"
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "open"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.card"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "page"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "playFlip",
+          "operationData": {
+            "duration": 0.6
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#stage"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "captureFlipState"
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "open"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.card"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "page"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "playFlip",
+          "operationData": {
+            "duration": 0.6
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "showControls",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#player"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.html"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#play"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PlayToggleController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "ScrubberController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__hare:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "hare",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__tortoise:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "tortoise",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__tree:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "tree",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__cards:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "cards",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "cards",
+      "type": "animation",
+      "duration": 21,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#title"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "autoAlpha": 0,
+                  "y": -40,
+                  "ease": "power2.out"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 1
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0.5-2.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": ".face"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "opacity": 0,
+                  "x": -300,
+                  "y": 300,
+                  "rotation": -50,
+                  "duration": 1,
+                  "ease": "back.out(1.2)",
+                  "stagger": 0.4
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0.5,
+            "end": 2.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-3-5.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": ".face img"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "runChoreography",
+              "operationData": {
+                "choreography": "Hop",
+                "options": {
+                  "height": 40
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 3,
+            "end": 5.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-6-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#hare"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#hare"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 6,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-15",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#tortoise"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#tortoise"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 11,
+            "end": 15
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-16-20",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#tree"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "page"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "card": "#tree"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 16,
+            "end": 20
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-6-7",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare .text"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "autoAlpha": 0,
+                  "y": 20,
+                  "delay": 0.5,
+                  "duration": 0.5
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 6,
+            "end": 7
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-12",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tortoise .text"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "autoAlpha": 0,
+                  "y": 20,
+                  "delay": 0.5,
+                  "duration": 0.5
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 11,
+            "end": 12
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-16-17",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tree .text"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "autoAlpha": 0,
+                  "y": 20,
+                  "delay": 0.5,
+                  "duration": 0.5
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 16,
+            "end": 17
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7-9",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare img"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "x": -30
+                },
+                "to": {
+                  "x": 30,
+                  "repeat": 3,
+                  "yoyo": true,
+                  "ease": "sine.inOut",
+                  "duration": 0.5
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 7,
+            "end": 9
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-12-14.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tortoise img"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "x": -30
+                },
+                "to": {
+                  "x": 30,
+                  "ease": "none"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 12,
+            "end": 14.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-17-19",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tree img"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "tween",
+              "operationData": {
+                "from": {
+                  "rotation": -4
+                },
+                "to": {
+                  "rotation": 4,
+                  "repeat": 1,
+                  "yoyo": true,
+                  "ease": "sine.inOut",
+                  "duration": 1
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 17,
+            "end": 19
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  },
+  "routes": [
+    {
+      "name": "cards",
+      "timelineUri": "cards",
+      "position": 0,
+      "label": "All cards"
+    },
+    {
+      "name": "hare",
+      "timelineUri": "cards",
+      "position": 6,
+      "label": "The hare"
+    },
+    {
+      "name": "tortoise",
+      "timelineUri": "cards",
+      "position": 11,
+      "label": "The tortoise"
+    },
+    {
+      "name": "tree",
+      "timelineUri": "cards",
+      "position": 16,
+      "label": "The tree"
+    }
+  ]
+}

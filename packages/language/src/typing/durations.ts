@@ -8,94 +8,31 @@ import { type AstNode, AstUtils } from 'langium';
 import { resolveTimelineTimes } from '../compiler/transformers/time-resolver.js';
 import { formatSeconds } from '../compiler/transformers/time-schedule.js';
 import {
-  type ActionDefinition,
   type Expression,
   type ForStatement,
   type IfStatement,
   isBreakStatement,
   isContinueStatement,
-  isEndableActionDefinition,
   isForStatement,
   isIfStatement,
   isInlineEndableAction,
   isNullLiteral,
-  isObjectLiteral,
   isOperationCall,
-  isParameterReference,
-  isPropertyChainReference,
   isSequenceBlock,
   isStaggerBlock,
-  isVariableDeclaration,
-  isVariableReference,
   isWithStatement,
   type OperationCall,
   type OperationStatement,
   type Timeline,
-  type VariableDeclaration,
 } from '../generated/ast.js';
 import { isTimeExpression } from '../utils/time-constants.js';
-import { changedNames, conditionOf, fillingOf } from './branch-conditions.js';
-import {
-  ALWAYS,
-  all,
-  type Condition,
-  canHold,
-  type Filling,
-  fillIn,
-  not,
-  sameName,
-} from './conditions.js';
+import { ALWAYS, type Condition } from './conditions.js';
 import { itemsOf, typeOf } from './expression-types.js';
-import { calledAction, implicitArguments } from './parameter-uses.js';
+import { EVENT, type Scope, scopeOf, stepsOf, waysOf, writtenAt } from './follow.js';
+import { calledAction } from './parameter-uses.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
 import { timeAs, unitOf } from './time-values.js';
 import { ANY, fieldOf, type Type } from './types.js';
-
-/** An expression, and the event or action that it is written in */
-interface Written {
-  readonly expression: Expression;
-  readonly scope: Scope;
-}
-
-/** What is known inside an action that is called, or in the event itself */
-interface Scope {
-  readonly given: ReadonlyMap<string, Written>;
-  /** The names that the action itself gives another value */
-  readonly changed: ReadonlySet<string>;
-  /** The actions that are being followed, the last one around this */
-  readonly actions: readonly ActionDefinition[];
-}
-
-const EVENT: Scope = { given: new Map(), changed: new Set(), actions: [] };
-
-/** Where `expression` was written, or what it has at `fields`; undefined when that is not known */
-function writtenAt(
-  expression: Expression,
-  scope: Scope,
-  fields: readonly string[] = [],
-  constants: ReadonlySet<VariableDeclaration> = new Set()
-): Written | undefined {
-  const given = ([name, ...inner]: readonly string[]) => {
-    const argument = scope.changed.has(name) ? undefined : scope.given.get(name);
-    return argument && writtenAt(argument.expression, argument.scope, [...inner, ...fields]);
-  };
-  if (isParameterReference(expression)) return given([expression.parameter?.$refText ?? '']);
-  if (isPropertyChainReference(expression)) {
-    return expression.scope === 'operationdata' ? given(expression.properties) : undefined;
-  }
-  const [field, ...rest] = fields;
-  if (field === undefined) return { expression, scope };
-  if (isVariableReference(expression)) {
-    const constant = expression.variable?.ref;
-    return isVariableDeclaration(constant) && !constants.has(constant)
-      ? writtenAt(constant.value, scope, fields, new Set([...constants, constant]))
-      : undefined;
-  }
-  const property = isObjectLiteral(expression)
-    ? expression.properties.find(({ key }) => key === field)
-    : undefined;
-  return property && writtenAt(property.value, scope, rest, constants);
-}
 
 interface Time {
   readonly seconds: number;
@@ -130,18 +67,6 @@ function timeOf(
     ...(written.scope === EVENT && { node: written.expression }),
   };
 }
-
-/** The condition of an `if` in `scope`, about what is written there and about `$globaldata` */
-const conditionIn = (condition: Expression, scope: Scope): Condition =>
-  fillIn(conditionOf(condition), (name): Filling | undefined => {
-    if (name.startsWith('$globaldata.')) return sameName(name);
-    const [parameter, ...fields] = name.split('.');
-    const argument = scope.changed.has(parameter) ? undefined : scope.given.get(parameter);
-    const written = argument && writtenAt(argument.expression, argument.scope, fields);
-    const filling = written && fillingOf(written.expression);
-    const isOpen = filling && 'sum' in filling && filling.sum.names.size > 0;
-    return isOpen ? undefined : filling;
-  });
 
 export interface LongStep {
   readonly node: AstNode;
@@ -210,7 +135,10 @@ function callResult(call: OperationCall, started: number, place: Place): Result 
   const action = calledAction(call);
   if (action) {
     if (place.scope.actions.includes(action)) return { seconds: 0 };
-    return stepsResult(stepsOf(action), started, { ...here, scope: scopeOf(action, call, here) });
+    return stepsResult(stepsOf(action), started, {
+      ...here,
+      scope: scopeOf(action, call, here.scope),
+    });
   }
   const receiver = receiverOf(call);
   if (!receiver || receiver.from > 0) return { seconds: 0 };
@@ -231,37 +159,11 @@ function callResult(call: OperationCall, started: number, place: Place): Result 
   return { seconds };
 }
 
-const stepsOf = (action: ActionDefinition): readonly OperationStatement[] =>
-  isEndableActionDefinition(action) ? action.startOperations : action.operations;
-
-/** `item`: what a `stagger` gives the first parameter */
-function scopeOf(
-  action: ActionDefinition,
-  call: OperationCall,
-  { scope }: Place,
-  item?: Expression
-): Scope {
-  const implicit = implicitArguments(call);
-  const given = action.parameters.flatMap(({ name }, index) => {
-    const expression = index < implicit ? item : call.args[index - implicit];
-    return expression ? [[name, { expression, scope }] as const] : [];
-  });
-  return {
-    given: new Map(given),
-    changed: changedNames(action),
-    actions: [...scope.actions, action],
-  };
-}
-
 /** The shortest of the ways that can be taken */
 function ifResult(statement: IfStatement, started: number, place: Place): Result {
-  const condition = conditionIn(statement.condition, place.scope);
-  const ways = [
-    { steps: statement.thenOps, facts: all(place.facts, condition) },
-    { steps: statement.elseOps, facts: all(place.facts, not(condition)) },
-  ]
-    .filter(({ facts }) => canHold(facts) !== 'impossible')
-    .map(({ steps, facts }) => stepsResult(steps, started, { ...place, facts }));
+  const ways = waysOf(statement, place.scope, place.facts).map(({ steps, facts }) =>
+    stepsResult(steps, started, { ...place, facts })
+  );
   const tooLong = ways.find(way => way.tooLong);
   return tooLong ?? { seconds: ways.length > 0 ? Math.min(...ways.map(secondsOf)) : 0 };
 }
@@ -339,7 +241,7 @@ export function stepsTooLong(timeline: Timeline): readonly LongStep[] {
         stepsResult(stepsOf(action), 0, {
           ...place,
           call,
-          scope: scopeOf(action, call, place, value),
+          scope: scopeOf(action, call, EVENT, value),
         })
       )
     );

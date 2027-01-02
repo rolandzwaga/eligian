@@ -1,0 +1,146 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\"></div>",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "__on__play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "broadcastEvent",
+          "operationData": {
+            "eventName": "timeline-play-request",
+            "eventArgs": []
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "t",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#box"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "on"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#b"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "DOMEventListenerController"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "eventName": "click",
+                "actions": [
+                  "__on__play"
+                ]
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#a"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#a"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 1
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

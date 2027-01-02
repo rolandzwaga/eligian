@@ -1,0 +1,791 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\">\n  <div id=\"pole\" class=\"place\"><b>North Pole</b></div>\n  <div id=\"london\" class=\"place\">London</div>\n  <div id=\"cairo\" class=\"place\">Cairo</div>\n  <div id=\"delhi\" class=\"place\">Delhi</div>\n  <div id=\"tokyo\" class=\"place\">Tokyo</div>\n  <div id=\"san-francisco\" class=\"place\">San Francisco</div>\n  <div id=\"new-york\" class=\"place\">New York</div>\n  <div id=\"hare\" class=\"runner\"><img class=\"awake\" src=\"../cast/hare.svg\" alt=\"The hare\"><img class=\"sleeping\" src=\"../cast/nap.svg\" alt=\"The hare, asleep\"></div>\n  <div id=\"tortoise\" class=\"runner\"><img src=\"../cast/tortoise.svg\" alt=\"The tortoise\"></div>\n</div>\n<div id=\"story\">\n  <p id=\"start\">Once around the world, from London to London.</p>\n  <p id=\"nap\">Tokyo already? Time for a nap.</p>\n  <p id=\"ocean\">The tortoise takes the ocean as it comes.</p>\n  <p id=\"home\">Home again. And home first.</p>\n</div>\n<div id=\"controls\"><div id=\"player\"></div></div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#stage"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "CanvasController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "renderer": "Globe",
+            "target": "globe",
+            "rendererOptions": {
+              "fragmentShader": "template:shader/globe.frag"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#pole"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": [
+              0,
+              1,
+              0
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#london"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "London"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#cairo"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "Cairo"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#delhi"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "Delhi"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tokyo"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "Tokyo"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#san-francisco"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "San Francisco"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#new-york"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "New York"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#hare"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "hare"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tortoise"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PinnedLabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "globe",
+            "anchor": "tortoise"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "showControls"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "html": "<button type=\"button\" id=\"play\" aria-label=\"Play or pause\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path class=\"i-play\" d=\"M4 2.5v15l13-7.5z\"/><path class=\"i-pause\" d=\"M4 3h4v14H4zM12 3h4v14h-4z\"/></svg></button>\n<input type=\"range\" id=\"bar\" aria-label=\"Position\">\n"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "say",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.line"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.line"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "showControls",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#player"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.html"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#play"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PlayToggleController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "ScrubberController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "around the world",
+      "type": "animation",
+      "duration": 26,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "tortoise",
+                "value": 0
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "rotation",
+                "value": 15
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-22",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "tortoise",
+                "from": 0,
+                "to": 360
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "rotation",
+                "from": 15,
+                "to": 375
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 2,
+            "end": 22
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-22-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "tortoise",
+                "value": 360
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "rotation",
+                "value": 375
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 22
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "hare",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-6",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "hare",
+                "from": 0,
+                "to": 140,
+                "easing": "easeInOutQuad"
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 2,
+            "end": 6
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-6-18",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "asleep"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "hare",
+                "value": 140
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "asleep"
+              }
+            }
+          ],
+          "duration": {
+            "start": 6,
+            "end": 18
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-18-24",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "hare",
+                "from": 140,
+                "to": 352,
+                "easing": "easeInOutQuad"
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 18,
+            "end": 24
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-24-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "globe",
+                "parameter": "hare",
+                "value": 352
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 24
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#start"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#start"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-6-12",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#nap"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#nap"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 6,
+            "end": 12
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-13-18",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#ocean"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#ocean"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 13,
+            "end": 18
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-22-26",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#home"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "#home"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 22,
+            "end": 26
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

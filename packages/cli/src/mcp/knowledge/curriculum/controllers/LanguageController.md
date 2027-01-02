@@ -18,7 +18,7 @@ layout "./probe-layout.html"
 locales "./probe-locales.json"
 
 init [
-  with "#panel" { addController("LanguageController") }
+  with "#languages" { addController("LanguageController") }
 ]
 
 timeline "Main" in "#stage" using raf {

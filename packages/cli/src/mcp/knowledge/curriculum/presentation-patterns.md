@@ -248,7 +248,7 @@ languages {
 styles "./probe.css"
 layout "./probe-layout.html"
 
-init [ with "#panel" { addController("LanguageController") } ]
+init [ with "#languages" { addController("LanguageController") } ]
 
 timeline "Main" in "#stage" using raf {
   at 0s..5s target "#title" [ addClass("visible") ] [ removeClass("visible") ]

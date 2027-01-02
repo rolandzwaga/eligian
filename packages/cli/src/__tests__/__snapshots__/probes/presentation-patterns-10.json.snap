@@ -50,7 +50,7 @@
         {
           "systemName": "selectElement",
           "operationData": {
-            "selector": "#panel"
+            "selector": "#languages"
           }
         },
         {

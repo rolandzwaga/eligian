@@ -131,8 +131,3 @@ export {
   isDiagnosticCode,
 } from './validators/codes.js';
 export { validateLocalesJSON } from './validators/locale-import-validator.js';
-// Idea #18: `eligian.validation.selectorNotInLayout` / `eligian check --selector-not-in-layout`
-export {
-  parseSelectorNotInLayout,
-  type SelectorNotInLayout,
-} from './validators/validation-settings.js';

@@ -186,7 +186,7 @@ What came out:
 - `repeat`, `stagger` and `keyframes` of a `tween` are not counted.
 - A `tween` only works in the event itself, so `parameter-two-units` needs a host operation or a controller that counts in seconds to be more than a second message about the same mistake.
 
-### Phase 5: elements (G5)
+### Phase 5: elements (G5) (done 2027-01-02)
 
 1. The elements of the layout with their kind, attributes and form fields. A selector gets the type of everything that it matches; when that is more than one kind, all of them have to be wrong for a finding.
 2. What a program creates: `createElement`, HTML in `setElementContent`, HTML imports, host modules, controllers. The last three make the check silent only for what they can have created.
@@ -195,6 +195,14 @@ What came out:
 5. The fields of a form: `validateForm`, and the fields of `$operationdata.formData`.
 
 Exit: the last mistake of the success criterion, and no finding in the examples for an element that is created while playing.
+
+What came out:
+
+- `typing/element-kinds.ts` follows each event and action with the selector that was used last; `html/page-elements.ts` says what that can match in the layout. New code: `element-kind`, an error, because Eligius throws or does nothing for every element that it names.
+- **What a program creates is known by its texts**, not by following `createElement` and the others one by one: a name that a string, a JSON or HTML file or a host module mentions, whole or in part (`"row-" + i`), keeps the check silent. That covers controllers and host modules in the same way.
+- `selector_not_in_layout` has no setting any more (D15) and includes classes. The option of the CLI and the argument of `eligian_check` are accepted for one more version, do nothing, and say so (Q2, as proposed).
+- **Nothing new in the examples and the reference solutions.** Two examples in our docs for agents were wrong: a `LanguageController` on an element without buttons, and a `ScrubberController` on a button.
+- The values of form fields have no type: a visitor can write a number, which `calc` takes. Only the names count.
 
 ### Phase 6: values of CSS properties
 

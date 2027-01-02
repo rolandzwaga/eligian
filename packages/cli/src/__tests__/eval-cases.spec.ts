@@ -7,7 +7,7 @@
  *   a well-formed one;
  * - the generated media fixtures (sizes, durations, structure, reproducibility) and the
  *   port-from-json fixture's drift;
- * - the start states: under the strict check (`--selector-not-in-layout ids`, lint, review)
+ * - the start states: under the strict check (lint, review)
  *   each yields exactly its planted codes, and case 14 hides a controller imbalance behind
  *   its two errors;
  * - the brief fixtures (spec 059 phase 3 FR-027, FR-028, SC-011): the 15 cases without a start
@@ -37,8 +37,7 @@ const EVALS = path.join(REPO, 'evals/mcp');
 const CASES = path.join(EVALS, 'cases');
 const startOf = (id: string) => path.join(CASES, id, 'start');
 
-const strictCheck = (files: readonly string[]) =>
-  checkPaths(files, { selectorNotInLayout: 'ids', lint: true, review: true });
+const strictCheck = (files: readonly string[]) => checkPaths(files, { lint: true, review: true });
 
 /** The sorted set of codes of one file's result. */
 const codesOf = (result: CheckFileResult): string[] =>

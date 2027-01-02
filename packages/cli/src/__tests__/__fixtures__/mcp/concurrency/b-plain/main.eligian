@@ -1,6 +1,5 @@
-// Call B of mcp-concurrency.spec.ts (SC-005), checked with selectorNotInLayout 'off'.
-// '#ghost' is CSS-only too, so a check that runs under call A's 'ids' setting (no lock)
-// reports a selector_not_in_layout warning that the sequential baseline does not have
+// Call B of mcp-concurrency.spec.ts (SC-005), checked without the review.
+// '#ghost' is CSS-only, where call A has '#runtime': each has to report its own
 layout "./layout.html"
 styles "./styles.css"
 

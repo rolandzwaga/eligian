@@ -195,6 +195,7 @@ const SOURCES = {
   'route-name-invalid': 'validator',
   'position-out-of-range': 'validator',
   'longer-than-event': 'validator',
+  'element-kind': 'validator',
   'parameter-two-units': 'validator',
   'route-name-duplicate': 'validator',
   'route-time-unknown': 'validator',

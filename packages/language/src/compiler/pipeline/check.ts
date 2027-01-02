@@ -28,7 +28,6 @@ import { messageText } from '../../utils/diagnostic-message.js';
 import { codeOf, severityOf } from '../../utils/diagnostic-record.js';
 import { readFromDisk } from '../../utils/program-files.js';
 import { diagnosticCode } from '../../validators/codes.js';
-import type { SelectorNotInLayout } from '../../validators/validation-settings.js';
 import { compileDiagnostic } from '../compile-diagnostic.js';
 import { type CompiledWithMap, compileProgramWithMap } from '../pipeline.js';
 import { getSourceLocation } from '../transformers/source-location.js';
@@ -95,8 +94,6 @@ export interface CheckFileResult {
  * other file with a finding: locales with translations that nothing uses, a picture.
  */
 export interface CheckOptions {
-  /** `eligian.validation.selectorNotInLayout` for this check (default: off) */
-  readonly selectorNotInLayout?: SelectorNotInLayout;
   /** `eligian.validation.types` for this check (default: on) */
   readonly types?: boolean;
   /** Also run the analysis of the files together (spec 069) */
@@ -157,7 +154,7 @@ function withoutIgnored(
   { file, diagnostics }: CheckFileResult,
   isChecked: boolean,
   { programs, rules }: ValidatedFiles,
-  { programs: programChecks, selectorNotInLayout = 'off', types = true }: CheckOptions
+  { programs: programChecks, types = true }: CheckOptions
 ): readonly CheckDiagnostic[] {
   const text = path.extname(file) === '.eligian' ? (readFromDisk(file) ?? '') : '';
   const ignores = ignoresIn(text);
@@ -169,7 +166,6 @@ function withoutIgnored(
     isProgram: programs.has(file),
     checks: programChecks?.checks ?? [],
     rules,
-    selectorNotInLayout,
     types,
   });
   return [...kept, ...comments].sort(byLine);
@@ -372,13 +368,12 @@ function validateFiles(
     async loaded => {
       const { DocumentValidator: validator, Settings: settings } = loaded.services.validation;
       // The services are shared: set the option for this check only
-      const { selectorNotInLayout, types } = settings;
-      settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
+      const { types } = settings;
       settings.types = options.types ?? true;
       try {
         return await validateLoaded(files, results, loaded, validator, options.analysis);
       } finally {
-        Object.assign(settings, { selectorNotInLayout, types });
+        settings.types = types;
       }
     },
     (file, error) => {

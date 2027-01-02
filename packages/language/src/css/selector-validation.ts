@@ -89,7 +89,7 @@ export function cssStringIssues(
       ({ name, layout }): CssIssue => ({
         severity: 'warning',
         code: diagnosticCode('selector_not_in_layout'),
-        subject: `'${name}' is not in the layout (${layout}): the selector only matches an element that an operation creates at runtime`,
+        subject: `'${name}' is not in the layout (${layout}), and nothing creates it: the selector matches no element`,
         end: '',
       })
     ),

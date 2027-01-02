@@ -1,5 +1,5 @@
 // Call A of mcp-concurrency.spec.ts (SC-005): '#runtime' is in the CSS but not in the
-// layout HTML, so a check with selectorNotInLayout 'ids' gives selector_not_in_layout
+// layout HTML, so a check gives selector_not_in_layout
 layout "./layout.html"
 styles "./styles.css"
 

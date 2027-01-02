@@ -432,8 +432,8 @@ describe('reviewConfig', () => {
   });
 });
 
-/** `eligian check`'s defaults: lint and review on, `--selector-not-in-layout ids`. */
-const DEFAULTS = { selectorNotInLayout: 'ids', lint: true, review: true } as const;
+/** `eligian check`'s defaults: lint and review on. */
+const DEFAULTS = { lint: true, review: true } as const;
 const codesOf = async (file: string, options: Parameters<typeof checkPaths>[1] = DEFAULTS) => {
   const results = await checkPaths([file], options);
   return results.flatMap(r => r.diagnostics.map(d => [d.code, d.line]));
@@ -447,23 +447,21 @@ describe('container cases via checkPaths', () => {
     expect(await codesOf(container('ghost-id'))).toEqual([['selector_not_in_layout', 6]]);
   });
 
-  it('.ghostc with off → timeline-container-not-in-layout only', async () => {
-    expect(
-      await codesOf(container('ghost-class'), { ...DEFAULTS, selectorNotInLayout: 'off' })
-    ).toEqual([['timeline-container-not-in-layout', 6]]);
+  it('without the type check .ghostc → timeline-container-not-in-layout only', async () => {
+    expect(await codesOf(container('ghost-class'), { ...DEFAULTS, types: false })).toEqual([
+      ['timeline-container-not-in-layout', 6],
+    ]);
   });
 
-  it('#ghost with off → timeline-container-not-in-layout only', async () => {
-    expect(
-      await codesOf(container('ghost-id'), { ...DEFAULTS, selectorNotInLayout: 'off' })
-    ).toEqual([['timeline-container-not-in-layout', 6]]);
+  it('without the type check #ghost → timeline-container-not-in-layout only', async () => {
+    expect(await codesOf(container('ghost-id'), { ...DEFAULTS, types: false })).toEqual([
+      ['timeline-container-not-in-layout', 6],
+    ]);
   });
 
   it('no layout → 0', async () => {
     expect(await codesOf(container('no-layout'))).toEqual([]);
-    expect(
-      await codesOf(container('no-layout'), { ...DEFAULTS, selectorNotInLayout: 'off' })
-    ).toEqual([]);
+    expect(await codesOf(container('no-layout'), { ...DEFAULTS, types: false })).toEqual([]);
   });
 });
 

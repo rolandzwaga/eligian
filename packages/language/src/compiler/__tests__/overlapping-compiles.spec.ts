@@ -43,7 +43,7 @@ describe('overlapping compiles', () => {
       uriOf('one'),
       Effect.runPromise(checkFiles(files)),
       withLoadedDocuments(files, ({ documents }) => documents.size),
-      Effect.runPromise(checkFiles(files, { selectorNotInLayout: 'all' })),
+      Effect.runPromise(checkFiles(files, { types: false })),
     ]);
     expect(uri).toBe('one');
     expect([...checked, ...strict].flatMap(({ diagnostics }) => diagnostics)).toEqual([]);

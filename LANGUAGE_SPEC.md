@@ -8,6 +8,8 @@
 - **Positions** (section 5): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`
 - **Times as values** (section 6.3): `500ms`, `2s` and `@beat` work as an argument that is a time;
   `longer-than-event` and `parameter-two-units`
+- **Elements** (sections 12.3a and 12.3b): a selector that nothing matches is always a warning, and
+  an element that an operation cannot work with is `element-kind`
 
 **Previous Changes** (v1.20.0):
 - The comment `// eligian-ignore <code>` works for every warning, not only for what is unused
@@ -4624,10 +4626,30 @@ spotlight("#tok-timelin")
 - A library has no CSS of its own. Each program that uses it checks the literal selectors and class
   names in the actions it reaches: a warning at the `import { … }` entry.
 - Hovering an action and its signature help show the parameters' roles.
-- Optional check `eligian.validation.selectorNotInLayout` (`eligian check --selector-not-in-layout`):
-  `off` (the default in the editor), `ids` (the default of `eligian check`: warn when a selector's id is in the CSS but not in the layout HTML, so it
-  only matches an element an operation creates at runtime) or `all` (classes too; noisier, since
-  classes are often added at runtime). It needs a `layout` import; only string selectors are checked.
+- A selector with an id or class that the CSS has, but that is not in the layout, matches nothing:
+  the warning `selector_not_in_layout`. It stays silent when the program can create the element or
+  set the class: when one of its texts, HTML files or host modules mentions the name, whole or in
+  part. It needs a `layout` import; only string selectors are checked.
+
+### 12.3b The Kind of Element
+
+Some operations and controllers only work with certain elements. When a selector only matches
+others in the layout, that is the error `element-kind`:
+
+```eligian
+selectElement("#panel") getFormData()
+//            ~~~~~~~~ '#panel' is a <div>, but 'getFormData' needs a <form>
+```
+
+- It concerns `getFormData` and `validateForm` (a form), `setFormValue`, `toggleFormElement`,
+  `setFocus`, `getTextContent`, `setElementContent`, `setElementText`, `ScrubberController` and
+  `LanguageController`.
+- The selection is followed through `target`, `with`, `if`, `for` and the actions that are called.
+  When a selector matches several elements, one that fits is enough; of several ways through the
+  program, one that goes wrong is a finding.
+- When the program can create a matching element, or add what is missing, nothing is reported.
+- The fields of a form are known: a rule of `validateForm` for a field that is not there, and
+  `$operationdata.formData.emial`, are the warning `unknown-field`.
 
 ### 12.4 Hot-Reload Validation
 
@@ -4975,7 +4997,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. |
+| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |
 | 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |

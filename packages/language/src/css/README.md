@@ -17,7 +17,7 @@ packages/language/src/css/
 ├── css-strings.ts          # Where a program has class names and selectors in strings
 ├── selector-parser.ts      # CSS selector extraction (postcss-selector-parser)
 ├── selector-validation.ts  # Shared "unknown class/ID in selector" check
-├── selector-sources.ts     # Selector names: imported CSS ∪ layout HTML; selectorNotInLayout
+├── selector-sources.ts     # Selector names: imported CSS ∪ layout HTML; the elements of the page
 ├── parameter-roles.ts      # selector / className roles of action parameters
 ├── css-completion.ts       # IDE autocompletion
 ├── css-hover.ts            # IDE hover information
@@ -213,7 +213,7 @@ Real-time validation of CSS class names and selectors used in operation calls. T
 - Validates `selector` parameters (selectElement, reparentElement: `ParameterType:selector`)
 - Validates string literals passed to action parameters with a `selector` / `className` role (`parameter-roles.ts`: roles are inferred from how the action uses the parameter, through nested and library action calls), e.g. `spotlight("#tok-timelin")`
 - Validates the selectors of `with "<sel>" { }`, `at … target "<sel>"`, `on <event> "<sel>"` interactions and the timeline container
-- Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. Optional warning for a selector name the CSS defines but the layout does not contain (the editor setting `eligian.validation.selectorNotInLayout`, off by default; `eligian check --selector-not-in-layout`, `ids` by default)
+- Selectors may use the classes / IDs of the imported CSS and of the layout HTML (`selector-sources.ts`); class-name arguments need a CSS class. A name that the CSS defines, but that is not in the layout and that no text of the program mentions (`html/program-texts.ts`), is the warning `selector_not_in_layout`
 - Provides "Did you mean?" suggestions (`findSimilar` of `utils/similar-names.ts`)
 - Validates CSS file syntax errors
 - Hot-reloads validation when CSS files change
@@ -284,7 +284,7 @@ type FileOperationError =
 - `css-service.spec.ts`, `css-service-url-rewrite.spec.ts`, `css-service-url-rewrite-extra.spec.ts` (CSS service API, URL rewriting)
 - `css-operations.spec.ts` (className / selector operation sets)
 - `parameter-roles.spec.ts` (action parameter roles)
-- `selector-not-in-layout.spec.ts` (selectorNotInLayout warning)
+- `selector-not-in-layout.spec.ts` (names that no element ever gets)
 
 **Integration Tests** (`src/__tests__/`):
 - `css-classname-validation/` - CSS class validation tests

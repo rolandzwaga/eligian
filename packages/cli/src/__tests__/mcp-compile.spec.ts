@@ -161,7 +161,6 @@ describe('eligian_compile', () => {
   /** `eligian_check`'s error diagnostics for `file` (its defaults, its builder). */
   const checkErrors = async (file: string) => {
     const results = await checkPaths([file], {
-      selectorNotInLayout: 'ids',
       lint: true,
       review: true,
     });

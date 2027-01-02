@@ -1,0 +1,832 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\">\n  <div id=\"story\">\n    <p id=\"walk\">A quiet afternoon.</p>\n    <p id=\"fast\">What was that?</p>\n    <p id=\"gone\">Is it gone?</p>\n    <p id=\"no\">No!</p>\n    <p id=\"on\">Now where were we?</p>\n  </div>\n  <div id=\"drawing\"></div>\n  <img id=\"hare\" src=\"../cast/hare.svg\" alt=\"\">\n  <div id=\"ground\">\n    <span id=\"backward\">◀ backward</span>\n    <span id=\"forward\">forward ▶</span>\n  </div>\n</div>\n<div id=\"controls\"><div id=\"player\"></div></div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#drawing"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "loadJson",
+          "operationData": {
+            "url": "./tortoise.json"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LottieController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "url": "./tortoise.json",
+            "target": "tortoise"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "showControls"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "html": "<button type=\"button\" id=\"play\" aria-label=\"Play or pause\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path class=\"i-play\" d=\"M4 2.5v15l13-7.5z\"/><path class=\"i-pause\" d=\"M4 3h4v14H4zM12 3h4v14h-4z\"/></svg></button>\n<input type=\"range\" id=\"bar\" aria-label=\"Position\">\n"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "show",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "showControls",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#player"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.html"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#play"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PlayToggleController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "ScrubberController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "in the shell",
+      "type": "animation",
+      "duration": 20,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-3.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "from": 0,
+                "to": 1
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 2,
+            "end": 3.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-3.5-7",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "value": 1
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 3.5,
+            "end": 7
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7-11",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "from": 1,
+                "to": 0.42,
+                "easing": "easeOutQuad"
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 7,
+            "end": 11
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-11.6",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "from": 0.42,
+                "to": 1
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 11,
+            "end": 11.6
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11.6-14",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "value": 1
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 11.6,
+            "end": 14
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-14-18",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "from": 1,
+                "to": 0,
+                "easing": "easeInOutQuad"
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 14,
+            "end": 18
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-18-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "tortoise",
+                "parameter": "progress",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 18
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2.2-5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "right"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "right"
+              }
+            }
+          ],
+          "duration": {
+            "start": 2.2,
+            "end": 5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-13",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "left"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "left"
+              }
+            }
+          ],
+          "duration": {
+            "start": 11,
+            "end": 13
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#walk"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#walk"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-6",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#fast"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#fast"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 2,
+            "end": 6
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7-11",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#gone"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#gone"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 7,
+            "end": 11
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-14",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#no"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#no"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 11,
+            "end": 14
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-15-20",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#on"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#on"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 15,
+            "end": 20
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-3.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#forward"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#forward"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 2,
+            "end": 3.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7-11",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#backward"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#backward"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 7,
+            "end": 11
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-11.6",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#forward"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#forward"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 11,
+            "end": 11.6
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-14-18",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#backward"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#backward"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 14,
+            "end": 18
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

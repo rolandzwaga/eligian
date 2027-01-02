@@ -1,0 +1,413 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<nav id=\"menu\" aria-label=\"Slides\"></nav>\n<div id=\"deck\">\n  <section id=\"start\" class=\"slide\">\n    <div><h1>How to lose a race</h1><p>A talk by the hare</p></div>\n    <img src=\"../cast/hare.svg\" alt=\"The hare\">\n  </section>\n  <section id=\"lead\" class=\"slide\">\n    <div><h2>1. Take the lead</h2><p>Run until nobody is in sight. Look back often, and wave.</p></div>\n    <img src=\"../cast/hare.svg\" alt=\"\">\n  </section>\n  <section id=\"nap\" class=\"slide\">\n    <div><h2>2. Take a nap</h2><p>You have time. Everybody says so, and it is true for a while.</p></div>\n    <img src=\"../cast/nap.svg\" alt=\"The hare, asleep\">\n  </section>\n  <section id=\"sprint\" class=\"slide\">\n    <div><h2>3. Sprint</h2><p>Give it all you have. It will look very good from the finish.</p></div>\n    <img src=\"../cast/hare.svg\" alt=\"\">\n  </section>\n  <section id=\"finish\" class=\"slide\">\n    <div><h2>4. Shake hands</h2><p>Questions? The tortoise has been here for a while. Ask the tortoise.</p></div>\n    <img src=\"../cast/tortoise.svg\" alt=\"The tortoise\">\n  </section>\n</div>\n<div id=\"foot\"><span id=\"address\"></span><span id=\"hint\">← → to turn the page</span></div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#menu"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "NavigationController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "slide",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#address"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "#/",
+                "$operationdata.name"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "how to lose a race",
+      "type": "animation",
+      "duration": 4,
+      "loop": false,
+      "selector": "#deck",
+      "positionSource": {
+        "systemName": "KeyboardStepSource",
+        "duration": 4,
+        "stepSize": 1,
+        "largeStepSize": 10,
+        "wrapNavigation": false,
+        "verticalMode": "chapter-navigation",
+        "markers": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#start",
+                  "name": "start"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#start",
+                  "name": "start"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 1
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-1-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#lead",
+                  "name": "the-lead"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#lead",
+                  "name": "the-lead"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 1,
+            "end": 2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2-3",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#nap",
+                  "name": "the-nap"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#nap",
+                  "name": "the-nap"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 2,
+            "end": 3
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-3-4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#sprint",
+                  "name": "the-sprint"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#sprint",
+                  "name": "the-sprint"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 3,
+            "end": 4
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-4-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#finish",
+                  "name": "the-finish"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "slide"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#finish",
+                  "name": "the-finish"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 4
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  },
+  "routes": [
+    {
+      "name": "start",
+      "timelineUri": "how to lose a race",
+      "position": 0,
+      "label": "Start"
+    },
+    {
+      "name": "the-lead",
+      "timelineUri": "how to lose a race",
+      "position": 1,
+      "label": "The lead"
+    },
+    {
+      "name": "the-nap",
+      "timelineUri": "how to lose a race",
+      "position": 2,
+      "label": "The nap"
+    },
+    {
+      "name": "the-sprint",
+      "timelineUri": "how to lose a race",
+      "position": 3,
+      "label": "The sprint"
+    },
+    {
+      "name": "the-finish",
+      "timelineUri": "how to lose a race",
+      "position": 4,
+      "label": "The finish"
+    }
+  ]
+}

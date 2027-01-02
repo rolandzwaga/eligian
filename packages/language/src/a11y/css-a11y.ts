@@ -4,8 +4,8 @@
  */
 import postcss, { type AtRule, type Declaration, list, type Root, type Rule } from 'postcss';
 import selectorParser, { type Selector } from 'postcss-selector-parser';
+import { type Element, type Markup, matches } from '../html/markup.js';
 import type { A11yFinding } from './finding.js';
-import { type Element, type Markup, matches } from './markup.js';
 import { isOperable } from './operable.js';
 
 export interface Stylesheet {

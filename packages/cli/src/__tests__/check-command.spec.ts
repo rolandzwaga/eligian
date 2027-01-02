@@ -290,7 +290,7 @@ timeline "t" in ".c" using raf { at 0s..1s a() at 1s..2s [ selectElement("#a") a
   });
 });
 
-describe('eligian check --selector-not-in-layout (audit idea #18)', () => {
+describe('a selector that nothing matches', () => {
   let dir: string;
 
   beforeEach(() => {
@@ -325,23 +325,20 @@ describe('eligian check --selector-not-in-layout (audit idea #18)', () => {
       encoding: 'utf-8',
     });
 
-  it('`off` turns it off; `ids` warns about an id the layout does not contain', () => {
+  it('warns, also with the option that no longer does anything', () => {
     // --no-review: the program adds classes it never removes (class-never-removed)
-    expect(run('--selector-not-in-layout', 'off', '--no-review').stdout).toContain(
-      '0 errors, 0 warnings'
-    );
-
-    const ids = run('--selector-not-in-layout', 'ids', '--no-review');
-    expect(ids.stdout).toContain("'#runtime' is not in the layout (layout.html)");
-    expect(ids.stdout).toContain('selector_not_in_layout');
-    expect(ids.stdout).toContain('0 errors, 1 warning');
-    expect(ids.status).toBe(0);
+    const result = run('--selector-not-in-layout', 'off', '--no-review');
+    expect(result.stdout).toContain("'#runtime' is not in the layout (layout.html)");
+    expect(result.stdout).toContain('selector_not_in_layout');
+    expect(result.stdout).toContain('0 errors, 1 warning');
+    expect(result.stderr).toContain('--selector-not-in-layout no longer does anything');
+    expect(result.status).toBe(0);
   });
 
-  it('rejects an unknown mode', () => {
-    const result = run('--selector-not-in-layout', 'sometimes');
-    expect(result.status).toBe(2);
-    expect(result.stderr).toContain('must be one of off, ids, all');
+  it('`--no-types` turns it off', () => {
+    const result = run('--no-types', '--no-review');
+    expect(result.stdout).toContain('0 errors, 0 warnings');
+    expect(result.stderr).toBe('');
   });
 });
 
@@ -364,14 +361,8 @@ describe('check defaults (1.1.0)', () => {
     expect(codesOf(result.stdout)).toContain('selector_not_in_layout');
   }, 60000);
 
-  it('--selector-not-in-layout off removes it', () => {
-    const result = check([
-      'css-only-id.eligian',
-      '--format',
-      'json',
-      '--selector-not-in-layout',
-      'off',
-    ]);
+  it('--no-types removes it', () => {
+    const result = check(['css-only-id.eligian', '--format', 'json', '--no-types']);
     expect(result.status).toBe(0);
     expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
   }, 60000);

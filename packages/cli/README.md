@@ -238,10 +238,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. Errors
   cannot be ignored. A comment that ignores nothing is a warning too (`ignore-unused`),
   and so is one without a code (`ignore-invalid`).
-- **`--selector-not-in-layout <off|ids|all>`** (default `ids`): in a program
-  that imports a `layout`, warn about selector ids (`ids`), or ids and classes
-  (`all`), that the CSS defines but the layout HTML does not contain (the editor
-  setting `eligian.validation.selectorNotInLayout`). `off` turns it off.
+- **Elements**: in a program that imports a `layout`, a selector that no element matches
+  and that the program does not create is a warning (`selector_not_in_layout`), and an
+  operation that cannot work with the element it gets is an error (`element-kind`):
+  `getFormData` on a `<div>`.
 
 | Option | Meaning |
 |---|---|
@@ -258,7 +258,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-structure` | Skip the search for actions in the wrong place. |
 | `--no-complexity` | Skip the search for actions that are too big. |
 | `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`, `complexity`. |
-| `--selector-not-in-layout off\|ids\|all` | Selectors in the CSS but not in the layout HTML (default `ids`). |
+| `--selector-not-in-layout off\|ids\|all` | No longer does anything, and will be removed: the check is always on. |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many
 warnings, **2** nothing matched or an invalid option.
@@ -780,7 +780,7 @@ stderr; set `ELIGIAN_MCP_LOG=<file>` to also append those lines to a file.
 | `eligian_brief` | The brief interview, the first call for a new presentation or an addition (see [The brief](#the-brief-eligian_brief) below). Actions `status`, `answer`, `confirm`, `approve-storyboard` and `accept-existing`; `scope` picks the presentation, an addition (`{ addition: 'view' \| 'language' \| 'host-module', name }`) or `adopt`. Returns the state, the next round of questions with the docs to read for a recommendation, the counts, the rejected answers and one `next` instruction. The only writer of `BRIEF.md`. |
 | `eligian_docs` | The curated knowledge: the index without arguments, cards by `ids`, full bodies with `detail: true` (one section with `<id>#<heading>`), a `query` search. The JSON that the examples compile to is left out unless `compiled: true`. Read-only. |
 | `eligian_operations` | Operation lookup: NEEDS / PROVIDES / ERASES (the operation data each operation reads, writes and removes), parameters, the call form. Filters by name, category, `needs`, `provides`; `kind` lists controllers, timeline events, DOM events and keys; `path` adds a program's host operations. Read-only. |
-| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass, CSS, accessibility), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
+| `eligian_check` | Every diagnostic of `eligian check` (compiler, Eligius lint, review pass, CSS, accessibility), each with its fix: suggestions, a quick fix, the source excerpt and a docs overlay. Stricter defaults than the CLI: `lint`, `review`, `maxWarnings: 0`. `next` says what to do now. Read-only. |
 | `eligian_compile` | The compiled Eligius JSON of a program, with the Eligian map back to the source. `view`: `summary` (timelines with their source names, durations and action counts, action names, operation counts, controllers, the JSON size), `fragment` (`select` one timeline, one named or event action, or the innermost action around a source `line`; each action with its source location) or `full` (the whole config). `includeMap: true` adds the map entries. A program with errors returns the same error diagnostics as `eligian_check`. `explain: true` adds, per returned operation, its JSON `path`, `systemName`, source location and `origin`: the construct that generated it (`source`, `call`, `target`, `with`, `erased-save`, `erased-restore`, `interaction`, `lifecycle`, `sequence`, `stagger`, …), and once per origin present the rule that produced it with the `eligian_docs` id to read; with `view: 'summary'` only the operation counts per origin. Read-only. |
 | `eligian_project` | The inventory of a program, or of every program in a directory: CSS classes and ids, layout ids and classes, the selectors a program may use, locales (languages, keys), host names, asset problems (missing media and import files, media timelines sharing a file, containers missing from the layout), the files, the outline (timelines with their events at resolved times, actions with the role of each parameter, event actions, constants, named imports) and the STORYBOARD.md beats against the compiled timeline actions. `versions` compares the `eligian` of the project and of the server with the newest on npm and, when one is older, lists what changed since and the update command (see *Updates* below). Read-only. |
 | `eligian_smoke` | `eligian smoke` with an optional scenario (inline steps, `{ steps, assertions }` or a scenario file) and extra `assertions`: each step's timeline, position and snapshot (concise: only what changed since the previous step), each problem with its source. `strict` is on by default. Runs `eligian smoke --format ndjson` in a child process; after `timeoutMs` (default 45000) the child is stopped and the result holds what was played, `partial: true`. `determinism: true` adds the `--determinism` check (about three times slower, plus one engine per route position; pass `timelines` for a subset). `trace` records the operations: what each one got and changed and where it is written, for a failed one what took its selected element away, or with `element` the history of an element. Read-only. |

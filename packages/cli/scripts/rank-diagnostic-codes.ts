@@ -1,7 +1,7 @@
 /**
  * The overlay selection (spec 058 phase 1, FR-040, FR-055; plan "Overlay
  * selection"). Checks the CLI and language fixture corpus and the examples
- * under the strict check (`selectorNotInLayout: 'ids'`, Eligius lint, review),
+ * under the strict check (Eligius lint, review),
  * counts the codes produced and writes `diagnostic-code-ranking.json`:
  *
  * - `counts`: every code with its number of diagnostics, by count (descending),
@@ -60,7 +60,6 @@ async function codesOf(patterns: readonly string[]): Promise<string[]> {
   const codes: string[] = [];
   for (const file of files) {
     const results = await checkPaths([file], {
-      selectorNotInLayout: 'ids',
       lint: true,
       review: true,
     });

@@ -13,6 +13,9 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **A step that is longer than its event** is a warning (`longer-than-event`): `at 0s..1s show(5000)` when `show` animates for that long, or a `wait` and an `animate` that take longer together. What goes on after its event on purpose gets `// eligian-ignore longer-than-event`.
 - **A number outside its limits** is checked for every operation and controller, also as a sum (`2 - 5`) and through actions: an error when the engine throws or does nothing with it, otherwise a warning.
 - **A parameter that is milliseconds for one operation and seconds for another** is an error (`parameter-two-units`).
+- **An element that an operation or controller cannot work with** is an error (`element-kind`): `selectElement("#panel") getFormData()` when `#panel` is a `<div>` in your layout, also through `target`, `with` and actions.
+- **A selector that nothing matches** is always a warning now (`selector_not_in_layout`), in VS Code too, and for classes as well as ids. What the program creates itself is left alone. The setting `eligian.validation.selectorNotInLayout` is gone; `--selector-not-in-layout`, and `selectorNotInLayout` of `eligian_check`, do nothing any more and go away in a later version. `--no-types` turns it off.
+- **A field that the form does not have** is a warning (`unknown-field`), in the rules of `validateForm` and after `$operationdata.formData`.
 
 ### Added
 

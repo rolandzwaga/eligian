@@ -148,7 +148,6 @@ describe('eligian_init', () => {
       format: 'json',
       warningsAsErrors: false,
       maxWarnings: 0,
-      selectorNotInLayout: 'ids',
       lint: true,
       review: true,
       cwd: tmp,

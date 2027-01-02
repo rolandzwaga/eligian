@@ -1,0 +1,363 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"phone\">\n  <div role=\"status\">\n    <h1 id=\"question\">The first question is on its way</h1>\n    <p id=\"thanks\">Thank you! Look at the big screen.</p>\n  </div>\n  <div id=\"answers\">\n    <button type=\"button\" id=\"a\"><img src=\"../cast/hare.svg\" alt=\"\"><span class=\"answer\">A</span></button>\n    <button type=\"button\" id=\"b\"><img src=\"../cast/tortoise.svg\" alt=\"\"><span class=\"answer\">B</span></button>\n  </div>\n</div>\n",
+  "cssFiles": [
+    "./quiz.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#a"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "answer"
+            ],
+            "actionOperationData": {
+              "choice": "A"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#b"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "answer"
+            ],
+            "actionOperationData": {
+              "choice": "B"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "answer",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "sendMessage",
+          "operationData": {
+            "messageName": "vote",
+            "messageArgs": [
+              "$operationdata.choice"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#phone"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "answered"
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "writeQuestion",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.index == 1"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "quiz.write"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "text": "Who wins the race?",
+              "a": "The hare",
+              "b": "The tortoise"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "otherwise",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "quiz.write"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "text": "How long does the hare sleep?",
+              "a": "One minute",
+              "b": "Five minutes"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "quiz.write",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#question"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#a .answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$operationdata.a"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#b .answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$operationdata.b"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [
+    {
+      "id": "<id>",
+      "name": "show",
+      "eventName": "message",
+      "eventTopic": "question",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "writeQuestion"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "actionOperationData": {
+                "index": "$operationData.eventArgs.0"
+              }
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#phone"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "open"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "answered"
+          }
+        }
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "phone",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#phone",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#phone"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#phone"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  },
+  "messages": {
+    "channel": "live-quiz",
+    "declarations": [
+      {
+        "name": "vote",
+        "argumentTypes": [
+          "string"
+        ]
+      },
+      {
+        "name": "question",
+        "argumentTypes": [
+          "number"
+        ],
+        "kept": true
+      }
+    ]
+  }
+}

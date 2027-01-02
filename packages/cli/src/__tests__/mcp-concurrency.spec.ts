@@ -4,7 +4,7 @@
  *
  * The fixtures (`__fixtures__/mcp/concurrency/`) are copied to a temp dir, the project root
  * of every server here. A: a layout program with a CSS-only id, checked with
- * `selectorNotInLayout: 'ids'`; B: another such program, checked with `'off'`; C: an
+ * the defaults; B: another such program, without the review; C: an
  * unformatted file for `eligian_fmt` (`write: false`); D: a second check fixture (SC-022).
  * The docs root is a minimal knowledge dir (no chunks, no overlays): these tests compare
  * results, not overlays.
@@ -53,8 +53,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(HERE, '__fixtures__', 'mcp', 'concurrency');
 const ITERATIONS = 20;
 
-const CALL_A = { paths: ['a-layout/main.eligian'], selectorNotInLayout: 'ids' };
-const CALL_B = { paths: ['b-plain/main.eligian'], selectorNotInLayout: 'off' };
+const CALL_A = { paths: ['a-layout/main.eligian'] };
+const CALL_B = { paths: ['b-plain/main.eligian'], review: false };
 const CALL_C = { paths: ['c-fmt/unformatted.eligian'], write: false };
 const CALL_D = { paths: ['d-other/main.eligian'] };
 /** SC-017: the compile and project calls, on fixtures other than check's A */
@@ -294,11 +294,15 @@ describe('the compiler lock', () => {
 
     // the baselines are what SC-005 says they are
     const [a, b, c] = run.baselines as {
-      diagnostics?: { code: string }[];
+      diagnostics?: { code: string; message: string }[];
       files?: { formatted: boolean }[];
     }[];
-    expect(a.diagnostics!.map(d => d.code)).toContain('selector_not_in_layout');
-    expect(b.diagnostics!.map(d => d.code)).not.toContain('selector_not_in_layout');
+    const missing = (result: typeof a) =>
+      result
+        .diagnostics!.filter(d => d.code === 'selector_not_in_layout')
+        .map(d => /#\w+/.exec(d.message)?.[0]);
+    expect(missing(a)).toEqual(['#runtime', '#runtime']);
+    expect(missing(b)).toEqual(['#ghost', '#ghost']);
     expect(c.files!.map(f => f.formatted)).toEqual([false]);
 
     expect(run.iterations).toHaveLength(ITERATIONS);

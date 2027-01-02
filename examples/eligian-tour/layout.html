@@ -785,7 +785,7 @@
 <span class="tok com">&gt;</span> <span class="tok fn">Eligian: New Presentation…</span>   <span class="tok com">blank · chapters · video · library</span>
 <span class="tok com">&gt;</span> <span class="tok fn">Eligian: Compile Current File</span> <span class="tok com">→ tour.json</span></code></pre>
 
-      <pre id="c6-code-recap" class="code"><code><span class="tok fn" id="c6-tok-recap">eligian.validation.selectorNotInLayout</span>   <span class="tok str">off · ids · all</span>
+      <pre id="c6-code-recap" class="code"><code><span class="tok fn" id="c6-tok-recap">eligian.validation.types</span>                 <span class="tok kw">true</span>
 <span class="tok fn">eligian.validation.eligiusLint</span>           <span class="tok kw">true</span>
 <span class="tok fn">eligian.preview.highlightActiveEvents</span>    <span class="tok kw">true</span>
 <span class="tok fn">eligian.codeLens.preview · cssReferences</span> <span class="tok kw">true</span>
@@ -1217,7 +1217,7 @@
 
       <pre id="cc-code-formats" class="code"><code><span class="tok fn">eligian</span> <span class="tok kw">check</span> <span class="tok str">"**/*.eligian"</span> <span class="tok op" id="cc-tok-formats">--format</span> github
 <span class="tok fn">eligian</span> <span class="tok kw">check</span> src <span class="tok op">--format</span> sarif <span class="tok op">&gt;</span> eligian.sarif
-<span class="tok fn">eligian</span> <span class="tok kw">check</span> src <span class="tok op">--no-lint</span> <span class="tok op">--selector-not-in-layout</span> ids</code></pre>
+<span class="tok fn">eligian</span> <span class="tok kw">check</span> src <span class="tok op">--no-lint</span> <span class="tok op">--no-types</span></code></pre>
 
       <pre id="cc-code-smoke" class="code"><code><span class="tok fn">eligian</span> <span class="tok kw">smoke</span> examples/eligian-tour
 <span class="tok fn">eligian</span> <span class="tok kw">smoke</span> <span class="tok str">"examples/**/*.eligian"</span> <span class="tok op" id="cc-tok-smoke">--strict</span> <span class="tok op">--format</span> github</code></pre>
@@ -1233,8 +1233,8 @@
 <span class="tok num">1</span>  errors · too many warnings · smoke failures · unformatted files ·
    init conflicts · a failed compile · compile option errors
    (--bundle --check, --eligian-map -o -, --inline-threshold)
-<span class="tok num" id="cc-tok-exit">2</span>  no files matched · invalid --format, --max-warnings, --port,
-   --template or --selector-not-in-layout · fmt syntax errors
+<span class="tok num" id="cc-tok-exit">2</span>  no files matched · invalid --format, --max-warnings, --port
+   or --template · fmt syntax errors
 <span class="tok num">3</span>  I/O error · refusing to overwrite the source
 
 <span class="tok fn">pnpm</span> run check:examples <span class="tok op">&amp;&amp;</span> <span class="tok fn">pnpm</span> run smoke:examples <span class="tok op">&amp;&amp;</span> <span class="tok fn">pnpm</span> run fmt:examples</code></pre>

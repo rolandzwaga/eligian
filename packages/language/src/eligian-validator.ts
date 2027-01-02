@@ -6,6 +6,7 @@ import { ConstantValidator } from './validators/constant-validator.js';
 import { ControlFlowValidator } from './validators/control-flow-validator.js';
 import { CssValidator } from './validators/css-validator.js';
 import { DataflowValidator } from './validators/dataflow-validator.js';
+import { ElementValidator } from './validators/element-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
 import { ExtensionsValidator } from './validators/extensions-validator.js';
@@ -50,6 +51,7 @@ export class EligianValidator {
   readonly controlFlow: ControlFlowValidator;
   readonly operationSequence: OperationSequenceValidator;
   readonly dataflow: DataflowValidator;
+  readonly element: ElementValidator;
 
   constructor(services: EligianServices) {
     this.program = new ProgramValidator(services);
@@ -72,6 +74,7 @@ export class EligianValidator {
     this.controlFlow = new ControlFlowValidator(services);
     this.operationSequence = new OperationSequenceValidator(services);
     this.dataflow = new DataflowValidator(services);
+    this.element = new ElementValidator(services);
   }
 }
 
@@ -255,6 +258,9 @@ export function registerValidationChecks(services: EligianServices) {
     Library: v.dataflow.checkOperationData,
   };
   registry.register(dataflowChecks, v.dataflow);
+
+  // Spec 071: an element that an operation or controller cannot work with
+  registry.register<EligianAstType>({ Program: v.element.checkElements }, v.element);
 
   // Idea #24: the extensions import (host operations, controllers, functions)
   const extensionsChecks: ValidationChecks<EligianAstType> = {

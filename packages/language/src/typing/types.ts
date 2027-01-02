@@ -46,7 +46,12 @@ export type Type =
   /** `of`: what each item can be. `items`: a written list, of which each item is known. */
   | { readonly kind: 'list'; readonly of?: Type; readonly items?: readonly Type[] }
   /** A value that only exists while the presentation plays, as an element: nothing written is one */
-  | { readonly kind: 'runtime'; readonly name: string }
+  | {
+      readonly kind: 'runtime';
+      readonly name: string;
+      /** Of an element: what it was selected with */
+      readonly selector?: string;
+    }
   | { readonly kind: 'union'; readonly of: readonly Type[] };
 
 export interface Field {

@@ -103,7 +103,6 @@ describe('eligian check --format json codes', () => {
       warningsAsErrors: false,
       cwd: path.dirname(file),
       version: 'test',
-      selectorNotInLayout: 'ids',
       lint: true,
       review: true,
     });

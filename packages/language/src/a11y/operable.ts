@@ -1,4 +1,4 @@
-import type { Element } from './markup.js';
+import type { Element } from '../html/markup.js';
 
 /** The attributes that make an element a control of its own when both are there */
 export const ROLE_AND_TAB_STOP = ['role', 'tabindex'] as const;

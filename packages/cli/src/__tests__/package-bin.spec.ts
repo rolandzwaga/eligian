@@ -144,7 +144,7 @@ describe('the eligian npm package', () => {
   test('help names mcp and the check defaults', () => {
     const help = execFileSync(process.execPath, [bin, 'check', '--help'], { encoding: 'utf-8' });
     expect(help).toContain('--no-review');
-    expect(help).toContain('(default: "ids")');
+    expect(help).toContain('--no-types');
     const topHelp = execFileSync(process.execPath, [bin, '--help'], { encoding: 'utf-8' });
     expect(topHelp).toContain(
       "Run 'eligian <command> --help' (compile, check, project, fmt, smoke, dev, render, look, a11y, init, mcp) for its options."

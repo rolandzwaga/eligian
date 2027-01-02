@@ -26,7 +26,7 @@
     },
     {
       "code": "selector_not_in_layout",
-      "count": 24
+      "count": 26
     },
     {
       "code": "controller-imbalance",
@@ -137,6 +137,10 @@
       "count": 2
     },
     {
+      "code": "parameter_type",
+      "count": 2
+    },
+    {
       "code": "route-navigation-reruns",
       "count": 2
     },
@@ -146,10 +150,6 @@
     },
     {
       "code": "state-not-restored",
-      "count": 2
-    },
-    {
-      "code": "timeline-container-not-in-layout",
       "count": 2
     },
     {
@@ -266,10 +266,6 @@
     },
     {
       "code": "operation-in-timeline-event",
-      "count": 1
-    },
-    {
-      "code": "parameter_type",
       "count": 1
     },
     {

@@ -120,6 +120,8 @@ export interface DataflowEnvironment {
    * for calls whose reference is not linked.
    */
   resolveAction(context: AstNode, name: string): ActionDefinition | undefined;
+  /** What `getFormData` gives for the element that `selected` is; not needed to compile */
+  formData?(selected: Type | undefined): Type;
 }
 
 /**
@@ -277,6 +279,7 @@ export class OperationDataflow {
             state,
             entryContext('', false, () => {})
           );
+          state.assume('selectedElement', elementOf(event.target));
         }
         return state;
       };
@@ -743,6 +746,13 @@ export class OperationDataflow {
       parameter => typeOf(argumentFor(operation, parameter, args ?? [], node)),
       node
     );
+    if (operation === 'selectElement' && args) {
+      const selector = typeOf(argumentFor(operation, 'selector', args));
+      state.assume('selectedElement', elementOf(selector.kind === 'literal' && selector.value));
+    }
+    if (operation === 'getFormData' && this.env.formData) {
+      state.assume('formData', this.env.formData(state.typeOf('selectedElement')));
+    }
     if (operation === 'loadJson' && args) {
       state.assume('json', loadedJsonType(argumentFor(operation, 'url', args), node));
     }
@@ -897,6 +907,13 @@ const notSet = (node: AstNode, action: string, property: string): DataflowDiagno
   ...(isOperationCall(node) && { property: 'operationName' }),
   code: diagnosticCode('operation-data-not-set'),
   message: `Action '${action}' reads '$operationdata.${property}', which has no value here${providerHint(property)}`,
+});
+
+/** The type of the element that a selector finds, when that is known */
+const elementOf = (selector: unknown): Type => ({
+  kind: 'runtime',
+  name: 'jQuery',
+  ...(typeof selector === 'string' && { selector }),
 });
 
 const isGiven = (argument: Expression | undefined): boolean =>
