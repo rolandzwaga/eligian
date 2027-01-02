@@ -1,5 +1,5 @@
 /**
- * Reference solutions, part 1 of 3 (see `mcp-solutions-harness.ts`): the partition check, the
+ * Reference solutions, part 1 (see `mcp-solutions-harness.ts`): the partition check, the
  * port-from-json source with its scenario (plan F4) and the solutions of `SOLUTION_PARTS[0]`.
  */
 import fs from 'node:fs';

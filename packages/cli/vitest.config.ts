@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
 import { reporters } from '../../scripts/vitest-reporters.js';
+import { BalancedShards } from './balanced-shards.js';
 
 /**
  * The brief's state directory for every test run (spec 059 phase 2, P15): a spec that forgets to
@@ -45,6 +46,7 @@ export default defineConfig({
     // phase 1, T029). Capped; the 4-vCPU CI runners stay under it
     maxWorkers: 8,
     env: { ELIGIAN_STATE_DIR, ELIGIAN_NO_UPDATE_CHECK },
+    sequence: { sequencer: BalancedShards },
     projects: [
       {
         extends: true,

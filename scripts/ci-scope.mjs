@@ -87,7 +87,7 @@ const RULES = [
   // A CLI test compares it with the version, and the packed tarball gets its releases
   [/^CHANGELOG\.md$/, ['cli']],
   [/^(specs|docs|research|\.claude|\.specify|\.vscode)\//, []],
-  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish|publish-devtools)\.yml)$/, []],
+  [/^\.github\/(dependabot\.yml|workflows\/(codeql|publish|publish-devtools|test-all)\.yml)$/, []],
   [/^([^/]+\.md|LICENSE)$/, []],
 ];
 

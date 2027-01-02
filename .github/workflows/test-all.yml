@@ -1,0 +1,55 @@
+name: All tests
+
+# Every test of every package, before a publish: called by publish.yml and
+# publish-cli.yml. Spread over machines, because one after the other on one
+# machine they take ten minutes or more. No coverage and no scope: that is
+# what ci.yml is for.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # Every part runs to the end: one that fails must not hide the others
+      fail-fast: false
+      matrix:
+        include:
+          - name: CLI 1/4
+            run: pnpm -C packages/cli exec vitest run --project cli --project cli-timed --shard=1/4
+          - name: CLI 2/4
+            run: pnpm -C packages/cli exec vitest run --project cli --project cli-timed --shard=2/4
+          - name: CLI 3/4
+            run: pnpm -C packages/cli exec vitest run --project cli --project cli-timed --shard=3/4
+          - name: CLI 4/4
+            run: pnpm -C packages/cli exec vitest run --project cli --project cli-timed --shard=4/4
+          - name: Language 1/2
+            run: pnpm -C packages/language exec vitest run --shard=1/2
+          - name: Language 2/2
+            run: pnpm -C packages/language exec vitest run --shard=2/2
+          # Whatever is not above, so a new package is in it. The startup timings of the CLI
+          # (test:bin) want a machine that does nothing else, so they come after it
+          - name: The other packages
+            run: |
+              pnpm -r --filter "!./packages/cli" --filter "!./packages/language" test
+              pnpm -C packages/cli run test:bin
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js and dependencies
+        uses: ./.github/actions/setup
+
+      - name: Build
+        run: pnpm run build
+
+      - name: Test
+        run: ${{ matrix.run }}

@@ -12,15 +12,16 @@ name: Publish CLI
 # once). The very first version was published by hand: npm attaches a trusted
 # publisher to an existing package.
 #
-# The first job builds, tests, packs and tries the package. It runs code of
-# packages from the registry that no lockfile pins, so it cannot ask for the
-# OIDC token. The second job can, and only publishes the tarball of the first.
+# One job builds, packs and tries the package, next to the tests
+# (test-all.yml). Both run code of packages from the registry that no lockfile
+# pins, so they cannot ask for the OIDC token. The publish job can, and only
+# publishes the tarball of the build.
 #
-# After the publish, a third job (the only one that may write to the
+# After the publish, one job (the only one that may write to the
 # repository) tags the commit cli-v<version> and creates a GitHub Release with
 # the published tarball attached.
 #
-# A fourth job, after npm, waits until npm serves the new version and publishes
+# Another job, after npm, waits until npm serves the new version and publishes
 # server.json (packages/cli) to the MCP registry with GitHub OIDC (mcp-publisher,
 # pinned by tag and checksum). The release job does not wait for it: a slow npm
 # never blocks the tag and the Release (2026-11-23, 1.2.0). If only the registry
@@ -42,6 +43,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Test
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.registry_only }}
+    uses: ./.github/workflows/test-all.yml
+
   build:
     name: Build and try the package
     runs-on: ubuntu-latest
@@ -63,9 +69,6 @@ jobs:
 
       - name: Build
         run: pnpm run build
-
-      - name: Test
-        run: pnpm test
 
       # pnpm pack runs prepack (the minified production build) and replaces
       # the workspace: ranges; the tarball is what gets published. The hook adds
@@ -124,7 +127,7 @@ jobs:
   # No checkout and no install here: only npm itself runs next to the token
   publish:
     name: Publish to npm
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

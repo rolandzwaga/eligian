@@ -39,29 +39,16 @@ export const CASE_IDS = fs
   .sort();
 
 /**
- * The solutions per spec file, balanced by measured time (2026-11-15, local, cli suite under
- * load): part 1 also runs the port-from-json source (43 s), part 3 the negative controls (26 s).
+ * The solutions per spec file, so that they run next to each other; about 40 s each (measured
+ * 2027-01-02, two workers). Part 1 also runs the port-from-json source, and the negative controls
+ * have a file of their own.
  */
 export const SOLUTION_PARTS: readonly (readonly string[])[] = [
   ['audio-lyrics', 'canvas-labels', 'deep-links'],
-  [
-    'fix-dataflow',
-    'fix-selectors',
-    'host-module',
-    'keyboard-deck',
-    'library-reuse',
-    'port-from-json',
-    'replay-safe',
-    'scrollytelling',
-  ],
-  [
-    'bike-teaser',
-    'staggered-list',
-    'three-chapters',
-    'title-card',
-    'typewriter-counter',
-    'video-subtitles',
-  ],
+  ['fix-dataflow', 'fix-selectors', 'host-module', 'library-reuse'],
+  ['keyboard-deck', 'port-from-json', 'replay-safe'],
+  ['bike-teaser', 'scrollytelling', 'staggered-list', 'three-chapters', 'title-card'],
+  ['typewriter-counter', 'video-subtitles'],
 ];
 
 export const readCase = (id: string): GateCase =>
