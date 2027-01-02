@@ -4,7 +4,8 @@
 **Last Updated**: 2027-01-01
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.20.0):
+**Recent Changes** (v1.21.0):
+- **Positions** (section 5): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`
 - The comment `// eligian-ignore <code>` works for every warning, not only for what is unused
   (section 2.1)
 

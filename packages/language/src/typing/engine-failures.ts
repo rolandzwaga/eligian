@@ -78,38 +78,3 @@ export function engineFails(receiver: string, input: string, value: WrongValue):
   const id = `${receiver}.${input}`;
   return [THROWS, DOES_NOTHING, THROWS_IN_A_BROWSER].some(table => table[id]?.includes(value));
 }
-
-/** What a number of an operation or controller may be (spec 071), and what happens outside that */
-export interface NumberLimits {
-  readonly atLeast?: number;
-  readonly above?: number;
-  readonly atMost?: number;
-  /** `goes on`: with another number, or with a result that says nothing */
-  readonly outside: 'throws' | 'does nothing' | 'goes on';
-}
-
-/** What a date of JavaScript can be, in milliseconds */
-const DATE: NumberLimits = { atLeast: -8.64e15, atMost: 8.64e15, outside: 'throws' };
-
-/**
- * What is not here has no limits: any `x` of `scrollToPosition` (a page from right to left scrolls
- * to below 0), `calc`, `math`, `animateParameter`, `setParameter`. The settings of a `tween` are
- * checked by Eligius' own rules (tween-vars.ts).
- */
-export const NUMBER_LIMITS: Readonly<Record<string, NumberLimits>> = {
-  'animate.animationDuration': { atLeast: 0, outside: 'goes on' },
-  'CanvasController.maxPixelRatio': { above: 0, outside: 'throws' },
-  'compareDate.date1': DATE,
-  'compareDate.date2': DATE,
-  'ScrubberController.pageStep': { above: 0, outside: 'throws' },
-  'ScrubberController.step': { above: 0, outside: 'throws' },
-  'scrollToPosition.y': { atLeast: 0, outside: 'goes on' },
-  'splitString.limit': { atLeast: 0, outside: 'goes on' },
-  'substringText.end': { atLeast: 0, outside: 'goes on' },
-  'substringText.start': { atLeast: 0, outside: 'goes on' },
-  // 0 is no limit for Eligius
-  'validateForm.maxLength': { atLeast: 1, outside: 'does nothing' },
-  'validateForm.minLength': { atLeast: 0, outside: 'does nothing' },
-  // A browser counts in 32 bits: a longer time is over at once
-  'wait.milliseconds': { atLeast: 0, atMost: 2 ** 31 - 1, outside: 'goes on' },
-};

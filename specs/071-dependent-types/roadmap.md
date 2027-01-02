@@ -150,7 +150,7 @@ What came out:
 - The facts of an event, an item and a list wait for phase 4, the first that asks for them: a fact that nothing uses is dead code.
 - `eligian check` on the tour: 2.03 s, before and after.
 
-### Phase 3: what Eligius describes (G2)
+### Phase 3: what Eligius describes (G2) (done 2027-01-02)
 
 1. In Eligius: the unit, the minimum and maximum of a number, and the kind of element that an operation or a controller needs, for all operations and controllers.
 2. The metadata is checked against the engine, so that it cannot say something that is not so.
@@ -159,6 +159,14 @@ What came out:
 **A release of Eligius (4.17.0)**, made by the user. Phases 4 to 7 do not wait for it (D12).
 
 Exit: every parameter that is a number has a unit, limits, or a note that it has none.
+
+What came out:
+
+- In Eligius (branch `dependent-types`, 4.17.0): `number` (`unit`, `minimum`, `maximum`, `above`, and `otherwise`: `throws`, `nothing` or `another value`) and `element` (`selector`, `otherwise`). They are tags in the source, such as `@unit=seconds`. The metadata cannot be made when a number has no unit, or a limit says nothing about what happens outside it.
+- `engine-agrees.spec.ts` in Eligius runs the operations and controllers with a number outside every limit, and with every HTML element for each kind of element. It fails when a limit or a kind has no trial.
+- Ten need a certain element: `getFormData`, `validateForm` (a form), `setFormValue`, `toggleFormElement`, `setFocus`, `setElementContent`, `setElementText`, `getTextContent` (one that can have content), `ScrubberController` (a slider), `LanguageController` (one with buttons).
+- In Eligian a number has its meaning in its type (`Type`, `number`), as a text has its kind. So it goes through fields, lists and parameters by itself. The table `NUMBER_LIMITS` of phase 1 is gone: Eligius has it now.
+- Until 4.17.0 is released, CI fails on this branch: it installs 4.16.0, which does not have the new metadata.
 
 ### Phase 4: durations and units (G1, G6)
 

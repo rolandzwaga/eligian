@@ -79,8 +79,11 @@ function isSimpleParameterType(prop: metadata.TPropertyMetadata): prop is metada
   return typeof prop === 'string';
 }
 
-/** What is in the object or the list, when Eligius says it */
-const shapeOf = ({ shape }: metadata.THasShape) => (shape ? { shape: shapeType(shape) } : {});
+/** What is in the object or the list, and what its numbers mean, when Eligius says it */
+const shapeOf = ({ shape, number }: metadata.THasShape & metadata.THasNumber) => ({
+  ...(shape && { shape: shapeType(shape) }),
+  ...(number && { number }),
+});
 
 /**
  * Convert a single Eligius property metadata to our OperationParameter.
@@ -223,7 +226,8 @@ export function convertMetadata(
   operationMetadata: metadata.IOperationMetadata<any>,
   category?: string
 ): OperationSignature {
-  const { description, dependentProperties, properties, outputProperties } = operationMetadata;
+  const { description, dependentProperties, element, properties, outputProperties } =
+    operationMetadata;
 
   // Convert parameters from properties object
   const parameters: OperationParameter[] = [];
@@ -256,6 +260,7 @@ export function convertMetadata(
     description: description.trim(),
     parameters: sortedParameters,
     dependencies,
+    ...(element && { element }),
     outputs,
     category,
   };

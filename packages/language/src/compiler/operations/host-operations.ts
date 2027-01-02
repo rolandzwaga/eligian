@@ -250,9 +250,11 @@ export function controllerSignature(
       // Several types are one string: 'ParameterType:array|ParameterType:string'
       type: typeof p.type === 'string' ? (p.type.split('|') as ParameterType[]) : p.type,
       shape: p.shape,
+      number: p.number,
       required: p.required,
     })),
     dependencies: [],
+    ...(builtIn.element && { element: builtIn.element }),
     outputs: [],
     category: 'Controller',
   };
