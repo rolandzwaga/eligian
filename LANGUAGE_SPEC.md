@@ -4796,6 +4796,19 @@ a stylesheet, also when an action gets a part of them: `css-unknown-property` an
 `autoAlpha`) allowed where those read them. What jQuery makes of a number counts: `width: 5` is
 `5px`, and `fontSize: 20` in `setStyle` stays `20`, which browsers ignore.
 
+### 12.3d HTML
+
+`eligian check` and the editor check the HTML of the layout, of HTML imports and of the texts that
+`setElementContent` gets, also through actions. `html-invalid` is what a browser makes something else
+of: a tag that is not closed or closed in the wrong order, and an element that cannot be in its
+parent, which for a text is the selected element. `html-duplicate-id` is an id that the layout has
+already, outside what the text replaces. `html-script` is a script that runs. They are warnings;
+`--no-html` and `eligian.validation.html` turn them off.
+
+The other texts with a syntax of their own (the format of `formatDate`, the modifier of
+`getElementDimensions`, the `pattern` of `validateForm`, the format of a `PositionTextController`) are
+`refused-value`: an error when the engine throws, a warning when it only does something else.
+
 ### 12.4 Hot-Reload Validation
 
 CSS validation automatically updates when CSS files change at runtime.

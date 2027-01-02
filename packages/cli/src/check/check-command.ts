@@ -7,7 +7,7 @@
  *
  * Every program without errors is also compiled and checked by the program checks
  * (`@eligian/language/program-checks`): `lint` is Eligius' configuration lint, `review` the review
- * pass, `css` its stylesheets and `a11y` its accessibility. `checkPaths` is the check
+ * pass, `css` its stylesheets, `html` its HTML and `a11y` its accessibility. `checkPaths` is the check
  * `eligian_check` shares.
  */
 import * as path from 'node:path';
@@ -41,6 +41,7 @@ export interface CheckOptions {
   /** Also check the stylesheets of the programs (default: on) */
   readonly css?: boolean;
   /** Also check the accessibility of the programs (default: on) */
+  readonly html?: boolean;
   readonly a11y?: boolean;
   /** Also the warnings of the type check (default: on) */
   readonly types?: boolean;
@@ -87,6 +88,7 @@ export async function runCheck(
     lint: options.lint ?? false,
     review: options.review ?? false,
     css: options.css,
+    html: options.html,
     a11y: options.a11y,
     types: options.types,
     analysis: { ...projectOf(patterns, options.cwd), kinds: options.kinds },
@@ -133,6 +135,7 @@ export interface CompiledChecks {
   /** The CSS check, on by default */
   readonly css?: boolean;
   /** The accessibility check, on by default */
+  readonly html?: boolean;
   readonly a11y?: boolean;
 }
 
@@ -144,8 +147,8 @@ export async function checkPaths(
     readonly analysis?: CheckFilesOptions['analysis'];
   } & CompiledChecks
 ): Promise<readonly CheckFileResult[]> {
-  const { types, analysis, lint, review, css = true, a11y = true } = options;
-  const isOn = { lint, review, css, a11y };
+  const { types, analysis, lint, review, css = true, html = true, a11y = true } = options;
+  const isOn = { lint, review, css, html, a11y };
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
   const programs = files.map(file => path.resolve(file)).filter(isEligianFile);

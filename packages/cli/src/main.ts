@@ -395,6 +395,7 @@ export default function main(): void {
     .option('--no-lint', "skip Eligius' configuration lint of the compiled programs (eligius/lint)")
     .option('--no-review', 'skip the review pass')
     .option('--no-css', 'skip the check of the stylesheets')
+    .option('--no-html', 'skip the check of the HTML')
     .option('--no-a11y', 'skip the accessibility check')
     .option('--no-types', 'skip the warnings about types: what cannot work stays an error')
     .option('--no-unused', 'skip the search for what nothing uses')
@@ -448,6 +449,7 @@ export default function main(): void {
         lint: cmdOptions.lint !== false,
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
+        html: cmdOptions.html !== false,
         a11y: cmdOptions.a11y !== false,
         types: cmdOptions.types !== false,
         kinds: FINDING_KINDS.filter(kind => cmdOptions[kind] !== false),

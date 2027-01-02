@@ -179,6 +179,12 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
     `node_modules/lottie-web` from the program's directory upward.
   - `gsap-not-installed`: a `tween`, `runChoreography` or `loadGsap`, and no
     `node_modules/gsap` from the program's directory upward (`npm install gsap`).
+- **HTML:** the layout, the HTML imports and the texts of `setElementContent`, with warnings at
+  the tag or the text. `--no-html` skips it.
+  - `html-invalid`: a tag that is not closed or closed in the wrong order, `<div/>`, and an element
+    that cannot be in its parent: a `<div>` in a `<p>`, or in a `<ul>` that is selected.
+  - `html-duplicate-id`: a text with an id that the layout has already.
+  - `html-script`: a script in a text, which runs each time the operation runs.
 - **CSS:** the stylesheets of each program without errors, and the local ones they
   `@import`, are checked for what a browser would skip without a word, with warnings
   at the line in the CSS file. `--no-css` skips it. CSS inside `@supports`, vendor
@@ -257,6 +263,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-review` | Skip the review pass. |
 | `--no-types` | Skip the warnings about types. What an operation cannot do anything with stays an error. |
 | `--no-css` | Skip the check of the stylesheets. |
+| `--no-html` | Skip the check of the HTML. |
 | `--no-a11y` | Skip the accessibility check. |
 | `--no-unused` | Skip the search for what nothing uses. |
 | `--no-duplicates` | Skip the search for operations that are written more than once. |

@@ -34,6 +34,7 @@ export type McpDiagnosticSource =
   | 'eligius-lint'
   | 'review'
   | 'css'
+  | 'html'
   | 'accessibility'
   | 'analysis'
   | 'fmt'
@@ -79,6 +80,7 @@ const MCP_DIAGNOSTIC_SOURCES = [
   'eligius-lint',
   'review',
   'css',
+  'html',
   'accessibility',
   'analysis',
   'fmt',
@@ -140,6 +142,7 @@ export function sourceOf(code: string): McpDiagnosticSource {
   if (code === 'compile-failed' || code === 'check-failed') return 'compiler';
   if (REVIEW.has(code)) return 'review';
   if (CSS.has(code)) return 'css';
+  if (code.startsWith('html-')) return 'html';
   // Those of `eligian a11y` too: a rule of axe-core is `a11y-<rule>`
   if (code.startsWith('a11y-')) return 'accessibility';
   if (ANALYSIS.has(code)) return 'analysis';

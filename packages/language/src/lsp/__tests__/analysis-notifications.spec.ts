@@ -88,10 +88,10 @@ describe('findingsToParams', () => {
 describe('the settings of the checks', () => {
   test('on unless set to false', () => {
     const settings = new ValidationSettings();
-    expect(settings.programChecks).toEqual(['lint', 'review', 'css', 'a11y']);
+    expect(settings.programChecks).toEqual(['lint', 'review', 'css', 'html', 'a11y']);
     settings.apply({ eligiusLint: false, review: false, accessibility: false });
-    expect(settings.programChecks).toEqual(['css']);
+    expect(settings.programChecks).toEqual(['css', 'html']);
     settings.apply({});
-    expect(settings.programChecks).toHaveLength(4);
+    expect(settings.programChecks).toHaveLength(5);
   });
 });

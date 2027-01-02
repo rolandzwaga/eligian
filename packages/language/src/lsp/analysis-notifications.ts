@@ -28,6 +28,7 @@ const SOURCE = {
   lint: 'Eligius lint',
   review: 'Eligian review',
   css: 'Eligian CSS',
+  html: 'Eligian HTML',
   a11y: 'Eligian accessibility',
 } as const;
 

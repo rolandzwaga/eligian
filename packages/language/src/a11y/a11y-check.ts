@@ -18,18 +18,9 @@ import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { CONTROLLERS } from '../completion/metadata/controllers.generated.js';
 import { isInPackage, programStylesheets } from '../css/program-stylesheets.js';
 import type { Program } from '../generated/ast.js';
-import {
-  ancestors,
-  descendants,
-  type Element,
-  type Markup,
-  matches,
-  parseMarkup,
-} from '../html/markup.js';
-import { isDefaultImport } from '../utils/ast-helpers.js';
-import { stripImportQuotes } from '../utils/path-utils.js';
+import { ancestors, descendants, type Element, type Markup, matches } from '../html/markup.js';
+import { diagnosticInFile, programMarkups } from '../html/program-markup.js';
 import { programFiles, type ReadText, readFromDisk } from '../utils/program-files.js';
-import { getHTMLImports, getImports } from '../utils/program-helpers.js';
 import type { A11yCode } from './a11y-codes.js';
 import {
   focusOutlineRemoved,
@@ -320,28 +311,6 @@ function atSource(
   };
 }
 
-function toDiagnostic(
-  { code, message, file, start, end, newText }: A11yFinding,
-  read: ReadText
-): CheckDiagnostic {
-  const text = read(file) ?? '';
-  const place = (offset: number): readonly [line: number, column: number] => {
-    const before = text.slice(0, offset);
-    return [before.split('\n').length, offset - before.lastIndexOf('\n')];
-  };
-  const [line, column] = place(start);
-  const [endLine, endColumn] = place(end);
-  const range = { line, column, endLine, endColumn };
-  return {
-    file,
-    severity: 'warning',
-    message,
-    ...range,
-    code,
-    ...(newText === undefined ? {} : { data: { quickFix: { ...range, newText } } }),
-  };
-}
-
 const key = ({ code, file, line, column }: CheckDiagnostic): string =>
   [code, file, line, column].join('\0');
 
@@ -357,17 +326,7 @@ export function checkProgramAccessibility(
     return text === undefined ? undefined : stripBom(text);
   };
   const directory = path.dirname(file);
-  const markup = (raw: string, layout: boolean): Markup[] => {
-    const from = path.resolve(directory, stripImportQuotes(raw));
-    const html = read(from);
-    return html === undefined ? [] : [parseMarkup(from, html, layout)];
-  };
-  const markups = [
-    ...getImports(program).flatMap(statement =>
-      isDefaultImport(statement) && statement.type === 'layout' ? markup(statement.path, true) : []
-    ),
-    ...getHTMLImports(program).flatMap(statement => markup(statement.path, false)),
-  ];
+  const markups = programMarkups(program, file, read);
   const hostFiles = host ? programFiles(path.resolve(directory, host.path), read) : new Map();
   const page: Page = {
     markups,
@@ -391,7 +350,7 @@ export function checkProgramAccessibility(
       .flatMap(one => [...imagesWithoutAlt(one, page), ...controlsWithoutName(one, page)]),
     ...(asksForLessMotion ? [] : motionWithoutReduced(own)),
     ...focusOutlineRemoved(own, markups),
-  ].map(finding => toDiagnostic(finding, read));
+  ].map(finding => diagnosticInFile(finding, read));
   const found = [...inFiles, ...clickTargets(page, file)];
   return [...new Map(found.map(finding => [key(finding), finding])).values()];
 }

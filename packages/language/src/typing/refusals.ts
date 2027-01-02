@@ -41,7 +41,11 @@ const error = (reason: string, suggestions: readonly string[] = []): Refusal => 
   severity: 'error',
   suggestions,
 });
-const warning = (reason: string): Refusal => ({ reason, severity: 'warning', suggestions: [] });
+const warning = (reason: string, suggestions: readonly string[] = []): Refusal => ({
+  reason,
+  severity: 'warning',
+  suggestions,
+});
 
 /** A rule about a text that is known */
 const text =
@@ -233,10 +237,125 @@ const timeFormat = text(value => {
   const unknown = [...value.matchAll(/\{\{(.*?)\}\}/g)]
     .map(([, name]) => name.trim())
     .find(name => !TIME_PLACEHOLDERS.includes(name));
-  if (unknown === undefined) return undefined;
+  if (unknown === undefined) {
+    return value.includes('{{')
+      ? undefined
+      : warning(`it has no placeholder, so it is always the same text: write {{position}}`);
+  }
   const names = TIME_PLACEHOLDERS.map(name => `{{${name}}}`).join(', ');
   return error(`there is no placeholder '{{${unknown}}}', only ${names}`);
 });
+
+// --- The format of a date ---------------------------------------------------------
+
+const DATE_TOKENS = ['YYYY', 'MM', 'DD', 'HH', 'mm', 'ss'];
+/** What other libraries call them */
+const MEANT: Readonly<Record<string, string>> = {
+  y: 'YYYY',
+  Y: 'YYYY',
+  M: 'MM',
+  D: 'DD',
+  d: 'DD',
+  H: 'HH',
+  h: 'HH',
+  m: 'mm',
+  s: 'ss',
+};
+
+/** What `formatDate` leaves as it is, or replaces inside a word */
+function dateFormatProblem(format: string): Refusal | undefined {
+  const words = [...format.matchAll(/[A-Za-z]+/g)].map(([word]) => word);
+  for (const word of words) {
+    const repeated = /^(.)\1*$/.test(word) && MEANT[word[0]];
+    if (repeated && word !== repeated && (word.length > 1 || /[YMDH]/.test(word))) {
+      return warning(`'formatDate' does not know '${word}', only ${DATE_TOKENS.join(', ')}`, [
+        format.split(word).join(repeated),
+      ]);
+    }
+    const inside = /mm|ss/.exec(word);
+    const rest = word.replace(/YYYY|MM|DD|HH|mm|ss/g, '');
+    if (inside && rest.length > 1) {
+      return warning(
+        `'formatDate' puts ${inside[0] === 'mm' ? 'the minutes' : 'the seconds'} in the place of '${inside[0]}' in '${word}': put the words around it with a join of texts`
+      );
+    }
+  }
+  return /mm/.test(format) && /YYYY|DD/.test(format) && !/MM|HH|ss/.test(format)
+    ? warning(`'mm' is the minutes: the month is MM`, [format.replace('mm', 'MM')])
+    : undefined;
+}
+
+// --- The size of an element -------------------------------------------------------
+
+const AMOUNT = /^[-+/*](?:\d+(?:\.\d+)?|\.\d+)(?:[hw]?%?)$/;
+const RATIO = /^[hw]\[ar=\d+(?:\.\d+)?-\d+(?:\.\d+)?\]$/;
+
+function modifierProblem(value: string): Refusal | undefined {
+  const [amount, ratio] = value.split('|');
+  if (!/^[-+/*]/.test(amount)) return error(`'${value}' does not start with one of + - / *`);
+  if (!Number.isFinite(Number.parseFloat(amount.slice(1))))
+    return error(`'${amount}' has no number after the ${amount[0]}`);
+  if (ratio && !RATIO.test(ratio)) return error(`'${ratio}' is no ratio: write it as h[ar=8-1]`);
+  return AMOUNT.test(amount)
+    ? undefined
+    : warning(`'${amount}' has more in it than it reads: an amount, h or w, and %, as in +10h%`);
+}
+
+// --- Regular expressions ----------------------------------------------------------
+
+const expressionProblem = (pattern: string): string | undefined => {
+  try {
+    new RegExp(pattern);
+    return undefined;
+  } catch (problem) {
+    return problem instanceof Error ? problem.message : String(problem);
+  }
+};
+
+/** `"/^a+$/g"`: a text that is written as an expression */
+const SLASHES = /^\/(.+)\/[dgimsuvy]*$/;
+
+/** It is searched as it is */
+const plainText = text(value => {
+  if (value === '') return error(EMPTY);
+  const [, inner] = SLASHES.exec(value) ?? [];
+  const isExpression =
+    inner !== undefined && (/[\\^$*+?()[\]{}|]/.test(inner) || /\/[a-z]+$/.test(value));
+  return isExpression
+    ? warning('a text is searched as it is, and not as a regular expression')
+    : undefined;
+});
+
+const fieldPattern = text(value => {
+  const problem = expressionProblem(value);
+  if (problem !== undefined) return error(`it is no regular expression: ${problem}`);
+  return SLASHES.test(value)
+    ? warning('the slashes are a part of the expression: leave them out')
+    : undefined;
+});
+
+// --- Texts that are shown as they are ---------------------------------------------
+
+/** A tag on its own can be what the text is about: "the <div> element" */
+const MARKUP =
+  /<br\s*\/?>|<([a-z][a-z0-9]*)(?:\s[^<>]*)?>(?=[\s\S]*<\/\1>)|&(?:nbsp|amp|lt|gt|quot|copy|[lr]dquo|[mn]dash|hellip|#\d+);/i;
+const plain = (how: string) =>
+  text(value => {
+    const [found] = MARKUP.exec(value) ?? [];
+    return found === undefined
+      ? undefined
+      : warning(`'${found}' is ${how} as it is written, because this takes no HTML`);
+  });
+
+const fieldRules: Rule = type => {
+  if (type.kind !== 'object' || !type.fields) return undefined;
+  const [minimum, maximum] = [type.fields.minLength, type.fields.maxLength].map(field =>
+    field?.type.kind === 'literal' ? field.type.value : undefined
+  );
+  return typeof minimum === 'number' && typeof maximum === 'number' && minimum > maximum
+    ? warning(`no text has ${minimum} characters or more and ${maximum} or fewer`)
+    : undefined;
+};
 
 /** `*`: any field. `[]`: an item of the list */
 const RULES: Readonly<Record<string, Rule>> = {
@@ -245,12 +364,19 @@ const RULES: Readonly<Record<string, Rule>> = {
   'PositionTextController.format': timeFormat,
   'animate.animationEasing': easing,
   'animate.animationProperties.*': animated,
-  'announceToScreenReader.message': notBlank,
+  'announceToScreenReader.message': text((value, at) =>
+    value.trim() === '' ? error(EMPTY) : plain('read out')({ kind: 'literal', value }, at)
+  ),
   'clearStorage.key': notBlank,
   'compareDate.date1': date,
   'compareDate.date2': date,
   'createElement.elementName': elementName,
+  'createElement.text': plain('shown'),
   'formatDate.date': date,
+  'formatDate.format': text(dateFormatProblem),
+  'getElementDimensions.modifier': text(value =>
+    value === '' ? undefined : modifierProblem(value)
+  ),
   'getControllerInstance.systemName': controllerName,
   'getImport.systemName': importName,
   'httpDelete.url': notBlank,
@@ -276,12 +402,16 @@ const RULES: Readonly<Record<string, Rule>> = {
         ? error(EMPTY)
         : undefined
   ),
-  'replaceString.pattern': notEmpty,
-  'replaceText.searchPattern': notEmpty,
+  'replaceString.pattern': plainText,
+  'replaceText.searchPattern': plainText,
   'saveToStorage.key': notBlank,
   'selectElement.selector': notEmpty,
+  'setElementText.text': plain('shown'),
+  'validateForm.validationRules.*': fieldRules,
 };
 
+/** The `pattern` of any field */
+const FIELD_PATTERN = /^validateForm\.validationRules\.[^.[]+\.pattern$/;
 const ATTRIBUTES = /^(?:createElement|setElementAttributes)\.attributes\.([^.[]+)$/;
 
 /** What is wrong with `value` for `input` (`attributes.href`, `args[]`) of an operation or controller */
@@ -295,7 +425,9 @@ export function refusalOf(
   const [, field] = ATTRIBUTES.exec(name) ?? [];
   const rule: Rule | undefined = field
     ? type => attribute(field, type)
-    : (RULES[name] ?? RULES[name.replace(/\.[^.[]+$/, '.*')]);
+    : FIELD_PATTERN.test(name)
+      ? fieldPattern
+      : (RULES[name] ?? RULES[name.replace(/\.[^.[]+$/, '.*')]);
   if (!rule) return undefined;
   const found = members(value).map(type => rule(type, at));
   return found.every(each => each !== undefined) ? found[0] : undefined;

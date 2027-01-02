@@ -173,6 +173,9 @@ describe('a value that an operation refuses', () => {
     ['createElement', 'elementName', 'my el', 'my-el'],
     ['createElement', 'elementName', 'script', 'div'],
     ['formatDate', 'date', 'x', '2024'],
+    ['getElementDimensions', 'modifier', '10', '+10'],
+    ['getElementDimensions', 'modifier', '+h', '/2w%'],
+    ['getElementDimensions', 'modifier', '+10|q[ar=8-1]', '+10|h[ar=8-1]'],
     ['httpDelete', 'url', ' ', '/x'],
     ['httpPost', 'url', '', '/x'],
     ['httpPut', 'url', '', '/x'],
@@ -230,7 +233,7 @@ describe('a value that an operation refuses', () => {
     expect(() => new Controller().init({ ...data, [input]: bad })).toThrow();
     expect(refusalOf(name, input, literal(bad), at)?.severity).toBe('error');
     expect(() => new Controller().init({ ...data, [input]: 'seconds' })).not.toThrow();
-    expect(refusalOf(name, input, literal('seconds'), at)).toBeUndefined();
+    expect(refusalOf(name, input, literal('seconds'), at)?.severity).not.toBe('error');
   });
 });
 

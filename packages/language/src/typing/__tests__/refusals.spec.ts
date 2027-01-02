@@ -96,6 +96,46 @@ action card(data: { url: string }) [ setElementAttributes({ href: $operationdata
   });
 });
 
+describe('the small languages in a text', () => {
+  const date = 'setOperationData({ date: "2024-01-05" })';
+  const text = 'setOperationData({ textContent: "a" })';
+  test.each([
+    [`${date} formatDate("dd/MM/YYYY")`, "'formatDate' does not know 'dd', only"],
+    [`${date} formatDate("DD MMMM")`, "does not know 'MMMM', only"],
+    [`${date} formatDate("YYYY-mm-DD")`, "'mm' is the minutes"],
+    [`${date} formatDate("summer YYYY")`, "the minutes in the place of 'mm' in 'summer'"],
+    ['getElementDimensions("10")', 'does not start with one of + - / *'],
+    ['getElementDimensions("+10q")', "'+10q' has more in it than it reads"],
+    ['getElementDimensions("+10|h[8-1]")', 'is no ratio: write it as h[ar=8-1]'],
+    [`${text} replaceString("/a+/g", "b")`, 'searched as it is, and not as a regular expression'],
+    [`${text} replaceText("/[ab]/", "b")`, 'searched as it is, and not as a regular expression'],
+    ['validateForm({ a: { pattern: "(" } })', 'it is no regular expression'],
+    ['validateForm({ a: { pattern: "/^a$/" } })', 'the slashes are a part of the expression'],
+    ['validateForm({ a: { minLength: 5, maxLength: 2 } })', 'no text has 5 characters or more'],
+    ['addController("PositionTextController", "{position}")', 'it has no placeholder'],
+    ['setElementText("<b>Hi</b>")', "'<b>' is shown as it is written"],
+    ['setElementText("a&nbsp;b")', "'&nbsp;' is shown as it is written"],
+    ['announceToScreenReader("one<br>two")', "'<br>' is read out as it is written"],
+  ])('%s', async (operations, message) => {
+    expect(await messages(operations)).toEqual([expect.stringContaining(message)]);
+  });
+
+  test.each([
+    `${date} formatDate("DD MM YYYY, HH:mm:ss")`,
+    `${date} formatDate("YYYY-MM-DDTHH:mm")`,
+    `${date} formatDate("HHhmm")`,
+    `${date} formatDate("on DD/MM")`,
+    'getElementDimensions("*.5h%")',
+    'getElementDimensions("+10|w[ar=16-9]")',
+    `${text} replaceString("/a/b/", "b")`,
+    'validateForm({ a: { pattern: "^/a/$", minLength: 2, maxLength: 2 } })',
+    'addController("PositionTextController", "{{ position }} of {{duration}}")',
+    'setElementText("the <div> element, if a < b && b > c")',
+  ])('not %s', async operations => {
+    expect(await messages(operations)).toEqual([]);
+  });
+});
+
 describe('what is not certain stays silent', () => {
   test.each([
     'math(["5", $globaldata.n], "max")',

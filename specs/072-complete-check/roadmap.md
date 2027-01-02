@@ -170,6 +170,8 @@ Done on 2027-01-02, in `typing/check-conditions.ts` (`condition-always-same`, `c
 | HTML for `setElementContent` and templates | a tag that is not closed or wrongly nested, a `<script>`, an id that the layout has too, an element that cannot be in its parent |
 | `setElementText` and `announceToScreenReader` | a tag in the text, which is shown as it is |
 
+Done on 2027-01-02. The HTML is a program check of its own, `html/html-check.ts` (`html-invalid`, `html-duplicate-id`, `html-script`; `--no-html`, `eligian.validation.html`), on the tokens of htmlparser2, because its tree has no trace of a wrong tag. What HTML lets you leave out (`</li>`, `</p>`) is not reported, and nothing inside SVG. Everything else is a rule in `typing/refusals.ts` (`refused-value`). `replaceString` and `replaceText` search for a text, not for an expression, so there a text in slashes is the mistake. A tag in `setElementText` counts when it is closed in the same text, or is a `<br>`: "the <div> element" can be what the text is about. The translations of a `PositionTextController` moved to phase 9. `check:examples`: 3.7 s.
+
 ### Phase 9: HTML, CSS and translations
 
 1. Attributes: unknown names and values of ARIA, unknown roles, a name that looks like one that the element has. `data-*` and custom elements are silent.

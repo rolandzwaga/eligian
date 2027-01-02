@@ -869,29 +869,57 @@ export const MISTAKES: readonly Mistake[] = [
     name: 'formatDate-bad-token',
     phase: 8,
     wrong: block('getCurrentTime() formatDate("yyyy-mm-dd")'),
+    code: 'refused-value',
+    right: block('getCurrentTime() formatDate("YYYY-MM-DD")'),
   },
   {
     name: 'replaceString-bad-regex',
     phase: 8,
     wrong: block('setOperationData({ textContent: "abc" }) replaceString("/(/", "b")'),
+    code: 'refused-value',
+    right: block('setOperationData({ textContent: "abc" }) replaceString("(", "b")'),
   },
   {
     name: 'validate-min-gt-max',
     phase: 8,
     wrong: block('selectElement("#form") validateForm({ name: { minLength: 5, maxLength: 2 } })'),
+    code: 'refused-value',
+    right: block('selectElement("#form") validateForm({ name: { minLength: 5, maxLength: 20 } })'),
   },
   {
     name: 'validate-pattern-bad',
     phase: 8,
     wrong: block('selectElement("#form") validateForm({ name: { pattern: "(" } })'),
+    code: 'refused-value',
+    right: block('selectElement("#form") validateForm({ name: { pattern: "[(]" } })'),
   },
-  { name: 'content-html-invalid', phase: 8, wrong: block('setElementContent("<b>bold</i>")') },
-  { name: 'content-script', phase: 8, wrong: block('setElementContent("<script>x()</script>")') },
-  { name: 'content-dup-id', phase: 8, wrong: block('setElementContent("<b id=\'b\'>x</b>")') },
+  {
+    name: 'content-html-invalid',
+    phase: 8,
+    wrong: block('setElementContent("<b>bold</i>")'),
+    code: 'html-invalid',
+    right: block('setElementContent("<b>bold</b>")'),
+  },
+  {
+    name: 'content-script',
+    phase: 8,
+    wrong: block('setElementContent("<script>x()</script>")'),
+    code: 'html-script',
+    right: block('setElementContent("<i>x</i>")'),
+  },
+  {
+    name: 'content-dup-id',
+    phase: 8,
+    wrong: block('setElementContent("<b id=\'b\'>x</b>")'),
+    code: 'html-duplicate-id',
+    right: block('setElementContent("<b class=\'b\'>x</b>")'),
+  },
   {
     name: 'content-in-ul',
     phase: 8,
     wrong: block('selectElement("#ul") setElementContent("<div>x</div>")'),
+    code: 'html-invalid',
+    right: block('selectElement("#ul") setElementContent("<li>x</li>")'),
   },
   {
     name: 'ctl-position-format',
@@ -899,8 +927,18 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'on enter [ selectElement("#a") addController("PositionTextController","{positon}") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
+    code: 'refused-value',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("PositionTextController","{{position}}") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
   },
-  { name: 'dimension-modifier', phase: 8, wrong: block('getElementDimensions("+10q")') },
+  {
+    name: 'dimension-modifier',
+    phase: 8,
+    wrong: block('getElementDimensions("+10q")'),
+    code: 'refused-value',
+    right: block('getElementDimensions("+10h")'),
+  },
   // Phase 9
   {
     name: 'attr-aria-typo',

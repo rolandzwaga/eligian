@@ -6,7 +6,7 @@
  *
  * The others turn off a check that runs after the validation, in every program of the folder
  * (`packages/extension/src/language/analysis.ts`; all on by default): `eligiusLint` (Eligius' own
- * lint), `review`, `css` (its stylesheets), `accessibility`, `unused` (what nothing uses),
+ * lint), `review`, `css` (its stylesheets), `html`, `accessibility`, `unused` (what nothing uses),
  * `duplicates` (what is written twice), `structure` (actions in the wrong place) and `complexity`
  * (actions that are too big).
  */
@@ -24,6 +24,7 @@ export class ValidationSettings {
   eligiusLint = true;
   review = true;
   css = true;
+  html = true;
   accessibility = true;
   unused = true;
   duplicates = true;
@@ -51,6 +52,7 @@ export class ValidationSettings {
           this.eligiusLint,
           this.review,
           this.css,
+          this.html,
           this.accessibility,
           ...this.analysisKinds,
         ].join();
@@ -69,6 +71,7 @@ export class ValidationSettings {
       lint: this.eligiusLint,
       review: this.review,
       css: this.css,
+      html: this.html,
       a11y: this.accessibility,
     };
     return PROGRAM_CHECKS.filter(check => isOn[check]);
@@ -86,6 +89,7 @@ export class ValidationSettings {
     this.eligiusLint = values.eligiusLint !== false;
     this.review = values.review !== false;
     this.css = values.css !== false;
+    this.html = values.html !== false;
     this.accessibility = values.accessibility !== false;
     for (const kind of FINDING_KINDS) this[kind] = values[kind] !== false;
   }

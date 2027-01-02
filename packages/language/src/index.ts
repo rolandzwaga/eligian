@@ -63,6 +63,7 @@ export {
   type TypeAnnotation,
 } from './generated/ast.js';
 export { rewriteHtmlAddresses } from './html/html-addresses.js';
+export * from './html/html-check-codes.js';
 // JSDoc exports (for template generation)
 export { generateJSDocContent } from './jsdoc/jsdoc-template-generator.js';
 // Labels exports (for label entry quick fix - Feature 041)

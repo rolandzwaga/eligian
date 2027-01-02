@@ -94,6 +94,11 @@
           "default": true,
           "description": "Check the stylesheets of each program (source 'Eligian CSS'): properties that do not exist, invalid values, mistyped at-rules and media features, and classes that nothing uses. A change in a stylesheet shows when you save it."
         },
+        "eligian.validation.html": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check the HTML of each program (source 'Eligian HTML'): the layout, HTML imports and the texts of setElementContent, for tags that are not closed, elements in the wrong place and ids that are there twice. Programs with errors are not checked. A change in the layout shows when you save it."
+        },
         "eligian.validation.accessibility": {
           "type": "boolean",
           "default": true,
