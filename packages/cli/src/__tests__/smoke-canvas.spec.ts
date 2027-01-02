@@ -107,7 +107,11 @@ describe('CanvasController under smoke', () => {
       delete marker.__eligianHostXAttached;
       const { config, map, host } = await compileFile(path.join(HOST_DIR, 'main.eligian'));
 
-      const result = await smokeConfig(config, map, { host, sourceDir: HOST_DIR });
+      const result = await smokeConfig(config, map, {
+        host,
+        sourceDir: HOST_DIR,
+        hasLayout: false,
+      });
 
       expect(result.problems).toEqual([]);
       expect(marker.__eligianHostXAttached).toBe(true);
@@ -129,6 +133,7 @@ describe('CanvasController under smoke', () => {
       }
 
       const result = await smokeConfig(config, map, {
+        hasLayout: false,
         host,
         sourceDir: HOST_DIR,
         registrations: { controllers: { X: TestX } },

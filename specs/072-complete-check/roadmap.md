@@ -192,6 +192,8 @@ Done on 2027-01-02. Attributes are in `html/attributes.ts`, for the layout (`htm
 
 They are warnings, and quiet on all examples and reference solutions. What `check` already reports for a program is not said twice.
 
+Done on 2027-01-02, in `packages/cli/src/smoke/silent-failures.ts`. The operation observer of Eligius (made for DevTools) says which operation runs, so the place is exact, and the call is named when it is in an action. Event actions had no id in the engine; that is corrected in Eligius. Quiet where it is not certain: a program without a layout (its elements are in a page that `smoke` does not have), calculations in a program that measures elements (everything is 0 in jsdom), a host module that listens to all events. It found a mistake in the demo fixture: a slide whose content is replaced, and a later event that looks for the title in it.
+
 ### Phase 11: hints
 
 Info, which never makes a check fail: `wait(2)` and `animate(…, 2)`, two handlers for the same key, events that overlap and change the same class, a result that nothing uses, two selections in a row, an empty event. Each stays only when it is quiet on all examples; otherwise it is dropped, and this section says so.

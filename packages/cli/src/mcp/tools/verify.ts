@@ -20,7 +20,7 @@ import { Effect, Schema } from 'effect';
 import { isEligianFile } from '../../check/files.js';
 import { Assertion, Scenario, ScenarioStep } from '../../smoke/scenario.js';
 import type { CompilerLock } from '../compiler-lock.js';
-import { McpDiagnosticSchema } from '../diagnostics.js';
+import { type McpDiagnostic, McpDiagnosticSchema } from '../diagnostics.js';
 import type { ToolError } from '../errors.js';
 import type { EffectAi } from '../paths.js';
 import { readStoryboard } from '../storyboard.js';
@@ -201,6 +201,23 @@ function nextOf(steps: readonly Step[], untested: boolean, toLookAt: boolean): s
     : `Every step passed. Compare STORYBOARD.md with what you built, and look at each view once with eligian_look.${look}${byHand}`;
 }
 
+/** What `check` says of an operation, `smoke` finds again when it plays it: by the code of `smoke` */
+const KNOWN_BEFORE: Readonly<Record<string, string>> = {
+  'smoke-selector-miss': 'selector_not_in_layout',
+  'smoke-no-value': 'global-data-not-set',
+  'smoke-event-not-heard': 'event-not-heard',
+};
+const notSaidTwice = (
+  played: readonly McpDiagnostic[],
+  checked: readonly McpDiagnostic[]
+): readonly McpDiagnostic[] =>
+  played.filter(
+    ({ code, file, line }) =>
+      !checked.some(
+        other => other.code === KNOWN_BEFORE[code] && other.file === file && other.line === line
+      )
+  );
+
 export const handle = (
   params: Params,
   context: ToolContext
@@ -263,7 +280,10 @@ export const handle = (
           context
         );
         const [played, accessible] = yield* Effect.all([play, look], { concurrency: 2 });
-        problems.push(...played.problems, ...accessible.problems);
+        problems.push(
+          ...notSaidTwice(played.problems, checked.diagnostics),
+          ...accessible.problems
+        );
         lookAt = accessible.lookAt;
         const timelines = played.files.reduce((sum, file) => sum + file.timelines.length, 0);
         const wrong = played.problems.filter(problem => problem.severity === 'error').length;

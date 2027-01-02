@@ -50,7 +50,7 @@ Once check is clean: `eligian_fmt({ paths: ["main.eligian"], write: true })` (CL
 
 ## 4. smoke with scenarios
 
-`eligian_smoke({ paths: ["main.eligian"], scenario })` (CLI: `npx eligian smoke main.eligian --scenario scenario.json`) compiles the program and plays every timeline on the real Eligius engine in jsdom: it seeks to each event boundary and reports runtime problems at their source (`smoke-engine-error`, `smoke-console-error`, `smoke-selector-miss` for a `selectElement` that matches nothing, `host-operation-returned-non-object`, …). Then it replays the scenario on a fresh engine and checks its assertions.
+`eligian_smoke({ paths: ["main.eligian"], scenario })` (CLI: `npx eligian smoke main.eligian --scenario scenario.json`) compiles the program and plays every timeline on the real Eligius engine in jsdom: it seeks to each event boundary and reports runtime problems at their source (`smoke-engine-error`, `smoke-console-error`, `smoke-selector-miss`, `host-operation-returned-non-object`, …), and warns of what does nothing. Then it replays the scenario on a fresh engine and checks its assertions.
 
 Write **one scenario step per interaction** you wired (every `on click`, `on key`, labelled seek) and assert what the storyboard says it does. For the `chapters` starter:
 

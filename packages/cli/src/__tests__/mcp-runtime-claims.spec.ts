@@ -866,10 +866,11 @@ timeline "T" in "#stage" using raf {
       expect(window.document.querySelectorAll('.on')).toHaveLength(0);
     });
     clearLog();
-    // eligian smoke reports the miss only in strict mode
+    // eligian smoke warns of the miss, and fails on it in strict mode
     const { config, map, host } = await compileProbe(body);
     const relaxed = await smokeConfig(config, map, host ? { host } : {});
-    expect(relaxed.problems).toEqual([]);
+    expect(relaxed.problems.every(({ severity }) => severity === 'warning')).toBe(true);
+    expect(relaxed.problems[0]?.code).toBe('smoke-selector-miss');
     expect(labels()).toContain('after-miss');
     clearLog();
     const strict = await smokeConfig(config, map, host ? { host, strict: true } : { strict: true });

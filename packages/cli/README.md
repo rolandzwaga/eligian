@@ -558,8 +558,12 @@ tour.eligian
 ```
 
 - Reported: failing operations (also inside called and library actions), unhandled rejections
-  and `console.error` output. `--strict` also reports `selectElement` selectors that match no
-  element.
+  and `console.error` output.
+- Warnings say what does nothing and raises no error either: a `selectElement` that matches no
+  element at that moment (`smoke-selector-miss`, an error with `--strict`), global data that
+  nothing has set yet (`smoke-no-value`), a calculation that gives no number
+  (`smoke-not-a-number`) and a broadcast that nobody listens to (`smoke-event-not-heard`).
+  A warning does not change the exit code.
 - `--format pretty` (default), `github` (annotations), `json` (each problem with its `code`,
   such as `smoke-engine-error`) or `ndjson` (below). Exit code 1 when something failed or did
   not compile, 2 when no file matched or an option or the scenario is invalid.

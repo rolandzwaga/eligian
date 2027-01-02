@@ -92,6 +92,17 @@ describe('eligian_verify', () => {
     SMOKE_LIMIT_MS
   );
 
+  it(
+    'what the check says already is not said again by the play',
+    async () => {
+      const body = GOOD.replace('addClass("on")', 'addClass("on") broadcastEvent([1], "answred")');
+      write('main.eligian', body);
+      const verified = await call({ paths: ['main.eligian'] });
+      expect(verified.problems.map(({ code }) => code)).toEqual(['event-not-heard']);
+    },
+    SMOKE_LIMIT_MS
+  );
+
   it('with an error nothing is played, and next says so', async () => {
     write('main.eligian', GOOD.replace('addClass("on")', 'addClas("on")'));
     const verified = await call({ paths: ['main.eligian'] });

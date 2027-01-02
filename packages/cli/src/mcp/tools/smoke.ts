@@ -79,7 +79,8 @@ export const DESCRIPTION =
   'for one file, or `timelines` for a subset. After `timeoutMs` (default 45000) the child is ' +
   'stopped and the result holds what was played so far, with `partial: true`. `ok: true` means ' +
   'no runtime error and not partial; with `strict` (the default) a selectElement that matches ' +
-  'nothing is an error. `determinism: true` compares linear play, a straight seek, a seek ' +
+  'nothing is an error. Warnings say what does nothing and raises no error: a calculation that is ' +
+  'no number, global data that nothing set, a broadcast that nobody hears. `determinism: true` compares linear play, a straight seek, a seek ' +
   'back from the end and, for each route, a jump to it on a fresh page; about three times ' +
   'slower, plus one engine per route position, so pass `timelines` for a subset. ' +
   'A scenario is an array of steps, `{ steps, assertions }`, or the path of ' +

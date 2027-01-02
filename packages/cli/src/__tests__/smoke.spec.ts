@@ -48,6 +48,10 @@ const LAYOUT = '<div id="stage"><div id="a"></div><div id="b"></div></div>\n';
 const STYLES = '#stage {}\n#a {}\n#b {}\n#ghost {}\n.on {}\n';
 const HEADER = 'layout "./layout.html"\nstyles "./styles.css"\n';
 
+/** What fails; the warnings have a spec of their own (smoke-silent-failures.spec.ts) */
+const errorsOf = ({ problems }: SmokeResult) =>
+  problems.filter(({ severity }) => severity === 'error');
+
 describe('eligian smoke', () => {
   let cwd: string;
 
@@ -127,7 +131,7 @@ on event "timeline-complete" action later() [ setData({ "$globaldata.nothing": "
     const outcome = await smoke(['broken.eligian'], 'json');
     expect(outcome.exitCode).toBe(1);
     const [result] = JSON.parse(outcome.output);
-    expect(result.problems).toEqual([
+    expect(errorsOf(result)).toEqual([
       {
         code: 'smoke-engine-error',
         severity: 'error',
@@ -145,7 +149,7 @@ on event "timeline-complete" action later() [ setData({ "$globaldata.nothing": "
     // timeline action's own both match; its operation path (4.2) names boom's
     const outcome = await smoke(['shared.eligian'], 'json');
     const [result] = JSON.parse(outcome.output);
-    expect(result.problems).toEqual([
+    expect(errorsOf(result)).toEqual([
       expect.objectContaining({
         code: 'smoke-engine-error',
         message:
@@ -155,16 +159,19 @@ on event "timeline-complete" action later() [ setData({ "$globaldata.nothing": "
     ]);
   });
 
-  it('--strict also reports selectors that match no element', async () => {
+  it('--strict fails on selectors that match no element', async () => {
     const outcome = await smoke(['broken.eligian'], 'github', true);
     expect(outcome.output.split('\n')).toEqual([
       expect.stringMatching(
         /^::error file=broken\.eligian,line=5,col=\d+,title=eligian smoke::selectElement\("#ghost"\) matched no element \('Broken' at 1s\)$/
       ),
       expect.stringMatching(
+        /^::warning file=broken\.eligian,line=3,col=17,title=eligian smoke::'\$globaldata\.nothing' has no value/
+      ),
+      expect.stringMatching(
         /^::error file=broken\.eligian,line=3,col=17,title=eligian smoke::start operation selectElement/
       ),
-      '1 file, 1 timeline played, 2 errors, 0 warnings',
+      '1 file, 1 timeline played, 2 errors, 1 warning',
     ]);
   });
 

@@ -609,7 +609,11 @@ export default function main(): void {
       `output format: ${SMOKE_FORMATS.join(', ')} (ndjson: one JSON object per line, as the run goes)`,
       'pretty'
     )
-    .option('--strict', 'also fail on selectElement selectors that match no element', false)
+    .option(
+      '--strict',
+      'fail on selectElement selectors that match no element (otherwise a warning)',
+      false
+    )
     // Repeatable, not variadic: `<name...>` would swallow the patterns after it
     .option('--timeline <name>', 'play only this timeline (repeatable)', collect)
     .option('--step-timeout-ms <n>', 'longest a single engine step may take (default 10000)')

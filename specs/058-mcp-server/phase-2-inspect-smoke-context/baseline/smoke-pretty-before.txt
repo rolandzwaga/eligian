@@ -6,15 +6,21 @@ clean.eligian
 ### broken.eligian (exit 1)
 broken.eligian
   timeline 'Broken': 3 positions FAIL (1)
+  warning  selectElement("#ghost") matched no element
+         broken.eligian:5:54 — 'Broken' at 1s
+  warning  '$globaldata.nothing' has no value: nothing has set it at that moment (called at broken.eligian:6:13)
+         broken.eligian:3:17 — 'Broken' at 1s
   error  start operation selectElement (in boom): selectElement: selector is either empty or not defined.
          broken.eligian:3:17 — 'Broken' at 1s
-1 file, 1 timeline played, 1 error, 0 warnings
+1 file, 1 timeline played, 1 error, 2 warnings
 ### shared.eligian (exit 1)
 shared.eligian
   timeline 'Shared': 2 positions FAIL (1)
+  warning  '$globaldata.nothing' has no value: nothing has set it at that moment (called at shared.eligian:5:35)
+         shared.eligian:3:17 — 'Shared' at 0s
   error  start operation selectElement (in boom): selectElement: selector is either empty or not defined.
          shared.eligian:3:17 — 'Shared' at 0s
-1 file, 1 timeline played, 1 error, 0 warnings
+1 file, 1 timeline played, 1 error, 1 warning
 ### lib.eligian media.eligian (exit 0)
 lib.eligian (library: nothing to play)
 media.eligian
@@ -25,9 +31,11 @@ broken.eligian
   timeline 'Broken': 3 positions FAIL (2)
   error  selectElement("#ghost") matched no element
          broken.eligian:5:54 — 'Broken' at 1s
+  warning  '$globaldata.nothing' has no value: nothing has set it at that moment (called at broken.eligian:6:13)
+         broken.eligian:3:17 — 'Broken' at 1s
   error  start operation selectElement (in boom): selectElement: selector is either empty or not defined.
          broken.eligian:3:17 — 'Broken' at 1s
-1 file, 1 timeline played, 2 errors, 0 warnings
+1 file, 1 timeline played, 2 errors, 1 warning
 ### lib.eligian (exit 0)
 lib.eligian (library: nothing to play)
 1 file, 0 timelines played, 0 errors, 0 warnings

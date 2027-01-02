@@ -37,7 +37,7 @@ Compiler: `using custom` is accepted without a diagnostic and compiled as an `an
 
 Compiler: a selector or class name is checked against the names of the imported CSS and of the layout HTML together, so a `#id` or `.class` that only the CSS declares is no error. When nothing in the program makes such an element, it is `selector_not_in_layout`. What kind of element it is counts too: `setFocus` on a plain `<div>` is the error `element-kind`.
 
-- At runtime such a selector matches nothing, and nothing fails: the operations on the empty selection do nothing and the block runs on, so the beat is silently missing. `eligian smoke --strict` reports it as `smoke-selector-miss`, at the `selectElement`. A class that operations add at runtime (`.is-visible`) is the usual case: select its elements by an id or a class the layout carries. (probed: "a selectElement that matches no element raises no engine error, and the operations after it change nothing")
+- At runtime such a selector matches nothing, and nothing fails: the operations on the empty selection do nothing and the block runs on, so the beat is silently missing. `eligian smoke` reports it as `smoke-selector-miss`, at the `selectElement`, an error with `--strict`. A class that operations add at runtime (`.is-visible`) is the usual case: select its elements by an id or a class the layout carries. (probed: "a selectElement that matches no element raises no engine error, and the operations after it change nothing")
 
 ## Caught: the review warnings
 
@@ -52,7 +52,7 @@ Compiler: a selector or class name is checked against the names of the imported 
 ## Caught: the smoke problems
 
 - `host-operation-returned-non-object`: a host operation returned something other than its operationData, so the next operation started from an empty bag and lost the selection. (probed: "an operation that returns undefined hands the next operation an empty operationData")
-- `smoke-selector-miss` (strict mode): a `selectElement` matched nothing, the case described above. (probed: "a selectElement that matches no element raises no engine error, and the operations after it change nothing")
+- `smoke-selector-miss`: a `selectElement` matched nothing, the case described above. (probed: "a selectElement that matches no element raises no engine error, and the operations after it change nothing")
 
 ## Before declaring done
 

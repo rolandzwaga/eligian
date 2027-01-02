@@ -13,7 +13,12 @@
  */
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { CompileDiagnostic, Program, SourceLocation } from '@eligian/language';
+import {
+  type CompileDiagnostic,
+  isDefaultImport,
+  type Program,
+  type SourceLocation,
+} from '@eligian/language';
 import { timelineNamed, timelineNames } from '@eligian/language/mcp';
 import { inputFiles, isLibrary } from '../check/check-command.js';
 import { displayPath, escapeData, escapeProperty } from '../check/reporters.js';
@@ -142,6 +147,9 @@ export async function smokeFile(file: string, options: SmokeCommandOptions): Pro
     const { config, map, host, templates, program } = await compileFile(file);
     return await smokeConfig(config, map, {
       strict: options.strict,
+      hasLayout: program.statements.some(
+        statement => isDefaultImport(statement) && statement.type === 'layout'
+      ),
       stepTimeoutMs: options.stepTimeoutMs,
       timelines: options.timelines,
       scenario: options.scenario,

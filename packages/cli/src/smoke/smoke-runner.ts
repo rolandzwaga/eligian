@@ -11,7 +11,9 @@
  *   called actions), located with `locateEngineError`
  * - unhandled promise rejections and `console.error` output while it runs; route errors are
  *   located with `describeRouteError`
- * - with `strict`: `selectElement` selectors that match no element
+ * - what Eligius does in vain and says nothing of (silent-failures.ts): a selector that matches
+ *   nothing (an error with `strict`), a calculation without a number, global data that is not set
+ *   and a broadcast that nobody hears
  *
  * Media timelines (video / audio) are walked too: jsdom plays no media, so a fake clock stands in
  * for the media element while the run lasts (media-clock.ts; spec 058 phase 3, FR-035–FR-038).
@@ -30,6 +32,7 @@ import {
   type EngineErrorInfo,
   type HostModule,
   locateEngineError,
+  operationLists,
   type SourceLocation,
 } from '@eligian/language';
 import { scanLayoutElements } from '@eligian/language/mcp';
@@ -37,9 +40,11 @@ import { followsMotion } from '@eligian/shared-utils/gsap';
 import { HOST_KINDS } from '@eligian/shared-utils/host-module';
 import { createMessageRelay, relayTransport } from '@eligian/shared-utils/message-relay';
 import type {
+  IDevtoolsHook,
   IEligiusResourceRegistrations,
   IEngineConfiguration,
   IEngineFactoryOptions,
+  IOperationObserver,
   TMotion,
 } from 'eligius';
 import { inlineCssImports } from '../bundler/css-imports.js';
@@ -66,11 +71,11 @@ import {
   errorDetails,
   inFile,
   SELECTOR_MISS,
-  selectorLocation,
 } from './engine-error-format.js';
 import { InitPhaseFailure, initFailureProblems, initPhase } from './init-failure.js';
 import { installMediaClock, mediaDurations } from './media-clock.js';
 import { checkDomEquals, runScenario, type Scenario, type ScenarioStepResult } from './scenario.js';
+import { silentFailures } from './silent-failures.js';
 import { startSmokeTrace } from './smoke-trace.js';
 
 /** The code of every smoke problem (spec 058 FR-032; plan C1). */
@@ -82,6 +87,9 @@ export const SMOKE_CODES = [
   'smoke-unhandled-rejection',
   'smoke-uncaught-exception',
   'smoke-selector-miss',
+  'smoke-no-value',
+  'smoke-not-a-number',
+  'smoke-event-not-heard',
   'smoke-step-timeout',
   'smoke-run-failed',
   'smoke-host-export-missing',
@@ -138,8 +146,10 @@ export interface SmokeListener {
 }
 
 export interface SmokeOptions {
-  /** Also report selectors that match no element */
+  /** A selector that matches no element is an error, and not a warning */
   readonly strict?: boolean;
+  /** Whether the program has a layout; without one, its elements are in a page that smoke does not have */
+  readonly hasLayout?: boolean;
   /** Idea #24: the program's host module, registered with the engine */
   readonly host?: HostModule;
   /** Spec 060 FR-013: the program's shader templates (compileFile's `templates`), registered with the engine */
@@ -265,7 +275,17 @@ export async function smokeConfig(
   // FR-035: the media clock, only while this run lasts (FR-038)
   const durations = mediaDurations(config);
   const restoreClock = installMediaClock(window, src => durations.get(src));
-  const restore = captureRuntime(window, report, config, map, options.strict === true);
+  const inVain = silentFailures(map, {
+    strict: options.strict === true,
+    hasHost: options.host !== undefined,
+    hasLayout: options.hasLayout !== false,
+    operations: new Set(
+      operationLists(config).flatMap(({ operations }) => operations.map(op => op.systemName))
+    ),
+    readGlobals: eligius.addGlobalsToOperation,
+    report,
+  });
+  const restore = captureRuntime(window, report, map, inVain.missed);
   const timeout = options.stepTimeoutMs ?? 10000;
   let steps: ScenarioStepResult[] | undefined;
   let recording: ReturnType<typeof startSmokeTrace> | undefined;
@@ -324,9 +344,22 @@ export async function smokeConfig(
     const createEngine = (
       configuration: IEngineConfiguration,
       motion: TMotion = 'full',
-      messages: IEngineFactoryOptions['messages'] = false
+      messages: IEngineFactoryOptions['messages'] = false,
+      /** The reference engines do what the walk did: nothing is said twice */
+      observed = true
     ) => {
       clearBrowserStorage();
+      const hooked = window as Window & { __ELIGIUS_DEVTOOLS_HOOK__?: IDevtoolsHook };
+      if (observed) {
+        hooked.__ELIGIUS_DEVTOOLS_HOOK__ = {
+          registerEngine: registration => {
+            const observers = [inVain, ...(recording ? [recording] : [])].map(each =>
+              each.observerOf(registration)
+            );
+            registration.services.operationObserver = allOf(observers);
+          },
+        };
+      }
       const { engine, eventbus } = new EngineFactory(
         new EligiusResourceImporter(resources),
         window,
@@ -336,6 +369,7 @@ export async function smokeConfig(
           messages,
         }
       ).createEngine(configuration);
+      delete hooked.__ELIGIUS_DEVTOOLS_HOOK__;
       engine.on('error', error => {
         const info = error as unknown as EngineErrorInfo & { message: string; cause?: unknown };
         const located = locateEngineError(map, info);
@@ -390,7 +424,7 @@ export async function smokeConfig(
       window,
       createEngine: () => {
         options.onReferenceEngine?.();
-        return createEngine(configuration, motion);
+        return createEngine(configuration, motion, false, false);
       },
       step,
       layoutIds: [...scanLayoutElements(config.layoutTemplate).ids],
@@ -533,6 +567,19 @@ export async function smokeConfig(
   return { timelines, problems, ...(steps ? { steps } : {}), ...(trace ? { trace } : {}) };
 }
 
+/** One observer that tells several */
+const allOf = (observers: readonly IOperationObserver[]): IOperationObserver => ({
+  beforeOperation: (...args) => {
+    for (const observer of observers) observer.beforeOperation?.(...args);
+  },
+  afterOperation: (...args) => {
+    for (const observer of observers) observer.afterOperation?.(...args);
+  },
+  operationFailed: (...args) => {
+    for (const observer of observers) observer.operationFailed?.(...args);
+  },
+});
+
 type PickedHost = LoadedHostModule['registrations'];
 
 /** The resource map kinds `mergeRegistrations` combines. */
@@ -566,16 +613,15 @@ function readCssFiles(cssFiles: readonly string[], sourceDir = process.cwd()): P
 }
 
 /**
- * Collect `console.error`, uncaught exceptions, unhandled rejections and (strict) `selectElement`
+ * Collect `console.error`, uncaught exceptions, unhandled rejections and `selectElement`
  * misses while the presentation runs, and mute its `console.log` output;
  * returns the function that stops it.
  */
 function captureRuntime(
   window: Window,
   report: (problem: SmokeProblem) => void,
-  config: IEngineConfiguration,
   map: EligianMap,
-  strict: boolean
+  onSelectorMiss: (selector: string) => void
 ): () => void {
   const { error, warn, log, info, debug } = console;
   // The presentation's log() operations are not part of the report
@@ -599,14 +645,7 @@ function captureRuntime(
     const text = args.map(describe).join(' ');
     const miss = SELECTOR_MISS.exec(text);
     if (miss) {
-      if (strict) {
-        report({
-          code: 'smoke-selector-miss',
-          severity: 'error',
-          message: `selectElement("${miss[1]}") matched no element`,
-          location: inFile(selectorLocation(config, map, miss[1]), map),
-        });
-      }
+      onSelectorMiss(miss[1]);
       return;
     }
     report({ code: 'smoke-console-warn', severity: 'warning', message: text });
