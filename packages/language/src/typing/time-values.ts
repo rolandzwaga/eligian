@@ -14,7 +14,7 @@ import { all, canHold } from './conditions.js';
 import { askedAt, type ParameterUse, usesOfParameter } from './parameter-uses.js';
 import { members, type Type } from './types.js';
 
-type TimeUnit = 'milliseconds' | 'seconds';
+export type TimeUnit = 'milliseconds' | 'seconds';
 
 /** The unit of the time that `type` is; undefined when it is no time */
 export function unitOf(type: Type): TimeUnit | undefined {
@@ -61,7 +61,7 @@ export function unitConflict(parameter: Parameter): string | undefined {
 }
 
 /** The whole of the arithmetic that `expression` is a part of */
-function wholeOf(expression: Expression): Expression {
+export function wholeOf(expression: Expression): Expression {
   const { $container: container } = expression;
   return isBinaryExpression(container) || isUnaryExpression(container)
     ? wholeOf(container)

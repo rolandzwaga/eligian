@@ -41,7 +41,8 @@ a media timeline is reached through its `from` path. The compiler fills this in 
 - `at +1s for 2s` starts one second after the previous event ends.
 - `at ... as intro` labels an event: later times may use `intro.start` / `intro.end`; `intro` alone is its start.
 - `sequence { ... }` and `stagger ...` expand to plain ranges.
-- Times are seconds; operation arguments such as `wait` / `animate` durations are milliseconds.
+- Times are seconds. A plain number for `wait` / `animate` is milliseconds; write a time with a unit
+  (`wait(0.5s)`, `animate({ opacity: 1 }, @beat)`) and the compiler converts it.
 - Without `duration`, the timeline lasts until the end of its last event.
 
 ## Marks: name a moment, seek to it by name

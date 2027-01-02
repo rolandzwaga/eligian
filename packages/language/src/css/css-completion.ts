@@ -146,13 +146,15 @@ export class CSSCompletionProvider {
    * @param ids - Set of CSS ID names (from CSSRegistry)
    * @param selectorType - Whether completing class or ID
    * @param acceptor - Callback to accept each completion item
+   * @param fitting - The names of elements that fit what is done with them: these go first
    */
   provideSelectorCompletions(
     context: CompletionContext,
     classes: Set<string>,
     ids: Set<string>,
     selectorType: 'class' | 'id',
-    acceptor: CompletionAcceptor
+    acceptor: CompletionAcceptor,
+    fitting?: ReadonlySet<string>
   ): void {
     // Extract the text user has typed so far using Langium's token boundaries
     const text = context.textDocument.getText();
@@ -207,7 +209,8 @@ export class CSSCompletionProvider {
         label: itemName, // NO dot/hash prefix
         kind: CompletionItemKind.Property,
         detail: selectorType === 'class' ? 'CSS class' : 'CSS ID',
-        sortText: `0_${itemName}`, // Prefix "0_" to rank first
+        // Prefix "0_" to rank first
+        sortText: `${fitting && !fitting.has(itemName) ? '1' : '0'}_${itemName}`,
         textEdit: {
           range,
           newText: itemName, // Insert just the class/ID name

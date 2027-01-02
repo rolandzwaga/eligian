@@ -18,6 +18,23 @@ const CODES = new Set([
   'operation-data-not-set',
 ]);
 
+/**
+ * What to write in the place of `text`, for the CSS that operations set (style-check.ts). Those
+ * findings come back from the editor without their data, so the message has to say it.
+ */
+function cssReplacements({ code, message }: Diagnostic, text: string): readonly string[] {
+  const suggested = /Did you mean: (.+)\?$/.exec(messageText(message))?.[1].split(', ') ?? [];
+  const quote = /^["']/.exec(text)?.[0] ?? '';
+  if (code === 'css-unknown-property') return suggested.map(name => `${quote}${name}${quote}`);
+  // `rgb()` is only the name of a function
+  return code === 'css-invalid-value'
+    ? suggested.filter(value => /^-?[\d.]+px$/.test(value)).map(value => `"${value}"`)
+    : [];
+}
+
+/** A number of which the nearest that fits is known (`-5` → `0`) is only replaced by that when it is written there */
+const isNumber = (text: string): boolean => /^-?\d*\.?\d+$/.test(text);
+
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export function didYouMeanCodeActions(
@@ -30,8 +47,17 @@ export function didYouMeanCodeActions(
       code?: string;
       suggestions?: readonly string[];
     };
-    if (!code || !CODES.has(code)) continue;
     const text = document.textDocument.getText(diagnostic.range);
+    cssReplacements(diagnostic, text).forEach((newText, index) => {
+      actions.push({
+        title: `Change to ${newText}`,
+        kind: CodeActionKind.QuickFix,
+        diagnostics: [diagnostic],
+        isPreferred: index === 0,
+        edit: { changes: { [document.uri.toString()]: [{ range: diagnostic.range, newText }] } },
+      });
+    });
+    if (!code || !CODES.has(code)) continue;
     // A value outside a fixed list is the whole string, or the name of a field; a selector or class name is a part of it
     const unknown =
       code === 'parameter_type'
@@ -39,6 +65,7 @@ export function didYouMeanCodeActions(
         : // `$operationdata.dimensons`: the range is the name after the point
           /'(?:\$\w+\.)?([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
+    if (suggestions.every(isNumber) && !isNumber(unknown)) continue;
 
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)
     const prefix =

@@ -220,7 +220,7 @@ What came out:
 - Nothing new in the examples and the reference solutions.
 - Not done: `animate({ color: "red" })`, which is right CSS, but jQuery cannot animate a color.
 
-### Phase 7: the editor
+### Phase 7: the editor (done 2027-01-02)
 
 1. Hover: `ms: milliseconds, 0 to 1000 in this event`, and `#a: <div>`.
 2. Completion: the elements that fit the operation first, and the fields of the form.
@@ -229,13 +229,28 @@ What came out:
 
 Exit: each of the four in a spec. Trying them in a real VS Code is for the user.
 
-### Phase 8: the docs and the release
+What came out:
+
+- `typing/durations.ts` answers all of it: `roomFor` a time (hover, and the shorter time), `neededSeconds` of an event (the longer event) and `busySeconds` (the timeline view). The specs: `typing/__tests__/times-and-elements-in-the-editor.spec.ts`, `lsp/__tests__/timeline-gantt.spec.ts` and `media/__tests__/timeline-view.spec.ts` of the extension.
+- The longer event is the edit that a drag of its end makes, so `at 1s..@beat` becomes `@beat + 0.5s`, and a time keeps its unit. It gives room to every step of the event, not only to the first that is too long.
+- The room for a time counts the steps before it. There is no answer for one that counts more than once in an event (in a `for`, or a parameter that is used twice).
+- The line after a bar lies in the gap under its lane, so nothing moves for it. The view gets how long the steps take, not where they end, so a drag shows the line that is there afterwards.
+- A `tween` ends with its event, so it has no line, but it has the quick fixes.
+- The CSS findings come back from the editor without their data, so their quick fix reads the suggestion in the message.
+
+### Phase 8: the docs and the release (docs done 2027-01-02, the release is the user's)
 
 1. Pages for the new codes, and the pages and patterns for agents that still say that durations are plain numbers.
 2. `typing/README.md` gets the conditions and the solver.
 3. The changelog starts with what can fail now. The CLI, the extension and the playground go out.
 
 Exit: the success criterion.
+
+What came out:
+
+- All five mistakes of the success criterion give a finding at the value, and `show(500ms)` and `show(@beat)` work. `show(-5)` is a warning: jQuery makes 0 of it, so the engine does not fail (D6).
+- The pages of the codes were written in the phases that made them. What was left: the pages about timelines and timing still called durations plain numbers, and `unknown-field` said nothing of forms.
+- **Before the release:** Eligius 4.17.0 has to be on npm. Then its version goes into the `package.json` files, the lockfile and the recording of the website's engine page, and the CLI and the extension get their new versions.
 
 ## 5. Open questions
 

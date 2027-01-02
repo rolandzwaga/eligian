@@ -199,7 +199,7 @@ function closing(node: AstNode, length: number): TextEdit[] {
   return [
     {
       range: { start: start.range.end, end: whole.range.end },
-      newText: ` for ${literal(length, 's')}`,
+      newText: ` for ${timeText(length, 's')}`,
     },
   ];
 }
@@ -218,7 +218,7 @@ function shift(owner: AstNode, property: string, time: TimeExpression, by: numbe
 function shiftOwnNumber(time: TimeExpression, by: number): TextEdit | undefined {
   if (isTimeLiteral(time) && time.$cstNode) {
     const value = tidy(convertTimeToSeconds(time.value, time.unit) + by);
-    return value < 0 ? undefined : replace(time.$cstNode, literal(value, time.unit));
+    return value < 0 ? undefined : replace(time.$cstNode, timeText(value, time.unit));
   }
   if (isRelativeTimeLiteral(time) && time.$cstNode) {
     const value = convertTimeToSeconds(time.value, time.unit) + by;
@@ -243,15 +243,15 @@ function shiftOwnNumber(time: TimeExpression, by: number): TextEdit | undefined 
 function offset(seconds: number, unit: string | undefined): string {
   const value = tidy(seconds);
   if (value === 0) return '';
-  return ` ${value < 0 ? '-' : '+'} ${literal(Math.abs(value), unit)}`;
+  return ` ${value < 0 ? '-' : '+'} ${timeText(Math.abs(value), unit)}`;
 }
 
 /** A time from the end of the previous event: `+2s`, `+0s - 2s`. */
 const relative = (seconds: number, unit: string | undefined): string =>
-  tidy(seconds) < 0 ? `+0s${offset(seconds, unit)}` : `+${literal(tidy(seconds), unit)}`;
+  tidy(seconds) < 0 ? `+0s${offset(seconds, unit)}` : `+${timeText(tidy(seconds), unit)}`;
 
 /** `seconds` in the unit the author used, or in seconds when that gives a long fraction. */
-function literal(seconds: number, unit: string | undefined): string {
+export function timeText(seconds: number, unit: string | undefined): string {
   if (unit === undefined) return `${tidy(seconds)}`; // seconds
   const inUnit = seconds / convertTimeToSeconds(1, unit);
   const rounded = Math.round(inUnit * 100) / 100;

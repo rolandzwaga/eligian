@@ -41,6 +41,6 @@ Compiler: `at 2s..6s [ … ]` and `at 2s for 4s` compile to a timeline action wi
 
 ## Checklist
 
-1. Times on the timeline are seconds (`2s`, `500ms` converts); numbers passed to `wait` and `animate` are milliseconds. (probed: "wait takes milliseconds, while the times of a range are timeline seconds")
+1. Times on the timeline are seconds (`2s`, `500ms` converts); plain numbers passed to `wait` and `animate` are milliseconds, and with a unit (`wait(0.3s)`) the compiler converts them. (probed: "wait takes milliseconds, while the times of a range are timeline seconds")
 2. No `wait` in a listener action changes the screen after it: the viewer may have navigated by then. (probed: "a listener action runs outside the timeline, so its operations after a wait run after a switch to another timeline")
 3. Every visible duration is a range with an end block, not a `wait` between two operations. (probed: "a wait in flight is not cancelled by a pause, a seek or a timeline switch")

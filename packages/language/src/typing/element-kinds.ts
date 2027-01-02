@@ -3,7 +3,7 @@
  * `selectElement("#a") getFormData()` throws when `#a` is a `<div>`. Each event and action is
  * followed from its first step, into the actions that it calls, with the selector that was used last.
  */
-import { type AstNode, AstUtils } from 'langium';
+import { type AstNode, AstUtils, GrammarUtils } from 'langium';
 import { findHostOperation } from '../compiler/operations/host-operations.js';
 import type { OperationSignature } from '../compiler/operations/types.js';
 import {
@@ -172,15 +172,18 @@ function entriesOf(event: TimelineEvent): readonly Entry[] {
   return action ? both([action], [action]) : [];
 }
 
-/** What gets an element that it cannot work with, in the events and actions of `program` */
-export function elementFindings(program: Program, page: PageElements): readonly ElementFinding[] {
-  const findings = new Map<string, ElementFinding>();
-  const found = (finding: ElementFinding) => {
-    const { offset } = finding.node.$cstNode ?? {};
-    findings.set(`${offset}:${finding.message}`, finding);
-  };
-  const isHere = (node: AstNode) => AstUtils.findRootNode(node) === program;
+/** An operation or controller that asks something of its element, and one it can get */
+export interface ElementUse {
+  readonly signature: OperationSignature;
+  readonly call: OperationCall;
+  readonly selected: Selected;
+  readonly here: Here;
+}
 
+const isIn = (program: Program, node: AstNode) => AstUtils.findRootNode(node) === program;
+
+/** Every element that is used in the events and actions of `program`, with each way it is selected */
+export function followElements(program: Program, onUse: (use: ElementUse) => void): void {
   /** What has to be known of an action before it is worth to follow it */
   const asking = new Map<ActionDefinition, boolean>();
   const asks = (action: ActionDefinition): boolean => {
@@ -205,52 +208,6 @@ export function elementFindings(program: Program, page: PageElements): readonly 
       : UNKNOWN;
   };
 
-  const check = (
-    signature: OperationSignature,
-    call: OperationCall,
-    now: Selection,
-    here: Here
-  ) => {
-    const { element, systemName } = signature;
-    if (!element) return;
-    const [action] = here.scope.actions.slice(-1);
-    const owner = `'${systemName}'${action ? ` in '${action.name}'` : ''}`;
-    for (const selected of now) {
-      if (!selected) continue;
-      const { selector } = selected;
-      const at = isHere(selected.at.node) ? selected.at : here.call && { node: here.call };
-      if (!at) continue;
-      const other = misfit(page, selector, element.selector);
-      if (other) {
-        const needs = ELEMENT_KINDS[systemName] ?? element.selector;
-        const message = `'${selector}' is ${other}, but ${owner} needs ${needs}`;
-        found({ ...at, code: 'element-kind', message });
-      } else if (systemName === 'validateForm') {
-        checkRules(call, selector, here);
-      }
-    }
-  };
-
-  const checkRules = (call: OperationCall, selector: string, here: Here) => {
-    const rules = call.args[0] && writtenAt(call.args[0], here.scope)?.expression;
-    const names = isObjectLiteral(rules) && fieldNames(page, [selector]);
-    if (!names || !isObjectLiteral(rules)) return;
-    for (const property of rules.properties) {
-      const key = String(property.key);
-      if (names.includes(key)) continue;
-      const suggestions = findSimilar(key, names);
-      const hint =
-        suggestions.length > 0
-          ? `. Did you mean: ${suggestions.join(', ')}?`
-          : ` (it has: ${names.join(', ') || 'no fields'})`;
-      const at = isHere(property) ? { node: property, property: 'key' } : undefined;
-      const place = at ?? (here.call && { node: here.call });
-      if (!place) continue;
-      const message = `The form '${selector}' has no field '${key}'${hint}`;
-      found({ ...place, code: 'unknown-field', message, suggestions });
-    }
-  };
-
   const followCall = (call: OperationCall, now: Selection, here: Here, item?: Expression): void => {
     const action = calledAction(call);
     if (!action || here.scope.actions.includes(action) || !asks(action)) return;
@@ -262,7 +219,7 @@ export function elementFindings(program: Program, page: PageElements): readonly 
       : action.operations;
     follow(steps, now, {
       ...here,
-      call: here.call ?? (isHere(call) ? call : undefined),
+      call: here.call ?? (isIn(program, call) ? call : undefined),
       scope: scopeOf(action, call, here.scope, item),
     });
   };
@@ -288,7 +245,9 @@ export function elementFindings(program: Program, page: PageElements): readonly 
     const receiver = receiverOf(step);
     if (!receiver) return now;
     const { signature, from } = receiver;
-    check(signature, step, now, here);
+    if (signature.element) {
+      for (const selected of now) if (selected) onUse({ signature, call: step, selected, here });
+    }
     if (from > 0) return now;
     if (signature.systemName === 'selectElement') return select(step.args[0], here);
     const { systemName } = signature;
@@ -346,5 +305,81 @@ export function elementFindings(program: Program, page: PageElements): readonly 
       }
     }
   }
+}
+
+/** What gets an element that it cannot work with, in the events and actions of `program` */
+export function elementFindings(program: Program, page: PageElements): readonly ElementFinding[] {
+  const findings = new Map<string, ElementFinding>();
+  const found = (finding: ElementFinding) => {
+    const { offset } = finding.node.$cstNode ?? {};
+    findings.set(`${offset}:${finding.message}`, finding);
+  };
+  const isHere = (node: AstNode) => isIn(program, node);
+
+  const check = ({ signature, call, selected, here }: ElementUse) => {
+    const { element, systemName } = signature;
+    if (!element) return;
+    const [action] = here.scope.actions.slice(-1);
+    const owner = `'${systemName}'${action ? ` in '${action.name}'` : ''}`;
+    const { selector } = selected;
+    const at = isHere(selected.at.node) ? selected.at : here.call && { node: here.call };
+    if (!at) return;
+    const other = misfit(page, selector, element.selector);
+    if (other) {
+      const needs = ELEMENT_KINDS[systemName] ?? element.selector;
+      const message = `'${selector}' is ${other}, but ${owner} needs ${needs}`;
+      found({ ...at, code: 'element-kind', message });
+    } else if (systemName === 'validateForm') {
+      checkRules(call, selector, here);
+    }
+  };
+
+  const checkRules = (call: OperationCall, selector: string, here: Here) => {
+    const rules = call.args[0] && writtenAt(call.args[0], here.scope)?.expression;
+    const names = isObjectLiteral(rules) && fieldNames(page, [selector]);
+    if (!names || !isObjectLiteral(rules)) return;
+    for (const property of rules.properties) {
+      const key = String(property.key);
+      if (names.includes(key)) continue;
+      const suggestions = findSimilar(key, names);
+      const hint =
+        suggestions.length > 0
+          ? `. Did you mean: ${suggestions.join(', ')}?`
+          : ` (it has: ${names.join(', ') || 'no fields'})`;
+      const at = isHere(property) ? { node: property, property: 'key' } : undefined;
+      const place = at ?? (here.call && { node: here.call });
+      if (!place) continue;
+      const message = `The form '${selector}' has no field '${key}'${hint}`;
+      found({ ...place, code: 'unknown-field', message, suggestions });
+    }
+  };
+
+  followElements(program, check);
   return [...findings.values()];
+}
+
+/** The names of the fields of the form that `call`, a `validateForm`, checks; undefined when that is not known */
+export function formFieldsAt(
+  program: Program,
+  page: PageElements,
+  call: OperationCall
+): readonly string[] | undefined {
+  const selectors = new Set<string>();
+  followElements(program, use => {
+    if (use.call === call) selectors.add(use.selected.selector);
+  });
+  return fieldNames(page, [...selectors]);
+}
+
+/** What the operations and controllers ask that get the element of the selector written at `offset` */
+export function neededAt(program: Program, offset: number): readonly string[] {
+  const needed = new Set<string>();
+  followElements(program, ({ signature, selected: { at } }) => {
+    const node = at.property
+      ? GrammarUtils.findNodeForProperty(at.node.$cstNode, at.property)
+      : at.node.$cstNode;
+    if (!node || !signature.element || !isIn(program, at.node)) return;
+    if (node.offset <= offset && offset <= node.end) needed.add(signature.element.selector);
+  });
+  return [...needed];
 }

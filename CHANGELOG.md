@@ -21,6 +21,11 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 ### Added
 
 - **Times with a unit as values**: `show(500ms)`, `wait(@beat / 2)` and `tween(null, { x: 5, duration: 500ms })`. The compiler converts them to what the operation counts in. Where no time is asked for, as in `log(2s)`, they stay an error.
+- **In VS Code**:
+  - Hover on a number in a call shows its unit and what fits: `ms: milliseconds, 0 to 1000 in this event`. Hover on an id or class shows its elements in your layout: `#a: <div>`.
+  - Completion of a selector puts the elements that the operation can work with first, and the rules of `validateForm` get the fields of the form.
+  - Quick fixes make a step shorter or its event longer, put a number inside its limits, turn `500` in a `tween` into `500ms`, and correct the CSS of `setStyle`, `animate` and `tween`.
+  - The timeline view draws a line after a bar for what goes on after the end of its event.
 
 ## CLI 1.19.0 and extension 1.15.0 (2027-01-02)
 

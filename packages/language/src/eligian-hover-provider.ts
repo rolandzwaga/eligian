@@ -22,11 +22,12 @@ import {
   type LeafCstNode,
 } from 'langium';
 import { AstNodeHoverProvider } from 'langium/lsp';
-import { type Hover, type HoverParams, MarkupKind } from 'vscode-languageserver';
+import { type Hover, type HoverParams, MarkupContent, MarkupKind } from 'vscode-languageserver';
 import { getOperationSignature } from './compiler/operations/index.js';
 import { programRoutes } from './compiler/transformers/route-times.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
+import { pageElementsOf } from './css/selector-sources.js';
 import type { EligianServices } from './eligian-module.js';
 import {
   type ActionDefinition,
@@ -74,7 +75,7 @@ import { valueMarkdown } from './hover/value-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
 import type { LabelRegistryService } from './locales/label-registry.js';
-import { cssUseAt } from './lsp/css-navigation.js';
+import { type CssUse, cssUseAt } from './lsp/css-navigation.js';
 import { textKinds } from './typing/parameter-uses.js';
 import { showAnnotation, TEXT_KIND_NAMES, type TextKind } from './typing/types.js';
 import { createMarkdownHover } from './utils/hover-utils.js';
@@ -189,7 +190,12 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
           : this.cssHoverProvider.provideCSSIDHover(
               buildCSSIDInfo(cssUse.name, imports, metadataOf)
             );
+      const inLayout = this.layoutMarkdown(document, cssUse);
+      if (hover && inLayout && MarkupContent.is(hover.contents)) {
+        return createMarkdownHover(`${inLayout}\n\n${hover.contents.value}`);
+      }
       if (hover) return hover;
+      if (inLayout) return createMarkdownHover(inLayout);
     }
 
     // 2.3. The `init` keyword of an init block (spec 060 phase 2)
@@ -396,6 +402,25 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       return details ? `### ${node.name}${details}` : undefined;
     }
     return undefined;
+  }
+
+  /** `#a: <div>`: the elements of the layout with this id or class (spec 071) */
+  private layoutMarkdown(document: LangiumDocument, { kind, name }: CssUse): string | undefined {
+    const program = document.parseResult.value;
+    const uri = document.uri.toString();
+    const page = isProgram(program) ? pageElementsOf(this.services, program, uri) : undefined;
+    const names = (page?.layout.elements ?? [])
+      .filter(({ attribs }) =>
+        kind === 'id' ? attribs.id === name : attribs.class?.split(/\s+/).includes(name)
+      )
+      .map(element => element.name);
+    const counted = [...new Set(names)].map(each => {
+      const count = names.filter(other => other === each).length;
+      return `<${each}>${count > 1 ? ` × ${count}` : ''}`;
+    });
+    return counted.length > 0
+      ? `\`\`\`\n${kind === 'id' ? '#' : '.'}${name}: ${counted.join(', ')}\n\`\`\``
+      : undefined;
   }
 
   /**

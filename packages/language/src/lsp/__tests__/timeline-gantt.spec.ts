@@ -50,6 +50,30 @@ describe('timeline gantt data (idea #20)', () => {
     expect(main.bars[0].range.start.line).toBe(2);
   });
 
+  test('how long the first steps of an event take, for what goes on after its end (spec 071)', async () => {
+    const [main] =
+      await gantt(`action show(sel, ms) [ selectElement(sel) animate({ opacity: 1 }, ms) ]
+action pause(ms) [ wait(ms) ]
+timeline "Main" in "#stage" using raf {
+  at 0s..1s [ wait(500) show("#a", 1s) ] []
+  at 2s..3s [ selectElement("#a") tween(null, { opacity: 1, duration: 5 }) ] []
+  at 3s..4s [ log("x") ] []
+  sequence { show("#a", 250) for 1s  for 1s [ show("#b", 3000) ] [] }
+  stagger 100ms [300, 400] at 7s with pause() for 200ms
+  at 9s.. [ show("#a", 700) ] []
+}`);
+    expect(main.bars.map(({ busy }) => busy)).toEqual([
+      1.5,
+      undefined,
+      undefined,
+      0.25,
+      3,
+      0.3,
+      0.4,
+      0.7,
+    ]);
+  });
+
   test('a media timeline is previewed by its source; runtime times are counted, not drawn', async () => {
     const [video] = await gantt(`timeline "Intro" in "#p" using video from "./intro.mp4" {
   at $globaldata.start..5s [ selectElement("#a") ] []

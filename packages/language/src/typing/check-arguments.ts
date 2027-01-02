@@ -54,6 +54,14 @@ function limitsOf({ unit, minimum, above, maximum }: NumberMeaning): string {
   return `a number ${limits}${unit === 'milliseconds' || unit === 'seconds' ? ` (${unit})` : ''}`;
 }
 
+/** The closest number to `value` inside the limits; undefined when there is none: `above 0` */
+const nearestIn = (value: number, { minimum, maximum }: NumberMeaning): number | undefined =>
+  minimum !== undefined && value < minimum
+    ? minimum
+    : maximum !== undefined && value > maximum
+      ? maximum
+      : undefined;
+
 /** The value, when it is known, else its type: in full when it is the kind that `type` asks for */
 export function given(value: Type, type: Type): string {
   if (value.kind === 'literal') return JSON.stringify(value.value);
@@ -129,13 +137,19 @@ function problemOf(
     }
     case 'unknown':
       return problem(`${subject} takes no field '${misfit.name}'`, misfit.suggestions);
-    case 'limit':
-      return problem(
-        reader
-          ? `${subject} gets ${misfit.value}, but ${reader} expects ${limitsOf(misfit.number)}`
-          : `${subject} expects ${limitsOf(misfit.number)}; got ${misfit.value}`,
-        []
-      );
+    case 'limit': {
+      const nearest = nearestIn(misfit.value, misfit.number);
+      return {
+        ...problem(
+          reader
+            ? `${subject} gets ${misfit.value}, but ${reader} expects ${limitsOf(misfit.number)}`
+            : `${subject} expects ${limitsOf(misfit.number)}; got ${misfit.value}`,
+          []
+        ),
+        // Not in the message, which has the limits already
+        suggestions: nearest === undefined ? [] : [`${nearest}`],
+      };
+    }
     case 'value': {
       const value = given(misfit.value, misfit.type);
       const type = expected(misfit.type);

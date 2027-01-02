@@ -8,6 +8,9 @@ import type { GanttBar, GanttRoute, GanttTimeline } from '@eligian/language';
 /** Height of one lane in pixels. */
 export const LANE_HEIGHT = 22;
 
+/** Height of a bar in it. */
+const BAR_HEIGHT = 18;
+
 /** The preview's position, when it plays this document. */
 export interface Playhead {
   readonly timelineUri: string;
@@ -44,11 +47,15 @@ export function zoomed(scale: number, wheel: number, end: number): number | unde
   return next >= end ? undefined : Math.max(next, Math.min(end, Math.max(1, end / 100)));
 }
 
+/** When what a bar starts is over, if that is after its end: a long animation goes on. */
+export const goesOnUntil = ({ start, end, busy = 0, open }: GanttBar): number | undefined =>
+  !open && start + busy > end + 0.0005 ? start + busy : undefined;
+
 /** The last time a timeline shows: its duration, or what lies past it. */
 export const lastTime = (timeline: GanttTimeline): number =>
   Math.max(
     timeline.duration,
-    ...timeline.bars.map(bar => bar.end),
+    ...timeline.bars.map(bar => goesOnUntil(bar) ?? bar.end),
     ...[...timeline.routes, ...timeline.marks].map(at => at.position)
   );
 
@@ -74,15 +81,33 @@ const focusable = (tooltip: string) =>
   `title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tooltip.split('\n')[0])}" role="button" tabindex="-1"`;
 
 function barHtml(bar: GanttBar, timeline: number, row: number, duration: number): string {
+  const until = goesOnUntil(bar);
   const left = percent(bar.start, duration);
   const width = Math.max(percent(bar.end, duration) - left, 0);
   // An open range (`at 5s..`) is drawn to the timeline's end and runs until the timeline is left
   const range = bar.open
     ? `${seconds(bar.start)}.. (open: until the timeline is left)`
     : `${seconds(bar.start)}..${seconds(bar.end)}`;
-  const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}\n${dragHint(bar)}`;
+  const tooltip = `${bar.label} · ${range}${bar.detail ? `\n${bar.detail}` : ''}${until === undefined ? '' : `\nIts steps take ${seconds(bar.busy ?? 0)}: they go on until ${seconds(until)}, after its end`}\nClick: go to source · Double-click: preview from ${seconds(bar.start)}\n${dragHint(bar)}`;
   const edges = (['start', 'end'] as const).filter(edge => bar.drag.includes(edge));
   return `<div class="bar kind-${bar.kind}${bar.open ? ' open' : ''}${edges.map(edge => ` can-${edge}`).join('')}" style="left:${left}%;width:${width}%;top:${row * LANE_HEIGHT}px" data-timeline="${timeline}" data-bar="${bar.id}" ${focusable(tooltip)}><span>${escapeHtml(bar.label)}</span></div>`;
+}
+
+/** What goes on after the end of a bar: a line under its lane, where no other bar is. */
+function tailHtml(bar: GanttBar, row: number, scale: number): string {
+  if (!bar.busy) return '';
+  const { left, width, top } = tailStyle(bar, row, scale);
+  return `<div class="tail kind-${bar.kind}" data-tail="${bar.id}" style="left:${left};width:${width};top:${top}"></div>`;
+}
+
+/** Where that line is; without a width when nothing goes on. */
+export function tailStyle(bar: GanttBar, row: number, scale: number) {
+  const until = goesOnUntil(bar) ?? bar.end;
+  return {
+    left: `${percent(bar.end, scale)}%`,
+    width: `${percent(until - bar.end, scale)}%`,
+    top: `${row * LANE_HEIGHT + BAR_HEIGHT}px`,
+  };
 }
 
 function axisHtml(duration: number, scale: number): string {
@@ -161,7 +186,9 @@ function timelineHtml(
   if (!hasRoutes && (timeline.duration <= 0 || timeline.bars.length === 0)) {
     return `<section class="timeline">${header}</section>`;
   }
-  const bars = timeline.bars.map(bar => barHtml(bar, index, rowOf(bar), scale)).join('');
+  const bars = timeline.bars
+    .map(bar => barHtml(bar, index, rowOf(bar), scale) + tailHtml(bar, rowOf(bar), scale))
+    .join('');
   const routes = timeline.routes
     .map((route, i) => routeHtml(route, index, i, scale, outside(route, timeline)))
     .join('');

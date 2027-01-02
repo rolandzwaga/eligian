@@ -22,6 +22,7 @@ import type { EligianServices } from './eligian-module.js';
 import type { Program } from './generated/ast.js';
 import { LanguageBlockCodeActionProvider } from './labels/language-block-code-actions.js';
 import { addTypeCodeActions } from './lsp/add-type-action.js';
+import { fitEventCodeActions } from './lsp/fit-event-fix.js';
 import { hostTypesCodeActions } from './lsp/host-types-fix.js';
 import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
 import { removeUnusedCodeActions } from './lsp/remove-unused-action.js';
@@ -140,6 +141,9 @@ export class EligianCodeActionProvider implements CodeActionProvider {
 
       // Spec 070: the type that an action uses a parameter for
       actions.push(...addTypeCodeActions(document, params.range));
+
+      // Spec 071: a longer event, or a shorter time, for a step that goes on after its event
+      actions.push(...fitEventCodeActions(document, params.context.diagnostics));
 
       // Spec 069: 'Remove …' for what nothing uses
       actions.push(

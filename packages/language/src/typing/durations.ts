@@ -23,7 +23,9 @@ import {
   isWithStatement,
   type OperationCall,
   type OperationStatement,
+  type SequenceItem,
   type Timeline,
+  type TimelineEvent,
 } from '../generated/ast.js';
 import { isTimeExpression } from '../utils/time-constants.js';
 import { ALWAYS, type Condition } from './conditions.js';
@@ -31,15 +33,16 @@ import { itemsOf, typeOf } from './expression-types.js';
 import { EVENT, type Scope, scopeOf, stepsOf, waysOf, writtenAt } from './follow.js';
 import { calledAction } from './parameter-uses.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
-import { timeAs, unitOf } from './time-values.js';
+import { type TimeUnit, timeAs, unitOf } from './time-values.js';
 import { ANY, fieldOf, type Type } from './types.js';
 
 interface Time {
   readonly seconds: number;
   /** `500ms` as it is written, `500 ms` for a number */
   readonly text: string;
+  readonly unit: TimeUnit;
   /** The value, when it is written in the event itself */
-  readonly node?: AstNode;
+  readonly node?: Expression;
 }
 
 /** The time that `expression` is as a `type`, when it is written in the program */
@@ -63,15 +66,19 @@ function timeOf(
   const seconds = unit === 'milliseconds' ? value / 1000 : value;
   return {
     seconds,
+    unit,
     text: unit === 'milliseconds' && !isTime ? `${value} ms` : formatSeconds(seconds),
     ...(written.scope === EVENT && { node: written.expression }),
   };
 }
 
-export interface LongStep {
+interface LongStep {
   readonly node: AstNode;
   readonly message: string;
 }
+
+/** An event, or an item of a `sequence` */
+export type EventNode = TimelineEvent | SequenceItem;
 
 /** How long the steps take at least, in seconds, or the first one that goes on for too long */
 type Result =
@@ -85,6 +92,8 @@ interface Place {
   readonly call?: AstNode;
   /** The conditions of the `if`s on the way */
   readonly facts: Condition;
+  /** Is told of each time that counts, and how many seconds come before it */
+  readonly onTime?: (time: Time, before: number) => void;
 }
 
 /** What counts in seconds can be a little off: 0.1 + 0.2 */
@@ -122,6 +131,7 @@ function tweenResult(call: OperationCall, types: readonly Type[], place: Place):
   const [delay, duration] = [part('delay'), part('duration')];
   const last = duration ?? delay;
   const total = (delay?.seconds ?? 0) + (duration?.seconds ?? 0);
+  for (const time of [delay, duration]) if (time) place.onTime?.(time, total - time.seconds);
   const isTooLong = last && isLonger(total, place.length);
   return (
     (isTooLong && longStep(last, total, 'its delay', 'tween', place)) || {
@@ -150,6 +160,7 @@ function callResult(call: OperationCall, started: number, place: Place): Result 
     const time =
       unitOf(type) === 'milliseconds' ? timeOf(call.args[index], type, here.scope) : undefined;
     if (!time || isOverAtOnce(time.seconds)) continue;
+    here.onTime?.(time, started + seconds);
     seconds += time.seconds;
     const total = started + seconds;
     const tooLong = isLonger(total, here.length);
@@ -205,39 +216,45 @@ function stepsResult(steps: readonly OperationStatement[], started: number, plac
   return { seconds };
 }
 
-/** The first step of each event of `timeline` that goes on after the event */
-export function stepsTooLong(timeline: Timeline): readonly LongStep[] {
+/** What an event, an item of a `sequence` or one item of a `stagger` does when it starts */
+interface Run {
+  readonly event: EventNode;
+  /** In seconds; undefined for an open range, and for what is not known */
+  readonly length: number | undefined;
+  readonly follow: (length: number, onTime?: Place['onTime']) => Result;
+}
+
+function runsOf(timeline: Timeline): readonly Run[] {
   const { events, sequenceItems } = resolveTimelineTimes(timeline);
-  const inEvent = (
-    length: number | undefined,
+  const run = (
+    event: EventNode,
+    span: { readonly start: number; readonly end?: number } | undefined,
     follow: (place: Place) => Result
-  ): readonly LongStep[] => {
-    if (length === undefined || length <= 0) return [];
-    const { tooLong } = follow({ scope: EVENT, length, facts: ALWAYS });
-    return tooLong ? [tooLong] : [];
-  };
-  return [...events].flatMap(([event, spans]) => {
+  ): Run => ({
+    event,
+    length: span?.end === undefined ? undefined : span.end - span.start,
+    follow: (length, onTime) => follow({ scope: EVENT, length, facts: ALWAYS, onTime }),
+  });
+  return [...events].flatMap(([event, spans]): readonly Run[] => {
     if (isSequenceBlock(event)) {
-      return event.items.flatMap(item => {
-        const span = sequenceItems.get(item);
+      return event.items.map(item => {
         const own = item.actionCall ? [item.actionCall] : item.startOps;
-        return inEvent(span && span.end - span.start, place =>
+        return run(item, sequenceItems.get(item), place =>
           stepsResult([...event.prelude, ...own], 0, place)
         );
       });
     }
     const [span] = spans;
-    const length = span?.end === undefined ? undefined : span.end - span.start;
     if (!isStaggerBlock(event)) {
       const { action } = event;
       const steps = isInlineEndableAction(action) ? action.startOperations : [action];
-      return inEvent(length, place => stepsResult(steps, 0, place));
+      return [run(event, span, place => stepsResult(steps, 0, place))];
     }
     const { actionCall: call } = event;
     const action = call && calledAction(call);
-    if (!call || !action) return inEvent(length, place => stepsResult(event.startOps, 0, place));
-    const found = itemsOf(event.items).flatMap(({ value }) =>
-      inEvent(length, place =>
+    if (!call || !action) return [run(event, span, place => stepsResult(event.startOps, 0, place))];
+    return itemsOf(event.items).map(({ value }) =>
+      run(event, span, place =>
         stepsResult(stepsOf(action), 0, {
           ...place,
           call,
@@ -245,6 +262,77 @@ export function stepsTooLong(timeline: Timeline): readonly LongStep[] {
         })
       )
     );
-    return found.slice(0, 1);
   });
+}
+
+export interface LongEvent extends LongStep {
+  readonly event: EventNode;
+}
+
+/** The first step of each event of `timeline` that goes on after the event */
+export function stepsTooLong(timeline: Timeline): readonly LongEvent[] {
+  const found = new Map<EventNode, LongEvent>();
+  for (const { event, length, follow } of runsOf(timeline)) {
+    if (length === undefined || length <= 0 || found.has(event)) continue;
+    const { tooLong } = follow(length);
+    if (tooLong) found.set(event, { ...tooLong, event });
+  }
+  return [...found.values()];
+}
+
+/**
+ * How many seconds the steps of each event hold it up, at least: for each item of a `stagger`, and
+ * otherwise once. A `tween` holds nothing up, and ends with its event.
+ */
+export function busySeconds(timeline: Timeline): ReadonlyMap<EventNode, readonly number[]> {
+  const busy = new Map<EventNode, readonly number[]>();
+  for (const { event, follow } of runsOf(timeline)) {
+    busy.set(event, [...(busy.get(event) ?? []), secondsOf(follow(Number.POSITIVE_INFINITY))]);
+  }
+  return busy;
+}
+
+/** How long `event` has to be for all of its steps, in seconds: whichever way its `if`s go */
+export const neededSeconds = (timeline: Timeline, event: EventNode): number =>
+  Math.max(
+    0,
+    ...timesIn(timeline, event)
+      .flat()
+      .map(({ time, before }) => before + time.seconds)
+  );
+
+/** The times that count in each run of `event` */
+const timesIn = (timeline: Timeline, event?: EventNode) =>
+  runsOf(timeline)
+    .filter(run => !event || run.event === event)
+    .map(({ length, follow }) => {
+      const times: { readonly time: Time; readonly before: number; readonly length?: number }[] =
+        [];
+      follow(Number.POSITIVE_INFINITY, (time, before) => times.push({ time, before, length }));
+      return times;
+    });
+
+export interface Room {
+  readonly unit: TimeUnit;
+  /** The longest time that fits in the event here, in seconds */
+  readonly seconds: number;
+}
+
+/**
+ * The room that the event has for the time that is written at `value`, after the steps before it.
+ * Undefined when it counts for nothing, or more than once in the same event.
+ */
+export function roomFor(timeline: Timeline, value: Expression): Room | undefined {
+  const runs = timesIn(timeline)
+    .map(times => times.filter(({ time }) => time.node === value))
+    .filter(times => times.length > 0);
+  const rooms = runs.map(([{ time, before, length }, ...more]) =>
+    more.length > 0 || length === undefined
+      ? undefined
+      : { unit: time.unit, seconds: length - before }
+  );
+  return rooms.reduce(
+    (least, room) => (least && room && room.seconds < least.seconds ? room : room && least),
+    rooms[0]
+  );
 }
