@@ -214,6 +214,8 @@ function install(page: RenderedWindow, options: PageOptions): void {
         const wait = stalled >= STALLED_MS;
         await clock.step(wait ? (clock.nextTimer() ?? clock.now() + 16) : clock.now());
       }
+      // The first step can be a while: the encoder and the first picture come before it
+      clock.hold();
       origin = clock.now();
       const { document, EligiusBundled } = page;
       const stage = document.querySelector(EligiusBundled!.CONFIG.timelines[0].selector);

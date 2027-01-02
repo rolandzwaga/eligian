@@ -29,6 +29,10 @@ Uses Eligius 4.17.0 (was 4.16.0).
   - Quick fixes make a step shorter or its event longer, put a number inside its limits, turn `500` in a `tween` into `500ms`, and correct the CSS of `setStyle`, `animate` and `tween`.
   - The timeline view draws a line after a bar for what goes on after the end of its event.
 
+### Fixed
+
+- `eligian render`, `look` and `a11y` on a slow computer: an animation at the start of the presentation, or one that began while something was loading, could be over before the first picture.
+
 ## CLI 1.19.0 and extension 1.15.0 (2027-01-02)
 
 Uses Eligius 4.16.0 (was 4.15.0).
