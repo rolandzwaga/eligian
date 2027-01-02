@@ -57,7 +57,7 @@
   },
   "dependencies": {
     "@eligian/shared-utils": "workspace:*",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "css-select": "7.0.0",
     "css-tree": "3.2.1",
     "htmlparser2": "12.0.0",
