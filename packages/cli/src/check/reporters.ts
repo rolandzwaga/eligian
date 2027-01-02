@@ -16,10 +16,13 @@ export interface CheckSummary {
   readonly warnings: number;
   readonly infos: number;
   readonly hints: number;
+  /** Hidden by an `eligian-ignore` comment; absent without any */
+  readonly silenced?: number;
 }
 
 export function summarize(results: readonly CheckFileResult[]): CheckSummary {
   const all = results.flatMap(r => r.diagnostics);
+  const silenced = results.flatMap(r => r.silenced ?? []).length;
   const count = (severity: CheckDiagnostic['severity']) =>
     all.filter(d => d.severity === severity).length;
   return {
@@ -28,6 +31,7 @@ export function summarize(results: readonly CheckFileResult[]): CheckSummary {
     warnings: count('warning'),
     infos: count('info'),
     hints: count('hint'),
+    ...(silenced > 0 ? { silenced } : {}),
   };
 }
 
@@ -49,6 +53,7 @@ export function summaryLine(summary: CheckSummary): string {
   ];
   if (summary.infos > 0) parts.push(plural(summary.infos, 'info'));
   if (summary.hints > 0) parts.push(plural(summary.hints, 'hint'));
+  if (summary.silenced) parts.push(`${summary.silenced} silenced`);
   return parts.join(', ');
 }
 
@@ -114,6 +119,7 @@ export function formatJson(results: readonly CheckFileResult[], cwd: string): st
       files: results.map(r => ({
         file: displayPath(r.file, cwd),
         diagnostics: r.diagnostics.map(({ file: _file, ...d }) => d),
+        ...(r.silenced ? { silenced: r.silenced } : {}),
       })),
       summary: summarize(results),
     },

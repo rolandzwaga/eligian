@@ -28,7 +28,7 @@ describe('a value as text', () => {
 
 describe('smoke with a host module', () => {
   let dir: string;
-  const smoke = (operation: string, options = {}) => {
+  const smoke = (operation: string, options = {}, next = '') => {
     const file = path.join(dir, `${operation}.eligian`);
     fs.writeFileSync(
       file,
@@ -37,7 +37,7 @@ styles "./style.css"
 extensions "./host.ts" { operation ${operation}() }
 timeline "One" in "#box" using raf {
   at 0s..10s [ selectElement("#box") ] []
-  at 5s.. [ ${operation}() ]
+  at 5s.. [ ${operation}() ${next} ]
 }
 `
     );
@@ -57,6 +57,7 @@ export const operations = {
   timer(data: object) { setTimeout(() => { throw new Error('in a timer'); }); return data; },
   frame(data: object) { requestAnimationFrame(() => { throw new Error('in a frame'); }); return data; },
   listener(data: object) { box().onclick = () => { throw new Error('in a listener'); }; box().click(); return data; },
+  easing(data: object) { return { ...data, ease: 'nope' }; },
   keys(data: object) { document.onkeydown = e => box().classList.add(\`\${e.key}-\${e.ctrlKey}\`); return data; },
   dark(data: object) { document.body.classList.add('dark'); return data; },
 };
@@ -95,6 +96,13 @@ export const operations = {
       { code: 'smoke-uncaught-exception', message: 'uncaught exception: in a timer' },
     ]);
     expect(circular?.timelines).toHaveLength(1);
+  });
+
+  it('leaves nothing of a program that fails to the next one', async () => {
+    const animate = 'selectElement("#box") animate({ opacity: 0 }, 500, $operationdata.ease)';
+    const { problems } = await smoke('easing', {}, animate);
+    expect(problems.map(({ code }) => code)).toContain('smoke-uncaught-exception');
+    expect((await smoke('dark')).problems).toEqual([]);
   });
 
   it('presses a key with its modifiers, and waits longer than a step may take', async () => {

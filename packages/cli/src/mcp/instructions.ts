@@ -133,6 +133,14 @@ use a placeholder. Placeholder?". Put every round item to the user, never fill o
 yourself; delegated: true only after "you decide". Changed answer: ask its dependents again.
 Record only file paths the user gave.`;
 
+/**
+ * Spec 072 (D16, D17): the goal is a valid program. A finding is solved at its cause; hiding it is
+ * no way around it.
+ */
+const FINDINGS_RULE = `The goal is ALWAYS a valid Eligian program. Correct the cause of every error and warning; never
+get to green by silencing one (\`// eligian-ignore\`) or turning a check off. A finding that is not
+true, or meant to be so: ask the user first, then give the reason in the comment (\`findings\`).`;
+
 /** Rule 3 also says how something stays: agents left the end block out, or stretched the range. */
 const ENGINE_RULES_4 = ENGINE_RULES.replace(
   'and skipped ranges never run on seek.',
@@ -140,6 +148,7 @@ const ENGINE_RULES_4 = ENGINE_RULES.replace(
 );
 
 const RULES_PHASE_4 = `${ENGINE_RULES_4}
+${FINDINGS_RULE}
 ${USER_RULE}
 Review STORYBOARD.md against the compiled timelines before declaring done.`;
 

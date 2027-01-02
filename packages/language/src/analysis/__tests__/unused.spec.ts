@@ -6,7 +6,7 @@ import { Effect } from 'effect';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { type CheckDiagnostic, checkFiles as checkEffect } from '../../compiler/index.js';
 import { ANALYSIS_CODES, findingKind } from '../codes.js';
-import { ignoresIn } from '../ignore.js';
+import { ignoreFindings, ignoresIn, isSilenced, silencedBy } from '../ignore.js';
 
 const checkFiles = (...args: Parameters<typeof checkEffect>) =>
   Effect.runPromise(checkEffect(...args));
@@ -333,7 +333,39 @@ describe('the comment that keeps one', () => {
     const wrong = timeline('  at 0s..1s nothingLikeIt()');
     const error = (await checkText(wrong)).find(({ severity }) => severity === 'error')!;
     const silenced = wrong.replace('  at', `  // eligian-ignore ${error.code}\n  at`);
-    expect((await checkText(silenced)).map(({ code }) => code)).toContain(error.code);
+    expect((await checkText(silenced)).map(({ code }) => code)).toEqual([
+      'ignore-invalid',
+      error.code,
+    ]);
+  });
+
+  test('silences the few errors that can be untrue, only with a reason', () => {
+    const error = { code: 'selector_not_in_layout', severity: 'error', line: 2 } as const;
+    const ran = {
+      isProgram: true,
+      checks: [],
+      rules: new Set<string>(),
+      types: true,
+      isComplete: false,
+    };
+    const bare = `// eligian-ignore ${error.code}\nx`;
+    expect(isSilenced(ignoresIn(bare), error)).toBe(false);
+    expect(ignoreFindings('p', bare, [error], ran)).toMatchObject([
+      { code: 'ignore-invalid', message: expect.stringContaining('-- <reason>') },
+    ]);
+    const why = `// eligian-ignore ${error.code} -- our own page adds it\nx`;
+    expect(silencedBy(ignoresIn(why), error)?.reason).toBe('our own page adds it');
+    expect(ignoreFindings('p', why, [error], ran)).toEqual([]);
+  });
+
+  test('the result says what is silenced, and why', async () => {
+    write({ 'p.eligian': withComment('// eligian-ignore unused-action -- the host starts it') });
+    const [result] = await checkFiles([path.join(dir, 'p.eligian')], {
+      analysis: { scope: 'file' },
+    });
+    expect(result.silenced).toMatchObject([
+      { code: 'unused-action', line: 2, reason: 'the host starts it' },
+    ]);
   });
 
   test('says nothing when the rule did not run', async () => {

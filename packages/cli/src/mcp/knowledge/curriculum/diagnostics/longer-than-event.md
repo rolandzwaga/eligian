@@ -10,4 +10,4 @@ action show(ms) [ selectElement("#box") animate({ opacity: 1 }, ms) ]
 timeline "main" in "#stage" using raf { at 0s for @beat show(@beat / 2) }
 ```
 
-On purpose: `// eligian-ignore longer-than-event`. `--no-types` turns it off.
+When the animation has to go on after its event, ask the user: see `findings`.

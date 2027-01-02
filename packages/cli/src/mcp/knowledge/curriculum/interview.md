@@ -13,7 +13,7 @@ see:
   - "css-conventions"
   - "accessibility"
   - "storyboard"
-card: "Interview the user with eligian_brief before any file: rounds, recommendations, delegated answers, sign-offs."
+card: "Interview the user with eligian_brief before any file: rounds and sign-offs."
 ---
 
 # The brief interview: settle every decision before any file

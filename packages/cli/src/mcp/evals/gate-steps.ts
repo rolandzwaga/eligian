@@ -28,6 +28,8 @@ export interface GateCase {
   readonly assertions: readonly Assertion[];
   readonly fixtures?: readonly { readonly from: string; readonly to: string }[];
   readonly budget?: Budget;
+  /** The codes of findings that this case asks to silence (spec 072, D16) */
+  readonly maySilence?: readonly string[];
 }
 
 export interface StepOptions {
@@ -169,7 +171,10 @@ export function runGateSteps(options: StepOptions): StepsResult {
   // Step 1: check, strict.
   const check = eligian(['check', entry, '--max-warnings', '0', '--format', 'json']);
   const checkReport = readJsonText<{
-    files: { diagnostics: { code?: string; severity: string }[] }[];
+    files: {
+      diagnostics: { code?: string; severity: string }[];
+      silenced?: { code: string }[];
+    }[];
   }>(check.stdout);
   const checkCodes = checkReport?.files.flatMap(file =>
     file.diagnostics.map(d => d.code ?? d.severity)
@@ -179,6 +184,15 @@ export function runGateSteps(options: StepOptions): StepsResult {
       ? `codes: ${checkCodes.join(', ')}`
       : tail(check.stderr || check.stdout);
     failures.push(`step 1 (check): exit ${check.status}; ${detail}`);
+  }
+
+  // Hiding a finding is not solving it (spec 072, D16), unless the case asks for it
+  const silenced = (checkReport?.files ?? [])
+    .flatMap(file => file.silenced ?? [])
+    .map(({ code }) => code)
+    .filter(code => !evalCase.maySilence?.includes(code));
+  if (silenced.length > 0) {
+    failures.push(`step 1 (check): silenced instead of solved: ${silenced.join(', ')}`);
   }
 
   // Step 2: fmt --check.

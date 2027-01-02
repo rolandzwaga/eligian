@@ -21,9 +21,12 @@ Uses Eligius 4.18.0 (was 4.17.0).
 
   Before, you needed `calc` and `$operationdata.calculationResult`, and a comparison only worked in an `if`. Texts can be joined in a condition too (`if ("#" + id == selected)`).
 - Arithmetic with what is certainly no number (`label * 2` with `label: string`) is an error (`runtime_operator_operand`), and an argument that the action calculates with is checked as a number, a warning.
+- **What a comment silences is no longer out of sight.** The summary of `eligian check` counts it (`2 silenced`), `--format json` lists it with its reason, and so do `eligian_check` and `eligian_verify` of the MCP server.
+- The MCP server tells agents to correct the cause of an error or warning, and that silencing it or turning off a check is no way to solve it. The new docs page `findings` says how to read one, and when a comment is right.
 
 ### Changed
 
+- An `// eligian-ignore` for an error is a warning that says why it does not work (`ignore-invalid`). It was without effect, and said nothing.
 - **What only Eligius' lint found is checked in the program itself now**, at the exact place, in VS Code while you type, and also in a program with other errors:
   - `unknown-requested-action`: a raw `requestAction("nope")`.
   - `unknown-message`: a raw `sendMessage` with a name that is no message, and an `on event "message"` whose topic is none. Its arguments are checked as those of `send` are.
@@ -38,6 +41,8 @@ Uses Eligius 4.18.0 (was 4.17.0).
 
 - `setElementText` takes a number or a boolean without a message, as the engine does.
 - A text with both kinds of quotes in the condition of an `if` was refused.
+- The `template` of `createElement` in `setElementContent` gave a wrong `parameter_type` warning.
+- `eligian smoke` reported an error of one program for the next ones too, when an animation of jQuery failed.
 - **An `if` with an apostrophe in a text** (`label == "it's" && expression == "a"`) compared a parameter with the name `expression` wrongly after that text.
 
 ## CLI 1.20.0 and extension 1.16.0 (2027-01-02)

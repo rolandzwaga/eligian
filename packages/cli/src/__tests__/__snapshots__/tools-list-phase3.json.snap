@@ -1087,7 +1087,7 @@
   },
   {
     "name": "eligian_check",
-    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review pass (controllers never removed, classes never removed), the CSS of the program (unknown properties, invalid values), its accessibility (`a11y-*`), what nothing uses (`unused-*`) and what is written twice (`repeated-operations`). Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI `eligian check`: `lint: true`, `review: true` and `maxWarnings: 0`. `selectorNotInLayout` no longer does anything: a selector that nothing matches is always reported. `next`: what to do now. `update`: a newer eligian; tell the user.",
+    "description": "Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review pass (controllers and classes never removed), the CSS of the program, its accessibility (`a11y-*`), what nothing uses (`unused-*`) and what is written twice. Run it after EVERY edit until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + fix text of its `docs` overlay (once per code). Correct the cause; `silenced` lists what an `eligian-ignore` comment hides, which solves nothing. `paths` takes files, directories and globs under the project root. The defaults are stricter than the CLI, leave them: `lint: true`, `review: true`, `maxWarnings: 0`. `selectorNotInLayout` no longer does anything. `next`: what to do now. `update`: a newer eligian; tell the user.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1300,6 +1300,48 @@
               "line",
               "column",
               "excerpt"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "silenced": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "warning",
+                  "info",
+                  "hint"
+                ]
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "line",
+              "severity",
+              "code",
+              "message"
             ],
             "additionalProperties": true
           }
@@ -4184,7 +4226,7 @@
   },
   {
     "name": "eligian_verify",
-    "description": "Verify an Eligian presentation before you say it is done: check, format, smoke-play and determinism in one call. A clean `eligian_check` is not the end: it cannot see what happens when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), `format` (writes the files; `write: false` only looks), `play` (every timeline on the real engine, a selector that matches nothing is an error, and each position reached by playing, by a seek and by a seek back must look the same), `accessibility` (the page in the installed Chrome or Edge at every beat: WCAG 2.2 AA, the Tab key, reduced motion, and what BRIEF.md asks for; `lookAt` is for you to judge) and `storyboard` (the beat rows of STORYBOARD.md name timelines that exist). With errors in the check the other steps are skipped. `problems` has every finding with its fix; correct them all in one edit, then call this again. `next` says what is still to do. Pass a `scenario` for every interaction (click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module is user code; it runs only in the child process that plays the program.",
+    "description": "Verify an Eligian presentation before you say it is done: check, format, smoke-play and determinism in one call. A clean `eligian_check` is not the end: it cannot see what happens when the program plays. The steps: `check` (as `eligian_check`: 0 errors and 0 warnings), `format` (writes the files; `write: false` only looks), `play` (every timeline on the real engine, a selector that matches nothing is an error, and each position reached by playing, by a seek and by a seek back must look the same), `accessibility` (the page in the installed Chrome or Edge at every beat: WCAG 2.2 AA, the Tab key, reduced motion, and what BRIEF.md asks for; `lookAt` is for you to judge) and `storyboard` (the beat rows of STORYBOARD.md name timelines that exist). With errors in the check the other steps are skipped. `silenced`: findings that a comment hides, which is no way to solve them. `problems` has every finding with its fix; correct them all in one edit, then call this again. `next` says what is still to do. Pass a `scenario` for every interaction (click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module is user code; it runs only in the child process that plays the program.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -4902,6 +4944,48 @@
               "line",
               "column",
               "excerpt"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "silenced": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "line": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "error",
+                  "warning",
+                  "info",
+                  "hint"
+                ]
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "line",
+              "severity",
+              "code",
+              "message"
             ],
             "additionalProperties": true
           }

@@ -49,14 +49,15 @@ export const NAME = 'eligian_check' as const;
 
 export const DESCRIPTION =
   'Check Eligian (.eligian) files: every diagnostic of the compiler, Eligius lint, the review ' +
-  'pass (controllers never removed, classes never removed), the CSS of the program (unknown ' +
-  'properties, invalid values), its accessibility (`a11y-*`), what nothing uses (`unused-*`) and what is written twice (`repeated-operations`). Run it after EVERY edit until it ' +
-  'reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: `suggestions`, ' +
-  'a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + ' +
-  'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +
-  'globs under the project root. The defaults are stricter than the CLI `eligian check`: ' +
-  '`lint: true`, `review: true` and `maxWarnings: 0`. `selectorNotInLayout` no longer does ' +
-  'anything: a selector that nothing matches is always reported. `next`: what to do now. `update`: a newer eligian; tell the user.';
+  'pass (controllers and classes never removed), the CSS of the program, its accessibility ' +
+  '(`a11y-*`), what nothing uses (`unused-*`) and what is written twice. Run it after EVERY edit ' +
+  'until it reports 0 errors and 0 warnings (`ok: true`). Each diagnostic carries its fix: ' +
+  '`suggestions`, a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, ' +
+  'and the cause + fix text of its `docs` overlay (once per code). Correct the cause; `silenced` ' +
+  'lists what an `eligian-ignore` comment hides, which solves nothing. `paths` takes files, ' +
+  'directories and globs under the project root. The defaults are stricter than the CLI, leave them: ' +
+  '`lint: true`, `review: true`, `maxWarnings: 0`. `selectorNotInLayout` no longer does anything. ' +
+  '`next`: what to do now. `update`: a newer eligian; tell the user.';
 
 export const KEYWORDS: readonly string[] = ['check', 'css', 'diagnostic', 'eligian', 'lint'];
 
@@ -75,12 +76,28 @@ const CheckedFile = Schema.Struct({
   warnings: Schema.Int,
 });
 
+/** A finding that an `eligian-ignore` comment hides (spec 072, D18) */
+export const Silenced = Schema.Struct({
+  file: Schema.String,
+  line: Schema.Int,
+  severity: Schema.Literals(['error', 'warning', 'info', 'hint']),
+  code: Schema.String,
+  message: Schema.String,
+  /** What its author writes after `--` */
+  reason: Schema.optionalKey(Schema.String),
+});
+
+/** What to say about silenced findings: an agent that hides one has not solved it. */
+export const SILENCED_NEXT =
+  ' `silenced` has findings that a comment hides. If you wrote that comment as a way around a finding: remove it and correct the cause. Otherwise tell the user what is silenced and why.';
+
 export const Success = Schema.Struct({
   header: Schema.String,
   ok: Schema.Boolean,
   root: Schema.String,
   files: Schema.Array(CheckedFile),
   diagnostics: Schema.Array(McpDiagnosticSchema),
+  silenced: Schema.optionalKey(Schema.Array(Silenced)),
   summary: Schema.String,
   /** What to do now: a clean check is not the end */
   next: Schema.String,
@@ -178,6 +195,9 @@ export const handle = (
       fs.readFileSync(file, 'utf8')
     );
     const summary = summarize(results);
+    const silenced = results.flatMap(({ file, silenced = [] }) =>
+      silenced.map(({ column: _column, ...finding }) => ({ file, ...finding }))
+    );
     const newest = yield* Fiber.join(latest);
     const update = yield* Effect.promise(
       () =>
@@ -197,10 +217,11 @@ export const handle = (
         warnings: result.diagnostics.filter(d => d.severity === 'warning').length,
       })),
       diagnostics,
+      ...(silenced.length > 0 ? { silenced } : {}),
       summary:
         `${plural(summary.files, 'file')}: ${plural(summary.errors, 'error')}, ` +
         `${plural(summary.warnings, 'warning')} (max ${options.maxWarnings})`,
-      next: nextOf(summary, params, options),
+      next: nextOf(summary, params, options) + (silenced.length > 0 ? SILENCED_NEXT : ''),
       ...(update === undefined ? {} : { update }),
     };
   });

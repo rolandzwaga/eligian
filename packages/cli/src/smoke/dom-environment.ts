@@ -126,6 +126,15 @@ export async function finishFreeAnimations(): Promise<void> {
   }
 }
 
+/**
+ * End every animation of jQuery where it is. One that throws on each frame is never done, and the
+ * next program would get its errors (spec 072, B2).
+ */
+export async function dropAnimations(): Promise<void> {
+  const { default: jQuery } = await import('jquery');
+  (jQuery as unknown as { timers: unknown[] }).timers.length = 0;
+}
+
 /** Take away the attributes of `<html>` and `<body>`: the page of a smoke run has none. */
 export function restoreAttributes({ document }: Window): void {
   for (const element of [document.documentElement, document.body]) {

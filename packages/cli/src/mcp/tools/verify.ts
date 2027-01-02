@@ -47,7 +47,7 @@ export const DESCRIPTION =
   'Chrome or Edge at every beat: WCAG 2.2 AA, the Tab key, reduced motion, and what BRIEF.md ' +
   'asks for; `lookAt` is for you to judge) and `storyboard` (the beat rows of ' +
   'STORYBOARD.md name timelines that exist). With errors in the check the other steps are ' +
-  'skipped. `problems` has every finding with its fix; correct them all in one edit, then call ' +
+  'skipped. `silenced`: findings that a comment hides, which is no way to solve them. `problems` has every finding with its fix; correct them all in one edit, then call ' +
   'this again. `next` says what is still to do. Pass a `scenario` for every interaction ' +
   '(click, key, seek) with `assertions`, as for `eligian_smoke`; it applies to one program ' +
   "file. A long presentation: `timelines` for a part of it, or a longer `timeoutMs` (default 45000). Security: the program's extensions module " +
@@ -78,6 +78,8 @@ export const Success = Schema.Struct({
   next: Schema.String,
   steps: Schema.Array(Step),
   problems: Schema.Array(McpDiagnosticSchema),
+  /** As in `eligian_check`: what an `eligian-ignore` comment hides */
+  silenced: Schema.optionalKey(Schema.Array(check.Silenced)),
   /** How many problems are not in `problems` */
   notShown: Schema.optionalKey(Schema.Int),
   /** What the accessibility rules cannot decide, such as a text over a picture */
@@ -298,9 +300,11 @@ export const handle = (
         checked.files.length === 1 && checked.files[0] ? checked.files[0].file : checked.root
       ),
       ok,
-      next: nextOf(steps, untested, lookAt.length > 0),
+      next:
+        nextOf(steps, untested, lookAt.length > 0) + (checked.silenced ? check.SILENCED_NEXT : ''),
       steps,
       problems: problems.slice(0, MAX_PROBLEMS),
+      ...(checked.silenced ? { silenced: checked.silenced } : {}),
       ...(lookAt.length > 0 ? { lookAt: lookAt.slice(0, MAX_LOOK_AT) } : {}),
       ...(problems.length > MAX_PROBLEMS ? { notShown: problems.length - MAX_PROBLEMS } : {}),
     };

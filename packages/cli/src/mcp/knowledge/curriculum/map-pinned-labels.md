@@ -5,11 +5,10 @@ kind: mapping
 use_cases:
   - "pinned label anchor"
   - "pin a label to a 3D point"
-  - "label follows the canvas"
 see:
   - "map-canvas-rendering"
   - "map-locales-and-languages"
-card: "addController(\"PinnedLabelController\", target, anchor) in init keeps a label on a point or named anchor the renderer projects."
+card: "addController(\"PinnedLabelController\", target, anchor) keeps a label on a point of the canvas."
 ---
 
 ## The call

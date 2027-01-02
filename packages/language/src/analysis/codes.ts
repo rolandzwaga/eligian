@@ -80,6 +80,14 @@ const IN_ELIGIAN: ReadonlySet<string> = new Set([
   ...A11Y_CODES,
 ]);
 
+/**
+ * The errors that a comment can silence (spec 072, D8): they rest on what is inferred about the
+ * whole program, and a page of somebody's own can make them untrue. Any other error is about
+ * something that the engine refuses, and stays.
+ */
+const SILENCEABLE_ERRORS: ReadonlySet<string> = new Set([diagnosticCode('selector_not_in_layout')]);
+export const canSilenceError = (code: string): boolean => SILENCEABLE_ERRORS.has(code);
+
 /** Whether an Eligian file can have a finding with this code */
 export const isFindingCode = (code: string): boolean =>
   isDiagnosticCode(code) || IN_ELIGIAN.has(code) || /^eligius-[EW]\d+$/.test(code);

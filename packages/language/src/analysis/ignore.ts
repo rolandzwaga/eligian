@@ -1,6 +1,7 @@
 /**
  * `// eligian-ignore unused-action, class-never-removed` silences these findings on the next line
- * with code (spec 069, D7), whichever check they come from. Never an error. A comment without a
+ * with code (spec 069, D7), whichever check they come from. Of the errors only those of
+ * `canSilenceError`, and only with a reason (`-- <reason>`; spec 072, D18). A comment without a
  * code, or that silences nothing, is a finding itself.
  */
 import { blankComments } from '@eligian/shared-utils/program-scan';
@@ -8,6 +9,7 @@ import { TextDocument } from 'langium';
 import type { CheckDiagnostic, CheckSeverity } from '../compiler/pipeline/check.js';
 import {
   ANALYSIS_CODES,
+  canSilenceError,
   IMPORTER_DRIVEN_CODES,
   isFindingCode,
   type ProgramCheck,
@@ -27,6 +29,8 @@ interface Ignore {
   readonly offset: number;
   readonly end: number;
   readonly codes: readonly string[];
+  /** What the author writes after `--` */
+  readonly reason?: string;
   /** What is wrong with the comment */
   readonly problem?: string;
   /** The line that it is about, from 1 */
@@ -54,10 +58,9 @@ export function ignoresIn(text: string): readonly Ignore[] {
     const match = IGNORE.exec(comment);
     if (!match) return [];
     // What follows the codes is the reason: `unused-action -- the host starts it`
-    const codes = match[1]
-      .split(/\s--|\s—/)[0]
-      .split(/[\s,]+/)
-      .filter(Boolean);
+    const [list, ...rest] = match[1].split(/\s--|\s—/);
+    const reason = rest.join(' --').trim();
+    const codes = list.split(/[\s,]+/).filter(Boolean);
     const end = index + comment.length;
     const next = code.slice(end).search(/\S/);
     const problem = problemOf(codes);
@@ -67,17 +70,43 @@ export function ignoresIn(text: string): readonly Ignore[] {
         end,
         codes,
         line: next < 0 ? undefined : text.slice(0, end + next).split('\n').length,
+        ...(reason ? { reason } : {}),
         ...(problem ? { problem } : {}),
       },
     ];
   });
 }
 
-const silences = ({ problem, line, codes }: Ignore, finding: Silenceable): boolean =>
-  !problem && finding.severity !== 'error' && line === finding.line && codes.includes(finding.code);
+/** Whether the comment is about the finding, also when it is not allowed to silence it */
+const isAbout = ({ problem, line, codes }: Ignore, finding: Silenceable): boolean =>
+  !problem && line === finding.line && codes.includes(finding.code);
+
+const silences = (ignore: Ignore, finding: Silenceable): boolean =>
+  isAbout(ignore, finding) &&
+  (finding.severity !== 'error' || (canSilenceError(finding.code) && !!ignore.reason));
+
+/** The comment that silences the finding */
+export const silencedBy = (
+  ignores: readonly Ignore[],
+  finding: Silenceable
+): { readonly reason?: string } | undefined => ignores.find(ignore => silences(ignore, finding));
 
 export const isSilenced = (ignores: readonly Ignore[], finding: Silenceable): boolean =>
-  ignores.some(ignore => silences(ignore, finding));
+  silencedBy(ignores, finding) !== undefined;
+
+/** Why an error stays although a comment is about it */
+function refusal(ignore: Ignore, findings: readonly Silenceable[]): string | undefined {
+  const error = findings.find(
+    finding =>
+      finding.severity === 'error' && isAbout(ignore, finding) && !silences(ignore, finding)
+  );
+  return (
+    error &&
+    (canSilenceError(error.code)
+      ? `'${error.code}' is an error here: correct it. Only when it is not true, say why: \`// eligian-ignore ${error.code} -- <reason>\``
+      : `'${error.code}' is an error, which cannot be ignored: correct it`)
+  );
+}
 
 /** What ran over a file: only then a comment can be without use */
 export interface Ran {
@@ -87,6 +116,8 @@ export interface Ran {
   readonly rules: ReadonlySet<string>;
   /** The warnings of the type check */
   readonly types: boolean;
+  /** Without an error in the file: only then it is certain that a comment has no use */
+  readonly isComplete: boolean;
 }
 
 /** The codes of the type check that are, or can be, a warning */
@@ -118,13 +149,15 @@ export function ignoreFindings(
   const ignores = ignoresIn(text);
   const document = TextDocument.create('', 'eligian', 0, text);
   return ignores.flatMap((ignore): CheckDiagnostic[] => {
+    const problem = ignore.problem ?? refusal(ignore, findings);
     const idle = ignore.codes.find(
       code =>
+        ran.isComplete &&
         hasRun(code, ran) &&
         !findings.some(finding => finding.code === code && silences(ignore, finding))
     );
-    const found = ignore.problem
-      ? { code: 'ignore-invalid', message: ignore.problem }
+    const found = problem
+      ? { code: 'ignore-invalid', message: problem }
       : idle && {
           code: 'ignore-unused',
           message: `There is no '${idle}' to ignore here: remove the comment`,

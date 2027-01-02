@@ -205,6 +205,16 @@ describe('eligian_check', () => {
     expect(lenient.diagnostics).toEqual(strict.diagnostics);
   });
 
+  it('says what a comment hides, and that this is no solution', async () => {
+    const result = await checkCase('unused-silenced');
+    expect(result).toMatchObject({
+      ok: true,
+      silenced: [{ code: 'unused-action', line: 4, reason: 'the host starts it' }],
+    });
+    expect(result.next).toContain('remove it and correct the cause');
+    expect((await checkCase('unknown-operation')).silenced).toBeUndefined();
+  });
+
   it('nonexistent path is ToolNotFound', async () => {
     const error = await Effect.runPromise(
       Effect.flip(

@@ -37,6 +37,9 @@ Rules the engine imposes:
 4. A selector must exist in layout.html or the imported CSS; check rejects the rest.
 5. Every controller added in on enter is removed in on leave. Durations live on the timeline,
    not in wait()/animate() milliseconds.
+The goal is ALWAYS a valid Eligian program. Correct the cause of every error and warning; never
+get to green by silencing one (`// eligian-ignore`) or turning a check off. A finding that is not
+true, or meant to be so: ask the user first, then give the reason in the comment (`findings`).
 Decisions are the user's, facts are yours: look up what `eligian_project` or the files
 answer (ids, classes, assets, languages, versions); ask the user only decisions, each with a
 recommendation yes accepts. User-only material (URL, logo, copy) gets a fallback: "or I'll

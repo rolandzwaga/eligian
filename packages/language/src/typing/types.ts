@@ -197,6 +197,7 @@ export function fits(from: Type, to: Type): boolean {
   if (to.kind === 'union') return to.of.some(type => fits(from, type));
   if (from.kind === 'literal' && to.kind === 'literal') return from.value === to.value;
   if (from.kind === 'object' && to.kind === 'object') return objectFits(from, to);
+  if (from.kind === 'runtime') return runtimeFits(from.name, to);
   if (from.kind === 'list' && to.kind === 'list') {
     const { of } = to;
     if (!of) return true;
@@ -204,6 +205,11 @@ export function fits(from: Type, to: Type): boolean {
   }
   return jsonType(from) !== undefined && jsonType(from) === jsonType(to);
 }
+
+/** What `selectElement` and `createElement` leave is an object around an element, and goes for both */
+const runtimeFits = (name: string, to: Type): boolean =>
+  to.kind === 'object' ||
+  (to.kind === 'runtime' && (to.name === name || (name === 'jQuery' && to.name === 'Element')));
 
 /** Whether `fields` has the field `name` */
 export const has = (fields: Readonly<Record<string, Field>>, name: string): boolean =>

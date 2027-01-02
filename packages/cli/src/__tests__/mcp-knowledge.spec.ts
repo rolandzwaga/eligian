@@ -586,6 +586,8 @@ const FR_039_CHUNKS: Record<string, IndexEntry['kind']> = {
   'assets-and-host-modules': 'workflow',
   'host-modules-contract': 'workflow',
   'verification-ladder': 'workflow',
+  // Spec 072: a finding is solved, not silenced
+  findings: 'workflow',
   // Spec 065 phase 4
   accessibility: 'workflow',
   // Spec 059 Phase 3 FR-009: the brief interview
@@ -737,7 +739,7 @@ describe('curriculum', () => {
 
     const counts: Record<string, number> = {};
     for (const kind of Object.values(FR_039_CHUNKS)) counts[kind] = (counts[kind] ?? 0) + 1;
-    expect(counts).toEqual({ orientation: 5, mapping: 18, runtime: 5, workflow: 11 });
+    expect(counts).toEqual({ orientation: 5, mapping: 18, runtime: 5, workflow: 12 });
 
     // The whole index: the curriculum kinds plus the generated ones; one example per marker
     const indexCounts: Record<string, number> = {};
@@ -1729,6 +1731,19 @@ describe('origin rules', () => {
     expect(ROUTE_RULE.rule.length).toBeGreaterThan(0);
     expect(ROUTE_RULE.rule.length).toBeLessThanOrEqual(300);
   });
+});
+
+// Spec 072 (D16): silencing is never the fix
+it('only the docs page about findings says how to silence one', () => {
+  const pages = fs
+    .readdirSync(CURRICULUM, { recursive: true, encoding: 'utf8' })
+    .filter(file => file.endsWith('.md'));
+  const found = pages.filter(file =>
+    /eligian-ignore \w|--no-(?:types|lint|review|css|a11y|unused|duplicates|structure|complexity)/.test(
+      readText(path.join(CURRICULUM, file))
+    )
+  );
+  expect(found).toEqual(['findings.md']);
 });
 
 // Spec 058 Phase 3 (FR-052, SC-013 ladder part): determinism on the ladder, the clock's limits

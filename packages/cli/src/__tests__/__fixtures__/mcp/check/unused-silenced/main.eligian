@@ -1,0 +1,12 @@
+layout "./layout.html"
+
+// eligian-ignore unused-action -- the host starts it
+action left() [
+  selectElement("#a")
+]
+
+timeline "One" in "#a" using raf {
+  at 0s..1s [
+    selectElement("#a")
+  ] []
+}

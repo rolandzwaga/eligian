@@ -10,7 +10,7 @@ see:
   - "interview"
   - "brief-questions"
   - "accessibility"
-card: "Draft STORYBOARD.md from the confirmed brief, then approve it with eligian_brief (action: approve-storyboard) before writing code."
+card: "Draft STORYBOARD.md from the brief; approve it with eligian_brief before writing code."
 ---
 
 # Storyboard: draft STORYBOARD.md from the confirmed brief

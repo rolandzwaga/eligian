@@ -20,7 +20,7 @@ import {
   IMPORTER_DRIVEN_CODES,
   type ProgramCheck,
 } from '../../analysis/codes.js';
-import { ignoreFindings, ignoresIn, isSilenced } from '../../analysis/ignore.js';
+import { ignoreFindings, ignoresIn, silencedBy } from '../../analysis/ignore.js';
 import type { EligianServices } from '../../eligian-module.js';
 import { isLibrary, isProgram, type Program } from '../../generated/ast.js';
 import { selectElementFix } from '../../lsp/select-element-fix.js';
@@ -78,11 +78,19 @@ export interface CheckDiagnostic {
   readonly data?: CheckDiagnosticData;
 }
 
+/** A finding that an `eligian-ignore` comment hides, and why its author says so */
+export type SilencedDiagnostic = Pick<
+  CheckDiagnostic,
+  'severity' | 'code' | 'message' | 'line' | 'column'
+> & { readonly reason?: string };
+
 export interface CheckFileResult {
   /** Absolute path of the checked file. */
   readonly file: string;
   /** In document order. */
   readonly diagnostics: readonly CheckDiagnostic[];
+  /** What a comment in the file silences (spec 072, D18); absent without any */
+  readonly silenced?: readonly SilencedDiagnostic[];
 }
 
 /**
@@ -143,32 +151,43 @@ export const checkFiles = (
     const all = options.programs
       ? await withProgramChecks(checked, validated.compiled, options.programs.find)
       : checked;
-    return all.map(result => ({
-      ...result,
-      diagnostics: withoutIgnored(result, files.includes(result.file), validated, options),
-    }));
+    return all.map(result =>
+      withoutIgnored(result, files.includes(result.file), validated, options)
+    );
   });
 
 /** Without what a comment in the file silences; of a file that is checked also what is wrong with the comments. */
 function withoutIgnored(
-  { file, diagnostics }: CheckFileResult,
+  result: CheckFileResult,
   isChecked: boolean,
   { programs, rules }: ValidatedFiles,
   { programs: programChecks, types = true }: CheckOptions
-): readonly CheckDiagnostic[] {
+): CheckFileResult {
+  const { file, diagnostics } = result;
   const text = path.extname(file) === '.eligian' ? (readFromDisk(file) ?? '') : '';
   const ignores = ignoresIn(text);
-  if (ignores.length === 0) return diagnostics;
-  const kept = diagnostics.filter(diagnostic => !isSilenced(ignores, diagnostic));
-  // Of a file with an error nothing is certain
-  if (!isChecked || diagnostics.some(({ severity }) => severity === 'error')) return kept;
+  if (ignores.length === 0) return result;
+  const kept = diagnostics.filter(diagnostic => !silencedBy(ignores, diagnostic));
+  const silenced = diagnostics.flatMap((diagnostic): SilencedDiagnostic[] => {
+    const ignore = silencedBy(ignores, diagnostic);
+    if (!ignore) return [];
+    const { severity, code, message, line, column } = diagnostic;
+    const { reason } = ignore;
+    return [{ severity, code, message, line, column, ...(reason ? { reason } : {}) }];
+  });
+  const isComplete = !kept.some(({ severity }) => severity === 'error');
   const comments = ignoreFindings(file, text, diagnostics, {
     isProgram: programs.has(file),
     checks: programChecks?.checks ?? [],
     rules,
     types,
+    isComplete,
   });
-  return [...kept, ...comments].sort(byLine);
+  return {
+    file,
+    diagnostics: isChecked ? [...kept, ...comments].sort(byLine) : kept,
+    ...(silenced.length > 0 ? { silenced } : {}),
+  };
 }
 
 /**

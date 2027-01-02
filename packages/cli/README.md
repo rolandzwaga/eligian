@@ -237,8 +237,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `large-action`: more than 25 operations, more than 5 parameters, or a `for`, `if` or
     `with` that is nested more than 3 deep.
 - **Keep one on purpose** with a comment on the line above, for any warning in an
-  `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. Errors
-  cannot be ignored. A comment that ignores nothing is a warning too (`ignore-unused`),
+  `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. An
+  error cannot be ignored, except the few that depend on what the check cannot see; those
+  need the reason after `--`. The summary counts what is silenced, and `--format json`
+  lists it. A comment that ignores nothing is a warning too (`ignore-unused`),
   and so is one without a code (`ignore-invalid`).
 - **Elements**: in a program that imports a `layout`, a selector that no element matches
   and that the program does not create is a warning (`selector_not_in_layout`), and an

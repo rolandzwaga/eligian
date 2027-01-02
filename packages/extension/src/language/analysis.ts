@@ -133,7 +133,7 @@ export function registerAnalysis(
       const uri = fileUri(finding.file);
       byUri.set(uri, [...(byUri.get(uri) ?? []), finding]);
     }
-    for (const document of documents.filter(document => !hasErrors(document))) {
+    for (const document of documents) {
       const findings = byUri.get(document.uri.toString())!;
       const own = findings.filter(({ file }) => fileUri(file) === document.uri.toString());
       const silenced = DocumentValidator.silencedIn(document).map(codeAndLine);
@@ -147,6 +147,7 @@ export function registerAnalysis(
             checks: Settings.programChecks,
             rules,
             types: Settings.types,
+            isComplete: !hasErrors(document),
           }
         )
       );

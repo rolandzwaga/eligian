@@ -9,7 +9,7 @@ see:
   - "layout-html"
   - "css-conventions"
   - "verification-ladder"
-card: "One pattern per situation: view change, control, pause, captions, motion, canvas; then the check by hand."
+card: "Patterns: view change, control, pause, captions, motion, canvas; the check."
 ---
 
 # Accessibility

@@ -51,6 +51,7 @@ import { describe } from './describe.js';
 import { checkDeterminism, type DeterminismEnvironment, pathStates } from './determinism.js';
 import {
   clearBrowserStorage,
+  dropAnimations,
   injectStyles,
   loadEligius,
   restoreAttributes,
@@ -525,6 +526,7 @@ export async function smokeConfig(
   } finally {
     // A run that stopped halfway: what was recorded until then
     finishTrace();
+    await dropAnimations();
     restore();
     restoreClock();
   }

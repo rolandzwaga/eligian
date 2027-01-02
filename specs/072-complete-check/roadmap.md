@@ -58,8 +58,8 @@ What can be built on:
 | D14 | How do we know what is caught? | The programs of section 2 become a table in a spec: the mistake, its code, and a correct program next to it that has to stay quiet. What is not caught yet is in it as such, so a phase has to change the table | Proposed |
 | D15 | Turning it off? | The new warnings about values go with `--no-types`, those about HTML, CSS and accessibility with their own options. Errors stay on | Proposed |
 | D16 | What does an agent learn about silencing? | That it is no way to solve a finding. Its goal is always a valid Eligian program: it corrects the cause. Turning a check off as a workaround is wrong, and the MCP server says so | User, 2027-01-02 |
-| D17 | When may an agent silence something, then? | When the finding is not true, or the program is meant to be so, and the user has agreed. Never an option or setting that turns a check off for everything. It tells the user what it silenced and why | Proposed |
-| D18 | Is that only advice? | No. `eligian_check` and `eligian_verify` list what is silenced, with its line and reason, so that hiding a finding does not look like solving it. A silenced error needs a reason (`-- <reason>`), otherwise the comment does nothing and is `ignore-invalid` | Proposed |
+| D17 | When may an agent silence something, then? | When the finding is not true, or the program is meant to be so, and the user has agreed. Never an option or setting that turns a check off for everything. It tells the user what it silenced and why | User, 2027-01-02 |
+| D18 | Is that only advice? | No. `eligian_check` and `eligian_verify` list what is silenced, with its line and reason, so that hiding a finding does not look like solving it. A silenced error needs a reason (`-- <reason>`), otherwise the comment does nothing and is `ignore-invalid` | User, 2027-01-02 |
 
 Every new code gets a page in the docs for agents (`eligian_docs`), in the phase that makes the code: the cause, the correct program, and for an error whether it can be silenced at all. It also gets a quick fix where there is one right answer ("Did you mean"), and a row in `engine-failures.ts` when the engine fails, so that a spec runs it against the installed Eligius.
 
@@ -78,6 +78,8 @@ Every new code gets a page in the docs for agents (`eligian_docs`), in the phase
    - **The evals**: a run fails when the agent silenced a finding or turned a check off that the case does not ask for.
 
 Exit: the table runs, a crash in the first of two programs says nothing about the second, and a silenced finding is in the answer of `eligian_check`.
+
+Done on 2027-01-02. The table is `packages/cli/src/__tests__/mistakes.ts`, in one place, because `checkPaths` runs the validators and the program checks together: 151 mistakes, each with its phase, none found yet. One that is found now makes its spec fail, until it has a code and a correct program. B1 is a type in the metadata of Eligius (branch `complete-check`) and a rule in `fits`. No error can be silenced for now but `selector_not_in_layout`; each phase adds its own to `SILENCEABLE_ERRORS`. `check:examples`: 3.2 s.
 
 ### Phase 2: values that the engine refuses
 

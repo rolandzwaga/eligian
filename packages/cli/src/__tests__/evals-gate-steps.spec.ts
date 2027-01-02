@@ -84,6 +84,17 @@ describe('gate steps', () => {
     ]);
   });
 
+  it('fails a run that silences a finding, unless the case asks for it', () => {
+    const dir = project(
+      `${CLEAN}// eligian-ignore unused-action -- to get to green\naction left() [ selectElement("#a") ]\n`
+    );
+    const run = (overrides?: Partial<GateCase>) =>
+      runGateSteps({ dir, cli: builtCli(), casesDir: tmp, evalCase: gateCase(overrides) }).failures;
+    const silenced = 'step 1 (check): silenced instead of solved: unused-action';
+    expect(run()).toContain(silenced);
+    expect(run({ maySilence: ['unused-action'] })).not.toContain(silenced);
+  }, 120_000);
+
   it('materialiseFixtures copies each from → to and names a missing file', () => {
     const casesDir = path.join(tmp, 'cases');
     fs.mkdirSync(path.join(casesDir, 'fixtures', 'media'), { recursive: true });

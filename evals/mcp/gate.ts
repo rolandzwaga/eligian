@@ -35,6 +35,8 @@ export interface EvalCase {
   readonly scenario?: string;
   readonly assertions: readonly ({ readonly kind: string } & Readonly<Record<string, unknown>>)[];
   readonly fixtures?: readonly { readonly from: string; readonly to: string }[];
+  /** The codes of findings that this case asks to silence */
+  readonly maySilence?: readonly string[];
   readonly budget?: { readonly toolCalls: number; readonly fromRun: string; readonly model: string };
 }
 

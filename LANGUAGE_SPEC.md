@@ -235,7 +235,9 @@ action startConfetti() [
 ]
 ```
 
-It names one or more codes, with commas; what follows `--` is the reason. Comments without code may come in between. An error cannot be ignored, and neither can a finding in a stylesheet or a layout. A comment without a code is a warning (`ignore-invalid`), and so is one that has nothing to ignore (`ignore-unused`).
+It names one or more codes, with commas; what follows `--` is the reason. Comments without code may come in between. An error cannot be ignored, except the few that depend on what the check cannot see, such as the page of a host: those need the reason (`-- …`). The page of the code says which. A finding in a stylesheet or a layout cannot be ignored either. A comment without a code is a warning (`ignore-invalid`), and so is one for an error that it cannot ignore, and one that has nothing to ignore (`ignore-unused`).
+
+The comment is for a finding that is not true, or for what you want as it is. It is no way to solve one.
 
 **JSDoc documentation comments**:
 ```eligian
