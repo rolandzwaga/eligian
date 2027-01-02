@@ -1,0 +1,195 @@
+# Roadmap: everything that `check` can know (spec 072)
+
+What the code does was tried on 2027-01-02 (branch `claude/kind-gates-tj52fe` at `a6e48f2`, Eligius 4.18.0); re-verify it before use. It builds on specs 070 and 071, and uses their types, solver and layout.
+
+## 1. Goal and non-goals
+
+### Goal
+
+A mistake that can be known from the source gives a finding in `eligian check`, and not only when the program plays. That helps AI models most: they check after every edit, and now have to compile and play a program to learn that a name is wrong, and often do not learn it then either.
+
+### Non-goals
+
+- What only exists while it plays: the answer of a server, what a visitor types, what a host module does to the page or the data.
+- New syntax. Global data and events are not declared; what is known of them comes from their uses (D1, D2).
+- A limit on the time that `check` takes (D10). It is measured and reported.
+
+### Success criterion
+
+The mistakes in the tables of section 4 each give a finding at the value that is wrong, except those that a phase drops with a reason. The examples, the reference solutions and the website have no finding that is not true.
+
+## 2. What there is now
+
+236 small programs were checked, nearly all with one mistake. About 160 had no finding. 110 of those were also played with `eligian smoke`:
+
+- About 27 fail with an error of the engine.
+- Most others do nothing, or the wrong thing, and `smoke` is silent about that too: a wrong selector, a wrong argument of an event, `math([1], "pow")`.
+
+Two bugs came out as well:
+
+- **B1.** `createElement("div") setElementContent($operationdata.template)` gives a `parameter_type` warning, and works. The metadata of Eligius says that `template` is an `object`. CLI 1.20.0 has it too.
+- **B2.** In a run of `smoke` over several files, an exception that a program leaves behind in a timer of jQuery is reported for the programs after it.
+
+What can be built on:
+
+- `typing/expression-types.ts`, `step-types.ts` and `parameter-uses.ts`: the type of a value, of `$operationdata` at each step, and where a parameter goes.
+- `typing/conditions.ts` and `branch-conditions.ts`: the solver, and the `if`s around a place.
+- `html/page-elements.ts` (css-select over the layout) and `html/program-texts.ts` (what a program may put in the page).
+- `css/css-check.ts` (css-tree), and the accessibility checks, which read the layout and the stylesheets.
+- The metadata of Eligius already has the types of the arguments of its own events.
+
+## 3. Decisions
+
+| # | Question | Decision | Status |
+|---|---|---|---|
+| D1 | How is global data known? | From the places that set it. Nothing sets the name: a finding. With a host module: silent when its text mentions the name. No syntax | User, 2027-01-02 |
+| D2 | And the events of a program itself? | Each broadcast is compared with the `on event` handlers: nobody listens, the number of arguments, their types. Silent when a host module mentions the event | User, 2027-01-02 |
+| D3 | How strict for global data? | Set nowhere: an error, also in an `if`. Set somewhere, but certainly later: a warning, and silent inside an `if` | User, 2027-01-02 |
+| D4 | How strict for a selector that matches nothing? | An error when the program has no host module and nothing that puts elements in the page. Otherwise a warning, and silent when a text of the program mentions the name, as now. This goes for `selector_not_in_layout` too, which is always a warning now | User, 2027-01-02 |
+| D5 | Conditions that are always or never true, and comparing different types? | A warning: the engine does not fail | User, 2027-01-02 |
+| D6 | Everything else? | As in specs 070 and 071: an error when the engine throws or does nothing, otherwise a warning. Silent when it is not certain | User, earlier specs |
+| D7 | What is suspicious but not certainly wrong? | Info, in the last phase with checks, and only what is quiet on all examples | User, 2027-01-02 |
+| D8 | Can an error be silenced? | `// eligian-ignore` works for the errors that rest on what is inferred (global data, selectors). Not for a value that the engine always refuses | User, 2027-01-02 |
+| D9 | A translation that one language lacks? | A warning, so that a program can be written in one language first | User, 2027-01-02 |
+| D10 | How long may it take? | Completeness comes first. Each phase notes how long `check:examples` takes (3.7 s now), and nothing is dropped for it | User, 2027-01-02 |
+| D11 | `smoke`? | B2, and a phase in which `smoke` reports what fails silently | User, 2027-01-02 |
+| D12 | Releases? | One of Eligius and one of Eligian, at the end. What is on the branch now (richer expressions, the moved lint rules) waits for it | User, 2027-01-02 |
+| D13 | How does it get on `main`? | One PR at the end. `main` is merged into the branch after each phase, so that the two do not grow apart | User; merging `main`: proposed |
+| D14 | How do we know what is caught? | The programs of section 2 become a table in a spec: the mistake, its code, and a correct program next to it that has to stay quiet. What is not caught yet is in it as such, so a phase has to change the table | Proposed |
+| D15 | Turning it off? | The new warnings about values go with `--no-types`, those about HTML, CSS and accessibility with their own options. Errors stay on | Proposed |
+
+Every new code gets a page in the docs for agents, a quick fix where there is one right answer ("Did you mean"), and a row in `engine-failures.ts` when the engine fails, so that a spec runs it against the installed Eligius.
+
+## 4. Phases
+
+### Phase 1: the table and the two bugs
+
+1. The table of D14, as a spec in `packages/language`, and in the CLI for what needs the program checks.
+2. B1: the type of `template` in Eligius, in a local copy until the release.
+3. B2: `smoke` ends what a program leaves running before the next starts.
+
+Exit: the table runs, and a crash in the first of two programs says nothing about the second.
+
+### Phase 2: values that the engine refuses
+
+| Mistake | Now, when it plays |
+|---|---|
+| `math([1], "rond")`, `math([], "PI")` | throws |
+| `math([1], "pow")`, `math(["a"], "abs")` | no number |
+| `animate({ … }, 500, "power2.out")`, `"ease-in-out"`, `"easInQuad"` | throws, in a timer |
+| `getImport("nope")` | throws |
+| `selectElement("")`, `announceToScreenReader("")`, `replaceString("", "b")` | throws |
+| `formatDate` or `compareDate` with a date that is none | throws |
+| `loadJson` of a file that is no JSON | throws |
+| `createElement` or `setElementAttributes` with `onclick`, or `href: "javascript:…"` | throws |
+| `filterArray()`, `findInArray()` without anything to look for | throws |
+| `MutationObserverController` that observes nothing, or asks for old values of what it does not observe | throws |
+| `PositionTextController` without a format | throws |
+| Two controllers with the same parameter target | throws |
+| `sortArray` of a text that `setOperationData` set, `invokeObjectMethod("toUperCase")` on a text | throws |
+| `reparentElement` of an element into itself or its own child | throws for a child |
+| `animate({ color: "red" })`, `animate({ display: "none" })` | nothing |
+
+Names and numbers of arguments of `math`, and the easings, come from the metadata of Eligius. An easing that a host module mentions is silent. So is one for a program that gets jQuery UI from its host.
+
+### Phase 3: names that are set in one place and read in another
+
+1. **Global data** (D1, D3): an index of what sets each name (`setData`, `setGlobalData`, in every library that the program uses) with its type. From that: never set, set later, the wrong type, an unknown field. Hover, completion and *Did you mean* use the same index.
+2. **`$scope.variables`**: a name that no `setVariable` or `const` on the way sets.
+3. **Storage**: a key that is read, but never saved, while a key that looks like it is saved. Only then, because another page can have saved it.
+4. **Query parameters**: a field that the defaults of `getQueryParams` do not have.
+5. **Operation data**: a name for `setGlobalData`, `clearOperationData` or `removePropertiesFromOperationData` that nothing sets.
+6. **`startAction({ … })`**: the names and types of the parameters of the action that `requestAction` names, with the check that calls have.
+
+"Certainly later" in D3 means: everything that sets it is in events of the same timeline that start after this one. A set in `init`, `on enter`, an interaction, an event action or another timeline can be earlier, so that is silent.
+
+### Phase 4: events
+
+1. A broadcast that no `on event`, controller or event of Eligius listens to; *Did you mean* for `timeline-sek-request`.
+2. The number and the types of the arguments, for the events of Eligius (its metadata) and those of the program (D2). Parameters of a handler get their type from the broadcasts when they have no annotation.
+3. A topic that no broadcast uses, and a language for `language-change` that the program does not have.
+
+### Phase 5: selectors
+
+1. The whole selector against the layout: `#a > #b`, `span.box`, `table`, `[data-x]`, `li:nth-child(5)`. `css-select` does this already for the kind of element.
+2. Names that are built: `"#card-" + n` is a finding when nothing in the layout starts with `card-`; a value that is known makes it exact. The same for classes and `"step-" + n`.
+3. Lists: `stagger 200ms ["#a", "#nope"]`, and the items of a `for`.
+4. The container of the timeline: an element outside it is not found. A selector with `useSelectedElementAsRoot` searches inside the selected element.
+5. The severity of D4, and a selector that only jQuery knows stays allowed where jQuery reads it.
+
+### Phase 6: what happened earlier in the block
+
+1. An element after `removeElement()`, and what was inside it after `clearElement()`. It counts for the rest of the block, not for other events: a seek back can put an element in place again.
+2. A result that only one branch of an `if`, or the body of a loop, sets, and that is read after it. A warning, because it can have been meant.
+3. The types of results: the item of `findInArray`, the attributes of `getAttributesFromElement`, the fields of `mapArray` stay `any`.
+4. A field in `filterArray`, `findInArray` or `sortArray` that the items do not have.
+5. A controller that is read or removed and was added nowhere, a name that no controller has, and one that is added twice to an element in one block.
+
+### Phase 7: conditions and calculations
+
+1. An `if` that is always or never true, with the facts of spec 071: `n > 5 && n < 3`, a test that an earlier `else if` already did, a `const`. Silent when a parameter decides it and its callers differ.
+2. Comparing different types: text with a number, `true` with `"true"`, `!v == 3`. Values of a form are texts, except a checkbox.
+3. A text that cannot be there: `mode == "bgi"` when every caller is known, an option that a `<select>` does not have, also in `setFormValue`.
+4. Dividing by 0, also through a parameter.
+5. What comes after a `break` or `continue`, and a loop over an empty list.
+
+The expressions of an `if` say what Eligius does with them, so what a comparison of two types gives is tried on the engine first.
+
+### Phase 8: small languages inside texts
+
+| Text | What is checked |
+|---|---|
+| The format of `formatDate` | tokens that Eligius does not know (`yyyy`, `DDDD`) |
+| The modifier of `getElementDimensions` | its syntax |
+| Regular expressions | whether they are valid, where the operation reads one |
+| The format and translations of `PositionTextController` | unknown placeholders, and none at all |
+| `validateForm` | an invalid `pattern`, `minLength` above `maxLength` |
+| HTML for `setElementContent` and templates | a tag that is not closed or wrongly nested, a `<script>`, an id that the layout has too, an element that cannot be in its parent |
+| `setElementText` and `announceToScreenReader` | a tag in the text, which is shown as it is |
+
+### Phase 9: HTML, CSS and translations
+
+1. Attributes: unknown names and values of ARIA, unknown roles, a name that looks like one that the element has. `data-*` and custom elements are silent.
+2. An event that the element does not have: `submit` on a button, `change` on a `<div>` without fields, `ended` on what is no media. An event that comes up from a child counts.
+3. CSS: `var(--nope)` without a fallback that nothing sets, an `animation-name` without `@keyframes`, `animateWithClass` with a class without animation. `setStyle` and `CssParameterController` can set a variable.
+4. The layout: an id that is there twice, and `for`, `aria-*` and `href="#…"` that point to nothing. A route is a target too.
+5. Translations: a used key that one language lacks (D9), and placeholders that differ between languages.
+6. `CaptionsToggleController` without `captions`, and two handlers that do the opposite on the same click.
+
+### Phase 10: `smoke` says what fails silently
+
+1. A selector that matches nothing at that moment, for every operation, with the line in the source.
+2. A calculation that gives no number, and global data without a value in an operation.
+3. A broadcast that nobody listens to.
+4. The same findings in the storyboard step of `eligian_verify`.
+
+They are warnings, and quiet on all examples and reference solutions. What `check` already reports for a program is not said twice.
+
+### Phase 11: hints
+
+Info, which never makes a check fail: `wait(2)` and `animate(…, 2)`, two handlers for the same key, events that overlap and change the same class, a result that nothing uses, two selections in a row, an empty event. Each stays only when it is quiet on all examples; otherwise it is dropped, and this section says so.
+
+### Phase 12: docs and release
+
+1. The pages for the new codes, the patterns and decisions for agents that change, `LANGUAGE_SPEC.md`, `typing/README.md` and the changelog, which starts with what can fail now.
+2. Eligius: open its PR, the release by the user, and Eligian on the published version.
+3. One PR for Eligian with the version bumps; the user publishes.
+4. Optional, and only when the user asks for it: an eval run before and after, to see whether AI models need fewer rounds.
+
+## 5. Open questions
+
+- **Q1.** A program that is compiled to JSON can run in a page of somebody's own, whose code sets global data or adds elements without a host module in the program. Then an error of phase 3 or 5 is wrong, and `eligian-ignore` is the way out (D8). Is that enough, or should there be one setting for it? To decide after phase 3.
+- **Q2.** Which errors of phases 2 and 9 can be silenced under D8? Proposed: none of phase 2, and the warnings of phase 9 as always.
+- **Q3.** jQuery selectors (`li:eq(0)`): does css-select know all those that jQuery does? Phase 5 begins with this.
+
+## 6. Risks
+
+- **Wrong findings.** They cost an AI model more than a missed mistake, because it changes what was right. So each mistake in the table has a correct program next to it, and a check that is not quiet on the examples does not go in.
+- **New errors in programs that build now.** D3 and D4 do that. The changelog lists them first.
+- **A long branch.** Nothing reaches `main` or users before the end (D12, D13), and the PR will be large. Merging `main` after each phase limits that, and the phases are separate commits, so that it can still be split.
+- **Time.** There is no limit (D10), but the editor runs these checks as well. What needs the whole program goes with the analysis, 300 ms after the last edit, and not in the validators.
+- **A second truth about the engine.** Each rule about what Eligius does is in its metadata or in `engine-failures.ts`, where a spec compares it with the engine.
+
+## 7. Size
+
+Phases 3, 5 and 9 are large, 2, 4, 6, 7, 8 and 10 medium, 1, 11 and 12 small. Phases 2 to 9 do not need each other, except that 7 uses the types of 3 and 6. Only phase 12 needs the user.
