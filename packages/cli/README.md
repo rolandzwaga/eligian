@@ -243,7 +243,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   lists it. A comment that ignores nothing is a warning too (`ignore-unused`),
   and so is one without a code (`ignore-invalid`).
 - **Elements**: in a program that imports a `layout`, a selector that no element matches
-  and that the program does not create is a warning (`selector_not_in_layout`), and an
+  and that the program does not create is an error (`selector_not_in_layout`; a warning when
+  the program puts elements in the page), and an
   operation that cannot work with the element it gets is an error (`element-kind`):
   `getFormData` on a `<div>`.
 

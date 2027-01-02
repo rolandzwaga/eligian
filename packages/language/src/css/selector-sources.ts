@@ -13,6 +13,7 @@ import {
   scanLayoutElements,
 } from '../html/layout-elements.js';
 import { parseMarkup } from '../html/markup.js';
+import { pageChanges } from '../html/page-changes.js';
 import { type PageElements, pageElements } from '../html/page-elements.js';
 import { programTexts } from '../html/program-texts.js';
 
@@ -91,8 +92,10 @@ export function pageElementsOf(
   const elements =
     html === undefined
       ? undefined
-      : pageElements(parseMarkup('', html, true), () =>
-          programTexts(services, program, documentUri)
+      : pageElements(
+          parseMarkup('', html, true),
+          () => programTexts(services, program, documentUri),
+          pageChanges(services, program)
         );
   if (reading) reading.page = { elements };
   return elements;
@@ -130,7 +133,6 @@ export function namesNotInLayout(
   program: Program,
   documentUri: string
 ): { readonly name: string; readonly layout: string }[] {
-  if (!services.validation.Settings.types) return [];
   const elements = layoutElementsOf(services, program, documentUri);
   if (!elements) return [];
   const { cssClasses, cssIds } = selectorNames(services, program, documentUri);
@@ -149,7 +151,7 @@ export function namesNotInLayout(
 }
 
 /** `layout.html` (the file name of the layout import), for messages. */
-function layoutFileName(program: Program): string {
+export function layoutFileName(program: Program): string {
   const layout = program.statements.find(s => isDefaultImport(s) && s.type === 'layout');
   return layout && isDefaultImport(layout)
     ? (layout.path.split(/[/]/).pop() ?? layout.path)

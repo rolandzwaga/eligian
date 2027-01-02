@@ -1021,7 +1021,10 @@ timeline "Main" in "#stage" using raf {
     const kept = lines.filter(line => !line.trimEnd().endsWith('// eval:defect'));
     expect(lines.length - kept.length).toBe(2);
     fs.writeFileSync(main, kept.join('\n'));
+    expect((await strictCheck([main])).flatMap(codesOf)).toEqual(['selector_not_in_layout']);
 
+    const found = kept.join('\n').replace('#hero', '.title').replace('#banner', '.tagline');
+    fs.writeFileSync(main, found);
     const results = await strictCheck([main]);
 
     const codes = results.flatMap(codesOf);

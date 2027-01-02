@@ -2,4 +2,4 @@
 code: selector_not_in_layout
 ---
 
-**Cause:** a warning: the selector names an id or class that the CSS defines, but that is not in the layout HTML, and that no text, host module or HTML file of the program mentions. So no element has it, and the selector matches nothing. **Fix:** add it to the element in the layout, or change the selector to a name that is there. An element that the program makes itself, or a class that it sets with `addClass`, gives no warning.
+**Cause:** no element of the layout HTML matches the selector (`#a > #b`, `span.card`, `li:nth-child(5)`), and nothing in the program makes one. An error, or a warning when the program puts elements in the page (`setElementContent`, a controller, a host module). `body` is around the layout, so `selectElement` does not find it. **Fix:** add the element to the layout, or change the selector to one that is there. What the program makes, sets or moves itself is left out of the comparison. Silence it only when another page's code makes the element, with that reason in the comment.

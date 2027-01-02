@@ -134,6 +134,8 @@ Done on 2027-01-02, in `validators/broadcast-validator.ts` and `typing/events.ts
 4. The container of the timeline: an element outside it is not found. A selector with `useSelectedElementAsRoot` searches inside the selected element.
 5. The severity of D4, and a selector that only jQuery knows stays allowed where jQuery reads it.
 
+Done on 2027-01-02. `html/layout-match.ts` leaves out of a selector what the program can change (`html/page-changes.ts` says what it does with the page) and asks css-select for the rest; `typing/texts.ts` gives the texts that an expression can be, and `computedNames` follows them into the actions. Q3: of the selectors that only jQuery knows, `:eq(n)` is counted, any other (`:first`, `:visible`) stays silent. An element outside the container of the timeline is no mistake: the engine looks inside the container of the whole program, which gets the layout. Only `html` and `body` are outside it. `check:examples`: 3.2 s.
+
 ### Phase 6: what happened earlier in the block
 
 1. An element after `removeElement()`, and what was inside it after `clearElement()`. It counts for the rest of the block, not for other events: a seek back can put an element in place again.

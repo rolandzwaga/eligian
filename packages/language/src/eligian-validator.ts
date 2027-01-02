@@ -312,6 +312,7 @@ export function registerValidationChecks(services: EligianServices) {
     LibraryImport: v.css.checkLibraryCssStrings,
   };
   registry.register(cssChecks, v.css);
+  registry.register<EligianAstType>({ Program: v.css.checkComputedNames }, v.css);
 
   // Spec 061: routes (names, locale keys; times, duplicates, positions and the home route per program)
   // Spec 067: messages between presentations

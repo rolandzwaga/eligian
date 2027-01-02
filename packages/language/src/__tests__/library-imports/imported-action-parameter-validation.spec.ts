@@ -329,7 +329,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
       styles "./styles.css"
 
       action wrapper() [
-        for (item in [".box1", ".box2"]) {
+        for (item in [".container", ".container"]) {
           fadeIn(@@currentItem, 1000)
         }
       ]
@@ -350,7 +350,7 @@ describe('Imported Action Parameter Validation (Feature 032 Fix)', () => {
       styles "./styles.css"
 
       action wrapper() [
-        for (item in [".box1", ".box2"]) {
+        for (item in [".container", ".container"]) {
           fadeIn(@@currentItem)
         }
       ]

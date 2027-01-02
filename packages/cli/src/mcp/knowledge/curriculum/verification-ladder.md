@@ -42,7 +42,7 @@ Information only: `repeated-operations`, `same-action`, `action-for-one-program`
 
 The `a11y-*` codes are people who are left out: an image without text, a button without a name, a click without a key.
 
-Besides these, `selector_not_in_layout` (an id in the CSS but not in the layout) is a warning, and Eligius lint findings (`eligius-<rule>`) count as well.
+Besides these, `selector_not_in_layout` (no element matches the selector) is a warning when the program puts elements in the page, and Eligius lint findings (`eligius-<rule>`) count as well.
 
 ## 3. fmt
 

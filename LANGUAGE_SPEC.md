@@ -4738,10 +4738,20 @@ spotlight("#tok-timelin")
 - A library has no CSS of its own. Each program that uses it checks the literal selectors and class
   names in the actions it reaches: a warning at the `import { … }` entry.
 - Hovering an action and its signature help show the parameters' roles.
-- A selector with an id or class that the CSS has, but that is not in the layout, matches nothing:
-  the warning `selector_not_in_layout`. It stays silent when the program can create the element or
-  set the class: when one of its texts, HTML files or host modules mentions the name, whole or in
-  part. It needs a `layout` import; only string selectors are checked.
+- **The whole selector is compared with the layout** (`layout` import): `#a > #b`, `span.card`,
+  `table`, `[data-x]`, `li:nth-child(5)`, `li:eq(3)`. When no element matches, that is
+  `selector_not_in_layout`: an error, or a warning when the program puts elements in the page
+  (`createElement`, `setElementContent`, a controller that makes elements, a video or audio
+  timeline, a host module).
+  - What the program can change is left out first: a name that one of its texts, HTML files or host
+    modules mentions, whole or in part; attributes that the engine or the browser set; the place
+    among other elements when it adds, moves or removes any.
+  - `selectElement` looks inside the element that has the layout, so `body` is never found;
+    `body .card` is. `selectElement(".card", true)` looks inside the selected element.
+  - A selector that only jQuery reads (`:first`, `:visible`) says nothing.
+- **Selectors and class names that are put together** (`"#card-" + n`), and those in a list that a
+  `for` or `stagger` goes through, are checked with each value they get, also in the actions that are
+  called. When the value is not known, nothing that starts with the fixed part is a warning.
 
 ### 12.3b The Kind of Element
 

@@ -11,7 +11,7 @@
         {
           "systemName": "setElementContent",
           "operationData": {
-            "template": "<div id=\"stage\">\n  <h1 id=\"title\" class=\"item\" tabindex=\"-1\"></h1>\n  <div id=\"panel\" class=\"view\">\n    <div id=\"box\" class=\"item\"></div>\n  </div>\n  <button id=\"next\">Next</button>\n  <input id=\"position\" type=\"range\" aria-label=\"Position\">\n  <nav id=\"languages\"><button value=\"en-US\">English</button><button value=\"nl-NL\">Nederlands</button></nav>\n</div>\n"
+            "template": "<div id=\"stage\">\n  <h1 id=\"title\" class=\"item\" tabindex=\"-1\"></h1>\n  <div id=\"panel\" class=\"view\">\n    <div id=\"box\" class=\"item\"></div>\n  </div>\n  <button id=\"next\">Next</button>\n  <input id=\"position\" type=\"range\" aria-label=\"Position\">\n  <form id=\"form\" aria-label=\"Form\"><input name=\"name\" aria-label=\"Name\"></form>\n  <nav id=\"languages\"><button value=\"en-US\">English</button><button value=\"nl-NL\">Nederlands</button></nav>\n</div>\n"
           }
         }
       ],

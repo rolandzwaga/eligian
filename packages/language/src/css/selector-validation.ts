@@ -9,7 +9,12 @@ import { findSimilar } from '../utils/similar-names.js';
 import { diagnosticCode } from '../validators/codes.js';
 import type { CssString } from './css-strings.js';
 import { parseSelector } from './selector-parser.js';
-import { namesNotInLayout, selectorNames } from './selector-sources.js';
+import {
+  layoutFileName,
+  namesNotInLayout,
+  pageElementsOf,
+  selectorNames,
+} from './selector-sources.js';
 
 export interface CssIssue {
   readonly severity: 'error' | 'warning';
@@ -46,11 +51,11 @@ function unknownNames(
 
 /** What is wrong with `value` in `program`, whose stylesheets are registered. */
 export function cssStringIssues(
-  { role, value }: Pick<CssString, 'role' | 'value'>,
+  { role, value, inPage }: Pick<CssString, 'role' | 'value' | 'inPage'>,
   services: EligianServices,
   program: Program,
   documentUri: string
-): CssIssue[] {
+): readonly CssIssue[] {
   if (value === undefined) return [];
   const names = selectorNames(services, program, documentUri);
   if (role === 'className') {
@@ -72,7 +77,10 @@ export function cssStringIssues(
       },
     ];
   }
-  return [
+  const page = pageElementsOf(services, program, documentUri);
+  const severity = page?.isFixed && !inPage ? 'error' : 'warning';
+  const code = diagnosticCode('selector_not_in_layout');
+  const issues = [
     ...unknownNames(
       classes,
       names.classes,
@@ -87,11 +95,58 @@ export function cssStringIssues(
     ),
     ...namesNotInLayout({ classes, ids }, services, program, documentUri).map(
       ({ name, layout }): CssIssue => ({
-        severity: 'warning',
-        code: diagnosticCode('selector_not_in_layout'),
+        severity,
+        code,
         subject: `'${name}' is not in the layout (${layout}), and nothing creates it: the selector matches no element`,
         end: '',
       })
     ),
+  ];
+  const isNowhere = issues.length === 0 && !inPage && page?.matchesNothing(value);
+  const all: readonly CssIssue[] = isNowhere
+    ? [
+        {
+          severity,
+          code,
+          subject: `Nothing in the layout (${layoutFileName(program)}) matches '${value}'`,
+          end: '',
+        },
+      ]
+    : issues;
+  return all.filter(each => each.severity === 'error' || services.validation.Settings.types);
+}
+
+/**
+ * What is wrong with the start of a text whose rest is only known while it plays: `#card-` when no
+ * element has an id that starts with `card-`.
+ */
+export function cssStartIssues(
+  { role, value }: { readonly role: CssString['role']; readonly value: string },
+  services: EligianServices,
+  program: Program,
+  documentUri: string
+): readonly CssIssue[] {
+  const [, mark, start] =
+    (role === 'className' ? /()([\w-]+)$/ : /([#.])([\w-]+)$/).exec(value) ?? [];
+  if (!start || !services.validation.Settings.types) return [];
+  const { classes, ids, cssClasses } = selectorNames(services, program, documentUri);
+  const known = role === 'className' ? cssClasses : mark === '#' ? ids : classes;
+  if ([...known].some(name => name.startsWith(start))) return [];
+  const isMade =
+    role === 'selector' && pageElementsOf(services, program, documentUri)?.mentions(start);
+  if (isMade) return [];
+  const [what, code] =
+    role === 'className'
+      ? ['CSS class', diagnosticCode('unknown_css_class')]
+      : mark === '#'
+        ? ['CSS ID in selector', diagnosticCode('unknown_css_id_in_selector')]
+        : ['CSS class in selector', diagnosticCode('unknown_css_class_in_selector')];
+  return [
+    {
+      severity: 'warning',
+      code,
+      subject: `Unknown ${what}: nothing starts with '${start}'`,
+      end: '.',
+    },
   ];
 }

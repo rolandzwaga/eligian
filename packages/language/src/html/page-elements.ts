@@ -6,6 +6,7 @@
 import selectorParser, { type Node } from 'postcss-selector-parser';
 import { subjectNodes } from '../css/selector-parser.js';
 import { mentionOf, SET_BY_ELIGIUS } from '../utils/mentions.js';
+import { matchesNothing, type PageChanges } from './layout-match.js';
 import { type Element, type Markup, matches } from './markup.js';
 
 /** What the program says, apart from its selectors: its strings, and the files that it reaches */
@@ -20,6 +21,12 @@ export interface PageElements {
   elementsOf(selector: string): readonly Element[] | undefined;
   /** Whether the program itself can put an element with this id, class or attribute in the page */
   canCreate(name: string): boolean;
+  /** Whether the program says something that starts with `start` */
+  mentions(start: string): boolean;
+  /** Whether no element can match the selector, whatever the program does */
+  matchesNothing(selector: string): boolean;
+  /** Nothing puts other elements in the page, so that what matches nothing is a mistake */
+  readonly isFixed: boolean;
 }
 
 /** What a part of a selector asks for that an element of the layout has from the start */
@@ -27,15 +34,18 @@ const NAMES: ReadonlySet<string> = new Set(['tag', 'id', 'class']);
 
 const textOf = (nodes: readonly Node[]): string => nodes.map(String).join('').trim();
 
-export function pageElements(layout: Markup, texts: Texts): PageElements {
+export function pageElements(layout: Markup, texts: Texts, changes: PageChanges): PageElements {
   let read: readonly string[] | undefined;
+  const all = (): readonly string[] => {
+    read ??= texts();
+    return read;
+  };
   const known = new Map<string, boolean>();
   const canCreate = (name: string): boolean => {
     const before = known.get(name);
     if (before !== undefined) return before;
-    read ??= texts();
     const mention = mentionOf(name);
-    const found = SET_BY_ELIGIUS.has(name) || read.some(text => mention.test(text));
+    const found = SET_BY_ELIGIUS.has(name) || all().some(text => mention.test(text));
     known.set(name, found);
     return found;
   };
@@ -54,6 +64,9 @@ export function pageElements(layout: Markup, texts: Texts): PageElements {
   return {
     layout,
     canCreate,
+    mentions: start => all().some(text => text.includes(start)),
+    matchesNothing: selector => matchesNothing(selector, layout, changes, canCreate),
+    isFixed: !changes.adds,
     elementsOf: selector => {
       try {
         const found = selectorParser().astSync(selector).nodes.map(subjectNodes).map(matched);

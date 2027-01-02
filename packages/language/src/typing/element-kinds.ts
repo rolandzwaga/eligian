@@ -22,22 +22,26 @@ import {
   isOperationCall,
   isSequenceBlock,
   isStaggerBlock,
+  isStringLiteral,
   isTimeline,
   isWithStatement,
   type OperationCall,
   type OperationStatement,
   type Program,
   type TimelineEvent,
+  type WithStatement,
 } from '../generated/ast.js';
 import { descendants, type Element, matches } from '../html/markup.js';
 import type { PageElements } from '../html/page-elements.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { ALWAYS, type Condition } from './conditions.js';
 import { itemsOf, typeOf } from './expression-types.js';
 import { EVENT, type Scope, scopeOf, waysOf, writtenAt } from './follow.js';
 import type { Place } from './misfits.js';
-import { calledAction } from './parameter-uses.js';
+import { argumentTextKind, calledAction } from './parameter-uses.js';
 import { receiverOf } from './signature-types.js';
+import { type KnownText, textsOf } from './texts.js';
 import { ANY, type Field, members, type Type } from './types.js';
 
 /** What an operation or controller asks of an element, in the words of an author */
@@ -181,16 +185,28 @@ export interface ElementUse {
   readonly here: Here;
 }
 
+/** A call or a `with` that is followed, and what is selected there */
+interface Followed {
+  readonly step: OperationCall | WithStatement;
+  readonly now: Selection;
+  readonly here: Here;
+}
+
 const asksOfElement = (signature: OperationSignature | undefined): boolean =>
   signature?.element !== undefined || signature?.systemName === 'reparentElement';
 
 const isIn = (program: Program, node: AstNode) => AstUtils.findRootNode(node) === program;
 
 /** Every element that is used in the events and actions of `program`, with each way it is selected */
-export function followElements(program: Program, onUse: (use: ElementUse) => void): void {
+export function followElements(
+  program: Program,
+  onUse: (use: ElementUse) => void,
+  onStep?: (followed: Followed) => void
+): void {
   /** What has to be known of an action before it is worth to follow it */
   const asking = new Map<ActionDefinition, boolean>();
   const asks = (action: ActionDefinition): boolean => {
+    if (onStep) return true;
     const known = asking.get(action);
     if (known !== undefined) return known;
     asking.set(action, false);
@@ -206,10 +222,10 @@ export function followElements(program: Program, onUse: (use: ElementUse) => voi
 
   const select = (expression: Expression | undefined, { scope }: Here): Selection => {
     const written = expression && writtenAt(expression, scope);
-    const type = written && typeOf(written.expression);
-    return written && type?.kind === 'literal' && typeof type.value === 'string'
-      ? [{ selector: type.value, at: { node: written.expression } }]
-      : UNKNOWN;
+    if (!written) return UNKNOWN;
+    return textsOf(expression, scope).map(({ text, isOpen, at }) =>
+      isOpen ? undefined : { selector: text, at: { node: at ?? written.expression } }
+    );
   };
 
   const followCall = (call: OperationCall, now: Selection, here: Here, item?: Expression): void => {
@@ -229,7 +245,10 @@ export function followElements(program: Program, onUse: (use: ElementUse) => voi
   };
 
   const followOne = (step: OperationStatement, now: Selection, here: Here): Selection => {
-    if (isWithStatement(step)) return follow(step.body, select(step.selector, here), here);
+    if (isWithStatement(step)) {
+      onStep?.({ step, now, here });
+      return follow(step.body, select(step.selector, here), here);
+    }
     if (isInteractionStatement(step)) return followInteraction(step, here);
     if (isIfStatement(step)) {
       return waysOf(step, here.scope, here.facts).flatMap(({ steps, facts }) =>
@@ -242,6 +261,7 @@ export function followElements(program: Program, onUse: (use: ElementUse) => voi
       return [...once, ...follow(step.body, once, here)];
     }
     if (!isOperationCall(step)) return now;
+    onStep?.({ step, now, here });
     if (calledAction(step)) {
       followCall(step, now, here);
       return now;
@@ -404,4 +424,58 @@ export function neededAt(program: Program, offset: number): readonly string[] {
     if (node.offset <= offset && offset <= node.end) needed.add(signature.element.selector);
   });
   return [...needed];
+}
+
+// --- Selectors and class names that are put together --------------------------------
+
+/** A selector or class name that is known where a call is followed, but not written as it is */
+export interface ComputedName extends Omit<KnownText, 'at'> {
+  readonly role: 'selector' | 'className';
+  readonly node: AstNode;
+  /** The selectors of the element that it is looked for in: `selectElement(".card", true)` */
+  readonly roots?: readonly string[];
+}
+
+const isTrue = (expression: Expression | undefined): boolean =>
+  expression !== undefined && textsOf(expression, EVENT).every(({ text }) => text === 'true');
+
+/** `selectElement("#card-" + n)` for each value that `n` has, and the same for class names */
+export function computedNames(program: Program): readonly ComputedName[] {
+  const found: ComputedName[] = [];
+  followElements(
+    program,
+    () => {},
+    ({ step, now, here }) => {
+      const name = (
+        argument: Expression,
+        role: ComputedName['role'],
+        roots: readonly string[] = []
+      ) => {
+        for (const { at, ...text } of textsOf(argument, here.scope)) {
+          // What a library says itself is checked where it is imported
+          if (at && !isIn(program, at) && roots.length === 0) continue;
+          const node = at && isIn(program, at) ? at : argument;
+          const place = isIn(program, node) ? node : here.call;
+          if (place) found.push({ ...text, role, node: place, ...(roots.length > 0 && { roots }) });
+        }
+      };
+      if (isWithStatement(step)) {
+        if (!isStringLiteral(step.selector)) name(step.selector, 'selector');
+        return;
+      }
+      if (calledAction(step)) return;
+      const call = step;
+      const isInRoot = getOperationCallName(call) === 'selectElement' && isTrue(call.args[1]);
+      const roots =
+        isInRoot && !now.includes(undefined) ? now.map(each => each?.selector ?? '') : [];
+      call.args.forEach((argument, index) => {
+        const role = argumentTextKind(call, index);
+        if (role !== 'selector' && role !== 'className') return;
+        const isWritten = isStringLiteral(argument);
+        if (isWritten && roots.length === 0) return; // `cssStringsOf` has it
+        name(argument, role, roots);
+      });
+    }
+  );
+  return found;
 }

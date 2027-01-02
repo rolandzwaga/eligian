@@ -32,6 +32,8 @@ export interface CssString {
   readonly role: CssRole;
   /** What the string says; undefined when the source is not complete */
   readonly value: string | undefined;
+  /** It is looked for in the whole page, not only in the layout: the container of a timeline */
+  readonly inPage?: true;
 }
 
 /** The class-name and selector strings that `node` itself has. */
@@ -70,7 +72,7 @@ export function cssStringsOf(node: AstNode): CssString[] {
     return [
       ...property('containerSelector', node.containerSelector),
       ...property('scrollSelector', node.scrollSelector),
-    ];
+    ].map(string => ({ ...string, inPage: true }));
   return [];
 }
 

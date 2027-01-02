@@ -475,65 +475,96 @@ export const MISTAKES: readonly Mistake[] = [
     phase: 5,
     wrong:
       'action act(n: number) [ selectElement("#a") addClass("step-" + n) ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act(7) \n}\n',
+    code: 'unknown_css_class',
+    right: block('addClass("o" + "n")'),
   },
   {
     name: 'select-attr-none',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("[data-x]") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("[title]") addClass("on") ] []'),
   },
   {
     name: 'select-concat-loop',
     phase: 5,
     wrong:
       'action act() [ for (n in [1,2]) { selectElement("#card-" + @@n) addClass("on") } ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act() \n}\n',
+    code: 'unknown_css_id_in_selector',
+    right:
+      'action act() [ for (n in ["a", "b"]) { selectElement("#" + @@n) addClass("on") } ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act() \n}\n',
   },
   {
     name: 'select-concat-none',
     phase: 5,
     wrong:
       'action act(n: number) [ selectElement("#card-" + n) addClass("on") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act(7) \n}\n',
+    code: 'unknown_css_id_in_selector',
+    right:
+      'action act(n: string) [ selectElement("#" + n) addClass("on") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act("a") \n}\n',
   },
   {
     name: 'select-nth-none',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("#ul li:nth-child(5)") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("#ul li:nth-child(1)") addClass("on") ] []'),
   },
   {
     name: 'select-tag-none',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("table") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("canvas") addClass("on") ] []'),
   },
   {
     name: 'select-wrong-nesting',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("#a > #b") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("#stage > #b") addClass("on") ] []'),
   },
   {
     name: 'select-wrong-tag',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("span.box") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("div.box") addClass("on") ] []'),
   },
-  { name: 'selectElement-root-false', phase: 5, wrong: block('selectElement(".li", true)') },
+  {
+    name: 'selectElement-root-false',
+    phase: 5,
+    wrong: block('selectElement(".li", true)'),
+    code: 'selector_not_in_layout',
+    right: block('selectElement("#ul") selectElement(".li", true)'),
+  },
   {
     name: 'target-nothing-in-parent',
     phase: 5,
     wrong: timeline('at 0s..1s [ selectElement("#ul .box") addClass("on") ] []'),
-  },
-  {
-    name: 'outside-container',
-    phase: 5,
-    wrong:
-      'timeline "main" in "#ul" using raf { at 0s..1s [ selectElement("#a") addClass("on") ] [] }\n',
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("#stage .box") addClass("on") ] []'),
   },
   {
     name: 'stagger-item-type',
     phase: 5,
     wrong: timeline('stagger 200ms ["#a", "#nope"] at 0s for 1s [ selectElement(@@item) ] []'),
+    code: 'unknown_css_id_in_selector',
+    right: timeline('stagger 200ms ["#a", "#b"] at 0s for 1s [ selectElement(@@item) ] []'),
   },
   {
-    name: 'jquery-only-selector',
+    name: 'select-eq-none',
     phase: 5,
-    wrong: timeline('at 0s..1s [ selectElement("li:eq(0)") addClass("on") ] []'),
+    wrong: timeline('at 0s..1s [ selectElement("#ul li:eq(3)") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("#ul li:eq(0)") addClass("on") ] []'),
+  },
+  {
+    name: 'select-body',
+    phase: 5,
+    wrong: timeline('at 0s..1s [ selectElement("body") addClass("on") ] []'),
+    code: 'selector_not_in_layout',
+    right: timeline('at 0s..1s [ selectElement("body .box") addClass("on") ] []'),
   },
   // Phase 6
   {

@@ -1,9 +1,12 @@
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
 import { cssStringsOf } from '../css/css-strings.js';
-import { cssStringIssues } from '../css/selector-validation.js';
+import { pageElementsOf } from '../css/selector-sources.js';
+import { type CssIssue, cssStartIssues, cssStringIssues } from '../css/selector-validation.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
-import { isProgram, type LibraryImport } from '../generated/ast.js';
+import { isProgram, type LibraryImport, type Program } from '../generated/ast.js';
+import { computedNames } from '../typing/element-kinds.js';
 import { BaseValidator } from './base-validator.js';
+import { diagnosticCode } from './codes.js';
 import { reportOnEntries } from './operation-call/library-host-names.js';
 
 /**
@@ -31,6 +34,57 @@ export class CssValidator extends BaseValidator {
         });
       }
     }
+  }
+
+  /** The same for what is put together (`"#card-" + n`), or comes from a list: with each value */
+  checkComputedNames(program: Program, accept: ValidationAcceptor): void {
+    const documentUri = program.$document?.uri?.toString();
+    if (!documentUri) return;
+    this.ensureCSSImportsRegistered(program, documentUri);
+    const written = new Set(
+      AstUtils.streamAst(program)
+        .flatMap(cssStringsOf)
+        .map(({ token }) => token.offset)
+    );
+    const reported = new Set<string>();
+    const report = (node: AstNode, { severity, code, subject, end, suggestions }: CssIssue) => {
+      const key = `${node.$cstNode?.offset}:${subject}`;
+      if (reported.has(key)) return;
+      reported.add(key);
+      accept(severity, `${subject}${end}`, { node, code, data: { code, suggestions } });
+    };
+    const names = computedNames(program);
+    const known = new Set(names.flatMap(({ node, isOpen }) => (isOpen ? [] : [node])));
+    for (const { text, isOpen, role, node, roots } of names) {
+      if (isOpen && known.has(node)) continue;
+      if (roots) this.checkInside(text, isOpen, roots, program, issue => report(node, issue));
+      if (written.has(node.$cstNode?.offset ?? -1)) continue;
+      const check = isOpen ? cssStartIssues : cssStringIssues;
+      for (const issue of check({ role, value: text }, this.services, program, documentUri)) {
+        report(node, issue);
+      }
+    }
+  }
+
+  /** `selectElement(".card", true)`: inside what is selected, which can have no card */
+  private checkInside(
+    text: string,
+    isOpen: boolean,
+    roots: readonly string[],
+    program: Program,
+    report: (issue: CssIssue) => void
+  ): void {
+    const page = pageElementsOf(this.services, program, program.$document?.uri?.toString() ?? '');
+    if (isOpen || !page || [text, ...roots].some(selector => selector.includes(','))) return;
+    const inside = roots.map(root => `${root} ${text}`);
+    if (page.matchesNothing(text) || !inside.every(page.matchesNothing)) return;
+    if (!page.isFixed && !this.services.validation.Settings.types) return;
+    report({
+      severity: page.isFixed ? 'error' : 'warning',
+      code: diagnosticCode('selector_not_in_layout'),
+      subject: `Nothing inside ${roots.map(root => `'${root}'`).join(' or ')} matches '${text}'`,
+      end: '',
+    });
   }
 
   /**

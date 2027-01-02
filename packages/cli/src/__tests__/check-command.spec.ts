@@ -325,17 +325,21 @@ describe('a selector that nothing matches', () => {
       encoding: 'utf-8',
     });
 
-  it('warns, also with the option that no longer does anything', () => {
+  it('is an error, also with the option that no longer does anything', () => {
     // --no-review: the program adds classes it never removes (class-never-removed)
     const result = run('--selector-not-in-layout', 'off', '--no-review');
     expect(result.stdout).toContain("'#runtime' is not in the layout (layout.html)");
     expect(result.stdout).toContain('selector_not_in_layout');
-    expect(result.stdout).toContain('0 errors, 1 warning');
+    expect(result.stdout).toContain('1 error, 0 warnings');
     expect(result.stderr).toContain('--selector-not-in-layout no longer does anything');
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
   });
 
-  it('`--no-types` turns it off', () => {
+  it('is a warning that `--no-types` turns off when the program puts elements in the page', () => {
+    const file = path.join(dir, 'p.eligian');
+    const adds = 'on leave [ selectElement("#a") setElementContent("<i></i>") ]';
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf-8').replace('raf {', `raf { ${adds}`));
+    expect(run('--no-review').stdout).toContain('0 errors, 1 warning');
     const result = run('--no-types', '--no-review');
     expect(result.stdout).toContain('0 errors, 0 warnings');
     expect(result.stderr).toBe('');
@@ -355,16 +359,10 @@ describe('check defaults (1.1.0)', () => {
   const isReviewCode = (code: string | undefined) =>
     (REVIEW_CODES as readonly (string | undefined)[]).includes(code);
 
-  it('a layout program with a CSS-only id warns with no flags', () => {
+  it('a layout program with a CSS-only id fails with no flags', () => {
     const result = check(['css-only-id.eligian', '--format', 'json']);
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
     expect(codesOf(result.stdout)).toContain('selector_not_in_layout');
-  }, 60000);
-
-  it('--no-types removes it', () => {
-    const result = check(['css-only-id.eligian', '--format', 'json', '--no-types']);
-    expect(result.status).toBe(0);
-    expect(codesOf(result.stdout)).not.toContain('selector_not_in_layout');
   }, 60000);
 
   it('--no-review removes the review warnings', () => {
