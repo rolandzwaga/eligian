@@ -39,6 +39,12 @@ action fade(ms) [ selectElement("#a") animate({ opacity: 1 }, ms) ]
 | `engine-failures.ts` | With which values an operation throws or does nothing, and the limits of its numbers |
 | `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)) |
 | `follow.ts` | The steps of an event, into the actions that it calls: which expression of the program a parameter stands for (`writtenAt`), and which ways of an `if` can be taken (`waysOf`) |
+| `check-conditions.ts` | What an `if` compares: always the same, or two values that are never equal; empty lists |
+| `refusals.ts` | The values that the engine refuses although their type is right, and the small languages in a text |
+| `shared-data.ts`, `play-order.ts` | What sets `$globaldata`, `$scope.variables` and stored keys, with which type, and whether that is certainly later than a read |
+| `events.ts` | What an event of Eligius or of the program gives its handlers |
+| `texts.ts`, `computed-names.ts` | The values that a selector or class name gets when it is put together (`"#card-" + n`) |
+| `follow-elements.ts`, `earlier-steps.ts` | What is selected and what is gone after each step, and which controllers are there |
 | `time-values.ts` | In which unit a place asks for a time, and the number that `500ms` is there. The compiler asks it too |
 | `durations.ts` | How long the steps of an event take, against its length: `stepsTooLong`, and for the editor `roomFor` a time and `busySeconds` |
 | `element-kinds.ts` | Which element each operation and controller gets, and whether it can work with that. What is in the page: `../html/page-elements.ts` |

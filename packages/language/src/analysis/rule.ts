@@ -18,6 +18,8 @@ export interface Found {
   readonly file?: { readonly path: string; readonly text: string };
   /** What to take out to solve it; absent when that needs more than one edit */
   readonly remove?: Span;
+  /** What has to be there instead */
+  readonly replace?: string;
 }
 
 /** One file that is analyzed, and the project it is in */

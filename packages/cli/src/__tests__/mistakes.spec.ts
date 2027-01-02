@@ -2,7 +2,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { CheckFileResult } from '@eligian/language';
+import { type CheckFileResult, findingKind } from '@eligian/language';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { checkPaths } from '../check/check-command.js';
 import { FILES, HEADER, MISTAKES } from './mistakes.js';
@@ -14,12 +14,26 @@ const BESIDE_THE_POINT: ReadonlySet<string> = new Set([
   'controller-imbalance',
 ]);
 
+/** Information, which only the rows of phase 11 are about */
+const isHint = (code: string) => findingKind(code) === 'hints' || code === 'class-removed-early';
+
 let dir: string;
 let results: ReadonlyMap<string, readonly string[]>;
 
-const codesOf = ({ diagnostics }: CheckFileResult) =>
+const HINTED: ReadonlySet<string> = new Set(
+  MISTAKES.filter(({ phase }) => phase === 11).flatMap(({ name }) => [
+    `${name}.eligian`,
+    `${name}.right.eligian`,
+  ])
+);
+
+const codesOf = ({ file, diagnostics }: CheckFileResult) =>
   diagnostics
-    .filter(({ code, severity }) => severity !== 'info' && !BESIDE_THE_POINT.has(code))
+    .filter(
+      ({ code, severity }) =>
+        (severity !== 'info' || (isHint(code) && HINTED.has(path.basename(file)))) &&
+        !BESIDE_THE_POINT.has(code)
+    )
     .map(({ code }) => code);
 
 beforeAll(async () => {
@@ -32,7 +46,11 @@ beforeAll(async () => {
     fs.writeFileSync(file, text.startsWith('languages') ? text : HEADER + text);
     return file;
   });
-  const checked = await checkPaths(files, { lint: true, review: true });
+  const checked = await checkPaths(files, {
+    lint: true,
+    review: true,
+    analysis: { scope: 'project', kinds: ['hints'] },
+  });
   results = new Map(checked.map(result => [path.basename(result.file), codesOf(result)]));
 }, 120_000);
 

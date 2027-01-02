@@ -8,6 +8,7 @@ import type { ReadText } from '../utils/program-files.js';
 import { type AnalysisCode, FINDING_KINDS, type FindingKind, findingKind } from './codes.js';
 import { largeAction } from './complexity.js';
 import { repeatedOperations } from './duplicates.js';
+import { HINT_RULES } from './hints.js';
 import { openProject, type ProjectFile } from './project.js';
 import type { Found, ProjectRule, Rule, Span } from './rule.js';
 import { STRUCTURE_RULES } from './structure.js';
@@ -22,6 +23,7 @@ const RULES: readonly (Rule | ProjectRule)[] = [
   repeatedOperations,
   ...STRUCTURE_RULES,
   largeAction,
+  ...HINT_RULES,
 ];
 
 export interface AnalysisOptions {
@@ -117,7 +119,7 @@ function toDiagnostic(
   document: LangiumDocument | undefined,
   code: AnalysisCode,
   severity: CheckDiagnostic['severity'],
-  { message, at, file, remove }: Found
+  { message, at, file, remove, replace }: Found
 ): CheckDiagnostic {
   const text = file ? TextDocument.create('', 'json', 0, file.text) : document!.textDocument;
   const range = ({ offset, end }: Span) => {
@@ -130,12 +132,14 @@ function toDiagnostic(
       endColumn: to.character + 1,
     };
   };
+  const fix = remove ? { ...range(remove), newText: '' } : undefined;
+  const quickFix = replace === undefined ? fix : { ...range(at), newText: replace };
   return {
     file: file?.path ?? document!.uri.fsPath,
     severity,
     message,
     ...range(at),
     code,
-    ...(remove ? { data: { quickFix: { ...range(remove), newText: '' } } } : {}),
+    ...(quickFix ? { data: { quickFix } } : {}),
   };
 }

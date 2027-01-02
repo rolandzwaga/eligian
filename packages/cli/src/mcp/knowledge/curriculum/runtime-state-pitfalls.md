@@ -33,7 +33,7 @@ Compiler: `using custom` is accepted without a diagnostic and compiled as an `an
 
 - A `custom` timeline therefore plays on the same 100 ms ticks as a `raf` one; no position source of your own runs behind it. Choose `raf` (see `provider-choice`). (probed: "a custom timeline plays on the same 100 ms ticks as a raf timeline")
 
-## Caught for ids only: selectors only in the CSS
+## Caught: selectors only in the CSS
 
 Compiler: a selector or class name is checked against the names of the imported CSS and of the layout HTML together, so a `#id` or `.class` that only the CSS declares is no error. When nothing in the program makes such an element, it is `selector_not_in_layout`. What kind of element it is counts too: `setFocus` on a plain `<div>` is the error `element-kind`.
 

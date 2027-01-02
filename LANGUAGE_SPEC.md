@@ -1,8 +1,15 @@
 # Eligian Language Specification
 
-**Version**: 1.22.0
+**Version**: 1.23.0
 **Last Updated**: 2027-01-02
 **Status**: Living Document - Updated with every language feature change
+
+**Recent Changes** (v1.23.0):
+- **A complete check** (spec 072): values that the engine refuses (`refused-value`), global data and
+  variables that nothing sets, both sides of an event, whole selectors against the layout, what
+  happened earlier in a block, conditions that are always the same, HTML, translations, and hints
+- `selector_not_in_layout` is an error when nothing in the program puts elements in the page
+- `// eligian-ignore` works for the few errors that depend on what the check cannot see, with a reason
 
 **Recent Changes** (v1.22.0):
 - **Runtime expressions** (section 7.4): every operator works with runtime values, in arguments,
@@ -4830,6 +4837,20 @@ block, that undoes the first. `captions-missing` is a button for captions in a p
 an empty text; `translation-placeholders` is a key whose translations do not have the same
 placeholders. All are warnings of the type check (`--no-types`).
 
+### 12.3f Hints
+
+Information about what is allowed and probably not meant. It never makes a check fail, and
+`--no-hints` or the setting `eligian.validation.hints` turns it off:
+
+- `milliseconds-expected`: a number of 10 or less where milliseconds are taken: `wait(2)` for `wait(2s)`
+- `selected-twice`: a `selectElement` directly after another one, which was for nothing
+- `does-nothing`: an event or an action without operations
+- `interaction-twice`: the same `play`, `pause`, `stop` or `run` on the same event and element, in one block
+- `result-not-used`: an operation that only gives a value, which nothing reads
+
+`class-removed-early` is one of the review (`--no-review`): of two events that overlap and add the
+same class to the same element, the end of the first removes it while the second goes on.
+
 ### 12.4 Hot-Reload Validation
 
 CSS validation automatically updates when CSS files change at runtime.
@@ -5176,6 +5197,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.23.0 | 2027-01-02 | **Spec 072 - A complete check**. Values: `refused-value`, `operation-data-type`, `parameter-two-types` (section 9.3). Shared data: `global-data-not-set`, `variable-not-set`, `storage-key-not-saved` (section 10.2). Events: `event-not-heard`, `event-not-sent`, `unknown-language`. Elements: whole selectors and names that are put together, `element-gone`, `controller-not-added`, `controller-added-twice`, `event-not-from-element`, `interactions-conflict`; `selector_not_in_layout` is an error when nothing in the program puts elements in the page. Conditions: `condition-always-same`, `comparison-never-equal`, `empty-list`, `unreachable-operation`. CSS, HTML and translations: `css-unknown-variable`, `css-unknown-animation`, `css-class-without-animation`, the `html-*` codes, `captions-missing`, `translation-missing`, `translation-placeholders`. Hints (section 12.3f). `// eligian-ignore` with a reason for the few errors that depend on what the check cannot see (section 2.1). |
 | 1.22.0 | 2027-01-02 | **Runtime expressions** (section 7.4): every operator works with runtime values, compiled to Eligius' `evaluate`. **Rules of Eligius' lint in the source**: `unknown-requested-action`, `unknown-message` (section 5.13), `unknown-template` (section 3.2.6), `forbidden-property` and `invalid-condition` (the text of a raw `when`); `break-outside-loop` for a raw `breakForEach()`, a `tween` without a `duration` in an open event (section 8.1.4), and an event action with the name of an action is an error (section 5.6). |
 | 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. **CSS in operations** (section 12.3c). |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |

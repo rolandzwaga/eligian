@@ -8,6 +8,23 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 Uses Eligius 4.18.0 (was 4.17.0).
 
+`eligian check` and VS Code find much more of what goes wrong while a presentation plays, before you play it.
+
+### Can fail now on code that passed before
+
+Everything below is described under *Added* and *Changed*. What is an error stops a compile:
+
+- a value that Eligius refuses or does nothing with (`refused-value`, `operation-data-type`), and arithmetic with what is no number (`runtime_operator_operand`);
+- global data and `$scope.variables` that nothing sets (`global-data-not-set`, `variable-not-set`);
+- a selector that nothing matches (`selector_not_in_layout`), when nothing in the program puts elements in the page;
+- an element that an earlier step removed (`element-gone`), and a controller that nothing adds (`controller-not-added`);
+- an event that does not exist and that the host module does not name (`unknown_event_name`), and a language that the program does not have (`unknown-language`);
+- an event action with the name of an action.
+
+When a page of your own sets the data or adds the element, and Eligian cannot see that, a comment with the reason keeps the program as it is: `// eligian-ignore global-data-not-set -- the page sets it`. It works for `selector_not_in_layout`, `global-data-not-set`, `variable-not-set`, `element-gone` and `controller-not-added`.
+
+The other new findings are warnings, which fail a check with `--max-warnings 0` or `--warnings-as-errors`: events that nothing hears or sends, conditions that are always the same, HTML, translations, names in CSS. `eligian smoke` has new warnings too. The hints are information and never fail.
+
 ### Added
 
 - **Expressions with values that are only known while playing.** Arithmetic (`+ - * / % **`), comparisons, `&&`, `||` and `!` work with parameters, variables, loop values and `$globaldata` now, in the arguments of operations and actions, in a `const` of an action, in a `with` and in an `if`:
@@ -41,6 +58,7 @@ Uses Eligius 4.18.0 (was 4.17.0).
 - `event-not-from-element`: an event that the element never gets (`submit` on a button, `ended` on a `<div>`). `interactions-conflict`: two interactions on one click of which the second undoes the first. `captions-missing`: a `CaptionsToggleController` in a program without captions.
 - **Translations are compared**: a key that one of the languages lacks, or a language without any text (`translation-missing`), and placeholders that differ between languages, or that a `PositionTextController` does not fill in (`translation-placeholders`).
 - **The small languages in a text** (`refused-value`): `formatDate("dd-mm-yyyy")`, the modifier of `getElementDimensions`, an invalid `pattern` and a `minLength` above `maxLength` in `validateForm`, a regular expression for `replaceString` and `replaceText` (which search for a text), a `PositionTextController` format without a placeholder, and tags in `setElementText`, `createElement` and `announceToScreenReader`.
+- **Hints**, which are information and never make a check fail (`--no-hints`, setting `eligian.validation.hints`): `wait(2)` and `animate({ … }, 2)`, which are milliseconds (`milliseconds-expected`, with a quick fix to `2s`), an element that is selected for nothing (`selected-twice`), an event or action without operations (`does-nothing`), the same interaction twice (`interaction-twice`), a result that nothing uses (`result-not-used`), and events that overlap of which the first takes away the class that the other still needs (`class-removed-early`).
 - **What a comment silences is no longer out of sight.** The summary of `eligian check` counts it (`2 silenced`), `--format json` lists it with its reason, and so do `eligian_check` and `eligian_verify` of the MCP server.
 - The MCP server tells agents to correct the cause of an error or warning, and that silencing it or turning off a check is no way to solve it. The new docs page `findings` says how to read one, and when a comment is right.
 

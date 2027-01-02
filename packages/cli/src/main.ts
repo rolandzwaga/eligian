@@ -402,6 +402,7 @@ export default function main(): void {
     .option('--no-duplicates', 'skip the search for operations that are written more than once')
     .option('--no-structure', 'skip the search for actions in the wrong place')
     .option('--no-complexity', 'skip the search for actions that are too big')
+    .option('--no-hints', 'skip the hints: what is allowed and probably not meant')
     .option(
       '--only <kinds>',
       `report only errors and findings of these kinds: ${FINDING_KINDS.join(', ')}`

@@ -97,13 +97,14 @@ function diagnostic(
   code: ReviewCode,
   message: string,
   location: MapLocation | undefined,
-  quickFix?: QuickFix
+  quickFix?: QuickFix,
+  severity: CheckDiagnostic['severity'] = 'warning'
 ): CheckDiagnostic {
   const line = location?.line ?? 1;
   const column = location?.column ?? 1;
   return {
     file: location?.file ?? file,
-    severity: 'warning',
+    severity,
     message,
     line,
     column,
@@ -289,6 +290,8 @@ interface WalkedAction {
   readonly id: string;
   readonly index: number;
   readonly startTime: number;
+  /** Infinity for an open range */
+  readonly endTime: number;
   readonly lifecycle: boolean;
   readonly start: readonly ClassEvent[];
   readonly end: readonly ClassEvent[];
@@ -331,6 +334,7 @@ function stateFindings(
       id: action.id,
       index,
       startTime: action.duration.start,
+      endTime: action.duration.end ?? Number.POSITIVE_INFINITY,
       lifecycle: action.name === LIFECYCLE_ACTION_NAME,
       start: start.filter(isClassEvent),
       end: end.filter(isClassEvent),
@@ -352,10 +356,18 @@ function stateFindings(
     reported.add(id);
     const mapped = compiled.map.actions[action.id];
     findings.push(
-      diagnostic(file, code, message, mapped?.[phase][at]?.location ?? mapped?.location)
+      diagnostic(
+        file,
+        code,
+        message,
+        mapped?.[phase][at]?.location ?? mapped?.location,
+        undefined,
+        code === 'class-removed-early' ? 'info' : 'warning'
+      )
     );
   };
   classFindings(walked, name, report);
+  overlapFindings(walked, report);
   otherStateFindings(walked, report);
   return findings;
 }
@@ -459,6 +471,42 @@ function classFindings(walked: readonly WalkedAction[], name: string, report: Re
         event.at,
         'state-not-restored',
         `addClass("${event.className}") on "${event.selector}" is in an end block, which a seek over the range never runs: add it in the start block of a range that begins here ("at 5s.." stays until the timeline is left), and remove it in that range's end block`
+      );
+    });
+  }
+}
+
+/** The classes that `events` leave on, or off, whatever was there before. */
+const leftBy = (events: readonly ClassEvent[], kind: ClassEvent['kind']): ReadonlySet<string> =>
+  new Set(
+    [...new Map(events.map(event => [classKey(event), event.kind] as const))].flatMap(
+      ([key, last]) => (key !== undefined && last === kind ? [key] : [])
+    )
+  );
+
+/** Two ranges that overlap and have the same class: the end of the first takes it from the other. */
+function overlapFindings(walked: readonly WalkedAction[], report: Report): void {
+  const ranges = walked
+    .filter(({ lifecycle }) => !lifecycle)
+    .map(action => ({ action, adds: leftBy(action.start, 'class-added') }));
+  for (const { action, adds } of ranges) {
+    const removes = leftBy(action.end, 'class-removed');
+    action.end.forEach(event => {
+      const key = classKey(event);
+      if (key === undefined || !adds.has(key) || !removes.has(key)) return;
+      const others = ranges.filter(other => other.action !== action && other.adds.has(key));
+      const needs = others.find(
+        ({ action: { startTime, endTime } }) =>
+          startTime < action.endTime && action.endTime < endTime
+      );
+      // Another one that starts then puts it back
+      if (!needs || others.some(other => other.action.startTime === action.endTime)) return;
+      report(
+        action,
+        'end',
+        event.at,
+        'class-removed-early',
+        `removeClass("${event.className}") on "${event.selector}" runs at ${action.endTime}s, and the event from ${needs.action.startTime}s${needs.action.endTime === Number.POSITIVE_INFINITY ? '' : ` to ${needs.action.endTime}s`} also adds this class and loses it then: let one event have the class for the whole time`
       );
     });
   }

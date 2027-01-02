@@ -1047,6 +1047,7 @@ describe('overlays', () => {
       'captions-file-missing',
       'captions-not-webvtt',
       'class-never-removed',
+      'class-removed-early',
       'controller-imbalance',
       'entry-timeline-without-enter',
       'gsap-not-installed',
@@ -1362,7 +1363,7 @@ describe('phase 2 generator', () => {
     );
     expect(SMOKE_CODES.length).toBeGreaterThan(0);
     for (const code of SMOKE_CODES) expect(sources.get(code), code).toBe('smoke');
-    expect(REVIEW_CODES).toHaveLength(15);
+    expect(REVIEW_CODES).toHaveLength(16);
     for (const code of REVIEW_CODES) expect(sources.get(code), code).toBe('review');
     expect(sources.get('unknown-listener-action')).toBe('validator');
   }, 120_000);
@@ -1743,7 +1744,7 @@ it('only the docs page about findings says how to silence one', () => {
     .readdirSync(CURRICULUM, { recursive: true, encoding: 'utf8' })
     .filter(file => file.endsWith('.md'));
   const found = pages.filter(file =>
-    /eligian-ignore \w|--no-(?:types|lint|review|css|a11y|unused|duplicates|structure|complexity)/.test(
+    /eligian-ignore \w|--no-(?:types|lint|review|css|a11y|unused|duplicates|structure|complexity|hints)/.test(
       readText(path.join(CURRICULUM, file))
     )
   );

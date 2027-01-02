@@ -271,11 +271,6 @@ export const MISTAKES: readonly Mistake[] = [
     right: block('setOperationData({ arrayData: ["b", "a"] }) sortArray()'),
   },
   {
-    name: 'substring-reversed',
-    phase: 11,
-    wrong: block('setOperationData({ textContent: "abcdef" }) substringText(4, 2)'),
-  },
-  {
     name: 'regex-param',
     phase: 2,
     wrong:
@@ -1099,11 +1094,19 @@ export const MISTAKES: readonly Mistake[] = [
     right: beside('init [ on click "#btn" toggle ]\n'),
   },
   // Phase 11
-  { name: 'wait-seconds', phase: 11, wrong: block('wait(2)') },
+  {
+    name: 'wait-seconds',
+    phase: 11,
+    wrong: block('wait(2)'),
+    code: 'milliseconds-expected',
+    right: block('wait(2s)'),
+  },
   {
     name: 'ms-vs-s',
     phase: 11,
     wrong: beside('action act() [ selectElement("#a") animate({ opacity: 1 }, 2) ]'),
+    code: 'milliseconds-expected',
+    right: beside('action act() [ selectElement("#a") animate({ opacity: 1 }, 2s) ]'),
   },
   {
     name: 'key-duplicate',
@@ -1117,6 +1120,8 @@ export const MISTAKES: readonly Mistake[] = [
     name: 'click-duplicate',
     phase: 11,
     wrong: beside('init [ on click "#btn" pause on click "#btn" pause ]\n'),
+    code: 'interaction-twice',
+    right: beside('init [ on click "#btn" pause ]\n'),
   },
   {
     name: 'overlap-same-element',
@@ -1124,44 +1129,41 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'at 0s..2s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]\nat 1s..3s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]'
     ),
-  },
-  {
-    name: 'animate-unused-overlap',
-    phase: 11,
-    wrong: block('animate({ opacity: 0 }, 500) animate({ opacity: 1 }, 500)'),
+    code: 'class-removed-early',
+    right: timeline(
+      'at 0s..2s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]\nat 2s..3s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]'
+    ),
   },
   {
     name: 'unused-result',
     phase: 11,
     wrong: beside('action act() [ selectElement("#a") getTextContent() ]'),
+    code: 'result-not-used',
+    right: beside(
+      'action act() [ selectElement("#a") getTextContent() log($operationdata.textContent) ]'
+    ),
   },
   {
     name: 'useless-select',
     phase: 11,
     wrong: block('selectElement("#b") selectElement("#a") addClass("on")'),
+    code: 'selected-twice',
+    right: block('addClass("on")'),
   },
-  { name: 'empty-event', phase: 11, wrong: timeline('at 0s..1s [] []') },
+  {
+    name: 'empty-event',
+    phase: 11,
+    wrong: timeline('at 0s..1s [] []'),
+    code: 'does-nothing',
+    right: timeline('at 0s..1s [ log(1) ] []'),
+  },
   {
     name: 'seq-with-unused-endable',
     phase: 11,
     wrong:
       'action act() [ ]\ntimeline "main" in "#stage" using raf {\nsequence { act() for 1s }\n}\n',
-  },
-  {
-    name: 'listener-in-timeline-loop',
-    phase: 11,
-    wrong: timeline('on enter [ on click "#btn" pause ]\nat 0s..1s [ log(1) ] []'),
-  },
-  {
-    name: 'animate-not-restored',
-    phase: 11,
-    wrong: timeline('at 0s..1s [ selectElement("#a") animate({ opacity: 0 }, 500) ] []'),
-  },
-  {
-    name: 'hidden-animate',
-    phase: 11,
-    wrong: timeline(
-      'at 0s..1s [ selectElement("#a") setStyle({ display: "none" }) animate({ opacity: 1 }, 500) ] []'
-    ),
+    code: 'does-nothing',
+    right:
+      'action act() [ log(1) ]\ntimeline "main" in "#stage" using raf {\nsequence { act() for 1s }\n}\n',
   },
 ];

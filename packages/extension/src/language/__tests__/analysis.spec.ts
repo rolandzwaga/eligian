@@ -183,7 +183,7 @@ describe('registerAnalysis (the language server)', () => {
       'p.eligian': ['s.css:3 css-unused-class'],
     });
     expect(
-      await show({ 'q.eligian': program('addClass("on") wait(1) removeClass("on")') })
+      await show({ 'q.eligian': program('addClass("on") wait(100) removeClass("on")') })
     ).toEqual({
       'p.eligian': [],
     });
@@ -313,6 +313,28 @@ timeline "t" in "body" using raf {\n  at 0s..1s twice()\n}\n`;
       }),
     ]);
   });
+
+  test('has a quick fix that gives a time its unit', async () => {
+    const { services, show } = start(QUIET);
+    const text = 'timeline "t" in "body" using raf {\n  at 0s..9s [ wait(2) ] []\n}\n';
+    expect((await show({ 'p.eligian': text }))['p.eligian']).toEqual([
+      'p.eligian:2 milliseconds-expected',
+    ]);
+    const uri = uriOf('p.eligian');
+    const document = services.shared.workspace.LangiumDocuments.getDocument(URI.parse(uri))!;
+    const range = { start: { line: 1, character: 19 }, end: { line: 1, character: 20 } };
+    const actions = await services.lsp.CodeActionProvider!.getCodeActions(document, {
+      textDocument: { uri },
+      range,
+      context: { diagnostics: [{ range, message: '', code: 'milliseconds-expected' }] },
+    });
+    expect(actions).toEqual([
+      expect.objectContaining({
+        title: 'Change to 2s',
+        edit: { changes: { [uri]: [{ range, newText: '2s' }] } },
+      }),
+    ]);
+  });
 });
 
 describe("Eligius' lint", () => {
@@ -388,7 +410,7 @@ init [
   });
 
   test('shows what is written twice, unless the setting is off', async () => {
-    const row = '[\n  selectElement("#a")\n  wait(1)\n  show()\n]';
+    const row = '[\n  selectElement("#a")\n  wait(100)\n  show()\n]';
     const text = `styles "./s.css"\ntimeline "t" in "#stage" using raf {\n at 0s..1s ${row}\n at 1s..2s ${row}\n}`;
     const texts = { 'p.eligian': text.replace(/show\(\)/g, 'setElementText("a")') };
     expect((await start().show(texts))['p.eligian']).toEqual(['p.eligian:4 repeated-operations']);

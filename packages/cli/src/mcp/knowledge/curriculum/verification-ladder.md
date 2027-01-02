@@ -38,7 +38,7 @@ The review pass reports mistakes that compile but misbehave at runtime:
 
 `css-*`: CSS a browser skips. `unused-*`, `css-unused-class`: unused. Remove it.
 
-Information only: `repeated-operations`, `same-action`, `action-for-one-program`, `large-action`. Before you change a shared action: `eligian_project` with `touches`.
+Information only: `repeated-operations`, `same-action`, `large-action`, `milliseconds-expected`. Before you change a shared action: `eligian_project` with `touches`.
 
 The `a11y-*` codes are people who are left out: an image without text, a button without a name, a click without a key.
 

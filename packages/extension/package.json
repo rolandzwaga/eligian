@@ -124,6 +124,11 @@
           "default": true,
           "description": "Show actions that are too big (source 'Eligian'): more than 25 operations, more than 5 parameters, or a nesting deeper than 3. Information only."
         },
+        "eligian.validation.hints": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show what is allowed and probably not meant (source 'Eligian'): 'wait(2)', which is 2 milliseconds, an element that is selected for nothing, an action or event that does nothing, the same interaction twice, and a result that nothing uses. Information only."
+        },
         "eligian.preview.highlightActiveEvents": {
           "type": "boolean",
           "default": true,

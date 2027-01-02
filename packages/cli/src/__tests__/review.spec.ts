@@ -63,10 +63,11 @@ describe('reviewConfig', () => {
     };
   }
 
-  it('REVIEW_CODES has fifteen codes in order', () => {
+  it('REVIEW_CODES has sixteen codes in order', () => {
     expect(REVIEW_CODES).toEqual([
       'controller-imbalance',
       'class-never-removed',
+      'class-removed-early',
       'state-not-restored',
       ...TIMELINE_REVIEW_CODES,
       'asset-file-missing',
@@ -75,7 +76,7 @@ describe('reviewConfig', () => {
       'lottie-web-not-installed',
       'gsap-not-installed',
     ]);
-    expect(REVIEW_CODES).toHaveLength(15);
+    expect(REVIEW_CODES).toHaveLength(16);
   });
 
   it('timeline findings become located warnings', async () => {
@@ -498,5 +499,40 @@ describe('entry-timeline-without-enter', () => {
 
   it('a single timeline without on enter: 0', async () => {
     expect(await codesOf(entry('single'))).toEqual([]);
+  });
+});
+
+describe('class-removed-early: events that overlap and have the same class', () => {
+  const event = (range: string) =>
+    `  at ${range} [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]`;
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eligian-overlap-'));
+    fs.writeFileSync(path.join(dir, 's.css'), '#a.on { color: red }');
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const early = async (ranges: readonly string[]) => {
+    const file = path.join(dir, 'p.eligian');
+    fs.writeFileSync(
+      file,
+      ['styles "./s.css" timeline "t" in "body" using raf {', ...ranges.map(event), '}'].join('\n')
+    );
+    return (await review(file)).filter(({ code }) => code === 'class-removed-early');
+  };
+
+  it.each([
+    { ranges: ['0s..2s', '1s..3s'], line: 2 },
+    { ranges: ['0s..5s', '1s..3s'], line: 3 },
+    { ranges: ['0s..2s', '1s..'], line: 2 },
+  ])('$ranges → a hint at line $line', async ({ ranges, line }) => {
+    expect(await early(ranges)).toMatchObject([{ line, severity: 'info' }]);
+  });
+
+  it.each([
+    { ranges: ['0s..2s', '2s..3s'] },
+    { ranges: ['0s..2s', '0s..2s'] },
+    { ranges: ['0s..2s', '1s..3s', '2s..3s'] },
+  ])('$ranges → 0', async ({ ranges }) => {
+    expect(await early(ranges)).toEqual([]);
   });
 });

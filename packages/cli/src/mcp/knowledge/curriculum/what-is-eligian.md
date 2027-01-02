@@ -86,7 +86,7 @@ Eligian checks far more than syntax, and the checks are the main reason to write
 - **Types** are inferred: a call is checked against what the action does with each argument, through the actions that it calls, and the fields of items, constants, `$operationdata` and local `loadJson` files are known. So leave annotations out, except to say more than the action does: `string`, `number`, `boolean`, `object`, `array`, `"on" | "off"`, `string[]`, `{ title: string, year?: number }`.
 - **Eligius lint**: the compiled configuration is linted by Eligius' own linter, findings mapped back to the source line.
 - **Review**: warnings for mechanical runtime pitfalls, such as a controller added in `on enter` that `on leave` does not remove (`controller-imbalance`) a class that is added and never removed (`class-never-removed`) or a state that a seek would leave wrong (`state-not-restored`).
-- **Project**: what nothing uses (`unused-*`, warnings), and as information what is written twice (`repeated-operations`, `same-action`), in the wrong place (`action-for-one-program`) or too big (`large-action`).
+- **Project**: what nothing uses (`unused-*`, warnings), and as information what is written twice (`repeated-operations`, `same-action`), in the wrong place (`action-for-one-program`) or too big (`large-action`), and what is probably not meant (`milliseconds-expected`, `does-nothing`).
 
 Every diagnostic carries a code; `diagnostics` lists them all with the overlay that explains the fix.
 

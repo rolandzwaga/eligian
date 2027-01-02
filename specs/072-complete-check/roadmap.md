@@ -198,12 +198,16 @@ Done on 2027-01-02, in `packages/cli/src/smoke/silent-failures.ts`. The operatio
 
 Info, which never makes a check fail: `wait(2)` and `animate(…, 2)`, two handlers for the same key, events that overlap and change the same class, a result that nothing uses, two selections in a row, an empty event. Each stays only when it is quiet on all examples; otherwise it is dropped, and this section says so.
 
+Done on 2027-01-02, as a kind of finding of the folder (`analysis/hints.ts`: `milliseconds-expected`, `selected-twice`, `does-nothing`, `interaction-twice`, `result-not-used`; `--no-hints`), and `class-removed-early` in the review pass. All are quiet on the examples. `result-not-used` leaves out `getElementDimensions` and `getScrollPosition`: `scaleIn` in the example library asks for the size to make the browser draw first. Out of the table, because they are ways of writing and no mistakes: `substringText(4, 2)`, which JavaScript swaps; two `animate` calls in a row, which run after each other; `on click` in `on enter`, which the engine adds again each time and `controller-imbalance` already reports; an animation that nothing undoes, which is how something appears and stays; and an animation of something hidden, which a later event can show. `check:examples`: 4.0 s.
+
 ### Phase 12: docs and release
 
 1. The pages for the new codes, the patterns and decisions for agents that change, `LANGUAGE_SPEC.md`, `typing/README.md` and the changelog, which starts with what can fail now.
 2. Eligius: open its PR, the release by the user, and Eligian on the published version.
 3. One PR for Eligian with the version bumps; the user publishes.
 4. Optional, and only when the user asks for it: an eval run before and after, to see whether AI models need fewer rounds.
+
+Done on 2027-01-02: 1. `LANGUAGE_SPEC.md` is 1.23.0. Waiting for the release of Eligius: 2 and 3.
 
 ## 5. Open questions
 

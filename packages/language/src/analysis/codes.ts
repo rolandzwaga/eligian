@@ -18,13 +18,18 @@ export const ANALYSIS_CODES = [
   'same-action',
   'action-for-one-program',
   'large-action',
+  'milliseconds-expected',
+  'selected-twice',
+  'does-nothing',
+  'interaction-twice',
+  'result-not-used',
   'ignore-invalid',
   'ignore-unused',
 ] as const;
 export type AnalysisCode = (typeof ANALYSIS_CODES)[number];
 
 /** What `eligian check --only` can choose, and what an option or a setting turns off */
-export const FINDING_KINDS = ['unused', 'duplicates', 'structure', 'complexity'] as const;
+export const FINDING_KINDS = ['unused', 'duplicates', 'structure', 'complexity', 'hints'] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 const KINDS: Readonly<Record<string, FindingKind>> = {
@@ -35,6 +40,11 @@ const KINDS: Readonly<Record<string, FindingKind>> = {
   'same-action': 'structure',
   'action-for-one-program': 'structure',
   'large-action': 'complexity',
+  'milliseconds-expected': 'hints',
+  'selected-twice': 'hints',
+  'does-nothing': 'hints',
+  'interaction-twice': 'hints',
+  'result-not-used': 'hints',
 };
 
 /** The kind of a code; undefined for what has none yet */
@@ -44,6 +54,7 @@ export const findingKind = (code: string): FindingKind | undefined =>
 export const REVIEW_CODES = [
   'controller-imbalance',
   'class-never-removed',
+  'class-removed-early',
   'state-not-restored',
   ...TIMELINE_REVIEW_CODES,
   'asset-file-missing',

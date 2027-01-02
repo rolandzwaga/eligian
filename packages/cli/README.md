@@ -248,6 +248,14 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 - **Actions that are too big:** information too; `--no-complexity` skips it.
   - `large-action`: more than 25 operations, more than 5 parameters, or a `for`, `if` or
     `with` that is nested more than 3 deep.
+- **Hints:** what is allowed and probably not meant. Information too; `--no-hints` skips it.
+  - `milliseconds-expected`: `wait(2)`, which is 2 milliseconds (write `wait(2s)`).
+  - `selected-twice`: two `selectElement` calls in a row, the first for nothing.
+  - `does-nothing`: an event or an action without operations.
+  - `interaction-twice`: the same `on click "#next" pause` two times in one block.
+  - `result-not-used`: an operation that only gives a value, which nothing reads.
+  - The review pass has one as well, `class-removed-early`: events that overlap add the same
+    class, and the end of the first removes it for both.
 - **Keep one on purpose** with a comment on the line above, for any warning in an
   `.eligian` file: `// eligian-ignore unused-action -- the host starts it`. An
   error cannot be ignored, except the few that depend on what the check cannot see; those
@@ -275,7 +283,8 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--no-duplicates` | Skip the search for operations that are written more than once. |
 | `--no-structure` | Skip the search for actions in the wrong place. |
 | `--no-complexity` | Skip the search for actions that are too big. |
-| `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`, `complexity`. |
+| `--no-hints` | Skip the hints. |
+| `--only <kinds>` | Report only errors and findings of these kinds: `unused`, `duplicates`, `structure`, `complexity`, `hints`. |
 | `--selector-not-in-layout off\|ids\|all` | No longer does anything, and will be removed: the check is always on. |
 
 Exit codes: **0** clean (warnings within the limit), **1** errors or too many

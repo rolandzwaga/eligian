@@ -39,7 +39,7 @@ timeline "main" in "#stage" using raf {
 
 ## Pitfalls
 
-- A name that is not in the operation data at that point is skipped without an error.
+- A name that is not in the operation data at that point is skipped; `check` warns of it (`operation-data-not-set`).
 - The properties stay in the operation data as well; only `propertyNames` is erased.
 - Global data lasts for the whole presentation: a seek or leaving a timeline does not undo it.
   Reset it in `on enter` when a re-entry should start clean.

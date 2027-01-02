@@ -1,6 +1,7 @@
 /**
- * 'Remove …' for what nothing uses (spec 069). The analysis runs again for it: the finding comes
- * back from the editor without its data, and the text can be newer than the finding.
+ * 'Remove …' for what nothing uses (spec 069), and 'Change to …' for a hint. The analysis runs again
+ * for it: the finding comes back from the editor without its data, and the text can be newer than
+ * the finding.
  */
 import type { LangiumDocument } from 'langium';
 import { type CodeAction, CodeActionKind, type Diagnostic } from 'vscode-languageserver';
@@ -31,7 +32,7 @@ export function removeUnusedCodeActions(
     const name = document.textDocument.getText(diagnostic.range).split('\n')[0];
     return [
       {
-        title: `Remove '${name}'`,
+        title: fix.newText ? `Change to ${fix.newText}` : `Remove '${name}'`,
         kind: CodeActionKind.QuickFix,
         diagnostics: [diagnostic],
         isPreferred: true,
