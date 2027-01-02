@@ -391,7 +391,7 @@ export function actionArgumentProblems(
       : [...refusals.values()].map(({ found, by }) =>
           refusedProblem(
             found,
-            `Parameter '${parameter.name}${found.path}' of ${owner}${found.refusal.severity === 'warning' ? `, for '${by}'` : ''}`,
+            `Parameter '${parameter.name}${found.path}' of ${owner}${found.refusal.severity === 'warning' && by !== OPERATOR ? `, for '${by}'` : ''}`,
             by
           )
         )),
@@ -423,9 +423,11 @@ function reach(
   return field && property ? step(property.value, `.${field[0]}`, field[1].type) : [];
 }
 
-const describeUse = ({ receiver, input }: ParameterUse): string =>
+export const describeUse = ({ receiver, input }: ParameterUse): string =>
   receiver === 'for'
     ? "the 'for' that goes through it"
     : receiver === OPERATOR
-      ? `the operator '${input}' in it`
+      ? input === 'divisor'
+        ? 'a division in it'
+        : `the operator '${input}' in it`
       : `'${input}' of '${receiver}'`;

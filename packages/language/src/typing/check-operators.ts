@@ -27,6 +27,20 @@ export const calculatedWith = (expression: OperatorExpression): readonly Express
 const isNoNumber = (text: unknown): boolean =>
   typeof text === 'string' && (text.trim() === '' || Number.isNaN(Number(text)));
 
+/** The divisor of `n / 0` and `n % 0` */
+export const divisorOf = (expression: OperatorExpression): Expression | undefined =>
+  isBinaryExpression(expression) && (expression.op === '/' || expression.op === '%')
+    ? expression.right
+    : undefined;
+
+export function dividesByZero(expression: OperatorExpression): string | undefined {
+  const divisor = divisorOf(expression);
+  const type = divisor && typeOf(divisor);
+  return type?.kind === 'literal' && type.value === 0
+    ? `Dividing by 0 gives ${isBinaryExpression(expression) && expression.op === '%' ? 'no number' : 'an infinite number'}`
+    : undefined;
+}
+
 /**
  * The operand that is no number. A text that is read while playing can have a number in it, such as
  * that of a form field, so that one is only reported when every text it can be is known.

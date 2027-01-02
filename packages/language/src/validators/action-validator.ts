@@ -13,6 +13,7 @@ import type {
   SequenceItem,
   TimelineLifecycle,
 } from '../generated/ast.js';
+import { typeConflict } from '../typing/inferred-types.js';
 import { unitConflict } from '../typing/time-values.js';
 import { operationCallsIn, operationListsOf } from '../utils/operation-lists.js';
 import { BaseValidator } from './base-validator.js';
@@ -93,6 +94,13 @@ export class ActionValidator extends BaseValidator {
       const message = unitConflict(parameter);
       if (message) {
         accept('error', message, { node: parameter, code: diagnosticCode('parameter-two-units') });
+      }
+      const conflict = this.services.validation.Settings.types && typeConflict(parameter);
+      if (conflict) {
+        accept('warning', conflict, {
+          node: parameter,
+          code: diagnosticCode('parameter-two-types'),
+        });
       }
     }
   }

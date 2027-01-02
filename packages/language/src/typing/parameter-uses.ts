@@ -29,7 +29,7 @@ import {
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { changedNames, conditionsAround, fillingOf } from './branch-conditions.js';
-import { calculatedWith } from './check-operators.js';
+import { calculatedWith, divisorOf } from './check-operators.js';
 import { ALWAYS, all, type Condition, fillIn, sameName, UNKNOWN } from './conditions.js';
 import { broadcastType } from './events.js';
 import { itemsOf, readOf, writtenNames } from './expression-types.js';
@@ -312,6 +312,9 @@ export function usesOf(action: Receiving, visiting: ReadonlySet<Receiving> = new
       for (const operand of calculatedWith(node)) {
         note(node, operand, [{ type, receiver: OPERATOR, input: node.op, when: ALWAYS, depth: 0 }]);
       }
+      note(node, divisorOf(node), [
+        { type: ANY, receiver: OPERATOR, input: 'divisor', when: ALWAYS, depth: 0 },
+      ]);
     } else if (isOperationCall(node)) {
       calls.push([node, calledAction(node)]);
       // `optional` is about the whole argument

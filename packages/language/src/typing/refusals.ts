@@ -265,6 +265,10 @@ const RULES: Readonly<Record<string, Rule>> = {
   }),
   'math.args[]': mathValue,
   'math.functionName': mathFunction,
+  'operator.divisor': type =>
+    type.kind === 'literal' && type.value === 0
+      ? warning('the action divides by it, so this cannot be 0')
+      : undefined,
   'reparentElement.newParentSelector': text(value =>
     value.trim().startsWith('<')
       ? error('it is HTML, not a selector')

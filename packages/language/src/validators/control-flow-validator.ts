@@ -1,6 +1,21 @@
 import { findForbiddenProperty } from 'eligius/metadata';
 import type { ValidationAcceptor } from 'langium';
-import type { ForStatement, IfStatement, OperationCall } from '../generated/ast.js';
+import {
+  type BinaryExpression,
+  type BreakStatement,
+  type ContinueStatement,
+  type ForStatement,
+  type IfStatement,
+  isOperationStatement,
+  type OperationCall,
+  type StaggerBlock,
+} from '../generated/ast.js';
+import {
+  comparisonProblem,
+  fixedCondition,
+  isEmptyList,
+  neverCompared,
+} from '../typing/check-conditions.js';
 import { collectionProblem, conditionProblem } from '../typing/check-control-flow.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { writtenTexts } from '../utils/written-texts.js';
@@ -20,6 +35,64 @@ export class ControlFlowValidator extends BaseValidator {
       node,
       property: 'condition',
       code: diagnosticCode('if-condition-not-boolean'),
+    });
+  }
+
+  /** `n > 5 && n < 3`, and what an `if` around it already says */
+  checkFixedCondition(node: IfStatement, accept: ValidationAcceptor): void {
+    const message = this.services.validation.Settings.types && fixedCondition(node);
+    if (!message) return;
+    accept('warning', message, {
+      node,
+      property: 'condition',
+      code: diagnosticCode('condition-always-same'),
+    });
+  }
+
+  /** `age == 5` where `age` is a text */
+  checkComparison(node: BinaryExpression, accept: ValidationAcceptor): void {
+    const problem = this.services.validation.Settings.types && comparisonProblem(node);
+    if (!problem) return;
+    const code = diagnosticCode('comparison-never-equal');
+    accept('warning', problem.message, {
+      node: problem.node ?? node,
+      code,
+      data: { code, suggestions: problem.suggestions ?? [] },
+    });
+  }
+
+  /** `act("bgi")` where `act` only knows `"big"` */
+  checkComparedArguments(call: OperationCall, accept: ValidationAcceptor): void {
+    if (!this.services.validation.Settings.types) return;
+    const code = diagnosticCode('comparison-never-equal');
+    for (const { index, message, suggestions } of neverCompared(call)) {
+      accept('warning', message, {
+        node: call,
+        property: 'args',
+        index,
+        code,
+        data: { code, suggestions },
+      });
+    }
+  }
+
+  /** What stands after a `break` or `continue` in the same list */
+  checkAfterJump(node: BreakStatement | ContinueStatement, accept: ValidationAcceptor): void {
+    const list: unknown = Reflect.get(node.$container, node.$containerProperty ?? '');
+    const next: unknown = Array.isArray(list) ? list[(node.$containerIndex ?? 0) + 1] : undefined;
+    if (!this.services.validation.Settings.types || !isOperationStatement(next)) return;
+    const word = node.$type === 'BreakStatement' ? 'break' : 'continue';
+    accept('warning', `This never runs: it comes after a '${word}'`, {
+      node: next,
+      code: diagnosticCode('unreachable-operation'),
+    });
+  }
+
+  checkEmptyList(node: ForStatement | StaggerBlock, accept: ValidationAcceptor): void {
+    if (!this.services.validation.Settings.types || !isEmptyList(node)) return;
+    accept('warning', 'This list is empty, so nothing happens for it', {
+      node: node.$type === 'ForStatement' ? node.collection : node.items,
+      code: diagnosticCode('empty-list'),
     });
   }
 

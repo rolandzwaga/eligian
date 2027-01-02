@@ -27,7 +27,11 @@ export type BaseName = 'string' | 'number' | 'boolean';
 export type NumberMeaning = TNumberMetadata;
 
 export type Type =
-  | { readonly kind: 'any' }
+  /**
+   * `texts`: it is a text all the same, as what a visitor fills in, which can be a number to count
+   * with. `true` for any text, or all that it can be.
+   */
+  | { readonly kind: 'any'; readonly texts?: true | readonly string[] }
   | {
       readonly kind: 'base';
       readonly name: BaseName;
@@ -91,9 +95,9 @@ export const members = (type: Type): readonly Type[] => (type.kind === 'union' ?
 /** One of `types`, each once; `any` when one of them is */
 export function union(types: readonly Type[]): Type {
   const all = types.flatMap(members);
-  if (all.some(({ kind }) => kind === 'any')) return ANY;
   const each = [...new Map(all.map(type => [JSON.stringify(type), type])).values()];
-  return each.length === 1 ? each[0] : { kind: 'union', of: each };
+  if (each.length === 1) return each[0];
+  return all.some(({ kind }) => kind === 'any') ? ANY : { kind: 'union', of: each };
 }
 
 /** The type that JSON calls `name`, and that an author writes as `name`: `string`, `object`, … */

@@ -125,9 +125,12 @@ const TYPE_CHECKS: ReadonlySet<string> = new Set([
   'parameter_type',
   'unknown-field',
   'operation-data-not-set',
+  'comparison-never-equal',
+  'condition-always-same',
   'controller-added-twice',
   'controller-not-added',
   'element-gone',
+  'empty-list',
   'event-not-heard',
   'event-not-sent',
   'unknown-language',
@@ -135,7 +138,9 @@ const TYPE_CHECKS: ReadonlySet<string> = new Set([
   'variable-not-set',
   'storage-key-not-saved',
   'longer-than-event',
+  'parameter-two-types',
   'selector_not_in_layout',
+  'unreachable-operation',
 ]);
 
 function hasRun(code: string, ran: Ran): boolean {

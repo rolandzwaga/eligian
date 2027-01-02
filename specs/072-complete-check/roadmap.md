@@ -156,6 +156,8 @@ Done on 2027-01-02, in `typing/earlier-steps.ts` (`element-gone`, `controller-no
 
 The expressions of an `if` say what Eligius does with them, so what a comparison of two types gives is tried on the engine first.
 
+Done on 2027-01-02, in `typing/check-conditions.ts` (`condition-always-same`, `comparison-never-equal`, `empty-list`, `unreachable-operation`), `typing/inferred-types.ts` (`parameter-two-types`), `typing/refusals.ts` (0 as a divisor) and `typing/element-kinds.ts` (the values of form fields). `==` of Eligius is `===`, and `<` converts, so there only what can never be a number counts. A text of a form stays `any` with `texts`, because an author may calculate with it. Silent: an `if` that is only a constant, which is a switch; an `else if` that is always true after the one before it (`n > 5`, then `n <= 5`), which is a way of writing; and a condition that the one caller of an action decides, because the action can be meant for more. A text that no call gives is only reported when it looks like one that is compared. Out of the table: `n + 1 + s` with a text `s`, which joins as it should. `check:examples`: 3.3 s.
+
 ### Phase 8: small languages inside texts
 
 | Text | What is checked |

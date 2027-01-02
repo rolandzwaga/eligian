@@ -3,7 +3,8 @@
  * taken together. Only for the editor; a call is checked against each use on its own.
  */
 import type { Parameter } from '../generated/ast.js';
-import { follows } from './conditions.js';
+import { describeUse, expected } from './check-arguments.js';
+import { canHold, follows } from './conditions.js';
 import { declaredType } from './expression-types.js';
 import { type ParameterUse, usesOfParameter } from './parameter-uses.js';
 import {
@@ -108,6 +109,25 @@ export const inferredType = (parameter: Parameter): Type =>
   usesOfParameter(parameter)
     .map(use => written(askedBy(use)))
     .reduce((type: Type | undefined, next) => type && both(type, next), ANY) ?? ANY;
+
+const isBase = (type: Type): boolean => members(type).every(({ kind }) => kind === 'base');
+const isCollection = (type: Type): boolean =>
+  members(type).every(({ kind }) => kind === 'list' || kind === 'object');
+
+/** Why no value is right for every use of `parameter`: a list in one place, a number in another */
+export function typeConflict(parameter: Parameter): string | undefined {
+  if (parameter.type) return undefined; // each use is compared with it
+  const uses = usesOfParameter(parameter).filter(({ depth }) => depth === 0);
+  const conflict = uses
+    .filter(({ type }) => isCollection(type))
+    .flatMap(one => uses.filter(({ type }) => isBase(type)).map(other => [one, other] as const))
+    .find(([one, other]) => canHold(one.when, other.when) === 'possible');
+  if (!conflict) return undefined;
+  const [one, other] = conflict.map(
+    use => `${describeUse(use)} takes ${expected(use.type).replace(/^(?=[a-z]+$)/, 'type ')}`
+  );
+  return `No value of '${parameter.name}' is right for both: ${one}, and ${other}`;
+}
 
 /** The type of a parameter: as it is declared, and otherwise as it is used */
 export function parameterType(parameter: Parameter): {

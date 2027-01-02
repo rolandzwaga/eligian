@@ -363,7 +363,7 @@ describe('messages (spec 067)', () => {
       ['directly', 'setElementContent(answer, "overwrite")', 'answer'],
       ['in a concatenation', 'setElementContent("<b>" + answer, "overwrite")', '"<b>" + answer'],
       ['through a constant', 'const x = "a" + answer setElementContent(@x, "overwrite")', '@x'],
-      ['in a block', 'if (1 == 1) { setElementContent(answer, "overwrite") }', 'answer'],
+      ['in a block', 'if (answer != "no") { setElementContent(answer, "overwrite") }', 'answer'],
       ['through an action', 'write(answer)', 'answer'],
       [
         'through an operation that makes a text',

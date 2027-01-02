@@ -4781,6 +4781,13 @@ again. `controller-not-added` is a controller that is read or removed and that n
 `controller-added-twice` the same one with the same settings twice on one element, and an attribute
 in `getAttributesFromElement` that no selected element has is `unknown-field`.
 
+**Conditions that say nothing.** `condition-always-same` is an `if` of which the condition is always
+or never true, by itself (`n > 5 && n < 3`) or after the `if` around or before it; only a constant
+(`if (@debug)`) is left alone. `comparison-never-equal` is a comparison of two types, because `==`
+does not convert, or with a value that the other side never has. A field of `$operationdata.formData`
+is a text; for a `<select>`, radio buttons and a checkbox its values are those in the layout.
+`unreachable-operation`, `empty-list` and `parameter-two-types` are warnings too.
+
 ### 12.3c CSS in Operations
 
 `eligian check` and the editor check the objects of `setStyle`, `animate` and `tween` as they check

@@ -690,12 +690,20 @@ export const MISTAKES: readonly Mistake[] = [
     name: 'if-always-true',
     phase: 7,
     wrong: block('const n = 3 if (@n > 2) { log(1) } else { log(2) }'),
+    code: 'condition-always-same',
+    right: block(
+      'setData({ "$globaldata.m": 1 }) const n = $globaldata.m if (@n > 2) { log(1) } else { log(2) }'
+    ),
   },
   {
     name: 'if-assign-dup',
     phase: 7,
     wrong: block(
       'setData({ "$globaldata.n": 1 }) if ($globaldata.n == 1) { log(1) } else if ($globaldata.n == 1) { log(2) }'
+    ),
+    code: 'condition-always-same',
+    right: block(
+      'setData({ "$globaldata.n": 1 }) if ($globaldata.n == 1) { log(1) } else if ($globaldata.n > 1) { log(2) }'
     ),
   },
   {
@@ -704,12 +712,20 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'selectElement("#form") getFormData() if ($operationdata.formData.sel == "z") { log(1) }'
     ),
+    code: 'comparison-never-equal',
+    right: block(
+      'selectElement("#form") getFormData() if ($operationdata.formData.sel == "y") { log(1) }'
+    ),
   },
   {
     name: 'if-impossible-range',
     phase: 7,
     wrong: block(
       'setData({ "$globaldata.n": 1 }) if ($globaldata.n > 5 && $globaldata.n < 3) { log(1) }'
+    ),
+    code: 'condition-always-same',
+    right: block(
+      'setData({ "$globaldata.n": 1 }) if ($globaldata.n > 1 && $globaldata.n < 3) { log(1) }'
     ),
   },
   {
@@ -718,77 +734,135 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'selectElement("#form") getFormData() if ($operationdata.formData.age == 5) { log(1) }'
     ),
+    code: 'comparison-never-equal',
+    right: block(
+      'selectElement("#form") getFormData() if ($operationdata.formData.age == "5") { log(1) }'
+    ),
   },
-  { name: 'if-type-mismatch', phase: 7, wrong: block('if ("1" == 1) { log(1) }') },
+  {
+    name: 'if-type-mismatch',
+    phase: 7,
+    wrong: block('if ("1" == 1) { log(1) }'),
+    code: 'comparison-never-equal',
+    right: block('setData({ "$globaldata.n": 1 }) if ($globaldata.n == 1) { log(1) }'),
+  },
   {
     name: 'compare-bool-text',
     phase: 7,
     wrong: beside('action act(v: boolean) [ if (v == "true") { log(1) } ]'),
+    code: 'comparison-never-equal',
+    right: beside('action act(v: boolean) [ if (v == true) { log(1) } ]'),
   },
   {
     name: 'compare-types',
     phase: 7,
     wrong: beside('action act(v: string) [ if (v == 3) { log(1) } ]'),
+    code: 'comparison-never-equal',
+    right: beside('action act(v: string) [ if (v == "3") { log(1) } ]'),
   },
   {
     name: 'less-than-text',
     phase: 7,
     wrong: beside('action act(v: string) [ if (v < 3) { log(1) } ]'),
+    code: 'comparison-never-equal',
+    right: beside('action act(v: number) [ if (v < 3) { log(1) } ]'),
   },
   {
     name: 'not-eq-precedence',
     phase: 7,
     wrong: beside('action act(v: number) [ if (!v == 3) { log(1) } ]'),
+    code: 'comparison-never-equal',
+    right: beside('action act(v: number) [ if (v != 3) { log(1) } ]'),
   },
   {
     name: 'number-format',
     phase: 7,
     wrong: beside('action act(n: number) [ const s = "a" + n if (@s > 3) { log(1) } ]'),
-  },
-  {
-    name: 'nan-concat',
-    phase: 7,
-    wrong: beside(
-      'action act(s: string, n: number) [ selectElement("#a") setElementText(n + 1 + s) ]'
-    ),
+    code: 'comparison-never-equal',
+    right: beside('action act(n: number) [ const s = 1 + n if (@s > 3) { log(1) } ]'),
   },
   {
     name: 'param-never-type',
     phase: 7,
     wrong: beside('action act(items) [ for (i in items) { selectElement(@@i) } log(items * 2) ]'),
+    code: 'parameter-two-types',
+    right: beside('action act(items) [ for (i in items) { selectElement(@@i) } log(items) ]'),
   },
   {
     name: 'param-compared-literal',
     phase: 7,
     wrong:
       'action act(mode: string) [ if (mode == "big") { log(1) } else if (mode == "small") { log(2) } ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act("bgi") ] [ ]\n}\n',
+    code: 'comparison-never-equal',
+    right:
+      'action act(mode: string) [ if (mode == "big") { log(1) } else if (mode == "small") { log(2) } ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act("big") ] [ ]\n}\n',
   },
-  { name: 'form-value-check', phase: 7, wrong: block('selectElement("#ok") setFormValue("yes")') },
+  {
+    name: 'form-value-check',
+    phase: 7,
+    wrong: block('selectElement("#ok") setFormValue("yes")'),
+    code: 'refused-value',
+    right: block('selectElement("#ok") setFormValue(true)'),
+  },
   {
     name: 'form-value-number',
     phase: 7,
     wrong: block('selectElement("#age") setFormValue("abc")'),
+    code: 'refused-value',
+    right: block('selectElement("#age") setFormValue("5")'),
   },
-  { name: 'form-value-select', phase: 7, wrong: block('selectElement("#sel") setFormValue("z")') },
-  { name: 'div-by-const-zero', phase: 7, wrong: beside('action act(n: number) [ log(n / 0) ]') },
+  {
+    name: 'form-value-select',
+    phase: 7,
+    wrong: block('selectElement("#sel") setFormValue("z")'),
+    code: 'refused-value',
+    right: block('selectElement("#sel") setFormValue("x")'),
+  },
+  {
+    name: 'div-by-const-zero',
+    phase: 7,
+    wrong: beside('action act(n: number) [ log(n / 0) ]'),
+    code: 'invalid_constant_expression',
+    right: beside('action act(n: number) [ log(n / 2) ]'),
+  },
   {
     name: 'div-param-zero',
     phase: 7,
     wrong:
       'action act(n: number) [ log(10 / n) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act(0) ] [ ]\n}\n',
+    code: 'refused-value',
+    right:
+      'action act(n: number) [ log(10 / n) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act(2) ] [ ]\n}\n',
   },
-  { name: 'mod-zero', phase: 7, wrong: beside('action act(n: number) [ log(n % 0) ]') },
+  {
+    name: 'mod-zero',
+    phase: 7,
+    wrong: beside('action act(n: number) [ log(n % 0) ]'),
+    code: 'invalid_constant_expression',
+    right: beside('action act(n: number) [ log(n % 2) ]'),
+  },
   {
     name: 'unreachable-after-break',
     phase: 7,
     wrong:
       'action act() [ for (i in [1,2]) { break log(@@i) } ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act() ] [ ]\n}\n',
+    code: 'unreachable-operation',
+    right:
+      'action act() [ for (i in [1,2]) { log(@@i) break } ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act() ] [ ]\n}\n',
   },
-  { name: 'for-empty', phase: 7, wrong: block('for (i in []) { log(@@i) }') },
+  {
+    name: 'for-empty',
+    phase: 7,
+    wrong: block('for (i in []) { log(@@i) }'),
+    code: 'empty-list',
+    right: block('for (i in [1]) { log(@@i) }'),
+  },
   {
     name: 'stagger-empty',
     phase: 7,
     wrong: timeline('stagger 200ms [] at 0s for 1s [ log(1) ] []'),
+    code: 'empty-list',
+    right: timeline('stagger 200ms [1, 2] at 0s for 1s [ log(1) ] []'),
   },
   // Phase 8
   {

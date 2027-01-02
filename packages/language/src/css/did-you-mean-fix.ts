@@ -14,8 +14,10 @@ const CODES = new Set([
   'unknown_css_class_in_selector',
   'unknown_css_id_in_selector',
   'parameter_type',
+  'refused-value',
   'unknown-field',
   'operation-data-not-set',
+  'comparison-never-equal',
   'controller-not-added',
   'event-not-heard',
   'unknown-language',
@@ -23,6 +25,9 @@ const CODES = new Set([
   'variable-not-set',
   'storage-key-not-saved',
 ]);
+
+/** The finding is on the whole value, and not on a name in it */
+const WHOLE = new Set(['parameter_type', 'refused-value', 'comparison-never-equal']);
 
 const HINT = 'Did you mean: ';
 
@@ -75,11 +80,10 @@ export function didYouMeanCodeActions(
     });
     if (!code || !CODES.has(code)) continue;
     // A value outside a fixed list is the whole string, or the name of a field; a selector or class name is a part of it
-    const unknown =
-      code === 'parameter_type'
-        ? /^(["']?)(.+)\1$/.exec(text)?.[2]
-        : // `$operationdata.dimensons`: the range is the name after the point
-          /'(?:\$\w+\.)?([^']+)'/.exec(messageText(diagnostic.message))?.[1];
+    const unknown = WHOLE.has(code)
+      ? /^(["']?)(.+)\1$/.exec(text)?.[2]
+      : // `$operationdata.dimensons`: the range is the name after the point
+        /'(?:\$\w+\.)?([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
     if (suggestions.every(isNumber) && !isNumber(unknown)) continue;
 

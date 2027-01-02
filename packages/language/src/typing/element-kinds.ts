@@ -3,6 +3,7 @@
  * `selectElement("#a") getFormData()` throws when `#a` is a `<div>`. Each event and action is
  * followed from its first step, into the actions that it calls, with the selector that was used last.
  */
+import { DomUtils } from 'htmlparser2';
 import { type AstNode, GrammarUtils } from 'langium';
 import { isObjectLiteral, type OperationCall, type Program } from '../generated/ast.js';
 import { descendants, type Element, matches } from '../html/markup.js';
@@ -54,8 +55,11 @@ function misfit(page: PageElements, selector: string, needed: string): string | 
 
 const FIELDS: ReadonlySet<string> = new Set(['input', 'select', 'textarea']);
 
-/** The names of the fields in the forms that the selectors match; undefined when there can be more */
-function fieldNames(page: PageElements, selectors: readonly string[]): string[] | undefined {
+/** The fields with a name in the forms that the selectors match; undefined when there can be more */
+function fieldsOf(
+  page: PageElements,
+  selectors: readonly string[]
+): readonly Element[] | undefined {
   const forms = selectors.map(page.elementsOf);
   if (forms.length === 0 || forms.some(elements => !elements)) return undefined;
   const elements = forms.flatMap(each => each ?? []);
@@ -64,10 +68,41 @@ function fieldNames(page: PageElements, selectors: readonly string[]): string[] 
   const linked = page.layout.elements.filter(({ attribs }) =>
     elements.some(form => attribs.form !== undefined && attribs.form === form.attribs.id)
   );
-  const fields = [...elements.flatMap(descendants), ...linked].filter(({ name }) =>
-    FIELDS.has(name)
+  return [...new Set([...elements.flatMap(descendants), ...linked])].filter(
+    ({ name, attribs }) => FIELDS.has(name) && attribs.name
   );
-  return [...new Set(fields.flatMap(({ attribs }) => attribs.name || []))];
+}
+
+function fieldNames(page: PageElements, selectors: readonly string[]): string[] | undefined {
+  const fields = fieldsOf(page, selectors);
+  return fields && [...new Set(fields.map(({ attribs }) => attribs.name))];
+}
+
+const CHECKED: ReadonlySet<string> = new Set(['checkbox', 'radio']);
+const isChecked = ({ name, attribs }: Element): boolean =>
+  name === 'input' && CHECKED.has(attribs.type?.toLowerCase());
+
+/** The values of the options of a `<select>`; undefined when there can be others */
+function optionsOf(page: PageElements, select: Element): readonly string[] | undefined {
+  if (['option', 'value'].some(page.canCreate)) return undefined;
+  return descendants(select)
+    .filter(({ name }) => name === 'option')
+    .map(
+      option => option.attribs.value ?? DomUtils.textContent(option).trim().replace(/\s+/g, ' ')
+    );
+}
+
+/** What the fields with one name give: texts, also for a checkbox (`on`), and a list for several */
+function fieldType(page: PageElements, fields: readonly Element[]): Type {
+  const [field] = fields;
+  if (fields.length > 1 && !fields.every(({ attribs }) => attribs.type === 'radio')) return ANY;
+  if (fields.every(isChecked)) {
+    const isSet = page.canCreate('value');
+    return { kind: 'any', texts: isSet || fields.map(({ attribs }) => attribs.value ?? 'on') };
+  }
+  if (field.name !== 'select') return { kind: 'any', texts: true };
+  if (field.attribs.multiple !== undefined) return ANY;
+  return { kind: 'any', texts: optionsOf(page, field) ?? true };
 }
 
 /** What `getFormData` gives for the form that `selected` is */
@@ -76,11 +111,53 @@ export function formDataType(page: PageElements | undefined, selected: Type | un
     each.kind === 'runtime' ? each.selector : undefined
   );
   const known = selectors.flatMap(selector => selector ?? []);
-  const names = page && known.length === selectors.length ? fieldNames(page, known) : undefined;
-  if (!names) return { kind: 'object' };
-  // Not there when it is not checked. The text is the visitor's: it can be a number for `calc`
-  const field: Field = { optional: true, type: ANY };
-  return { kind: 'object', fields: Object.fromEntries(names.map(name => [name, field])) };
+  const found = page && known.length === selectors.length ? fieldsOf(page, known) : undefined;
+  if (!page || !found) return { kind: 'object' };
+  const names = new Set(found.map(({ attribs }) => attribs.name));
+  const fields = [...names].map((name): [string, Field] => [
+    name,
+    // Not there when it is not checked
+    {
+      optional: true,
+      type: fieldType(
+        page,
+        found.filter(({ attribs }) => attribs.name === name)
+      ),
+    },
+  ]);
+  return { kind: 'object', fields: Object.fromEntries(fields) };
+}
+
+/** Why `field` does nothing with `value`; undefined when it can take it */
+function refusedByField(
+  page: PageElements,
+  field: Element,
+  value: string | number | boolean
+): { readonly reason: string; readonly suggestions: readonly string[] } | undefined {
+  const type = field.attribs.type?.toLowerCase();
+  if (isChecked(field)) {
+    const own = field.attribs.value ?? 'on';
+    return typeof value === 'boolean' || `${value}` === own || page.canCreate('value')
+      ? undefined
+      : {
+          reason: `a ${type} takes true or false, or its own value "${own}", and is unchecked by another`,
+          suggestions: [],
+        };
+  }
+  if (field.name === 'select') {
+    const options = optionsOf(page, field);
+    if (!options || options.includes(`${value}`)) return undefined;
+    const suggestions = findSimilar(`${value}`, options);
+    const reason =
+      suggestions.length > 0
+        ? `there is no such option. Did you mean: ${suggestions.join(', ')}?`
+        : `its options are ${options.map(option => JSON.stringify(option)).join(', ') || 'none'}`;
+    return { reason, suggestions };
+  }
+  const isNumeric = field.name === 'input' && (type === 'number' || type === 'range');
+  return isNumeric && Number.isNaN(Number(value))
+    ? { reason: `an <input type="${type}"> only takes a number`, suggestions: [] }
+    : undefined;
 }
 
 export interface ElementFinding extends Place {
@@ -113,7 +190,25 @@ export function elementFindings(program: Program, page: PageElements): readonly 
       found({ ...at, code: 'element-kind', message });
     } else if (systemName === 'validateForm') {
       checkRules(call, selector, here);
+    } else if (systemName === 'setFormValue') {
+      checkValue(call, selector, here);
     }
+  };
+
+  /** A value that the field does not take, so that it is empty afterwards */
+  const checkValue = (call: OperationCall, selector: string, here: Here) => {
+    const written = call.args[0] && writtenAt(call.args[0], here.scope)?.expression;
+    const value = written && typeOf(written);
+    const fields = page.elementsOf(selector);
+    if (!written || value?.kind !== 'literal' || value.value === '' || !fields?.length) return;
+    const problems = fields.map(field => refusedByField(page, field, value.value));
+    const [problem] = problems;
+    if (!problem || problems.includes(undefined)) return;
+    const at = isHere(written) ? { node: written } : here.call && { node: here.call };
+    if (!at) return;
+    const { reason, suggestions } = problem;
+    const message = `'setFormValue' cannot give '${selector}' the value ${JSON.stringify(value.value)}: ${reason}`;
+    found({ ...at, code: 'refused-value', message, suggestions });
   };
 
   /** An element cannot go into itself, or into what is inside it */

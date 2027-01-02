@@ -376,9 +376,21 @@ export function registerValidationChecks(services: EligianServices) {
   );
   registry.register<EligianAstType>(
     {
-      IfStatement: [v.controlFlow.checkCondition, v.controlFlow.checkThenBranch],
-      ForStatement: [v.controlFlow.checkCollection, v.controlFlow.checkBody],
-      OperationCall: v.controlFlow.checkConditionText,
+      IfStatement: [
+        v.controlFlow.checkCondition,
+        v.controlFlow.checkThenBranch,
+        v.controlFlow.checkFixedCondition,
+      ],
+      ForStatement: [
+        v.controlFlow.checkCollection,
+        v.controlFlow.checkBody,
+        v.controlFlow.checkEmptyList,
+      ],
+      StaggerBlock: v.controlFlow.checkEmptyList,
+      BinaryExpression: v.controlFlow.checkComparison,
+      BreakStatement: v.controlFlow.checkAfterJump,
+      ContinueStatement: v.controlFlow.checkAfterJump,
+      OperationCall: [v.controlFlow.checkConditionText, v.controlFlow.checkComparedArguments],
     },
     v.controlFlow
   );

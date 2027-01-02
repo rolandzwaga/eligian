@@ -26,7 +26,7 @@ import {
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
-import { notANumber, type OperatorExpression } from '../typing/check-operators.js';
+import { dividesByZero, notANumber, type OperatorExpression } from '../typing/check-operators.js';
 import { unknownField } from '../typing/expression-types.js';
 import { forbiddenIn, isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -306,7 +306,9 @@ function runtimeProblem(node: OperatorExpression, operands: Expression[]): Probl
     return { message: RUNTIME_EXPRESSION_CONTEXT_MESSAGE, code: RUNTIME_CONCAT_CONTEXT_CODE };
   }
   const wrong = notANumber(node);
-  return wrong && { message: wrong.message, code: RUNTIME_OPERATOR_CODE, node: wrong.operand };
+  if (wrong) return { message: wrong.message, code: RUNTIME_OPERATOR_CODE, node: wrong.operand };
+  const zero = dividesByZero(node);
+  return zero === undefined ? undefined : { message: zero, code: INVALID_CONSTANT_CODE };
 }
 
 /** An object/array literal, or a constant whose value is one. */
