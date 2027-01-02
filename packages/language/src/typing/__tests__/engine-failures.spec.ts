@@ -1,7 +1,7 @@
 /** Runs the operations of the installed Eligius with wrong values, against the table of them. */
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { THROWS, type WrongValue } from '../engine-failures.js';
+import { NUMBER_LIMITS, THROWS, type WrongValue } from '../engine-failures.js';
 
 const VALUES: Readonly<Record<WrongValue, unknown>> = {
   string: 'zzz',
@@ -145,4 +145,94 @@ describe('what Eligius does with a wrong value', () => {
       }
     }
   );
+});
+
+describe('what Eligius does with a number outside its limits', () => {
+  type Controller = new () => { init(data: Data): void };
+  const initialize = (name: string, data: Data): string | undefined => {
+    const Class = (eligius as unknown as Record<string, Controller>)[name];
+    try {
+      new Class().init(data);
+      return undefined;
+    } catch (error) {
+      return String(error);
+    }
+  };
+  const date = (key: string) => (n: number) => run('compareDate', { date1: 0, date2: 0, [key]: n });
+  const step = (key: string) => (n: number) => initialize('ScrubberController', { [key]: n });
+  const THROWING: Readonly<Record<string, (n: number) => unknown>> = {
+    'CanvasController.maxPixelRatio': n =>
+      initialize('CanvasController', { renderer: 'r', maxPixelRatio: n }),
+    'compareDate.date1': date('date1'),
+    'compareDate.date2': date('date2'),
+    'ScrubberController.pageStep': step('pageStep'),
+    'ScrubberController.step': step('step'),
+  };
+
+  const limited = Object.entries(NUMBER_LIMITS);
+
+  test.each(limited.filter(([, { outside }]) => outside === 'throws'))(
+    '%s throws',
+    async (id, { atLeast, above, atMost }) => {
+      const tried = THROWING[id];
+      for (const limit of [atLeast, atMost]) {
+        if (limit === undefined) continue;
+        expect(await tried(limit)).toBeUndefined();
+        expect(await tried(limit + Math.sign(limit))).toBeDefined();
+      }
+      if (above !== undefined) {
+        expect(await tried(above + 0.1)).toBeUndefined();
+        expect(await tried(above)).toBeDefined();
+      }
+    }
+  );
+
+  /** What an operation leaves behind */
+  const after = async (name: string, data: Data): Promise<Data> => {
+    const left = { ...data };
+    expect(await run(name, left)).toBeUndefined();
+    return left;
+  };
+  const text = (data: Data) => after('substringText', { textContent: 'hello', ...data });
+  const split = (limit?: number) =>
+    after('splitString', { textContent: 'a,b,c', delimiter: ',', limit });
+  /** The errors of a field with `abc` in it */
+  const errors = async (rules: Data): Promise<unknown> => {
+    const form = $('<form><input name="n" value="abc"></form>');
+    const data = { selectedElement: form, validationRules: { n: rules } };
+    return (await after('validateForm', data)).validationErrors;
+  };
+
+  /** The outcome with a number outside the limits, and the same outcome in another way */
+  const SAME: Readonly<Record<string, readonly (() => Promise<unknown>)[]>> = {
+    'splitString.limit': [() => split(-1), () => split()],
+    'substringText.start': [() => text({ start: -5, end: 2 }), () => text({ start: 0, end: 2 })],
+    'substringText.end': [() => text({ start: 2, end: -1 }), () => text({ start: 0, end: 2 })],
+    'validateForm.maxLength': [() => errors({ maxLength: 0 }), () => errors({})],
+    'validateForm.minLength': [() => errors({ minLength: -1 }), () => errors({})],
+  };
+
+  test.each(Object.entries(SAME))('%s goes on with something else', async (_id, [a, b]) => {
+    expect(await a()).toEqual(await b());
+  });
+
+  test('a time outside the limits is over at once', async () => {
+    const warning = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+    for (const milliseconds of [-5, 2 ** 31]) {
+      expect(await run('wait', { milliseconds })).toBeUndefined();
+    }
+    warning.mockRestore();
+    const selectedElement = $('<p></p>');
+    const animationProperties = { width: 5 };
+    const data = { selectedElement, animationProperties, animationDuration: -5 };
+    expect(await run('animate', data)).toBeUndefined();
+  });
+
+  // jsdom does not scroll, so what a browser does with a position above the page is not tried
+  test('every limit is tried', () => {
+    const elsewhere = ['animate.animationDuration', 'scrollToPosition.y', 'wait.milliseconds'];
+    expect([...Object.keys(THROWING), ...Object.keys(SAME), ...elsewhere].sort()).toEqual(
+      Object.keys(NUMBER_LIMITS).sort()
+    );
+  });
 });

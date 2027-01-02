@@ -41,7 +41,7 @@ Tried with small programs, `eligian check` and `eligian smoke`:
 | `at 1s..2s show(5000)` | nothing | goes on after the event |
 | `show(-5)`, `animate(…, -100)` | nothing | no error |
 | `wait(99999)` in an event of 1 second | nothing | holds up the rest of the block |
-| `tween({ opacity: 0, duration: 500 })` in an event of 1 second | nothing | 500 seconds |
+| `tween({ opacity: 0, duration: 500 })` in an event of 1 second | nothing | cut off: the engine takes the tween away when its event ends |
 | `on click "#a" seek 99s`, the timeline ends at 3s | nothing | the engine ignores it |
 | `navigate "two" at 50s`, that timeline ends at 5s | nothing | not tried |
 | `getFormData()` or `validateForm(…)` on a `<div>` | nothing | throws |
@@ -99,7 +99,7 @@ So D4 needs no rules of its own. A parameter keeps its condition until a call gi
 
 Each phase ends with the examples clean, with a recording of all findings over the `.eligian` files of the repository compared with the one before, and with the time of D20 measured.
 
-### Phase 1: the solver
+### Phase 1: the solver (done 2027-01-02)
 
 1. `typing/conditions.ts`: conditions as plain values, and a pure function that answers *possible*, *impossible* or *unknown*. Exact numbers, no floating point: `0.1 + 0.2` is 0.3.
 2. A limit on the number of ways, and what it does to the time.
@@ -107,6 +107,28 @@ Each phase ends with the examples clean, with a recording of all findings over t
 4. What the engine does with a value outside its limits, for each number of each operation: negative and very large durations, `substringText` past the end, `calc` by 0. This extends the table of `engine-failures.ts` and its spec, and decides error or warning (D6).
 
 Exit: no answer that contradicts Z3, and the table of step 4.
+
+**Outcome.** `typing/conditions.ts` and `typing/fractions.ts`, about 400 lines together. No check uses them yet, so nothing changes for users.
+
+- It takes away one name after the other (Fourier–Motzkin), and follows each way of an *or* apart. What cannot be worked out (a product of two names) is `unknown`, unless the rest is impossible already.
+- Compared with Z3 on 15,000 random conditions (`phase-1/compare-with-z3.ts`): no wrong answer. With the limits below it gave up on 10 of 9,000. It takes less than 0.1 ms on average, where Z3 takes about 7 ms.
+- It gives up after 100 ways or 100 limits. With 500 and 300 the worst case that was tried took 280 ms, now 15 ms; one random condition took 130 ms. Phase 2 measures it on real programs.
+- It uses BigInt, and esbuild warns about that for the target ES2017 of the language and the extension bundle. Phase 2 raises both to ES2020.
+- The names are real numbers. That a position in a list is a whole number is not used, so a mistake that depends on it is not found.
+- The limits of numbers are in `engine-failures.ts` (`NUMBER_LIMITS`), and `engine-failures.spec.ts` runs the engine against them. Scrolling and long waits were tried in Chromium.
+
+| Outside its limits | What happens |
+|---|---|
+| `animate` or `wait` with a time below 0 | over at once |
+| `wait` longer than 2,147,483,647 ms (24.8 days) | over at once, in a browser too |
+| `substringText` with a position below 0 | taken as 0; an `end` before the `start` swaps the two |
+| `splitString` with a limit below 0 | no limit |
+| `scrollToPosition` with `y` below 0 | the top. `x` below 0 is right on a page from right to left |
+| `validateForm` with `minLength` below 0, or `maxLength` 0 | the rule does nothing |
+| `compareDate` with a number that is no date | throws |
+| `step` and `pageStep` of `ScrubberController`, `maxPixelRatio` of `CanvasController`, 0 or below | throws |
+| `tween` with a `duration`, `delay` or `repeatDelay` below 0 | throws, and is an error in Eligian already |
+| `calc` divided by 0 | `Infinity` or `NaN`, which the next operation gets |
 
 ### Phase 2: places, and the checks that exist (G3, G4)
 
@@ -132,7 +154,7 @@ Exit: every parameter that is a number has a unit, limits, or a note that it has
 1. Conditions on the numbers of operations, and through the parameters of actions, with the message of D8.
 2. The time that the steps of a block take together. After an `if` the shortest way counts; the steps of a `for` only when the length of its list is known.
 3. `500ms`, `2s` and `@beat` as values (D9). The grammar reads them already, so it is the validators and the compiler that change. `LANGUAGE_SPEC.md`, the formatter and the docs follow.
-4. Relations between settings, such as `delay` and `duration` of a `tween`.
+4. Relations between settings, such as `delay` and `duration` of a `tween`, which is cut off at the end of its event.
 
 Exit: the first three mistakes of the success criterion, and the two calls that should work.
 
@@ -173,7 +195,7 @@ Exit: the success criterion.
 
 ## 5. Open questions
 
-- **Q1.** D14 can hardly happen. `tween` is the one operation that takes seconds, and it is not allowed in an action; a host operation has no unit, because of D2. Phase 3 shows whether anything else takes seconds. If not, D14 needs no code.
+- **Q1.** (Answered by phase 1.) D14 needs code: besides `tween`, the `step` and `pageStep` of `ScrubberController` are seconds, and a controller can be added in an action.
 - **Q2.** When the setting goes, what happens with the option `--selector-not-in-layout` and with `selectorNotInLayout` of the MCP tools? `eligian check` and the MCP server have had it on (`ids`) all along; only the editor has it off. Proposed: they stay for one version, do nothing, and say so.
 
 ## 6. Risks

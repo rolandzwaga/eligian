@@ -5,7 +5,7 @@ on:
     branches:
       - main
       # Spec 070: its phases are collected here, until the release
-      - type-system
+      - dependent-types
   # SECURITY: keep this as `pull_request`, never `pull_request_target`.
   # `pull_request` runs fork PRs in the fork's context with a read-only token and
   # an isolated (merge-ref-scoped) cache, so a malicious PR cannot poison the

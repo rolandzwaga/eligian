@@ -26,7 +26,8 @@ action place(text, how) [ selectElement("#a") setElementContent(text, how) ]
 | `inferred-types.ts` | All the uses of a parameter as one type, for the editor |
 | `misfits.ts`, `check-arguments.ts` | Where a value does not fit, and what to say about it |
 | `check-control-flow.ts` | Whether a value fits as the condition of an `if`, and as the list of a `for` |
-| `engine-failures.ts` | With which values an operation throws or does nothing |
+| `engine-failures.ts` | With which values an operation throws or does nothing, and the limits of its numbers |
+| `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)). No check uses it yet |
 | `step-types.ts` | What `$operationdata.<name>` is at each step. `../dataflow/operation-dataflow.ts` writes it down while it walks through the operations |
 | `tween-vars.ts` | The settings of a `tween`, by Eligius' own rules |
 | `json-type.ts` | The type of a file that `loadJson` reads |
