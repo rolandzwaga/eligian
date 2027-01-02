@@ -6,6 +6,8 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## Unreleased
 
+Uses Eligius 4.18.0 (was 4.17.0).
+
 ### Added
 
 - **Expressions with values that are only known while playing.** Arithmetic (`+ - * / % **`), comparisons, `&&`, `||` and `!` work with parameters, variables, loop values and `$globaldata` now, in the arguments of operations and actions, in a `const` of an action, in a `with` and in an `if`:

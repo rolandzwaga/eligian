@@ -196,8 +196,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.17.0
-        version: 4.17.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.18.0
+        version: 4.18.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
     devDependencies:
       '@biomejs/biome':
         specifier: 2.6.12
@@ -272,8 +272,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.17.0
-        version: 4.17.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.18.0
+        version: 4.18.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -341,8 +341,8 @@ importers:
         specifier: 4.0.1
         version: 4.0.1
       eligius:
-        specifier: 4.17.0
-        version: 4.17.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.18.0
+        version: 4.18.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       jquery:
         specifier: 4.1.0
         version: 4.1.0
@@ -511,8 +511,8 @@ importers:
         specifier: 4.2.2
         version: 4.2.2
       eligius:
-        specifier: 4.17.0
-        version: 4.17.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
+        specifier: 4.18.0
+        version: 4.18.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0)
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -2567,8 +2567,8 @@ packages:
   effect@4.2.2:
     resolution: {integrity: sha512-iYBilUlMJY+NaRfUTB9XmljxG4Dm/q7NDTo6CP5qocYvB91+3XzcFtJnVxKHqU09HZ509TxPtQegXad6Uqnrpg==}
 
-  eligius@4.17.0:
-    resolution: {integrity: sha512-ckl1n0gYYlmgD89ndD8ZT9in7Mq/9v7b5M+OgTVnUHfaqEX+1VMWvDiMEzgkNMDHTFfn8KeVH6egvDP/prKgpw==}
+  eligius@4.18.0:
+    resolution: {integrity: sha512-f6dPYgPQTfmD86MSL/84KHHKFjYFo8Y3gKsuz2qqkDJWNtUdYpaBkFYILm3cV1fglXvJ0nNdo01pFYKRZAjLiA==}
     engines: {node: '>=24'}
     peerDependencies:
       '@types/jquery': ^4.0.1
@@ -5965,7 +5965,7 @@ snapshots:
 
   effect@4.2.2: {}
 
-  eligius@4.17.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
+  eligius@4.18.0(@types/jquery@4.0.1)(gsap@3.15.1)(jquery@4.1.0)(lottie-web@5.13.0):
     dependencies:
       hotkeys-js: 4.1.5
       jquery: 4.1.0
