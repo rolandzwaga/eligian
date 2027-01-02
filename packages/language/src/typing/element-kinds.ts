@@ -5,14 +5,29 @@
  */
 import { DomUtils } from 'htmlparser2';
 import { type AstNode, GrammarUtils } from 'langium';
-import { isObjectLiteral, type OperationCall, type Program } from '../generated/ast.js';
+import {
+  isObjectLiteral,
+  isOperationCall,
+  isStringLiteral,
+  type OperationCall,
+  type Program,
+} from '../generated/ast.js';
 import { descendants, type Element, matches } from '../html/markup.js';
 import type { PageElements } from '../html/page-elements.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { getInteractionStatements } from '../utils/program-helpers.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { typeOf } from './expression-types.js';
 import { writtenAt } from './follow.js';
-import { type ElementUse, followElements, type Here, isIn } from './follow-elements.js';
+import {
+  type ElementUse,
+  type Followed,
+  followElements,
+  type Here,
+  isIn,
+} from './follow-elements.js';
 import type { Place } from './misfits.js';
+import { textsOf } from './texts.js';
 import { ANY, type Field, members, type Type } from './types.js';
 
 /** What an operation or controller asks of an element, in the words of an author */
@@ -52,6 +67,44 @@ function misfit(page: PageElements, selector: string, needed: string): string | 
   if (canFit || changeable(needed).some(page.canCreate)) return undefined;
   return [...new Set(elements.map(nameOf))].join(' or ');
 }
+
+// --- Events -----------------------------------------------------------------------
+
+/** What an event comes from, and how an author calls that. `:has`: it comes up from a child */
+const EVENT_SOURCES: readonly (readonly [RegExp, string, string])[] = [
+  [
+    /^(?:input|beforeinput|change)$/,
+    'input, select, textarea, [contenteditable], :has(input), :has(select), :has(textarea), :has([contenteditable])',
+    'a form field, or an element with one in it',
+  ],
+  [/^(?:submit|reset|formdata)$/, 'form, :has(form)', 'a <form>, or an element with one in it'],
+  [
+    /^(?:play|playing|pause|ended|timeupdate|seeking|seeked|volumechange|waiting|canplay)$/,
+    'video, audio',
+    'a <video> or <audio> itself',
+  ],
+  [
+    /^(?:load|error)$/,
+    'img, iframe, script, link, style, object, embed, image, video, audio, source, track, body',
+    'what loads a file, such as an <img>',
+  ],
+  [/^toggle$/, 'details, dialog, [popover]', 'a <details>, or an element with popover, itself'],
+];
+
+/** Why the elements of `selector` never get `event` */
+function eventProblem(page: PageElements, event: string, selector: string): string | undefined {
+  const [, needed, words] = EVENT_SOURCES.find(([names]) => names.test(event)) ?? [];
+  if (!needed) return undefined;
+  const other = misfit(page, selector, needed);
+  const hasCustom = page
+    .elementsOf(selector)
+    ?.some(element => descendants(element).some(({ name }) => name.includes('-')));
+  return other && !hasCustom
+    ? `'${selector}' is ${other}, and never gets the event '${event}': that comes from ${words}`
+    : undefined;
+}
+
+// --- Fields -----------------------------------------------------------------------
 
 const FIELDS: ReadonlySet<string> = new Set(['input', 'select', 'textarea']);
 
@@ -161,7 +214,7 @@ function refusedByField(
 }
 
 export interface ElementFinding extends Place {
-  readonly code: 'element-kind' | 'refused-value' | 'unknown-field';
+  readonly code: 'element-kind' | 'event-not-from-element' | 'refused-value' | 'unknown-field';
   readonly message: string;
   readonly suggestions?: readonly string[];
 }
@@ -249,7 +302,29 @@ export function elementFindings(program: Program, page: PageElements): readonly 
     }
   };
 
-  followElements(program, check);
+  /** An event that the element never gets */
+  const checkEvent = (event: string, selector: string, at: Place | undefined) => {
+    const message = at && eventProblem(page, event, selector);
+    if (message) found({ ...at, code: 'event-not-from-element', message });
+  };
+  for (const node of getInteractionStatements(program)) {
+    if (node.event && node.selector) {
+      checkEvent(node.event, node.selector, { node, property: 'event' });
+    }
+  }
+  const checkListener = ({ step, now: { selected }, here }: Followed) => {
+    if (!isOperationCall(step) || getOperationCallName(step) !== 'addController') return;
+    const [controller, event] = step.args;
+    const [only] = selected;
+    if (!isStringLiteral(controller) || controller.value !== 'DOMEventListenerController') return;
+    if (!event || !only || selected.length !== 1) return;
+    for (const { text, isOpen, at } of textsOf(event, here.scope)) {
+      const node = [at, event, here.call].find(each => each && isHere(each));
+      if (!isOpen) checkEvent(text, only.selector, node && { node });
+    }
+  };
+
+  followElements(program, check, checkListener);
   return [...findings.values()];
 }
 

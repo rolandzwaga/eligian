@@ -35,7 +35,7 @@ const IMPORT = 'locales "./locales.json"';
 
 describe('translation keys of a $ref locale', () => {
   test('known, and a mistyped one is still an error', async () => {
-    write('locales.json', { 'en-US': { $ref: './en.json' }, 'nl-NL': { other: 'Anders' } });
+    write('locales.json', { 'en-US': { $ref: './en.json' }, 'nl-NL': { title: 'Hoi' } });
     write('en.json', { title: 'Hi' });
     expect(await codes(IMPORT)).toEqual([]);
     expect(await codes(IMPORT, 'titel')).toEqual(['unknown_label_id']);

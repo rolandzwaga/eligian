@@ -4796,6 +4796,12 @@ a stylesheet, also when an action gets a part of them: `css-unknown-property` an
 `autoAlpha`) allowed where those read them. What jQuery makes of a number counts: `width: 5` is
 `5px`, and `fontSize: 20` in `setStyle` stays `20`, which browsers ignore.
 
+Three codes are about names in CSS. `css-unknown-variable` is `var(--name)` without a fallback where
+nothing in the stylesheets, the program, its layout or its host code sets the name, or a custom
+property that the program sets, nothing reads, and that looks like one that is read.
+`css-unknown-animation` is an animation without `@keyframes`. `css-class-without-animation` is an
+`animateWithClass` whose class has none.
+
 ### 12.3d HTML
 
 `eligian check` and the editor check the HTML of the layout, of HTML imports and of the texts that
@@ -4805,9 +4811,24 @@ parent, which for a text is the selected element. `html-duplicate-id` is an id t
 already, outside what the text replaces. `html-script` is a script that runs. They are warnings;
 `--no-html` and `eligian.validation.html` turn them off.
 
+`html-attribute` is an attribute name, ARIA value or role that browsers do not know, or a boolean
+attribute with the value `false`; `data-*`, custom elements and SVG are left alone.
+`html-target-missing` is an attribute of the layout that points to an id that no element has and
+nothing in the program names.
+
 The other texts with a syntax of their own (the format of `formatDate`, the modifier of
 `getElementDimensions`, the `pattern` of `validateForm`, the format of a `PositionTextController`) are
 `refused-value`: an error when the engine throws, a warning when it only does something else.
+
+### 12.3e Events, Captions and Translations
+
+`event-not-from-element` is an event that never reaches the element of an interaction or a
+`DOMEventListenerController`: that of a field or form comes up to what is around it, that of media
+does not. `interactions-conflict` is a second interaction on the same event and element, in the same
+block, that undoes the first. `captions-missing` is a button for captions in a program without them.
+`translation-missing` is a used key without a text in one of the `languages`, which Eligius shows as
+an empty text; `translation-placeholders` is a key whose translations do not have the same
+placeholders. All are warnings of the type check (`--no-types`).
 
 ### 12.4 Hot-Reload Validation
 

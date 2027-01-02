@@ -10,10 +10,12 @@ import { type CompiledProgram, checkProgramAccessibility } from '../a11y/a11y-ch
 import { type EligiusLintFinding, lintCompiledConfig } from '../compiler/eligius-lint.js';
 import type { HostModule } from '../compiler/operations/host-operations.js';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
+import { classesWithoutAnimation } from '../css/class-animation.js';
 import { checkProgramCss } from '../css/css-check.js';
+import { cssNames } from '../css/css-names.js';
 import { checkProgramStyles } from '../css/style-check.js';
 import { checkProgramHtml } from '../html/html-check.js';
-import type { ReadText } from '../utils/program-files.js';
+import { type ReadText, readFromDisk } from '../utils/program-files.js';
 import { PROGRAM_CHECKS, type ProgramCheck } from './codes.js';
 import { reviewConfig } from './review.js';
 
@@ -46,11 +48,20 @@ const CHECKS: Readonly<
 > = {
   lint: ({ file, compiled }) => (compiled ? lintProgram(file, compiled) : []),
   review: ({ file, compiled }) => (compiled ? reviewConfig(compiled, file) : []),
-  css: ({ file, compiled, cssFiles, read, programs, checkedCss }) => [
-    ...checkProgramCss(file, cssFiles, { read, programs, checked: checkedCss }),
-    ...(compiled ? checkProgramStyles(compiled.program, checkedCss) : []),
-  ],
-  html: ({ file, compiled }) => (compiled ? checkProgramHtml(compiled.program, file) : []),
+  css: ({ file, compiled, cssFiles, read = readFromDisk, programs, checkedCss }) => {
+    const names = cssNames(file, read, programs);
+    return [
+      ...checkProgramCss(file, cssFiles, { read, programs, checked: checkedCss, names }),
+      ...(compiled
+        ? [
+            ...checkProgramStyles(compiled.program, names, checkedCss),
+            ...classesWithoutAnimation(compiled.program, file, cssFiles, read),
+          ]
+        : []),
+    ];
+  },
+  html: ({ file, compiled, read }) =>
+    compiled ? checkProgramHtml(compiled.program, file, read) : [],
   a11y: ({ file, compiled }) => (compiled ? checkProgramAccessibility(file, compiled) : []),
 };
 

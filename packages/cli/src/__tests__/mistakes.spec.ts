@@ -39,8 +39,8 @@ beforeAll(async () => {
 afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 describe('a mistake', () => {
-  it.each(MISTAKES.filter(({ code }) => code))('$name: $code', ({ name, code, right }) => {
-    expect(results.get(`${name}.eligian`)).toContain(code);
+  it.each(MISTAKES.filter(({ code }) => code))('$name: $code', ({ name, code, right, file }) => {
+    expect(results.get(file ?? `${name}.eligian`)).toContain(code);
     expect(right, 'the same program without the mistake').toBeDefined();
     expect(results.get(`${name}.right.eligian`)).toEqual([]);
   });

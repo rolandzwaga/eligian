@@ -19,6 +19,13 @@ export function findSimilar(name: string, known: Iterable<string>, max = 3): str
     .slice(0, max);
 }
 
+/** As `findSimilar`, but when it is a name with its letters in another order, only that one */
+export function closestNames(name: string, known: Iterable<string>): string[] {
+  const names = [...known];
+  const swapped = names.filter(other => letters(other) === letters(name));
+  return swapped.length > 0 ? swapped : findSimilar(name, names);
+}
+
 /** The letters of a name in one order: the same for two names that have them in another order. */
 export const letters = (name: string): string => [...name].sort().join('');
 

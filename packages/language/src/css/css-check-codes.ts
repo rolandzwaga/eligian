@@ -5,5 +5,8 @@ export const CSS_CODES = [
   'css-unknown-at-rule',
   'css-unknown-media-feature',
   'css-unused-class',
+  'css-unknown-variable',
+  'css-unknown-animation',
+  'css-class-without-animation',
 ] as const;
 export type CssCode = (typeof CSS_CODES)[number];

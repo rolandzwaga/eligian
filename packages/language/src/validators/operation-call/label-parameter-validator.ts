@@ -3,12 +3,20 @@ import {
   controllerMetadata,
   isKnownController,
 } from '../../compiler/operations/host-operations.js';
-import { isArrayLiteral, isStringLiteral, type OperationCall } from '../../generated/ast.js';
+import {
+  isArrayLiteral,
+  isExtensionsImport,
+  isStringLiteral,
+  type OperationCall,
+  type Program,
+} from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
 import type { MissingLabelIDData } from '../../types/code-actions.js';
 import { argumentTextKind } from '../../typing/parameter-uses.js';
+import { TIME_PLACEHOLDERS } from '../../typing/refusals.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { getTimelines } from '../../utils/program-helpers.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
 import { validateLabelID } from './label-id-validation.js';
@@ -80,6 +88,9 @@ export class LabelParameterValidator extends BaseValidator {
     if (!controller) {
       return; // Should not happen if isController returned true
     }
+
+    if (controllerName === 'PositionTextController') this.checkPositionText(operation, accept);
+    if (controllerName === 'CaptionsToggleController') this.checkCaptionsToggle(operation, accept);
 
     // Validate parameter count (args[0] is controller name, args[1+] are parameters)
     const paramArgs = args.slice(1); // Remove controller name from args
@@ -196,7 +207,88 @@ export class LabelParameterValidator extends BaseValidator {
         accept,
         property
       );
+      return;
     }
+    const { name, message } = this.translationProblem(programNode, documentUri, labelId) ?? {};
+    if (!name || !message || !this.services.validation.Settings.types) return;
+    accept('warning', message, { node, property: property as never, code: diagnosticCode(name) });
+  }
+
+  /** What the translations of a key that exists lack */
+  private translationProblem(
+    program: Program,
+    documentUri: string,
+    labelId: string
+  ):
+    | {
+        readonly name: 'translation-missing' | 'translation-placeholders';
+        readonly message: string;
+      }
+    | undefined {
+    const registry = this.services.labels.LabelRegistry;
+    const label = registry.findLabelMetadata(documentUri, labelId);
+    if (!label || registry.mayHaveMoreKeys(documentUri)) return undefined;
+    // One without any translation is reported once, at the import
+    const missing = (program.languages?.entries ?? [])
+      .map(({ code }) => code)
+      .filter(
+        code => !label.languageCodes.includes(code) && registry.hasTranslations(documentUri, code)
+      );
+    if (missing.length > 0) {
+      const languages = missing.map(code => `"${code}"`).join(' and ');
+      return {
+        name: 'translation-missing',
+        message: `'${labelId}' has no translation in ${languages}: there is no text in that language`,
+      };
+    }
+    const placeholders = Object.entries(label.placeholders ?? {});
+    const all = [...new Set(placeholders.flatMap(([, names]) => names))];
+    const lacking = placeholders.flatMap(([language, names]) => {
+      const absent = all.filter(name => !names.includes(name));
+      return absent.length > 0
+        ? [`the one in "${language}" has no ${absent.map(name => `{{${name}}}`).join(', ')}`]
+        : [];
+    });
+    return lacking.length > 0
+      ? {
+          name: 'translation-placeholders',
+          message: `The translations of '${labelId}' differ: ${lacking.join(', ')}`,
+        }
+      : undefined;
+  }
+
+  /** The text of a `PositionTextController` gets the time in the place of its placeholders */
+  private checkPositionText(operation: OperationCall, accept: ValidationAcceptor): void {
+    const [, , key] = operation.args;
+    const uri = this.getProgram(operation)?.$document?.uri.toString();
+    if (!isStringLiteral(key) || !uri || !this.services.validation.Settings.types) return;
+    const label = this.services.labels.LabelRegistry.findLabelMetadata(uri, key.value);
+    if (!label) return;
+    const names = [...new Set(Object.values(label.placeholders ?? {}).flat())];
+    const unknown = names.find(name => !TIME_PLACEHOLDERS.includes(name));
+    const known = TIME_PLACEHOLDERS.map(name => `{{${name}}}`).join(', ');
+    if (names.length > 0 && unknown === undefined) return;
+    accept(
+      'warning',
+      unknown === undefined
+        ? `The translations of '${key.value}' have no placeholder, so the text is always the same: write one of ${known}`
+        : `The translations of '${key.value}' have the placeholder '{{${unknown}}}', which a 'PositionTextController' does not fill in: it knows ${known}`,
+      { node: key, code: diagnosticCode('translation-placeholders') }
+    );
+  }
+
+  /** A button for captions in a program where no timeline has them */
+  private checkCaptionsToggle(operation: OperationCall, accept: ValidationAcceptor): void {
+    const program = this.getProgram(operation);
+    if (!program || !this.services.validation.Settings.types) return;
+    if (getTimelines(program).some(({ captions }) => captions.length > 0)) return;
+    // A host module can give a timeline its own source
+    if (program.statements.some(isExtensionsImport)) return;
+    accept(
+      'warning',
+      'No timeline has captions, so this button never does anything. Use: captions { "en-US" "./film.en.vtt" } in the video or audio timeline',
+      { node: operation.args[0], code: diagnosticCode('captions-missing') }
+    );
   }
 
   /**

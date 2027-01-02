@@ -8,6 +8,9 @@
  * - `css-unknown-at-rule`: an at-rule that is one or two letters away from an existing one.
  * - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
  *
+ * - `css-unknown-variable` and `css-unknown-animation`: `var(--nope)` without a fallback, and an
+ *   animation without `@keyframes` (css-names.ts).
+ *
  * And what nothing uses, in the stylesheets below the program's directory: `css-unused-class`
  * (unused-classes.ts).
  *
@@ -31,8 +34,9 @@ import selectorParser from 'postcss-selector-parser';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { isBelow } from '../utils/path-utils.js';
 import { type ReadText, readFromDisk } from '../utils/program-files.js';
-import { editDistance, findSimilar, letters } from '../utils/similar-names.js';
+import { closestNames, editDistance } from '../utils/similar-names.js';
 import type { CssCode } from './css-check-codes.js';
+import { type CssNames, cssNames, missingNames, ownNames } from './css-names.js';
 import { isInPackage, programStylesheets } from './program-stylesheets.js';
 import { unusedNames } from './unused-classes.js';
 
@@ -64,12 +68,11 @@ const readable = (syntax: string): boolean =>
   );
 
 /** The names that `name` was probably meant to be, the closest first */
-function meant(name: string, names: ReadonlySet<string>): string[] {
-  const plain = [...names].filter(known => !known.startsWith('-'));
-  // Two letters in the wrong order: that is the one
-  const swapped = plain.filter(known => letters(known) === letters(name));
-  return swapped.length > 0 ? swapped : findSimilar(name, plain);
-}
+const meant = (name: string, names: ReadonlySet<string>): string[] =>
+  closestNames(
+    name,
+    [...names].filter(known => !known.startsWith('-'))
+  );
 
 const isSupports = (node: ChildNode): boolean =>
   node.type === 'atrule' && node.name.toLowerCase() === 'supports';
@@ -154,7 +157,8 @@ export const isCertain = (name: string, [first, second]: readonly string[]): boo
 export function checkCss(
   css: string,
   file: string,
-  unused?: (name: string) => boolean
+  unused?: (name: string) => boolean,
+  names?: CssNames
 ): CheckDiagnostic[] {
   const found: CheckDiagnostic[] = [];
 
@@ -204,8 +208,35 @@ export function checkCss(
     report('css-invalid-value', problem.message, [start, text.length], problem.suggestions);
   };
 
+  const checkTransition = ({ prop, raws, value }: Declaration, start: number) => {
+    const text = raws.value?.raw ?? value;
+    const offset = start + prop.length + (raws.between ?? ':').length;
+    for (const name of ownNames(text)) {
+      const suggestions = name.startsWith('-') ? undefined : unknownProperty(name);
+      if (!suggestions) continue;
+      report(
+        'css-unknown-property',
+        `Unknown CSS property '${name}': there is nothing to go over into another value.`,
+        [offset + text.indexOf(name), name.length],
+        suggestions,
+        name
+      );
+    }
+  };
+
+  const checkNames = ({ prop, raws, value }: Declaration, start: number) => {
+    if (!names) return;
+    const text = raws.value?.raw ?? value;
+    const offset = start + prop.length + (raws.between ?? ':').length;
+    for (const { code, message, name, suggestions } of missingNames(prop, text, names)) {
+      report(code, message, [offset + text.indexOf(name), name.length], suggestions, name);
+    }
+  };
+
   const checkDeclaration = (declaration: Declaration, start: number) => {
     const { prop, raws, value } = declaration;
+    checkNames(declaration, start);
+    if (/^(?:-\w+-)?transition(?:-property)?$/i.test(prop)) checkTransition(declaration, start);
     // Custom properties, vendor prefixes, and the hacks for old browsers (`*zoom`)
     if (!/^[a-z]/i.test(prop) || /^[*_]/.test(raws.before?.trim() ?? '')) return;
     const property = prop.toLowerCase();
@@ -321,6 +352,8 @@ export interface ProgramCssOptions {
   readonly programs?: readonly string[];
   /** What is done already, so a stylesheet that several programs share is reported once */
   readonly checked?: Set<string>;
+  /** What the custom properties and animations in them refer to (default: read for this program) */
+  readonly names?: CssNames;
 }
 
 /**
@@ -331,7 +364,12 @@ export interface ProgramCssOptions {
 export function checkProgramCss(
   program: string,
   cssFiles: readonly string[],
-  { read = readFromDisk, programs, checked = new Set() }: ProgramCssOptions = {}
+  {
+    read = readFromDisk,
+    programs,
+    checked = new Set(),
+    names = cssNames(program, read, programs),
+  }: ProgramCssOptions = {}
 ): CheckDiagnostic[] {
   const directory = path.dirname(program);
   const unused = unusedNames(program, read, { others: programs });
@@ -343,7 +381,7 @@ export function checkProgramCss(
     if (done && classesDone) return [];
     checked.add(file);
     if (own) checked.add(`classes ${file}`);
-    const found = checkCss(read(file) ?? '', file, classesDone ? undefined : unused);
+    const found = checkCss(read(file) ?? '', file, classesDone ? undefined : unused, names);
     return done ? found.filter(({ code }) => code === 'css-unused-class') : found;
   });
 }

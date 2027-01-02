@@ -45,14 +45,22 @@ export function unusedNames(
     separators = '-_',
     isRead = (file: string) => !file.endsWith('.css'),
     others = [] as readonly string[],
+    /** What counts of a text */
+    partOf = (text: string, _file: string) => text,
   } = {}
 ): (name: string) => boolean {
   const files = programFiles(program, read);
   let all = false;
+  const parts = new Map<string, string>();
+  const partOfFile = (file: string, text: string): string => {
+    const part = parts.get(file) ?? partOf(text, file);
+    parts.set(file, part);
+    return part;
+  };
   const mentioned = (name: string) => {
     const mention = mentionOf(name, separators);
     return [...files].some(
-      ([file, text]) => text !== undefined && isRead(file) && mention.test(text)
+      ([file, text]) => text !== undefined && isRead(file) && mention.test(partOfFile(file, text))
     );
   };
   return name => {

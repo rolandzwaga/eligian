@@ -4,7 +4,9 @@
  *
  * - `html-invalid`: a tag that is not closed or closed in the wrong order, and an element that the
  *   browser puts somewhere else or leaves out (html-syntax.ts).
+ * - `html-attribute`: a name or value of an attribute that a browser does not know (attributes.ts).
  * - `html-duplicate-id`: an id that the page has already.
+ * - `html-target-missing`: `for`, `aria-labelledby` or `href="#…"` that points to nothing.
  * - `html-script`: a script in a text.
  */
 import { stripBom } from '@eligian/shared-utils';
@@ -15,17 +17,118 @@ import type { Program } from '../generated/ast.js';
 import { isOperationCall } from '../generated/ast.js';
 import { type Followed, followElements, isIn } from '../typing/follow-elements.js';
 import { textsOf } from '../typing/texts.js';
+import { mentionOf } from '../utils/mentions.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
-import { type ReadText, readFromDisk } from '../utils/program-files.js';
+import { programFiles, type ReadText, readFromDisk } from '../utils/program-files.js';
+import { attributeProblem } from './attributes.js';
 import type { HtmlCode } from './html-check-codes.js';
 import { htmlProblems } from './html-syntax.js';
-import { descendants, type Element, type Markup, matches, parseMarkup } from './markup.js';
+import {
+  ancestors,
+  descendants,
+  type Element,
+  type Markup,
+  matches,
+  parseMarkup,
+} from './markup.js';
 import { diagnosticInFile, type FileFinding, programMarkups } from './program-markup.js';
 
 // --- The files --------------------------------------------------------------------
 
-const inMarkup = ({ file, html }: Markup): readonly FileFinding[] =>
-  htmlProblems(html).map(problem => ({ ...problem, file, code: 'html-invalid' }));
+const isForeign = (element: Element): boolean =>
+  [element, ...ancestors(element)].some(({ name }) => name === 'svg' || name === 'math');
+
+/** What the attributes of `element` have that a browser does not know */
+function attributeMessages(element: Element): readonly string[] {
+  if (element.name.includes('-')) return [];
+  return Object.entries(element.attribs).flatMap(([name, value]) => {
+    const problem = attributeProblem(name, value);
+    if (!problem || (!problem.ofValue && isForeign(element))) return [];
+    const { reason, suggestions } = problem;
+    const hint = suggestions.length > 0 ? `. Did you mean: ${suggestions.join(', ')}?` : '';
+    return [`In <${element.name}>: ${reason}${hint}`];
+  });
+}
+
+/** They hold the ids of other elements */
+const REFERENCES: ReadonlySet<string> = new Set([
+  ...['for', 'list', 'form', 'headers', 'popovertarget', 'commandfor'],
+  ...['aria-activedescendant', 'aria-controls', 'aria-describedby', 'aria-details'],
+  ...['aria-errormessage', 'aria-flowto', 'aria-labelledby', 'aria-owns'],
+]);
+
+/** What `element` points to on the page: an attribute, and the id in it */
+const referencesOf = ({ attribs }: Element): readonly (readonly [string, string])[] =>
+  Object.entries(attribs).flatMap(([name, value]) => {
+    if (REFERENCES.has(name)) {
+      return value
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(id => [name, id] as const);
+    }
+    const isLink = name === 'href' && /^#[^/]/.test(value) && value.toLowerCase() !== '#top';
+    return isLink ? [[name, value.slice(1)] as const] : [];
+  });
+
+/** `isThere`: whether the page has, or can get, an element with the id */
+function inMarkup(
+  { file, html, elements }: Markup,
+  isThere: (id: string) => boolean
+): readonly FileFinding[] {
+  const at = (element: Element, code: HtmlCode, message: string): FileFinding => {
+    const start = element.startIndex ?? 0;
+    return { file, code, message, start, end: start + element.name.length + 1 };
+  };
+  // A template is a page of its own
+  const own = elements.filter(each => !ancestors(each).some(({ name }) => name === 'template'));
+  const ids = own.map(({ attribs }) => attribs.id);
+  return [
+    ...htmlProblems(html).map(problem => ({ ...problem, file, code: 'html-invalid' })),
+    ...elements.flatMap(element =>
+      attributeMessages(element).map(message => at(element, 'html-attribute', message))
+    ),
+    ...own.flatMap((element, index) => {
+      const { id } = element.attribs;
+      return id && ids.indexOf(id) < index
+        ? [
+            at(
+              element,
+              'html-duplicate-id',
+              `The id '${id}' is on another element too: use a class`
+            ),
+          ]
+        : [];
+    }),
+    ...own.flatMap(element =>
+      referencesOf(element)
+        .filter(([, id]) => !isThere(id))
+        .map(([name, id]) =>
+          at(
+            element,
+            'html-target-missing',
+            `The ${name} of this <${element.name}> points to '${id}', and there is no element with that id`
+          )
+        )
+    ),
+  ];
+}
+
+/** Every id in the files, and what the other texts of the program name */
+function idsOf(markups: readonly Markup[], file: string, read: ReadText): (id: string) => boolean {
+  const ids = new Set(
+    markups.flatMap(({ elements }) => elements.map(({ attribs }) => attribs.id)).filter(Boolean)
+  );
+  const inHtml = new Set(markups.map(each => each.file));
+  let others: readonly string[] | undefined;
+  return id => {
+    if (ids.has(id)) return true;
+    others ??= [...programFiles(file, read)].flatMap(([from, text]) =>
+      text === undefined || inHtml.has(from) || from.endsWith('.css') ? [] : [text]
+    );
+    const mention = mentionOf(id);
+    return others.some(text => mention.test(text));
+  };
+}
 
 // --- The texts --------------------------------------------------------------------
 
@@ -82,6 +185,9 @@ function textFindings(program: Program, layout: Markup | undefined): readonly Te
       const found = (code: HtmlCode, message: string) =>
         findings.set(`${node.$cstNode?.offset}:${message}`, { code, message, node });
       for (const { message } of htmlProblems(text, parent)) found('html-invalid', message);
+      for (const message of parseMarkup('', text, false).elements.flatMap(attributeMessages)) {
+        found('html-attribute', message);
+      }
       if (RUNS.test(text)) {
         found(
           'html-script',
@@ -130,7 +236,10 @@ export function checkProgramHtml(
     return text === undefined ? undefined : stripBom(text);
   };
   const markups = programMarkups(program, file, read).filter(one => !isInPackage(one.file));
-  const inFiles = [...new Map(markups.map(one => [one.file, one])).values()].flatMap(inMarkup);
+  const isThere = idsOf(markups, file, read);
+  const inFiles = [...new Map(markups.map(one => [one.file, one])).values()].flatMap(each =>
+    inMarkup(each, isThere)
+  );
   return [
     ...inFiles.map(finding => diagnosticInFile(finding, read)),
     ...textFindings(

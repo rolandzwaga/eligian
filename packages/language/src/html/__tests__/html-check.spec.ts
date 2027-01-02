@@ -23,10 +23,9 @@ async function found(operations: string, layout = LAYOUT, before = '', card = ''
   fs.writeFileSync(path.join(dir, 'layout.html'), layout);
   fs.writeFileSync(path.join(dir, 'card.html'), card);
   const file = path.join(dir, 'main.eligian');
-  const document = LangiumDocumentFactory.fromString<Program>(
-    `layout "./layout.html"\n${before}\ntimeline "t" in "#a" using raf {\n  at 0s..1s [\n${operations}\n  ] []\n}`,
-    URI.file(file)
-  );
+  const source = `layout "./layout.html"\n${before}\ntimeline "t" in "#a" using raf {\n  at 0s..1s [\n${operations}\n  ] []\n}`;
+  fs.writeFileSync(file, source);
+  const document = LangiumDocumentFactory.fromString<Program>(source, URI.file(file));
   await DocumentBuilder.build([document]);
   return checkProgramHtml(document.parseResult.value, file).map(
     ({ file, line, column, code, message }) =>
@@ -88,5 +87,48 @@ describe('a text of setElementContent', () => {
     expect(
       await found('selectElement("#a") setElementContent("<i>" + $globaldata.x + "</i>")')
     ).toEqual([]);
+  });
+});
+
+describe('the layout', () => {
+  const inLayout = async (layout: string, before = '') =>
+    (await found('log(1)', layout, before)).map(each => each.replace('layout.html:', ''));
+
+  test('an attribute that no browser knows, not in SVG or a custom element', async () => {
+    expect(await inLayout('<div tilte="x" role="buton">\n<b disabled="false">x</b></div>')).toEqual(
+      [
+        "1:1 html-attribute In <div>: there is no attribute 'tilte'. Did you mean: title?",
+        "1:1 html-attribute In <div>: there is no role 'buton'. Did you mean: button?",
+        expect.stringContaining(
+          "2:1 html-attribute In <b>: 'disabled' is on as soon as it is there"
+        ),
+      ]
+    );
+    expect(
+      await inLayout('<svg><path tilte="x"/></svg><my-el tilte="x"></my-el><i data-tilte></i>')
+    ).toEqual([]);
+  });
+
+  test('an id that is there twice, not in a template', async () => {
+    expect(
+      await inLayout('<i id="a"></i>\n<b id="a"></b><template><b id="a"></b></template>')
+    ).toEqual(["2:1 html-duplicate-id The id 'a' is on another element too: use a class"]);
+  });
+
+  test('what points to nothing', async () => {
+    const layout =
+      '<label for="nofield">x</label><a href="#nowhere">x</a><i id="a" aria-labelledby="a b c"></i>';
+    expect(await inLayout(layout)).toEqual([
+      expect.stringContaining("The for of this <label> points to 'nofield'"),
+      expect.stringContaining("The href of this <a> points to 'nowhere'"),
+      expect.stringContaining("The aria-labelledby of this <i> points to 'b'"),
+      expect.stringContaining("points to 'c'"),
+    ]);
+    expect(await inLayout('<a href="#">x</a><a href="#top">x</a><a href="#/route">x</a>')).toEqual(
+      []
+    );
+    // The program puts it there
+    const makes = 'action make() [ createElement("input", null, { id: "nofield" }) ]';
+    expect(await inLayout('<label for="nofield">x</label>', makes)).toEqual([]);
   });
 });

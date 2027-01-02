@@ -9,6 +9,7 @@ import type { Program } from '../generated/ast.js';
 import { type StyleOperation, type StyleValue, styleValues } from '../typing/style-values.js';
 import { isCertain, unknownProperty, valueProblem } from './css-check.js';
 import type { CssCode } from './css-check-codes.js';
+import { type CssNames, missingNames } from './css-names.js';
 
 /** What Eligius and GSAP read in a `tween`, apart from CSS */
 const TWEEN_NAMES: ReadonlySet<string> = new Set([
@@ -70,8 +71,34 @@ function writtenAs(
   return isNumber(text) ? [text, `${text}px`, `${text}%`, `${text}deg`] : [text];
 }
 
-function problemOf({ operation, property, value, field }: StyleValue): Problem | undefined {
+function problemOf(
+  { operation, property, value, field }: StyleValue,
+  names: CssNames
+): Problem | undefined {
   const css = inCss(property);
+  if (property.startsWith('--') && field) {
+    const suggestions = names.unreadVariable(property);
+    if (suggestions) {
+      return {
+        code: 'css-unknown-variable',
+        message: `Nothing reads '${property}', so setting it changes nothing.`,
+        ofName: true,
+        suggestions,
+        ...(isCertain(property, suggestions) && { replacement: suggestions[0] }),
+      };
+    }
+  }
+  const [missing] = typeof value === 'string' ? missingNames(css, value, names) : [];
+  if (missing) {
+    const { code, message, name, suggestions } = missing;
+    const first = isCertain(name, suggestions) ? suggestions[0] : undefined;
+    return {
+      code,
+      message,
+      suggestions,
+      ...(first && { replacement: JSON.stringify(String(value).replace(name, first)) }),
+    };
+  }
   // Custom properties and vendor prefixes
   if (!/^[a-z]/i.test(property) || /^(webkit|moz|ms|o)-/.test(css)) return undefined;
 
@@ -116,8 +143,8 @@ function problemOf({ operation, property, value, field }: StyleValue): Problem |
   return { code: 'css-invalid-value', ...problem };
 }
 
-function diagnosticOf(style: StyleValue): readonly CheckDiagnostic[] {
-  const problem = problemOf(style);
+function diagnosticOf(style: StyleValue, names: CssNames): readonly CheckDiagnostic[] {
+  const problem = problemOf(style, names);
   if (!problem) return [];
   const { operation, expression, field, action } = style;
   const { code, message, ofName, suggestions, replacement } = problem;
@@ -153,10 +180,11 @@ function diagnosticOf(style: StyleValue): readonly CheckDiagnostic[] {
 /** `checked`: what is done already, so a library that several programs use is reported once */
 export function checkProgramStyles(
   program: Program,
+  names: CssNames,
   checked: Set<string> = new Set()
 ): CheckDiagnostic[] {
   const own = AstUtils.getDocument(program).uri.fsPath;
-  const found = styleValues(program).flatMap(diagnosticOf);
+  const found = styleValues(program).flatMap(value => diagnosticOf(value, names));
   const done = new Set(checked);
   for (const { file } of found) if (file !== own) checked.add(`styles ${file}`);
   return found.filter(({ file }) => file === own || !done.has(`styles ${file}`));

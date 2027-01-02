@@ -181,6 +181,8 @@ Done on 2027-01-02. The HTML is a program check of its own, `html/html-check.ts`
 5. Translations: a used key that one language lacks (D9), and placeholders that differ between languages.
 6. `CaptionsToggleController` without `captions`, and two handlers that do the opposite on the same click.
 
+Done on 2027-01-02. Attributes are in `html/attributes.ts`, for the layout (`html-attribute`) and the operations (`refused-value`): only a name that looks like a known one is reported. `disabled: false` in the table was right (jQuery takes the attribute away); the mistake is `"false"`. CSS names are in `css/css-names.ts`, by mention as the unused classes, so a name that a build step writes outside the program is reported: give it a fallback. Events are in `typing/element-kinds.ts` (`event-not-from-element`). Eligius has no fallback for a key that a language lacks (the text is empty), only for a language that is not loaded at all. `stop` and then `play` on one click is no conflict: it starts again. Warnings of the type check: `captions-missing`, `event-not-from-element`, `interactions-conflict`, `translation-missing`, `translation-placeholders`. `check:examples`: 3.9 s.
+
 ### Phase 10: `smoke` says what fails silently
 
 1. A selector that matches nothing at that moment, for every operation, with the line in the source.

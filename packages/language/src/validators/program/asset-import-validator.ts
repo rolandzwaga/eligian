@@ -342,6 +342,16 @@ export class ProgramAssetImportValidator extends BaseValidator {
         }
         const { keys, complete, dottedNames } = readLocaleKeys(content, absolutePath);
         labelRegistry.updateLabelsFile(fileUri, keys, complete);
+        const codes = new Set(keys.flatMap(({ languageCodes }) => languageCodes));
+        for (const entry of program.languages?.entries ?? []) {
+          if (!complete || codes.size === 0 || codes.has(entry.code)) continue;
+          if (!this.services.validation.Settings.types) continue;
+          accept(
+            'warning',
+            `'${localesPath}' has no texts in "${entry.code}", so that language shows those of another`,
+            { node: entry, property: 'code', code: diagnosticCode('translation-missing') }
+          );
+        }
         if (dottedNames.length > 0) {
           const [name] = dottedNames;
           const more = dottedNames.length > 1 ? ` (and ${dottedNames.length - 1} more)` : '';

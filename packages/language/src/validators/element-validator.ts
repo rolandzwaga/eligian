@@ -7,6 +7,9 @@ import { elementFindings } from '../typing/element-kinds.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 
+/** The others throw, or do nothing */
+const WARNINGS: ReadonlySet<string> = new Set(['unknown-field', 'event-not-from-element']);
+
 /**
  * What gets an element that it cannot work with (spec 071), and what an earlier step took away
  * (spec 072)
@@ -21,7 +24,7 @@ export class ElementValidator extends BaseValidator {
       ? [
           ...elementFindings(program, page).map(finding => ({
             ...finding,
-            severity: finding.code === 'unknown-field' ? ('warning' as const) : ('error' as const),
+            severity: WARNINGS.has(finding.code) ? ('warning' as const) : ('error' as const),
           })),
           ...earlierStepFindings(program, page),
         ]

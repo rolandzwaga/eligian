@@ -294,6 +294,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.navigate.checkNavigateTarget, // navigate target must name an existing timeline
       v.navigate.checkPosition, // seek / navigate … at lies in the timeline
       v.navigate.checkInteractionEvent, // idea #19: a DOM event name
+      v.navigate.checkInteractionsTogether,
       v.navigate.checkInteractionKeys, // on key: keys the KeyboardController can match
       v.navigate.checkRunCall, // idea #19: run starts an action with compile-time arguments
     ],

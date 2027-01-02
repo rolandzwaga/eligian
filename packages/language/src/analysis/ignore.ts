@@ -123,6 +123,11 @@ export interface Ran {
 /** The codes of the type check that are, or can be, a warning */
 const TYPE_CHECKS: ReadonlySet<string> = new Set([
   'parameter_type',
+  'captions-missing',
+  'event-not-from-element',
+  'interactions-conflict',
+  'translation-missing',
+  'translation-placeholders',
   'unknown-field',
   'operation-data-not-set',
   'comparison-never-equal',

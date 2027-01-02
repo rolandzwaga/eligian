@@ -18,7 +18,9 @@ import {
   type OperationCall,
   type VariableDeclaration,
 } from '../generated/ast.js';
+import { attributeProblem } from '../html/attributes.js';
 import { hostMentions } from '../utils/host-texts.js';
+import { mentionOf } from '../utils/mentions.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { typeOf } from './expression-types.js';
@@ -96,7 +98,7 @@ const elementName = text(value => {
 const withoutSpaces = (url: string): string =>
   [...url].filter(char => char.charCodeAt(0) > 0x20).join('');
 
-function attribute(name: string, value: Type): Refusal | undefined {
+function attribute(name: string, value: Type, at: AstNode): Refusal | undefined {
   const lower = name.trim().toLowerCase();
   if (CODE_ATTRIBUTE.test(lower)) {
     const event = lower.startsWith('on') ? lower.slice(2) : undefined;
@@ -106,10 +108,24 @@ function attribute(name: string, value: Type): Refusal | undefined {
         : `the attribute '${lower}' can run code`
     );
   }
-  if (!URL_ATTRIBUTES.has(lower)) return undefined;
-  return value.kind === 'literal' && SCRIPT_URL.test(withoutSpaces(String(value.value)))
-    ? error('an address cannot run code. Use: on click "<selector>" run <action>()')
-    : undefined;
+  if (
+    URL_ATTRIBUTES.has(lower) &&
+    value.kind === 'literal' &&
+    SCRIPT_URL.test(withoutSpaces(String(value.value)))
+  ) {
+    return error('an address cannot run code. Use: on click "<selector>" run <action>()');
+  }
+  // jQuery takes an attribute away for `false`
+  const written = value.kind === 'literal' && value.value !== false ? value.value : undefined;
+  const problem = attributeProblem(lower, written === undefined ? undefined : `${written}`);
+  if (!problem) return undefined;
+  const { reason, ofValue, suggestions } = problem;
+  if (ofValue) return warning(reason, suggestions);
+  if (hostMentions(at, mentionOf(name))) return undefined;
+  // In the reason: a suggestion is something to put in the place of the value
+  return warning(
+    suggestions.length > 0 ? `${reason}. Did you mean: ${suggestions.join(', ')}?` : reason
+  );
 }
 
 // --- Calculating ------------------------------------------------------------------
@@ -360,7 +376,7 @@ const fieldRules: Rule = type => {
 /** `*`: any field. `[]`: an item of the list */
 const RULES: Readonly<Record<string, Rule>> = {
   'CssParameterController.target': notEmpty,
-  'LabelController.attributeName': text(value => attribute(value, { kind: 'any' })),
+  'LabelController.attributeName': text((value, at) => attribute(value, { kind: 'any' }, at)),
   'PositionTextController.format': timeFormat,
   'animate.animationEasing': easing,
   'animate.animationProperties.*': animated,
@@ -424,7 +440,7 @@ export function refusalOf(
   const name = `${receiver}.${input}`;
   const [, field] = ATTRIBUTES.exec(name) ?? [];
   const rule: Rule | undefined = field
-    ? type => attribute(field, type)
+    ? type => attribute(field, type, at)
     : FIELD_PATTERN.test(name)
       ? fieldPattern
       : (RULES[name] ?? RULES[name.replace(/\.[^.[]+$/, '.*')]);

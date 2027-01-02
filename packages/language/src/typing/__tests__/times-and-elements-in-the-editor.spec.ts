@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CodeAction, CompletionItem, Diagnostic, MarkupContent } from 'vscode-languageserver';
 import { createTestContext, setupCSSRegistry } from '../../__tests__/test-helpers.js';
+import { cssNames } from '../../css/css-names.js';
 import { checkProgramStyles } from '../../css/style-check.js';
 import type { Program } from '../../generated/ast.js';
 import { findingsToParams } from '../../lsp/analysis-notifications.js';
@@ -208,9 +209,14 @@ describe('quick fixes', () => {
     ['setStyle({ fontSize: 12 })', 'css-invalid-value', '"12px"', 'setStyle({ fontSize: "12px" })'],
   ])('the CSS of %s', async (step, code, text, after) => {
     const found = (program: Program) =>
-      findingsToParams('', checkProgramStyles(program), file => file).files.flatMap(
-        ({ diagnostics }) => diagnostics
-      );
+      findingsToParams(
+        '',
+        checkProgramStyles(
+          program,
+          cssNames('', () => undefined)
+        ),
+        file => file
+      ).files.flatMap(({ diagnostics }) => diagnostics);
     const steps = `selectElement("#a") ${step}`;
     expect(await fixes(at('0s..1s', steps), code, found)).toEqual([
       [`Change to ${text}`, `at 0s..1s [ selectElement("#a") ${after} ] [ ] }`],

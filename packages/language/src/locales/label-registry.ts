@@ -22,6 +22,9 @@ export interface LabelGroupMetadata {
 
   /** Language codes for all translations (e.g., ["en-US", "nl-NL"]) */
   languageCodes: string[];
+
+  /** The names between `{{` and `}}`, per language; absent when no translation has one */
+  placeholders?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -167,6 +170,13 @@ export class LabelRegistryService {
     }
 
     return metadata.find(m => m.id === labelId);
+  }
+
+  /** Whether the document's labels file has any text in the language. */
+  hasTranslations(documentUri: string, languageCode: string): boolean {
+    const labelsFileUri = this.labelsFileByDocument.get(documentUri);
+    const labels = labelsFileUri === undefined ? [] : (this.labelsByFile.get(labelsFileUri) ?? []);
+    return labels.some(({ languageCodes }) => languageCodes.includes(languageCode));
   }
 
   /** Whether the document's labels file may have more keys than the registry knows. */

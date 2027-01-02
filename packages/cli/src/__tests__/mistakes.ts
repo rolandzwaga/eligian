@@ -11,6 +11,8 @@ export interface Mistake {
   readonly wrong: string;
   /** What the check says about `wrong`; absent when it says nothing */
   readonly code?: string;
+  /** Where it says so, when that is not in the program */
+  readonly file?: string;
   readonly right?: string;
 }
 
@@ -48,11 +50,12 @@ export const FILES: Readonly<Record<string, string>> = {
   'loc.json': JSON.stringify({
     'en-US': {
       title: 'Hello',
+      both: '{{position}}',
       time: '{{position}} of {{duration}}',
       nested: { k: 'x' },
       only: 'en',
     },
-    'de-DE': { title: 'Hallo', time: '{{position}}', nested: { k: 'y' } },
+    'de-DE': { title: 'Hallo', both: '{{position}}', time: '{{position}}', nested: { k: 'y' } },
   }),
   'd.json': '{"items":[{"name":"a","n":1}],"title":"T"}',
   'bad.json': '{nope',
@@ -182,6 +185,10 @@ export const MISTAKES: readonly Mistake[] = [
     phase: 9,
     wrong: timeline(
       'on enter [ selectElement("#a") addController("PositionTextController",null,"title") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
+    code: 'translation-placeholders',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("PositionTextController",null,"both") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
   },
   {
@@ -944,24 +951,46 @@ export const MISTAKES: readonly Mistake[] = [
     name: 'attr-aria-typo',
     phase: 9,
     wrong: block('setElementAttributes({ "aria-hiden": "true" })'),
+    code: 'refused-value',
+    right: block('setElementAttributes({ "aria-hidden": "true" })'),
   },
   {
     name: 'attr-aria-value',
     phase: 9,
     wrong: block('setElementAttributes({ "aria-hidden": "yes" })'),
+    code: 'refused-value',
+    right: block('setElementAttributes({ "aria-hidden": "true" })'),
   },
   {
     name: 'attr-disabled-false',
     phase: 9,
-    wrong: block('selectElement("#btn") setElementAttributes({ disabled: false })'),
+    wrong: block('selectElement("#btn") setElementAttributes({ disabled: "false" })'),
+    code: 'refused-value',
+    right: block('selectElement("#btn") setElementAttributes({ disabled: false })'),
   },
-  { name: 'attr-role-typo', phase: 9, wrong: block('setElementAttributes({ role: "buton" })') },
-  { name: 'attr-unknown-name', phase: 9, wrong: block('setElementAttributes({ tilte: "x" })') },
+  {
+    name: 'attr-role-typo',
+    phase: 9,
+    wrong: block('setElementAttributes({ role: "buton" })'),
+    code: 'refused-value',
+    right: block('setElementAttributes({ role: "button" })'),
+  },
+  {
+    name: 'attr-unknown-name',
+    phase: 9,
+    wrong: block('setElementAttributes({ tilte: "x" })'),
+    code: 'refused-value',
+    right: block('setElementAttributes({ title: "x" })'),
+  },
   {
     name: 'ctl-label-attr',
     phase: 9,
     wrong: timeline(
       'on enter [ selectElement("#a") addController("LabelController","title","tilte") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
+    code: 'refused-value',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("LabelController","title","title") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
   },
   {
@@ -969,39 +998,87 @@ export const MISTAKES: readonly Mistake[] = [
     phase: 9,
     wrong:
       'init [ on change "#a" run go() ]\naction go() [ log(1) ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s [ log(1) ] []\n}\n',
+    code: 'event-not-from-element',
+    right:
+      'init [ on change "#form" run go() ]\naction go() [ log(1) ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s [ log(1) ] []\n}\n',
   },
   {
     name: 'submit-on-button',
     phase: 9,
     wrong:
       'init [ on submit "#btn" run go() ]\naction go() [ log(1) ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s [ log(1) ] []\n}\n',
+    code: 'event-not-from-element',
+    right:
+      'init [ on submit "#form" run go() ]\naction go() [ log(1) ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s [ log(1) ] []\n}\n',
   },
   {
     name: 'event-other-element',
     phase: 9,
     wrong: beside('init [ on input "#btn" run go() ]\naction go() [ log(1) ]'),
+    code: 'event-not-from-element',
+    right: beside('init [ on input "#name" run go() ]\naction go() [ log(1) ]'),
   },
   {
     name: 'event-play-on-div',
     phase: 9,
     wrong: beside('init [ on ended "#a" run go() ]\naction go() [ log(1) ]'),
+    code: 'event-not-from-element',
+    right: beside('init [ on animationend "#a" run go() ]\naction go() [ log(1) ]'),
   },
-  { name: 'style-css-prop-typo', phase: 9, wrong: block('setStyle({ "--cc": "red" })') },
-  { name: 'style-var-unknown', phase: 9, wrong: block('setStyle({ color: "var(--nope)" })') },
-  { name: 'animation-name-missing', phase: 9, wrong: withFiles({ styles: './s2.css' }) },
-  { name: 'animateWithClass-no-animation', phase: 9, wrong: block('animateWithClass("notanim")') },
-  { name: 'layout-mistakes', phase: 9, wrong: withFiles({ layout: './l2.html' }) },
+  {
+    name: 'style-css-prop-typo',
+    phase: 9,
+    wrong: block('setStyle({ "--cc": "red" })'),
+    code: 'css-unknown-variable',
+    right: block('setStyle({ "--c": "red" })'),
+  },
+  {
+    name: 'style-var-unknown',
+    phase: 9,
+    wrong: block('setStyle({ color: "var(--nope)" })'),
+    code: 'css-unknown-variable',
+    right: block('setStyle({ color: "var(--c)" })'),
+  },
+  {
+    name: 'animation-name-missing',
+    phase: 9,
+    wrong: withFiles({ styles: './s2.css' }),
+    code: 'css-unknown-animation',
+    file: 's2.css',
+    right: withFiles({ styles: './s.css' }),
+  },
+  {
+    name: 'animateWithClass-no-animation',
+    phase: 9,
+    wrong: block('animateWithClass("notanim")'),
+    code: 'css-class-without-animation',
+    right: block('animateWithClass("pop")'),
+  },
+  {
+    name: 'layout-mistakes',
+    phase: 9,
+    wrong: withFiles({ layout: './l2.html' }),
+    code: 'html-duplicate-id',
+    file: 'l2.html',
+    right: withFiles({ layout: './l.html' }),
+  },
   {
     name: 'ctl-label-missing-in-lang',
     phase: 9,
     wrong: timeline(
       'on enter [ selectElement("#a") addController("LabelController","only") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
+    code: 'translation-missing',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("LabelController","title") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
   },
   {
     name: 'locale-missing-key-in-de',
     phase: 9,
     wrong: beside('init [ selectElement("#a") addController("LabelController","only") ]'),
+    code: 'translation-missing',
+    right: beside('init [ selectElement("#a") addController("LabelController","title") ]'),
   },
   {
     name: 'ctl-captions-toggle-no-captions',
@@ -1009,11 +1086,17 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'on enter [ selectElement("#btn") addController("CaptionsToggleController") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
+    code: 'captions-missing',
+    right: timeline(
+      'on enter [ selectElement("#btn") addController("PlayToggleController") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
   },
   {
     name: 'click-play-and-pause',
     phase: 9,
     wrong: beside('init [ on click "#btn" play on click "#btn" pause ]\n'),
+    code: 'interactions-conflict',
+    right: beside('init [ on click "#btn" toggle ]\n'),
   },
   // Phase 11
   { name: 'wait-seconds', phase: 11, wrong: block('wait(2)') },
@@ -1024,9 +1107,11 @@ export const MISTAKES: readonly Mistake[] = [
   },
   {
     name: 'key-duplicate',
-    phase: 11,
+    phase: 9,
     wrong:
       'init [ on key "a" pause on key "a" play ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s [ log(1) ] []\n}\n',
+    code: 'interactions-conflict',
+    right: beside('init [ on key "a" toggle ]\n'),
   },
   {
     name: 'click-duplicate',

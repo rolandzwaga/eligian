@@ -183,7 +183,10 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   the tag or the text. `--no-html` skips it.
   - `html-invalid`: a tag that is not closed or closed in the wrong order, `<div/>`, and an element
     that cannot be in its parent: a `<div>` in a `<p>`, or in a `<ul>` that is selected.
-  - `html-duplicate-id`: a text with an id that the layout has already.
+  - `html-attribute`: a mistyped attribute (`tilte`, `aria-hiden`), a value or role that ARIA does
+    not have, `disabled="false"`.
+  - `html-duplicate-id`: an id that the layout has already.
+  - `html-target-missing`: `for`, `aria-labelledby` or `href="#part"` without an element for it.
   - `html-script`: a script in a text, which runs each time the operation runs.
 - **CSS:** the stylesheets of each program without errors, and the local ones they
   `@import`, are checked for what a browser would skip without a word, with warnings
@@ -193,6 +196,9 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   - `css-invalid-value`: `width: 10pz`.
   - Both also in the objects of `setStyle`, `animate` and `tween`, and through the actions that
     hand them over: `setStyle({ colr: "red" })`, `opacity: 7`, `fontSize: 20` (no unit).
+  - `css-unknown-variable`: `var(--nope)`, without a fallback, that nothing sets.
+  - `css-unknown-animation`: an animation without `@keyframes`, and `css-class-without-animation`:
+    `animateWithClass` with a class that has none.
   - `css-unknown-at-rule`: `@keyframe`, close to a name that exists.
   - `css-unknown-media-feature`: `@media (max-widht: 800px)`.
   - `css-unused-class`: a class that is not in the program, its libraries, its

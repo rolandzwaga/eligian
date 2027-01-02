@@ -46,6 +46,10 @@ function suggestedIn(message: string): readonly string[] {
 function cssReplacements({ code, message }: Diagnostic, text: string): readonly string[] {
   const suggested = suggestedIn(messageText(message));
   const quote = /^["']/.exec(text)?.[0] ?? '';
+  if (code === 'css-unknown-variable' || code === 'css-unknown-animation') {
+    const [, name] = /'([^']+)'/.exec(messageText(message)) ?? [];
+    return name && text.includes(name) ? suggested.map(other => text.replace(name, other)) : [];
+  }
   if (code === 'css-unknown-property') return suggested.map(name => `${quote}${name}${quote}`);
   // `rgb()` is only the name of a function
   return code === 'css-invalid-value'

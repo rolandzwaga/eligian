@@ -39,7 +39,7 @@ import type { LabelGroupMetadata } from './label-registry.js';
  */
 export function extractTranslationKeys(locales: ILocalesConfiguration): LabelGroupMetadata[] {
   // Collect all keys from all locales
-  const keyMap = new Map<string, Set<string>>();
+  const keyMap = new Map<string, Map<string, string>>();
 
   for (const [localeCode, localeEntry] of Object.entries(locales)) {
     // The data of a `$ref` is in another file: `readLocaleKeys` puts it in place first
@@ -56,28 +56,35 @@ export function extractTranslationKeys(locales: ILocalesConfiguration): LabelGro
     // Walk the nested structure and collect keys
     const keys = extractKeysFromLocaleData(localeEntry as TLocaleData, '');
 
-    for (const key of keys) {
-      if (!keyMap.has(key)) {
-        keyMap.set(key, new Set());
-      }
-      keyMap.get(key)!.add(localeCode);
+    for (const [key, text] of keys) {
+      const texts = keyMap.get(key) ?? new Map<string, string>();
+      keyMap.set(key, texts.set(localeCode, text));
     }
   }
 
   // Convert to LabelGroupMetadata array
   const result: LabelGroupMetadata[] = [];
 
-  for (const [key, localeCodes] of keyMap) {
+  for (const [key, texts] of keyMap) {
+    const placeholders = [...texts].map(([code, text]) => [code, placeholdersIn(text)] as const);
     result.push({
       id: key,
-      translationCount: localeCodes.size,
-      languageCodes: Array.from(localeCodes).sort(),
+      translationCount: texts.size,
+      languageCodes: [...texts.keys()].sort(),
+      ...(placeholders.some(([, names]) => names.length > 0) && {
+        placeholders: Object.fromEntries(placeholders),
+      }),
     });
   }
 
   // Sort by key for consistent ordering
   return result.sort((a, b) => a.id.localeCompare(b.id));
 }
+
+/** `{{position}} of {{ duration }}` → `position`, `duration` */
+const placeholdersIn = (text: string): readonly string[] => [
+  ...new Set([...text.matchAll(/\{\{(.*?)\}\}/g)].map(([, name]) => name.trim())),
+];
 
 /** Eligius splits a key at its dots and looks for nested names, so it never finds such a name. */
 const hasDot = (name: string): boolean => name.includes('.');
@@ -109,10 +116,13 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  *
  * @param data - Nested locale data
  * @param prefix - Current key prefix (dot-notation path)
- * @returns Array of full dot-notation keys
+ * @returns The full dot-notation keys, each with its text
  */
-function extractKeysFromLocaleData(data: TLocaleData, prefix: string): string[] {
-  const keys: string[] = [];
+function extractKeysFromLocaleData(
+  data: TLocaleData,
+  prefix: string
+): (readonly [key: string, text: string])[] {
+  const keys: (readonly [string, string])[] = [];
 
   for (const [key, value] of Object.entries(data)) {
     if (hasDot(key)) continue;
@@ -120,7 +130,7 @@ function extractKeysFromLocaleData(data: TLocaleData, prefix: string): string[] 
 
     if (typeof value === 'string') {
       // Leaf node - this is a translation
-      keys.push(fullKey);
+      keys.push([fullKey, value]);
     } else if (isPlainObject(value)) {
       // Nested object - recurse
       keys.push(...extractKeysFromLocaleData(value as TLocaleData, fullKey));

@@ -19,6 +19,16 @@ import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { reportOnEntries } from './operation-call/library-host-names.js';
 
+type Verb = InteractionStatement['verb'];
+/** After the same click, what comes second is all that is left. `stop` and then `play` starts again. */
+const UNDONE_BY: Partial<Record<Verb, readonly Verb[]>> = {
+  play: ['pause', 'stop', 'toggle'],
+  pause: ['play', 'toggle'],
+  toggle: ['toggle', 'play', 'pause', 'stop'],
+  navigate: ['navigate'],
+  seek: ['seek'],
+};
+
 const POSITION_CODE = diagnosticCode('position-out-of-range');
 
 /** Why the program has no timeline to navigate to; undefined when it has. */
@@ -130,6 +140,38 @@ export class NavigateValidator extends BaseValidator {
         ? '\'on key\' needs at least one key, such as "ArrowRight" or "shift+right, space"'
         : `Unknown key '${invalid}' in "${node.keys}". Use key names such as "ArrowRight", "space", "Enter", "Escape", "PageDown", "F1", a letter or digit, joined to modifiers (shift, alt, ctrl, meta) with '+' and separated by ','`;
     accept('error', message, { node, property: 'keys', code: diagnosticCode('unknown_key') });
+  }
+
+  /** Two things on one click of which the second undoes the first */
+  checkInteractionsTogether(node: InteractionStatement, accept: ValidationAcceptor): void {
+    const { event, keys, selector, verb } = node;
+    if ((!event && !keys) || !this.services.validation.Settings.types) return;
+    const { $container, $containerProperty, $containerIndex = 0 } = node;
+    const beside = $containerProperty
+      ? ($container as unknown as Record<string, unknown>)[$containerProperty]
+      : undefined;
+    const earlier = (Array.isArray(beside) ? beside : [])
+      .slice(0, $containerIndex)
+      .filter(isInteractionStatement)
+      .find(
+        other =>
+          other.event === event &&
+          other.keys === keys &&
+          other.selector === selector &&
+          UNDONE_BY[other.verb]?.includes(verb)
+      );
+    if (!earlier) return;
+    const line = (earlier.$cstNode?.range.start.line ?? 0) + 1;
+    const what = event ? `'${event}' on '${selector}'` : `The key '${keys}'`;
+    const use =
+      verb === earlier.verb
+        ? 'Keep one of them'
+        : 'For a button that does both in turn, use: toggle';
+    accept(
+      'warning',
+      `${what} already does '${earlier.verb}' (line ${line}), and '${verb}' comes right after it. ${use}`,
+      { node, property: 'verb', code: diagnosticCode('interactions-conflict') }
+    );
   }
 
   /** Idea #19: the event of an interaction should be a DOM event name. */

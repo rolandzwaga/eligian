@@ -78,7 +78,7 @@ describe('the CSS that operations set', () => {
   test.each([
     'setStyle({ width: 5, marginTop: -3, zIndex: 4, lineHeight: 1.5, borderWidth: 2 })',
     'setStyle({ "--level": 7, webkitBoxReflect: "x", color: "", cssFloat: "left" })',
-    'setStyle({ left: "+=20", color: "var(--a)", transform: "scale(2)" })',
+    'setStyle({ left: "+=20", color: "var(--a, red)", transform: "scale(2)" })',
     'animate({ width: "toggle", left: "+=20", fontSize: 20, scrollTop: 300, volume: 0 }, 500)',
     'animate({ left: [50, "linear"] }, 500)',
     'tween({ x: 20, rotation: 90, autoAlpha: 0 }, { x: "+=20", fontSize: 20, ease: "power1.out", stagger: { amount: 1 } })',
