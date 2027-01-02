@@ -155,7 +155,10 @@ describe('elements', () => {
       'selectElement("#a") setElementAttributes({ tabindex: 0 }) setFocus()',
     ],
     ['another selection', 'selectElement("#a") addClass("on") selectElement("#f") getFormData()'],
-    ['a selector that is not known', 'selectElement($globaldata.sel) getFormData()'],
+    [
+      'a selector that is not known',
+      'loadJson("https://a.b/c.json") setData({ "$globaldata.sel": $operationdata.json }) selectElement($globaldata.sel) getFormData()',
+    ],
     [
       'an element that the program makes',
       `selectElement("#a") setElementContent("<form class='x'></form>") selectElement(".x") getFormData()`,

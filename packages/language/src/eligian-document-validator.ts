@@ -39,6 +39,7 @@ import { codeAndLine } from './utils/diagnostic-record.js';
 import { findSimilar } from './utils/similar-names.js';
 import { labeledEvents } from './utils/time-constants.js';
 import { diagnosticCode } from './validators/codes.js';
+import { indexSharedData } from './validators/shared-data-validator.js';
 
 /**
  * The message for a time that names no mark or event label (`seek vscod`), and
@@ -104,7 +105,9 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
     options?: ValidationOptions,
     cancelToken?: Cancellation.CancellationToken
   ): Promise<Diagnostic[]> {
-    const found = await readingNamesOnce(document.parseResult.value, () =>
+    const root = document.parseResult.value;
+    if (isProgram(root)) indexSharedData(this.services, root);
+    const found = await readingNamesOnce(root, () =>
       super.validateDocument(document, options, cancelToken)
     );
     const ignores = ignoresIn(document.textDocument.getText());

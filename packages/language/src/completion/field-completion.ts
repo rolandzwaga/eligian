@@ -15,9 +15,17 @@ import {
   isProgram,
   isPropertyChainReference,
   type ObjectLiteral,
+  type PropertyChainReference,
 } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
-import { isChain, namesOf, operationDataAt, shownType, walkSteps } from '../lsp/value-types.js';
+import {
+  globalDataAt,
+  isChain,
+  namesOf,
+  operationDataAt,
+  shownType,
+  walkSteps,
+} from '../lsp/value-types.js';
 import { formFieldsAt } from '../typing/element-kinds.js';
 import { parameterType } from '../typing/inferred-types.js';
 import { argumentUses, calledAction, implicitArguments } from '../typing/parameter-uses.js';
@@ -69,13 +77,15 @@ export function memberCompletions(
   if (!isChain(chain) || !chain.$cstNode) return null;
   const written = document.textDocument.getText().slice(chain.$cstNode.offset, offset);
   if (!/^(@@|\$)[\w.]*$/.test(written) || !written.includes('.')) return null;
-  const ofOperationData = isPropertyChainReference(chain) && chain.scope === 'operationdata';
-  if (isPropertyChainReference(chain) && !ofOperationData) return null;
+  const scope = isPropertyChainReference(chain) ? chain.scope : undefined;
+  if (scope === 'scope') return null;
 
   const before = written.split('.').length - 1;
-  const count = ofOperationData ? before - 1 : before;
-  if (ofOperationData) walkSteps(services, chain);
-  const type = ofOperationData && count === 0 ? operationDataAt(chain) : shownType(chain, count);
+  const count = scope ? before - 1 : before;
+  if (scope) walkSteps(services, chain);
+  const start = scope === 'globaldata' ? globalDataAt : operationDataAt;
+  const type =
+    scope && count === 0 ? start(chain as PropertyChainReference) : shownType(chain, count);
   return fieldsOf(type)
     .filter(([name]) => /^\w+$/.test(name) && (count > 0 || name !== namesOf(chain)[0]))
     .map(fieldItem);

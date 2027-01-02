@@ -284,6 +284,10 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'setData({ "$globaldata.user": { name: "x" } }) setElementText($globaldata.user.nme)'
     ),
+    code: 'unknown-field',
+    right: block(
+      'setData({ "$globaldata.user": { name: "x" } }) setElementText($globaldata.user.name)'
+    ),
   },
   {
     name: 'globaldata-in-two-timelines',
@@ -291,33 +295,59 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'at 0s..1s [ setData({ "$globaldata.a": 1 }) ] []\nat 1s..2s [ if ($globaldata.b == 1) { log(1) } ] []'
     ),
+    code: 'global-data-not-set',
+    right: timeline(
+      'at 0s..1s [ setData({ "$globaldata.a": 1 }) ] []\nat 1s..2s [ if ($globaldata.a == 1) { log(1) } ] []'
+    ),
   },
-  { name: 'globaldata-never-set', phase: 3, wrong: block('setElementText($globaldata.scoer)') },
+  {
+    name: 'globaldata-never-set',
+    phase: 3,
+    wrong: block('setElementText($globaldata.scoer)'),
+    code: 'global-data-not-set',
+    right: block('setData({ "$globaldata.scoer": 1 }) setElementText($globaldata.scoer)'),
+  },
   {
     name: 'globaldata-read-before-set',
     phase: 3,
     wrong: block('setElementText($globaldata.late) setData({ "$globaldata.late": 1 })'),
+    code: 'global-data-not-set',
+    right: block('setData({ "$globaldata.late": 1 }) setElementText($globaldata.late)'),
   },
   {
     name: 'globaldata-type',
     phase: 3,
     wrong: block('setData({ "$globaldata.score": "a" }) setElementText($globaldata.score * 2)'),
+    code: 'runtime_operator_operand',
+    right: block('setData({ "$globaldata.score": 2 }) setElementText($globaldata.score * 2)'),
   },
   {
     name: 'globaldata-typo',
     phase: 3,
     wrong: block('setData({ "$globaldata.score": 1 }) setElementText($globaldata.scoer)'),
+    code: 'global-data-not-set',
+    right: block('setData({ "$globaldata.score": 1 }) setElementText($globaldata.score)'),
   },
-  { name: 'scope-variable-unknown', phase: 3, wrong: block('log($scope.variables.nope)') },
+  {
+    name: 'scope-variable-unknown',
+    phase: 3,
+    wrong: block('log($scope.variables.nope)'),
+    code: 'variable-not-set',
+    right: block('setVariable("nope", 1) log($scope.variables.nope)'),
+  },
   {
     name: 'setVariable-then-typo',
     phase: 3,
     wrong: block('setVariable("total", 1) log($scope.variables.totl)'),
+    code: 'variable-not-set',
+    right: block('setVariable("total", 1) log($scope.variables.total)'),
   },
   {
     name: 'const-runtime-array',
     phase: 3,
     wrong: beside('action act() [ const l = [1, 2] log($scope.variables.l.foo) ]'),
+    code: 'variable-not-set',
+    right: beside('action act() [ const l = [1, 2] log(@l) ]'),
   },
   {
     name: 'storage-typo-key',
@@ -325,30 +355,56 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'saveToStorage("scoer", 1, "local") loadFromStorage("score", "local") log($operationdata.loadedValue)'
     ),
+    code: 'storage-key-not-saved',
+    right: block(
+      'saveToStorage("score", 1, "local") loadFromStorage("score", "local") log($operationdata.loadedValue)'
+    ),
   },
   {
     name: 'queryParams-field',
     phase: 3,
     wrong: block('getQueryParams({ name: "x" }) log($operationdata.queryParams.nme)'),
+    code: 'unknown-field',
+    right: block('getQueryParams({ name: "x" }) log($operationdata.queryParams.name)'),
   },
-  { name: 'clearOpData-unknown', phase: 3, wrong: block('clearOperationData(["nope"])') },
+  {
+    name: 'clearOpData-unknown',
+    phase: 3,
+    wrong: block('clearOperationData(["nope"])'),
+    code: 'operation-data-not-set',
+    right: block('setOperationData({ nope: 1 }) clearOperationData(["nope"])'),
+  },
   {
     name: 'removeProps-unknown',
     phase: 3,
     wrong: block('removePropertiesFromOperationData(["nope"])'),
+    code: 'operation-data-not-set',
+    right: block('setOperationData({ nope: 1 }) removePropertiesFromOperationData(["nope"])'),
   },
-  { name: 'setGlobalData-unknown', phase: 3, wrong: block('setGlobalData(["nope"])') },
+  {
+    name: 'setGlobalData-unknown',
+    phase: 3,
+    wrong: block('setGlobalData(["nope"])'),
+    code: 'operation-data-not-set',
+    right: block('setOperationData({ nope: 1 }) setGlobalData(["nope"])'),
+  },
   {
     name: 'startAction-args',
     phase: 3,
     wrong:
       'action act(n: number) [ log(n) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") requestAction("act") startAction({ m: 1 }) ] [ ]\n}\n',
+    code: 'unknown-field',
+    right:
+      'action act(n: number) [ log(n) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") requestAction("act") startAction({ n: 1 }) ] [ ]\n}\n',
   },
   {
     name: 'startAction-args-type',
     phase: 3,
     wrong:
       'action act(n: number) [ log(n * 2) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") requestAction("act") startAction({ n: "x" }) ] [ ]\n}\n',
+    code: 'parameter_type',
+    right:
+      'action act(n: number) [ log(n * 2) ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") requestAction("act") startAction({ n: 2 }) ] [ ]\n}\n',
   },
   // Phase 4
   {
@@ -553,7 +609,9 @@ export const MISTAKES: readonly Mistake[] = [
   {
     name: 'if-assign-dup',
     phase: 7,
-    wrong: block('if ($globaldata.n == 1) { log(1) } else if ($globaldata.n == 1) { log(2) }'),
+    wrong: block(
+      'setData({ "$globaldata.n": 1 }) if ($globaldata.n == 1) { log(1) } else if ($globaldata.n == 1) { log(2) }'
+    ),
   },
   {
     name: 'if-formvalue-select',
@@ -565,7 +623,9 @@ export const MISTAKES: readonly Mistake[] = [
   {
     name: 'if-impossible-range',
     phase: 7,
-    wrong: block('if ($globaldata.n > 5 && $globaldata.n < 3) { log(1) }'),
+    wrong: block(
+      'setData({ "$globaldata.n": 1 }) if ($globaldata.n > 5 && $globaldata.n < 3) { log(1) }'
+    ),
   },
   {
     name: 'if-string-number',

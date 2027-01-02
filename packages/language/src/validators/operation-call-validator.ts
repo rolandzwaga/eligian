@@ -128,4 +128,9 @@ export class OperationCallValidator extends BaseValidator {
   checkRequestedAction(operation: OperationCall, accept: ValidationAcceptor): void {
     this.requested.checkRequestedAction(operation, accept);
   }
+
+  /** What a raw `startAction` gives the action that it starts. */
+  checkStartedAction(operation: OperationCall, accept: ValidationAcceptor): void {
+    this.parameters.checkStartedAction(operation, accept);
+  }
 }

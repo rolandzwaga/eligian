@@ -75,6 +75,7 @@ timeline "Broken" in "#stage" using raf {
   at 0s..1s [ selectElement("#a") addClass("on") ] [ selectElement("#ghost") removeClass("on") ]
   at 1s..2s boom()
 }
+on event "timeline-complete" action later() [ setData({ "$globaldata.nothing": "#a" }) ]
 `
     );
     write(
@@ -83,6 +84,7 @@ timeline "Broken" in "#stage" using raf {
 timeline "Shared" in "#stage" using raf {
   at 0s..1s [ selectElement("#a") boom() ]
 }
+on event "timeline-complete" action later() [ setData({ "$globaldata.nothing": "#a" }) ]
 `
     );
     write(

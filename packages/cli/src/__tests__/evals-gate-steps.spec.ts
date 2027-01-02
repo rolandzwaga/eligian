@@ -36,6 +36,10 @@ action boom() [ selectElement($globaldata.nothing) addClass("on") ]
 timeline "Broken" in "#stage" using raf from "x.mp4" {
   at 0s..1s boom()
 }
+
+on event "timeline-complete" action later() [
+  setData({ "$globaldata.nothing": "#a" })
+]
 `;
 
 const gateCase = (overrides: Partial<GateCase> = {}): GateCase => ({

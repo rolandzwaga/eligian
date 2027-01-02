@@ -13,5 +13,5 @@ const g = $globaldata.x
 init [ selectElement("#a") boom() ]
 
 timeline "Intro" in "#stage" using raf {
-  at 0s..1s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ]
+  at 0s..1s [ selectElement("#a") addClass("on") ] [ selectElement("#a") removeClass("on") ] on leave [ setData({ "$globaldata.x": "#a" }) ]
 }

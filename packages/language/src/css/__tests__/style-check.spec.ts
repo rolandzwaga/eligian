@@ -82,7 +82,7 @@ describe('the CSS that operations set', () => {
     'animate({ width: "toggle", left: "+=20", fontSize: 20, scrollTop: 300, volume: 0 }, 500)',
     'animate({ left: [50, "linear"] }, 500)',
     'tween({ x: 20, rotation: 90, autoAlpha: 0 }, { x: "+=20", fontSize: 20, ease: "power1.out", stagger: { amount: 1 } })',
-    'setStyle({ color: $operationdata.color, opacity: $globaldata.level })',
+    'loadJson("https://a.b/c.json") setData({ "$globaldata.level": $operationdata.json }) setStyle({ color: $operationdata.json, opacity: $globaldata.level })',
   ])('silent: %s', async steps => {
     expect(await check(inEvent(steps))).toEqual([]);
   });

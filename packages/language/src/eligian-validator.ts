@@ -20,6 +20,7 @@ import { OperationCallValidator } from './validators/operation-call-validator.js
 import { OperationSequenceValidator } from './validators/operation-sequence-validator.js';
 import { ProgramValidator } from './validators/program-validator.js';
 import { RouteValidator } from './validators/route-validator.js';
+import { SharedDataValidator } from './validators/shared-data-validator.js';
 import { TimelineValidator } from './validators/timeline-validator.js';
 
 /**
@@ -52,6 +53,7 @@ export class EligianValidator {
   readonly operationSequence: OperationSequenceValidator;
   readonly dataflow: DataflowValidator;
   readonly element: ElementValidator;
+  readonly sharedData: SharedDataValidator;
 
   constructor(services: EligianServices) {
     this.program = new ProgramValidator(services);
@@ -75,6 +77,7 @@ export class EligianValidator {
     this.operationSequence = new OperationSequenceValidator(services);
     this.dataflow = new DataflowValidator(services);
     this.element = new ElementValidator(services);
+    this.sharedData = new SharedDataValidator(services);
   }
 }
 
@@ -186,6 +189,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.operationCall.checkCanvasRenderer, // spec 060 phase 3 FR-005
       v.operationCall.checkChoreographyName, // Eligius 4.7
       v.operationCall.checkRequestedAction,
+      v.operationCall.checkStartedAction,
     ],
     TimedEvent: v.operationCall.checkEndableCallsEnd, // `at … if (…) { endable() }` never ends it
   };
@@ -262,6 +266,12 @@ export function registerValidationChecks(services: EligianServices) {
 
   // Spec 071: an element that an operation or controller cannot work with
   registry.register<EligianAstType>({ Program: v.element.checkElements }, v.element);
+
+  // Spec 072: global data, variables and storage keys that nothing sets
+  registry.register<EligianAstType>(
+    { Program: [v.sharedData.checkSharedData, v.sharedData.checkStorageKeys] },
+    v.sharedData
+  );
 
   // Idea #24: the extensions import (host operations, controllers, functions)
   const extensionsChecks: ValidationChecks<EligianAstType> = {

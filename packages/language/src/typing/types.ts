@@ -35,13 +35,15 @@ export type Type =
   | { readonly kind: 'literal'; readonly value: string | number | boolean }
   /**
    * Without `fields` any object. `open`: it may have more fields than these. `values`: a field can
-   * have any name, and this is what each of them is.
+   * have any name, and this is what each of them is. `isNamed`: it can have more, but a name that
+   * looks like one of these is a mistake.
    */
   | {
       readonly kind: 'object';
       readonly fields?: Readonly<Record<string, Field>>;
       readonly open?: boolean;
       readonly values?: Type;
+      readonly isNamed?: boolean;
     }
   /** `of`: what each item can be. `items`: a written list, of which each item is known. */
   | { readonly kind: 'list'; readonly of?: Type; readonly items?: readonly Type[] }

@@ -48,6 +48,9 @@ const NEW_CODES: readonly string[] = [
   'element-kind',
   'operation-data-type',
   'refused-value',
+  'global-data-not-set',
+  'storage-key-not-saved',
+  'variable-not-set',
   'parameter-two-units',
   'locale-name-with-dot',
   // parser

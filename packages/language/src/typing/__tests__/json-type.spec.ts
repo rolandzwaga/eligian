@@ -85,7 +85,10 @@ describe('loadJson', () => {
   it.each([
     ['a file from the web', 'loadJson("https://example.com/race.json")'],
     ['a file that is not there', 'loadJson("./none.json")'],
-    ['an address that is not known', 'loadJson("./" + $globaldata.name)'],
+    [
+      'an address that is not known',
+      'setData({ "$globaldata.name": "a" }) loadJson("./" + $globaldata.name)',
+    ],
   ])('is silent for %s', async (_what, load) => {
     expect(await messages(`${load} log($operationdata.json.any.thing)`)).toEqual([]);
   });

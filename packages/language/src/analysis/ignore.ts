@@ -125,6 +125,9 @@ const TYPE_CHECKS: ReadonlySet<string> = new Set([
   'parameter_type',
   'unknown-field',
   'operation-data-not-set',
+  'global-data-not-set',
+  'variable-not-set',
+  'storage-key-not-saved',
   'longer-than-event',
   'selector_not_in_layout',
 ]);

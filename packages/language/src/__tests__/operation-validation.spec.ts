@@ -146,6 +146,7 @@ describe('Operation Validation', () => {
           selectElement("#test")
           setElementContent("Hello")
           setElementContent(node)
+          setVariable("fragment", node)
           setElementContent($scope.variables.fragment)
           setElementContent({nodeType: 1})
         ]

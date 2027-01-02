@@ -152,6 +152,12 @@ describe('completion', () => {
     );
   });
 
+  it('global data, and its fields', async () => {
+    const set = 'setData({ "$globaldata.user": { name: "x", age: 1 }, "$globaldata.score": 1 })';
+    expect(await completions(inEvent(`${set} log($globaldata.¦)`))).toEqual(['user', 'score']);
+    expect(await completions(inEvent(`${set} log($globaldata.user.¦)`))).toEqual(['name', 'age']);
+  });
+
   it('the names in the operation data at that step', async () => {
     expect(await completions(inEvent(`log($operationdata.¦) ${DIMENSIONS}`))).toEqual([]);
     expect(await completions(inEvent(`${DIMENSIONS} log($operationdata.¦)`))).toEqual(

@@ -192,7 +192,7 @@ describe('constants', () => {
   });
 
   test('one that is read from the global data is used', async () => {
-    const text = `const a = 1\nconst b = 2\n${timeline('  at 0s..1s [ selectElement("p") setStyle({ opacity: $globaldata.a, zIndex: "$globaldata.b" }) ] [ ]')}`;
+    const text = `const a = [$globaldata.c]\nconst b = [$globaldata.c]\n${timeline('  on enter [ setData({ "$globaldata.c": 1 }) ]\n  at 0s..1s [ selectElement("p") log($globaldata.a) log("$globaldata.b") ] [ ]')}`;
     expect(await found({ 'p.eligian': text })).toEqual([]);
   });
 });
@@ -286,7 +286,8 @@ describe('translations', () => {
   });
 
   test('a key that is put together counts by its fixed part', async () => {
-    const use = 'setStyle({ content: "menu." + $globaldata.page }) setStyle({ content: "title" })';
+    const use =
+      'setData({ "$globaldata.page": "home" }) setStyle({ content: "menu." + $globaldata.page }) setStyle({ content: "title" })';
     expect(await found({ 'p.eligian': program(use), 'locales.json': LOCALES })).toEqual([]);
   });
 

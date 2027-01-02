@@ -89,7 +89,9 @@ describe('Timeline time validation is unit-aware', () => {
     // is rejected by TimelineValidator.checkPropertyChainInTime, since it cannot compile.)
     const durationErrors = (
       await timeErrors(`stagger 200ms items with selectElement(".item") for $globaldata.duration`)
-    ).filter(message => !message.startsWith('Property references are not supported'));
+    ).filter(
+      message => !/^(?:Property references are not supported|Nothing in this)/.test(message)
+    );
     expect(durationErrors).toEqual([]);
   });
 

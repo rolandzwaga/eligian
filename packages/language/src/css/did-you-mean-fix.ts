@@ -16,6 +16,9 @@ const CODES = new Set([
   'parameter_type',
   'unknown-field',
   'operation-data-not-set',
+  'global-data-not-set',
+  'variable-not-set',
+  'storage-key-not-saved',
 ]);
 
 const HINT = 'Did you mean: ';

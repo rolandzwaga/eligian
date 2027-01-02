@@ -156,6 +156,7 @@ describe('if → when condition expression (Eligius 3)', () => {
         }
       ]
       timeline "test" in ".test-container" using raf {
+        on leave [ setData({ "$globaldata.mode": "demo" }) ]
         at 0s..1s test(false)
       }
     `;

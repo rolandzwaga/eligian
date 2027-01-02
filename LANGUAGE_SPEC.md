@@ -4163,6 +4163,32 @@ $scope.currentItem.name
 
 **Compilation**: Compiles to property chain strings for Eligius runtime.
 
+**A name that nothing sets** is an error: `global-data-not-set` for `$globaldata.<name>`,
+`variable-not-set` for `$scope.variables.<name>`. What sets global data is `setData`,
+`setGlobalData` and a `const` that depends on runtime data, in the program and in the library actions
+that it uses:
+
+```eligian
+timeline "test" in "#app" using raf {
+  at 0s..5s [
+    setData({ "$globaldata.user": { name: "Ann", points: 3 } })
+    log($globaldata.user.name)
+    log($globaldata.usr)          // ❌ nothing sets it. Did you mean: user?
+    log($globaldata.user.nme)     // ⚠ no field 'nme'. Did you mean: name?
+    log($globaldata.late)         // ⚠ no value yet: it is only set at 8s
+  ] []
+  at 8s..9s [ setData({ "$globaldata.late": 1 }) ] []
+}
+```
+
+The values also give the global its type. "No value yet" is only a warning when every place that sets
+it is certainly later in the same timeline, and the read is not in an `if` or `for`. A name that the
+code of the `extensions` module has is never reported. When the page around a compiled configuration
+sets a name, `// eligian-ignore global-data-not-set -- <reason>` keeps it.
+
+A key of `loadFromStorage` that looks like one that the program saves is `storage-key-not-saved`, a
+warning.
+
 ### 10.3 System Property References
 
 Access system scope properties with `@@` prefix:

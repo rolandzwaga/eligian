@@ -15,11 +15,14 @@ import {
   isVariableReference,
   type OperationCall,
   type Parameter,
+  type PropertyChainReference,
   type VariableDeclaration,
 } from '../generated/ast.js';
 import { handlerArguments } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { engineScopeType } from '../utils/scope-names.js';
+import { findSimilar } from '../utils/similar-names.js';
+import { type Store, sharedType } from './shared-data.js';
 import { stepType } from './step-types.js';
 import {
   ANY,
@@ -118,6 +121,21 @@ export function readOf(expression: Expression): Read | undefined {
   return parameter && action && !isWritten(action, name) ? { parameter, fields } : undefined;
 }
 
+/** The name that `$globaldata.card.title` and `$scope.variables.card.title` read, and the fields of it */
+export function sharedRead({
+  scope,
+  properties,
+}: PropertyChainReference):
+  | { readonly store: Store; readonly name: string; readonly fields: readonly string[] }
+  | undefined {
+  const isVariable = scope === 'scope' && properties[0] === 'variables';
+  if (!isVariable && scope !== 'globaldata') return undefined;
+  const [name, ...fields] = isVariable ? properties.slice(1) : properties;
+  return name === undefined
+    ? undefined
+    : { store: isVariable ? 'variables' : 'globaldata', name, fields };
+}
+
 /** What a chain starts with, and the names after that; undefined when that is not known */
 export function chainOf(
   expression: Expression,
@@ -130,6 +148,13 @@ export function chainOf(
   }
   if (!isPropertyChainReference(expression)) return undefined;
   const [name] = expression.properties;
+  const shared = sharedRead(expression);
+  if (shared) {
+    const start = sharedType(expression, shared.store, shared.name, value =>
+      typeOf(value, constants)
+    );
+    return start && { start, fields: shared.fields };
+  }
   if (expression.scope === 'scope') {
     return { start: named(engineScopeType(name) ?? 'any'), fields: [] };
   }
@@ -150,6 +175,10 @@ export function unknownField(
   for (const name of chain.fields) {
     const field = fieldOf(type, name);
     if (!field.found) return { name, names: field.names };
+    const names = type.kind === 'object' && type.isNamed ? Object.keys(type.fields ?? {}) : [];
+    if (names.length > 0 && !names.includes(name) && findSimilar(name, names).length > 0) {
+      return { name, names };
+    }
     type = field.type;
   }
   return undefined;

@@ -51,6 +51,25 @@
       "timelineActions": [
         {
           "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setData",
+              "operationData": {
+                "properties": {
+                  "$globaldata.first": "a"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
           "name": "timeline-action-0-1",
           "startOperations": [
             {

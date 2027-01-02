@@ -234,7 +234,11 @@ describe('messages (spec 067)', () => {
       }
       for (const right of ['"A"', '"A" + 1', '@s', 'p', 'q', '$globaldata.x']) {
         expect(
-          await check(program(`const s = "A"\naction a(p: string, q) [ send vote(${right}) ]`)),
+          await check(
+            program(
+              `const s = "A"\naction a(p: string, q) [ setData({ "$globaldata.x": p }) send vote(${right}) ]`
+            )
+          ),
           right
         ).toEqual([]);
       }

@@ -415,7 +415,9 @@ describe('Keywords as names', () => {
       ['@@event', '$scope.event'],
     ])('%s', async (source, expected) => {
       const result = await compiled(
-        program(`action f [ selectElement("#a") setOperationData({"v": ${source}}) ]`)
+        program(
+          `action f [ setData({ "$globaldata.if": { for: { true: 1 } } }) selectElement("#a") setOperationData({"v": ${source}}) ]`
+        )
       );
       expect(setDataProps(result)).toEqual({ v: expected });
     });

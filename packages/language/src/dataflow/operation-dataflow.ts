@@ -69,9 +69,10 @@ import {
 import { OperationDataTracker } from '../operation-data-tracker.js';
 import { given } from '../typing/check-arguments.js';
 import { DEPENDENCY_NAMES, DEPENDENCY_TYPES, engineFails } from '../typing/engine-failures.js';
-import { declaredType, typeOf } from '../typing/expression-types.js';
+import { declaredType, itemsOf, typeOf } from '../typing/expression-types.js';
 import { loadedJsonType } from '../typing/json-type.js';
 import { refusalOf } from '../typing/refusals.js';
+import { recordGiven, sharedType } from '../typing/shared-data.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, fits, jsonType, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
@@ -744,6 +745,27 @@ export class OperationDataflow {
     }
   }
 
+  /** The names of operation data that a call copies, or clears; what it copies is recorded */
+  private checkNames(
+    operation: string,
+    args: readonly Expression[],
+    state: OperationDataTracker,
+    ctx: WalkContext
+  ): void {
+    const isCopied = operation === 'setGlobalData';
+    const isCleared =
+      operation === 'clearOperationData' || operation === 'removePropertiesFromOperationData';
+    const [list] = args;
+    if (!list || !(isCopied || (isCleared && ctx.entry))) return;
+    for (const { value, node } of itemsOf(list)) {
+      if (!isStringLiteral(value)) continue;
+      const type = state.typeOf(value.value);
+      if (type === undefined) this.unset(value.value, node, state, ctx);
+      const call = list.$container;
+      if (isCopied && !ctx.silent && call) recordGiven(call, value.value, type ?? ANY);
+    }
+  }
+
   /** `filterArray()` without anything to look for */
   private checkSearch(
     operation: string,
@@ -809,7 +831,8 @@ export class OperationDataflow {
         });
       }
     }
-    if (args && applyDynamicOutputs(operation, args, state)) return;
+    if (args) this.checkNames(operation, args, state, ctx);
+    if (args && applyDynamicOutputs(operation, args, state, node)) return;
     state.processOperation(
       operation,
       parameter => typeOf(argumentFor(operation, parameter, args ?? [], node)),
@@ -821,6 +844,15 @@ export class OperationDataflow {
     }
     if (operation === 'getFormData' && this.env.formData) {
       state.assume('formData', this.env.formData(state.typeOf('selectedElement')));
+    }
+    if (operation === 'getQueryParams' && args) {
+      const defaults = typeOf(args[0]);
+      if (defaults.kind === 'object' && defaults.fields) {
+        // An address can have others, and a parameter is a text there
+        const texts = Object.keys(defaults.fields).map(name => [name, { type: ANY }]);
+        const fields = Object.fromEntries(texts);
+        state.assume('queryParams', { kind: 'object', fields, open: true, isNamed: true });
+      }
     }
     if (operation === 'loadJson' && args) {
       state.assume('json', loadedJsonType(argumentFor(operation, 'url', args), node));
@@ -1078,7 +1110,8 @@ function literalStrings(expr: Expression | undefined): string[] | undefined {
 function applyDynamicOutputs(
   operation: string,
   args: readonly Expression[],
-  state: OperationDataTracker
+  state: OperationDataTracker,
+  node: AstNode
 ): boolean {
   const arg = (name: string) => argumentFor(operation, name, args);
 
@@ -1119,7 +1152,8 @@ function applyDynamicOutputs(
     }
     case 'addGlobalsToOperation': {
       const names = literalStrings(arg('globalProperties'));
-      if (names) state.addProperties(operation, names);
+      const globalType = (name: string) => sharedType(node, 'globaldata', name, typeOf) ?? ANY;
+      if (names) state.addProperties(operation, names, globalType);
       else state.markUnknown();
       return true;
     }

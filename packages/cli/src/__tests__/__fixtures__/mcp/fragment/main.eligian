@@ -29,3 +29,7 @@ timeline "main" in "#stage" using raf {
   ]
   at 2s..4s hidePanel()
 }
+
+on event "timeline-stop-request" action setFirst() [
+  setData({ "$globaldata.first": "a" })
+]

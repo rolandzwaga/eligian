@@ -116,6 +116,8 @@ Done on 2027-01-02. The rules are in `packages/language/src/typing/refusals.ts` 
 
 "Certainly later" in D3 means: everything that sets it is in events of the same timeline that start after this one. A set in `init`, `on enter`, an interaction, an event action or another timeline can be earlier, so that is silent.
 
+Done on 2027-01-02. The index is `packages/language/src/typing/shared-data.ts`, the order in time `typing/play-order.ts`, the checks `validators/shared-data-validator.ts` (`global-data-not-set`, `variable-not-set`, `storage-key-not-saved`). The setter of a `const` that the compiler fills in itself does not count: `$globaldata.size` with `const size = 5` is an error that says to write `@size`. `check:examples`: 3.3 s, no findings.
+
 ### Phase 4: events
 
 1. A broadcast that no `on event`, controller or event of Eligius listens to; *Did you mean* for `timeline-sek-request`.
@@ -191,7 +193,7 @@ Info, which never makes a check fail: `wait(2)` and `animate(…, 2)`, two handl
 
 ## 5. Open questions
 
-- **Q1.** A program that is compiled to JSON can run in a page of somebody's own, whose code sets global data or adds elements without a host module in the program. Then an error of phase 3 or 5 is wrong, and `eligian-ignore` is the way out (D8). Is that enough, or should there be one setting for it? To decide after phase 3.
+- **Q1.** A program that is compiled to JSON can run in a page of somebody's own, whose code sets global data or adds elements without a host module in the program. Then an error of phase 3 or 5 is wrong, and `eligian-ignore` is the way out (D8). Is that enough, or should there be one setting for it? After phase 3: the comment, with its reason, is enough. It names the one thing that is set elsewhere, and a setting would turn the check off for every other name too.
 - **Q2.** Which errors of phases 2 and 9 can be silenced under D8? Proposed: none of phase 2, and the warnings of phase 9 as always.
 - **Q3.** jQuery selectors (`li:eq(0)`): does css-select know all those that jQuery does? Phase 5 begins with this.
 

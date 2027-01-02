@@ -1,10 +1,12 @@
-import type { AstNode, DiagnosticInfo, ValidationAcceptor } from 'langium';
+import { type AstNode, AstUtils, type DiagnosticInfo, type ValidationAcceptor } from 'langium';
 import { getOperationSignature, hasOperation } from '../../compiler/operations/index.js';
 import { validateParameterCount } from '../../compiler/operations/validator.js';
 import {
   type ActionDefinition,
   isForStatement,
   isIfStatement,
+  isObjectLiteral,
+  isOperationCall,
   isSequenceItem,
   isStaggerBlock,
   isTimedEvent,
@@ -17,12 +19,15 @@ import {
   operationArgumentProblems,
 } from '../../typing/check-arguments.js';
 import { itemsOf } from '../../typing/expression-types.js';
-import { implicitArguments } from '../../typing/parameter-uses.js';
+import { calledAction, implicitArguments } from '../../typing/parameter-uses.js';
 import { receiverOf } from '../../typing/signature-types.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
+import { mentionOf } from '../../utils/mentions.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
+import { findSimilar } from '../../utils/similar-names.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
+import { constantString } from '../route-references.js';
 import { findCallableActionByName } from './action-resolution.js';
 
 /** Controller parameters with a literal check (and a code) of their own. */
@@ -202,6 +207,60 @@ export class ParameterValidator extends BaseValidator {
     }
   }
 
+  /** `requestAction("show") startAction({ card: 1 })`: the values are the parameters of that action */
+  checkStartedAction(call: OperationCall, accept: ValidationAcceptor): void {
+    const [data] = call.args;
+    if (getOperationCallName(call) !== 'startAction' || calledAction(call)) return;
+    if (data && !isObjectLiteral(data)) return;
+    const siblings = (
+      call.$container as unknown as Record<string, readonly AstNode[] | undefined> | undefined
+    )?.[call.$containerProperty ?? ''];
+    const requested = (Array.isArray(siblings) ? siblings.slice(0, call.$containerIndex) : [])
+      .filter(isOperationCall)
+      .filter(each => calledAction(each) || getOperationCallName(each) === 'requestAction')
+      .pop();
+    // A normal call asks for an action too
+    const name =
+      requested && !calledAction(requested) ? constantString(requested.args[0]) : undefined;
+    const action = name && findCallableActionByName(this.services, name, call);
+    if (!action) return;
+    const given = data?.properties ?? [];
+    for (const parameter of action.parameters) {
+      const property = given.find(({ key }) => String(key) === parameter.name);
+      if (property) {
+        for (const problem of actionArgumentProblems(
+          action,
+          parameter,
+          property.value,
+          call,
+          false
+        )) {
+          this.report(problem, { node: property, property: 'value' }, accept);
+        }
+        continue;
+      }
+      accept('error', `'startAction' gives action '${name}' no '${parameter.name}'`, {
+        node: call,
+        code: diagnosticCode('invalid_parameter_count'),
+      });
+    }
+    if (!this.services.validation.Settings.types) return;
+    const names = action.parameters.map(each => each.name);
+    for (const property of given) {
+      const key = String(property.key);
+      if (names.includes(key) || readsOperationData(action, key)) continue;
+      const suggestions = findSimilar(key, names);
+      const code = diagnosticCode('unknown-field');
+      const hint = suggestions.length > 0 ? `. Did you mean: ${suggestions.join(', ')}?` : '';
+      accept('warning', `Action '${name}' has no parameter '${key}'${hint}`, {
+        node: property,
+        property: 'key' as never,
+        code,
+        ...(suggestions.length > 0 && { data: { code, suggestions } }),
+      });
+    }
+  }
+
   private report(
     { severity, message, suggestions, place, isRefused }: ArgumentProblem,
     argument: DiagnosticInfo<AstNode>,
@@ -213,3 +272,16 @@ export class ParameterValidator extends BaseValidator {
     accept(severity, message, { ...(place ?? argument), code, ...data } as DiagnosticInfo<AstNode>);
   }
 }
+
+/** Whether `action` can use operation data with this name: an operation in it, or an expression */
+const readsOperationData = (action: ActionDefinition, name: string): boolean =>
+  mentionOf(name).test(action.$cstNode?.text ?? name) ||
+  AstUtils.streamAllContents(action)
+    .filter(isOperationCall)
+    .some(
+      call =>
+        calledAction(call) !== undefined ||
+        getOperationSignature(getOperationCallName(call), call)?.dependencies.some(
+          dependency => dependency.name === name
+        )
+    );

@@ -4,5 +4,6 @@ styles "./styles.css"
 const items = [$globaldata.first, "b"]
 
 timeline "t" in "#stage" using raf {
+  on enter [ setData({ "$globaldata.first": "a" }) ]
   at 0s..1s target "#box" [ addClass("on") ] [ removeClass("on") ]
 }

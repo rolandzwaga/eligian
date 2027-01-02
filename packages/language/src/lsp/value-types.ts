@@ -14,9 +14,11 @@ import {
 } from '../generated/ast.js';
 import { chainOf, readOf, typeOf } from '../typing/expression-types.js';
 import { parameterType } from '../typing/inferred-types.js';
+import { namesSet, sharedType } from '../typing/shared-data.js';
 import { stepNames } from '../typing/step-types.js';
 import { ANY, fieldOf, itemType, type Type } from '../typing/types.js';
 import { createDataflow } from '../validators/dataflow-validator.js';
+import { indexSharedData } from '../validators/shared-data-validator.js';
 
 export type Chain = PropertyChainReference | SystemPropertyReference;
 
@@ -72,8 +74,19 @@ export const operationDataAt = (chain: PropertyChainReference): Type => ({
   fields: stepNames(chain) ?? {},
 });
 
+/** All global data that the program of `chain` sets */
+export const globalDataAt = (chain: PropertyChainReference): Type => {
+  const names = namesSet(AstUtils.findRootNode(chain), 'globaldata');
+  const typeAt = (name: string) => sharedType(chain, 'globaldata', name, typeOf) ?? ANY;
+  return {
+    kind: 'object',
+    fields: Object.fromEntries(names.map(name => [name, { type: typeAt(name) }])),
+  };
+};
+
 /** Finds out the types of each step: while somebody types, the document is not validated yet */
 export function walkSteps(services: EligianServices, node: Expression): void {
   const root = AstUtils.getDocument(node).parseResult.value;
+  if (isProgram(root)) indexSharedData(services, root);
   if (isProgram(root) || isLibrary(root)) createDataflow(services, root).analyzeDocument(root);
 }
