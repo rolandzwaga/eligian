@@ -8,17 +8,28 @@ import { type AstNode, type CstNode, CstUtils, GrammarUtils, type LangiumDocumen
 import {
   isInteractionStatement,
   isOperationCall,
+  isStaggerBlock,
   isStringLiteral,
   isTimedEvent,
   isTimeline,
   isWithStatement,
+  type OperationCall,
 } from '../generated/ast.js';
-import { argumentRole, type ParameterRole } from './parameter-roles.js';
+import { itemsOf } from '../typing/expression-types.js';
+import { argumentTextKind, calledAction, textKinds } from '../typing/parameter-uses.js';
+
+type CssRole = 'selector' | 'className';
+
+/** What the text at `index` of `call` is for CSS */
+export const argumentRole = (call: OperationCall, index: number): CssRole | undefined => {
+  const kind = argumentTextKind(call, index);
+  return kind === 'selector' || kind === 'className' ? kind : undefined;
+};
 
 export interface CssString {
   /** The string token, with its quotes */
   readonly token: CstNode;
-  readonly role: ParameterRole;
+  readonly role: CssRole;
   /** What the string says; undefined when the source is not complete */
   readonly value: string | undefined;
 }
@@ -36,6 +47,17 @@ export function cssStringsOf(node: AstNode): CssString[] {
       const role = argumentRole(node, index);
       return role ? [{ token: arg.$cstNode, role, value: arg.value }] : [];
     });
+  }
+  // `stagger 200ms ["#a", "#b"] with reveal()`: each element goes to the first parameter
+  if (isStaggerBlock(node) && node.actionCall) {
+    const action = calledAction(node.actionCall);
+    const kind = action?.parameters[0] && textKinds(action).get(action.parameters[0].name);
+    if (kind !== 'selector' && kind !== 'className') return [];
+    return itemsOf(node.items).flatMap(({ value, node: at }) =>
+      isStringLiteral(value) && value === at && at.$cstNode
+        ? [{ token: at.$cstNode, role: kind, value: value.value }]
+        : []
+    );
   }
   if (isWithStatement(node)) {
     return isStringLiteral(node.selector)

@@ -6,7 +6,7 @@
 import { expectCompletion } from 'langium/test';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CompletionList } from 'vscode-languageserver-protocol';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from '../locales/label-registry.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
 const LABELS: LabelGroupMetadata[] = [

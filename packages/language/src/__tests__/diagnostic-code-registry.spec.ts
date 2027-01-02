@@ -79,6 +79,10 @@ const NEW_CODES: readonly string[] = [
   'message-unused',
   'message-without-channel',
   'send-runtime-argument',
+  'unknown-field',
+  'host-module-mismatch',
+  'operation-data-not-set',
+  'operation-place',
   'unknown-scope-name',
   'timeline-provider-invalid',
   'timeline-source-required',
@@ -198,7 +202,7 @@ function sourceFilesUnder(relativeDir: string): string[] {
 
 /**
  * The FR-001 scope (plan A2): `validators/**`, `eligian-validator.ts`,
- * `type-system-typir/validation/**`, plus every file of a `kind: 'literal'` baseline site that is
+ * plus every file of a `kind: 'literal'` baseline site that is
  * still there.
  */
 function registryScope(): string[] {
@@ -208,12 +212,7 @@ function registryScope(): string[] {
     .flatMap(e => e.sites.map(site => site.replace(/:\d+$/, '').slice(prefix.length)))
     .filter(file => existsSync(path.join(srcDir, file)));
   return [
-    ...new Set([
-      ...sourceFilesUnder('validators'),
-      'eligian-validator.ts',
-      ...sourceFilesUnder('type-system-typir/validation'),
-      ...literalFiles,
-    ]),
+    ...new Set([...sourceFilesUnder('validators'), 'eligian-validator.ts', ...literalFiles]),
   ].sort();
 }
 
@@ -382,7 +381,7 @@ describe('diagnostic code registry', () => {
     const derivable = new Set([...operationCodes, ...importCodes]);
 
     expect(derivable.size).toBeGreaterThan(0);
-    for (const code of ['unknown_operation', 'parameter_count', 'parameter_type']) {
+    for (const code of ['unknown_operation', 'parameter_count']) {
       expect(derivable.has(code), code).toBe(true);
     }
 
@@ -405,7 +404,7 @@ describe('diagnostic code registry', () => {
     for (const file of [
       'validators/timeline-validator.ts',
       'eligian-validator.ts',
-      'type-system-typir/validation/label-id-validation.ts',
+      'validators/operation-call/label-id-validation.ts',
       'css/selector-sources.ts',
       'css/selector-validation.ts',
       'dataflow/operation-dataflow.ts',

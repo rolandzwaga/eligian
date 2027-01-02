@@ -1,19 +1,21 @@
 import { PARAMETER_TYPES } from 'eligius/metadata';
+import type { AstNode } from 'langium';
 import { describe, expect, it } from 'vitest';
-import { validateParameterTypes } from '../operations/validation/parameter-types.js';
+import type { Expression } from '../../generated/ast.js';
+import { operationArgumentProblems } from '../../typing/check-arguments.js';
 
-const LITERALS = [
-  'StringLiteral',
-  'NumberLiteral',
-  'BooleanLiteral',
-  'ObjectLiteral',
-  'ArrayLiteral',
+const LITERALS: readonly (AstNode & Record<string, unknown>)[] = [
+  { $type: 'StringLiteral', value: 'x' },
+  { $type: 'NumberLiteral', value: 1 },
+  { $type: 'BooleanLiteral', value: true },
+  { $type: 'ObjectLiteral', properties: [] },
+  { $type: 'ArrayLiteral', elements: [] },
 ];
 
 const accepted = (type: (typeof PARAMETER_TYPES)[number]): string[] =>
   LITERALS.filter(
-    $type =>
-      validateParameterTypes(
+    literal =>
+      operationArgumentProblems(
         {
           systemName: 'x',
           description: '',
@@ -21,9 +23,10 @@ const accepted = (type: (typeof PARAMETER_TYPES)[number]): string[] =>
           dependencies: [],
           outputs: [],
         },
-        [{ $type, value: 'x' }]
+        0,
+        literal as AstNode as Expression
       ).length === 0
-  );
+  ).map(({ $type }) => $type);
 
 describe('the literals that fit a parameter type of Eligius', () => {
   it('are known for every type; these only exist at runtime', () => {

@@ -5,6 +5,7 @@ import type { EligianServices } from '../eligian-module.js';
 import type { DefaultImport, Library, LibraryImport, NamedImport } from '../generated/ast.js';
 import { isLibrary, isLibraryImport } from '../generated/ast.js';
 import { getLibraryImportsOf } from '../utils/action-scope.js';
+import { inferAssetType } from '../utils/asset-type-inference.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { validateAssetType } from './asset-type-validator.js';
@@ -402,6 +403,19 @@ export class ImportValidator extends BaseValidator {
         code: error.code,
       });
     }
+  }
+
+  /** `import intro from "./intro.mp4" as html`: the extension says something else. */
+  checkAssetTypeConflict(node: NamedImport, accept: ValidationAcceptor): void {
+    const { assetType, path } = node;
+    const inferred = inferAssetType(path);
+    if (!assetType || inferred === undefined || assetType === inferred) return;
+    if (assetType === 'html' && inferred === 'shader') return; // `checkShaderAsHtml` reports it
+    accept(
+      'warning',
+      `Asset type '${assetType}' conflicts with inferred type '${inferred}' from file extension (path: '${path}')`,
+      { node, property: 'assetType', code: diagnosticCode('asset-type-conflict') }
+    );
   }
 }
 

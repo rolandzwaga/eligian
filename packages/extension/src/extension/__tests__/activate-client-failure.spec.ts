@@ -50,7 +50,18 @@ vi.mock('vscode', async importOriginal => ({
     registerCodeLensProvider: () => disposable(),
     onDidChangeDiagnostics: () => disposable(),
   },
-  workspace: { onDidChangeTextDocument: () => disposable() },
+  Disposable: { from: () => disposable() },
+  workspace: {
+    isTrusted: false,
+    onDidChangeTextDocument: () => disposable(),
+    onDidGrantWorkspaceTrust: () => disposable(),
+    createFileSystemWatcher: () => ({
+      onDidChange: () => disposable(),
+      onDidCreate: () => disposable(),
+      onDidDelete: () => disposable(),
+      dispose: () => {},
+    }),
+  },
 }));
 
 vi.mock('vscode-languageclient/node', () => ({

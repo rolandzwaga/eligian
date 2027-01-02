@@ -8,11 +8,6 @@ import {
   type PartialLangiumServices,
   type PartialLangiumSharedServices,
 } from 'langium/lsp';
-import {
-  createTypirLangiumServices,
-  initializeLangiumTypirServices,
-  type TypirLangiumServices,
-} from 'typir-langium';
 import { CSSRegistryService } from './css/css-registry.js';
 import { EligianCodeActionProvider } from './eligian-code-action-provider.js';
 import { EligianCompletionProvider } from './eligian-completion-provider.js';
@@ -28,9 +23,9 @@ import { EligianTokenBuilder } from './eligian-token-builder.js';
 import { EligianValidationRegistry } from './eligian-validation-registry.js';
 import { EligianValidator, registerValidationChecks } from './eligian-validator.js';
 import { EligianValueConverter } from './eligian-value-converter.js';
-import { EligianAstReflection } from './generated/ast.js';
 import { EligianGeneratedModule, EligianGeneratedSharedModule } from './generated/module.js';
 import { HTMLRegistryService } from './html/html-registry.js';
+import { LabelRegistryService } from './locales/label-registry.js';
 import { EligianCodeLensProvider } from './lsp/eligian-code-lens-provider.js';
 import { EligianDocumentSymbolProvider } from './lsp/eligian-document-symbol-provider.js';
 import { EligianInlayHintProvider } from './lsp/eligian-inlay-hint-provider.js';
@@ -40,8 +35,6 @@ import {
   EligianReferencesProvider,
   EligianRenameProvider,
 } from './lsp/eligian-timeline-providers.js';
-import { type EligianSpecifics, EligianTypeSystem } from './type-system-typir/index.js';
-import { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
 import { ValidationSettings } from './validators/validation-settings.js';
 
 /**
@@ -75,7 +68,6 @@ export type EligianAddedServices = {
   html: {
     HTMLRegistry: HTMLRegistryService;
   };
-  typir: TypirLangiumServices<EligianSpecifics>;
 };
 
 /**
@@ -138,13 +130,6 @@ export const EligianModule: Module<EligianServices, PartialLangiumServices & Eli
     html: {
       HTMLRegistry: () => new HTMLRegistryService(),
     },
-    typir: services =>
-      createTypirLangiumServices(
-        services.shared,
-        new EligianAstReflection(),
-        new EligianTypeSystem(),
-        {}
-      ),
   };
 
 /**
@@ -203,16 +188,6 @@ export function createEligianServices(context: EligianSharedModuleContext): {
   );
   const Eligian = inject(createDefaultModule({ shared }), EligianGeneratedModule, EligianModule);
   shared.ServiceRegistry.register(Eligian);
-
-  // Initialize Typir services AFTER service creation.
-  // NOTE: initializeLangiumTypirServices() already registers the Typir
-  // validation checks with the Langium ValidationRegistry (it calls
-  // registerTypirValidationChecks internally). Do NOT call
-  // registerTypirValidationChecks again here — doing so registers the Typir
-  // validator twice under the 'AstNode' key, causing every Typir validation
-  // rule (e.g. the duplicate-import Program rule) to fire twice per cycle.
-  // See CODE_ANALYSIS.md B30.
-  initializeLangiumTypirServices(Eligian, Eligian.typir);
 
   registerValidationChecks(Eligian);
   if (!context.connection) {

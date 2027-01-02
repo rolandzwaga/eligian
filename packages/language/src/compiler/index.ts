@@ -79,7 +79,6 @@ export {
   validateOperation,
   validateOperationExists,
   validateParameterCount,
-  validateParameterTypes,
 } from './operations/validator.js';
 // Spec 058 phase 2 (A1): workspace helpers on the root singleton (`eligian_project`)
 export {

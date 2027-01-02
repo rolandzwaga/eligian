@@ -6,8 +6,7 @@
  * it just means it's a built-in operation, which will be validated separately.
  *
  * Spec 058 (Phase 0): registry codes on the built-in diagnostics (`syntax-error`,
- * `unresolved-reference`), and Typir's
- * "While validating …, this <severity> is found: " prefix stripped from Typir messages.
+ * `unresolved-reference`).
  */
 
 import {
@@ -15,14 +14,11 @@ import {
   AstUtils,
   type Cancellation,
   DefaultDocumentValidator,
-  type DiagnosticInfo,
   DocumentValidator,
   type LangiumDocument,
   type ParseResult,
   type ValidationOptions,
-  type ValidationSeverity,
 } from 'langium';
-import { isValidationProblem } from 'typir';
 import type { Diagnostic } from 'vscode-languageserver-types';
 import { ignoresIn, isSilenced } from './analysis/ignore.js';
 import { labelTimeline } from './compiler/transformers/navigate-operations.js';
@@ -43,26 +39,6 @@ import { codeAndLine } from './utils/diagnostic-record.js';
 import { findSimilar } from './utils/similar-names.js';
 import { labeledEvents } from './utils/time-constants.js';
 import { diagnosticCode } from './validators/codes.js';
-
-/**
- * Remove Typir's `While validating <node>, this <severity> is found: ` prefix (typir
- * `printing.js`); the problem's own message and the sub-problems after it are kept.
- *
- * Anchored on `problem.message`, so a node text that itself contains
- * `", this error is found: "` does not cut the message short. A message without the prefix is
- * returned unchanged.
- */
-export function stripTypirPrefix(
-  message: string,
-  problem: { severity: string; message: string }
-): string {
-  if (!message.startsWith('While validating ')) {
-    return message;
-  }
-  const separator = `, this ${problem.severity} is found: `;
-  const at = message.indexOf(`${separator}${problem.message}`);
-  return at < 0 ? message : message.slice(at + separator.length);
-}
 
 /**
  * The message for a time that names no mark or event label (`seek vscod`), and
@@ -229,19 +205,5 @@ export class EligianDocumentValidator extends DefaultDocumentValidator {
         diagnostics.push(diagnostic);
       }
     }
-  }
-
-  /**
-   * Every `validateAst` acceptor call goes through here. Typir problems lose Typir's prefix.
-   */
-  protected override toDiagnostic<N extends AstNode>(
-    severity: ValidationSeverity,
-    message: string,
-    info: DiagnosticInfo<N, string>
-  ): Diagnostic {
-    if (!isValidationProblem(info)) {
-      return super.toDiagnostic(severity, message, info);
-    }
-    return super.toDiagnostic(severity, stripTypirPrefix(message, info), info);
   }
 }

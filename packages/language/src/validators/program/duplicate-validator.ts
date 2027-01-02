@@ -3,6 +3,7 @@ import { hasOperation } from '../../compiler/operations/index.js';
 import {
   type EndableActionDefinition,
   type EventActionDefinition,
+  isDefaultImport,
   isEventActionDefinition,
   isLibraryImport,
   isNamedImport,
@@ -45,6 +46,22 @@ export class ProgramDuplicateValidator extends BaseValidator {
       'duplicate_timeline',
       accept
     );
+  }
+
+  /** Report every `layout`, `styles`, `provider` or `locales` after the first one of its kind. */
+  checkDuplicateDefaultImports(program: Program, accept: ValidationAcceptor): void {
+    const seen = new Set<string>();
+    for (const node of program.statements.filter(isDefaultImport)) {
+      const { type } = node;
+      if (seen.has(type)) {
+        accept(
+          'error',
+          `Duplicate '${type}' import. Only one ${type} import is allowed per document.`,
+          { node, property: 'type', code: diagnosticCode('import-duplicate-default') }
+        );
+      }
+      seen.add(type);
+    }
   }
 
   /**

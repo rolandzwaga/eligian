@@ -4,7 +4,7 @@
  * Provides rich hover information for:
  * - Operations (showing their descriptions from the operation registry)
  * - CSS classes and IDs (showing definitions and rules from imported CSS)
- * - Import statements (showing inferred Typir types)
+ * - Import statements (what they bring in)
  *
  * The markdown/Hover builders live in `hover/hover-builders.ts`; this class
  * keeps the `getHoverContent` orchestration (AST detection + dispatch) and
@@ -27,7 +27,6 @@ import { getOperationSignature } from './compiler/operations/index.js';
 import { programRoutes } from './compiler/transformers/route-times.js';
 import { buildCSSClassInfo, buildCSSIDInfo, CSSHoverProvider } from './css/css-hover.js';
 import type { CSSRegistryService } from './css/css-registry.js';
-import { parameterRoles } from './css/parameter-roles.js';
 import type { EligianServices } from './eligian-module.js';
 import {
   type ActionDefinition,
@@ -71,10 +70,13 @@ import {
 } from './hover/route-hover.js';
 import { readShaderHead } from './hover/shader-head.js';
 import { buildTimelineHover } from './hover/timeline-hover.js';
+import { valueMarkdown } from './hover/value-hover.js';
 import { extractJSDoc } from './jsdoc/jsdoc-extractor.js';
 import { formatJSDocAsMarkdown } from './jsdoc/jsdoc-formatter.js';
+import type { LabelRegistryService } from './locales/label-registry.js';
 import { cssUseAt } from './lsp/css-navigation.js';
-import type { LabelRegistryService } from './type-system-typir/utils/label-registry.js';
+import { textKinds } from './typing/parameter-uses.js';
+import { showAnnotation, TEXT_KIND_NAMES, type TextKind } from './typing/types.js';
 import { createMarkdownHover } from './utils/hover-utils.js';
 import { getOperationCallName } from './utils/operation-call-utils.js';
 import { resolveImportRelativePath } from './utils/path-utils.js';
@@ -94,20 +96,24 @@ const INIT_HOVER = [
   'Compiled to the init action `init`, after `init-globaldata`.',
 ].join('\n');
 
+const CHECKED_AGAINST: Readonly<Record<TextKind, string>> = {
+  selector: 'the CSS and the layout',
+  className: 'the CSS',
+  labelId: 'the locales',
+  route: 'the routes',
+};
+
 /**
- * Idea #18: the parameters that end up as a CSS selector or class name, which
- * are checked (and completed) at call sites. Empty when there are none.
+ * Idea #18: the parameters that end up as a CSS selector, a class name, a translation key or a
+ * route, which are checked (and completed) at call sites. Empty when there are none.
  */
-function rolesMarkdown(action: ActionDefinition): string {
-  const roles = parameterRoles(action);
-  if (roles.size === 0) return '';
-  const lines = [...roles].map(([name, role]) => {
-    const what =
-      role === 'selector'
-        ? 'CSS selector (checked against the CSS and the layout)'
-        : 'CSS class name (checked against the CSS)';
-    return `- \`${name}\`: ${what}`;
-  });
+function textKindsMarkdown(action: ActionDefinition): string {
+  const kinds = textKinds(action);
+  if (kinds.size === 0) return '';
+  const lines = [...kinds].map(
+    ([name, kind]) =>
+      `- \`${name}\`: ${TEXT_KIND_NAMES[kind]} (checked against ${CHECKED_AGAINST[kind]})`
+  );
   return `\n\n**Parameters checked at call sites:**\n${lines.join('\n')}`;
 }
 
@@ -269,6 +275,10 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
       return buildRoutePlayHover();
     }
 
+    // 2.4d. A value: its type (spec 070)
+    const value = valueMarkdown(cstNode);
+    if (value) return createMarkdownHover(value);
+
     // 2.5. Check if we're hovering over a languages block (Feature 037 US5)
     const languagesBlock = AstUtils.getContainerOfType(cstNode.astNode, isLanguagesBlock);
     if (languagesBlock) {
@@ -349,7 +359,7 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
           // No JSDoc found, show basic action signature
           const params = actionDef.parameters
             .map(p => {
-              const type = p.type ? `: ${p.type}` : '';
+              const type = p.type ? `: ${showAnnotation(p.type)}` : '';
               return `${p.name}${type}`;
             })
             .join(', ');
@@ -382,7 +392,7 @@ export class EligianHoverProvider extends AstNodeHoverProvider {
   protected override getAstNodeHoverContent(node: AstNode): string | undefined {
     // Action definitions: the operationData their callers must provide (spec 047)
     if (isActionDefinition(node)) {
-      const details = this.requirementsMarkdown(node) + rolesMarkdown(node);
+      const details = this.requirementsMarkdown(node) + textKindsMarkdown(node);
       return details ? `### ${node.name}${details}` : undefined;
     }
     return undefined;

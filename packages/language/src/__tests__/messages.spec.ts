@@ -310,6 +310,21 @@ describe('messages (spec 067)', () => {
       ).toMatchObject([{ at: 'i', code: 'message-argument-type' }]);
     });
 
+    it('a list of values (spec 070)', async () => {
+      const own = (statements: string) =>
+        `channel "x"\nmessage pick(answer: "A" | "B")\non message pick action got(answer) [ log(answer) ]\n${statements}\n` +
+        'timeline "t" in "div" using raf { at 0s..1s [ log("x") ] }';
+      expect(await check(own('action a() [ send pick("A") ]'))).toEqual([]);
+      const wrong = await check(own('action a() [ send pick("C") send pick(5) ]'));
+      expect(wrong.map(({ at, text }) => `${at}: ${text}`)).toEqual([
+        '"C": Parameter \'answer\' of message \'pick\' expects one of: A, B; got "C"',
+        "5: Parameter 'answer' of message 'pick' expects one of: A, B; got 5",
+      ]);
+      expect(
+        await check(own('action a() [ log("x") ]').replace('"A" | "B"', '{ a: string }'))
+      ).toMatchObject([{ at: '{ a: string }', code: 'message-argument-type' }]);
+    });
+
     it('the sender after the arguments of the message', async () => {
       const handler = (parameters: string, body = '') =>
         check(
@@ -368,7 +383,7 @@ describe('messages (spec 067)', () => {
       ],
       [
         'through an earlier turn of a loop',
-        `for (x in ["a"]) {
+        `for (x in ["a", "b"]) {
           if (@@x == "b") { setElementContent($operationdata.t, "overwrite") }
           setOperationData({t: answer})
         }`,

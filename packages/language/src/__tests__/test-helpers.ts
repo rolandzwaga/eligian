@@ -28,7 +28,7 @@
  * let ctx: TestContext;
  *
  * beforeAll(() => {
- *   // Expensive: Initialize language services (Langium, Typir, CSS registry)
+ *   // Expensive: Initialize language services (Langium, CSS registry)
  *   ctx = createTestContext();
  * });
  *
@@ -162,7 +162,7 @@ import type { Diagnostic, Hover, MarkupContent } from 'vscode-languageserver-typ
 import { URI } from 'vscode-uri';
 import { createEligianServices } from '../eligian-module.js';
 import type { Program } from '../generated/ast.js';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from '../locales/label-registry.js';
 import { createMockFileSystem, type MockFileSystemProvider } from './mock-file-system.js';
 
 /**

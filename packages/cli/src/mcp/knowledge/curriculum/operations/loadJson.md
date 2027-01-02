@@ -32,6 +32,7 @@ timeline "main" in "#stage" using raf {
 
 ## Idioms
 
+- For a local file whose address is written in a program, `eligian_check` knows the fields of `$operationdata.json` from the file: a wrong one is `unknown-field`, also in the action that the value is given to (`parameter_type`).
 - `loadJson("./anim.json")` right before `addController("LottieController")`: the controller
   takes the animation from `json`. It also needs `lottie-web` installed in the project
   (`check` warns `lottie-web-not-installed` until it is; see `LottieController`).

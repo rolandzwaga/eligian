@@ -14,7 +14,9 @@ import {
   parseSelectorNotInLayout,
   programFileIn,
   STARTERS,
+  setHostTypesReader,
 } from '@eligian/language';
+import { createHostTypesReader } from '@eligian/language/host-types';
 import { createMessageRelay } from '@eligian/shared-utils/message-relay';
 import chalk from 'chalk';
 import { Command } from 'commander';
@@ -369,6 +371,9 @@ async function bundleCLI(inputPath: string, options: CLIOptions): Promise<void> 
  * Main CLI program
  */
 export default function main(): void {
+  // TypeScript is an optional dependency: without it the declarations in `extensions` are all there is
+  setHostTypesReader(createHostTypesReader(() => [import.meta.url]));
+
   const program = new Command();
 
   program
@@ -392,6 +397,7 @@ export default function main(): void {
     .option('--no-review', 'skip the review pass')
     .option('--no-css', 'skip the check of the stylesheets')
     .option('--no-a11y', 'skip the accessibility check')
+    .option('--no-types', 'skip the warnings about types: what cannot work stays an error')
     .option('--no-unused', 'skip the search for what nothing uses')
     .option('--no-duplicates', 'skip the search for operations that are written more than once')
     .option('--no-structure', 'skip the search for actions in the wrong place')
@@ -448,6 +454,7 @@ export default function main(): void {
         review: cmdOptions.review !== false,
         css: cmdOptions.css !== false,
         a11y: cmdOptions.a11y !== false,
+        types: cmdOptions.types !== false,
         kinds: FINDING_KINDS.filter(kind => cmdOptions[kind] !== false),
         only,
         cwd: process.cwd(),

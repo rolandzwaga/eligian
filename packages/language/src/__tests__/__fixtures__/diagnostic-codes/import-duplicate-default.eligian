@@ -1,4 +1,4 @@
-// import-validation.ts (Typir): two styles imports
+// duplicate-validator.ts: two styles imports
 styles "./styles.css"
 styles "./styles.css"
 action show [ selectElement("#app") ]

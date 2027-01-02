@@ -6,7 +6,7 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from '../locales/label-registry.js';
 import type { TestContext } from './test-helpers.js';
 import { createTestContext, minimalProgram } from './test-helpers.js';
 

@@ -25,7 +25,7 @@ describe('JSDoc Template Generator', () => {
       const mockAction = {
         $type: 'RegularActionDefinition',
         name: 'fadeIn',
-        parameters: [{ name: 'selector', type: 'string' }],
+        parameters: [{ name: 'selector', type: { $type: 'NamedType', typeName: 'string' } }],
       } as unknown as ActionDefinition;
 
       const template = generateJSDocTemplate(mockAction);
@@ -57,11 +57,11 @@ describe('JSDoc Template Generator', () => {
         $type: 'RegularActionDefinition',
         name: 'test',
         parameters: [
-          { name: 'a', type: 'string' },
-          { name: 'b', type: 'number' },
-          { name: 'c', type: 'boolean' },
+          { name: 'a', type: { $type: 'NamedType', typeName: 'string' } },
+          { name: 'b', type: { $type: 'NamedType', typeName: 'number' } },
+          { name: 'c', type: { $type: 'NamedType', typeName: 'boolean' } },
           { name: 'd', type: undefined },
-          { name: 'e', type: 'object' },
+          { name: 'e', type: { $type: 'NamedType', typeName: 'object' } },
         ],
       } as unknown as ActionDefinition;
 
@@ -94,7 +94,7 @@ describe('JSDoc Template Generator', () => {
     it('should generate 20 @param lines without degradation', () => {
       const parameters = Array.from({ length: 20 }, (_, i) => ({
         name: `param${i}`,
-        type: 'string',
+        type: { $type: 'NamedType', typeName: 'string' },
       }));
 
       const mockAction = {
@@ -120,7 +120,7 @@ describe('JSDoc Template Generator', () => {
       const mockAction = {
         $type: 'RegularActionDefinition',
         name: 'test',
-        parameters: [{ name: 'foo', type: 'string' }],
+        parameters: [{ name: 'foo', type: { $type: 'NamedType', typeName: 'string' } }],
       } as unknown as ActionDefinition;
 
       const template = generateJSDocTemplate(mockAction);

@@ -2,11 +2,11 @@
   "counts": [
     {
       "code": "unknown_css_id_in_selector",
-      "count": 71
+      "count": 72
     },
     {
       "code": "unknown_css_class",
-      "count": 67
+      "count": 70
     },
     {
       "code": "a11y-control-without-name",
@@ -41,16 +41,16 @@
       "count": 14
     },
     {
+      "code": "host-operation-in-block-without-select",
+      "count": 11
+    },
+    {
       "code": "media-file-missing",
       "count": 11
     },
     {
       "code": "missing-dependency",
       "count": 11
-    },
-    {
-      "code": "host-operation-in-block-without-select",
-      "count": 10
     },
     {
       "code": "css-unused-class",
@@ -197,10 +197,6 @@
       "count": 1
     },
     {
-      "code": "eligius-W151",
-      "count": 1
-    },
-    {
       "code": "event-end-not-after-start",
       "count": 1
     },
@@ -258,6 +254,10 @@
     },
     {
       "code": "no_labels_import",
+      "count": 1
+    },
+    {
+      "code": "operation-data-not-set",
       "count": 1
     },
     {
@@ -342,9 +342,9 @@
     "controller-imbalance",
     "entry-timeline-without-enter",
     "timeline-empty",
+    "host-operation-in-block-without-select",
     "media-file-missing",
     "missing-dependency",
-    "host-operation-in-block-without-select",
     "css-unused-class",
     "timeline-provider-invalid",
     "circular_library_import",

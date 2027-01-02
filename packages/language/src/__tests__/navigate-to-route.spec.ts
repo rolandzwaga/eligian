@@ -264,12 +264,14 @@ timeline "Main" in "#a" using raf {
     expect(unknown[0].message).toContain('route "<name>" at <time>');
   });
 
-  it('is not reported for a name passed through an action parameter', async () => {
+  it('checks a name that an action parameter takes to navigateToRoute (spec 070)', async () => {
     const { unknown } = await validate(
       source('at 0s..2s go("nope")', 'action go(name) [ navigateToRoute(name) ]')
     );
 
-    expect(unknown).toEqual([]);
+    expect(unknown.map(({ message }) => message)).toEqual([
+      expect.stringContaining("Unknown route 'nope'"),
+    ]);
   });
 
   it('checks the value of a constant, on the reference', async () => {

@@ -10,7 +10,6 @@
 import type { CommentProvider } from 'langium';
 import { controllerMetadata } from '../compiler/operations/host-operations.js';
 import { getOperationSignature } from '../compiler/operations/index.js';
-import { parameterRoles } from '../css/parameter-roles.js';
 import {
   type ActionDefinition,
   isActionDefinition,
@@ -20,6 +19,8 @@ import {
 } from '../generated/ast.js';
 import { translateParameterType } from '../hover/hover-builders.js';
 import { extractJSDoc } from '../jsdoc/jsdoc-extractor.js';
+import { textKinds } from '../typing/parameter-uses.js';
+import { showAnnotation, TEXT_KIND_NAMES } from '../typing/types.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 
 export interface CallParameter {
@@ -51,7 +52,7 @@ export function messageCallSignature(
     documentation: jsdoc?.description || undefined,
     parameters: message.parameters.map(({ name, type }) => ({
       name,
-      type,
+      type: showAnnotation(type),
       optional: false,
       description: jsdoc?.params.find(param => param.name === name)?.description,
     })),
@@ -73,10 +74,10 @@ function displayType(
 function actionSignature(action: ActionDefinition, comments?: CommentProvider): CallSignature {
   const jsdoc = comments ? extractJSDoc(action, comments) : null;
   // Idea #18: parameters that end up as a CSS selector / class name
-  const roles = parameterRoles(action);
+  const kinds = textKinds(action);
   const roleNote = (name: string) => {
-    const role = roles.get(name);
-    return role === 'selector' ? 'CSS selector' : role === 'className' ? 'CSS class name' : '';
+    const kind = kinds.get(name);
+    return kind ? TEXT_KIND_NAMES[kind] : '';
   };
   return {
     name: action.name,
@@ -86,7 +87,7 @@ function actionSignature(action: ActionDefinition, comments?: CommentProvider): 
       const doc = jsdoc?.params.find(p => p.name === parameter.name);
       return {
         name: parameter.name,
-        type: parameter.type ?? doc?.type,
+        type: parameter.type ? showAnnotation(parameter.type) : doc?.type,
         optional: doc?.optional === true,
         description:
           [roleNote(parameter.name), doc?.description ?? ''].filter(Boolean).join(' · ') ||

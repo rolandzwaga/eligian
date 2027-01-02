@@ -39,13 +39,10 @@ updates:
       exclude:
         - "@effect/tsgo"
     # The langium toolchain must move in lockstep: langium-cli generates code
-    # (src/generated/ast.ts) against the langium *runtime* type definitions, and
-    # the runtime is capped by typir-langium (0.3.4 depends on `langium ~4.4.0`).
-    # A lone langium or langium-cli minor bump outside that range installs two
-    # langium copies with incompatible `AstNode` types, or generates AST metadata
-    # the runtime rejects (#143 did exactly that and broke the build). Block
-    # minor/major bumps of both; move the whole toolchain by hand once typir-langium
-    # supports the next langium minor (4.2 -> 4.4 was done that way on 2026-12-02).
+    # (src/generated/ast.ts) against the langium *runtime* type definitions. A lone
+    # langium or langium-cli minor bump generates AST metadata the runtime rejects
+    # (#143 broke the build). Block minor/major bumps of both; move the whole
+    # toolchain by hand (4.2 -> 4.4 was done that way on 2026-12-02).
     ignore:
       - dependency-name: "langium"
         update-types:
@@ -79,16 +76,14 @@ updates:
           - "version-update:semver-minor"
           - "version-update:semver-major"
     groups:
-      # Keep the langium toolchain in a single PR so the runtime, code generator,
-      # and Typir integration are always reviewed and bumped together. Listed
-      # first so these win over the dependency-type groups below.
+      # Keep the langium toolchain in a single PR so the runtime and the code
+      # generator are always reviewed and bumped together. Listed first so these
+      # win over the dependency-type groups below.
       langium-toolchain:
         applies-to: version-updates
         patterns:
           - "langium"
           - "langium-cli"
-          - "typir"
-          - "typir-langium"
       # TypeScript and the Effect build of it move together (see cooldown above), in a PR
       # of their own so that a mismatch does not hold up the other development bumps.
       typescript-toolchain:

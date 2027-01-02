@@ -15,9 +15,11 @@ import {
   createEmptyCSSMetadata,
   cssReferenceLenses,
   cssReferences,
+  DATA_FILES_NOTIFICATION,
   extractBlockLabels,
   findActionBelow,
   generateJSDocContent,
+  HOST_TYPES_NOTIFICATION,
   HTML_IMPORTS_DISCOVERED_NOTIFICATION,
   HTML_UPDATED_NOTIFICATION,
   type HTMLUpdatedParams,
@@ -51,6 +53,7 @@ import { ImportParseCache } from './import-cache.js';
 import type { ImportProcessorConfig } from './import-processor.js';
 import { processImports } from './import-processor.js';
 import { createRevalidation } from './revalidation.js';
+import { createTypedFilesHandlers } from './typed-files.js';
 
 // Create a connection to the client
 const connection = createConnection(ProposedFeatures.all);
@@ -106,6 +109,10 @@ connection.onNotification(LABELS_UPDATED_NOTIFICATION, (params: LabelsUpdatedPar
 connection.onNotification(HTML_UPDATED_NOTIFICATION, (params: HTMLUpdatedParams) =>
   assetHandlers.onHtmlUpdated(params)
 );
+
+const typedFiles = createTypedFilesHandlers(shared);
+connection.onNotification(HOST_TYPES_NOTIFICATION, typedFiles.onHostTypes);
+connection.onNotification(DATA_FILES_NOTIFICATION, typedFiles.onDataFiles);
 
 // CRITICAL: Import files MUST be loaded BEFORE validation phase
 // This handler runs during DocumentState.Parsed phase (after parsing, BEFORE validation)

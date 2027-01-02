@@ -11,7 +11,7 @@
 
 import { isLocaleReference } from '@eligian/shared-utils';
 import type { ILocalesConfiguration, TLocaleData } from 'eligius';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from './label-registry.js';
 
 /**
  * Extract all translation keys from a locale configuration.

@@ -32,7 +32,7 @@ describe('buildImportHover', () => {
     ['styles "./s.css"', 'Import<css>'],
     ['provider "./v.mp4"', 'Import<media>'],
     ['locales "./labels.json"', 'Import<json>'],
-  ])('shows the shared Typir mapping for `%s`', async (source, expected) => {
+  ])('shows what it brings in for `%s`', async (source, expected) => {
     const hover = buildImportHover(await firstImport(source));
     expect(hover).toBeDefined();
     expect(hoverContentsText(hover!.contents)).toContain(expected);

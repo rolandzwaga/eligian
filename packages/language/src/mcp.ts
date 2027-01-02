@@ -45,12 +45,6 @@ export {
   TIMELINE_EVENTS,
   type TimelineEventMetadata,
 } from './completion/metadata/timeline-events.generated.js';
-export {
-  argumentRole,
-  calledAction,
-  type ParameterRole,
-  parameterRoles,
-} from './css/parameter-roles.js';
 export { programStyleRules, type StyleRules } from './css/program-style-rules.js';
 export { layoutElementsOf, type SelectorNames, selectorNames } from './css/selector-sources.js';
 export { decodeEntities } from './html/entities.js';
@@ -65,6 +59,8 @@ export {
   timelineNamed,
   timelineSymbolAt,
 } from './lsp/timeline-symbols.js';
+export { calledAction, textKinds } from './typing/parameter-uses.js';
+export { showAnnotation } from './typing/types.js';
 export { DOM_EVENTS } from './utils/dom-events.js';
 export { eligiusTypeToDslAnnotation } from './utils/event-arg-types.js';
 export { KEY_COMPLETIONS, keyPressOf } from './utils/key-names.js';

@@ -24,6 +24,7 @@ import {
   type Timeline,
   type TimelineEvent,
 } from '../generated/ast.js';
+import { showAnnotation } from '../typing/types.js';
 import { getElements, getImports } from '../utils/program-helpers.js';
 import { createTestContext, type TestContext } from './test-helpers.js';
 
@@ -302,7 +303,7 @@ describe('Eligian Grammar - Parsing', () => {
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters).toHaveLength(1);
       expect(action.parameters[0].name).toBe('selector');
-      expect(action.parameters[0].type).toBe('string');
+      expect(showAnnotation(action.parameters[0].type)).toBe('string');
     });
 
     test('should parse action with number type annotation', async () => {
@@ -314,7 +315,7 @@ describe('Eligian Grammar - Parsing', () => {
 
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters[0].name).toBe('duration');
-      expect(action.parameters[0].type).toBe('number');
+      expect(showAnnotation(action.parameters[0].type)).toBe('number');
     });
 
     test('should parse action with boolean type annotation', async () => {
@@ -326,7 +327,7 @@ describe('Eligian Grammar - Parsing', () => {
 
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters[0].name).toBe('enabled');
-      expect(action.parameters[0].type).toBe('boolean');
+      expect(showAnnotation(action.parameters[0].type)).toBe('boolean');
     });
 
     test('should parse action with object type annotation', async () => {
@@ -338,7 +339,7 @@ describe('Eligian Grammar - Parsing', () => {
 
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters[0].name).toBe('config');
-      expect(action.parameters[0].type).toBe('object');
+      expect(showAnnotation(action.parameters[0].type)).toBe('object');
     });
 
     test('should parse action with array type annotation', async () => {
@@ -350,7 +351,7 @@ describe('Eligian Grammar - Parsing', () => {
 
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters[0].name).toBe('items');
-      expect(action.parameters[0].type).toBe('array');
+      expect(showAnnotation(action.parameters[0].type)).toBe('array');
     });
 
     test('should parse action with multiple typed parameters', async () => {
@@ -364,11 +365,11 @@ describe('Eligian Grammar - Parsing', () => {
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters).toHaveLength(3);
       expect(action.parameters[0].name).toBe('selector');
-      expect(action.parameters[0].type).toBe('string');
+      expect(showAnnotation(action.parameters[0].type)).toBe('string');
       expect(action.parameters[1].name).toBe('duration');
-      expect(action.parameters[1].type).toBe('number');
+      expect(showAnnotation(action.parameters[1].type)).toBe('number');
       expect(action.parameters[2].name).toBe('easing');
-      expect(action.parameters[2].type).toBe('string');
+      expect(showAnnotation(action.parameters[2].type)).toBe('string');
     });
 
     test('should parse action with mixed typed and untyped parameters', async () => {
@@ -380,9 +381,9 @@ describe('Eligian Grammar - Parsing', () => {
 
       const action = getElements(program)[0] as RegularActionDefinition;
       expect(action.parameters).toHaveLength(3);
-      expect(action.parameters[0].type).toBe('string');
+      expect(showAnnotation(action.parameters[0].type)).toBe('string');
       expect(action.parameters[1].type).toBeUndefined(); // No type annotation
-      expect(action.parameters[2].type).toBe('string');
+      expect(showAnnotation(action.parameters[2].type)).toBe('string');
     });
 
     test('should parse action with no type annotations (backwards compatibility)', async () => {
@@ -411,9 +412,9 @@ describe('Eligian Grammar - Parsing', () => {
       const action = getElements(program)[0] as EndableActionDefinition;
       expect(action.parameters).toHaveLength(2);
       expect(action.parameters[0].name).toBe('selector');
-      expect(action.parameters[0].type).toBe('string');
+      expect(showAnnotation(action.parameters[0].type)).toBe('string');
       expect(action.parameters[1].name).toBe('duration');
-      expect(action.parameters[1].type).toBe('number');
+      expect(showAnnotation(action.parameters[1].type)).toBe('number');
     });
   });
 

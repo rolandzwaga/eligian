@@ -22,6 +22,10 @@
       "types": "./out/errors/index.d.ts",
       "default": "./dist/errors/index.cjs"
     },
+    "./host-types": {
+      "types": "./out/typing/read-host-types.d.ts",
+      "default": "./dist/host-types/index.cjs"
+    },
     "./mcp": {
       "types": "./out/mcp.d.ts",
       "default": "./dist/mcp/index.cjs"
@@ -59,15 +63,14 @@
     "htmlparser2": "12.0.0",
     "langium": "4.4.2",
     "postcss": "8.5.35",
-    "postcss-selector-parser": "7.2.1",
-    "typir": "0.3.4",
-    "typir-langium": "0.3.4"
+    "postcss-selector-parser": "7.2.1"
   },
   "devDependencies": {
     "@types/css-tree": "3.2.0",
     "@types/jsdom": "30.0.0",
     "jquery": "4.1.0",
     "jsdom": "31.3.0",
-    "langium-cli": "4.4.1"
+    "langium-cli": "4.4.1",
+    "typescript": "7.1.2"
   }
 }

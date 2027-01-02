@@ -132,10 +132,15 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
   are not in the checked set. Add a library to the set for its warnings.
 - **Compile errors:** programs without validation errors are also compiled, so
   errors only the compiler finds are reported as well.
+- **Types:** the arguments of a call, also through constants and through the
+  parameters of actions: `place("x", "apend")` is checked against the operation
+  that gets it in the action, or in an action that it calls. An error when that
+  operation throws or does nothing with the value, else a warning.
+  `--no-types` skips the warnings.
 - **Eligius lint:** each program without errors is also checked by Eligius' own
   configuration lint (`eligius/lint`) as the engine would get it, and each finding
   is reported at its source line with the code `eligius-<rule>`, for example
-  `eligius-E120` for `scrollToElement(200, "nowhere")` (not an allowed `block`).
+  `eligius-E140` for a property chain with a segment that the engine refuses.
   A finding in an imported library is reported in the library. Four rules that Eligian
   checks itself are left out: W111 (action parameters), E320 (renderers), E330 and W331
   (routes). `--no-lint` skips the lint.
@@ -245,6 +250,7 @@ eligian check "**/*.eligian" --format github   # GitHub Actions annotations
 | `--warnings-as-errors` | Fail on any warning (same as `--max-warnings 0`). |
 | `--no-lint` | Skip the Eligius lint of the compiled programs. |
 | `--no-review` | Skip the review pass. |
+| `--no-types` | Skip the warnings about types. What an operation cannot do anything with stays an error. |
 | `--no-css` | Skip the check of the stylesheets. |
 | `--no-a11y` | Skip the accessibility check. |
 | `--no-unused` | Skip the search for what nothing uses. |

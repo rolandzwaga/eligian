@@ -30,6 +30,7 @@ import { registerEligianMcpServer } from './mcp/server-definition-provider.js';
 import { PreviewManager } from './preview/PreviewManager.js';
 import { PreviewPanel } from './preview/PreviewPanel.js';
 import { TIMELINE_VIEW_ID, TimelineViewProvider } from './timeline-view/TimelineViewProvider.js';
+import { registerTypedFiles } from './typed-files.js';
 
 let client: LanguageClient;
 // T023: Shared CSS watcher for validation hot-reload (Feature 013 - User Story 3)
@@ -166,6 +167,9 @@ function registerClientFeatures(context: vscode.ExtensionContext, client: Langua
 
   // What the language server finds after a validation: its program checks and the analysis
   context.subscriptions.push(registerAnalysisDiagnostics(client));
+
+  // Spec 070: the files that give types: JSON, and host modules in a trusted workspace
+  context.subscriptions.push(registerTypedFiles(client));
 
   // Idea #20: the "Eligian Timeline" view (a swimlane per timeline, a bar per event)
   const timelineView = new TimelineViewProvider(context.extensionUri, client);

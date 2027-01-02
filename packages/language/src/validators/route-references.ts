@@ -18,12 +18,12 @@ import {
   type OperationCall,
   type Program,
 } from '../generated/ast.js';
+import { argumentTextKind } from '../typing/parameter-uses.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
-import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { findSimilar } from '../utils/similar-names.js';
 import { actionsStartedBy } from '../utils/started-actions.js';
 
-/** A route name in the source: the verb's string or `navigateToRoute`'s first argument. */
+/** A route name in the source: the verb's string or an argument that `navigateToRoute` gets. */
 export interface RouteReference {
   readonly node: InteractionStatement | Expression;
   readonly property?: 'routeName';
@@ -33,21 +33,23 @@ export interface RouteReference {
   readonly constant?: string;
 }
 
-/** The route reference of an interaction (route form) or a `navigateToRoute` call; undefined otherwise. */
-export function routeReferenceOf(
-  node: InteractionStatement | OperationCall
-): RouteReference | undefined {
+/**
+ * The route names of an interaction (route form), a `navigateToRoute` call, or a call of an action
+ * that gives an argument to `navigateToRoute`.
+ */
+export function routeReferencesOf(node: InteractionStatement | OperationCall): RouteReference[] {
   if (isInteractionStatement(node)) {
-    if (node.routeName === undefined) return undefined;
-    return { node, property: 'routeName', name: node.routeName };
+    if (node.routeName === undefined) return [];
+    return [{ node, property: 'routeName', name: node.routeName }];
   }
-  if (getOperationCallName(node) !== 'navigateToRoute') return undefined;
-  const argument = node.args[0];
-  if (argument === undefined) return undefined;
-  const name = constantString(argument);
-  return isVariableReference(argument)
-    ? { node: argument, name, constant: argument.variable.$refText }
-    : { node: argument, name };
+  return node.args
+    .filter((_, index) => argumentTextKind(node, index) === 'route')
+    .map(argument => {
+      const name = constantString(argument);
+      return isVariableReference(argument)
+        ? { node: argument, name, constant: argument.variable.$refText }
+        : { node: argument, name };
+    });
 }
 
 /**
@@ -65,8 +67,7 @@ export function routeReferencesIn(root: AstNode): RouteReference[] {
   const references: RouteReference[] = [];
   for (const node of AstUtils.streamAst(root)) {
     if (!isInteractionStatement(node) && !isOperationCall(node)) continue;
-    const reference = routeReferenceOf(node);
-    if (reference) references.push(reference);
+    references.push(...routeReferencesOf(node));
   }
   return references;
 }

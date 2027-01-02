@@ -8,6 +8,8 @@
  *   imported layout HTML (it then only exists if an operation creates it)
  * - `all`: the same for classes (noisier: classes are often added at runtime)
  *
+ * `types` (on by default) is about the warnings of the type check (spec 070).
+ *
  * The others turn off a check that runs after the validation, in every program of the folder
  * (`packages/extension/src/language/analysis.ts`; all on by default): `eligiusLint` (Eligius' own
  * lint), `review`, `css` (its stylesheets), `accessibility`, `unused` (what nothing uses),
@@ -33,6 +35,8 @@ export function parseSelectorNotInLayout(value: unknown): SelectorNotInLayout | 
 
 export class ValidationSettings {
   selectorNotInLayout: SelectorNotInLayout = 'off';
+  /** The warnings of the type check (spec 070): what is certainly wrong stays an error */
+  types = true;
   eligiusLint = true;
   review = true;
   css = true;
@@ -60,6 +64,7 @@ export class ValidationSettings {
       const values = () =>
         [
           this.selectorNotInLayout,
+          this.types,
           this.eligiusLint,
           this.review,
           this.css,
@@ -95,6 +100,7 @@ export class ValidationSettings {
   apply(settings: unknown): void {
     const values = (settings ?? {}) as Record<string, unknown>;
     this.selectorNotInLayout = parseSelectorNotInLayout(values.selectorNotInLayout) ?? 'off';
+    this.types = values.types !== false;
     this.eligiusLint = values.eligiusLint !== false;
     this.review = values.review !== false;
     this.css = values.css !== false;

@@ -125,11 +125,9 @@ The Eligius library source (`../eligius/`) is FOR RESEARCH ONLY. NEVER import ty
 
 **Rationale**: Direct imports from sibling directories break builds and create hidden dependencies. The npm package is the public API contract.
 
-### XVI. Typir Library Research Context
+### XVI. (Retired)
 
-The Typir library source (`f:/projects/typir/`) is FOR RESEARCH ONLY for understanding internals and API reference. NEVER import types or code directly from this directory. ALWAYS import from installed npm packages: `import { ... } from 'typir';` or `import { ... } from 'typir-langium';`
-
-**Rationale**: Same as Principle XV. Local clones are for documentation and understanding, not linking.
+It was about the Typir library, which the project no longer uses (spec 070). The number stays, because others refer to the numbers after it.
 
 ### XVII. Effect Services Design
 

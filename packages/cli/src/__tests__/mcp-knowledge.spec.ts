@@ -364,9 +364,8 @@ describe('generated docs', () => {
     const lint = fs.readFileSync(path.join(ELIGIUS_ROOT, 'dist', 'lint.mjs'), 'utf8');
     const literals = [...new Set((lint.match(/"[EW]\d{3}"/g) ?? []).map(l => l.slice(1, -1)))];
     const curated = literals.filter(rule => !LINT_RULES_CHECKED_BY_ELIGIAN.includes(rule)).sort();
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
     expect([...ELIGIUS_LINT_RULES].sort()).toEqual(curated);
-    for (const rule of ['E320', 'E330', 'W331']) {
+    for (const rule of LINT_RULES_CHECKED_BY_ELIGIAN) {
       expect(fs.existsSync(path.join(OVERLAYS_DIR, `eligius-${rule}.md`)), rule).toBe(false);
     }
   });

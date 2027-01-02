@@ -26,13 +26,11 @@ import { validateParameterCount } from './validation/parameter-count.js';
 export type {
   MissingDependencyError,
   ParameterCountError,
-  ParameterTypeError,
   UnknownOperationError,
   ValidationError,
 } from './validation/errors.js';
 export { validateOperationExists } from './validation/existence.js';
 export { validateParameterCount } from './validation/parameter-count.js';
-export { validateParameterTypes } from './validation/parameter-types.js';
 
 // ============================================================================
 // Validation Result

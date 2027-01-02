@@ -26,7 +26,12 @@ import { AstUtils } from 'langium';
 import { OperationDataflow } from '../dataflow/operation-dataflow.js';
 import type { TransformError } from '../errors/index.js';
 import type { ActionDefinition, Program } from '../generated/ast.js';
-import { channelOf, messagesOfProgram, resolveMessage } from '../utils/message-scope.js';
+import {
+  channelOf,
+  messageArgumentType,
+  messagesOfProgram,
+  resolveMessage,
+} from '../utils/message-scope.js';
 import {
   getEventActions,
   getInteractionStatements,
@@ -344,9 +349,11 @@ export const transformAST = (
 
     // Operation-data dependencies (spec 047): the same analysis the IDE runs,
     // after transformation so transform errors are reported first
-    const [dependencyProblem] = new OperationDataflow({
+    const dependencyProblem = new OperationDataflow({
       resolveAction: resolveCompilerAction,
-    }).analyzeDocument(program);
+    })
+      .analyzeDocument(program)
+      .find(({ severity }) => severity === 'error');
     if (dependencyProblem) {
       return yield* Effect.fail({
         _tag: 'TransformError' as const,
@@ -411,7 +418,9 @@ const messagesConfig = (
       channel,
       declarations: messages.map(({ name, parameters, kept }) => ({
         name,
-        ...(parameters.length > 0 ? { argumentTypes: parameters.map(({ type }) => type) } : {}),
+        ...(parameters.length > 0
+          ? { argumentTypes: parameters.flatMap(({ type }) => messageArgumentType(type) ?? []) }
+          : {}),
         ...(kept ? { kept } : {}),
       })),
     },

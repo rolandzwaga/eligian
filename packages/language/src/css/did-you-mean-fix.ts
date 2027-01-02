@@ -1,6 +1,6 @@
 /**
  * Quick fix for unknown CSS classes and ids with suggestions (audit feature
- * idea #18): "Unknown CSS ID in selector: 'tok-timelin'. Did you mean:
+ * idea #18) and for a text that is not in a fixed list: "Unknown CSS ID in selector: 'tok-timelin'. Did you mean:
  * tok-timeline?" offers *Change to 'tok-timeline'*, which replaces the name
  * inside the string the diagnostic is on (a selector or class-name literal,
  * passed to an operation or to an action parameter).
@@ -13,6 +13,9 @@ const CODES = new Set([
   'unknown_css_class',
   'unknown_css_class_in_selector',
   'unknown_css_id_in_selector',
+  'parameter_type',
+  'unknown-field',
+  'operation-data-not-set',
 ]);
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -28,11 +31,16 @@ export function didYouMeanCodeActions(
       suggestions?: readonly string[];
     };
     if (!code || !CODES.has(code)) continue;
-    const unknown = /'([^']+)'/.exec(messageText(diagnostic.message))?.[1];
+    const text = document.textDocument.getText(diagnostic.range);
+    // A value outside a fixed list is the whole string, or the name of a field; a selector or class name is a part of it
+    const unknown =
+      code === 'parameter_type'
+        ? /^(["']?)(.+)\1$/.exec(text)?.[2]
+        : // `$operationdata.dimensons`: the range is the name after the point
+          /'(?:\$\w+\.)?([^']+)'/.exec(messageText(diagnostic.message))?.[1];
     if (!unknown || suggestions.length === 0) continue;
 
     // The name inside the string the diagnostic covers (`.name` / `#name` / `name`)
-    const text = document.textDocument.getText(diagnostic.range);
     const prefix =
       code === 'unknown_css_id_in_selector'
         ? '#'

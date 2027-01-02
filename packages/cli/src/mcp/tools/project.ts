@@ -34,6 +34,7 @@ import {
   readLocaleKeys,
   resolveImportRelativePath,
   STARTERS,
+  type TypeAnnotation,
   touchesOf,
   withLoadedDocuments,
 } from '@eligian/language';
@@ -46,10 +47,11 @@ import {
   hostRenderers,
   LIFECYCLE_ACTION_NAME,
   layoutElementsOf,
-  parameterRoles,
   programRoutes,
   resolveRouteTime,
   selectorNames,
+  showAnnotation,
+  textKinds,
   timelineFindings,
   timelineNamed,
   timelineNames,
@@ -147,6 +149,7 @@ const HostEntry = Schema.Struct({
       optional: Schema.Boolean,
     })
   ),
+  result: Schema.optionalKey(Schema.String),
 });
 
 const Problem = Schema.Struct({
@@ -424,13 +427,13 @@ function outlineNode(symbol: Symbol, program: Program, topLevel: boolean): Outli
       ].find(definition => definition.name === symbol.name)
     : undefined;
   if (action) {
-    const roles = parameterRoles(action);
+    const kinds = textKinds(action);
     return {
       ...base,
       parameters: action.parameters
         .filter(({ name }) => name)
         .map(parameter => {
-          const role = roles.get(parameter.name);
+          const role = kinds.get(parameter.name);
           return role === undefined ? { name: parameter.name } : { name: parameter.name, role };
         }),
       ...withChildren,
@@ -558,18 +561,20 @@ function inspect(
     readonly name: string;
     readonly parameters?: readonly {
       readonly name: string;
-      readonly type?: string;
+      readonly type?: TypeAnnotation;
       readonly optional: boolean;
     }[];
+    readonly result?: TypeAnnotation;
   }) => ({
     name: declaration.name,
     parameters: (declaration.parameters ?? [])
       .filter(({ name }) => name)
       .map(parameter => ({
         name: parameter.name,
-        ...(parameter.type === undefined ? {} : { type: parameter.type }),
+        ...(parameter.type === undefined ? {} : { type: showAnnotation(parameter.type) }),
         optional: parameter.optional,
       })),
+    ...(declaration.result === undefined ? {} : { result: showAnnotation(declaration.result) }),
   });
 
   const problems: Problem[] = [

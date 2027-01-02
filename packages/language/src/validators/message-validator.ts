@@ -8,6 +8,7 @@ import {
   isLibraryImport,
   isMessageCall,
   isMessageDeclaration,
+  isNullLiteral,
   type Library,
   type LibraryImport,
   type MessageCall,
@@ -15,11 +16,15 @@ import {
   type Program,
   type SendStatement,
 } from '../generated/ast.js';
+import { expected, given } from '../typing/check-arguments.js';
+import { typeOf } from '../typing/expression-types.js';
+import { ANY, annotated, fits, jsonType, showAnnotation } from '../typing/types.js';
 import { formatValidationMessage } from '../utils/error-builder.js';
 import {
   channelOf,
   handlerArguments,
   isMessageHandler,
+  messageArgumentType,
   messageCallsIn,
   messageSignature,
   ownMessages,
@@ -30,7 +35,6 @@ import { getActions } from '../utils/program-helpers.js';
 import { runtimeValueIn } from '../utils/runtime-value.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
-import { argumentType, UNKNOWN_TYPES } from './operation-call/argument-type.js';
 
 const NO_CHANNEL =
   'This program has no channel, so the message reaches nobody. Add one, the same in every presentation that belongs together: channel "<name>"';
@@ -90,6 +94,14 @@ export class MessageValidator extends BaseValidator {
       diagnosticCode('duplicate_parameter'),
       accept
     );
+    for (const { name, type } of message.parameters) {
+      if (!type || messageArgumentType(type)) continue;
+      accept(
+        'error',
+        `Parameter '${name}' of message '${message.name}' has type ${showAnnotation(type)}: a message carries strings, numbers and booleans, one kind per parameter`,
+        { node: type, code: diagnosticCode('message-argument-type') }
+      );
+    }
   }
 
   /** A message that the program declares, and neither sends nor receives. */
@@ -129,11 +141,17 @@ export class MessageValidator extends BaseValidator {
       return;
     }
     for (const [index, parameter] of parameters.entries()) {
-      const actual = argumentType(this.services, call.args[index]);
-      if (actual === parameter.type || (UNKNOWN_TYPES.has(actual) && actual !== 'null')) continue;
+      const argument = call.args[index];
+      const value = typeOf(argument);
+      const type = annotated(parameter.type);
+      if (!isNullLiteral(argument) && fits(value, type)) continue;
+      const actual = isNullLiteral(argument) ? 'null' : given(value, type);
+      // The engine only knows that it is a string: the receiver does not expect this one
+      const isSent = jsonType(value) === jsonType(type) && jsonType(type) !== undefined;
+      if (isSent && !this.services.validation.Settings.types) continue;
       accept(
-        'error',
-        `Parameter '${parameter.name}' of message '${name}' expects type '${parameter.type}' but got '${actual}'`,
+        isSent ? 'warning' : 'error',
+        `Parameter '${parameter.name}' of message '${name}' expects ${expected(type)}; got ${actual}`,
         { node: call, property: 'args', index, code: diagnosticCode('message-argument-type') }
       );
     }
@@ -185,10 +203,10 @@ export class MessageValidator extends BaseValidator {
     }
     for (const [index, { name, type }] of given.entries()) {
       const parameter = node.parameters[index];
-      if (!parameter?.type || parameter.type === type) continue;
+      if (!parameter?.type || fits(type, annotated(parameter.type))) continue;
       accept(
         'error',
-        `Type mismatch for parameter '${parameter.name}': declared as '${parameter.type}', but ${index < count ? `'${name}'` : name} of message ${signature} is a ${type}`,
+        `Type mismatch for parameter '${parameter.name}': declared as '${showAnnotation(parameter.type)}', but ${index < count ? `'${name}'` : name} of message ${signature} is ${expected(type)}`,
         { node: parameter, property: 'type', code: diagnosticCode('event_type_mismatch') }
       );
     }
@@ -200,7 +218,10 @@ export class MessageValidator extends BaseValidator {
     // `on event "message"` says nothing about the types
     if (!message && node.eventName !== 'message') return;
     const texts = node.parameters
-      .filter((_, index) => !message || handlerArguments(message)[index]?.type === 'string')
+      .filter(
+        (_, index) =>
+          !message || jsonType(handlerArguments(message)[index]?.type ?? ANY) === 'string'
+      )
       .map(({ name }) => name);
     const findAction = (name: string, call: Parameters<typeof AstUtils.getDocument>[0]) =>
       this.scope.findCallableAction(name, call);

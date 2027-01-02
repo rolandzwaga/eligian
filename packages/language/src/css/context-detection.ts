@@ -8,10 +8,10 @@
 import { AstUtils, CstUtils } from 'langium';
 import type { CompletionContext } from 'langium/lsp';
 import { isOperationCall, type OperationCall } from '../generated/ast.js';
+import { calledAction } from '../typing/parameter-uses.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { isOffsetInStringLiteral } from '../utils/string-utils.js';
-import { cssStringAt } from './css-strings.js';
-import { argumentRole, calledAction } from './parameter-roles.js';
+import { argumentRole, cssStringAt } from './css-strings.js';
 
 /**
  * Types of completion contexts for CSS

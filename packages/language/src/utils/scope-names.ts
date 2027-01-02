@@ -136,6 +136,10 @@ const ENGINE_NAMES: readonly ScopeName[] = [
 
 const ENGINE_SCOPE_NAMES: ReadonlySet<string> = new Set(ENGINE_NAMES.map(({ name }) => name));
 
+/** The JSON type of a value that the engine has on the scope; undefined for another name */
+export const engineScopeType = (name: string): string | undefined =>
+  ENGINE_NAMES.find(each => each.name === name)?.type;
+
 /** Whether Eligius itself has `name` on the scope of an operation. */
 export const isEngineScopeName = (name: string): boolean => ENGINE_SCOPE_NAMES.has(name);
 
@@ -148,6 +152,11 @@ export const itemNamesAt = (node: AstNode): string[] => [
     ...loopsAround(node).map(({ itemName }) => itemName),
     ...(isInStagger(node) ? ['item'] : []),
   ]),
+];
+
+/** Every name that can come after `$scope.` at `node`, whether it has a value there or not. */
+export const scopeNamesAt = (node: AstNode): string[] => [
+  ...new Set(['item', ...itemNamesAt(node), ...ENGINE_SCOPE_NAMES]),
 ];
 
 /** What Eligius has on the scope that has a value at `node`. */

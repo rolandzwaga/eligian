@@ -97,6 +97,8 @@ export interface CheckFileResult {
 export interface CheckOptions {
   /** `eligian.validation.selectorNotInLayout` for this check (default: off) */
   readonly selectorNotInLayout?: SelectorNotInLayout;
+  /** `eligian.validation.types` for this check (default: on) */
+  readonly types?: boolean;
   /** Also run the analysis of the files together (spec 069) */
   readonly analysis?: {
     /**
@@ -155,7 +157,7 @@ function withoutIgnored(
   { file, diagnostics }: CheckFileResult,
   isChecked: boolean,
   { programs, rules }: ValidatedFiles,
-  { programs: programChecks, selectorNotInLayout = 'off' }: CheckOptions
+  { programs: programChecks, selectorNotInLayout = 'off', types = true }: CheckOptions
 ): readonly CheckDiagnostic[] {
   const text = path.extname(file) === '.eligian' ? (readFromDisk(file) ?? '') : '';
   const ignores = ignoresIn(text);
@@ -168,6 +170,7 @@ function withoutIgnored(
     checks: programChecks?.checks ?? [],
     rules,
     selectorNotInLayout,
+    types,
   });
   return [...kept, ...comments].sort(byLine);
 }
@@ -369,12 +372,13 @@ function validateFiles(
     async loaded => {
       const { DocumentValidator: validator, Settings: settings } = loaded.services.validation;
       // The services are shared: set the option for this check only
-      const previous = settings.selectorNotInLayout;
+      const { selectorNotInLayout, types } = settings;
       settings.selectorNotInLayout = options.selectorNotInLayout ?? 'off';
+      settings.types = options.types ?? true;
       try {
         return await validateLoaded(files, results, loaded, validator, options.analysis);
       } finally {
-        settings.selectorNotInLayout = previous;
+        Object.assign(settings, { selectorNotInLayout, types });
       }
     },
     (file, error) => {

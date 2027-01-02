@@ -21,6 +21,8 @@ import { didYouMeanCodeActions } from './css/did-you-mean-fix.js';
 import type { EligianServices } from './eligian-module.js';
 import type { Program } from './generated/ast.js';
 import { LanguageBlockCodeActionProvider } from './labels/language-block-code-actions.js';
+import { addTypeCodeActions } from './lsp/add-type-action.js';
+import { hostTypesCodeActions } from './lsp/host-types-fix.js';
 import { moveToInitCodeActions } from './lsp/move-to-init-fix.js';
 import { removeUnusedCodeActions } from './lsp/remove-unused-action.js';
 import { selectElementCodeActions } from './lsp/select-element-fix.js';
@@ -132,6 +134,12 @@ export class EligianCodeActionProvider implements CodeActionProvider {
 
       // Spec 060 FR-025: 'Move to init' for a CanvasController attached in a timeline event
       actions.push(...moveToInitCodeActions(document, params.context.diagnostics));
+
+      // Spec 070: the types of the host module in the `extensions` import
+      actions.push(...hostTypesCodeActions(document, params.range, params.context.diagnostics));
+
+      // Spec 070: the type that an action uses a parameter for
+      actions.push(...addTypeCodeActions(document, params.range));
 
       // Spec 069: 'Remove …' for what nothing uses
       actions.push(

@@ -3,8 +3,7 @@
  *
  * A `stagger … with action()` call auto-fills the action's FIRST parameter with
  * the current item, so a 1-parameter action is called with no explicit args.
- * Both the Langium parameter validator and the Typir type system must account
- * for that implicit first argument (regression: they previously demanded an
+ * The parameter validator must account for that implicit first argument (regression: it previously demanded an
  * explicit arg for every parameter, rejecting the idiomatic `with revealCard()`).
  */
 import { beforeAll, beforeEach, describe, expect, test } from 'vitest';

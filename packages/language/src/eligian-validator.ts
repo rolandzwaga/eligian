@@ -2,11 +2,14 @@ import type { ValidationChecks } from 'langium';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianAstType } from './generated/ast.js';
 import { ActionValidator } from './validators/action-validator.js';
+import { ConstantValidator } from './validators/constant-validator.js';
+import { ControlFlowValidator } from './validators/control-flow-validator.js';
 import { CssValidator } from './validators/css-validator.js';
 import { DataflowValidator } from './validators/dataflow-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
 import { ExtensionsValidator } from './validators/extensions-validator.js';
+import { HostTypesValidator } from './validators/host-types-validator.js';
 import { ImportValidator } from './validators/import-validator.js';
 import { LanguagesValidator } from './validators/languages-validator.js';
 import { MessageValidator } from './validators/message-validator.js';
@@ -41,7 +44,10 @@ export class EligianValidator {
   readonly message: MessageValidator;
   readonly route: RouteValidator;
   readonly extensions: ExtensionsValidator;
+  readonly hostTypes: HostTypesValidator;
   readonly expression: ExpressionValidator;
+  readonly constant: ConstantValidator;
+  readonly controlFlow: ControlFlowValidator;
   readonly operationSequence: OperationSequenceValidator;
   readonly dataflow: DataflowValidator;
 
@@ -60,7 +66,10 @@ export class EligianValidator {
     this.message = new MessageValidator(services);
     this.route = new RouteValidator(services, labels);
     this.extensions = new ExtensionsValidator(services);
+    this.hostTypes = new HostTypesValidator(services);
     this.expression = new ExpressionValidator(services);
+    this.constant = new ConstantValidator(services);
+    this.controlFlow = new ControlFlowValidator(services);
     this.operationSequence = new OperationSequenceValidator(services);
     this.dataflow = new DataflowValidator(services);
   }
@@ -87,7 +96,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.program.checkDuplicateTimelines, // Duplicate timeline names (navigate targets)
       v.program.checkEventActionNames, // Duplicate event action names / action + built-in clashes
       v.program.checkSingleInitBlock, // spec 060 FR-003
-      // validator.checkDefaultImports, // DISABLED: Now handled by Typir validation (US1)
+      v.program.checkDuplicateDefaultImports, // One `layout`, `styles`, … each
       v.program.checkNamedImportNames, // T048-T051: US2 - Named import name validation
       v.program.checkAssetLoading, // Feature 010: Asset loading and validation
       v.program.checkCSSImports, // Feature 013 T016: Extract and register CSS imports
@@ -120,7 +129,8 @@ export function registerValidationChecks(services: EligianServices) {
     ],
     NamedImport: [
       v.imports.checkImportPath, // T017: US5 - Path validation for named imports
-      v.imports.checkAssetType, // US4: Validates unknown/ambiguous extensions (NOT US1)
+      v.imports.checkAssetType, // US4: Validates unknown/ambiguous extensions
+      v.imports.checkAssetTypeConflict, // `as html` on a file that is something else
       v.imports.checkShaderAsHtml, // spec 060 FR-009
     ],
   };
@@ -128,6 +138,7 @@ export function registerValidationChecks(services: EligianServices) {
 
   const timelineChecks: ValidationChecks<EligianAstType> = {
     Timeline: [
+      v.timeline.checkNotEmpty,
       v.timeline.checkValidProvider,
       v.timeline.checkSourceRequired,
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
@@ -250,6 +261,7 @@ export function registerValidationChecks(services: EligianServices) {
     LibraryImport: v.extensions.checkLibraryFunctions,
   };
   registry.register(extensionsChecks, v.extensions);
+  registry.register<EligianAstType>({ ExtensionsImport: v.hostTypes.checkHostTypes }, v.hostTypes);
 
   const navigateChecks: ValidationChecks<EligianAstType> = {
     InteractionStatement: [
@@ -314,7 +326,20 @@ export function registerValidationChecks(services: EligianServices) {
     // An end block referencing a runtime const of its start block
     VariableReference: v.expression.checkEndBlockConstReference,
     // `@@name` that is no loop item and nothing the engine has
-    SystemPropertyReference: v.expression.checkScopeName,
+    SystemPropertyReference: [v.expression.checkScopeName, v.expression.checkField],
+    PropertyChainReference: [v.expression.checkField, v.expression.checkScopeField],
   };
   registry.register(expressionChecks, v.expression);
+
+  registry.register<EligianAstType>(
+    { VariableDeclaration: [v.constant.checkReservedName, v.constant.checkCycle] },
+    v.constant
+  );
+  registry.register<EligianAstType>(
+    {
+      IfStatement: [v.controlFlow.checkCondition, v.controlFlow.checkThenBranch],
+      ForStatement: [v.controlFlow.checkCollection, v.controlFlow.checkBody],
+    },
+    v.controlFlow
+  );
 }

@@ -58,6 +58,20 @@ const ctxProgramChecks = await esbuild.context({
   plugins,
 });
 
+// Reads the types of host modules with the TypeScript compiler: Node only, so not in the main
+// bundle, which the playground uses too.
+const ctxHostTypes = await esbuild.context({
+  entryPoints: ['src/typing/read-host-types.ts'],
+  outfile: 'dist/host-types/index.cjs',
+  bundle: true,
+  target: 'ES2020',
+  format: 'cjs',
+  platform: 'node',
+  sourcemap: !minify,
+  minify,
+  plugins,
+});
+
 // The entry of the Eligian MCP server (spec 058): the language-server data and
 // helpers it reads beyond the package root.
 const ctxMcp = await esbuild.context({
@@ -74,7 +88,7 @@ const ctxMcp = await esbuild.context({
   plugins,
 });
 
-const contexts = [ctxCjs, ctxErrors, ctxProgramChecks, ctxMcp];
+const contexts = [ctxCjs, ctxErrors, ctxProgramChecks, ctxHostTypes, ctxMcp];
 if (watch) {
   await Promise.all(contexts.map(ctx => ctx.watch()));
 } else {

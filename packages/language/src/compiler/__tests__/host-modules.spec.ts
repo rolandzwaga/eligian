@@ -56,7 +56,7 @@ timeline "t" in "#a" using raf { at 0s..1s intro() }`)
 action intro() [ trackEvent(5) trackEvent() selectElement("#a") addController("Confetti") customFunction("nope") ]
 timeline "t" in "#a" using raf { at 0s..1s intro() }`)
     ).toEqual([
-      "error: Parameter 'eventName' expects type 'ParameterType:string' but got 'number'. Provide a ParameterType:string value for parameter 'eventName'",
+      "error: Parameter 'eventName' of 'trackEvent' expects string; got 5",
       'error: Operation "trackEvent" expects 1-2 parameter(s), but got 0. Expected: trackEvent(eventName, [data])',
       "error: Missing required parameter 'count' for controller 'Confetti'.",
       "warning: Unknown function 'nope': the extensions import declares 'formatPrice'",

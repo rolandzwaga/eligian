@@ -1,5 +1,8 @@
 {
   "en-US": {
+    "intro": {
+      "title": "Welcome"
+    },
     "menu": {
       "chapter3": "Chapter 3"
     }

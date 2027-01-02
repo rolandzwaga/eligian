@@ -4,7 +4,7 @@
  * - #11 A property chain used as a time (`at $scope.x..2s`) compiled to a located
  *   TransformError, but the editor showed nothing. The validator now reports it with the
  *   compiler's message, in every time slot of the grammar.
- * - #20 Removing the Typir regex rule also removed the only rejection of an empty or
+ * - #20 Removing the former regex rule also removed the only rejection of an empty or
  *   whitespace-only timeline container selector (parseSelector accepts both).
  */
 

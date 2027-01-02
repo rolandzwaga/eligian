@@ -147,6 +147,7 @@ export function registerAnalysis(
             checks: Settings.programChecks,
             rules,
             selectorNotInLayout: Settings.selectorNotInLayout,
+            types: Settings.types,
           }
         )
       );

@@ -2,7 +2,7 @@
  * Spec 060 phase 1, FR-005 / SC-003 (language part): a string literal for a constant-list
  * parameter of a built-in operation must be one of the list's values.
  *
- * `validateParameterTypes` reports it as a `parameter_type` error that names the parameter, the
+ * The type check reports it as a `parameter_type` error that names the parameter, the
  * operation and the allowed values, with a did-you-mean hint. Controller constant lists are
  * checked too (spec 061 phase 4 FR-041, which replaced R-2), and `compile` rejects the literal
  * through its document validation.
@@ -57,19 +57,17 @@ describe('constant-list literals (spec 060 FR-005)', () => {
     return errors;
   }
 
-  it.each(['5', 'true', '{ a: 1 }', '["append"]'])(
-    '%s is none of the texts (F039)',
-    async value => {
-      const errors = await errorsOf(
-        program(`selectElement("#a") setElementContent("x", ${value})`)
-      );
+  it.each([
+    ['5', '5'],
+    ['true', 'true'],
+    ['{ a: 1 }', 'a value of type object'],
+    ['["append"]', 'a value of type array'],
+  ])('%s is none of the texts (F039)', async (value, got) => {
+    const errors = await errorsOf(program(`selectElement("#a") setElementContent("x", ${value})`));
 
-      expect(errors.map(d => d.code)).toEqual(['parameter_type']);
-      expect(errors[0].message).toContain(
-        'expects one of: overwrite, append, prepend; got a value'
-      );
-    }
-  );
+    expect(errors.map(d => d.code)).toEqual(['parameter_type']);
+    expect(errors[0].message).toContain(`expects one of: overwrite, append, prepend; got ${got}`);
+  });
 
   it('null leaves it out', async () => {
     expect(await errorsOf(program('selectElement("#a") setElementContent("x", null)'))).toEqual([]);

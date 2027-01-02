@@ -6,7 +6,6 @@ import type {
   HTMLAttributeMetadata,
   LayoutElements,
   LifecycleInsertionPoint,
-  ParameterRole,
   PlaybackVerb,
   SelectorNames,
   TimelineEventMetadata,
@@ -34,7 +33,6 @@ describe('@eligian/language/mcp', () => {
       'SELF_RESOLVED',
       'TIMELINE_EVENTS',
       'TIMELINE_REVIEW_CODES',
-      'argumentRole',
       'calledAction',
       'controllerBalance',
       'decodeEntities',
@@ -51,14 +49,15 @@ describe('@eligian/language/mcp', () => {
       'layoutElementsOf',
       'lifecycleInsertionPoints',
       'navigatesTo',
-      'parameterRoles',
       'programRoutes',
       'programStyleRules',
       'readLayoutHtml',
       'resolveRouteTime',
       'scanLayoutElements',
       'selectorNames',
+      'showAnnotation',
       'similarTimelineNames',
+      'textKinds',
       'timelineFindings',
       'timelineNamed',
       'timelineNames',
@@ -69,7 +68,6 @@ describe('@eligian/language/mcp', () => {
 
   it('types', () => {
     const layout: LayoutElements = mcp.scanLayoutElements('<div id="a" class="b"></div>');
-    const role: ParameterRole = 'selector';
     const controller: ControllerMetadata | undefined = mcp.getController('LabelController');
     const events: readonly TimelineEventMetadata[] = mcp.TIMELINE_EVENTS;
     const operations: readonly WalkedOperation[] = [];
@@ -84,7 +82,6 @@ describe('@eligian/language/mcp', () => {
     const verb: PlaybackVerb = 'pause';
 
     expect(layout.ids.has('a')).toBe(true);
-    expect(role).toBe('selector');
     expect(controller?.name).toBe('LabelController');
     expect(events.length).toBeGreaterThan(0);
     expect(walkEvents).toEqual([]);

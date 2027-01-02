@@ -86,6 +86,16 @@ import { ShaderValidator } from './shader-validator.js';
 export class TimelineValidator extends BaseValidator {
   private readonly shaders = new ShaderValidator();
 
+  /** One with only `on enter` / `on leave` blocks, such as a hub, is not empty. */
+  checkNotEmpty(timeline: Timeline, accept: ValidationAcceptor): void {
+    if (timeline.events.length > 0 || timeline.lifecycle.length > 0) return;
+    accept('warning', 'Timeline has no events. Add at least one event inside the timeline block.', {
+      node: timeline,
+      property: 'events',
+      code: diagnosticCode('timeline-empty'),
+    });
+  }
+
   /** Spec 060 FR-007: a shader import is only allowed inside rendererOptions. */
   checkShaderReference(node: VariableReference, accept: ValidationAcceptor): void {
     this.shaders.checkShaderReference(node, accept);

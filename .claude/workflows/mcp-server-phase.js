@@ -110,7 +110,7 @@ ts_type_info, ts_references); building something that already exists is a defect
 REPO RULES THAT BITE HERE (the rest is in AGENTS.md, already loaded):
 - Windows paths for every file tool except Bash: F:\\projects\\eligius\\eligian\\... ; Bash takes /f/... .
 - pnpm only. Never npm/yarn. Never edit anything under **/generated/ or *.generated.ts by hand.
-- Imports come from installed packages ('eligius', 'typir'), never from ../eligius/src or f:/projects/typir.
+- Imports come from installed packages ('eligius'), never from ../eligius/src.
 - Effect v4 idioms: Effect.fail with tagged errors (_tag), Context.Service + Layer, no thrown
   exceptions in the pipeline, Effect.void, no Effect.gen adapter. Effect code must pass
   pnpm effect:check:cli / :language with 0 errors 0 warnings (plain tsc does not run those rules).
@@ -635,7 +635,7 @@ phase('Comply')
 const complyLenses = [
   { key: 'fr', what: `every FR-xxx in ${SPEC}: open the implementation, read the code, confirm the requirement is met. Evidence = file:line + a one-sentence proof from the code you quote.` },
   { key: 'sc', what: `every SC-xxx in ${SPEC}: RUN the specific test or command yourself (a single spec file via pnpm -C packages/<pkg> exec vitest run <file>; a CLI command via node packages/cli/bin/cli.js ...; an MCP handshake via the inspector or the in-process client the plan names) and paste the ACTUAL output vs the threshold. Never paraphrase output. Foreground Bash, timeout 600000, output to a log file, tail it.` },
-  { key: 'constraints', what: `the cross-cutting constraints: run pnpm typecheck, pnpm run ci, pnpm effect:check and pnpm test:coverage:ci and report their verbatim last lines (0 errors / 0 warnings / thresholds met are each an item); grep the diff for imports from ../eligius/src or f:/projects/typir and for edits under **/generated/ (each an item); confirm no stdout writes outside protocol frames in any MCP server module (grep for console.log / process.stdout.write under packages/cli/src/mcp); confirm every new dependency is in packages/cli package.json "dependencies" and every generated artifact is in its "files" list (if the phase produced any).` },
+  { key: 'constraints', what: `the cross-cutting constraints: run pnpm typecheck, pnpm run ci, pnpm effect:check and pnpm test:coverage:ci and report their verbatim last lines (0 errors / 0 warnings / thresholds met are each an item); grep the diff for imports from ../eligius/src and for edits under **/generated/ (each an item); confirm no stdout writes outside protocol frames in any MCP server module (grep for console.log / process.stdout.write under packages/cli/src/mcp); confirm every new dependency is in packages/cli package.json "dependencies" and every generated artifact is in its "files" list (if the phase produced any).` },
 ]
 const complyResults = await parallel(
   complyLenses.map(l => () =>

@@ -115,7 +115,6 @@ describe('at <start> for <duration> (Feature 048)', () => {
   describe('validation (editor and compiler agree)', () => {
     test('a zero or negative duration is an error', async () => {
       const { errors } = await errorsOf('at 2s for 0s [ selectElement("#a") ]');
-      // Typir prefixes its problems with the validated node
       expect(
         errors.some(e => e.endsWith('Timeline event duration must be greater than 0 (got 0s)'))
       ).toBe(true);

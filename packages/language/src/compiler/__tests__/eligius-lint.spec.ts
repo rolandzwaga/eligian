@@ -105,7 +105,20 @@ timeline "t" in "#stage" using raf { at 0s..1s [ track("x") ] }`;
   });
 
   test('LINT_RULES_CHECKED_BY_ELIGIAN', () => {
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual([
+      'E111',
+      'E160',
+      'E161',
+      'E320',
+      'E330',
+      'E340',
+      'E342',
+      'W110',
+      'W111',
+      'W151',
+      'W160',
+      'W331',
+    ]);
   });
 
   test('E320 is left to the validator', async () => {
@@ -197,7 +210,20 @@ timeline "t" in "#stage" using raf {
   });
 
   it('LINT_RULES_CHECKED_BY_ELIGIAN unchanged', () => {
-    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual(['W111', 'E320', 'E330', 'W331']);
+    expect(LINT_RULES_CHECKED_BY_ELIGIAN).toEqual([
+      'E111',
+      'E160',
+      'E161',
+      'E320',
+      'E330',
+      'E340',
+      'E342',
+      'W110',
+      'W111',
+      'W151',
+      'W160',
+      'W331',
+    ]);
   });
 });
 

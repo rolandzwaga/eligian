@@ -14,6 +14,9 @@
  * from time-resolver.ts, after sequence items, stagger blocks and computed `at`
  * ranges, plus the inferred timeline duration. Settings
  * `eligian.inlayHints.sequenceTimes`, `staggerTimes`, `computedTimes`, `timelineDuration`.
+ *
+ * Type hints (spec 070): what an action uses a parameter without an annotation for, after its name.
+ * Setting `eligian.inlayHints.parameterTypes`.
  */
 import { type AstNode, AstUtils, type CommentProvider, type CstNode, GrammarUtils } from 'langium';
 import { AbstractInlayHintProvider, type InlayHintAcceptor } from 'langium/lsp';
@@ -33,13 +36,17 @@ import {
   type Expression,
   isMessageCall,
   isOperationCall,
+  isParameter,
   isParameterReference,
   isSequenceBlock,
   isStaggerBlock,
   isTimedEvent,
   isTimeline,
+  type Parameter,
   type Timeline,
 } from '../generated/ast.js';
+import { inferredAnnotation } from '../typing/inferred-types.js';
+import { shortened } from '../utils/string-utils.js';
 import { getCallSignature, messageCallSignature } from './call-signature.js';
 
 export type ParameterNameHints = 'none' | 'literals' | 'all';
@@ -61,6 +68,9 @@ const range = (span: EventSpan) =>
   isOpenSpan(span)
     ? `‹${seconds(span.start)}..›`
     : `‹${seconds(span.start)}..${seconds(span.end)}›`;
+
+/** A longer type is in the tooltip */
+const MAX_TYPE_HINT = 40;
 
 const MODES: readonly ParameterNameHints[] = ['none', 'literals', 'all'];
 
@@ -84,6 +94,7 @@ function isLiteral(expr: Expression): boolean {
 export class EligianInlayHintProvider extends AbstractInlayHintProvider {
   private readonly comments: CommentProvider;
   private mode: ParameterNameHints = 'literals';
+  private parameterTypes = true;
   private timeHints: TimeHintSettings = {
     sequenceTimes: true,
     staggerTimes: true,
@@ -116,6 +127,7 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
   applySettings(settings: unknown): void {
     const values = (settings ?? {}) as Record<string, unknown>;
     this.setParameterNameHints(values.parameterNames);
+    this.parameterTypes = values.parameterTypes !== false;
     this.setTimeHints({
       sequenceTimes: values.sequenceTimes !== false,
       staggerTimes: values.staggerTimes !== false,
@@ -141,6 +153,10 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
       this.computeTimeHints(node, acceptor);
       return;
     }
+    if (isParameter(node)) {
+      if (this.parameterTypes) this.computeTypeHint(node, acceptor);
+      return;
+    }
     if (this.mode === 'none' || !(isOperationCall(node) || isMessageCall(node))) return;
     const signature = isMessageCall(node)
       ? messageCallSignature(node, this.comments)
@@ -162,6 +178,18 @@ export class EligianInlayHintProvider extends AbstractInlayHintProvider {
         kind: InlayHintKind.Parameter,
         paddingRight: true,
       });
+    });
+  }
+
+  private computeTypeHint(parameter: Parameter, acceptor: InlayHintAcceptor): void {
+    const type = inferredAnnotation(parameter);
+    if (!type || !parameter.$cstNode) return;
+    const { textDocument } = AstUtils.getDocument(parameter);
+    acceptor({
+      position: textDocument.positionAt(parameter.$cstNode.end),
+      label: `: ${shortened(type, MAX_TYPE_HINT)}`,
+      kind: InlayHintKind.Type,
+      ...(type.length > MAX_TYPE_HINT && { tooltip: type }),
     });
   }
 

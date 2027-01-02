@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { isLocaleReference, parseJsonFile } from '@eligian/shared-utils';
 import type { ILocalesConfiguration } from 'eligius';
-import type { LabelGroupMetadata } from '../type-system-typir/utils/label-registry.js';
+import type { LabelGroupMetadata } from './label-registry.js';
 import { extractTranslationKeys, findDottedNames } from './translation-key-extractor.js';
 
 /** The translation keys of a locales file. */

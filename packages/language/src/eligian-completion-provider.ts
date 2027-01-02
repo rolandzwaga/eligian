@@ -42,6 +42,7 @@ import { detectContext } from './completion/context.js';
 import { resolveStringLiteralCompletion } from './completion/controller-completion-handler.js';
 import { handleCssCompletion } from './completion/css-completion-handler.js';
 import { eventHeaderCompletions } from './completion/event-completion-handler.js';
+import { argumentCompletions, memberCompletions } from './completion/field-completion.js';
 import { handleHtmlCompletion } from './completion/html-completion-handler.js';
 import { HTMLElementCompletionProvider } from './completion/html-elements.js';
 import { keyNameCompletions } from './completion/key-completions.js';
@@ -191,10 +192,22 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
       return stringLiteralCompletion;
     }
 
+    // Spec 070: the fields of a value, after `@@card.` and `$operationdata.dimensions.`
+    const members = memberCompletions(document, offset, this.services);
+    if (members) {
+      return { items: members, isIncomplete: false };
+    }
+
     // Constant-list values (an easing, an insertion type) replace the default list (spec 060 FR-002)
     const argumentValues = argumentValueCompletions(document, offset, this.services);
     if (argumentValues !== null) {
       return argumentValues;
+    }
+
+    // … and the values and the fields that a call takes, in a call of an action too (spec 070)
+    const ofTypes = argumentCompletions(document, offset);
+    if (ofTypes) {
+      return { items: ofTypes, isIncomplete: false };
     }
 
     // Otherwise, the default Langium completion

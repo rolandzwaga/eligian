@@ -3,15 +3,15 @@ import {
   controllerMetadata,
   isKnownController,
 } from '../../compiler/operations/host-operations.js';
-import { getOperationSignature } from '../../compiler/operations/index.js';
-import type { OperationCall } from '../../generated/ast.js';
+import { isArrayLiteral, isStringLiteral, type OperationCall } from '../../generated/ast.js';
 import { extractLanguageCodes } from '../../labels/index.js';
-import { validateLabelID } from '../../type-system-typir/validation/label-id-validation.js';
 import type { MissingLabelIDData } from '../../types/code-actions.js';
+import { argumentTextKind } from '../../typing/parameter-uses.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
 import { diagnosticCode } from '../codes.js';
+import { validateLabelID } from './label-id-validation.js';
 
 /**
  * Validates `addController` calls and label-ID parameters of operation calls
@@ -114,36 +114,6 @@ export class LabelParameterValidator extends BaseValidator {
       );
       return;
     }
-
-    // Feature 035 US2 / spec 060 FR-009: validate every label-ID parameter of the controller
-    const labelIndices = controller.parameters.flatMap((p, i) =>
-      p.type === 'ParameterType:labelId' ? [i] : []
-    );
-    if (labelIndices.length === 0 || !this.services) return;
-
-    const labelRegistry = this.services.labels.LabelRegistry;
-
-    // Find the root Program node
-    const programNode = this.getProgram(operation);
-    const documentUri = programNode?.$document?.uri?.toString();
-    if (!programNode || !documentUri) return;
-
-    // Feature 041: Get labels file URI and language codes for extended diagnostic data
-    const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
-    const languageCodes = extractLanguageCodes(programNode);
-
-    for (const index of labelIndices) {
-      const labelIdArg = paramArgs[index];
-
-      // Only validate string literals (not variables or expressions)
-      if (labelIdArg?.$type !== 'StringLiteral') continue;
-
-      const labelId = labelIdArg.value;
-      const error = validateLabelID(documentUri, labelId, labelRegistry);
-      if (error) {
-        this.reportLabelIDError(labelIdArg, error, labelId, labelsFileUri, languageCodes, accept);
-      }
-    }
   }
 
   /**
@@ -197,13 +167,13 @@ export class LabelParameterValidator extends BaseValidator {
    * label-ID parameters of operation calls.
    *
    * @param node - The node the diagnostic is reported on
-   * @param property - The property of `node` holding the key
+   * @param property - The property of `node` holding the key, unless `node` is the key
    * @param labelId - The translation key
    * @param accept - Langium validation acceptor
    */
   checkTranslationKey(
     node: AstNode,
-    property: string,
+    property: string | undefined,
     labelId: string,
     accept: ValidationAcceptor
   ): void {
@@ -230,97 +200,16 @@ export class LabelParameterValidator extends BaseValidator {
   }
 
   /**
-   * Feature 034: Validate label ID parameters in operation calls
-   *
-   * This validator checks if label ID parameters reference valid label IDs
-   * from imported labels files. It provides "Did you mean?" suggestions for typos
-   * using Levenshtein distance.
-   *
-   * Operations with label ID parameters (from Eligius metadata):
-   * - requestLabelData(labelId) - single label ID parameter
-   * - loadLottieAnimation(labelIds) - array of label IDs with @itemType=ParameterType:labelId
-   *
-   * @param operation - OperationCall AST node
-   * @param accept - Validation acceptor for reporting errors
+   * The translation keys among the arguments of a call (features 034 and 035): of an operation, a
+   * controller, or an action that gives them to one. A literal, or a list with literals.
    */
   checkLabelIDParameter(operation: OperationCall, accept: ValidationAcceptor): void {
-    if (!this.services) return;
-
-    const labelRegistry = this.services.labels.LabelRegistry;
-
-    // Find the root Program node
-    const programNode = this.getProgram(operation);
-    const documentUri = programNode?.$document?.uri?.toString();
-    if (!programNode || !documentUri) return;
-
-    // Get operation name
-    const operationName = getOperationCallName(operation);
-    if (!operationName) return;
-
-    // Check if this operation has label ID parameters
-    const operationSignature = getOperationSignature(operationName, operation);
-    if (!operationSignature) return; // Unknown operation (caught by checkOperationExists)
-
-    // Find label ID parameter indices (both single and array with @itemType)
-    const labelIDParamIndices: number[] = [];
-
-    for (let i = 0; i < operationSignature.parameters.length; i++) {
-      const param = operationSignature.parameters[i];
-
-      // Check if parameter type array includes 'ParameterType:labelId'
-      // param.type can be ParameterType[] or ConstantValue[]
-      if (
-        Array.isArray(param.type) &&
-        param.type.some(t => typeof t === 'string' && t === 'ParameterType:labelId')
-      ) {
-        labelIDParamIndices.push(i);
-      }
-    }
-
-    // If no label ID parameters, skip validation
-    if (labelIDParamIndices.length === 0) {
-      return;
-    }
-
-    // Feature 041: Get labels file URI and language codes for extended diagnostic data
-    const labelsFileUri = labelRegistry.getLabelsFileUri(documentUri);
-    const languageCodes = extractLanguageCodes(programNode);
-
-    // Validate each label ID parameter
-    const args = operation.args || [];
-
-    for (const paramIndex of labelIDParamIndices) {
-      const arg = args[paramIndex];
-      if (!arg) continue; // Missing argument (caught by checkParameterCount)
-
-      // Handle single string literal
-      if (arg.$type === 'StringLiteral') {
-        const labelId = arg.value;
-
-        // Validate label ID
-        const error = validateLabelID(documentUri, labelId, labelRegistry);
-        if (error) {
-          this.reportLabelIDError(arg, error, labelId, labelsFileUri, languageCodes, accept);
-        }
-      }
-      // Handle array of label IDs
-      else if (arg.$type === 'ArrayLiteral') {
-        const arrayLiteral = arg as any; // ArrayLiteral type
-        const elements = arrayLiteral.elements || [];
-
-        for (const element of elements) {
-          // Only validate string literals in array (skip variables, expressions)
-          if (element.$type !== 'StringLiteral') continue;
-
-          const labelId = element.value;
-
-          // Validate label ID
-          const error = validateLabelID(documentUri, labelId, labelRegistry);
-          if (error) {
-            this.reportLabelIDError(element, error, labelId, labelsFileUri, languageCodes, accept);
-          }
-        }
-      }
+    for (const [index, argument] of operation.args.entries()) {
+      const texts = (isArrayLiteral(argument) ? argument.elements : [argument]).filter(
+        isStringLiteral
+      );
+      if (texts.length === 0 || argumentTextKind(operation, index) !== 'labelId') continue;
+      for (const text of texts) this.checkTranslationKey(text, undefined, text.value, accept);
     }
   }
 }

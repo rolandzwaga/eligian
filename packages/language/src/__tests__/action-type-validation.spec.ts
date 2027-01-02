@@ -43,10 +43,8 @@ describe('Action Call Type Validation', () => {
     );
 
     // We expect at least one type error for test(123) - parameter type mismatch
-    // The Typir type system (Feature 021) catches this: number is not assignable to string
     expect(typeErrors.length).toBeGreaterThan(0);
-    expect(typeErrors[0].message).toContain('number');
-    expect(typeErrors[0].message).toContain('string');
+    expect(typeErrors[0].message).toBe("Parameter 'name' of action 'test' expects string; got 123");
   });
 
   // NOTE: Removed 2 tests that had no meaningful assertions:

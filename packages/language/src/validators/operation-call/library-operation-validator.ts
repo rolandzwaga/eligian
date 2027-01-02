@@ -6,12 +6,10 @@ import {
   hostSignature,
 } from '../../compiler/operations/host-operations.js';
 import { getAllOperationNames, hasOperation } from '../../compiler/operations/index.js';
-import {
-  validateParameterCount,
-  validateParameterTypes,
-} from '../../compiler/operations/validator.js';
+import { validateParameterCount } from '../../compiler/operations/validator.js';
 import type { EligianScopeProvider } from '../../eligian-scope-provider.js';
 import { isInteractionStatement, isProgram, type LibraryImport } from '../../generated/ast.js';
+import { operationArgumentProblems } from '../../typing/check-arguments.js';
 import { formatValidationMessage } from '../../utils/error-builder.js';
 import { getOperationCallName } from '../../utils/operation-call-utils.js';
 import { BaseValidator } from '../base-validator.js';
@@ -41,8 +39,8 @@ export class LibraryOperationValidator extends BaseValidator {
       if (hasOperation(name) || isInteractionStatement(call.$container)) continue;
 
       const where = ` in action '${action.name}' (${libraryPath})`;
-      const report = (message: string, code: string) =>
-        reportOnce(entry, message, 'error', message, code);
+      const report = (message: string, code: string, severity: 'error' | 'warning' = 'error') =>
+        reportOnce(entry, message, severity, message, code);
 
       const declaration = findHostOperation(name, program);
       if (!declaration) {
@@ -61,11 +59,15 @@ export class LibraryOperationValidator extends BaseValidator {
       }
       const signature = hostSignature(declaration);
       const count = validateParameterCount(signature, call.args.length);
-      for (const error of count ? [count] : validateParameterTypes(signature, call.args)) {
-        report(
-          `${name}(…)${where}: ${formatValidationMessage(error.message, error.hint)}`,
-          error.code.toLowerCase()
-        );
+      if (count) {
+        const message = formatValidationMessage(count.message, count.hint);
+        report(`${name}(…)${where}: ${message}`, count.code.toLowerCase());
+        continue;
+      }
+      for (const [index, argument] of call.args.entries()) {
+        for (const { message, severity } of operationArgumentProblems(signature, index, argument)) {
+          report(`${name}(…)${where}: ${message}`, diagnosticCode('parameter_type'), severity);
+        }
       }
     }
   }

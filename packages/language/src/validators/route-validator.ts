@@ -45,8 +45,8 @@ import {
   navigationRerunsMessage,
   type RouteReference,
   reachedActions,
-  routeReferenceOf,
   routeReferencesIn,
+  routeReferencesOf,
   unknownMenuRouteMessage,
   unknownRouteMessage,
 } from './route-references.js';
@@ -193,18 +193,15 @@ export class RouteValidator extends BaseValidator {
     node: InteractionStatement | OperationCall,
     accept: ValidationAcceptor
   ): void {
-    const reference = routeReferenceOf(node);
-    if (reference?.name === undefined) return;
     const program = this.getProgram(node);
     if (!program) return;
 
-    const routes = routeNames(program);
-    if (routes.includes(reference.name)) return;
-    this.reportUnknownRoute(
-      reference,
-      unknownRouteMessage(reference.name, routes, { constant: reference.constant }),
-      accept
-    );
+    for (const reference of routeReferencesOf(node)) {
+      const { name, constant } = reference;
+      const routes = routeNames(program);
+      if (name === undefined || routes.includes(name)) continue;
+      this.reportUnknownRoute(reference, unknownRouteMessage(name, routes, { constant }), accept);
+    }
   }
 
   /**

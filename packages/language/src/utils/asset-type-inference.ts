@@ -8,12 +8,21 @@
  */
 
 import { fileType } from '@eligian/shared-utils';
+import type { DefaultImport } from '../generated/ast.js';
 import { getFileExtension } from './path-utils.js';
 
 /**
  * Supported asset types for Eligian imports
  */
 type AssetType = 'html' | 'css' | 'media' | 'shader';
+
+/** What a default import brings in */
+export const DEFAULT_IMPORT_TYPES: Readonly<Record<DefaultImport['type'], AssetType | 'json'>> = {
+  layout: 'html',
+  styles: 'css',
+  provider: 'media',
+  locales: 'json',
+};
 
 /**
  * File extension to asset type mapping

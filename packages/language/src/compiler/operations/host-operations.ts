@@ -32,6 +32,8 @@ import {
   isProgram,
   type Program,
 } from '../../generated/ast.js';
+import { hostTypesOf } from '../../typing/host-types.js';
+import { ANY, annotated, type Field, jsonType, members, type Type } from '../../typing/types.js';
 import type { OperationParameter, OperationSignature, ParameterType } from './types.js';
 
 /** The extensions import of the program containing `context`, if any. */
@@ -70,19 +72,50 @@ export function hostChoreographies(context: AstNode | undefined): HostChoreograp
   return declarationsOf(extensionsImportOf(context)).filter(isHostChoreography);
 }
 
-const TYPES: Record<string, ParameterType> = {
+const TYPES = {
   string: 'ParameterType:string',
   number: 'ParameterType:number',
   boolean: 'ParameterType:boolean',
   object: 'ParameterType:object',
   array: 'ParameterType:array',
+} as const;
+
+/** Any of the basic types when it is not known (an empty list would accept nothing) */
+function parameterTypesOf(shape: Type | undefined): ParameterType[] {
+  const types = (shape ? members(shape) : []).flatMap(type => {
+    const json = jsonType(type);
+    return json ? [TYPES[json]] : [];
+  });
+  return types.length > 0 ? [...new Set<ParameterType>(types)] : Object.values(TYPES);
+}
+
+type Fields = Readonly<Record<string, Field>>;
+
+/** What the module says about the parameters and the result of a declaration */
+const typesOf = (declaration: HostOperation | HostController) => {
+  const types = hostTypesOf(AstUtils.getContainerOfType(declaration, isExtensionsImport));
+  const kind = isHostOperation(declaration) ? types?.operations : types?.controllers;
+  return kind?.[declaration.name];
 };
 
-function parameter(declaration: HostParameter): OperationParameter {
+/**
+ * What the declaration of a host operation, or else its module, says that it leaves in
+ * `$operationdata`. Undefined when that is not known: then it can be anything.
+ */
+export function hostResult(declaration: HostOperation): Fields | undefined {
+  if (!declaration.result) return typesOf(declaration)?.gives;
+  const written = annotated(declaration.result);
+  return written.kind === 'object' ? written.fields : undefined;
+}
+
+function parameter(declaration: HostParameter, module: Fields | undefined): OperationParameter {
+  const known = module?.[declaration.name]?.type;
+  const shape = declaration.type ? annotated(declaration.type) : known === ANY ? undefined : known;
   return {
     name: declaration.name,
-    // Untyped: any of the basic types (an empty list would accept nothing)
-    type: declaration.type ? [TYPES[declaration.type]] : Object.values(TYPES),
+    type: parameterTypesOf(shape),
+    ...(shape && { shape }),
+    ...(shape && !declaration.type && { fromModule: true }),
     required: !declaration.optional,
     description: undefined,
   };
@@ -98,9 +131,13 @@ export function hostSignature(declaration: HostOperation | HostController): Oper
     signature = {
       systemName: declaration.name,
       description: `${isHostOperation(declaration) ? 'Host operation' : 'Host controller'} from ${module}`,
-      parameters: declaration.parameters.filter(({ name }) => name).map(parameter),
+      parameters: declaration.parameters
+        .filter(({ name }) => name)
+        .map(each => parameter(each, typesOf(declaration)?.takes)),
       dependencies: [],
-      outputs: [],
+      outputs: Object.entries((isHostOperation(declaration) && hostResult(declaration)) || {}).map(
+        ([name, { type }]) => ({ name, type: parameterTypesOf(type), shape: type })
+      ),
       category: 'Host',
     };
     signatures.set(declaration, signature);
@@ -212,6 +249,7 @@ export function controllerSignature(
       name: p.name,
       // Several types are one string: 'ParameterType:array|ParameterType:string'
       type: typeof p.type === 'string' ? (p.type.split('|') as ParameterType[]) : p.type,
+      shape: p.shape,
       required: p.required,
     })),
     dependencies: [],

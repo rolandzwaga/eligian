@@ -25,6 +25,7 @@
  * and the compiler (ast-transformer.ts), so both accept the same programs.
  */
 import { type AstNode, AstUtils } from 'langium';
+import { findHostOperation, hostResult } from '../compiler/operations/host-operations.js';
 import {
   findOperationsWithOutput,
   getOperationSignature,
@@ -49,8 +50,10 @@ import {
   isInlineEndableAction,
   isInteractionStatement,
   isLibrary,
+  isNullLiteral,
   isObjectLiteral,
   isOperationCall,
+  isPropertyChainReference,
   isSendStatement,
   isSequenceBlock,
   isStaggerBlock,
@@ -64,8 +67,14 @@ import {
   type Program,
 } from '../generated/ast.js';
 import { OperationDataTracker } from '../operation-data-tracker.js';
+import { declaredType, typeOf } from '../typing/expression-types.js';
+import { loadedJsonType } from '../typing/json-type.js';
+import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
+import { ANY, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { misplaced, type OperationPlace } from '../utils/operation-places.js';
+import { findSimilar } from '../utils/similar-names.js';
 import {
   type ActionPhase,
   actionListOf,
@@ -81,17 +90,27 @@ export interface Requirement {
   readonly operation: string;
   /** The action whose body contains that operation (may be a transitively called one). */
   readonly action: string;
+  /** It is only read, as `$operationdata.<property>`: without it the action still runs */
+  readonly read?: boolean;
 }
 
 export type DataflowCode =
-  'missing-dependency' | 'missing-action-dependency' | 'erased-property-access';
+  | 'missing-dependency'
+  | 'missing-action-dependency'
+  | 'erased-property-access'
+  | 'operation-data-not-set'
+  | 'operation-place';
 
 export interface DataflowDiagnostic {
   readonly node: AstNode;
   /** The node property to highlight (`operationName` for calls). */
   readonly property?: string;
+  readonly index?: number;
+  readonly severity: 'error' | 'warning';
   readonly message: string;
   readonly code: DataflowCode;
+  /** Names that are there, and that look like the one that is not */
+  readonly suggestions?: readonly string[];
 }
 
 export interface DataflowEnvironment {
@@ -110,15 +129,22 @@ export interface DataflowEnvironment {
  */
 const DOM_EVENT_CONTROLLER_PROVIDES = ['eventTarget', 'eventKey'];
 
+/** Eligius refuses to read them: its lint reports that (`E140`) */
+const NEVER_READ: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
 interface WalkContext {
   /** Entry body: its starting state is known, so unmet dependencies are errors. */
   readonly entry: boolean;
   /** Statements of an end block: endable callees are ended (endAction), not started. */
   readonly endBlock: boolean;
+  /** The kind of list that the statements are in */
+  readonly place: OperationPlace;
   /** Name of the action being analysed (for requirement messages). */
   readonly owner: string;
   /** Collects requirements when not an entry body. */
   readonly requires?: Map<string, Requirement>;
+  /** Only to learn what the statements leave: nothing is written down. */
+  readonly silent?: boolean;
   /** The `for` that the statements are in. */
   readonly loop?: LoopExits;
   /** Receives diagnostics; undefined while silently computing a contract. */
@@ -147,6 +173,8 @@ export class OperationDataflow {
   private readonly inProgress = new Set<string>();
   private readonly keyIds = new Map<ActionDefinition, number>();
 
+  private readonly recordStep = stepTypeRecorder();
+
   constructor(private readonly env: DataflowEnvironment) {}
 
   /**
@@ -154,7 +182,7 @@ export class OperationDataflow {
    * (`'end'`) it, in the order first needed.
    */
   requirementsOf(action: ActionDefinition, phase: ActionPhase = 'start'): Requirement[] {
-    return [...this.contractOf({ action, phase }).values()];
+    return [...this.contractOf({ action, phase }).values()].filter(({ read }) => !read);
   }
 
   /** All dataflow diagnostics for the actions, event actions and timelines of `root`. */
@@ -180,6 +208,7 @@ export class OperationDataflow {
         this.walk(bodyOf(action, phase), this.initialState(action), {
           entry: false,
           endBlock: phase === 'end',
+          place: 'action',
           owner: action.name,
           requires: new Map(),
           report,
@@ -196,12 +225,12 @@ export class OperationDataflow {
         this.walk(
           statement.startOperations,
           new OperationDataTracker(),
-          entryContext('', false, report)
+          entryContext('', false, report, 'action')
         );
         this.walk(
           statement.endOperations,
           new OperationDataTracker(),
-          entryContext('', true, report)
+          entryContext('', true, report, 'action')
         );
       } else if (isTimeline(statement)) {
         // `on enter` / `on leave` (audit idea #6): the start and end block of one
@@ -227,8 +256,12 @@ export class OperationDataflow {
   ): void {
     // Eligius starts event actions with { eventArgs } (actionregistry-eventbus-listener.ts)
     const state = new OperationDataTracker();
-    state.assume('eventArgs');
-    this.walk(eventAction.operations, state, entryContext(eventAction.name, false, report));
+    state.assume('eventArgs', LIST);
+    this.walk(
+      eventAction.operations,
+      state,
+      entryContext(eventAction.name, false, report, 'action')
+    );
   }
 
   private analyzeTimelineEvent(event: AstNode, report: (d: DataflowDiagnostic) => void): void {
@@ -336,7 +369,7 @@ export class OperationDataflow {
     // Action arguments arrive as operationData keys (startAction's actionOperationData)
     const state = new OperationDataTracker();
     for (const parameter of action.parameters) {
-      state.assume(parameter.name);
+      state.assume(parameter.name, declaredType(parameter));
     }
     return state;
   }
@@ -351,8 +384,10 @@ export class OperationDataflow {
       if (isOperationCall(statement)) {
         this.walkCall(statement, current, ctx);
       } else if (isSendStatement(statement)) {
+        this.read(statement, current, ctx);
         this.applyOperation('sendMessage', statement, current, ctx);
       } else if (isIfStatement(statement)) {
+        this.read(statement.condition, current, ctx);
         // Each branch starts from the pre-branch state; after the join only
         // properties available in both remain (a missing else is the pre-state).
         const thenState = this.walk(statement.thenOps, current.clone(), ctx);
@@ -360,13 +395,16 @@ export class OperationDataflow {
         thenState.merge(elseState);
         current = thenState;
       } else if (isForStatement(statement)) {
+        this.read(statement.collection, current, ctx);
         // One operationData goes through all iterations, so what the body erases is gone in the
         // next one and after the loop. It may run zero times, so what it adds may be missing.
-        const loop: LoopExits = { breaks: [], continues: [] };
-        const next = this.walk(statement.body, current.clone(), { ...ctx, loop });
-        for (const state of loop.continues) next.merge(state);
         const count = literalItemCount(statement.collection);
-        if (count === undefined || count > 1) {
+        const again = count === undefined || count > 1;
+        const loop: LoopExits = { breaks: [], continues: [] };
+        const start = again ? this.startOfLoop(statement.body, current, ctx) : current.clone();
+        const next = this.walk(statement.body, start, { ...ctx, loop });
+        for (const state of loop.continues) next.merge(state);
+        if (again) {
           this.walk(statement.body, next.clone(), {
             ...ctx,
             loop: { breaks: [], continues: [] },
@@ -381,6 +419,7 @@ export class OperationDataflow {
         exits?.push(current.clone());
         current.markUnreachable();
       } else if (isWithStatement(statement)) {
+        this.read(statement.selector, current, ctx);
         // Idea #17: selectElement(<selector>), then the body; the selection stays
         this.applyOperation('selectElement', statement, current, ctx, [statement.selector]);
         current = this.walk(statement.body, current, ctx);
@@ -409,6 +448,8 @@ export class OperationDataflow {
 
   private walkCall(call: OperationCall, state: OperationDataTracker, ctx: WalkContext): void {
     const callee = this.calleeOf(call);
+    // The arguments of a controller are for what it starts later
+    if (getOperationCallName(call) !== 'addController') this.read(call, state, ctx);
     if (callee) {
       const phase = ctx.endBlock && isEndableActionDefinition(callee) ? 'end' : 'start';
       this.checkCall(call, callee, phase, state, ctx);
@@ -426,6 +467,8 @@ export class OperationDataflow {
 
     if (hasOperation(name, call)) {
       this.applyOperation(name, call, state, ctx, call.args);
+      const host = findHostOperation(name, call);
+      if (host ? !hostResult(host) : name === 'customFunction') state.markUncertain();
     }
     // Unknown names are reported by the operation-existence validator
   }
@@ -440,6 +483,10 @@ export class OperationDataflow {
   ): void {
     this.applyOperation('requestAction', call, state, ctx);
     for (const requirement of this.contractOf({ action: callee, phase }).values()) {
+      if (requirement.read) {
+        this.readBy(requirement, callee.name, call, state, ctx);
+        continue;
+      }
       if (state.hasProperty(requirement.property)) continue;
       this.unmet(requirement.property, call, state, ctx, {
         code: diagnosticCode('missing-action-dependency'),
@@ -487,7 +534,12 @@ export class OperationDataflow {
 
       for (const requirement of this.contractOf({ action, phase }).values()) {
         if (state.hasProperty(requirement.property)) continue;
+        if (requirement.read) {
+          report(notSet(element, name, requirement.property));
+          continue;
+        }
         report({
+          severity: 'error',
           node: element,
           code: diagnosticCode('missing-action-dependency'),
           message: `Action '${name}' requires '${requirement.property}' (${usedBy(requirement)}), which ${controller} does not provide: it starts its actions with only eventTarget, eventKey and actionOperationData${providerHint(requirement.property)}`,
@@ -518,7 +570,12 @@ export class OperationDataflow {
     for (const parameter of action.parameters ?? []) state.assume(parameter.name);
     for (const requirement of this.contractOf({ action, phase: 'start' }).values()) {
       if (state.hasProperty(requirement.property)) continue;
+      if (requirement.read) {
+        report(notSet(call, action.name, requirement.property));
+        continue;
+      }
       report({
+        severity: 'error',
         node: call,
         code: diagnosticCode('missing-action-dependency'),
         message: `Action '${action.name}' requires '${requirement.property}' (${usedBy(requirement)}), which is not available when the event runs it: ${controller} starts it with only eventTarget, eventKey and its arguments${providerHint(requirement.property)}`,
@@ -535,9 +592,111 @@ export class OperationDataflow {
     return this.walk(bodyOf(action, phase), state, {
       entry: false,
       endBlock: phase === 'end',
+      place: 'action',
       owner: action.name,
       requires: new Map(),
     });
+  }
+
+  /**
+   * The state in which the body of a `for` starts: what is there before it, and the types of what
+   * an earlier round can have left.
+   */
+  private startOfLoop(
+    body: readonly OperationStatement[],
+    before: OperationDataTracker,
+    ctx: WalkContext
+  ): OperationDataTracker {
+    const start = before.clone();
+    let known = start.joinTypes(start);
+    for (let round = 0; round < 3; round++) {
+      const loop: LoopExits = { breaks: [], continues: [] };
+      const silent = { ...ctx, loop, silent: true, report: undefined, requires: undefined };
+      const after = this.walk(body, start.clone(), silent);
+      for (const state of loop.continues) after.merge(state);
+      const now = start.joinTypes(after);
+      if (now === known) return start;
+      known = now;
+    }
+    start.forgetTypes();
+    return start;
+  }
+
+  /** The `$operationdata.<name>` reads in `node`: what each one is here, and whether it is set. */
+  private read(node: AstNode | undefined, state: OperationDataTracker, ctx: WalkContext): void {
+    if (!node) return; // a half-typed statement
+    for (const chain of AstUtils.streamAst(node)) {
+      if (!isPropertyChainReference(chain) || chain.scope !== 'operationdata') continue;
+      const [property] = chain.properties;
+      if (!property) {
+        const fields = state.names().map(name => [name, { type: state.typeOf(name) ?? ANY }]);
+        recordNames(chain, Object.fromEntries(fields));
+        continue;
+      }
+      const owner = AstUtils.getContainerOfType(
+        chain,
+        (each): each is ActionDefinition | EventActionDefinition =>
+          isActionDefinition(each) || isEventActionDefinition(each)
+      );
+      // The compiler keeps the value of a parameter, and `readOf` has its type
+      if (owner?.parameters.some(({ name }) => name === property)) continue;
+      const type = state.typeOf(property);
+      if (!ctx.silent) this.recordStep(chain, type ?? ANY);
+      if (type === undefined) this.unset(property, chain, state, ctx);
+    }
+    // `setData({ "$operationdata.card.title": … })` needs the card
+    if (isOperationCall(node) && getOperationCallName(node) === 'setData') {
+      const [data] = node.args;
+      for (const field of isObjectLiteral(data) ? data.properties : []) {
+        const [scope, property, ...rest] = String(field.key).split('.');
+        if (scope.toLowerCase() !== '$operationdata' || rest.length === 0) continue;
+        if (state.typeOf(property) === undefined) this.unset(property, field, state, ctx);
+      }
+    }
+  }
+
+  /** A read of a property that is not there on any path */
+  private unset(
+    property: string,
+    node: AstNode,
+    state: OperationDataTracker,
+    ctx: WalkContext
+  ): void {
+    if (NEVER_READ.has(property)) return;
+    const erasure =
+      state.findErasurePoint(property) ?? (ctx.entry ? undefined : state.findClearing(property));
+    if (!ctx.entry && !erasure) {
+      if (ctx.requires && !ctx.requires.has(property)) {
+        const requirement = { property, operation: '', action: ctx.owner, read: true };
+        ctx.requires.set(property, requirement);
+      }
+      return;
+    }
+    const suggestions = erasure ? [] : findSimilar(property, state.names());
+    const why = erasure
+      ? `it was erased by operation '${erasure.operation}'`
+      : `no operation before it in this block sets it${suggestions.length > 0 ? `. Did you mean: ${suggestions.join(', ')}?` : providerHint(property)}`;
+    ctx.report?.({
+      severity: 'warning',
+      node,
+      ...(isPropertyChainReference(node) && { property: 'properties', index: 0, suggestions }),
+      code: diagnosticCode('operation-data-not-set'),
+      message: `'$operationdata.${property}' has no value here: ${why}`,
+    });
+  }
+
+  /** The action `name` reads a property of the one who calls it */
+  private readBy(
+    requirement: Requirement,
+    name: string,
+    call: OperationCall,
+    state: OperationDataTracker,
+    ctx: WalkContext
+  ): void {
+    const { property } = requirement;
+    if (state.typeOf(property) !== undefined) return;
+    if (ctx.entry) ctx.report?.(notSet(call, name, property));
+    else if (ctx.requires && !ctx.requires.has(property)) ctx.requires.set(property, requirement);
   }
 
   /** Apply one registry operation, reporting or requiring its unmet dependencies first. */
@@ -548,6 +707,16 @@ export class OperationDataflow {
     ctx: WalkContext,
     args?: readonly Expression[]
   ): void {
+    const problem = misplaced(operation, ctx.place);
+    if (problem) {
+      ctx.report?.({
+        severity: 'error',
+        node,
+        property: isOperationCall(node) ? 'operationName' : undefined,
+        code: diagnosticCode('operation-place'),
+        message: `'${operation}' ${problem}`,
+      });
+    }
     for (const property of state.missingDependencies(operation)) {
       this.unmet(property, node, state, ctx, {
         code: diagnosticCode('missing-dependency'),
@@ -555,8 +724,28 @@ export class OperationDataflow {
         message: `Property '${property}' is not available - ensure it is created by a previous operation${providerHint(property)}`,
       });
     }
+    if (operation === 'tween' && ctx.entry && !problem) {
+      const has = (side: string) =>
+        isGiven(argumentFor(operation, side, args ?? [])) || state.typeOf(side) !== undefined;
+      if (!has('from') && !has('to')) {
+        ctx.report?.({
+          severity: 'error',
+          node,
+          property: isOperationCall(node) ? 'operationName' : undefined,
+          code: diagnosticCode('missing-dependency'),
+          message: "'tween' needs 'from', 'to' or both, and gets neither",
+        });
+      }
+    }
     if (args && applyDynamicOutputs(operation, args, state)) return;
-    state.processOperation(operation);
+    state.processOperation(
+      operation,
+      parameter => typeOf(argumentFor(operation, parameter, args ?? [], node)),
+      node
+    );
+    if (operation === 'loadJson' && args) {
+      state.assume('json', loadedJsonType(argumentFor(operation, 'url', args), node));
+    }
   }
 
   /**
@@ -575,6 +764,7 @@ export class OperationDataflow {
       state.findErasurePoint(property) ?? (ctx.entry ? undefined : state.findClearing(property));
     if (erasure) {
       ctx.report?.({
+        severity: 'error',
         node,
         property: isOperationCall(node) ? 'operationName' : undefined,
         code: diagnosticCode('erased-property-access'),
@@ -584,6 +774,7 @@ export class OperationDataflow {
     }
     if (ctx.entry) {
       ctx.report?.({
+        severity: 'error',
         node,
         property: isOperationCall(node) ? 'operationName' : undefined,
         code: problem.code,
@@ -591,7 +782,8 @@ export class OperationDataflow {
       });
       return;
     }
-    if (ctx.requires && !ctx.requires.has(property)) {
+    const known = ctx.requires?.get(property);
+    if (ctx.requires && (!known || known.read)) {
       ctx.requires.set(property, problem.requirement);
     }
     // Assumed provided by the caller from here on
@@ -627,7 +819,7 @@ export class OperationDataflow {
       for (const k of component) {
         const before = this.getContract(k)!;
         const after = this.computeContract(k);
-        if (after.size !== before.size) {
+        if (needs(after) !== needs(before)) {
           this.setContract(k, after);
           changed = true;
         }
@@ -645,6 +837,7 @@ export class OperationDataflow {
     this.walk(bodyOf(key.action, key.phase), this.initialState(key.action), {
       entry: false,
       endBlock: key.phase === 'end',
+      place: 'action',
       owner: key.action.name,
       requires,
     });
@@ -693,12 +886,49 @@ export class OperationDataflow {
   }
 }
 
+/** Grows with each requirement, and when one that is only read turns out to be necessary */
+const needs = (contract: ReadonlyMap<string, Requirement>): number =>
+  [...contract.values()].reduce((sum, { read }) => sum + (read ? 1 : 2), 0);
+
+/** The action `action`, started at `node`, reads a property that it does not get there */
+const notSet = (node: AstNode, action: string, property: string): DataflowDiagnostic => ({
+  severity: 'warning',
+  node,
+  ...(isOperationCall(node) && { property: 'operationName' }),
+  code: diagnosticCode('operation-data-not-set'),
+  message: `Action '${action}' reads '$operationdata.${property}', which has no value here${providerHint(property)}`,
+});
+
+const isGiven = (argument: Expression | undefined): boolean =>
+  argument !== undefined && !isNullLiteral(argument);
+
+/** The argument for the parameter `name` of a built-in operation */
+function argumentFor(
+  operation: string,
+  name: string,
+  args: readonly Expression[],
+  context?: AstNode
+): Expression | undefined {
+  const index =
+    getOperationSignature(operation, context)?.parameters.findIndex(p => p.name === name) ?? -1;
+  return index >= 0 ? args[index] : undefined;
+}
+
+/** The type of each field of an object literal, by its name */
+const fieldTypes =
+  (expression: Expression | undefined) =>
+  (name: string): Type =>
+    isObjectLiteral(expression)
+      ? typeOf(expression.properties.find(({ key }) => String(key) === name)?.value)
+      : ANY;
+
 function entryContext(
   owner: string,
   endBlock: boolean,
-  report: (d: DataflowDiagnostic) => void
+  report: (d: DataflowDiagnostic) => void,
+  place: OperationPlace = endBlock ? 'end' : 'start'
 ): WalkContext {
-  return { entry: true, endBlock, owner, report };
+  return { entry: true, endBlock, place, owner, report };
 }
 
 function phasesOf(action: ActionDefinition): ActionPhase[] {
@@ -756,11 +986,7 @@ function applyDynamicOutputs(
   args: readonly Expression[],
   state: OperationDataTracker
 ): boolean {
-  const arg = (name: string): Expression | undefined => {
-    const index =
-      getOperationSignature(operation)?.parameters.findIndex(p => p.name === name) ?? -1;
-    return index >= 0 ? args[index] : undefined;
-  };
+  const arg = (name: string) => argumentFor(operation, name, args);
 
   switch (operation) {
     case 'setOperationData': {
@@ -769,9 +995,9 @@ function applyDynamicOutputs(
       if (!keys || (override !== undefined && !isBooleanLiteral(override))) {
         state.markUnknown();
       } else if (isBooleanLiteral(override) && override.value) {
-        state.replaceWith(operation, keys);
+        state.replaceWith(operation, keys, fieldTypes(arg('properties')));
       } else {
-        state.addProperties(operation, keys);
+        state.addProperties(operation, keys, fieldTypes(arg('properties')));
       }
       return true;
     }
@@ -782,11 +1008,19 @@ function applyDynamicOutputs(
         return true;
       }
       // Only `$operationdata.<key>` targets write operationData
-      const written = keys
-        .map(key => key.split('.'))
-        .filter(path => path[0].toLowerCase() === '$operationdata' && path.length >= 2)
-        .map(path => path[1]);
-      state.addProperties(operation, written);
+      for (const key of keys) {
+        const [scope, name, ...rest] = key.split('.');
+        if (rest.length > 0) state.forgetFields();
+        if (scope.toLowerCase() !== '$operationdata' || name === undefined) continue;
+        const type = rest.length > 0 ? () => ANY : () => fieldTypes(arg('properties'))(key);
+        state.addProperties(operation, [name], type);
+      }
+      return true;
+    }
+    case 'addGlobalsToOperation': {
+      const names = literalStrings(arg('globalProperties'));
+      if (names) state.addProperties(operation, names);
+      else state.markUnknown();
       return true;
     }
     case 'removePropertiesFromOperationData': {

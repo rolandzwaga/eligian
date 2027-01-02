@@ -1,7 +1,7 @@
 {
   "name": "eligian",
   "description": "Language support for Eligian, a concise DSL for Eligius presentations: highlighting, validation, completion, a live preview and compilation to Eligius JSON.",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "displayName": "Eligian",
   "type": "module",
   "publisher": "rolandzwaga",
@@ -38,7 +38,7 @@
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": "limited",
-      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered and *Render Video* is off (both run the workspace's own node_modules/eligian).",
+      "description": "In an untrusted workspace the preview does not run host modules (extensions imports): their operations do nothing. The Eligian MCP server for Copilot agent mode is not registered, *Render Video* is off, and the types of host modules are not read (all three run the workspace's own node_modules/eligian).",
       "restrictedConfigurations": [
         "eligian.mcp.command"
       ]
@@ -88,6 +88,11 @@
           ],
           "default": "off",
           "description": "Warn about selectors that only match elements an operation creates at runtime: ids (and classes) that the CSS defines but the layout HTML does not contain."
+        },
+        "eligian.validation.types": {
+          "type": "boolean",
+          "default": true,
+          "description": "Warn when a call gives a value of a wrong type, also through a constant or the parameters of actions. A value that an operation cannot do anything with stays an error."
         },
         "eligian.validation.eligiusLint": {
           "type": "boolean",
@@ -158,6 +163,11 @@
             "Hints before every argument, except a parameter passed under its own name"
           ],
           "description": "Show parameter names as inlay hints in operation and action calls, e.g. broadcastEvent(eventArgs: [...], eventName: \"go\")."
+        },
+        "eligian.inlayHints.parameterTypes": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show what an action uses a parameter for, after a parameter that has no type, e.g. `how: \"append\" | \"prepend\"`."
         },
         "eligian.inlayHints.sequenceTimes": {
           "type": "boolean",

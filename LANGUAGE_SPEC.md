@@ -663,7 +663,7 @@ with it:
 
 ```eligian
 extensions "./host.ts" {
-  operation trackEvent(eventName: string, data?: object)
+  operation trackEvent(eventName: string, data?: object): { sent: boolean }
   controller Confetti(count: number)
   function formatPrice
   renderer Globe
@@ -686,7 +686,7 @@ objects with those names (Eligius' resource registrations), and the function `se
 export const operations = {
   trackEvent(operationData: { eventName: string; data?: object }) {
     analytics.send(operationData.eventName, operationData.data);
-    return operationData;
+    return { ...operationData, sent: true };
   },
 };
 export const controllers = { Confetti };              // classes implementing IController
@@ -736,7 +736,7 @@ elements marked with `data-flip-id` between two views. Declared at most once
 
 - **Declarations** give the editor and the compiler the signatures: validation (argument
   count and types), completion and signature help work as for Eligius operations. A parameter
-  is `name`, `name?` (optional) or `name: string|number|boolean|object|array`; an untyped one
+  is `name`, `name?` (optional) or `name: <type>` ([9.2](#92-supported-types)); an untyped one
   takes any value. The arguments become the operation data under the parameter names.
 - **Rules:** one extensions import per program; a relative path to a `.js`, `.mjs`, `.ts`,
   `.mts`, `.jsx` or `.tsx` file; no name of an Eligius operation or controller (Eligius refuses
@@ -761,7 +761,24 @@ elements marked with `data-flip-id` between two views. Declared at most once
 - **Preview:** in a trusted workspace the VS Code preview bundles and runs the module too; in an
   untrusted one the host operations do nothing (the preview says so), each declared renderer
   is replaced by a stand-in that draws nothing, and `setup` and the GSAP animations do not run.
-- The declarations must match the module: Eligian does not read the module's code.
+- **Results:** `operation score(answer: string): { correct: boolean }` says what the operation
+  leaves in `$operationdata`, by name, next to what was there. Reads after it are checked then
+  (`operation-data-not-set`, `unknown-field`). Without a result, here or in the module, the
+  operation can leave anything, and those checks are silent.
+- **The types of the module:** the command line, the MCP server and, in a trusted workspace, the
+  editor read the types of the module itself with TypeScript, also those in the JSDoc of a JavaScript
+  module. Nothing of the module is run for it.
+  - What cannot both be true is a warning, `host-module-mismatch`: a name that the module does not
+    export, a parameter that the function does not take or that has another type, one that can be
+    left out here but not there, and another result. A quick fix writes the type of the module.
+  - What the declaration leaves out, the types of the parameters and the result, comes from the
+    module, and arguments are checked with it (warnings). *Write down the types that the module
+    gives …* puts them in the declaration.
+  - What TypeScript cannot tell (`any`, `Record<string, …>`, an import that is not installed), and
+    what has no counterpart here (a function, an element, a class), is never reported.
+  - It needs TypeScript 7.1, which comes with the `eligian` package as an optional dependency. The
+    editor uses the one of the `eligian` that the project has installed. Without it, and in the
+    playground, the declarations are all there is. `--no-types` turns the warnings off.
 
 #### 3.2.6 Shader imports
 
@@ -2296,7 +2313,7 @@ timeline "phone" in "#app" using raf {
 ```
 
 - **`message <name>(<name>: <type>, …)? kept?`** in a library or a program. The types are
-  `string`, `number` and `boolean`, and every argument has one. Without arguments the parentheses
+  `string`, `number`, `boolean` and lists of values (`"A" | "B"`), and every argument has one. Without arguments the parentheses
   may be left out.
 - **`channel "<name>"`**, once in a program, connects it to the other presentations on the
   channel with that name. Without it, a program that sends or receives is an error
@@ -3723,13 +3740,14 @@ timeline "intro" in "#stage" using raf {
   `runChoreography`. For every other operation `null` is a value.
 - **Placement**: the start operations of a timeline event. In an `action` (also one that a timed
   event calls), an event action, the `init` block or end operations it is the error
-  `eligius-E340`.
+  `operation-place`.
 - **Time**: seconds since the event started. Without `duration` the tween fills the event; an open
   event (`at 5s..`) needs one. With both sides, the timing keys (`duration`, `delay`, `ease`,
   `repeat`, `repeatDelay`, `yoyo`, `stagger`, `keyframes`, …) belong in `to`.
 - **Vars** are plain data: the timing keys, GSAP's transform names, `autoAlpha`, camelCase CSS
-  properties, CSS variables and `attr`. Callbacks and plugin keys are refused (`eligius-E341`). A
-  tween with neither side is `eligius-E342`. Runtime values may be used in them, also nested.
+  properties, CSS variables and `attr`. Callbacks and plugin keys are refused, at the
+  key itself (`parameter_type`). An open event without a `duration` is `eligius-E341`, and a
+  tween with neither side is `missing-dependency`. Runtime values may be used in them, also nested.
 - **At the end of the event** the elements get back the style they had, before the end operations
   run. An exit animation is therefore an event of its own, and a lasting state is a class.
 - **Reduced motion**: for a visitor who asked their system for less motion, a step that moves, grows
@@ -3940,6 +3958,12 @@ action demo(selector: string, duration: number) [
 | `boolean` | Boolean values | `true`, `false` |
 | `object` | Object literals | `{opacity: 1}` |
 | `array` | Array literals | `[1, 2, 3]` |
+| `"append" \| "prepend"` | One of these values (texts or numbers) | `"append"` |
+| `string[]` | A list of texts; any type can come before `[]` | `["a", "b"]` |
+| `{ title: string, year?: number }` | An object with these fields; with `?` a field may be left out | `{ title: "x" }` |
+
+They can be combined: `{ title: string, tags: string[] }[]`, `("a" | "b")[]`, `string | number`.
+`object` and `array` stand for any object and any list.
 
 ### 9.3 Type Checking
 
@@ -3964,36 +3988,68 @@ timeline "test" in "#app" using raf {
 }
 ```
 
-The type of an argument is followed through constants, annotated parameters and operators. A wrong
-type is an **error** in an action call that is an event itself (`at`, its `for` and `if`, a
-`sequence` item) and for a literal argument of an operation. Everywhere else it is a **warning**:
-`selectElement(@n)` with `const n = 5`, and an action call in a block, in another action, in
-`stagger … with` or in `run`. What is only known while the presentation plays (`$operationdata.x`, a
-parameter without an annotation) is not checked.
+The type of an argument is followed through constants, annotated parameters, operators, and the
+items and fields of lists and objects. A wrong value is an **error** when the operation that gets
+it throws, or does nothing with it, for a literal argument of an operation, and in an action call
+that is an event itself (`at`, its `for` and `if`, a `sequence` item). Otherwise it is a
+**warning**. What is only known while the presentation plays is not checked. The setting
+`eligian.validation.types` and `eligian check --no-types` turn the warnings off.
+
+**Fields and items** are checked down to the one that is wrong:
+
+```eligian
+action card(item: { title: string, year?: number }) [
+  selectElement("#card")
+  setElementText($operationdata.item.title)
+]
+
+const MORE = { title: "x", size: 5 }
+
+timeline "test" in "#app" using raf {
+  at 0s..1s card({ title: "x" })     // ✅ 'year' may be left out
+  at 1s..2s card({ titel: "x" })     // ⚠ takes no field 'titel'. Did you mean: title?
+  at 2s..3s card(@MORE)            // ✅ a constant may have more fields
+}
+```
+
+A field that is read and that is not there is a warning too (`unknown-field`): `@@c.titel` in
+`for (c in [{ title: "x" }])`, also when the list is a constant or a parameter with a type.
+
+After `loadJson("./race.json")` the fields of `$operationdata.json` are those of the file, when the
+address is a literal (or a constant that holds one) for a local file, in a program. The items of a
+list are taken together: what only some of them have may be absent, and is not reported. A file from
+the web is not known. In the editor a change of the file checks the programs that load JSON again.
 
 ### 9.4 Parameters without an annotation
 
-A parameter without a type annotation is not checked, and its type is not inferred from the
-operations that use it: `action f(selector) [ selectElement(selector) ]` accepts `f(42)`.
-Write `selector: string` to have the calls checked.
+What an action does with a parameter says what it takes, also when it gives the parameter to
+another action:
+
+```eligian
+action place(text, mode) [
+  selectElement("#a")
+  setElementContent(text, mode)
+]
+
+timeline "test" in "#app" using raf {
+  // ❌ ERROR: Parameter 'mode' of action 'place' gets "apend", but 'insertionType' of
+  // 'setElementContent' expects one of: overwrite, append, prepend. Did you mean: append?
+  at 0s..1s place("x", "apend")
+}
+```
+
+This goes for the fields that it reads too: `for (c in cards) { setElementText(@@c.title) }` asks
+for a list of objects with a `title`. What stands under an `if` that looks at a value, or comes
+after the action wrote the parameter itself (`setOperationData`), does not count.
 
 ### 9.5 Gradual Typing
 
-Type checking is **opt-in**. Untyped code works unchanged:
+Annotations stay **optional**. They say what an action takes when its operations do not, and they
+name the fields of an object for whoever calls the action.
 
-```eligian
-// ✅ No type annotations - no type checking
-action oldStyle(selector, duration) [
-  selectElement(selector)
-  animate({opacity: 1}, duration)
-]
-
-// ✅ Mixed typed/untyped parameters
-action mixed(selector: string, duration) [
-  selectElement(selector)  // selector type-checked
-  animate({opacity: 1}, duration)  // duration not checked
-]
-```
+The editor shows the type of a parameter, a constant, a loop item and a field on hover, completes
+fields and the values of a fixed list, and writes the inferred type of a parameter next to it with
+the code action *Add type*.
 
 ---
 
@@ -4069,7 +4125,7 @@ action fadeIn(selector: string, duration: number) [
 
 1. **Parse**: Langium parses `.eligian` source to AST
 2. **Validate**: Semantic validation (scoping, name resolution)
-3. **Type Check**: Typir validates type annotations (if present)
+3. **Type Check**: what each value is, and whether it fits where it is used
 4. **Transform**: AST → Eligius JSON configuration
 5. **Optimize**: Dead code elimination, constant folding
 6. **Emit**: Output JSON file
@@ -4385,7 +4441,7 @@ The Eligian DSL provides comprehensive CSS support with real-time validation, ho
 
 ### 12.1 CSS File Imports
 
-Import a CSS file with the `styles` keyword. A document has **one** `styles` import: a second one is an error (`import-duplicate-default`, from the Typir rule in `type-system-typir/validation/import-validation.ts`):
+Import a CSS file with the `styles` keyword. A document has **one** `styles` import: a second one is an error (`import-duplicate-default`):
 
 ```text
 Duplicate 'styles' import. Only one styles import is allowed per document.

@@ -16,7 +16,7 @@ The Eligian DSL provides a concise, readable syntax for creating Eligius timelin
 
 - **Grammar & Parser**: Full Langium grammar for `.eligian` files
 - **Semantic Validation**: Comprehensive validation rules (timeline requirements, time ranges, operation signatures)
-- **Type System**: opt-in static typing with Typir (`src/type-system-typir/`, see its README)
+- **Type System**: inferred types, annotations are optional (`src/typing/`, see its README)
 - **CSS Validation & IDE Support**: class/selector checks against imported CSS and the layout HTML (`src/css/`, see its README)
 - **Compiler Pipeline**: Effect-based transformation from AST to Eligius JSON
   - AST → IR transformation (constants folded during the transform, `constant-folder.ts`)
@@ -102,7 +102,7 @@ const { shared } = createEligianServices(NodeFileSystem);
 const document = await shared.workspace.LangiumDocuments.getOrCreateDocument(URI.file(filePath));
 await shared.workspace.DocumentBuilder.build([document], { validation: true });
 
-// Langium validators and Typir type checks
+// Syntax, links, validators and types
 const diagnostics = document.diagnostics ?? [];
 ```
 
@@ -158,7 +158,7 @@ src/
 │       ├── eligius-ir.ts        # IR type definitions
 │       └── common.ts            # Common types
 ├── errors/                      # Unified error types (@eligian/language/errors)
-├── type-system-typir/           # Typir type system
+├── typing/                      # Type system
 ├── css/                         # CSS parsing, registry, validation helpers
 ├── lsp/                         # LSP extras (navigation, Gantt, formatting, notifications)
 ├── generated/                   # Langium-generated (do not edit)
@@ -205,7 +205,6 @@ pnpm watch           # (repo root) tsc -b in watch mode
 ## Dependencies
 
 - **Langium** (4.4): Language server protocol framework
-- **Typir / typir-langium** (0.3): Type system framework
 - **PostCSS** + **postcss-selector-parser**: CSS parsing
 - **Effect** (4): Functional effect system for the compiler (root workspace dependency)
 - **Eligius**: Target runtime library (root workspace dependency)

@@ -12,6 +12,7 @@
  * and the IDE validator (validators/expression-validator.ts) both use it, so they
  * accept and reject the same programs.
  */
+
 import type { AstNode } from 'langium';
 import {
   type BinaryExpression,
@@ -26,6 +27,8 @@ import {
   isWithStatement,
   type VariableDeclaration,
 } from '../generated/ast.js';
+import { declaredType } from '../typing/expression-types.js';
+import { jsonType } from '../typing/types.js';
 
 /** Reported for a runtime concatenation outside the places the compiler can lower it. */
 export const RUNTIME_CONCAT_CONTEXT_MESSAGE =
@@ -56,7 +59,7 @@ export function isStringTyped(
     case 'StringLiteral':
       return true;
     case 'ParameterReference':
-      return expr.parameter?.ref?.type === 'string';
+      return jsonType(declaredType(expr.parameter?.ref)) === 'string';
     case 'VariableReference': {
       const declaration = expr.variable?.ref;
       if (!isVariableDeclaration(declaration) || visiting.has(declaration)) return false;

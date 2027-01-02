@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 const WORKSPACE_SOURCES = {
   '@eligian/language': '../language/src/index.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
+  '@eligian/language/host-types': '../language/src/typing/read-host-types.ts',
   '@eligian/language/program-checks': '../language/src/analysis/program-checks.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',
   '@eligian/shared-utils/gsap': '../shared-utils/src/gsap.ts',

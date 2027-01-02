@@ -1,4 +1,4 @@
-// control-flow-validation.ts (Typir): an if condition that is not boolean
+// control-flow-validator.ts: an if condition that is not boolean
 styles "./styles.css"
 action show [
   selectElement("#app")

@@ -6,6 +6,7 @@
  */
 
 import type { ActionDefinition, EventActionDefinition, Parameter } from '../generated/ast.js';
+import { showAnnotation } from '../typing/types.js';
 
 /** Anything a JSDoc template can be generated for (regular, endable and event actions). */
 export type DocumentableAction = ActionDefinition | EventActionDefinition;
@@ -83,9 +84,8 @@ export function generateJSDocContent(action: DocumentableAction): string {
  * @returns Type string (e.g., 'string', 'number', 'unknown')
  */
 function extractTypeFromParameter(param: Parameter): string {
-  // TypeAnnotation is a string union type: 'string' | 'number' | 'boolean' | 'object' | 'array'
   if (param.type) {
-    return param.type;
+    return showAnnotation(param.type);
   }
 
   // Default to unknown if no type annotation

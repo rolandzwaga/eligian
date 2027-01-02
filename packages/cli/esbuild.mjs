@@ -3,7 +3,7 @@
 //
 // The workspace packages (@eligian/language, @eligian/shared-utils) are not
 // published: they are bundled in, from their TypeScript sources, together with
-// their own dependencies (Langium, Typir, PostCSS, ...). Only this package's
+// their own dependencies (Langium, PostCSS, ...). Only this package's
 // `dependencies` stay external: npm installs them, and some must be real files
 // at runtime (esbuild's binary; eligius and jquery, which `--bundle` bundles
 // into a presentation).
@@ -34,6 +34,7 @@ const WORKSPACE_SOURCES = {
   '@eligian/devtools/agent': '../devtools/src/agent/index.ts',
   '@eligian/language': '../language/src/index.ts',
   '@eligian/language/errors': '../language/src/errors/index.ts',
+  '@eligian/language/host-types': '../language/src/typing/read-host-types.ts',
   '@eligian/language/mcp': '../language/src/mcp.ts',
   '@eligian/language/program-checks': '../language/src/analysis/program-checks.ts',
   '@eligian/shared-utils': '../shared-utils/src/index.ts',

@@ -47,7 +47,6 @@ export default defineConfig({
 
         // Exclude type definition files (no executable code)
         'src/compiler/types/eligius-ir.ts',
-        'src/type-system-typir/eligian-specifics.ts',
 
         // Exclude barrel exports (re-export files with no logic)
         '**/index.ts',

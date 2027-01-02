@@ -4,6 +4,30 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.19.0 and extension 1.15.0 (2027-01-02)
+
+Uses Eligius 4.16.0 (was 4.15.0).
+
+### Can fail now on code that passed before
+
+- **A call of an action is checked against what the action does with each value**, also without annotations, and also through the actions that it calls: `place("x", "apend")` is an error when `place` hands it to `setElementContent`. It is an error when the operation throws or does nothing with the value, and otherwise a warning, which `--max-warnings 0` turns into a failure. `--no-types` and the setting `eligian.validation.types` turn the warnings off, errors stay.
+- **Fields that are not there** are a warning (`unknown-field`): `@@card.titel`, `$operationdata.dimensions.widht`, and a field that is missing, wrong or too many in an object that a call writes (`parameter_type`).
+- **A name in `$operationdata` that nothing set** is a warning at that name (`operation-data-not-set`), and an operation in a place where it does not work is an error (`operation-place`), also in a library.
+- **`extensions` is compared with the module**: a declaration that contradicts the types of the module, or that the module does not export, is a warning (`host-module-mismatch`) with a quick fix.
+- **These codes of Eligius' lint are gone**, because the checks above find the same at the exact place: `eligius-E111`, `E160`, `E161`, `E340`, `E342`, `W110`, `W151` and `W160`. An `// eligian-ignore` with one of them needs the new code.
+
+### Added
+
+- **More types for parameters**: lists of values (`"append" | "prepend"`), lists of items (`string[]`) and objects with fields (`{ title: string, year?: number }`). They stay optional: types are inferred.
+- **What a host operation returns** can be declared: `operation track(kind: "a" | "b"): { sent: boolean }`. What you leave out comes from the types of the TypeScript module. For this the CLI brings TypeScript as an optional dependency (about 36 MB); VS Code uses the one of the `eligian` in your project.
+- **The fields of a file that `loadJson` reads** are known, for a local file. In VS Code a change of the file checks the programs that read it again.
+- **In the editor**: hover shows the type of a parameter, a constant, a loop item and a field; completion offers the fields of a value, and the values and fields that a call takes, for your own actions too; *Add type* writes what an action uses a parameter for; and the same type is shown after a parameter that has none (setting `eligian.inlayHints.parameterTypes`).
+- **The settings of `tween`, `validateForm` and others** are checked field by field, as are the values that `saveToStorage`, `httpPost` and `filterValue` take. Those accept a text or a number as well now.
+
+### Changed
+
+- **`eligian check` is faster**: 2.1 s for the tour, where it was 2.6 s.
+
 ## CLI 1.18.0 and extension 1.14.0 (2027-01-01)
 
 ### Added
