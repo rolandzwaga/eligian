@@ -55,14 +55,18 @@ describe('hover', () => {
     [
       'a list, by what is read of its items',
       CARDS.replace('cards)', 'ca¦rds)'),
-      '(parameter) cards: { title?: string, more?: any }[]',
+      '(parameter) cards: { title?: string | number | boolean, more?: any }[]',
     ],
     [
       'a loop item',
       CARDS.replace('(c in', '(¦c in'),
-      '(value) @@c: { title?: string, more?: any }',
+      '(value) @@c: { title?: string | number | boolean, more?: any }',
     ],
-    ['a field of it', CARDS.replace('@@c.title', '@@c.ti¦tle'), '(field) @@c.title: string'],
+    [
+      'a field of it',
+      CARDS.replace('@@c.title', '@@c.ti¦tle'),
+      '(field) @@c.title: string | number | boolean',
+    ],
     [
       'a constant',
       'const speed = "sl¦ow"\nconst sp¦eed2 = [1, 2]'.replace('sl¦ow', 'slow'),

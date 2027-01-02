@@ -19,8 +19,8 @@ describe('Operation Registry', () => {
     }
   );
 
-  it('has everything else the compiler knows: 84 of Eligius and addController', () => {
-    expect(getAllOperations()).toHaveLength(85);
+  it('has everything else the compiler knows: 85 of Eligius and addController', () => {
+    expect(getAllOperations()).toHaveLength(86);
     expect(operation('addController')).toBeDefined();
   });
 

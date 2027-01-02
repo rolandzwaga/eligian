@@ -2,12 +2,11 @@ import { findForbiddenProperty } from 'eligius/metadata';
 import type { ValidationAcceptor } from 'langium';
 import type { ForStatement, IfStatement, OperationCall } from '../generated/ast.js';
 import { collectionProblem, conditionProblem } from '../typing/check-control-flow.js';
-import { readCondition } from '../utils/condition-text.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { writtenTexts } from '../utils/written-texts.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { forbiddenPropertyMessage } from './expression-validator.js';
-import { constantString } from './route-references.js';
 
 /**
  * Validations for `if` and `for`. An empty `else` is not reported: the AST has `elseOps` whether
@@ -26,25 +25,25 @@ export class ControlFlowValidator extends BaseValidator {
 
   /** The text of a raw `when("…")`; an `if` always compiles to one that the engine can read. */
   checkConditionText(call: OperationCall, accept: ValidationAcceptor): void {
-    if (getOperationCallName(call) !== 'when') return;
-    const text = constantString(call.args[0]);
-    if (text === undefined) return;
-    const { problem, chains } = readCondition(text);
-    const at = { node: call, property: 'args', index: 0 } as const;
-    if (problem !== undefined) {
-      accept(
-        'error',
-        `This is no condition: ${problem.replace(/\.$/, '')}. Write \`if (…) { … }\` instead`,
-        { ...at, code: diagnosticCode('invalid-condition') }
-      );
-    }
-    for (const { chain } of chains) {
-      const name = findForbiddenProperty(chain);
-      if (name === undefined) continue;
-      accept('error', forbiddenPropertyMessage(name), {
-        ...at,
-        code: diagnosticCode('forbidden-property'),
-      });
+    for (const { expression: node, problem, chains } of writtenTexts(call)) {
+      if (problem !== undefined) {
+        const reason = problem.replace(/\.$/, '');
+        accept(
+          'error',
+          getOperationCallName(call) === 'when'
+            ? `This is no condition: ${reason}. Write \`if (…) { … }\` instead`
+            : `This is no expression: ${reason}. Write it where its value goes instead, without quotes around it`,
+          { node, code: diagnosticCode('invalid-condition') }
+        );
+      }
+      for (const { chain } of chains) {
+        const name = findForbiddenProperty(chain);
+        if (name === undefined) continue;
+        accept('error', forbiddenPropertyMessage(name), {
+          node,
+          code: diagnosticCode('forbidden-property'),
+        });
+      }
     }
   }
 

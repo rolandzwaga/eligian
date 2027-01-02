@@ -12,6 +12,7 @@ export const OPERATION_ORIGINS = [
   'erased-restore',
   'left-out',
   'concat',
+  'evaluate',
   'saved-result',
   'target',
   'with',

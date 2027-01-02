@@ -1,0 +1,11 @@
+// Origin `evaluate`: an expression with a runtime value (n + 1) in an action
+styles "./styles.css"
+
+action show(n: number) [
+  selectElement("#box")
+  setElementText(n + 1)
+]
+
+timeline "t" in "#stage" using raf {
+  at 0s..1s show(2)
+}

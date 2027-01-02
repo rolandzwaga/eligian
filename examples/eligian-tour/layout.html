@@ -267,9 +267,9 @@
 [<span class="tok str">"#c3-b1"</span>, <span class="tok str">"#c3-b2"</span>, <span class="tok str">"#c3-b3"</span>]</code></pre>
 
       <pre id="c3-code-expr" class="code"><code><span class="tok kw">const</span> <span class="tok">total</span> <span class="tok op">=</span> <span class="tok num">2</span> <span class="tok op" id="c3-tok-expr">**</span> <span class="tok num">3</span> <span class="tok op">*</span> <span class="tok num">2</span> <span class="tok op">+</span> <span class="tok num">1</span>       <span class="tok com">// 17, folded; ** binds tightest</span>
-<span class="tok kw">if</span> (<span class="tok">count</span> <span class="tok op">&gt;=</span> <span class="tok num">3</span> <span class="tok op">&amp;&amp;</span> <span class="tok">enabled</span>) { … }  <span class="tok com">// comparisons &amp; logic on runtime values: in if</span>
+<span class="tok kw">if</span> (<span class="tok">count</span> <span class="tok op">&gt;=</span> <span class="tok num">3</span> <span class="tok op">&amp;&amp;</span> <span class="tok">enabled</span>) { … }  <span class="tok com">// runtime values: comparisons &amp; logic</span>
 <span class="tok fn">selectElement</span>(<span class="tok str">"#"</span> <span class="tok op">+</span> <span class="tok">slideId</span>)      <span class="tok com">// runtime string concatenation</span>
-<span class="tok fn">calc</span>(<span class="tok">count</span>, <span class="tok num">1</span>, <span class="tok str">"+"</span>)                <span class="tok com">// runtime arithmetic is an operation</span></code></pre>
+<span class="tok fn">setElementText</span>(<span class="tok">count</span> <span class="tok op">+</span> <span class="tok num">1</span>)         <span class="tok com">// runtime arithmetic</span></code></pre>
 
       <pre id="c3-code-if" class="code"><code><span class="tok fn">selectElement</span>(<span class="tok str">"#c3-badge"</span>)
 <span class="tok kw">if</span> (<span class="tok">count</span> <span class="tok op">&gt;</span> <span class="tok num">0</span>) {

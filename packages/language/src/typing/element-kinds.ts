@@ -138,6 +138,7 @@ export interface ElementFinding extends Place {
 /** They can put another element in `$operationdata.selectedElement` */
 const CAN_SELECT: ReadonlySet<string> = new Set([
   'setOperationData',
+  'evaluate',
   'setData',
   'clearOperationData',
   'removePropertiesFromOperationData',

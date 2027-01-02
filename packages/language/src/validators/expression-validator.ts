@@ -1,26 +1,18 @@
 import { findForbiddenProperty } from 'eligius/metadata';
 import { type AstNode, AstUtils, type ValidationAcceptor } from 'langium';
+import { constantsReferencedBy, evaluateExpression } from '../compiler/expression-evaluator.js';
 import {
-  ARITHMETIC_OPERATORS,
-  constantsReferencedBy,
-  evaluateExpression,
-  runtimeOperatorMessage,
-} from '../compiler/expression-evaluator.js';
-import {
+  canHaveRuntimeExpression,
   getConcatOperands,
   isConcatenation,
   isConcatRoot,
-  isInConcatContext,
-  RUNTIME_CONCAT_CONTEXT_MESSAGE,
   RUNTIME_CONCAT_OPERAND_MESSAGE,
+  RUNTIME_EXPRESSION_CONTEXT_MESSAGE,
 } from '../compiler/runtime-concat.js';
 import {
-  type BinaryExpression,
   type Expression,
   isArrayLiteral,
   isBinaryExpression,
-  isExpression,
-  isIfStatement,
   isObjectLiteral,
   isObjectProperty,
   isOperationCall,
@@ -31,10 +23,10 @@ import {
   type PropertyChainReference,
   type StringLiteral,
   type SystemPropertyReference,
-  type UnaryExpression,
   type VariableDeclaration,
   type VariableReference,
 } from '../generated/ast.js';
+import { notANumber, type OperatorExpression } from '../typing/check-operators.js';
 import { unknownField } from '../typing/expression-types.js';
 import { forbiddenIn, isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -44,21 +36,7 @@ import { findSimilar } from '../utils/similar-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 
-/** Diagnostic code for `!` applied to a runtime value outside an `if` condition. */
-export const RUNTIME_NEGATION_CODE = diagnosticCode('runtime_negation_outside_condition');
-
-/**
- * Same wording as the compiler's TransformError
- * (compiler/transformers/expression-transformer.ts, `'!'` case).
- */
-export const RUNTIME_NEGATION_MESSAGE =
-  'Negation of runtime values (parameters, variables, system properties) is only supported inside if/when conditions';
-
-/**
- * Diagnostic code for an operator the compiler cannot emit because an operand is a runtime value:
- * arithmetic (`x + 10`, `-x`) anywhere, comparisons/logic (`x > 5`) outside an `if` condition.
- * The message is {@link runtimeOperatorMessage}, shared with the compiler.
- */
+/** Diagnostic code for an operator that calculates with a value that is no number. */
 export const RUNTIME_OPERATOR_CODE = diagnosticCode('runtime_operator_operand');
 
 /**
@@ -99,8 +77,6 @@ const START_LIST_OF_END_LIST: Readonly<Record<string, string>> = {
  */
 type Constness = 'constant' | 'runtime' | 'unknown';
 
-type OperatorExpression = BinaryExpression | UnaryExpression;
-
 interface Problem {
   message: string;
   code: string;
@@ -114,12 +90,11 @@ interface Problem {
 export class ExpressionValidator extends BaseValidator {
   /**
    * Reports operator expressions the compiler rejects (expression-transformer.ts):
-   * - `!` on a runtime operand outside an `if` condition (Eligius has no runtime negation outside
-   *   `when` expressions)
-   * - arithmetic or unary `-` on a runtime operand (Eligius has no runtime arithmetic; the
-   *   compiler used to emit an inert `("$operationdata.x" + 10)` string)
-   * - a comparison or logical operator on a runtime operand outside an `if` condition
+   * - one with runtime values where the compiler cannot put the operations for it
    * - an all-constant operation with no valid value (`10 % 0`, `"abc" - 1`)
+   * - an object or an array in one
+   *
+   * And what the engine makes nothing of: a calculation with a value that is no number.
    *
    * Like the compiler, which transforms operands first, only the innermost offending expression
    * is reported (`!!flag` and `x + 1 + 2` yield one diagnostic each), and an operand whose
@@ -272,8 +247,10 @@ function isGivenToCall(text: StringLiteral): boolean {
   while (isObjectProperty(owner) || isObjectLiteral(owner) || isArrayLiteral(owner)) {
     owner = owner.$container;
   }
-  // The text of a `when` has a check of its own (`checkConditionText`)
-  return isOperationCall(owner) && getOperationCallName(owner) !== 'when';
+  // An expression has a check of its own (`checkConditionText`)
+  return (
+    isOperationCall(owner) && !['when', 'evaluate'].includes(getOperationCallName(owner) ?? '')
+  );
 }
 
 function operandsOf(node: OperatorExpression): Expression[] {
@@ -295,22 +272,7 @@ function operatorProblem(node: OperatorExpression): Problem | undefined {
   if (operands.length !== (isBinaryExpression(node) ? 2 : 1)) return undefined;
 
   const constness = combine(operands, new Set());
-  if (constness === 'runtime' && isConcatenation(node)) {
-    return concatenationProblem(node);
-  }
-  if (constness === 'runtime') {
-    if (isUnaryExpression(node) && node.op === '!') {
-      return isInsideIfCondition(node)
-        ? undefined
-        : { message: RUNTIME_NEGATION_MESSAGE, code: RUNTIME_NEGATION_CODE };
-    }
-    const unary = isUnaryExpression(node);
-    // Conditions serialize comparisons and logic over runtime values, never arithmetic.
-    if (unary || ARITHMETIC_OPERATORS.has(node.op) || !isInsideIfCondition(node)) {
-      return { message: runtimeOperatorMessage(node.op, unary), code: RUNTIME_OPERATOR_CODE };
-    }
-    return undefined;
-  }
+  if (constness === 'runtime') return runtimeProblem(node, operands);
 
   if (constness === 'constant') {
     const reason = invalidConstantReason(node, operands);
@@ -320,13 +282,13 @@ function operatorProblem(node: OperatorExpression): Problem | undefined {
 }
 
 /**
- * A runtime string concatenation is lowered by the compiler (transformers/runtime-values.ts),
- * so it is valid where the compiler can place the extra operations. Like the compiler, which
- * flattens a concatenation chain into its outermost `+`, only the root of a chain is checked.
+ * An expression with runtime values is lowered by the compiler (transformers/runtime-values.ts), so
+ * it is valid where the compiler can place the extra operations. The place is only reported for
+ * the outermost expression, and a concatenation is one from its outermost `+` on.
  */
-function concatenationProblem(node: BinaryExpression): Problem | undefined {
-  if (!isConcatRoot(node)) return undefined;
-  for (const operand of getConcatOperands(node) ?? []) {
+function runtimeProblem(node: OperatorExpression, operands: Expression[]): Problem | undefined {
+  if (isConcatenation(node) && !isConcatRoot(node)) return undefined;
+  for (const operand of (isBinaryExpression(node) && getConcatOperands(node)) || operands) {
     if (isObjectOrArray(operand)) {
       return {
         message: RUNTIME_CONCAT_OPERAND_MESSAGE,
@@ -335,10 +297,16 @@ function concatenationProblem(node: BinaryExpression): Problem | undefined {
       };
     }
   }
-  if (!isInConcatContext(node)) {
-    return { message: RUNTIME_CONCAT_CONTEXT_MESSAGE, code: RUNTIME_CONCAT_CONTEXT_CODE };
+  const { $container: container } = node;
+  if (
+    !isBinaryExpression(container) &&
+    !isUnaryExpression(container) &&
+    !canHaveRuntimeExpression(node)
+  ) {
+    return { message: RUNTIME_EXPRESSION_CONTEXT_MESSAGE, code: RUNTIME_CONCAT_CONTEXT_CODE };
   }
-  return undefined;
+  const wrong = notANumber(node);
+  return wrong && { message: wrong.message, code: RUNTIME_OPERATOR_CODE, node: wrong.operand };
 }
 
 /** An object/array literal, or a constant whose value is one. */
@@ -419,17 +387,4 @@ function combine(exprs: Expression[], visiting: Set<VariableDeclaration>): Const
     if (part === 'unknown') result = 'unknown';
   }
   return result;
-}
-
-/** True when `node` is (transitively, through expressions only) an `if` condition. */
-function isInsideIfCondition(node: AstNode): boolean {
-  let child: AstNode = node;
-  let parent = node.$container;
-  while (parent) {
-    if (isIfStatement(parent)) return child.$containerProperty === 'condition';
-    if (!isExpression(parent) && !isObjectProperty(parent)) return false;
-    child = parent;
-    parent = parent.$container;
-  }
-  return false;
 }

@@ -89,7 +89,8 @@ function collectionOf(node: AstNode, name: string): Expression | undefined {
 export function writtenNames(call: OperationCall): readonly string[] {
   const name = getOperationCallName(call);
   const [data] = call.args;
-  if ((name !== 'setOperationData' && name !== 'setData') || !isObjectLiteral(data)) return [];
+  if (!['setOperationData', 'setData', 'evaluate'].includes(name) || !isObjectLiteral(data))
+    return [];
   return data.properties.map(({ key }) => String(key).replace(/^\$operationdata\./, ''));
 }
 
@@ -214,8 +215,7 @@ export function typeOf(
       if (op !== '+' && op !== '&&' && op !== '||') return base('number');
       const sides = [jsonType(of(expression.left)), jsonType(of(expression.right))];
       if (op === '+') {
-        if (sides.includes('string')) return base('string');
-        return sides.every(side => side === 'number') ? base('number') : ANY;
+        return base(sides.includes('string') ? 'string' : 'number');
       }
       // `&&` and `||` give one of their sides
       return sides.every(side => side === 'boolean') ? base('boolean') : ANY;

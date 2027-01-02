@@ -27,6 +27,7 @@ the engine at runtime. There is no `while`.
 | `break` / `continue` | `breakForEach` / `continueForEach`; only inside a `for` |
 | `with "<sel>" { … }` | `selectElement`, then the body; the selection stays afterwards |
 | `const x = …` in an action | folded when constant, else `setVariable` |
+| `n + 1`, `!visible`, `a > b` in an argument | `evaluate`, then the operation |
 
 `break` or `continue` outside a loop is an error (`break-outside-loop`,
 `continue-outside-loop`).
@@ -57,18 +58,26 @@ always those of the innermost loop. A `stagger` has no loop at runtime: its `@@i
 
 ## Conditions and expressions
 
-A condition becomes the string of a `when` expression, evaluated at runtime: parameters and
-`@@` names turn into chains, string literals into single-quoted strings,
-`(enabled)` into `$operationdata.enabled`. `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||` and `!`
-are kept.
+An expression may use values that are only known while playing: parameters, `@@` names, variables
+and property chains. All operators work with them: `+ - * / % **`, `== != < <= > >=`, `&& || !`.
 
-Arithmetic happens at compile time only. `2 * 3`, `"#" + "box"` and expressions over constants
-fold to a value. With a runtime value:
+```eligian fragment
+setData({ "$globaldata.points": $globaldata.points + 1 })
+show(@@loopIndex + 1, !visible)
+const last = n * 2 >= limit
+if (n + 1 > limit || name == "") { … }
+```
 
-- `+` with a string operand (a literal, or a parameter typed `: string`) compiles to
-  `concatenateStrings` over the parts; its `result` feeds the operation that uses it.
-- any other arithmetic on runtime values is an error (`runtime_operator_operand`): use the
-  `calc` operation, whose result is `$operationdata.calculationResult`.
+- In an argument, a `const` of an action or a `with` selector it compiles to `evaluate`, which puts
+  the value where the operation looks for it. A condition becomes the expression of a `when`.
+- What is constant is folded: `2 * 3`, `"#" + "box"`.
+- `+` joins when one side is known to be a text (a literal, or a parameter typed `: string`);
+  that compiles to `concatenateStrings`. Otherwise it adds numbers: `"" + a + b` joins two
+  parameters without a type.
+- Arithmetic with what is certainly no number is an error (`runtime_operator_operand`).
+- `name || "nobody"` gives the first value that is not empty; in an `if` it is true or false.
+- Not in the list of a `for` or a const of the program (`runtime_concat_context`).
+- For `Math` functions there is the operation `math`: `math([n / 2], "round")`.
 
 ```eligian probe
 styles "./probe.css"

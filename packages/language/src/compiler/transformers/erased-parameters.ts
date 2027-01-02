@@ -140,12 +140,14 @@ function takenBy(operation: OperationConfigIR, parameters: readonly string[]): s
   return parameters.filter(name => taken.has(name));
 }
 
-/** The names a generated `setOperationData` sets for the operation after it. */
+/** The names a generated `setOperationData` or `evaluate` sets for the operation after it. */
 const boundBy = (operation: OperationConfigIR): string[] =>
-  operation.systemName === 'setOperationData' &&
-  (operation.origin === 'param-binding' || operation.origin === 'concat')
-    ? Object.keys((propertiesOf(operation) as Record<string, unknown> | undefined) ?? {})
-    : [];
+  operation.systemName === 'evaluate'
+    ? Object.keys((operation.operationData?.expressions as Record<string, unknown>) ?? {})
+    : operation.systemName === 'setOperationData' &&
+        (operation.origin === 'param-binding' || operation.origin === 'concat')
+      ? Object.keys((propertiesOf(operation) as Record<string, unknown> | undefined) ?? {})
+      : [];
 
 /** `data` with every read of the parameters `names` turned into a read of their private copy. */
 function readCopies(
@@ -160,9 +162,11 @@ function readCopies(
   };
   const replaceChain = (chain: string): string =>
     chain.replace(/^\$operationdata\.([\w$-]+)/i, (text, name: string) => copyOf(name) ?? text);
-  // A chain is a whole string; the expression of `when` has chains in it
+  // A chain is a whole string; an expression has chains in it
   const replaceText = (text: string): string =>
-    operation.systemName === 'when' ? replaceChains(text, replaceChain) : replaceChain(text);
+    operation.systemName === 'when' || operation.systemName === 'evaluate'
+      ? replaceChains(text, replaceChain)
+      : replaceChain(text);
   const replace = (value: JsonValue): JsonValue => {
     if (typeof value === 'string') {
       return replaceText(value);
@@ -307,7 +311,10 @@ export function keepParameters(
       );
       result.push(reading);
       for (const name of read) copied.add(name);
-      const binds = operation.origin === 'param-binding' ? boundBy(operation) : [];
+      const binds =
+        operation.origin === 'param-binding' || operation.origin === 'evaluate'
+          ? boundBy(operation)
+          : [];
       for (const name of takenBy(operation, parameters)) {
         taken.add(name);
         if (binds.includes(name)) bound.add(name);

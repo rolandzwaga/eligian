@@ -25,6 +25,7 @@ timeline "main" in "#stage" using raf {
 
 - `min` / `max` to clamp a runtime value, `round` / `floor` / `ceil` for whole numbers, `random`
   with `[]` for a random number.
+- The arguments can be expressions: `math([minutes - 5], "abs")`.
 - Read the result as `$operationdata.mathResult`; a second `math` overwrites it.
 - Values known at compile time need no operation: `const half = 10 / 2` folds.
 
@@ -33,6 +34,4 @@ timeline "main" in "#stage" using raf {
 - `functionName` must be a function of `Math`; `check` does not verify the name, an unknown
   one throws at runtime (`math: unknown function`).
 - `args` is always an array, also for one argument (`math([x], "abs")`).
-- Arithmetic operators on runtime values are an error (`runtime_operator_operand`); `calc` or
-  `math` does it at runtime.
 - It erases `args` and `functionName`.

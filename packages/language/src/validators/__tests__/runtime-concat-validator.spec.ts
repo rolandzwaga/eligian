@@ -19,20 +19,15 @@ import {
 } from '../../__tests__/test-helpers.js';
 import { transformAST } from '../../compiler/ast-transformer.js';
 import {
-  RUNTIME_CONCAT_CONTEXT_MESSAGE,
   RUNTIME_CONCAT_OPERAND_MESSAGE,
+  RUNTIME_EXPRESSION_CONTEXT_MESSAGE,
 } from '../../compiler/runtime-concat.js';
 import {
   RUNTIME_CONCAT_CONTEXT_CODE,
   RUNTIME_CONCAT_OPERAND_CODE,
-  RUNTIME_OPERATOR_CODE,
 } from '../expression-validator.js';
 
-const CODES = new Set([
-  RUNTIME_CONCAT_CONTEXT_CODE,
-  RUNTIME_CONCAT_OPERAND_CODE,
-  RUNTIME_OPERATOR_CODE,
-]);
+const CODES = new Set([RUNTIME_CONCAT_CONTEXT_CODE, RUNTIME_CONCAT_OPERAND_CODE]);
 
 type Param = { name: string; type?: string };
 
@@ -105,10 +100,10 @@ describe('ExpressionValidator: runtime string concatenation', () => {
 
       expect(errors).toHaveLength(1);
       expect(errors[0].data?.code).toBe(RUNTIME_CONCAT_CONTEXT_CODE);
-      expect(errors[0].message).toBe(RUNTIME_CONCAT_CONTEXT_MESSAGE);
+      expect(errors[0].message).toBe(RUNTIME_EXPRESSION_CONTEXT_MESSAGE);
       expect(compiled._tag).toBe('Failure');
       if (compiled._tag === 'Failure') {
-        expect(compiled.failure.message).toBe(RUNTIME_CONCAT_CONTEXT_MESSAGE);
+        expect(compiled.failure.message).toBe(RUNTIME_EXPRESSION_CONTEXT_MESSAGE);
       }
     });
 
@@ -141,24 +136,12 @@ describe('ExpressionValidator: runtime string concatenation', () => {
       expect(document.textDocument.getText(errors[0].range)).toBe('"a" + id + "b" + id');
     });
 
-    test('untyped parameters are added, not concatenated, with a hint', async () => {
+    test('untyped parameters are added, not concatenated', async () => {
       const { errors, compiled } = await check(
         program('log(a + b)', [{ name: 'a' }, { name: 'b' }])
       );
-
-      expect(errors).toHaveLength(1);
-      expect(errors[0].data?.code).toBe(RUNTIME_OPERATOR_CODE);
-      expect(errors[0].message).toContain('For string concatenation');
-      expect(compiled._tag).toBe('Failure');
-    });
-
-    test('addition before the first string is reported on the addition', async () => {
-      const { errors, document } = await check(
-        program('log(a + b + "px")', [{ name: 'a' }, { name: 'b' }])
-      );
-
-      expect(errors).toHaveLength(1);
-      expect(document.textDocument.getText(errors[0].range)).toBe('a + b');
+      expect(errors).toEqual([]);
+      expect(compiled._tag).toBe('Success');
     });
   });
 });

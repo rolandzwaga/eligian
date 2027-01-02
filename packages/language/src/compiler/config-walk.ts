@@ -155,6 +155,12 @@ function walk(
         data = own.override === true ? { ...set } : { ...data, ...set };
         break;
       }
+      case 'evaluate':
+        // What an expression gives is only known while playing, as for any other chain
+        for (const name of Object.keys((own.expressions as object | undefined) ?? {})) {
+          data = { ...data, [name]: `$operationdata.${name}` };
+        }
+        break;
       case 'clearOperationData': {
         const { properties } = own;
         if (Array.isArray(properties)) {

@@ -5,6 +5,9 @@
 **Status**: Living Document - Updated with every language feature change
 
 **Recent Changes** (v1.22.0):
+- **Runtime expressions** (section 7.4): every operator works with runtime values, in arguments,
+  `const` declarations of an action and conditions: `points + 1`, `!visible`, `name || "nobody"`;
+  the code `runtime_negation_outside_condition` is gone
 - Rules that only Eligius' lint had are checked in the source: `unknown-requested-action`, `unknown-message`, `unknown-template`, `forbidden-property`
 
 **Recent Changes** (v1.21.0):
@@ -3221,20 +3224,55 @@ action checkAndActivate(count: number, enabled: boolean) [
 | `&&` | left |
 | `\|\|` | left |
 
-#### Compile-time evaluation
+#### Evaluation
 
-Outside `if` conditions, operator expressions are evaluated at compile time and must consist of
-compile-time constants (literals and `const` values). There is no implicit type coercion:
+An expression of compile-time constants (literals and `const` values) is evaluated at compile time,
+also as a part of another expression. There is no implicit type coercion:
 
 - Arithmetic (`-` `*` `/` `%` `**`) needs numbers; `+` adds numbers or concatenates when either
   side is a string; `<` `<=` `>` `>=` compare two numbers or two strings.
 - Division or modulo by zero, a wrong operand type (`"abc" - 1`, `true + 1`) and a non-finite
   result are compile errors.
-- An operator applied to a runtime value (parameter, variable, system property, property chain)
-  is a compile error. Comparisons, `&&`, `||` and `!` on runtime values are supported only inside
-  `if` conditions. Arithmetic on runtime values is not supported anywhere; use the `calc`
-  operation (its result is `$operationdata.calculationResult`). The exception is string
-  concatenation, below.
+
+#### Runtime expressions
+
+Every operator also works with runtime values (parameters, variables, system properties, property
+chains); the value is worked out while the presentation plays:
+
+```eligian
+action lap(n: number, of: number) [
+  const last = n + 1 >= of
+  selectElement("#lap")
+  setElementText(n + 1)
+  setElementAttributes({ hidden: !@last })
+  setData({ "$globaldata.laps": $globaldata.laps + 1 })
+  if (n * 2 > of && !@last) { addClass("halfway") }
+]
+```
+
+- **Allowed in**: operation arguments, action call arguments (in actions and timelines) and
+  action-level `const` declarations, at any depth of object and array literals; `with` selectors;
+  the conditions of an `if`.
+- **Not allowed in**: `for` collections, time expressions and program-level constants
+  (`runtime_concat_context`).
+- **Arithmetic** is with numbers. A string with a number in it, such as the text of a form field,
+  counts as that number, any other one gives `NaN`. An operand that is certainly no number is an
+  error (`runtime_operator_operand`). `+` adds, unless it is a string concatenation (below).
+- **`&&` and `||`** give one of their sides, so `$globaldata.name || "nobody"` is a default. In the
+  condition of an `if` they give `true` or `false`.
+- Objects and arrays cannot be an operand.
+
+**Compilation**: the expression becomes the text that Eligius' `evaluate` reads, before the
+operation that uses it:
+
+```json
+{ "systemName": "evaluate", "operationData": { "expressions": { "text": "$operationdata.n + 1" } } },
+{ "systemName": "setElementText" }
+```
+
+Inside an object or an array, or for an operation that resolves its own inputs, the value goes
+through a private key (`__eligianValue0`, ...) that is removed after the operation. In a condition
+it is a part of the expression of `when`, where a concatenation is written with `~`.
 
 #### Runtime string concatenation
 
@@ -3254,12 +3292,9 @@ action highlight(prefix: string, id) [
 ]
 ```
 
-- **Allowed in**: operation arguments, action call arguments (in actions and timelines) and
-  action-level `const` declarations, at any depth of object and array literals.
-- **Not allowed in**: `if` conditions, `for` collections, time expressions and program-level
-  constants. These are compile errors with an editor diagnostic.
+- It is allowed where other runtime expressions are.
 - **Evaluation**: left to right, as in JavaScript. `a + b + "px"` with untyped `a` and `b` is an
-  addition followed by a concatenation, and the addition is a compile error. Write
+  addition followed by a concatenation. Write
   `"" + a + b + "px"` or annotate a parameter to concatenate both.
 - **Operands**: constants are converted to strings at compile time (`"v" + 1.5` is `"v1.5"`). A
   runtime `null` or `undefined` becomes an empty string. Objects and arrays are compile errors.
@@ -5017,7 +5052,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.22.0 | 2027-01-02 | **Rules of Eligius' lint in the source**: `unknown-requested-action`, `unknown-message` (section 5.13), `unknown-template` (section 3.2.6), `forbidden-property` and `invalid-condition` (the text of a raw `when`); `break-outside-loop` for a raw `breakForEach()`, a `tween` without a `duration` in an open event (section 8.1.4), and an event action with the name of an action is an error (section 5.6). |
+| 1.22.0 | 2027-01-02 | **Runtime expressions** (section 7.4): every operator works with runtime values, compiled to Eligius' `evaluate`. **Rules of Eligius' lint in the source**: `unknown-requested-action`, `unknown-message` (section 5.13), `unknown-template` (section 3.2.6), `forbidden-property` and `invalid-condition` (the text of a raw `when`); `break-outside-loop` for a raw `breakForEach()`, a `tween` without a `duration` in an open event (section 8.1.4), and an event action with the name of an action is an error (section 5.6). |
 | 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. **CSS in operations** (section 12.3c). |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |

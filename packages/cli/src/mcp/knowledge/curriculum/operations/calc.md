@@ -1,6 +1,6 @@
 ---
 operation: calc
-card: "Runtime arithmetic: calc(left, right, operator) with operator one of + - * / % **, the result in calculationResult. left, right and operator resolve $operationdata / $globaldata / $scope chains. Use it where Eligian arithmetic on a runtime value is an error (runtime_operator_operand); constant arithmetic folds at compile time."
+card: "One calculation with two numbers: calc(left, right, operator) with operator one of + - * / % **, the result in calculationResult. You rarely need it: write the expression where the value goes, `setElementText(n + 1)`."
 ---
 
 ## Example
@@ -9,37 +9,31 @@ card: "Runtime arithmetic: calc(left, right, operator) with operator one of + - 
 styles "./probe.css"
 layout "./probe-layout.html"
 
-action numbered(items: array) [
-  for (item in items) {
-    calc(@@loopIndex, 1, "+")
-    selectElement(@@item)
-    setElementContent($operationdata.calculationResult)
-  }
-]
-
 action total(price: number, count: number) [
   calc(price, count, "*")
   selectElement("#box")
   setElementContent($operationdata.calculationResult)
 ]
 
+action sameTotal(price: number, count: number) [
+  selectElement("#box")
+  setElementContent(price * count)
+]
+
 timeline "main" in "#stage" using raf {
-  at 0s..2s numbered(["#title", "#box"])
-  at 2s..4s total(3, 4)
+  at 0s..2s total(3, 4)
+  at 2s..4s sameTotal(3, 4)
 }
 ```
 
 ## Idioms
 
-- 1-based numbering in a loop: `calc(@@loopIndex, 1, "+")`.
-- Read the result as `$operationdata.calculationResult` in the next operation; the compiler
-  resolves it through a `setOperationData` where the field does not resolve chains itself.
-- `2 * 3` or `@gap * 2` over constants needs no `calc`: the compiler folds it.
+- Write the expression itself, as `sameTotal` does: in an argument, a `const` or a condition
+  (`map-control-flow-and-data`). `calc` is for an operator that is only known while playing.
 
 ## Pitfalls
 
-- The operands are converted with unary `+`: a runtime string that is not a number gives
-  `NaN`, with no error. A string literal is a type error in `check` (`parameter_type`).
+- A text with a number in it counts as that number; one without gives `NaN`, with no error. A
+  string literal is a type error in `check` (`parameter_type`).
 - An operator outside the six throws at runtime.
-- Each `calc` overwrites `calculationResult`; use the result before the next one, or copy it
-  with `setOperationData`.
+- Each `calc` overwrites `calculationResult`; use the result before the next one.

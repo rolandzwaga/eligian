@@ -170,26 +170,20 @@ block, or the end part of the endable `revealBlock` / `demo`), so a seek lands o
 
 ### Beat 3 — operators (15–24 s, `as b3`)
 
-- **Narration:** "Operators fold at compile time. On runtime values they belong in if conditions — except string +, which joins at runtime."
+- **Narration:** "Operators fold at compile time. With runtime values they are worked out while the presentation plays: + adds numbers and joins strings."
 - **Code** `#c3-code-expr`:
   ```eligian
   const total = 2 ** 3 * 2 + 1       // 17, folded; ** binds tightest
-  if (count >= 3 && enabled) { … }  // comparisons & logic on runtime values: in if
+  if (count >= 3 && enabled) { … }  // runtime values: comparisons & logic
   selectElement("#" + slideId)      // runtime string concatenation
-  calc(count, 1, "+")                // runtime arithmetic is an operation
+  setElementText(count + 1)         // runtime arithmetic
   ```
 - **Spot / callout:** `#c3-tok-expr` (on `**`); `#c3-cl-expr` "** · unary - ! · * / % · + - · < <= > >= · == != · && · ||" (precedence, tightest first).
 - **Effect pane** `#c3-fx-eval`: chips `2 ** 3 * 2 + 1 → 17` and `"#" + "hero" → "#hero"`.
 - **Verified:** `@total` compiles to `17`; the `if` to `when { expression: "$operationdata.count >= 3 && $operationdata.enabled" }`;
   `"#" + slideId` to `setOperationData { strings: ["#", "$operationdata.slideId"] }`, `concatenateStrings`,
-  `selectElement { selector: "$operationdata.result" }`; `calc` to `{ left: "$operationdata.count", right: 1, operator: "+" }`.
-  `calc`'s signature help reads `calc(left: number, right: number, operator: "+" | "-" | "*" | "/" | "%" | "**")`
-  (`calc(count, "+", 1)` reports `Parameter 'right' expects type 'ParameterType:number' but got 'string'. Provide a ParameterType:number value for parameter 'right'`).
-  Outside an `if`, `setElementContent(count + 1)` reports
-  `Arithmetic operator '+' cannot be applied to runtime values (parameters, variables, system properties, property chains): Eligius has no runtime arithmetic in expressions. Use the calc operation instead (its result is $operationdata.calculationResult). For string concatenation, make one operand a string: a string literal or a parameter annotated ': string'`
-  and `setElementContent(count >= 3 && enabled)` reports
-  `Operator '>=' on runtime values (parameters, variables, system properties, property chains) is only supported inside if/when conditions`
-  (both `runtime_operator_operand`).
+  `selectElement { selector: "$operationdata.result" }`; `setElementText(count + 1)` to
+  `evaluate { expressions: { text: "$operationdata.count + 1" } }` and `setElementText`.
 
 ### Beat 4 — `if` / `else if` / `else` (24–33 s, `as b4`) — REAL
 

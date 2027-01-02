@@ -30,7 +30,7 @@ timeline "main" in "#stage" using raf {
 
 - Run it once in `on enter` and branch on a parameter with `if`; give every parameter you read
   a default so the condition never meets a missing value.
-- Pass a value on in a field that resolves chains (`setOperationData`, `calc`).
+- A default for a parameter that is not there: `$operationdata.queryParams.name || "nobody"`.
 
 ## Pitfalls
 

@@ -92,6 +92,17 @@ describe("the rules of Eligius' lint in the source", () => {
       `action a(label: string) [ when("$operationdata.label == 'a'") endWhen() ]\n${inEvent('when("$operationdata.nope == 1") endWhen() a("b") selectElement("div") when("$operationdata.selectedElement") endWhen()')}`,
       ['operation-data-not-set "$operationdata.nope == 1"'],
     ],
+    [
+      'the texts of a raw evaluate, whose names are known after it',
+      inEvent(
+        `evaluate({ next: "$globaldata.n + 1", bad: "n + 1", none: "$operationdata.nope" }) log($operationdata.next) log($operationdata.other)`
+      ),
+      [
+        'operation-data-not-set "$operationdata.nope"',
+        'operation-data-not-set other',
+        'invalid-condition "n + 1"',
+      ],
+    ],
     // E140
     [
       'a chain through constructor',

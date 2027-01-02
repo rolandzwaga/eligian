@@ -20,7 +20,6 @@ import {
   INVALID_CONSTANT_CODE,
   RUNTIME_CONCAT_CONTEXT_CODE,
   RUNTIME_CONCAT_OPERAND_CODE,
-  RUNTIME_NEGATION_CODE,
   RUNTIME_OPERATOR_CODE,
 } from '../validators/expression-validator.js';
 import { INVALID_SET_DATA_TARGET_CODE } from '../validators/operation-call/set-data-validator.js';
@@ -175,6 +174,7 @@ interface BaselineEntry {
 
 /** Codes of the baseline that are gone */
 const REMOVED_CODES: ReadonlySet<string> = new Set([
+  'runtime_negation_outside_condition',
   'DUPLICATE_DEFAULT_IMPORT', // nothing emitted it (audit 2026, F165)
   'unknown_scroll_container', // one check for all selectors (audit 2027-01-01, B3)
 ]);
@@ -396,7 +396,6 @@ describe('diagnostic code registry', () => {
     }
 
     const constants = [
-      RUNTIME_NEGATION_CODE,
       RUNTIME_OPERATOR_CODE,
       INVALID_CONSTANT_CODE,
       RUNTIME_CONCAT_CONTEXT_CODE,

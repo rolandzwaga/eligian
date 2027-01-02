@@ -101,7 +101,7 @@
         "note": "no negative literals: -2 is unary minus applied to 2"
       },
       "b3": {
-        "say": "Operators fold at compile time. On runtime values they belong in if conditions — except string +, which joins at runtime.",
+        "say": "Operators fold at compile time. With runtime values they are worked out while the presentation plays: + adds numbers and joins strings.",
         "note": "** · unary - ! · * / % · + - · < <= > >= · == != · && · ||"
       },
       "b4": {
@@ -482,7 +482,7 @@
         "note": "pas de littéral négatif : -2 est un moins unaire appliqué à 2"
       },
       "b3": {
-        "say": "Les opérateurs sont calculés à la compilation. Sur des valeurs d’exécution, leur place est dans les conditions if ; seul le + des chaînes s’applique aussi à l’exécution.",
+        "say": "Les opérateurs sont calculés à la compilation. Avec des valeurs d’exécution, ils le sont pendant la lecture : + additionne les nombres et joint les chaînes.",
         "note": "** · unaire - ! · * / % · + - · < <= > >= · == != · && · ||"
       },
       "b4": {
@@ -863,7 +863,7 @@
         "note": "keine negativen Literale: -2 ist ein unäres Minus vor der 2"
       },
       "b3": {
-        "say": "Operatoren werden beim Kompilieren ausgerechnet. Bei Laufzeitwerten gehören sie in if-Bedingungen; nur das + für Strings verbindet auch zur Laufzeit.",
+        "say": "Operatoren werden beim Kompilieren ausgerechnet. Mit Laufzeitwerten geschieht das beim Abspielen: + addiert Zahlen und verbindet Strings.",
         "note": "** · unär - ! · * / % · + - · < <= > >= · == != · && · ||"
       },
       "b4": {
@@ -1244,7 +1244,7 @@
         "note": "geen negatieve literals: -2 is een unaire min voor 2"
       },
       "b3": {
-        "say": "Operatoren worden bij het compileren uitgerekend. Bij runtimewaarden horen ze in if-voorwaarden; alleen de + voor strings werkt ook tijdens het afspelen.",
+        "say": "Operatoren worden bij het compileren uitgerekend. Met runtimewaarden gebeurt dat tijdens het afspelen: + telt getallen op en plakt strings aan elkaar.",
         "note": "** · unair - ! · * / % · + - · < <= > >= · == != · && · ||"
       },
       "b4": {

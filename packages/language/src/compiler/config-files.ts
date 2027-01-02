@@ -131,6 +131,8 @@ function mapOperation<T extends { systemName: string; operationData?: object }>(
   path: string
 ): T {
   if (!operation.operationData) return operation;
+  // Their texts are expressions, in which `<` compares
+  if (operation.systemName === 'when' || operation.systemName === 'evaluate') return operation;
   const url = (operation.operationData as Json).url;
   // The `http*` operations address endpoints, not files, and a page serves what starts with `/`
   const file =

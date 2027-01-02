@@ -71,7 +71,6 @@ import { declaredType, typeOf } from '../typing/expression-types.js';
 import { loadedJsonType } from '../typing/json-type.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
 import { ANY, LIST, type Type } from '../typing/types.js';
-import { readCondition } from '../utils/condition-text.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -83,6 +82,7 @@ import {
   DOM_EVENT_CONTROLLER,
   KEYBOARD_CONTROLLER,
 } from '../utils/started-actions.js';
+import { writtenTexts } from '../utils/written-texts.js';
 import { diagnosticCode } from '../validators/codes.js';
 
 /** A property an action needs from whoever starts it. */
@@ -642,9 +642,8 @@ export class OperationDataflow {
       if (type === undefined) this.unset(property, chain, state, ctx);
     }
     // `when("$operationdata.a == 1")`: the chains are in the text
-    if (isOperationCall(node) && getOperationCallName(node) === 'when') {
-      const [text] = node.args;
-      for (const { chain } of isStringLiteral(text) ? readCondition(text.value).chains : []) {
+    for (const { expression: text, chains } of isOperationCall(node) ? writtenTexts(node) : []) {
+      for (const { chain } of chains) {
         const [scope, property] = chain.split(/[.[+]/);
         if (scope.toLowerCase() !== '$operationdata' || isParameterAt(text, property)) continue;
         if (state.typeOf(property) === undefined) this.unset(property, text, state, ctx);
@@ -1027,6 +1026,12 @@ function applyDynamicOutputs(
       } else {
         state.addProperties(operation, keys, fieldTypes(arg('properties')));
       }
+      return true;
+    }
+    case 'evaluate': {
+      const keys = literalObjectKeys(arg('expressions'));
+      if (keys) state.addProperties(operation, keys, () => ANY);
+      else state.markUnknown();
       return true;
     }
     case 'setData': {

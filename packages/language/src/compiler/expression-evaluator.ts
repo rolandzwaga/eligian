@@ -304,32 +304,8 @@ const NUMERIC_OPERATORS: ReadonlySet<string> = new Set(['-', '*', '/', '%', '**'
 /** Relational operators: two numbers or two strings. */
 const RELATIONAL_OPERATORS: ReadonlySet<string> = new Set(['<', '>', '<=', '>=']);
 
-/**
- * Arithmetic operators (`+` included). Eligius has no runtime arithmetic, so
- * these compile only when both operands are compile-time constants.
- */
+/** Arithmetic operators (`+` included, which also joins texts). */
 export const ARITHMETIC_OPERATORS: ReadonlySet<string> = new Set(['+', ...NUMERIC_OPERATORS]);
-
-/**
- * Message for an operator applied to a runtime value (parameter, variable,
- * system property, property chain) in a place where the compiler cannot emit it.
- *
- * Shared by the compiler (transformers/expression-transformer.ts) and the IDE
- * validator (validators/expression-validator.ts) so both use the same wording.
- * Comparisons and logical operators work on runtime values only inside if/when
- * conditions; arithmetic (and unary `-`) works nowhere at runtime.
- */
-export function runtimeOperatorMessage(op: string, unary = false): string {
-  const operands = 'runtime values (parameters, variables, system properties, property chains)';
-  if (unary || ARITHMETIC_OPERATORS.has(op)) {
-    const concatHint =
-      op === '+' && !unary
-        ? ". For string concatenation, make one operand a string: a string literal or a parameter annotated ': string'"
-        : '';
-    return `Arithmetic operator '${op}' cannot be applied to ${operands}: Eligius has no runtime arithmetic in expressions. Use the calc operation instead (its result is $operationdata.calculationResult)${concatHint}`;
-  }
-  return `Operator '${op}' on ${operands} is only supported inside if/when conditions`;
-}
 
 /**
  * Narrow a JsonValue to a primitive for arithmetic and relational operators.

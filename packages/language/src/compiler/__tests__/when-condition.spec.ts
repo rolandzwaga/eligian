@@ -118,22 +118,9 @@ describe('if → when condition expression (Eligius 3)', () => {
     );
   });
 
-  test('arithmetic on a runtime operand is rejected (Eligius has no arithmetic)', async () => {
-    const document = await parse(`
-      action test(count) [
-        if (count + 1 > 5) { log() }
-      ]
-      timeline "test" in ".test-container" using raf {}
-    `);
-    const error = await Effect.runPromise(Effect.flip(transformAST(document.parseResult.value)));
-
-    expect(error).toMatchObject({ _tag: 'TransformError', kind: 'InvalidExpression' });
-  });
-
   test.each([
-    ['unary minus on a runtime operand', '-count > 1'],
     ['an object literal', '{ a: 1 }'],
-    ['a string a quote would end early', `count == "it' s"`],
+    ['an array next to a runtime value', 'count == [1]'],
   ])('rejects %s', async (_label, condition) => {
     const document = await parse(`
       action test(count) [

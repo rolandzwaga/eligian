@@ -121,10 +121,8 @@ timeline "t" in "#root" using raf {}`;
   });
 
   // Forms the engine's `when` cannot evaluate must be a clear compile error,
-  // never silently-malformed operationData. Eligius conditions have no arithmetic.
-  const unsupported: Array<[string, string]> = [
-    ['arithmetic operand', `  if (count + 1 > 0) { selectElement("#x") }`],
-  ];
+  // never silently-malformed operationData.
+  const unsupported: Array<[string, string]> = [];
   for (const [label, body] of unsupported) {
     test(`rejects ${label} condition with a compile error`, async () => {
       const code = `action f(count) [

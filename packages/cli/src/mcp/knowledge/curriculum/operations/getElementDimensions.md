@@ -12,9 +12,8 @@ layout "./probe-layout.html"
 action halfWidth(modifier) [
   selectElement("#panel")
   getElementDimensions(modifier)
-  calc($operationdata.dimensions.width, 2, "/")
   selectElement("#title")
-  setElementContent($operationdata.calculationResult)
+  setElementContent($operationdata.dimensions.width / 2)
 ]
 
 timeline "main" in "#stage" using raf {
@@ -29,8 +28,7 @@ timeline "main" in "#stage" using raf {
 
 ## Idioms
 
-- Read `$operationdata.dimensions.width` / `.height` in a field that resolves chains (`calc`,
-  `setOperationData`); the compiler hoists a chain in other fields into a `setOperationData`.
+- Read `$operationdata.dimensions.width` / `.height` in any argument or expression.
 - Pass a modifier through an action parameter named `modifier`, as `halfWidth` does.
 
 ## Pitfalls

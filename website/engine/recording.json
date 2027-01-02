@@ -25,6 +25,7 @@
       "endAction",
       "endForEach",
       "endWhen",
+      "evaluate",
       "extendController",
       "filterArray",
       "findInArray",

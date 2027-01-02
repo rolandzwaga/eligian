@@ -1,9 +1,8 @@
 /**
- * Expression validator: operators the compiler cannot emit (audit 2026-10-22, medium).
+ * Expression validator: operators (audit 2026-10-22, medium; runtime expressions).
  *
- * - Arithmetic on runtime values (`x + 10`, `-x`) used to compile to an inert
- *   `("$operationdata.x" + 10)` string; comparisons/logic on runtime values only work inside
- *   if conditions. The compiler now rejects both, and so does the editor.
+ * - An expression with runtime values is calculated while playing, where the compiler can put the
+ *   operation for it, and only with values that are numbers.
  * - All-constant operations without a valid value (`10 % 0`, `"abc" - 1`, `true + 1`) used to
  *   fold to NaN (emitted as `null`); both the compiler and the editor now report them.
  *
@@ -23,11 +22,11 @@ import {
 import { transformAST } from '../../compiler/ast-transformer.js';
 import {
   INVALID_CONSTANT_CODE,
-  RUNTIME_NEGATION_CODE,
+  RUNTIME_CONCAT_CONTEXT_CODE,
   RUNTIME_OPERATOR_CODE,
 } from '../expression-validator.js';
 
-const CODES = new Set([INVALID_CONSTANT_CODE, RUNTIME_NEGATION_CODE, RUNTIME_OPERATOR_CODE]);
+const CODES = new Set([INVALID_CONSTANT_CODE, RUNTIME_CONCAT_CONTEXT_CODE, RUNTIME_OPERATOR_CODE]);
 
 describe('ExpressionValidator: runtime operands and invalid constants', () => {
   let ctx: TestContext;
@@ -56,30 +55,11 @@ describe('ExpressionValidator: runtime operands and invalid constants', () => {
       d => d.severity === DiagnosticSeverity.Error && CODES.has(d.data?.code)
     );
     const compiled = await Effect.runPromise(Effect.result(transformAST(ast)));
-    return { errors, compiled };
+    return { errors, compiled, document };
   }
 
   describe('rejected by editor and compiler with the same message', () => {
     test.each([
-      ['parameter arithmetic', 'animate({left: x + 10}, 500)', ['x'], '', RUNTIME_OPERATOR_CODE],
-      ['unary minus on a parameter', 'setData({"a": -x})', ['x'], '', RUNTIME_OPERATOR_CODE],
-      [
-        'system property arithmetic',
-        'setData({"a": @@loopIndex * 2})',
-        [],
-        '',
-        RUNTIME_OPERATOR_CODE,
-      ],
-      [
-        'property chain arithmetic',
-        'setData({"a": $globaldata.n - 1})',
-        [],
-        '',
-        RUNTIME_OPERATOR_CODE,
-      ],
-      ['runtime comparison outside if', 'setData({"a": x > 5})', ['x'], '', RUNTIME_OPERATOR_CODE],
-      ['runtime logic outside if', 'setData({"a": x || "d"})', ['x'], '', RUNTIME_OPERATOR_CODE],
-      ['negated runtime logic', 'setData({"a": !(x && true)})', ['x'], '', RUNTIME_OPERATOR_CODE],
       ['modulo by zero', 'setData({"a": 10 % 0})', [], '', INVALID_CONSTANT_CODE],
       ['division by a zero const', 'setData({"a": @N / @ZERO})', [], '', INVALID_CONSTANT_CODE],
       ['string minus number', 'setData({"a": "abc" - 1})', [], '', INVALID_CONSTANT_CODE],
@@ -105,23 +85,53 @@ describe('ExpressionValidator: runtime operands and invalid constants', () => {
       expect(compiled._tag === 'Failure' && compiled.failure.message).toBe(errors[0].message);
     });
 
-    test('reports only the innermost operator of a chain', async () => {
-      const { errors } = await check(program('setData({"a": x + 1 + 2 > 3})', ['x']));
-      expect(errors).toHaveLength(1);
-      expect(errors[0].message).toContain("Arithmetic operator '+'");
-    });
+    test.each([['for (x in id + 1) { log() }'], ['for (x in !!id) { log() }']])(
+      'where nothing can be calculated first, once: %s',
+      async body => {
+        const { errors, compiled } = await check(program(body, ['id']));
+        expect(errors.map(e => e.data?.code)).toEqual([RUNTIME_CONCAT_CONTEXT_CODE]);
+        expect(compiled._tag === 'Failure' && compiled.failure.message).toBe(errors[0].message);
+      }
+    );
+  });
 
-    test('arithmetic on a runtime value inside an if condition is still rejected', async () => {
-      const { errors, compiled } = await check(
-        program('if (x + 1 > 5) {\n    selectElement("#app")\n  }', ['x'])
+  describe('a calculation with what is no number', () => {
+    test.each([
+      ['log(n - "a")', '"a"', 'type string'],
+      ['log(n * true)', 'true', 'type boolean'],
+      ['log(-label)', 'label', 'type string'],
+      ['log((n > 1) + n)', '(n > 1)', 'type boolean'],
+      ['if (n + 1 > label * 2) { log() }', 'label', 'type string'],
+      ['for (x in ["a", "b"]) { log(@@x + @@x) }', '@@x', 'To join texts'],
+    ])('%s', async (body, place, message) => {
+      const code = program(body).replace('testAction()', 'testAction(n, label: string)');
+      const { errors, document } = await check(
+        code.replace('testAction() ]', 'testAction(1, "a") ]')
       );
       expect(errors.map(e => e.data?.code)).toEqual([RUNTIME_OPERATOR_CODE]);
-      expect(compiled._tag).toBe('Failure');
+      expect(document.textDocument.getText(errors[0].range)).toBe(place);
+      expect(errors[0].message).toContain(message);
+    });
+
+    test('a text that is read while playing can have a number in it', async () => {
+      const { errors } = await check(program('getFormData() log($operationdata.formData.age + 1)'));
+      expect(errors).toEqual([]);
+    });
+
+    test('an argument that the action calculates with', async () => {
+      const { diagnostics } = await ctx.parseAndValidate(program('log(x + 1)', ['x']));
+      expect(
+        diagnostics.map(d => String(d.message)).filter(m => m.includes("operator '+'"))
+      ).toHaveLength(1);
     });
   });
 
   describe('accepted by editor and compiler', () => {
     test.each([
+      ['arithmetic', 'setData({"a": x + 10, "b": -x * 2})', ['x']],
+      ['a comparison', 'setData({"a": x > 5, "b": x || "d"})', ['x']],
+      ['a negation', 'const y = !x\n  log(!!(@y && @@loopIndex))', ['x']],
+      ['arithmetic in an if', 'if (x + 1 > 5) {\n    selectElement("#app")\n  }', ['x']],
       ['constant arithmetic', 'setData({"a": @N * 2 + 1, "b": 2 ** 3})', []],
       ['string concatenation', 'setData({"a": "n=" + @N})', []],
       ['constant comparison', 'setData({"a": @N > 5})', []],

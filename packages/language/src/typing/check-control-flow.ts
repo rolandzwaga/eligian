@@ -11,7 +11,7 @@ import { jsonType, members } from './types.js';
 type Problem = Pick<ArgumentProblem, 'severity' | 'message'>;
 
 /** What JSON calls a value that is written in the program; undefined for one that is read. */
-const writtenType = (expression: Expression): ReturnType<typeof jsonType> =>
+export const writtenType = (expression: Expression): ReturnType<typeof jsonType> =>
   isPropertyChainReference(expression) || isSystemPropertyReference(expression)
     ? undefined
     : jsonType(typeOf(expression));

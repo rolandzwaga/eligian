@@ -128,9 +128,10 @@ on message vote action count(answer, sender) [
   setOperationData({ arrayData: $operationdata.resultArray, findValue: sender })
   findInArray("item")
   if ($operationdata.foundIndex == -1) {
-    setData({ "$globaldata.voters": $globaldata.voters + " " + sender })
-    calc($globaldata.votes, 1, "+")
-    setData({ "$globaldata.votes": $operationdata.calculationResult })
+    setData({
+      "$globaldata.voters": $globaldata.voters + " " + sender,
+      "$globaldata.votes": $globaldata.votes + 1
+    })
     selectElement("#box")
     setElementText($globaldata.votes)
   }

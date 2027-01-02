@@ -35,14 +35,11 @@ timeline "main" in "#stage" using raf {
 ## Idioms
 
 - Branch on parameters, loop values (`@@loopIndex`), outputs (`$operationdata.isValid`) and
-  `$globaldata`.
+  `$globaldata`, also with arithmetic: `if (n + 1 > limit)`.
 - `else if` nests a second `when` … `endWhen` inside the outer `otherwise`.
 
 ## Pitfalls
 
-- The condition is evaluated at runtime: no arithmetic on runtime values
-  (`runtime_operator_operand`); compute with `calc` first, then compare
-  `$operationdata.calculationResult`.
 - `==` and `!=` compare strictly: `"1" == 1` is false.
 - A bare value is true when truthy: the strings `'false'` and `'0'` are true.
 - Comparisons do not chain: write `0 < x && x < 5`.

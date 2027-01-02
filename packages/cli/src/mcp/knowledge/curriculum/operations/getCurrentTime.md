@@ -26,7 +26,7 @@ timeline "main" in "#stage" using raf {
 
 - `getCurrentTime()` then `formatDate("<pattern>")`: `formatDate` needs `date`, which this
   operation provides; the result is `formattedDate`.
-- `$operationdata.timestamp` with `calc` for elapsed-time arithmetic (`calc` resolves chains).
+- Elapsed time: `$operationdata.timestamp - $globaldata.start`.
 
 ## Pitfalls
 

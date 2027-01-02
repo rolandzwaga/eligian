@@ -71,7 +71,7 @@ timeline "t" in "#a" using raf {
   it('is reported once, in the library, for all programs that import it', async () => {
     const library = write(
       'broken.eligian',
-      'library broken\n\naction act(n: number) [\n  setData({ "globaldata.x": n * 2 })\n]\n'
+      'library broken\n\naction act(n: number) [\n  setData({ "globaldata.x": n * true })\n]\n'
     );
     const files = [
       write('one.eligian', program('broken.eligian')),

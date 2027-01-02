@@ -32,7 +32,7 @@ timeline "main" in "#stage" using raf {
 
 ## Idioms
 
-- Branch on `$operationdata.scrollY` in an `if`, or compute with it in `calc`.
+- Branch on `$operationdata.scrollY` in an `if`, or compute with it: `$operationdata.scrollY / 2`.
 - Return to a spot with `scrollToPosition` after reading the offsets.
 - For content that follows scrolling, use a `using scroll` timeline instead of polling this.
 

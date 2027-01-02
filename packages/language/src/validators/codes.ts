@@ -109,7 +109,6 @@ const SOURCES = {
   run_runtime_argument: 'validator',
   runtime_concat_context: 'validator',
   runtime_concat_operand: 'validator',
-  runtime_negation_outside_condition: 'validator',
   runtime_operator_operand: 'validator',
   scroll_container_not_scrollable: 'validator',
   selector_not_in_layout: 'validator',

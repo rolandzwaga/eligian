@@ -28,6 +28,15 @@
  *    a private key (`__eligianConcat0`, ...) that is removed afterwards. When the
  *    surrounding code uses `$operationdata.result` itself, its value is saved and
  *    restored around the concatenations.
+ *
+ * 3. Other expressions (`points + 1`, `!visible`, `a > b`). Each becomes a placeholder too, and
+ *    its text is given to `evaluate` before the operation:
+ *
+ *        evaluate({ expressions: { value: "$globaldata.points + 1" } })
+ *        setVariable({ name: "next" })
+ *
+ *    An operation that resolves its own inputs, or has the expression inside an object or list,
+ *    reads it from a private key (`__eligianValue0`, ...) that is removed afterwards.
  */
 
 import { Effect } from 'effect';
@@ -58,16 +67,32 @@ export interface RuntimeConcat {
  */
 export interface RuntimeConcatCollector {
   readonly concats: RuntimeConcat[];
+  /** The texts of the other expressions */
+  readonly expressions: string[];
 }
 
-export const createRuntimeConcatCollector = (): RuntimeConcatCollector => ({ concats: [] });
+export const createRuntimeConcatCollector = (): RuntimeConcatCollector => ({
+  concats: [],
+  expressions: [],
+});
 
 /**
  * Placeholders are not property chains (so materialization ignores them until
  * they are replaced) and cannot be written in Eligian source (NUL characters).
  */
-const PLACEHOLDER_PREFIX = '\u0000eligian-concat:';
-const PLACEHOLDER_SUFFIX = '\u0000';
+const PLACEHOLDER = '\u0000eligian';
+
+type PlaceholderKind = 'concat' | 'value';
+
+const placeholder = (kind: PlaceholderKind, index: number): string =>
+  `${PLACEHOLDER}:${kind}:${index}`;
+
+function placeholderIndex(value: unknown, kind: PlaceholderKind): number | undefined {
+  const start = `${PLACEHOLDER}:${kind}:`;
+  return typeof value === 'string' && value.startsWith(start)
+    ? Number(value.slice(start.length))
+    : undefined;
+}
 
 /** Record a concatenation and return the placeholder that stands for its result. */
 export function registerRuntimeConcat(
@@ -75,19 +100,20 @@ export function registerRuntimeConcat(
   parts: readonly JsonValue[]
 ): string {
   const index = collector.concats.push({ parts }) - 1;
-  return `${PLACEHOLDER_PREFIX}${index}${PLACEHOLDER_SUFFIX}`;
+  return placeholder('concat', index);
 }
 
-function placeholderIndex(value: string): number | undefined {
-  if (!value.startsWith(PLACEHOLDER_PREFIX) || !value.endsWith(PLACEHOLDER_SUFFIX)) {
-    return undefined;
-  }
-  const index = Number(value.slice(PLACEHOLDER_PREFIX.length, -PLACEHOLDER_SUFFIX.length));
-  return Number.isInteger(index) ? index : undefined;
-}
+/** The same for another expression, by its text. */
+export const registerRuntimeExpression = (
+  collector: RuntimeConcatCollector,
+  text: string
+): string => placeholder('value', collector.expressions.push(text) - 1);
 
 /** Private operation-data key a concatenation result is copied to. */
 export const concatTempKey = (index: number): string => `__eligianConcat${index}`;
+
+/** Private operation-data key the value of an expression is put in. */
+export const valueTempKey = (index: number): string => `__eligianValue${index}`;
 
 /** Private operation-data key `$operationdata.result` is saved to. */
 export const SAVED_RESULT_KEY = '__eligianSavedResult';
@@ -107,6 +133,7 @@ export const SELF_RESOLVED: Readonly<Record<string, ReadonlySet<string> | '*'>> 
   setData: '*',
   setOperationData: '*',
   when: '*',
+  evaluate: '*',
   otherwise: '*',
 };
 
@@ -127,26 +154,35 @@ export function containsPropertyChain(value: JsonValue | undefined): boolean {
   return false;
 }
 
-function collectPlaceholders(value: JsonValue | undefined, found: Set<number>): void {
-  if (typeof value === 'string') {
-    const index = placeholderIndex(value);
-    if (index !== undefined) found.add(index);
-  } else if (Array.isArray(value)) {
-    for (const item of value) collectPlaceholders(item, found);
-  } else if (value !== null && typeof value === 'object') {
-    for (const item of Object.values(value)) collectPlaceholders(item, found);
-  }
+/** The placeholders of this kind in `value`, in the order they were made */
+function placeholdersIn(value: JsonValue | undefined, kind: PlaceholderKind): readonly number[] {
+  const found = new Set<number>();
+  const collect = (part: JsonValue | undefined): void => {
+    const index = placeholderIndex(part, kind);
+    if (index !== undefined) {
+      found.add(index);
+    } else if (part !== null && typeof part === 'object') {
+      for (const item of Object.values(part)) collect(item);
+    }
+  };
+  collect(value);
+  return [...found].sort((a, b) => a - b);
 }
 
-function replacePlaceholders(value: JsonValue, replacement: (index: number) => string): JsonValue {
-  if (typeof value === 'string') {
-    const index = placeholderIndex(value);
-    return index === undefined ? value : replacement(index);
-  }
-  if (Array.isArray(value)) return value.map(item => replacePlaceholders(item, replacement));
+function replacePlaceholders(
+  value: JsonValue,
+  kind: PlaceholderKind,
+  replacement: (index: number) => string
+): JsonValue {
+  const index = placeholderIndex(value, kind);
+  if (index !== undefined) return replacement(index);
+  if (Array.isArray(value)) return value.map(item => replacePlaceholders(item, kind, replacement));
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, replacePlaceholders(item, replacement)])
+      Object.entries(value).map(([key, item]) => [
+        key,
+        replacePlaceholders(item, kind, replacement),
+      ])
     );
   }
   return value;
@@ -194,15 +230,89 @@ export function lowerRuntimeValues(
   return operations.flatMap(op => lowerOperation(op, collector, options));
 }
 
+/**
+ * An operation that is made for `op`, after the node in the source that `op` comes from.
+ */
+const helperFor =
+  ({ sourceLocation }: OperationConfigIR) =>
+  (
+    systemName: string,
+    operationData: Record<string, JsonValue>,
+    origin: OperationOrigin
+  ): OperationConfigIR => ({
+    id: crypto.randomUUID(),
+    systemName,
+    operationData,
+    sourceLocation,
+    origin,
+  });
+
 function lowerOperation(
   op: OperationConfigIR,
   collector: RuntimeConcatCollector,
   options: LowerOptions
 ): OperationConfigIR[] {
   const data = (op.operationData ?? {}) as Record<string, JsonValue>;
-  const used = new Set<number>();
-  collectPlaceholders(data, used);
-  const concatIndices = [...used].sort((a, b) => a - b);
+  const partsUsed = placeholdersIn(data, 'concat').map(index => collector.concats[index].parts);
+  const values = placeholdersIn([data, partsUsed as JsonValue], 'value');
+  if (values.length === 0) return lowerConcats(op, collector, options);
+
+  const evaluate = (names: Record<string, JsonValue>) =>
+    helperFor(op)('evaluate', { expressions: names }, 'evaluate');
+
+  // Every value that the operation does not read itself is one expression: `evaluate` can put
+  // them where the operation looks for them.
+  const waiting = Object.entries(data).filter(
+    ([key, value]) =>
+      !resolvesItself(op.systemName, key, value) &&
+      (containsPropertyChain(value) || placeholdersIn([value], 'value').length > 0)
+  );
+  const isOneExpression = waiting.every(
+    ([, value]) => placeholderIndex(value, 'value') !== undefined
+  );
+  if (partsUsed.length === 0 && isOneExpression && waiting.length === values.length) {
+    const names = Object.fromEntries(
+      waiting.map(([key, value]) => [
+        key,
+        collector.expressions[placeholderIndex(value, 'value') ?? 0],
+      ])
+    );
+    const rest = Object.fromEntries(Object.entries(data).filter(([key]) => !(key in names)));
+    return [
+      evaluate(names),
+      { ...op, operationData: Object.keys(rest).length > 0 ? rest : undefined },
+    ];
+  }
+
+  const chainOf = (index: number) => `$operationdata.${valueTempKey(index)}`;
+  const withChains = (value: JsonValue) => replacePlaceholders(value, 'value', chainOf);
+  return [
+    evaluate(
+      Object.fromEntries(values.map(index => [valueTempKey(index), collector.expressions[index]]))
+    ),
+    ...lowerConcats(
+      { ...op, operationData: withChains(data) as Record<string, JsonValue> },
+      {
+        ...collector,
+        concats: collector.concats.map(({ parts }) => ({ parts: parts.map(withChains) })),
+      },
+      options
+    ),
+    helperFor(op)(
+      'removePropertiesFromOperationData',
+      { propertyNames: values.map(valueTempKey) },
+      'evaluate'
+    ),
+  ];
+}
+
+function lowerConcats(
+  op: OperationConfigIR,
+  collector: RuntimeConcatCollector,
+  options: LowerOptions
+): OperationConfigIR[] {
+  const data = (op.operationData ?? {}) as Record<string, JsonValue>;
+  const concatIndices = placeholdersIn(data, 'concat');
 
   // A single concatenation can be read from `$operationdata.result` directly:
   // the operation that resolves it (the materializing setOperationData, or the
@@ -214,7 +324,7 @@ function lowerOperation(
 
   const resolvedData: Record<string, JsonValue> = {};
   for (const [key, value] of Object.entries(data)) {
-    resolvedData[key] = replacePlaceholders(value, resultChain);
+    resolvedData[key] = replacePlaceholders(value, 'concat', resultChain);
   }
 
   const materialized: Record<string, JsonValue> = {};
@@ -231,18 +341,7 @@ function lowerOperation(
     return [op];
   }
 
-  const sourceLocation = op.sourceLocation;
-  const helper = (
-    systemName: string,
-    operationData: Record<string, JsonValue>,
-    origin: OperationOrigin
-  ): OperationConfigIR => ({
-    id: crypto.randomUUID(),
-    systemName,
-    operationData,
-    sourceLocation,
-    origin,
-  });
+  const helper = helperFor(op);
   const setOperationData = (properties: Record<string, JsonValue>, origin: OperationOrigin) =>
     helper('setOperationData', { properties }, origin);
 

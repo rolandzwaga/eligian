@@ -19,6 +19,7 @@ import { declaredType } from './expression-types.js';
 import { type Misfit, misfits, type Place } from './misfits.js';
 import {
   implicitArguments,
+  OPERATOR,
   type ParameterUse,
   usesOfParameter,
   whenCalled,
@@ -296,4 +297,8 @@ export function actionArgumentProblems(
 }
 
 const describeUse = ({ receiver, input }: ParameterUse): string =>
-  receiver === 'for' ? "the 'for' that goes through it" : `'${input}' of '${receiver}'`;
+  receiver === 'for'
+    ? "the 'for' that goes through it"
+    : receiver === OPERATOR
+      ? `the operator '${input}' in it`
+      : `'${input}' of '${receiver}'`;

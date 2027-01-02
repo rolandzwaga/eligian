@@ -37,38 +37,12 @@ describe('Unary negation (!) in expressions', () => {
     return ops.find(op => op.systemName === 'setData')?.operationData?.properties;
   }
 
-  async function transformError(code: string) {
-    const program = await ctx.parseOrThrow(code);
-    const result = await Effect.runPromise(Effect.result(transformAST(program)));
-    if (result._tag !== 'Failure') {
-      throw new Error(`Expected a transform failure, got ${JSON.stringify(result.success)}`);
-    }
-    return result.failure;
-  }
-
-  describe('runtime operands are rejected instead of folding to false', () => {
-    test.each([
-      ['parameter', 'flag: boolean', 'setData({"a": !flag})'],
-      ['numeric parameter', 'n: number', 'setData({"a": !n})'],
-      ['system property', '', 'setData({"a": !@@currentItem})'],
-      ['property chain', '', 'setData({"a": !$operationdata.flag})'],
-    ])('%s', async (_label, params, body) => {
-      const error = await transformError(actionWith(params, body));
-      expect(error).toMatchObject({ _tag: 'TransformError', kind: 'InvalidExpression' });
-      expect((error as { message: string }).message).toContain('Negation');
-    });
-
-    test('runtime action variable', async () => {
-      const error = await transformError(
-        actionWith('', 'const v = $operationdata.foo\n      setData({"a": !@v})')
-      );
-      expect(error).toMatchObject({ _tag: 'TransformError', kind: 'InvalidExpression' });
-    });
-
-    test('carries a source location', async () => {
-      const error = await transformError(actionWith('flag', 'setData({"a": !flag})'));
-      expect((error as { location?: unknown }).location).toBeDefined();
-    });
+  test('a runtime operand is negated while playing, not folded to false', async () => {
+    const program = await ctx.parseOrThrow(actionWith('flag: boolean', 'log(!flag)'));
+    const { config } = await Effect.runPromise(transformAST(program));
+    expect(
+      config.actions[0].startOperations.find(op => op.systemName === 'evaluate')?.operationData
+    ).toEqual({ expressions: { logValue: '!$operationdata.flag' } });
   });
 
   describe('compile-time constant operands still fold', () => {

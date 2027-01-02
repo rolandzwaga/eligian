@@ -30,7 +30,7 @@ timeline "main" in "#stage" using raf {
 
 ## Idioms
 
-- `clearOperationData(["result", "calculationResult"])` drops intermediate outputs and keeps
+- `clearOperationData(["result", "mathResult"])` drops intermediate outputs and keeps
   the selection.
 - In an action, a bare `clearOperationData()` before later uses of a parameter compiles to a
   `setOperationData` with `override` that keeps only the parameters still needed.

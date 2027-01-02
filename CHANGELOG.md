@@ -6,6 +6,20 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 
 ## Unreleased
 
+### Added
+
+- **Expressions with values that are only known while playing.** Arithmetic (`+ - * / % **`), comparisons, `&&`, `||` and `!` work with parameters, variables, loop values and `$globaldata` now, in the arguments of operations and actions, in a `const` of an action, in a `with` and in an `if`:
+
+  ```eligian
+  setData({ "$globaldata.points": $globaldata.points + 1 })
+  show(@@loopIndex + 1, !visible)
+  setElementText($globaldata.name || "nobody")
+  if (n * 2 > limit) { addClass("halfway") }
+  ```
+
+  Before, you needed `calc` and `$operationdata.calculationResult`, and a comparison only worked in an `if`. Texts can be joined in a condition too (`if ("#" + id == selected)`).
+- Arithmetic with what is certainly no number (`label * 2` with `label: string`) is an error (`runtime_operator_operand`), and an argument that the action calculates with is checked as a number, a warning.
+
 ### Changed
 
 - **What only Eligius' lint found is checked in the program itself now**, at the exact place, in VS Code while you type, and also in a program with other errors:
@@ -16,10 +30,12 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
   - `invalid-condition`: a raw `when("…")` whose text is no condition, by Eligius' own parser. What it reads from `$operationdata` is checked too, as in an `if`.
   - `breakForEach()` and `continueForEach()` outside a loop, `runChoreography` with a wrong name in a constant, and a `tween` without a `duration` in an open event have the code of their normal form.
 - **An event action with the name of an action** is an error (`event_action_name_conflict`, was a warning): the engine refuses it.
-- The lint still runs on what the compiler makes, for what only shows there. `eligius-W352` is gone: it is `unknown-message`. An `// eligian-ignore` with that code has to go.
+- The lint still runs on what the compiler makes, for what only shows there. The code `runtime_negation_outside_condition` is gone. `eligius-W352` is gone: it is `unknown-message`. An `// eligian-ignore` with that code has to go.
 
 ### Fixed
 
+- `setElementText` takes a number or a boolean without a message, as the engine does.
+- A text with both kinds of quotes in the condition of an `if` was refused.
 - **An `if` with an apostrophe in a text** (`label == "it's" && expression == "a"`) compared a parameter with the name `expression` wrongly after that text.
 
 ## CLI 1.20.0 and extension 1.16.0 (2027-01-02)

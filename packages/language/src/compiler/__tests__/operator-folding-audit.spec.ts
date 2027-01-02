@@ -186,32 +186,7 @@ describe('Operator parsing and folding (audit 2026-10-22)', () => {
     });
   });
 
-  describe('operators on runtime values are errors, not inert strings', () => {
-    test.each([
-      [
-        'parameter arithmetic',
-        'x: number',
-        'animate({left: x + 10}, 500)',
-        "Arithmetic operator '+'",
-      ],
-      ['system property', '', 'setData({"a": @@loopIndex * 100})', "Arithmetic operator '*'"],
-      ['property chain', '', 'setData({"a": $operationdata.n - 1})', "Arithmetic operator '-'"],
-      ['unary minus', 'x', 'setData({"a": -x})', "Arithmetic operator '-'"],
-      ['comparison', 'x', 'setData({"a": x > 5})', "Operator '>' on runtime values"],
-      ['logical', 'x', 'setData({"a": x || "d"})', "Operator '||' on runtime values"],
-      [
-        'runtime action variable',
-        '',
-        'const v = $operationdata.foo\n      setData({"a": @v + 1})',
-        "Arithmetic operator '+'",
-      ],
-    ])('%s', async (_label, params, body, message) => {
-      const error = await transformFailure(actionWith(params, body));
-      expect(error).toMatchObject({ _tag: 'TransformError', kind: 'InvalidExpression' });
-      expect(error.message).toContain(message);
-      expect(error.location).toBeDefined();
-    });
-
+  describe('operators on runtime values', () => {
     test.each([
       ['null == $globaldata.x', '$globaldata.x == null', 'null == $globaldata.x'],
       ['null || $globaldata.x', '$globaldata.x || null', 'null || $globaldata.x'],

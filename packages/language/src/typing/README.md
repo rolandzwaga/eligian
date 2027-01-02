@@ -35,6 +35,7 @@ action fade(ms) [ selectElement("#a") animate({ opacity: 1 }, ms) ]
 | `inferred-types.ts` | All the uses of a parameter as one type, for the editor |
 | `misfits.ts`, `check-arguments.ts` | Where a value does not fit, and what to say about it |
 | `check-control-flow.ts` | Whether a value fits as the condition of an `if`, and as the list of a `for` |
+| `check-operators.ts` | Whether what an operator calculates with can be a number |
 | `engine-failures.ts` | With which values an operation throws or does nothing, and the limits of its numbers |
 | `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)) |
 | `follow.ts` | The steps of an event, into the actions that it calls: which expression of the program a parameter stands for (`writtenAt`), and which ways of an `if` can be taken (`waysOf`) |

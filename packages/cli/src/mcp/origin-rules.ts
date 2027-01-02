@@ -55,6 +55,10 @@ export const ORIGIN_RULES: Readonly<Record<OperationOrigin, OriginRule>> = {
     rule: 'A string built from parts (`a + b`, template text): setOperationData with the parts, concatenateStrings, and a removePropertiesFromOperationData that clears the temporary keys afterwards.',
     docs: 'map-control-flow-and-data',
   },
+  evaluate: {
+    rule: 'An expression with a runtime value (`n + 1`, `!visible`, `a > b`): `evaluate` works it out before the operation, into the input it is for or, inside an object or list, into a temporary key that a removePropertiesFromOperationData clears afterwards.',
+    docs: 'map-control-flow-and-data',
+  },
   'saved-result': {
     rule: "Keeps an earlier operation's result across a string concatenation: a setOperationData saves operationData.result before it and another puts it back after it.",
     docs: 'map-control-flow-and-data',

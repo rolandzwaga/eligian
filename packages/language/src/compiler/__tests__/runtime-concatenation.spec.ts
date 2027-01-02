@@ -11,7 +11,7 @@ import { beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { createEligianServices } from '../../eligian-module.js';
 import type { Program } from '../../generated/ast.js';
 import { transformAST } from '../ast-transformer.js';
-import { RUNTIME_CONCAT_CONTEXT_MESSAGE } from '../runtime-concat.js';
+import { RUNTIME_EXPRESSION_CONTEXT_MESSAGE } from '../runtime-concat.js';
 import type { OperationConfigIR } from '../types/eligius-ir.js';
 
 /**
@@ -353,19 +353,9 @@ timeline "t" in ".c" using raf {}`);
   });
 
   describe('rejected', () => {
-    test('arithmetic on untyped runtime values is still an error', async () => {
-      const error = await compileError(`action show(a, b) [ log(a + b) ]`);
-      expect(error.message).toContain("Arithmetic operator '+'");
-    });
-
-    test('addition before the first string is arithmetic, as in JavaScript', async () => {
-      const error = await compileError(`action show(a, b) [ log(a + b + "s") ]`);
-      expect(error.message).toContain("Arithmetic operator '+'");
-    });
-
     test('a concatenation in a for collection is reported', async () => {
       const error = await compileError(`action show(id) [ for (x in "a" + id) { log() } ]`);
-      expect(error.message).toBe(RUNTIME_CONCAT_CONTEXT_MESSAGE);
+      expect(error.message).toBe(RUNTIME_EXPRESSION_CONTEXT_MESSAGE);
     });
 
     test('objects cannot be concatenated', async () => {

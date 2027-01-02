@@ -11,6 +11,7 @@ import {
   type Expression,
   isActionDefinition,
   isArrayLiteral,
+  isBinaryExpression,
   isForStatement,
   isObjectProperty,
   isOperationCall,
@@ -18,12 +19,14 @@ import {
   isPropertyChainReference,
   isStaggerBlock,
   isSystemPropertyReference,
+  isUnaryExpression,
   isWithStatement,
   type OperationCall,
   type Parameter,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { changedNames, conditionsAround, fillingOf } from './branch-conditions.js';
+import { calculatedWith } from './check-operators.js';
 import { ALWAYS, all, type Condition, fillIn, sameName, UNKNOWN } from './conditions.js';
 import { readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
@@ -39,9 +42,12 @@ import {
   type Type,
 } from './types.js';
 
+/** The receiver of a value that is calculated with; the input is the operator */
+export const OPERATOR = 'operator';
+
 export interface ParameterUse {
   readonly type: Type;
-  /** The operation, the controller, or `for` */
+  /** The operation, the controller, `for`, or `OPERATOR` */
   readonly receiver: string;
   /** The parameter of the receiver */
   readonly input: string;
@@ -268,6 +274,11 @@ export function usesOf(
       note(node, node.collection, [
         { type: LIST, receiver: 'for', input: 'collection', when: ALWAYS, depth: 0 },
       ]);
+    } else if (isBinaryExpression(node) || isUnaryExpression(node)) {
+      const type = base('number');
+      for (const operand of calculatedWith(node)) {
+        note(node, operand, [{ type, receiver: OPERATOR, input: node.op, when: ALWAYS, depth: 0 }]);
+      }
     } else if (isOperationCall(node)) {
       calls.push([node, calledAction(node)]);
       node.args.forEach((argument, index) => {

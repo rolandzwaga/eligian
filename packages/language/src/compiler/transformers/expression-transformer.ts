@@ -15,19 +15,16 @@ import {
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
 } from '../../utils/time-constants.js';
-import {
-  evaluateExpression,
-  resolveConstant,
-  runtimeOperatorMessage,
-} from '../expression-evaluator.js';
+import { evaluateExpression, resolveConstant } from '../expression-evaluator.js';
 import {
   getConcatOperands,
-  RUNTIME_CONCAT_CONTEXT_MESSAGE,
   RUNTIME_CONCAT_OPERAND_MESSAGE,
+  RUNTIME_EXPRESSION_CONTEXT_MESSAGE,
 } from '../runtime-concat.js';
 import type { ConstantMap } from '../types/constant-folding.js';
 import type { JsonValue } from '../types/eligius-ir.js';
-import { registerRuntimeConcat } from './runtime-values.js';
+import { expressionText } from './expression-text.js';
+import { registerRuntimeConcat, registerRuntimeExpression } from './runtime-values.js';
 import { createEmptyScope, type ScopeContext } from './scope.js';
 import { getSourceLocation } from './source-location.js';
 
@@ -211,54 +208,11 @@ export const transformExpression = (
         if (concatOperands && !evaluateExpression(expr, constantsInScope(scope)).canEvaluate) {
           return yield* transformRuntimeConcat(expr, concatOperands, scope);
         }
-        // Binary expression: 10 + 5
-        // Transform the operands first so their own errors (unresolved
-        // references, runtime negation, ...) surface at the innermost node.
-        yield* transformExpression(expr.left, scope);
-        yield* transformExpression(expr.right, scope);
-        // Only compile-time constants can be emitted: Eligius resolves a
-        // property chain only as a whole string, so an expression over a
-        // runtime value has no JSON form (if conditions are serialized by
-        // condition-transformer.ts instead).
-        return yield* foldConstantOperation(expr, expr.op, false, scope);
+        return yield* transformOperator(expr, scope);
       }
 
-      case 'UnaryExpression': {
-        // Unary expression: !flag, -value
-        yield* transformExpression(expr.operand, scope);
-
-        switch (expr.op) {
-          case '!': {
-            // Fold only compile-time constants. The transformed operand cannot
-            // tell us that: a runtime reference becomes a non-empty
-            // property-chain string ('$operationdata.flag'), and JS `!` on it is
-            // always `false`. Ask the constant evaluator instead, which resolves
-            // literals and constant references by their actual declaration.
-            const folded = evaluateExpression(expr.operand, constantsInScope(scope));
-            if (folded.canEvaluate) {
-              return !folded.value;
-            }
-            // Eligius has no runtime negation outside conditions, so emitting
-            // anything here would be silently wrong.
-            return yield* Effect.fail({
-              _tag: 'TransformError' as const,
-              kind: 'InvalidExpression' as const,
-              message:
-                'Negation of runtime values (parameters, variables, system properties) is only supported inside if/when conditions',
-              location: getSourceLocation(expr),
-            });
-          }
-          case '-':
-            return yield* foldConstantOperation(expr, expr.op, true, scope);
-          default:
-            return yield* Effect.fail({
-              _tag: 'TransformError' as const,
-              kind: 'InvalidExpression' as const,
-              message: `Unknown unary operator: ${(expr as any).op}`,
-              location: getSourceLocation(expr),
-            });
-        }
-      }
+      case 'UnaryExpression':
+        return yield* transformOperator(expr, scope);
 
       case 'TimeValue':
         // `7s` means something as a time constant's value, and as an argument that is a time
@@ -283,7 +237,7 @@ export const transformExpression = (
  * Transform a runtime string concatenation into a placeholder for its result.
  *
  * Each operand is transformed on its own, so a non-string operation inside the
- * chain (`"a" + (x * 2)`) reports its own error. Constant operands become
+ * chain (`"a" + (x * 2)`) is calculated first. Constant operands become
  * strings at compile time with JavaScript's `+` semantics; runtime operands stay
  * property chains for `concatenateStrings` to join (a runtime null/undefined
  * becomes an empty string there, as in Array.join).
@@ -318,12 +272,7 @@ const transformRuntimeConcat = (
     }
 
     if (!scope.runtimeConcats) {
-      return yield* Effect.fail({
-        _tag: 'TransformError' as const,
-        kind: 'InvalidExpression' as const,
-        message: RUNTIME_CONCAT_CONTEXT_MESSAGE,
-        location: getSourceLocation(expr),
-      });
+      return yield* notHere(expr);
     }
     return registerRuntimeConcat(scope.runtimeConcats, parts);
   });
@@ -333,36 +282,27 @@ const constantsInScope = (scope: ScopeContext): ConstantMap =>
   new Map([...scope.programConstants.entries(), ...scope.scopedConstants.entries()]);
 
 /**
- * Fold an operator expression whose operands have already been transformed.
- *
- * The transformed operands cannot be used for this: a runtime reference
- * becomes a property-chain string ('$operationdata.x'), indistinguishable from
- * a string literal. The constant evaluator resolves literals and constant
- * references by their declaration, so it tells constants and runtime values
- * apart:
- * - constant: emit the folded value
- * - invalid constant (division/modulo by zero, wrong operand type, non-finite
- *   result): compile error, there is no value to emit
- * - runtime operand: compile error. Eligius resolves property chains only as
- *   whole strings, so `x + 10` cannot be emitted (it used to become the inert
- *   string '("$operationdata.x" + 10)').
+ * An operator expression: its value when it is constant, else a placeholder for the value that
+ * Eligius' `evaluate` gives (see runtime-values.ts). An all-constant expression without a valid
+ * value (division by zero, a wrong type) is an error.
  */
-const foldConstantOperation = (
+const transformOperator = (
   expr: Expression,
-  op: string,
-  unary: boolean,
   scope: ScopeContext
-): Effect.Effect<JsonValue, TransformError> => {
-  const folded = evaluateExpression(expr, constantsInScope(scope));
-  if (folded.canEvaluate) {
-    return Effect.succeed(folded.value ?? null);
-  }
-  return Effect.fail({
+): Effect.Effect<JsonValue, TransformError> =>
+  Effect.gen(function* () {
+    const part = yield* expressionText(expr, scope, transformExpression);
+    if (part.kind === 'literal') return part.value;
+    return scope.runtimeConcats
+      ? registerRuntimeExpression(scope.runtimeConcats, part.text)
+      : yield* notHere(expr);
+  });
+
+/** An expression with runtime values where the compiler cannot put the operations for it */
+const notHere = (expr: Expression) =>
+  Effect.fail({
     _tag: 'TransformError' as const,
     kind: 'InvalidExpression' as const,
-    message: folded.error?.invalid
-      ? (folded.error.reason ?? 'Invalid constant expression')
-      : runtimeOperatorMessage(op, unary),
+    message: RUNTIME_EXPRESSION_CONTEXT_MESSAGE,
     location: getSourceLocation(expr),
   });
-};
