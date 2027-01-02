@@ -60,6 +60,8 @@ export interface ParameterUse {
   readonly depth: number;
   /** The receiver does without it too */
   readonly optional?: boolean;
+  /** It is an item of the list that `input` is */
+  readonly isItem?: true;
 }
 
 type Uses = ReadonlyMap<string, readonly ParameterUse[]>;
@@ -119,7 +121,11 @@ export function askedAt(
     return uses.map(use => ({ ...use, type: listOf(use.type) }));
   }
   if (isArrayLiteral(container)) {
-    return askedAt(container, visiting).map(use => ({ ...use, type: itemType(use.type) }));
+    return askedAt(container, visiting).map(use => ({
+      ...use,
+      type: itemType(use.type),
+      isItem: true,
+    }));
   }
   if (!isObjectProperty(container)) return [];
   return askedAt(container.$container, visiting).map(use => {
@@ -184,12 +190,13 @@ const fieldReadsIn = (argument: Expression): readonly Expression[] =>
     .filter(node => (partOf(node)?.path.length ?? 0) > 0)
     .toArray();
 
+/** It is the field or the item, and no part of a calculation */
+const isWhole = (node: AstNode): boolean =>
+  isObjectProperty(node.$container) || isArrayLiteral(node.$container);
+
 /** The parameters that are a field or an item in the argument: `{ duration: ms }` */
 const partsOf = (argument: Expression): readonly Expression[] =>
-  AstUtils.streamAllContents(argument)
-    .filter(isParameterReference)
-    .filter(node => isObjectProperty(node.$container) || isArrayLiteral(node.$container))
-    .toArray();
+  AstUtils.streamAllContents(argument).filter(isParameterReference).filter(isWhole).toArray();
 
 /** The value itself can be anything there, but the field has to exist */
 const readIn = (call: OperationCall, index: number): readonly ParameterUse[] => [
@@ -281,18 +288,19 @@ export function usesOf(
       }
     } else if (isOperationCall(node)) {
       calls.push([node, calledAction(node)]);
+      // `optional` is about the whole argument
+      const whole = (part: Expression) =>
+        askedAt(part, inside).map(use => ({ ...use, optional: false }));
       node.args.forEach((argument, index) => {
         if (partOf(argument)) {
           note(node, argument, argumentUses(node, index, inside));
         } else {
-          for (const read of fieldReadsIn(argument)) note(node, read, readIn(node, index));
+          for (const read of fieldReadsIn(argument)) {
+            note(node, read, readIn(node, index));
+            if (isWhole(read)) note(node, read, whole(read));
+          }
           for (const part of partsOf(argument)) {
-            // `optional` is about the whole argument
-            note(
-              node,
-              part,
-              askedAt(part, inside).map(use => ({ ...use, optional: false }))
-            );
+            note(node, part, whole(part));
           }
         }
       });

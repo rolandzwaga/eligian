@@ -6,38 +6,53 @@
  * `engine-failures.spec.ts` runs the operations of the installed Eligius against this table.
  */
 
-/** `unknown`: a text that is not in the fixed list of the parameter */
-export type WrongValue = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'unknown';
+import { base, LIST, OBJECT, type Type } from './types.js';
 
-const NO_LIST: readonly WrongValue[] = ['string', 'number', 'boolean', 'object'];
-const NO_TEXT: readonly WrongValue[] = ['number', 'boolean', 'object', 'array'];
-const NO_OBJECT: readonly WrongValue[] = ['string', 'number', 'boolean', 'array'];
-const NO_NUMBER: readonly WrongValue[] = ['string', 'boolean', 'object', 'array'];
+/** `unknown`: a text that is not in the fixed list of the parameter */
+export type WrongValue = 'string' | 'number' | 'boolean' | 'object' | 'array' | 'unknown' | 'null';
+
+const NO_LIST: readonly WrongValue[] = ['string', 'number', 'boolean', 'object', 'null'];
+const NO_TEXT: readonly WrongValue[] = ['number', 'boolean', 'object', 'array', 'null'];
+const NO_OBJECT: readonly WrongValue[] = ['string', 'number', 'boolean', 'array', 'null'];
+const NO_NUMBER: readonly WrongValue[] = ['string', 'boolean', 'object', 'array', 'null'];
+const withoutNull = (values: readonly WrongValue[]) => values.filter(each => each !== 'null');
 const NOT_IN_LIST: readonly WrongValue[] = [...NO_TEXT, 'unknown'];
 
 export const THROWS: Readonly<Record<string, readonly WrongValue[]>> = {
+  'filterArray.arrayData': NO_LIST,
+  'findInArray.arrayData': NO_LIST,
+  'sortArray.arrayData': NO_LIST,
+  'formatDate.date': ['object', 'array', 'null'],
+  'formatText.textContent': NO_TEXT,
+  'invokeObjectMethod.instance': NO_OBJECT,
+  'replaceString.textContent': NO_TEXT,
+  'replaceText.textContent': NO_TEXT,
+  'splitString.textContent': NO_TEXT,
+  'substringText.textContent': NO_TEXT,
+  'setElementText.text': ['null'],
+
   'addGlobalsToOperation.globalProperties': NO_LIST,
   'animateParameter.easing': ['unknown'],
   'announceToScreenReader.message': NO_TEXT,
-  'broadcastEvent.eventArgs': NO_LIST,
+  'broadcastEvent.eventArgs': withoutNull(NO_LIST),
   'calc.operator': NOT_IN_LIST,
-  'clearOperationData.properties': NO_LIST,
+  'clearOperationData.properties': withoutNull(NO_LIST),
   'clearStorage.key': NO_TEXT,
   'clearStorage.storageType': NOT_IN_LIST,
-  'compareDate.date1': ['object', 'array'],
-  'compareDate.date2': ['object', 'array'],
+  'compareDate.date1': ['object', 'array', 'null'],
+  'compareDate.date2': ['object', 'array', 'null'],
   'concatenateStrings.strings': NO_LIST,
   'createElement.elementName': ['number', 'object'],
   'formatDate.format': NO_TEXT,
   'formatText.transformation': NOT_IN_LIST,
   'getAttributesFromElement.attributeNames': NO_LIST,
-  'getElementDimensions.modifier': NO_TEXT,
+  'getElementDimensions.modifier': withoutNull(NO_TEXT),
   'httpDelete.url': NO_TEXT,
   'httpPost.headers': NO_OBJECT,
   'httpPost.url': NO_TEXT,
   'httpPut.headers': NO_OBJECT,
   'httpPut.url': NO_TEXT,
-  'invokeObjectMethod.methodArguments': NO_LIST,
+  'invokeObjectMethod.methodArguments': withoutNull(NO_LIST),
   'invokeObjectMethod.methodName': NO_TEXT,
   'loadFromStorage.key': NO_TEXT,
   'loadFromStorage.storageType': NOT_IN_LIST,
@@ -50,19 +65,41 @@ export const THROWS: Readonly<Record<string, readonly WrongValue[]>> = {
   'saveToStorage.storageType': NOT_IN_LIST,
   'scrollToPosition.x': NO_NUMBER,
   'scrollToPosition.y': NO_NUMBER,
-  'setData.properties': ['string', 'array'],
-  'setElementAttributes.attributes': ['number', 'boolean', 'array'],
+  'setData.properties': ['string', 'array', 'null'],
+  'setElementAttributes.attributes': ['number', 'boolean', 'array', 'null'],
   'setElementContent.insertionType': NOT_IN_LIST,
-  'setGlobalData.propertyNames': ['number', 'boolean', 'object'],
-  'setStyle.properties': ['number', 'boolean'],
+  'setGlobalData.propertyNames': ['number', 'boolean', 'object', 'null'],
+  'setStyle.properties': ['number', 'boolean', 'null'],
   'substringText.start': NO_NUMBER,
+};
+
+/** What the operations read that an earlier one left: the metadata of Eligius calls it all an object */
+export const DEPENDENCY_TYPES: Readonly<Record<string, Type>> = {
+  arrayData: LIST,
+  controllerInstance: OBJECT,
+  // A `Date` is an object
+  date: { kind: 'union', of: [base('string'), base('number'), OBJECT] },
+  instance: OBJECT,
+  // The metadata calls what an operation selects an object
+  selectedElement: { kind: 'union', of: [{ kind: 'runtime', name: 'jQuery' }, OBJECT] },
+  textContent: base('string'),
+};
+
+/** For a reader */
+export const DEPENDENCY_NAMES: Readonly<Record<string, string>> = {
+  arrayData: 'a list',
+  controllerInstance: 'a controller',
+  date: 'a date',
+  instance: 'an object',
+  selectedElement: 'an element',
+  textContent: 'a text',
 };
 
 /** Nothing happens, or nothing is found */
 export const DOES_NOTHING: Readonly<Record<string, readonly WrongValue[]>> = {
   'for.collection': ['number', 'boolean', 'object'],
   'selectElement.selector': NO_TEXT,
-  'validateForm.validationRules': NO_OBJECT,
+  'validateForm.validationRules': withoutNull(NO_OBJECT),
 };
 
 /** A browser throws on a value that is not in the list (WebIDL); jsdom has no scrolling */

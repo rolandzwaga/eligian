@@ -69,8 +69,9 @@ describe('constant-list literals (spec 060 FR-005)', () => {
     expect(errors[0].message).toContain(`expects one of: overwrite, append, prepend; got ${got}`);
   });
 
-  it('null leaves it out', async () => {
-    expect(await errorsOf(program('selectElement("#a") setElementContent("x", null)'))).toEqual([]);
+  it('null is a value, which the engine refuses', async () => {
+    const errors = await errorsOf(program('selectElement("#a") setElementContent("x", null)'));
+    expect(errors.map(({ code }) => code)).toEqual(['parameter_type']);
   });
 
   it('a misspelt easing: one parameter_type error with did-you-mean', async () => {

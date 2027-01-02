@@ -190,12 +190,12 @@ describe('Library Validation', () => {
 
       action slideIn(selector: string, duration: number) [
         selectElement(selector)
-        animate({transform: 'translateX(0)'}, duration)
+        animate({left: 0}, duration)
       ]
 
       action slideOut(selector: string, duration: number) [
         selectElement(selector)
-        animate({transform: 'translateX(100%)'}, duration)
+        animate({left: '100%'}, duration)
       ]
 
       private action resetOpacity(selector: string) [
@@ -288,7 +288,7 @@ describe('Library Validation', () => {
 
       action customSlideIn(selector: string) [
         selectElement(selector)
-        animate({transform: "translateX(0)"}, 500)
+        animate({left: 0}, 500)
       ]
     `;
 

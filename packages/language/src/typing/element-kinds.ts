@@ -130,7 +130,7 @@ interface Here {
 }
 
 export interface ElementFinding extends Place {
-  readonly code: 'element-kind' | 'unknown-field';
+  readonly code: 'element-kind' | 'refused-value' | 'unknown-field';
   readonly message: string;
   readonly suggestions?: readonly string[];
 }
@@ -181,6 +181,9 @@ export interface ElementUse {
   readonly here: Here;
 }
 
+const asksOfElement = (signature: OperationSignature | undefined): boolean =>
+  signature?.element !== undefined || signature?.systemName === 'reparentElement';
+
 const isIn = (program: Program, node: AstNode) => AstUtils.findRootNode(node) === program;
 
 /** Every element that is used in the events and actions of `program`, with each way it is selected */
@@ -195,7 +198,7 @@ export function followElements(program: Program, onUse: (use: ElementUse) => voi
       .filter(isOperationCall)
       .some(call => {
         const callee = calledAction(call);
-        return callee ? asks(callee) : receiverOf(call)?.signature.element !== undefined;
+        return callee ? asks(callee) : asksOfElement(receiverOf(call)?.signature);
       });
     asking.set(action, answer);
     return answer;
@@ -246,7 +249,7 @@ export function followElements(program: Program, onUse: (use: ElementUse) => voi
     const receiver = receiverOf(step);
     if (!receiver) return now;
     const { signature, from } = receiver;
-    if (signature.element) {
+    if (asksOfElement(signature)) {
       for (const selected of now) if (selected) onUse({ signature, call: step, selected, here });
     }
     if (from > 0) return now;
@@ -319,7 +322,7 @@ export function elementFindings(program: Program, page: PageElements): readonly 
 
   const check = ({ signature, call, selected, here }: ElementUse) => {
     const { element, systemName } = signature;
-    if (!element) return;
+    if (!element) return checkMove(call, selected.selector, here);
     const [action] = here.scope.actions.slice(-1);
     const owner = `'${systemName}'${action ? ` in '${action.name}'` : ''}`;
     const { selector } = selected;
@@ -333,6 +336,24 @@ export function elementFindings(program: Program, page: PageElements): readonly 
     } else if (systemName === 'validateForm') {
       checkRules(call, selector, here);
     }
+  };
+
+  /** An element cannot go into itself, or into what is inside it */
+  const checkMove = (call: OperationCall, selector: string, here: Here) => {
+    const written = call.args[0] && writtenAt(call.args[0], here.scope)?.expression;
+    const target = written && typeOf(written);
+    const moved = page.elementsOf(selector);
+    if (!written || target?.kind !== 'literal' || typeof target.value !== 'string' || !moved)
+      return;
+    const parents = page.elementsOf(target.value);
+    if (parents?.length !== 1) return;
+    const [parent] = parents;
+    if (!moved.some(each => each === parent || descendants(each).includes(parent))) return;
+    const at = isHere(written) ? { node: written } : here.call && { node: here.call };
+    if (!at) return;
+    const where = moved.includes(parent) ? 'the element itself' : `inside '${selector}'`;
+    const message = `'reparentElement' cannot move '${selector}' into '${target.value}', which is ${where}`;
+    found({ ...at, code: 'refused-value', message });
   };
 
   const checkRules = (call: OperationCall, selector: string, here: Here) => {

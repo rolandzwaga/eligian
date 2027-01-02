@@ -251,7 +251,7 @@ timeline "Eligian Demo" in "#container" using raf {
     showSlide("outro", 1500)
     selectElement("#outro")
     addClass("closing")
-    animate({ opacity: 1, transform: "scale(1.2)" }, 2000)
+    animate({ opacity: 1 }, 2000)
   ] [
     selectElement("#outro")
     removeClass("closing")

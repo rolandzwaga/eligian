@@ -103,6 +103,8 @@ Done on 2027-01-02. The table is `packages/cli/src/__tests__/mistakes.ts`, in on
 
 Names and numbers of arguments of `math`, and the easings, come from the metadata of Eligius. An easing that a host module mentions is silent. So is one for a program that gets jQuery UI from its host.
 
+Done on 2027-01-02. The rules are in `packages/language/src/typing/refusals.ts` (`refused-value`) and, for what an earlier operation left, in the table of `engine-failures.ts` (`operation-data-type`); `engine-failures.spec.ts` runs both against the installed Eligius. Q2: none of these errors can be silenced. Also found: `null` where the engine needs a value, attributes of a `LabelController`, unknown placeholders of `PositionTextController`, an empty address or storage key. Differences from the table: `substring-reversed` gives a useful result (JavaScript swaps the two), so it moved to phase 11, and a `PositionTextController` with a translation without placeholders does not throw, so it moved to phase 9. The names of the easings are written down, not taken from the metadata, which has none. The check found a real mistake in `examples/libraries/animations.eligian`: five of its actions animated `transform`, which jQuery cannot, so they did nothing. `check:examples`: 3.2 s.
+
 ### Phase 3: names that are set in one place and read in another
 
 1. **Global data** (D1, D3): an index of what sets each name (`setData`, `setGlobalData`, in every library that the program uses) with its type. From that: never set, set later, the wrong type, an unknown field. Hover, completion and *Did you mean* use the same index.

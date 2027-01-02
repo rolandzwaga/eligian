@@ -49,7 +49,6 @@ describe('a parameter without an annotation', () => {
 
   test.each([
     ['a fitting value', `${PLACE}`, 'place("x", "append")'],
-    ['null leaves it out', `${PLACE}`, 'place("x", null)'],
     ['what is only known while playing', `${PLACE}`, 'place("x", $globaldata.mode)'],
     [
       'a use under a condition on a parameter',

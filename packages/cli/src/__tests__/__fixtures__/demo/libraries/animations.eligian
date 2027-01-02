@@ -34,8 +34,8 @@ action fadeOut(selector: string, duration: number) [
  */
 action slideInLeft(selector: string, duration: number) [
   selectElement(selector)
-  setStyle({ transform: "translateX(-100%)" })
-  animate({ transform: "translateX(0)" }, duration)
+  setStyle({ position: "relative", left: "-100%" })
+  animate({ left: "0%" }, duration)
 ]
 
 /**
@@ -45,8 +45,8 @@ action slideInLeft(selector: string, duration: number) [
  */
 action slideInRight(selector: string, duration: number) [
   selectElement(selector)
-  setStyle({ transform: "translateX(100%)" })
-  animate({ transform: "translateX(0)" }, duration)
+  setStyle({ position: "relative", left: "100%" })
+  animate({ left: "0%" }, duration)
 ]
 
 /**
@@ -56,7 +56,8 @@ action slideInRight(selector: string, duration: number) [
  */
 action slideOut(selector: string, duration: number) [
   selectElement(selector)
-  animate({ transform: "translateX(100%)" }, duration)
+  setStyle({ position: "relative" })
+  animate({ left: "100%" }, duration)
 ]
 
 /**
@@ -67,8 +68,13 @@ action slideOut(selector: string, duration: number) [
  */
 action scaleIn(selector: string, scale: number, duration: number) [
   selectElement(selector)
-  setStyle({ transform: "scale(0)" })
-  animate({ transform: "scale(" + scale + ")" }, duration)
+  setStyle({ transition: "none", transform: "scale(0)" })
+  // Asking for the size makes the browser draw this first
+  getElementDimensions()
+  setStyle({
+    transition: "transform " + duration + "ms cubic-bezier(0.34, 1.56, 0.64, 1)",
+    transform: "scale(" + scale + ")"
+  })
 ]
 
 /**
@@ -79,7 +85,8 @@ action scaleIn(selector: string, scale: number, duration: number) [
  */
 action rotate(selector: string, degrees: number, duration: number) [
   selectElement(selector)
-  animate({ transform: "rotate(" + degrees + "deg)" }, duration)
+  // animate only counts numbers: a transform moves with a CSS transition
+  setStyle({ transition: "transform " + duration + "ms", transform: "rotate(" + degrees + "deg)" })
 ]
 
 /**

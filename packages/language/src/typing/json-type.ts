@@ -76,6 +76,34 @@ export const DATA_FILES_NOTIFICATION = 'eligian/dataFiles';
 
 const known = new Map<string, { readonly stamp: string; readonly type: Type }>();
 
+/** The file that `address` is, when it is one of the program in which it is written at `at` */
+function programFileAt(address: string, at: AstNode): string | undefined {
+  const document = AstUtils.getDocument(at);
+  return isLocalAddress(address) &&
+    document.uri.scheme === 'file' &&
+    isProgram(document.parseResult.value)
+    ? path.resolve(path.dirname(document.uri.fsPath), splitAddress(address).file)
+    : undefined;
+}
+
+/** Why the file is no JSON; undefined when it is, or when it cannot be read */
+export function jsonProblem(address: string, at: AstNode): string | undefined {
+  const file = programFileAt(address, at);
+  if (!file) return undefined;
+  let content: string;
+  try {
+    content = readFileSync(file, 'utf-8');
+  } catch {
+    return undefined; // `asset-file-missing`
+  }
+  try {
+    JSON.parse(content);
+    return undefined;
+  } catch (error) {
+    return (error as Error).message;
+  }
+}
+
 /** `any` for a file that cannot be read, or that is no JSON: that has checks of its own */
 function jsonFileType(file: string): Type {
   try {
@@ -97,16 +125,9 @@ function jsonFileType(file: string): Type {
  */
 export function loadedJsonType(url: Expression | undefined, at: AstNode): Type {
   const address = typeOf(url);
-  const document = AstUtils.getDocument(at);
-  if (
-    address.kind !== 'literal' ||
-    !isLocalAddress(address.value) ||
-    document.uri.scheme !== 'file' ||
-    !isProgram(document.parseResult.value)
-  ) {
-    return ANY;
-  }
-  return jsonFileType(
-    path.resolve(path.dirname(document.uri.fsPath), splitAddress(address.value).file)
-  );
+  const file =
+    address.kind === 'literal' && typeof address.value === 'string'
+      ? programFileAt(address.value, at)
+      : undefined;
+  return file === undefined ? ANY : jsonFileType(file);
 }

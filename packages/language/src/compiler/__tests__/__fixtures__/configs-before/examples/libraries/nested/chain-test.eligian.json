@@ -107,7 +107,8 @@
           "systemName": "setStyle",
           "operationData": {
             "properties": {
-              "transform": "translateX(-100px)"
+              "position": "relative",
+              "left": "-100px"
             }
           }
         },
@@ -116,7 +117,7 @@
           "systemName": "animate",
           "operationData": {
             "animationProperties": {
-              "transform": "translateX(0)"
+              "left": 0
             },
             "animationDuration": 500
           }

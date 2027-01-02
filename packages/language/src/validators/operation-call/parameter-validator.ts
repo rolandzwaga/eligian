@@ -13,6 +13,7 @@ import {
 import {
   type ArgumentProblem,
   actionArgumentProblems,
+  callProblem,
   operationArgumentProblems,
 } from '../../typing/check-arguments.js';
 import { itemsOf } from '../../typing/expression-types.js';
@@ -165,6 +166,8 @@ export class ParameterValidator extends BaseValidator {
         this.report(problem, place, accept);
       }
     });
+    const problem = callProblem(signature, call.args.slice(from), call);
+    if (problem) this.report(problem, { node: call, property: 'args' }, accept);
   }
 
   private checkActionArguments(
@@ -200,12 +203,12 @@ export class ParameterValidator extends BaseValidator {
   }
 
   private report(
-    { severity, message, suggestions, place }: ArgumentProblem,
+    { severity, message, suggestions, place, isRefused }: ArgumentProblem,
     argument: DiagnosticInfo<AstNode>,
     accept: ValidationAcceptor
   ): void {
     if (severity === 'warning' && !this.services.validation.Settings.types) return;
-    const code = diagnosticCode('parameter_type');
+    const code = diagnosticCode(isRefused ? 'refused-value' : 'parameter_type');
     const data = suggestions.length > 0 ? { data: { code, suggestions } } : {};
     accept(severity, message, { ...(place ?? argument), code, ...data } as DiagnosticInfo<AstNode>);
   }

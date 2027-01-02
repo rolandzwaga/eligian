@@ -90,6 +90,8 @@ const SOURCES = {
   library_invalid_content: 'validator',
   'missing-action-dependency': 'validator',
   'host-module-mismatch': 'validator',
+  'operation-data-type': 'validator',
+  'refused-value': 'validator',
   'operation-data-not-set': 'validator',
   'operation-place': 'validator',
   'missing-dependency': 'validator',

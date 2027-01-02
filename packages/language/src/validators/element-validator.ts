@@ -13,7 +13,7 @@ export class ElementValidator extends BaseValidator {
     if (!page) return;
     for (const finding of elementFindings(program, page)) {
       const { code, message, node, property, suggestions } = finding;
-      const isCertain = code === 'element-kind';
+      const isCertain = code !== 'unknown-field';
       if (!isCertain && !this.services.validation.Settings.types) continue;
       accept(isCertain ? 'error' : 'warning', message, {
         node,

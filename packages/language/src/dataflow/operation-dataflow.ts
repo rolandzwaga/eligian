@@ -67,10 +67,13 @@ import {
   type Program,
 } from '../generated/ast.js';
 import { OperationDataTracker } from '../operation-data-tracker.js';
+import { given } from '../typing/check-arguments.js';
+import { DEPENDENCY_NAMES, DEPENDENCY_TYPES, engineFails } from '../typing/engine-failures.js';
 import { declaredType, typeOf } from '../typing/expression-types.js';
 import { loadedJsonType } from '../typing/json-type.js';
+import { refusalOf } from '../typing/refusals.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
-import { ANY, LIST, type Type } from '../typing/types.js';
+import { ANY, fits, jsonType, LIST, type Type } from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -101,6 +104,8 @@ export type DataflowCode =
   | 'missing-action-dependency'
   | 'erased-property-access'
   | 'operation-data-not-set'
+  | 'operation-data-type'
+  | 'refused-value'
   | 'operation-place';
 
 export interface DataflowDiagnostic {
@@ -704,6 +709,66 @@ export class OperationDataflow {
     else if (ctx.requires && !ctx.requires.has(property)) ctx.requires.set(property, requirement);
   }
 
+  /** What an earlier operation left, which this one reads, but cannot work with */
+  private checkDependencyValues(
+    operation: string,
+    node: AstNode,
+    state: OperationDataTracker,
+    ctx: WalkContext
+  ): void {
+    if (!ctx.report) return;
+    for (const { name } of getOperationSignature(operation, node)?.dependencies ?? []) {
+      const value = state.typeOf(name);
+      const needed = DEPENDENCY_TYPES[name];
+      if (!value || !needed) continue;
+      const at = { node, ...(isOperationCall(node) && { property: 'operationName' }) };
+      if (!fits(value, needed)) {
+        const json = jsonType(value);
+        const fails = json !== undefined && engineFails(operation, name, json);
+        ctx.report({
+          ...at,
+          severity: fails ? 'error' : 'warning',
+          code: diagnosticCode('operation-data-type'),
+          message: `'${operation}' needs ${DEPENDENCY_NAMES[name]} in '$operationdata.${name}', which is ${given(value, needed)} here`,
+        });
+        continue;
+      }
+      const refusal = refusalOf(operation, name, value, node);
+      if (!refusal) continue;
+      ctx.report({
+        ...at,
+        severity: refusal.severity,
+        code: diagnosticCode('refused-value'),
+        message: `'$operationdata.${name}' is refused by '${operation}': ${refusal.reason}`,
+      });
+    }
+  }
+
+  /** `filterArray()` without anything to look for */
+  private checkSearch(
+    operation: string,
+    node: AstNode,
+    state: OperationDataTracker,
+    ctx: WalkContext,
+    args: readonly Expression[] = []
+  ): void {
+    const word = { filterArray: 'filter', findInArray: 'find' }[operation];
+    if (!word || !ctx.entry) return;
+    const has = (name: string) =>
+      isGiven(argumentFor(operation, name, args)) || state.typeOf(name) !== undefined;
+    const [property, value, predicate] = ['Property', 'Value', 'Predicate'].map(
+      name => `${word}${name}`
+    );
+    if (has(predicate) || (has(property) && has(value))) return;
+    ctx.report?.({
+      severity: 'error',
+      node,
+      property: isOperationCall(node) ? 'operationName' : undefined,
+      code: diagnosticCode('missing-dependency'),
+      message: `'${operation}' needs '${property}' and '${value}', or a '${predicate}'`,
+    });
+  }
+
   /** Apply one registry operation, reporting or requiring its unmet dependencies first. */
   private applyOperation(
     operation: string,
@@ -729,6 +794,8 @@ export class OperationDataflow {
         message: `Property '${property}' is not available - ensure it is created by a previous operation${providerHint(property)}`,
       });
     }
+    this.checkDependencyValues(operation, node, state, ctx);
+    this.checkSearch(operation, node, state, ctx, args);
     if (operation === 'tween' && ctx.entry && !problem) {
       const has = (side: string) =>
         isGiven(argumentFor(operation, side, args ?? [])) || state.typeOf(side) !== undefined;

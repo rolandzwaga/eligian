@@ -4062,6 +4062,24 @@ that is an event itself (`at`, its `for` and `if`, a `sequence` item). Otherwise
 **warning**. What is only known while the presentation plays is not checked. The setting
 `eligian.validation.types` and `eligian check --no-types` turn the warnings off.
 
+**Values that the engine refuses** (`refused-value`) are an error too, although their type is right:
+
+```eligian
+timeline "test" in "#app" using raf {
+  at 0s..1s [
+    selectElement("#box")
+    math([1.5], "rond")                      // ❌ there is no function 'rond'. Did you mean: round?
+    setElementAttributes({ onclick: "x()" }) // ❌ an attribute cannot run code
+    animate({ color: "red" }, 500)           // ❌ 'animate' can only count
+  ] []
+}
+```
+
+An empty selector, a date that is none, an address of a JSON file that is no JSON, and an element that
+is moved into itself are others. This error cannot be silenced. What an earlier operation of the
+block left is checked where it is used: `setOperationData({ arrayData: "abc" }) sortArray()` is
+`operation-data-type`.
+
 **Fields and items** are checked down to the one that is wrong:
 
 ```eligian

@@ -5,8 +5,9 @@ import { controllerSignature } from '../../compiler/operations/host-operations.j
 import { OPERATION_REGISTRY } from '../../compiler/operations/registry.generated.js';
 import { CONTROLLERS } from '../../completion/metadata/controllers.generated.js';
 import { THROWS, type WrongValue } from '../engine-failures.js';
+import { refusalOf } from '../refusals.js';
 import { outputType, parameterTypes } from '../signature-types.js';
-import type { NumberMeaning, Type } from '../types.js';
+import { literal, type NumberMeaning, type Type } from '../types.js';
 
 const VALUES: Readonly<Record<WrongValue, unknown>> = {
   string: 'zzz',
@@ -15,6 +16,7 @@ const VALUES: Readonly<Record<WrongValue, unknown>> = {
   object: { k: 1 },
   array: ['q'],
   unknown: 'zzz',
+  null: null,
 };
 
 type Data = Record<string, unknown>;
@@ -30,7 +32,9 @@ const VALID: Readonly<Record<string, readonly [Data, (($: $) => Data)?]>> = {
   compareDate: [{ date1: '2020-01-01', date2: '2021-01-01' }],
   concatenateStrings: [{ strings: ['a'] }],
   createElement: [{ elementName: 'p' }],
-  formatDate: [{ format: 'YYYY' }, () => ({ date: new Date(0) })],
+  formatDate: [{ format: 'YYYY' }, () => ({ date: '2024-01-05' })],
+  filterArray: [{ filterProperty: 'a', filterValue: 1 }, () => ({ arrayData: [{ a: 1 }] })],
+  findInArray: [{ findProperty: 'a', findValue: 1 }, () => ({ arrayData: [{ a: 1 }] })],
   formatText: [{ transformation: 'uppercase' }, () => ({ textContent: 'a' })],
   getAttributesFromElement: [{ attributeNames: ['id'] }, $ => ({ selectedElement: $('#box') })],
   getElementDimensions: [{ modifier: '+10' }, $ => ({ selectedElement: $('#box') })],
@@ -46,6 +50,8 @@ const VALID: Readonly<Record<string, readonly [Data, (($: $) => Data)?]>> = {
   math: [{ args: [1, 2], functionName: 'max' }],
   removePropertiesFromOperationData: [{ propertyNames: ['a'] }, () => ({ a: 1 })],
   reparentElement: [{ newParentSelector: '#other' }, $ => ({ selectedElement: $('#box') })],
+  replaceString: [{ pattern: 'a', replacement: 'b' }, () => ({ textContent: 'a' })],
+  replaceText: [{ searchPattern: 'a', replacementText: 'b' }, () => ({ textContent: 'a' })],
   saveToStorage: [{ key: 'k', value: 1, storageType: 'local' }],
   scrollToPosition: [{ x: 1, y: 2 }],
   setData: [{ properties: { '$operationdata.n': 1 } }],
@@ -54,8 +60,11 @@ const VALID: Readonly<Record<string, readonly [Data, (($: $) => Data)?]>> = {
     { template: '<b></b>', insertionType: 'append' },
     $ => ({ selectedElement: $('#box') }),
   ],
+  setElementText: [{ text: 'a' }, $ => ({ selectedElement: $('#box') })],
   setGlobalData: [{ propertyNames: ['a'] }, () => ({ a: 1 })],
   setStyle: [{ properties: { width: '3px' } }, $ => ({ selectedElement: $('#box') })],
+  sortArray: [{}, () => ({ arrayData: [2, 1] })],
+  splitString: [{ delimiter: ',' }, () => ({ textContent: 'a,b' })],
   substringText: [{ start: 1 }, () => ({ textContent: 'hello' })],
 };
 
@@ -131,7 +140,8 @@ describe('what Eligius does with a wrong value', () => {
     const [name, input] = id.split('.');
     const [data, before] = VALID[name];
     // Of the right type it can still be a wrong value, as a selector that finds nothing
-    const right = Array.isArray(data[input]) ? 'array' : typeof data[input];
+    const valid = data[input] ?? before?.($)[input];
+    const right = Array.isArray(valid) ? 'array' : typeof valid;
     const other = wrong.includes('unknown') ? 'string' : 'unknown';
     const kinds = (Object.keys(VALUES) as WrongValue[]).filter(k => k !== right && k !== other);
     const failing: WrongValue[] = [];
@@ -150,6 +160,78 @@ describe('what Eligius does with a wrong value', () => {
       }
     }
   );
+});
+
+describe('a value that an operation refuses', () => {
+  const at = {} as never;
+  test.each<[string, string, string, string]>([
+    // operation, input, what it refuses, what it takes
+    ['announceToScreenReader', 'message', ' ', 'a'],
+    ['clearStorage', 'key', ' ', 'k'],
+    ['compareDate', 'date1', '2024-13-45', '2024-02'],
+    ['compareDate', 'date2', 'tomorrow', '2024-01-05T10:00'],
+    ['createElement', 'elementName', 'my el', 'my-el'],
+    ['createElement', 'elementName', 'script', 'div'],
+    ['formatDate', 'date', 'x', '2024'],
+    ['httpDelete', 'url', ' ', '/x'],
+    ['httpPost', 'url', '', '/x'],
+    ['httpPut', 'url', '', '/x'],
+    ['loadFromStorage', 'key', ' ', 'k'],
+    ['math', 'functionName', 'PI', 'min'],
+    ['math', 'functionName', 'rond', 'round'],
+    ['replaceString', 'pattern', '', ' '],
+    ['replaceText', 'searchPattern', '', ' '],
+    ['reparentElement', 'newParentSelector', '<p>', '#other'],
+    ['reparentElement', 'newParentSelector', ' ', '#other'],
+    ['saveToStorage', 'key', ' ', 'k'],
+    ['selectElement', 'selector', '', '#box'],
+  ])('%s.%s: %j, not %j', async (name, input, bad, good) => {
+    const [data, before] = VALID[name] ?? [{}];
+    for (const [value, fails] of [
+      [bad, true],
+      [good, false],
+    ] as const) {
+      const thrown = await run(name, { ...before?.($), ...data, [input]: value });
+      expect([value, thrown !== undefined]).toEqual([value, fails]);
+      const refusal = refusalOf(name, input, literal(value), at);
+      expect([value, refusal?.severity === 'error']).toEqual([value, fails]);
+    }
+  });
+
+  test.each<[string, string]>([
+    ['onclick', 'x()'],
+    ['ONLOAD', 'x()'],
+    ['srcdoc', '<p></p>'],
+    ['href', 'javascript:x()'],
+    ['formaction', ' java\tscript:x()'],
+    ['xlink:href', 'vbscript:x'],
+    ['title', 'javascript:x()'],
+    ['href', 'page.html'],
+    ['data-once', 'a'],
+  ])('the attribute %s with %j', async (attribute, value) => {
+    for (const name of ['createElement', 'setElementAttributes']) {
+      const [data, before] = VALID[name];
+      const thrown = await run(name, {
+        ...before?.($),
+        ...data,
+        attributes: { [attribute]: value },
+      });
+      const refusal = refusalOf(name, `attributes.${attribute}`, literal(value), at);
+      expect(refusal !== undefined).toBe(thrown !== undefined);
+    }
+  });
+
+  test.each<[string, Data, string, string]>([
+    ['CssParameterController', {}, 'target', ''],
+    ['LabelController', { translationKey: 'a' }, 'attributeName', 'onclick'],
+    ['PositionTextController', {}, 'format', '{{nope}} of {{ position }}'],
+  ])('%s', (name, data, input, bad) => {
+    const Controller = eligius[name] as unknown as new () => { init(data: Data): void };
+    expect(() => new Controller().init({ ...data, [input]: bad })).toThrow();
+    expect(refusalOf(name, input, literal(bad), at)?.severity).toBe('error');
+    expect(() => new Controller().init({ ...data, [input]: 'seconds' })).not.toThrow();
+    expect(refusalOf(name, input, literal('seconds'), at)).toBeUndefined();
+  });
 });
 
 // What it does with a number outside its limits is in the metadata, and tried in Eligius itself

@@ -46,6 +46,8 @@ const NEW_CODES: readonly string[] = [
   'position-out-of-range',
   'longer-than-event',
   'element-kind',
+  'operation-data-type',
+  'refused-value',
   'parameter-two-units',
   'locale-name-with-dot',
   // parser

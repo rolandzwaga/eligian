@@ -4,6 +4,9 @@ import type { OperationSignature } from '../compiler/operations/types.js';
 import {
   type ActionDefinition,
   type Expression,
+  isArrayLiteral,
+  isNullLiteral,
+  isObjectLiteral,
   isParameterReference,
   isPropertyChainReference,
   isSystemPropertyReference,
@@ -15,7 +18,7 @@ import { findSimilar } from '../utils/similar-names.js';
 import { conditionsAround } from './branch-conditions.js';
 import { canHold } from './conditions.js';
 import { engineFails } from './engine-failures.js';
-import { declaredType } from './expression-types.js';
+import { declaredType, typeOf } from './expression-types.js';
 import { type Misfit, misfits, type Place } from './misfits.js';
 import {
   implicitArguments,
@@ -24,9 +27,18 @@ import {
   usesOfParameter,
   whenCalled,
 } from './parameter-uses.js';
+import { type Part, type RefusedPart, refusalOfCall, refusedParts } from './refusals.js';
 import { parameterTypes } from './signature-types.js';
 import { givesTo, isEndless, type TweenProblem, tweenProblems } from './tween-vars.js';
-import { fits, fixedValues, jsonType, type NumberMeaning, showType, type Type } from './types.js';
+import {
+  ANY,
+  fits,
+  fixedValues,
+  jsonType,
+  type NumberMeaning,
+  showType,
+  type Type,
+} from './types.js';
 
 export interface ArgumentProblem {
   readonly severity: 'error' | 'warning';
@@ -34,6 +46,8 @@ export interface ArgumentProblem {
   readonly suggestions: readonly string[];
   /** Where in the argument; undefined for the argument itself */
   readonly place?: Place;
+  /** The type is right, but not the value (./refusals.ts) */
+  readonly isRefused?: true;
 }
 
 /** `one of: append, prepend`, or `string | number` */
@@ -101,7 +115,7 @@ const isPromised = (expression: AstNode): boolean =>
   );
 
 /** Outside its limits, where the engine throws or does nothing */
-const isRefused = (misfit: Misfit): boolean =>
+const isOutside = (misfit: Misfit): boolean =>
   misfit.kind === 'limit' && misfit.number.otherwise !== 'another value';
 
 const isLiteral = (expression: Expression): boolean =>
@@ -175,6 +189,29 @@ const refused = (name: string, { path, message, place }: TweenProblem, owner?: s
     ...(place && { place }),
   }) satisfies ArgumentProblem;
 
+/** `Parameter 'x' of 'selectElement' is refused: it is empty` */
+function refusedProblem(
+  { refusal: { reason, severity, suggestions }, place }: Omit<RefusedPart, 'expression' | 'input'>,
+  subject: string,
+  by?: string
+): ArgumentProblem {
+  const says = severity === 'error' ? ` is refused${by ? ` by '${by}'` : ''}` : '';
+  return {
+    severity,
+    message: withSuggestions(`${subject}${says}: ${reason}`, suggestions),
+    suggestions,
+    isRefused: true,
+    ...(place && { place }),
+  };
+}
+
+/** `null` where the engine needs a value */
+const nothingGiven = (name: string, owner: string, reader?: string): ArgumentProblem => ({
+  severity: 'error',
+  message: `Parameter '${name}' of ${owner} is null, but ${reader ?? 'it'} needs a value`,
+  suggestions: [],
+});
+
 const isSide = (name: string): name is 'from' | 'to' => name === 'from' || name === 'to';
 
 /** What is wrong with the argument for the input at `index` of an operation or a controller. */
@@ -187,6 +224,9 @@ export function operationArgumentProblems(
   const input = signature.parameters[index];
   if (!input) return [];
   const { systemName } = signature;
+  if (isNullLiteral(argument) && engineFails(systemName, input.name, 'null')) {
+    return [nothingGiven(input.name, `'${systemName}'`)];
+  }
   const to = signature.parameters.findIndex(({ name }) => name === 'to');
   const tween =
     systemName === 'tween' && isSide(input.name)
@@ -202,7 +242,7 @@ export function operationArgumentProblems(
     .filter(({ kind }) => kind !== 'limit' || systemName !== 'tween');
   const inType = found.map(misfit => {
     const certain =
-      isRefused(misfit) ||
+      isOutside(misfit) ||
       (!input.fromModule &&
         misfit.kind === 'value' &&
         misfit.depth === 0 &&
@@ -213,7 +253,31 @@ export function operationArgumentProblems(
               fails(misfit.value, misfit.type, systemName, input.name)))));
     return problemOf(misfit, certain ? 'error' : 'warning', input.name, `'${systemName}'`);
   });
-  return [...tween.map(problem => refused(input.name, problem)), ...inType];
+  const inValue =
+    found.length > 0 || input.fromModule
+      ? []
+      : refusedParts(systemName, { input: input.name, path: '', expression: argument }, argument);
+  return [
+    ...tween.map(problem => refused(input.name, problem)),
+    ...inType,
+    ...inValue.map(part =>
+      refusedProblem(part, `Parameter '${input.name}${part.path}' of '${systemName}'`)
+    ),
+  ];
+}
+
+/** What is wrong with the arguments of `call` together, each of them being right */
+export function callProblem(
+  { systemName, parameters }: OperationSignature,
+  args: readonly Expression[],
+  call: OperationCall
+): ArgumentProblem | undefined {
+  const given = (name: string): Type | undefined => {
+    const argument = args[parameters.findIndex(each => each.name === name)];
+    return argument && !isNullLiteral(argument) ? typeOf(argument) : undefined;
+  };
+  const refusal = refusalOfCall(systemName, given, call);
+  return refusal && refusedProblem({ refusal, path: '' }, `This call of '${systemName}'`);
 }
 
 /**
@@ -250,7 +314,7 @@ export function actionArgumentProblems(
           misfit,
           use,
           fails:
-            isRefused(misfit) ||
+            isOutside(misfit) ||
             (!promised &&
               misfit.kind === 'value' &&
               misfit.depth === use.depth &&
@@ -263,6 +327,24 @@ export function actionArgumentProblems(
     return problemOf(misfit, certain ? 'error' : 'warning', parameter.name, owner);
   });
   if (undeclared.some(({ kind }) => kind !== 'unknown')) return problems;
+  const needing = uses.find(
+    ({ receiver, input, depth }) => depth === 0 && engineFails(receiver, input, 'null')
+  );
+  if (isNullLiteral(argument) && needing) {
+    return [nothingGiven(parameter.name, owner, describeUse(needing))];
+  }
+  const refusals = new Map(
+    uses
+      .flatMap(use =>
+        reach({ path: '', expression: argument, ...(place && { place }) }, use).flatMap(part =>
+          refusedParts(use.receiver, part, call).map(
+            found => [`${found.path}`, { found, by: use.receiver }] as const
+          )
+        )
+      )
+      // The first that has something against it
+      .reverse()
+  );
 
   // Of several uses that do not get what they ask for, the one that fails
   const byPath = new Map<string, (typeof ofUses)[number]>();
@@ -293,7 +375,41 @@ export function actionArgumentProblems(
         describeUse(each.use)
       )
     ),
+    ...(byPath.size > 0
+      ? []
+      : [...refusals.values()].map(({ found, by }) =>
+          refusedProblem(
+            found,
+            `Parameter '${parameter.name}${found.path}' of ${owner}${found.refusal.severity === 'warning' ? `, for '${by}'` : ''}`,
+            by
+          )
+        )),
   ];
+}
+
+/** The parts of `value` that `use` is about: the field that an action reads of its parameter */
+function reach(
+  value: Omit<Part, 'input'>,
+  { input, type, depth, isItem }: ParameterUse
+): readonly Part[] {
+  const name = isItem ? `${input}[]` : input;
+  if (depth === 0) return [{ ...value, input: name }];
+  const { expression, path, place } = value;
+  const inside = { input: name, type: ANY, depth: depth - 1 };
+  const step = (part: Expression, at: string, next: Type) =>
+    reach({ path: path + at, expression: part, place: place ?? { node: part } }, {
+      ...inside,
+      type: next,
+    } as ParameterUse);
+  if (type.kind === 'list' && isArrayLiteral(expression)) {
+    return expression.elements.flatMap((item, index) => step(item, `[${index}]`, type.of ?? ANY));
+  }
+  const [field] = type.kind === 'object' ? Object.entries(type.fields ?? {}) : [];
+  const property =
+    field && isObjectLiteral(expression)
+      ? expression.properties.find(({ key }) => key === field[0])
+      : undefined;
+  return field && property ? step(property.value, `.${field[0]}`, field[1].type) : [];
 }
 
 const describeUse = ({ receiver, input }: ParameterUse): string =>

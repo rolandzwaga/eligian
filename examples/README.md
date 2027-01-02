@@ -101,7 +101,7 @@ Located in `libraries/`:
 
 - **[animations.eligian](libraries/animations.eligian)** - Reusable animation actions:
   - `fadeIn()`, `fadeOut()` - Opacity animations
-  - `slideInLeft()`, `slideInRight()`, `slideOut()` - Transform animations
+  - `slideInLeft()`, `slideInRight()`, `slideOut()` - Animations of the position
   - `scaleIn()`, `rotate()` - Scale and rotation effects
 
 - **[utils.eligian](libraries/utils.eligian)** - Safe utility actions:

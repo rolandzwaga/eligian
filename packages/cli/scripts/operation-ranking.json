@@ -33,16 +33,16 @@
       "count": 20
     },
     {
-      "name": "animate",
-      "count": 9
-    },
-    {
       "name": "setStyle",
-      "count": 9
+      "count": 12
     },
     {
       "name": "tween",
       "count": 8
+    },
+    {
+      "name": "animate",
+      "count": 7
     },
     {
       "name": "setData",
@@ -85,6 +85,10 @@
       "count": 1
     },
     {
+      "name": "getElementDimensions",
+      "count": 1
+    },
+    {
       "name": "getFormData",
       "count": 1
     },
@@ -122,9 +126,9 @@
     "setParameter",
     "animateParameter",
     "setElementContent",
-    "animate",
     "setStyle",
     "tween",
+    "animate",
     "setData",
     "calc",
     "setElementText",
@@ -135,9 +139,9 @@
     "scrollToElement",
     "setOperationData",
     "findInArray",
+    "getElementDimensions",
     "getFormData",
     "loadFromStorage",
-    "runChoreography",
-    "saveToStorage"
+    "runChoreography"
   ]
 }

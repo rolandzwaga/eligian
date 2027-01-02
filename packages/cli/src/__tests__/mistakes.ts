@@ -60,35 +60,99 @@ export const FILES: Readonly<Record<string, string>> = {
 
 export const MISTAKES: readonly Mistake[] = [
   // Phase 2
-  { name: 'math-args-count', phase: 2, wrong: block('math([1], "pow")') },
-  { name: 'math-args-text', phase: 2, wrong: block('math(["a"], "abs")') },
-  { name: 'math-constant', phase: 2, wrong: block('math([], "PI")') },
-  { name: 'math-unknown', phase: 2, wrong: block('math([1], "rond")') },
-  { name: 'animate-color', phase: 2, wrong: block('animate({ color: "red" }, 500)') },
-  { name: 'animate-display', phase: 2, wrong: block('animate({ display: "none" }, 500)') },
+  {
+    name: 'math-args-count',
+    phase: 2,
+    wrong: block('math([1], "pow")'),
+    code: 'refused-value',
+    right: block('math([2, 3], "pow")'),
+  },
+  {
+    name: 'math-args-text',
+    phase: 2,
+    wrong: block('math(["a"], "abs")'),
+    code: 'refused-value',
+    right: block('math(["PI"], "abs")'),
+  },
+  {
+    name: 'math-constant',
+    phase: 2,
+    wrong: block('math([], "PI")'),
+    code: 'refused-value',
+    right: block('math(["PI"], "round")'),
+  },
+  {
+    name: 'math-unknown',
+    phase: 2,
+    wrong: block('math([1], "rond")'),
+    code: 'refused-value',
+    right: block('math([1], "round")'),
+  },
+  {
+    name: 'animate-color',
+    phase: 2,
+    wrong: block('animate({ color: "red" }, 500)'),
+    code: 'refused-value',
+    right: block('animate({ left: "+=10px", opacity: "toggle" }, 500)'),
+  },
+  {
+    name: 'animate-display',
+    phase: 2,
+    wrong: block('animate({ display: "none" }, 500)'),
+    code: 'refused-value',
+    right: block('animate({ opacity: 0 }, 500)'),
+  },
   {
     name: 'animate-easing-gsap',
     phase: 2,
     wrong: block('animate({ opacity: 0 }, 500, "power2.out")'),
+    code: 'refused-value',
+    right: block('animate({ opacity: 0 }, 500, "linear")'),
   },
   {
     name: 'animate-easing-typo',
     phase: 2,
     wrong: block('animate({ opacity: 0 }, 500, "easInQuad")'),
+    code: 'refused-value',
+    right: block('animate({ opacity: 0 }, 500, "swing")'),
   },
-  { name: 'announce-empty', phase: 2, wrong: block('announceToScreenReader("")') },
+  {
+    name: 'announce-empty',
+    phase: 2,
+    wrong: block('announceToScreenReader("")'),
+    code: 'refused-value',
+    right: block('announceToScreenReader("Ready")'),
+  },
   {
     name: 'attr-js-url',
     phase: 2,
     wrong: block('selectElement("#btn") setElementAttributes({ href: "javascript:alert(1)" })'),
+    code: 'refused-value',
+    right: block('selectElement("#btn") setElementAttributes({ href: "https://example.com" })'),
   },
-  { name: 'attr-onclick', phase: 2, wrong: block('setElementAttributes({ onclick: "alert(1)" })') },
-  { name: 'compareDate-bad', phase: 2, wrong: block('compareDate("2024-13-45", "2024-01-01")') },
+  {
+    name: 'attr-onclick',
+    phase: 2,
+    wrong: block('setElementAttributes({ onclick: "alert(1)" })'),
+    code: 'refused-value',
+    right: block('setElementAttributes({ title: "on" })'),
+  },
+  {
+    name: 'compareDate-bad',
+    phase: 2,
+    wrong: block('compareDate("2024-13-45", "2024-01-01")'),
+    code: 'refused-value',
+    right: block('compareDate("2024-12-31", "2024-01-01")'),
+  },
   {
     name: 'ctl-cssparam-dup',
     phase: 2,
     wrong: timeline(
       'on enter [ selectElement("#a") addController("CssParameterController","x") selectElement("#b") addController("CssParameterController","x") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
+    code: 'refused-value',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("CssParameterController","x") selectElement("#b") addController("CssParameterController","y") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
   },
   {
@@ -97,6 +161,10 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'on enter [ selectElement("#a") addController("MutationObserverController",false,true,false,false,true) ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
+    code: 'refused-value',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("MutationObserverController",true,true,false,false,true) ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
   },
   {
     name: 'ctl-mutation-nothing',
@@ -104,10 +172,14 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: timeline(
       'on enter [ selectElement("#a") addController("MutationObserverController",false,false,false) ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
+    code: 'refused-value',
+    right: timeline(
+      'on enter [ selectElement("#a") addController("MutationObserverController",false,true,false) ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
+    ),
   },
   {
     name: 'ctl-position-key-no-placeholder',
-    phase: 2,
+    phase: 9,
     wrong: timeline(
       'on enter [ selectElement("#a") addController("PositionTextController",null,"title") ]\non leave [ ]\nat 0s..1s [ log(1) ] []'
     ),
@@ -116,44 +188,84 @@ export const MISTAKES: readonly Mistake[] = [
     name: 'filterArray-nothing',
     phase: 2,
     wrong: block('setOperationData({ arrayData: [1, 2] }) filterArray()'),
+    code: 'missing-dependency',
+    right: block('setOperationData({ arrayData: [{ id: 1 }] }) filterArray("id", 1)'),
   },
   {
     name: 'findInArray-nothing',
     phase: 2,
     wrong: block('setOperationData({ arrayData: [1, 2] }) findInArray()'),
+    code: 'missing-dependency',
+    right: block('setOperationData({ arrayData: [{ id: 1 }] }) findInArray("id", 1)'),
   },
   {
     name: 'formatDate-bad-date',
     phase: 2,
     wrong: block('setOperationData({ date: "not a date" }) formatDate("YYYY")'),
+    code: 'refused-value',
+    right: block('setOperationData({ date: "2024-01-05" }) formatDate("YYYY")'),
   },
-  { name: 'getImport-unknown', phase: 2, wrong: block('getImport("nope")') },
+  {
+    name: 'getImport-unknown',
+    phase: 2,
+    wrong: block('getImport("nope")'),
+    code: 'refused-value',
+    right: block('getImport("addClass")'),
+  },
   {
     name: 'invoke-unknown-method',
     phase: 2,
     wrong: block('setOperationData({ instance: "abc" }) invokeObjectMethod("toUperCase")'),
+    code: 'operation-data-type',
+    right: block(
+      'getControllerInstance("LabelController") setOperationData({ instance: $operationdata.controllerInstance }) invokeObjectMethod("detach")'
+    ),
   },
-  { name: 'loadJson-invalid', phase: 2, wrong: block('loadJson("./bad.json")') },
+  {
+    name: 'loadJson-invalid',
+    phase: 2,
+    wrong: block('loadJson("./bad.json")'),
+    code: 'refused-value',
+    right: block('loadJson("./d.json")'),
+  },
   {
     name: 'reparent-child',
     phase: 2,
     wrong: block('selectElement("#form") reparentElement("#name")'),
+    code: 'refused-value',
+    right: block('selectElement("#form") reparentElement("#a")'),
   },
-  { name: 'reparent-self', phase: 2, wrong: block('reparentElement("#a")') },
+  {
+    name: 'reparent-self',
+    phase: 2,
+    wrong: block('reparentElement("#a")'),
+    code: 'refused-value',
+    right: block('reparentElement("#form")'),
+  },
   {
     name: 'replaceString-empty',
     phase: 2,
     wrong: block('setOperationData({ textContent: "a" }) replaceString("", "b")'),
+    code: 'refused-value',
+    right: block('setOperationData({ textContent: "a" }) replaceString("a", "b")'),
   },
-  { name: 'selectElement-empty', phase: 2, wrong: block('selectElement("")') },
+  {
+    name: 'selectElement-empty',
+    phase: 2,
+    wrong: block('selectElement("")'),
+    code: 'refused-value',
+    right: block('selectElement("#b")'),
+  },
   {
     name: 'sortArray-of-text',
     phase: 2,
     wrong: block('setOperationData({ arrayData: "abc" }) sortArray()'),
+    code: 'operation-data-type',
+    right: block('setOperationData({ arrayData: ["b", "a"] }) sortArray()'),
   },
   {
     name: 'substring-reversed',
-    phase: 2,
+    phase: 11,
     wrong: block('setOperationData({ textContent: "abcdef" }) substringText(4, 2)'),
   },
   {
@@ -161,6 +273,9 @@ export const MISTAKES: readonly Mistake[] = [
     phase: 2,
     wrong:
       'action act(x: string) [ setOperationData({ textContent: "a" }) math([x], "abs") ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act("abc") ] [ ]\n}\n',
+    code: 'refused-value',
+    right:
+      'action act(x: string) [ setOperationData({ textContent: "a" }) math([x], "abs") ]\ntimeline "main" in "#stage" using raf {\n  at 0s..4s [ selectElement("#a") act("2") ] [ ]\n}\n',
   },
   // Phase 3
   {

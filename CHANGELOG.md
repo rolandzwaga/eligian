@@ -21,6 +21,7 @@ Uses Eligius 4.18.0 (was 4.17.0).
 
   Before, you needed `calc` and `$operationdata.calculationResult`, and a comparison only worked in an `if`. Texts can be joined in a condition too (`if ("#" + id == selected)`).
 - Arithmetic with what is certainly no number (`label * 2` with `label: string`) is an error (`runtime_operator_operand`), and an argument that the action calculates with is checked as a number, a warning.
+- **Values that the engine refuses are found before you play** (`refused-value`): `math([1], "rond")`, an empty selector, a date that is none, `onclick` or `href: "javascript:…"` in `setElementAttributes`, an easing that jQuery does not have, `animate({ color: "red" })` and every other value that `animate` cannot count, `loadJson` of a file that is no JSON, a `MutationObserverController` that observes nothing, an element moved into itself. Also through constants, fields and actions, and in what an earlier operation left: `setOperationData({ arrayData: "abc" }) sortArray()` is `operation-data-type`. `null` where the engine needs a value is `parameter_type`.
 - **What a comment silences is no longer out of sight.** The summary of `eligian check` counts it (`2 silenced`), `--format json` lists it with its reason, and so do `eligian_check` and `eligian_verify` of the MCP server.
 - The MCP server tells agents to correct the cause of an error or warning, and that silencing it or turning off a check is no way to solve it. The new docs page `findings` says how to read one, and when a comment is right.
 
@@ -39,6 +40,7 @@ Uses Eligius 4.18.0 (was 4.17.0).
 
 ### Fixed
 
+- The actions `slideInLeft`, `slideInRight`, `slideOut`, `scaleIn` and `rotate` of the example library did nothing: `animate` does not know `transform`.
 - `setElementText` takes a number or a boolean without a message, as the engine does.
 - A text with both kinds of quotes in the condition of an `if` was refused.
 - The `template` of `createElement` in `setElementContent` gave a wrong `parameter_type` warning.
