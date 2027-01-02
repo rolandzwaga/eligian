@@ -16,8 +16,8 @@ const MAX_NODES = 5;
 export const CHANGES_NO_ELEMENT: ReadonlySet<string> = new Set(
   `addGlobalsToOperation animateParameter announceToScreenReader breakForEach broadcastEvent calc
   clearOperationData clearStorage compareDate concatenateStrings continueForEach createElement
-  endAction endForEach endWhen extendController filterArray findInArray forEach formatDate
-  formatText getAttributesFromElement getControllerFromElement getControllerInstance
+  endAction endForEach endWhen evaluate extendController filterArray findInArray forEach
+  formatDate formatText getAttributesFromElement getControllerFromElement getControllerInstance
   getCurrentTime getElementDimensions getFocusedElement getFormData getImport getQueryParams
   getScrollPosition getTextContent httpDelete httpPost httpPut invokeObjectMethod
   isElementInViewport loadFromStorage loadGsap loadJson log mapArray math navigateToRoute
