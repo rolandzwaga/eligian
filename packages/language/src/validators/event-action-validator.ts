@@ -1,13 +1,11 @@
 import { AstUtils, type ValidationAcceptor } from 'langium';
 import { TIMELINE_EVENTS } from '../completion/metadata/timeline-events.generated.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
-import {
-  type EventActionDefinition,
-  isExtensionsImport,
-  isOperationCall,
-} from '../generated/ast.js';
+import { type EventActionDefinition, isOperationCall } from '../generated/ast.js';
 import { annotated, jsonType, showAnnotation } from '../typing/types.js';
 import { eligiusTypeToDslAnnotation } from '../utils/event-arg-types.js';
+import { hostMentions } from '../utils/host-texts.js';
+import { mentionOf } from '../utils/mentions.js';
 import { isMessageHandler } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { findSimilar } from '../utils/similar-names.js';
@@ -159,7 +157,7 @@ export class EventActionValidator extends BaseValidator {
     // "did you mean?" typo help for genuine engine-event typos while allowing
     // deliberate custom events. See actionregistry-eventbus-listener.ts.
     const broadcasts = this.broadcastsOf(eventAction);
-    if (broadcasts.names.has(eventName)) {
+    if (broadcasts.names.has(eventName) || hostMentions(eventAction, mentionOf(eventName))) {
       return;
     }
 
@@ -186,8 +184,7 @@ export class EventActionValidator extends BaseValidator {
 
   /**
    * The events that the program of `node` broadcasts: every `broadcastEvent(...)` in it and in the
-   * library actions it reaches. `maybeOthers` when a name is only known while playing, or a host
-   * module (`extensions`) is there, which can use the eventbus too.
+   * library actions it reaches. `maybeOthers` when a name is only known while playing.
    */
   private broadcastsOf(node: EventActionDefinition): {
     readonly names: ReadonlySet<string>;
@@ -206,7 +203,7 @@ export class EventActionValidator extends BaseValidator {
       .map(call => constantString(call.args[1]));
     return {
       names: new Set(names.filter(name => name !== undefined)),
-      maybeOthers: names.includes(undefined) || program.statements.some(isExtensionsImport),
+      maybeOthers: names.includes(undefined),
     };
   }
 

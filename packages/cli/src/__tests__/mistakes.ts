@@ -412,38 +412,62 @@ export const MISTAKES: readonly Mistake[] = [
     phase: 4,
     wrong:
       'on event "my-evt" action onIt(x, y) [ log(x) ]\naction act() [ broadcastEvent([1], "my-evt") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
+    code: 'event_argument_count_mismatch',
+    right:
+      'on event "my-evt" action onIt(x, y) [ log(x) ]\naction act() [ broadcastEvent([1, 2], "my-evt") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
   },
   {
     name: 'args-type',
     phase: 4,
     wrong:
       'on event "my-evt" action onIt(x: number) [ log(x * 2) ]\naction act() [ broadcastEvent(["a"], "my-evt") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
+    code: 'parameter_type',
+    right:
+      'on event "my-evt" action onIt(x: number) [ log(x * 2) ]\naction act() [ broadcastEvent([1], "my-evt") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
   },
   {
     name: 'builtin-args-type',
     phase: 4,
     wrong: block('broadcastEvent(["x"], "timeline-seek-request")'),
+    code: 'parameter_type',
+    right: block('broadcastEvent([1], "timeline-seek-request")'),
   },
-  { name: 'builtin-typo', phase: 4, wrong: block('broadcastEvent([1], "timeline-sek-request")') },
-  { name: 'nobody-listens', phase: 4, wrong: block('broadcastEvent([1], "my-evnt")') },
+  {
+    name: 'builtin-typo',
+    phase: 4,
+    wrong: block('broadcastEvent([1], "timeline-sek-request")'),
+    code: 'event-not-heard',
+    right: block('broadcastEvent([1], "timeline-seek-request")'),
+  },
+  {
+    name: 'nobody-listens',
+    phase: 4,
+    wrong: block('broadcastEvent([1], "my-evnt")'),
+    code: 'event-not-heard',
+    right: block('broadcastEvent([], "timeline-play-request")'),
+  },
   {
     name: 'on-event-topic-unknown',
     phase: 4,
     wrong: beside('on event "timeline-play-request" topic "zzz" action hh() [ log(1) ]'),
+    code: 'event-not-sent',
+    right: beside('on event "timeline-play-request" action hh() [ log(1) ]'),
   },
   {
     name: 'topic-missing',
     phase: 4,
     wrong:
       'on event "my-evt" topic "zz" action onIt(x) [ log(x) ]\naction act() [ broadcastEvent([1], "my-evt") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
+    code: 'event-not-sent',
+    right:
+      'on event "my-evt" topic "zz" action onIt(x) [ log(x) ]\naction act() [ broadcastEvent([1], "my-evt", "zz") ]\ntimeline "main" in "#stage" using raf {\nat 0s..1s act()\n}\n',
   },
-  { name: 'lang-unknown', phase: 4, wrong: block('broadcastEvent(["fr-FR"], "language-change")') },
   {
-    name: 'message-nobody-sends',
+    name: 'lang-unknown',
     phase: 4,
-    wrong: beside(
-      'message vote(answer: string)\nchannel "q"\non message vote action hh(answer) [ log(answer) ]'
-    ),
+    wrong: block('broadcastEvent(["fr-FR"], "language-change")'),
+    code: 'unknown-language',
+    right: block('broadcastEvent(["en-US"], "language-change")'),
   },
   // Phase 5
   {

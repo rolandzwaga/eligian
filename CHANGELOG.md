@@ -25,11 +25,13 @@ Uses Eligius 4.18.0 (was 4.17.0).
 - **Global data that nothing sets** is an error (`global-data-not-set`), with *Did you mean*, also when a library action reads it. So is a `$scope.variables.<name>` that nothing sets (`variable-not-set`). Global data that is certainly set later than it is read is a warning. A name that the code of the host module has is never reported.
 - Global data has a type now, from everything that sets it: a wrong field (`$globaldata.user.nme`), a wrong argument and arithmetic with a text are found, and the editor completes `$globaldata.` and its fields.
 - A key of `loadFromStorage` that looks like one that the program saves (`storage-key-not-saved`), a field of `$operationdata.queryParams` that looks like a default of `getQueryParams`, names in `setGlobalData([…])`, `clearOperationData([…])` and `removePropertiesFromOperationData([…])` that nothing sets, and the values that a raw `startAction({ … })` gives the action before it.
+- **Both sides of an event are compared.** A `broadcastEvent` that nothing listens to (`event-not-heard`) and an `on event` whose topic nothing broadcasts (`event-not-sent`) are warnings, and so are fewer arguments than the handler has parameters, and arguments of the wrong type. What the engine does with an event is checked too: `broadcastEvent(["x"], "timeline-seek-request")`, a timeline that does not exist in `request-timeline-uri`, a language that the program does not have in `language-change` (`unknown-language`), also through the parameters of an action.
 - **What a comment silences is no longer out of sight.** The summary of `eligian check` counts it (`2 silenced`), `--format json` lists it with its reason, and so do `eligian_check` and `eligian_verify` of the MCP server.
 - The MCP server tells agents to correct the cause of an error or warning, and that silencing it or turning off a check is no way to solve it. The new docs page `findings` says how to read one, and when a comment is right.
 
 ### Changed
 
+- `unknown_event_name` reads the host module: silent when its code has the name, and an error when it does not (was always a warning in a program with `extensions`).
 - An `// eligian-ignore` for an error is a warning that says why it does not work (`ignore-invalid`). It was without effect, and said nothing.
 - **What only Eligius' lint found is checked in the program itself now**, at the exact place, in VS Code while you type, and also in a program with other errors:
   - `unknown-requested-action`: a raw `requestAction("nope")`.

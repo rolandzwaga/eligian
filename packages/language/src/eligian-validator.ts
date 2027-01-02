@@ -2,6 +2,7 @@ import type { ValidationChecks } from 'langium';
 import type { EligianServices } from './eligian-module.js';
 import type { EligianAstType } from './generated/ast.js';
 import { ActionValidator } from './validators/action-validator.js';
+import { BroadcastValidator } from './validators/broadcast-validator.js';
 import { ConstantValidator } from './validators/constant-validator.js';
 import { ControlFlowValidator } from './validators/control-flow-validator.js';
 import { CssValidator } from './validators/css-validator.js';
@@ -54,6 +55,7 @@ export class EligianValidator {
   readonly dataflow: DataflowValidator;
   readonly element: ElementValidator;
   readonly sharedData: SharedDataValidator;
+  readonly broadcast: BroadcastValidator;
 
   constructor(services: EligianServices) {
     this.program = new ProgramValidator(services);
@@ -78,6 +80,7 @@ export class EligianValidator {
     this.dataflow = new DataflowValidator(services);
     this.element = new ElementValidator(services);
     this.sharedData = new SharedDataValidator(services);
+    this.broadcast = new BroadcastValidator(services);
   }
 }
 
@@ -272,6 +275,9 @@ export function registerValidationChecks(services: EligianServices) {
     { Program: [v.sharedData.checkSharedData, v.sharedData.checkStorageKeys] },
     v.sharedData
   );
+
+  // Spec 072: what broadcasts an event, and what listens to it
+  registry.register<EligianAstType>({ Program: v.broadcast.checkEvents }, v.broadcast);
 
   // Idea #24: the extensions import (host operations, controllers, functions)
   const extensionsChecks: ValidationChecks<EligianAstType> = {

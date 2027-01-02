@@ -33,7 +33,7 @@ action other() [ log("x") ]`,
     ['another event', 'action p() [ broadcastEvent([], "my-end") ]', ERROR],
     ['a library action that is not used', 'import { other } from "./shouting.eligian"', ERROR],
     ['a name from a parameter', 'action p(ev: string) [ broadcastEvent([], ev) ]', WARNING],
-    ['perhaps a host module', 'extensions "./host.ts" { operation say() }', WARNING],
+    ['a host module that cannot be read', 'extensions "./host.ts" { operation say() }', undefined],
   ])('%s', async (_name, rest, severity) => {
     const { LangiumDocumentFactory, DocumentBuilder } = ctx.services.shared.workspace;
     const document = LangiumDocumentFactory.fromString(

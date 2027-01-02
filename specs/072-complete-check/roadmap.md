@@ -124,6 +124,8 @@ Done on 2027-01-02. The index is `packages/language/src/typing/shared-data.ts`, 
 2. The number and the types of the arguments, for the events of Eligius (its metadata) and those of the program (D2). Parameters of a handler get their type from the broadcasts when they have no annotation.
 3. A topic that no broadcast uses, and a language for `language-change` that the program does not have.
 
+Done on 2027-01-02, in `validators/broadcast-validator.ts` and `typing/events.ts` (`event-not-heard`, `event-not-sent`, `unknown-language`). The values for a seek, a timeline and a language are followed through parameters (two more kinds of text: `timeline` and `language`). A handler gets types only from the events of Eligius: for an event of the program, the broadcast is checked against what the handler does with it, as in a call of an action. `message-nobody-sends` is no mistake and is out of the table: another presentation sends it.
+
 ### Phase 5: selectors
 
 1. The whole selector against the layout: `#a > #b`, `span.box`, `table`, `[data-x]`, `li:nth-child(5)`. `css-select` does this already for the kind of element.

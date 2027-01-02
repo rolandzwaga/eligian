@@ -2,7 +2,6 @@
 import { type AstNode, AstUtils } from 'langium';
 import type { OperationSignature } from '../compiler/operations/types.js';
 import {
-  type ActionDefinition,
   type Expression,
   isArrayLiteral,
   isNullLiteral,
@@ -18,12 +17,14 @@ import { findSimilar } from '../utils/similar-names.js';
 import { conditionsAround } from './branch-conditions.js';
 import { canHold } from './conditions.js';
 import { engineFails } from './engine-failures.js';
+import { type EventArgument, isCommand } from './events.js';
 import { declaredType, typeOf } from './expression-types.js';
 import { type Misfit, misfits, type Place } from './misfits.js';
 import {
   implicitArguments,
   OPERATOR,
   type ParameterUse,
+  type Receiving,
   usesOfParameter,
   whenCalled,
 } from './parameter-uses.js';
@@ -280,13 +281,23 @@ export function callProblem(
   return refusal && refusedProblem({ refusal, path: '' }, `This call of '${systemName}'`);
 }
 
+/** What is wrong with `argument`, as the argument `name` of an event of Eligius */
+export const eventArgumentProblems = (
+  argument: Expression,
+  { name, type }: EventArgument,
+  event: string
+): readonly ArgumentProblem[] =>
+  misfits(argument, type).map(misfit =>
+    problemOf(misfit, isCommand(event) ? 'error' : 'warning', name, `event '${event}'`)
+  );
+
 /**
  * What is wrong with the value that `parameter` of `action` gets. A wrong type is an error when
  * the engine cannot do anything with it, and, for a parameter with an annotation, in a call that is
  * an event itself (`isEvent`). `place`: where to report an item of a `stagger`, which is no argument.
  */
 export function actionArgumentProblems(
-  action: ActionDefinition,
+  action: Receiving,
   parameter: Parameter,
   argument: Expression,
   call: OperationCall,

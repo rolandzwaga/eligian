@@ -1,4 +1,4 @@
-/** Global data over more than one file: library actions and the host module (spec 072). */
+/** Global data and events over more than one file: library actions, the host module (spec 072). */
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -14,7 +14,11 @@ afterAll(() => fs.rmSync(directory, { recursive: true, force: true }));
 const TIMELINE = (operations: string) =>
   `timeline "t" in "body" using raf { at 0s..1s [ ${operations} ] [] }`;
 
-async function found(name: string, files: Readonly<Record<string, string>>): Promise<string[]> {
+async function found(
+  name: string,
+  files: Readonly<Record<string, string>>,
+  of = 'global-data-not-set'
+): Promise<string[]> {
   const folder = path.join(directory, name);
   fs.mkdirSync(folder);
   for (const [file, text] of Object.entries(files)) fs.writeFileSync(path.join(folder, file), text);
@@ -23,7 +27,7 @@ async function found(name: string, files: Readonly<Record<string, string>>): Pro
     review: true,
   });
   return (result?.diagnostics ?? [])
-    .filter(({ code }) => code === 'global-data-not-set')
+    .filter(({ code }) => code === of)
     .map(({ line, severity, message }) => `${line} ${severity}: ${message}`);
 }
 
@@ -56,4 +60,19 @@ test('a host module that has the name, and one that does not', async () => {
   expect(
     await found('other', { 'main.eligian': main, 'host.ts': host('return {};') })
   ).toHaveLength(1);
+});
+
+test('an event that a library action broadcasts, and that only a host module hears', async () => {
+  const library = 'library l\naction tell() [ broadcastEvent([1], "told") ]\n';
+  const main = (before = '') =>
+    `${before}import { tell } from "./l.eligian"\n${TIMELINE('tell()')}`;
+  const extensions = 'extensions "./host.ts" { operation go() }\n';
+  const host = "export const go = () => bus.on('told', () => {});";
+  expect(
+    await found('deaf', { 'l.eligian': library, 'main.eligian': main() }, 'event-not-heard')
+  ).toEqual([
+    "1 warning: Nothing listens to event 'told': no 'on event' has it, and it is no event of Eligius (in an action of the library)",
+  ]);
+  const files = { 'l.eligian': library, 'main.eligian': main(extensions), 'host.ts': host };
+  expect(await found('heard', files, 'event-not-heard')).toEqual([]);
 });

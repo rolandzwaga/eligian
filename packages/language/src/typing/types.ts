@@ -6,7 +6,7 @@ import type { TNumberMetadata } from 'eligius/metadata';
 import type { TypeAnnotation } from '../generated/ast.js';
 
 /** What a text stands for. Only inside Eligian: nobody writes it, and every text fits it. */
-export type TextKind = 'selector' | 'className' | 'labelId' | 'route';
+export type TextKind = 'selector' | 'className' | 'labelId' | 'route' | 'timeline' | 'language';
 
 /** For a reader */
 export const TEXT_KIND_NAMES: Readonly<Record<TextKind, string>> = {
@@ -14,6 +14,8 @@ export const TEXT_KIND_NAMES: Readonly<Record<TextKind, string>> = {
   className: 'CSS class name',
   labelId: 'translation key',
   route: 'route name',
+  timeline: 'timeline name',
+  language: 'language code',
 };
 
 export type BaseName = 'string' | 'number' | 'boolean';

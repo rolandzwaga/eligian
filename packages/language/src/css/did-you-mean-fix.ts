@@ -16,6 +16,8 @@ const CODES = new Set([
   'parameter_type',
   'unknown-field',
   'operation-data-not-set',
+  'event-not-heard',
+  'unknown-language',
   'global-data-not-set',
   'variable-not-set',
   'storage-key-not-saved',

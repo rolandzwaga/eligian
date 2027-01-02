@@ -102,6 +102,8 @@ const CHECKED_AGAINST: Readonly<Record<TextKind, string>> = {
   className: 'the CSS',
   labelId: 'the locales',
   route: 'the routes',
+  timeline: 'the timelines',
+  language: 'the languages',
 };
 
 /**

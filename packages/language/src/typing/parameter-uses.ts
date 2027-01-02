@@ -8,11 +8,14 @@
 import { type AstNode, AstUtils } from 'langium';
 import {
   type ActionDefinition,
+  type EventActionDefinition,
   type Expression,
   isActionDefinition,
   isArrayLiteral,
   isBinaryExpression,
+  isEventActionDefinition,
   isForStatement,
+  isObjectLiteral,
   isObjectProperty,
   isOperationCall,
   isParameterReference,
@@ -28,7 +31,8 @@ import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { changedNames, conditionsAround, fillingOf } from './branch-conditions.js';
 import { calculatedWith } from './check-operators.js';
 import { ALWAYS, all, type Condition, fillIn, sameName, UNKNOWN } from './conditions.js';
-import { readOf, writtenNames } from './expression-types.js';
+import { broadcastType } from './events.js';
+import { itemsOf, readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
 import {
   ANY,
@@ -64,6 +68,9 @@ export interface ParameterUse {
   readonly isItem?: true;
 }
 
+/** What has parameters that it uses: an action, also one that an event starts */
+export type Receiving = ActionDefinition | EventActionDefinition;
+
 type Uses = ReadonlyMap<string, readonly ParameterUse[]>;
 
 /** The action `call` calls, when it is an action call (not an operation). */
@@ -80,7 +87,7 @@ export const implicitArguments = (call: OperationCall): number =>
 export function argumentUses(
   call: OperationCall,
   index: number,
-  visiting?: ReadonlySet<ActionDefinition>
+  visiting?: ReadonlySet<Receiving>
 ): readonly ParameterUse[] {
   const action = calledAction(call);
   if (action) {
@@ -91,7 +98,9 @@ export function argumentUses(
   const receiver = receiverOf(call);
   const input = receiver?.signature.parameters[index - receiver.from];
   if (!receiver || !input) return [];
-  const type = parameterTypes(receiver.signature)[index - receiver.from];
+  const type =
+    (index === 0 && broadcastType(call)) ||
+    parameterTypes(receiver.signature)[index - receiver.from];
   return [
     {
       type,
@@ -104,13 +113,17 @@ export function argumentUses(
   ];
 }
 
+/** A list of which each item is known, as the arguments of an event, or any other list */
+const itemAt = (list: Type, index: number): Type =>
+  list.kind === 'list' && list.items ? (list.items[index] ?? ANY) : itemType(list);
+
 /**
  * What is asked for where `expression` stands: as an argument, or as a field or an item in one
  * (`500ms` in `tween({ duration: 500ms })`). Empty when nothing says it.
  */
 export function askedAt(
   expression: Expression,
-  visiting?: ReadonlySet<ActionDefinition>
+  visiting?: ReadonlySet<Receiving>
 ): readonly ParameterUse[] {
   const { $container: container } = expression;
   if (isOperationCall(container)) {
@@ -123,7 +136,7 @@ export function askedAt(
   if (isArrayLiteral(container)) {
     return askedAt(container, visiting).map(use => ({
       ...use,
-      type: itemType(use.type),
+      type: itemAt(use.type, expression.$containerIndex ?? 0),
       isItem: true,
     }));
   }
@@ -144,7 +157,7 @@ export function askedAt(
  */
 export const whenCalled = (
   when: Condition,
-  action: ActionDefinition,
+  action: Receiving,
   call: OperationCall,
   item?: Expression
 ): Condition =>
@@ -152,9 +165,25 @@ export const whenCalled = (
     const [parameter, ...fields] = name.split('.');
     const index = action.parameters.findIndex(each => each.name === parameter);
     if (index === -1) return sameName(name);
-    const implicit = implicitArguments(call);
-    return fillingOf(index < implicit ? item : call.args[index - implicit], fields);
+    return fillingOf(givenTo(action, index, call, item), fields);
   });
+
+/** What `call` gives the parameter at `index`: an argument, or an item of `broadcastEvent([…])` */
+function givenTo(
+  action: Receiving,
+  index: number,
+  call: OperationCall,
+  item: Expression | undefined
+): Expression | undefined {
+  const [first] = call.args;
+  if (isEventActionDefinition(action)) return first && itemsOf(first)[index]?.value;
+  // `requestAction("show") startAction({ card: 1 })`
+  if (isObjectLiteral(first) && !calledAction(call)) {
+    return first.properties.find(({ key }) => key === action.parameters[index].name)?.value;
+  }
+  const implicit = implicitArguments(call);
+  return index < implicit ? item : call.args[index - implicit];
+}
 
 /** What `expression` reads of a parameter: the names after it, `null` for an item of a list */
 function partOf(
@@ -218,13 +247,13 @@ interface Known {
   readonly calls: readonly (readonly [OperationCall, ActionDefinition | undefined])[];
 }
 
-const known = new WeakMap<ActionDefinition, Known>();
+const known = new WeakMap<Receiving, Known>();
 
 /**
  * Whether what is known of `action` is still true: an action of a library can change without the
  * AST of the actions that call it changing.
  */
-function isCurrent(action: ActionDefinition, seen: Set<ActionDefinition> = new Set()): boolean {
+function isCurrent(action: Receiving, seen: Set<Receiving> = new Set()): boolean {
   if (seen.has(action)) return true;
   seen.add(action);
   return (
@@ -238,10 +267,7 @@ function isCurrent(action: ActionDefinition, seen: Set<ActionDefinition> = new S
 }
 
 /** What each parameter of `action` is used for, by its name. */
-export function usesOf(
-  action: ActionDefinition,
-  visiting: ReadonlySet<ActionDefinition> = new Set()
-): Uses {
+export function usesOf(action: Receiving, visiting: ReadonlySet<Receiving> = new Set()): Uses {
   if (visiting.has(action)) return new Map(); // recursion: nothing through the cycle
   const before = known.get(action);
   if (before && isCurrent(action)) return before.uses;
@@ -336,6 +362,6 @@ export const textKinds = (action: ActionDefinition): ReadonlyMap<string, TextKin
 
 /** The uses of `parameter`, from the action that it belongs to */
 export const usesOfParameter = (parameter: Parameter): readonly ParameterUse[] =>
-  isActionDefinition(parameter.$container)
+  isActionDefinition(parameter.$container) || isEventActionDefinition(parameter.$container)
     ? (usesOf(parameter.$container).get(parameter.name) ?? [])
     : [];

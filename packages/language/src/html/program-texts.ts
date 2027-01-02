@@ -37,7 +37,7 @@ function stringsOf(root: Program | Library): string[] {
       const { $container: call, $containerIndex: index } = node;
       const kind =
         isOperationCall(call) && index !== undefined ? argumentTextKind(call, index) : undefined;
-      return kind === 'labelId' || kind === 'route' ? [] : [node.value];
+      return kind === undefined || kind === 'selector' || kind === 'className' ? [node.value] : [];
     })
     .toArray();
 }

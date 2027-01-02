@@ -22,6 +22,7 @@ import { handlerArguments } from '../utils/message-scope.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { engineScopeType } from '../utils/scope-names.js';
 import { findSimilar } from '../utils/similar-names.js';
+import { eventArguments } from './events.js';
 import { type Store, sharedType } from './shared-data.js';
 import { stepType } from './step-types.js';
 import {
@@ -38,14 +39,15 @@ import {
 
 const COMPARISONS: ReadonlySet<string> = new Set(['==', '!=', '<', '<=', '>', '>=']);
 
-/** The type a parameter is declared with: its annotation, or the message that its action handles. */
+/** The type a parameter is declared with: its annotation, or the event or message that its action handles. */
 export function declaredType(parameter: Parameter | undefined): Type {
   if (!parameter) return ANY;
   if (parameter.type) return annotated(parameter.type);
   const handler = parameter.$container;
-  const message = isEventActionDefinition(handler) ? handler.message?.ref : undefined;
-  const argument = message && handlerArguments(message)[parameter.$containerIndex ?? 0];
-  return argument?.type ?? ANY;
+  if (!isEventActionDefinition(handler)) return ANY;
+  const message = handler.message?.ref;
+  const given = message ? handlerArguments(message) : eventArguments(handler.eventName ?? '');
+  return given?.[parameter.$containerIndex ?? 0]?.type ?? ANY;
 }
 
 /**

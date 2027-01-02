@@ -1939,7 +1939,7 @@ on event "timeline-play" action handlePlay() [...]
 
 ### 5.5 Event Names
 
-An event name is one of the events of Eligius (full list in section 5.10), or an event that the program broadcasts itself with `broadcastEvent`, also in a library action that it uses. Any other name is a compile error with "Did you mean?" suggestions, or a warning when something that the compiler cannot read may broadcast it: a host module (`extensions`), or a `broadcastEvent` with a name that is only known while playing. Use a `topic` to give the same event several handlers for different contexts.
+An event name is one of the events of Eligius (full list in section 5.10), or an event that the program broadcasts itself with `broadcastEvent`, also in a library action that it uses. Any other name is a compile error with "Did you mean?" suggestions, or a warning when the program has a `broadcastEvent` with a name that is only known while playing. A name that the code of the host module (`extensions`) has is not reported. Use a `topic` to give the same event several handlers for different contexts.
 
 Commonly used events:
 
@@ -2200,7 +2200,26 @@ Messages (use `on message`, section 5.13):
 
 **Implementation Details**:
 - Validation in `packages/language/src/validators/event-action-validator.ts` (`checkEventNameExists`, argument count and type checks)
-- Codes: `unknown_event_name`, `event_name_must_be_literal`, `empty_event_name`, `event_type_mismatch` (errors), `event_argument_count_mismatch`, `unnecessary_type_annotation` (warnings)
+- **The two sides of an event** are compared. A handler without a topic does not hear a broadcast with one, and the other way around:
+
+  ```eligian
+  on event "moved" action onMove(x: number, y: number) [ log(x + y) ]
+  timeline "test" in "#app" using raf {
+    at 0s..1s [
+      broadcastEvent([1, 2], "moved")
+      broadcastEvent([1], "moved")                  // ⚠ onMove also takes 'y'
+      broadcastEvent(["a", 2], "moved")             // ⚠ 'x' expects number
+      broadcastEvent([1, 2], "movd")                // ⚠ nothing listens. Did you mean: moved?
+      broadcastEvent([1, 2], "moved", "map")        // ⚠ nothing listens with this topic
+      broadcastEvent(["5s"], "timeline-seek-request") // ❌ 'position' expects number
+      broadcastEvent(["nope"], "request-timeline-uri") // ❌ no such timeline
+      broadcastEvent(["xx-XX"], "language-change")  // ❌ no such language
+    ] []
+  }
+  ```
+
+  What the engine itself does with an event (`timeline-seek-request`, `request-timeline-uri` and `language-change`) is an error when it is wrong, because the engine then does nothing. A parameter of a handler for an event of Eligius has the type that the event gives it, without an annotation
+- Codes: `event-not-heard`, `event-not-sent` (warnings), `unknown-language`, `unknown_event_name`, `event_name_must_be_literal`, `empty_event_name`, `event_type_mismatch` (errors), `event_argument_count_mismatch`, `unnecessary_type_annotation` (warnings)
 
 ### 5.11 IDE Support and Code Completion (Feature 030)
 

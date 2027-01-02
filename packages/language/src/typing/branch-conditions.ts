@@ -6,7 +6,6 @@
 import { type AstNode, AstUtils } from 'langium';
 import { getOperationSignature } from '../compiler/operations/index.js';
 import {
-  type ActionDefinition,
   type Expression,
   isIfStatement,
   isObjectLiteral,
@@ -139,7 +138,7 @@ export function conditionsAround(node: AstNode): Condition {
 }
 
 /** The names of `action` that get another value in it: a condition on them says nothing certain */
-export const changedNames = (action: ActionDefinition): ReadonlySet<string> =>
+export const changedNames = (action: AstNode): ReadonlySet<string> =>
   new Set(
     AstUtils.streamAllContents(action)
       .filter(isOperationCall)
