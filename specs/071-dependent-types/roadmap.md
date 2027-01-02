@@ -204,13 +204,21 @@ What came out:
 - **Nothing new in the examples and the reference solutions.** Two examples in our docs for agents were wrong: a `LanguageController` on an element without buttons, and a `ScrubberController` on a button.
 - The values of form fields have no type: a visitor can write a number, which `calc` takes. Only the names count.
 
-### Phase 6: values of CSS properties
+### Phase 6: values of CSS properties (done 2027-01-02)
 
 1. The objects of `setStyle`, `animate` and `tween` with css-tree, which already checks the stylesheets. GSAP and jQuery have names of their own (`x`, `+=20`, `toggle`), which are allowed there.
 2. A number without a unit, as in `width: 5`: what jQuery makes of it decides.
 3. css-tree stays in the bundle where it is now; the validators do not load it.
 
 Exit: `colr` and `opacity: 7` are found, and the examples stay clean.
+
+What came out:
+
+- `typing/style-values.ts` collects what a program writes in those objects, through actions and libraries; `css/style-check.ts` is part of the program check `css`, so the codes are those of the stylesheets and `--no-css` turns them off, not `--no-types` (D17).
+- jQuery 4 only makes pixels of a number for widths, heights, margins, paddings, borders and positions. `setStyle({ fontSize: 20 })` does nothing, and is found. `animate` and `tween` keep the unit that the element has, so a number is right there.
+- `animate` also takes the numbers of an element (`scrollTop`, `volume`), so an unknown name is only reported when it looks like a CSS property.
+- Nothing new in the examples and the reference solutions.
+- Not done: `animate({ color: "red" })`, which is right CSS, but jQuery cannot animate a color.
 
 ### Phase 7: the editor
 

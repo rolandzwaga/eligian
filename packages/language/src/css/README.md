@@ -21,6 +21,7 @@ packages/language/src/css/
 ├── parameter-roles.ts      # selector / className roles of action parameters
 ├── css-completion.ts       # IDE autocompletion
 ├── css-hover.ts            # IDE hover information
+├── style-check.ts          # The CSS in setStyle, animate and tween (program check, css-tree)
 ├── css-code-actions.ts     # IDE quick fixes (create missing class / ID)
 ├── did-you-mean-fix.ts     # IDE quick fix (change to a suggested name)
 ├── context-detection.ts    # CSS usage context detection

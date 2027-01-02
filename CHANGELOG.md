@@ -16,6 +16,7 @@ The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligia
 - **An element that an operation or controller cannot work with** is an error (`element-kind`): `selectElement("#panel") getFormData()` when `#panel` is a `<div>` in your layout, also through `target`, `with` and actions.
 - **A selector that nothing matches** is always a warning now (`selector_not_in_layout`), in VS Code too, and for classes as well as ids. What the program creates itself is left alone. The setting `eligian.validation.selectorNotInLayout` is gone; `--selector-not-in-layout`, and `selectorNotInLayout` of `eligian_check`, do nothing any more and go away in a later version. `--no-types` turns it off.
 - **A field that the form does not have** is a warning (`unknown-field`), in the rules of `validateForm` and after `$operationdata.formData`.
+- **The CSS in `setStyle`, `animate` and `tween`** is checked as that of your stylesheets is, also through actions: `setStyle({ colr: "red" })` is `css-unknown-property`, and `opacity: 7` or `setStyle({ fontSize: 20 })`, which jQuery sets without a unit, is `css-invalid-value`. Warnings, which `--no-css` turns off.
 
 ### Added
 

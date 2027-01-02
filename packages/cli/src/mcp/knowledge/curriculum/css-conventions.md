@@ -23,7 +23,7 @@ Eligius decides *when* something changes; CSS decides *how* it looks while it ch
 - A selector (`selectElement`, `target`, `with`, interaction selectors) may name ids and classes of the CSS or of the layout. A name in neither is `unknown_css_id_in_selector` / `unknown_css_class_in_selector`.
 - An id or class that is in the CSS, but that no element has, is the warning `selector_not_in_layout`.
 - The scroll container of a `using scroll "#scroller"` timeline needs `overflow-y` (or `overflow`) `auto` or `scroll` in a CSS rule; otherwise `scroll_container_not_scrollable`.
-- The CSS itself must be right: `css-unknown-property` (`colr`), `css-invalid-value` (`width: 10pz`), `css-unknown-at-rule` (`@keyframe`) and `css-unknown-media-feature` (`max-widht`) are warnings, in the stylesheets the program imports and in what those `@import`. CSS inside `@supports` is not checked: put a feature that is too new for the check there. A class that nothing uses is `css-unused-class`: delete its rules when you drop a class from the program or the layout.
+- The CSS itself must be right: `css-unknown-property` (`colr`), `css-invalid-value` (`width: 10pz`), both also in `setStyle`, `animate` and `tween`, `css-unknown-at-rule` (`@keyframe`) and `css-unknown-media-feature` (`max-widht`) are warnings, in the stylesheets the program imports and in what those `@import`. CSS inside `@supports` is not checked: put a feature that is too new for the check there. A class that nothing uses is `css-unused-class`: delete its rules when you drop a class from the program or the layout.
 
 So write the rule before the call: add `.is-visible` to `styles.css`, then `addClass("is-visible")`.
 

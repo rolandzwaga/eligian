@@ -8,8 +8,9 @@
 - **Positions** (section 5): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`
 - **Times as values** (section 6.3): `500ms`, `2s` and `@beat` work as an argument that is a time;
   `longer-than-event` and `parameter-two-units`
-- **Elements** (sections 12.3a and 12.3b): a selector that nothing matches is always a warning, and
-  an element that an operation cannot work with is `element-kind`
+- **Elements** (sections 12.3a to 12.3c): a selector that nothing matches is always a warning, and
+  an element that an operation cannot work with is `element-kind`; the CSS in `setStyle`, `animate`
+  and `tween` is checked
 
 **Previous Changes** (v1.20.0):
 - The comment `// eligian-ignore <code>` works for every warning, not only for what is unused
@@ -4651,6 +4652,14 @@ selectElement("#panel") getFormData()
 - The fields of a form are known: a rule of `validateForm` for a field that is not there, and
   `$operationdata.formData.emial`, are the warning `unknown-field`.
 
+### 12.3c CSS in Operations
+
+`eligian check` and the editor check the objects of `setStyle`, `animate` and `tween` as they check
+a stylesheet, also when an action gets a part of them: `css-unknown-property` and
+`css-invalid-value`, with the names and values of jQuery (`"+=20"`, `"toggle"`) and GSAP (`x`,
+`autoAlpha`) allowed where those read them. What jQuery makes of a number counts: `width: 5` is
+`5px`, and `fontSize: 20` in `setStyle` stays `20`, which browsers ignore.
+
 ### 12.4 Hot-Reload Validation
 
 CSS validation automatically updates when CSS files change at runtime.
@@ -4997,7 +5006,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. |
+| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. **CSS in operations** (section 12.3c). |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |
 | 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |
