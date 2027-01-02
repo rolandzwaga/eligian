@@ -20,6 +20,7 @@ test('an extension change runs the lint and the extension tests', () => {
     'lint examples extension cli website'
   );
   assert.equal(pr('packages/devtools/AGENTS.md', '.github/workflows/publish-devtools.yml'), '');
+  assert.equal(pr('.github/workflows/test-all.yml'), '');
   // A page of the website
   assert.equal(pr('packages/devtools/README.md'), 'website');
   assert.equal(pr('packages/devtools/store/amo.json'), 'lint extension website');

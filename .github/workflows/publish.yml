@@ -11,9 +11,9 @@ name: Publish extension
 # published once, and a pre-release needs a different version than the next
 # regular release).
 #
-# The first job builds, tests and packs. Only the second can ask for the OIDC
-# token: it installs vsce from the lockfile, without install scripts, and
-# publishes the package of the first.
+# One job builds and packs, next to the tests (test-all.yml). Only the publish
+# job can ask for the OIDC token: it installs vsce from the lockfile, without
+# install scripts, and publishes the package of the build.
 on:
   workflow_dispatch:
     inputs:
@@ -31,6 +31,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    name: Test
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test-all.yml
+
   build:
     name: Build and pack
     runs-on: ubuntu-latest
@@ -51,9 +56,6 @@ jobs:
       - name: Build
         run: pnpm run build
 
-      - name: Test
-        run: pnpm test
-
       # vsce runs vscode:prepublish (the minified production build) and packs
       # the allow-listed files (.vscodeignore)
       - name: Pack
@@ -72,7 +74,7 @@ jobs:
 
   publish:
     name: Publish to the Marketplace
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

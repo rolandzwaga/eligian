@@ -202,7 +202,7 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
 
   it('runs nothing but npm next to the token that can publish (audit F109)', () => {
     expect(buildJob).not.toContain('id-token');
-    expect(publishJob).toContain('needs: build');
+    expect(publishJob).toContain('needs: [test, build]');
     expect(steps(publishJob).map(step => step.name)).toEqual([
       'Setup Node.js 24',
       'Get the tarball',
@@ -269,7 +269,7 @@ describe('publish-cli.yml (FR-013, SC-006; amended 2026-11-23)', () => {
     expect(input).toContain('type: boolean');
     expect(input).toContain('default: false');
     expect(jobIf(buildJob)).toContain('!inputs.registry_only');
-    expect(publishJob).toContain('needs: build');
+    expect(publishJob).toContain('needs: [test, build]');
     expect(jobIf(releaseJob)).toContain('!inputs.registry_only');
     // Runs alone under registry_only (publish skipped), else only after npm succeeded
     expect(jobIf(registryJob)).toContain('inputs.registry_only ||');
