@@ -166,7 +166,6 @@ What came out:
 - `engine-agrees.spec.ts` in Eligius runs the operations and controllers with a number outside every limit, and with every HTML element for each kind of element. It fails when a limit or a kind has no trial.
 - Ten need a certain element: `getFormData`, `validateForm` (a form), `setFormValue`, `toggleFormElement`, `setFocus`, `setElementContent`, `setElementText`, `getTextContent` (one that can have content), `ScrubberController` (a slider), `LanguageController` (one with buttons).
 - In Eligian a number has its meaning in its type (`Type`, `number`), as a text has its kind. So it goes through fields, lists and parameters by itself. The table `NUMBER_LIMITS` of phase 1 is gone: Eligius has it now.
-- Until 4.17.0 is released, CI fails on this branch: it installs 4.16.0, which does not have the new metadata.
 
 ### Phase 4: durations and units (G1, G6) (done 2027-01-02)
 
@@ -250,7 +249,7 @@ What came out:
 
 - All five mistakes of the success criterion give a finding at the value, and `show(500ms)` and `show(@beat)` work. `show(-5)` is a warning: jQuery makes 0 of it, so the engine does not fail (D6).
 - The pages of the codes were written in the phases that made them. What was left: the pages about timelines and timing still called durations plain numbers, and `unknown-field` said nothing of forms.
-- **Before the release:** Eligius 4.17.0 has to be on npm. Then its version goes into the `package.json` files, the lockfile and the recording of the website's engine page, and the CLI and the extension get their new versions.
+- Eligius 4.17.0 is on npm, and everything passes with the published package. The versions are CLI 1.20.0 and extension 1.16.0. What is left is to merge and to publish.
 
 ## 5. Open questions
 
