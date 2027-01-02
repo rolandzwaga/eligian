@@ -6,7 +6,12 @@
 import selectorParser, { type Node } from 'postcss-selector-parser';
 import { subjectNodes } from '../css/selector-parser.js';
 import { mentionOf, SET_BY_ELIGIUS } from '../utils/mentions.js';
-import { matchesNothing, type PageChanges } from './layout-match.js';
+import {
+  attributeCanChange,
+  certainMatches,
+  matchesNothing,
+  type PageChanges,
+} from './layout-match.js';
 import { type Element, type Markup, matches } from './markup.js';
 
 /** What the program says, apart from its selectors: its strings, and the files that it reaches */
@@ -19,6 +24,10 @@ export interface PageElements {
    * that is not in the layout, or nothing that is.
    */
   elementsOf(selector: string): readonly Element[] | undefined;
+  /** Whether the program, the engine or the browser can set the attribute */
+  canSet(attribute: string): boolean;
+  /** Exactly these, whatever the program does; undefined when it can make another one match */
+  certainElementsOf(selector: string): readonly Element[] | undefined;
   /** Whether the program itself can put an element with this id, class or attribute in the page */
   canCreate(name: string): boolean;
   /** Whether the program says something that starts with `start` */
@@ -41,6 +50,7 @@ export function pageElements(layout: Markup, texts: Texts, changes: PageChanges)
     return read;
   };
   const known = new Map<string, boolean>();
+  const nowhere = new Map<string, boolean>();
   const canCreate = (name: string): boolean => {
     const before = known.get(name);
     if (before !== undefined) return before;
@@ -64,8 +74,16 @@ export function pageElements(layout: Markup, texts: Texts, changes: PageChanges)
   return {
     layout,
     canCreate,
+    canSet: attribute => attributeCanChange(attribute, canCreate),
+    certainElementsOf: selector => certainMatches(selector, layout, changes, canCreate),
     mentions: start => all().some(text => text.includes(start)),
-    matchesNothing: selector => matchesNothing(selector, layout, changes, canCreate),
+    matchesNothing: selector => {
+      const before = nowhere.get(selector);
+      if (before !== undefined) return before;
+      const found = matchesNothing(selector, layout, changes, canCreate);
+      nowhere.set(selector, found);
+      return found;
+    },
     isFixed: !changes.adds,
     elementsOf: selector => {
       try {

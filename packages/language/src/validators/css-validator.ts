@@ -4,7 +4,7 @@ import { pageElementsOf } from '../css/selector-sources.js';
 import { type CssIssue, cssStartIssues, cssStringIssues } from '../css/selector-validation.js';
 import type { EligianScopeProvider } from '../eligian-scope-provider.js';
 import { isProgram, type LibraryImport, type Program } from '../generated/ast.js';
-import { computedNames } from '../typing/element-kinds.js';
+import { computedNames } from '../typing/computed-names.js';
 import { BaseValidator } from './base-validator.js';
 import { diagnosticCode } from './codes.js';
 import { reportOnEntries } from './operation-call/library-host-names.js';

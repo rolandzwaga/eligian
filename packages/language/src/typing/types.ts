@@ -159,6 +159,11 @@ export function fieldOf(type: Type, name: string): FieldRead {
   if (types.length === 1 && types[0].kind === 'object' && types[0].values) {
     return { found: true, type: types[0].values };
   }
+  // A list of elements: a field of an element is not a field of it
+  if (types.every(each => each.kind === 'runtime' && each.name === 'jQuery')) {
+    if (name === 'length') return { found: true, type: base('number') };
+    return /^\d+$/.test(name) ? { found: true, type: ANY } : { found: false, names: ['length'] };
+  }
   const objects = types.map(each =>
     // What else an open object has is not known
     each.kind === 'object' && each.fields && (!each.open || has(each.fields, name))

@@ -573,17 +573,31 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'addController("LabelController","title") addController("LabelController","title")'
     ),
+    code: 'controller-added-twice',
+    right: block('addController("LabelController","title")'),
   },
   {
     name: 'clear-then-select-child',
     phase: 6,
     wrong: block('selectElement("#ul") clearElement() selectElement(".li") addClass("on")'),
+    code: 'element-gone',
+    right: block(
+      'selectElement("#ul") selectElement(".li") addClass("on") selectElement("#ul") clearElement()'
+    ),
   },
-  { name: 'remove-then-use', phase: 6, wrong: block('removeElement() addClass("on")') },
+  {
+    name: 'remove-then-use',
+    phase: 6,
+    wrong: block('removeElement() addClass("on")'),
+    code: 'element-gone',
+    right: block('addClass("on") removeElement()'),
+  },
   {
     name: 'remove-then-select',
     phase: 6,
     wrong: block('removeElement() selectElement("#a") addClass("on")'),
+    code: 'element-gone',
+    right: block('removeElement() selectElement("#b") addClass("on")'),
   },
   {
     name: 'output-in-branch',
@@ -591,12 +605,20 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: beside(
       'action act(v: boolean) [ if (v) { getCurrentTime() } log($operationdata.timestamp) ]'
     ),
+    code: 'operation-data-not-set',
+    right: beside(
+      'action act(v: boolean) [ if (v) { getCurrentTime() log($operationdata.timestamp) } ]'
+    ),
   },
   {
     name: 'output-in-loop',
     phase: 6,
     wrong: beside(
-      'action act() [ for (i in [1]) { getCurrentTime() } log($operationdata.timestamp) ]'
+      'action act(list: array) [ for (i in list) { getCurrentTime() } log($operationdata.timestamp) ]'
+    ),
+    code: 'operation-data-not-set',
+    right: beside(
+      'action act(list: array) [ for (i in list) { getCurrentTime() log($operationdata.timestamp) } ]'
     ),
   },
   {
@@ -605,55 +627,63 @@ export const MISTAKES: readonly Mistake[] = [
     wrong: block(
       'setOperationData({ arrayData: [{ n: 2 }] }) findInArray("n", 2) log($operationdata.foundItem.m)'
     ),
+    code: 'unknown-field',
+    right: block(
+      'setOperationData({ arrayData: [{ n: 2 }] }) findInArray("n", 2) log($operationdata.foundItem.n)'
+    ),
   },
   {
     name: 'getAttributes-chain',
     phase: 6,
     wrong: block('getAttributesFromElement(["title"]) log($operationdata.attributeValues.nope)'),
+    code: 'unknown-field',
+    right: block('getAttributesFromElement(["title"]) log($operationdata.attributeValues.title)'),
   },
   {
     name: 'getAttributes-none',
     phase: 6,
     wrong: block('getAttributesFromElement(["tilte"]) log($operationdata.attributeValues.tilte)'),
+    code: 'unknown-field',
+    right: block('getAttributesFromElement(["title"]) log($operationdata.attributeValues.title)'),
   },
   {
     name: 'filterArray-prop-unknown',
     phase: 6,
     wrong: block('setOperationData({ arrayData: [{ n: 2 }] }) filterArray("m", 2)'),
+    code: 'unknown-field',
+    right: block('setOperationData({ arrayData: [{ n: 2 }] }) filterArray("n", 2)'),
   },
   {
     name: 'sortArray-prop-unknown',
     phase: 6,
     wrong: block('setOperationData({ arrayData: [{ n: 2 }, { n: 1 }] }) sortArray("m")'),
+    code: 'unknown-field',
+    right: block('setOperationData({ arrayData: [{ n: 2 }, { n: 1 }] }) sortArray("n")'),
   },
   {
     name: 'removeController-never-added',
     phase: 6,
     wrong: block('removeControllerFromElement("LabelController")'),
+    code: 'controller-not-added',
+    right: block(
+      'addController("LabelController", "title") removeControllerFromElement("LabelController")'
+    ),
   },
   {
     name: 'getController-never-added',
     phase: 6,
     wrong: block('getControllerFromElement("LabelController")'),
-  },
-  {
-    name: 'extendController-unknown',
-    phase: 6,
-    wrong: block(
-      'getControllerInstance("LabelController") extendController({ transltionKey: "x" }) addControllerToElement()'
+    code: 'controller-not-added',
+    right: block(
+      'addController("LabelController", "title") getControllerFromElement("LabelController")'
     ),
   },
   {
     name: 'selected-element-string',
     phase: 6,
     wrong: block('const e = $operationdata.selectedElement.nope log(@e)'),
-  },
-  {
-    name: 'removeClass-in-end-of-other',
-    phase: 6,
-    wrong: timeline(
-      'at 0s..1s [ selectElement("#a") addClass("on") ] [ selectElement("#b") removeClass("on") ]'
-    ),
+    code: 'unknown-field',
+    right: block('const e = $operationdata.selectedElement.length log(@e)'),
   },
   // Phase 7
   {

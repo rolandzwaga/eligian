@@ -35,10 +35,12 @@ import { literalItemCount } from '../compiler/transformers/time-resolver.js';
 import {
   type ActionDefinition,
   type ArrayLiteral,
+  type BinaryExpression,
   type EventActionDefinition,
   type Expression,
   isActionDefinition,
   isArrayLiteral,
+  isBinaryExpression,
   isBooleanLiteral,
   isBreakStatement,
   isContinueStatement,
@@ -60,6 +62,7 @@ import {
   isStringLiteral,
   isTimedEvent,
   isTimeline,
+  isVariableDeclaration,
   isWithStatement,
   type Library,
   type OperationCall,
@@ -74,7 +77,16 @@ import { loadedJsonType } from '../typing/json-type.js';
 import { refusalOf } from '../typing/refusals.js';
 import { recordGiven, sharedType } from '../typing/shared-data.js';
 import { recordNames, stepTypeRecorder } from '../typing/step-types.js';
-import { ANY, fits, jsonType, LIST, type Type } from '../typing/types.js';
+import {
+  ANY,
+  fieldOf,
+  fits,
+  itemType,
+  jsonType,
+  LIST,
+  listOf,
+  type Type,
+} from '../typing/types.js';
 import { eventLoopEnds } from '../utils/event-loop-ends.js';
 import { isForbiddenProperty } from '../utils/forbidden-properties.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -107,6 +119,7 @@ export type DataflowCode =
   | 'operation-data-not-set'
   | 'operation-data-type'
   | 'refused-value'
+  | 'unknown-field'
   | 'operation-place';
 
 export interface DataflowDiagnostic {
@@ -419,7 +432,9 @@ export class OperationDataflow {
           });
         }
         if (count !== 0) {
-          for (const state of [...loop.breaks, current]) next.merge(state);
+          // A list with items in it: the body runs, and what it sets is there after it
+          const skipped = count === undefined ? [current] : [];
+          for (const state of [...loop.breaks, ...skipped]) next.merge(state);
           current = next;
         }
       } else if (isBreakStatement(statement) || isContinueStatement(statement)) {
@@ -448,8 +463,7 @@ export class OperationDataflow {
             ctx.report
           );
         }
-      }
-      // const does not change operationData
+      } else if (isVariableDeclaration(statement)) this.read(statement.value, current, ctx);
     }
     return current;
   }
@@ -646,6 +660,16 @@ export class OperationDataflow {
       const type = state.typeOf(property);
       if (!ctx.silent) this.recordStep(chain, type ?? ANY);
       if (type === undefined) this.unset(property, chain, state, ctx);
+      else if (state.isOnlySometimesSet(property) && !isGuarded(chain)) {
+        ctx.report?.({
+          severity: 'warning',
+          node: chain,
+          property: 'properties',
+          index: 0,
+          code: diagnosticCode('operation-data-not-set'),
+          message: `'$operationdata.${property}' can have no value here: it is only set in an 'if' or 'for' before this`,
+        });
+      }
     }
     // `when("$operationdata.a == 1")`: the chains are in the text
     for (const { expression: text, chains } of isOperationCall(node) ? writtenTexts(node) : []) {
@@ -791,6 +815,35 @@ export class OperationDataflow {
     });
   }
 
+  /** A search or a sort by a field that none of the items has */
+  private checkItemField(
+    operation: string,
+    node: AstNode,
+    state: OperationDataTracker,
+    ctx: WalkContext,
+    args: readonly Expression[]
+  ): void {
+    const parameter = ITEM_FIELDS[operation];
+    const argument = parameter && argumentFor(operation, parameter, args);
+    if (!argument || !ctx.report) return;
+    const name = typeOf(argument);
+    if (name.kind !== 'literal' || typeof name.value !== 'string') return;
+    const field = fieldOf(itemType(state.typeOf('arrayData') ?? ANY), name.value);
+    if (field.found) return;
+    const suggestions = findSimilar(name.value, field.names);
+    const hint =
+      suggestions.length > 0
+        ? `. Did you mean: ${suggestions.join(', ')}?`
+        : ` (they have: ${field.names.join(', ') || 'no fields'})`;
+    ctx.report({
+      severity: 'warning',
+      node: isInDocument(argument, node) ? argument : node,
+      code: diagnosticCode('unknown-field'),
+      message: `The items have no field '${name.value}'${hint}`,
+      suggestions,
+    });
+  }
+
   /** Apply one registry operation, reporting or requiring its unmet dependencies first. */
   private applyOperation(
     operation: string,
@@ -831,7 +884,10 @@ export class OperationDataflow {
         });
       }
     }
-    if (args) this.checkNames(operation, args, state, ctx);
+    if (args) {
+      this.checkNames(operation, args, state, ctx);
+      this.checkItemField(operation, node, state, ctx, args);
+    }
     if (args && applyDynamicOutputs(operation, args, state, node)) return;
     state.processOperation(
       operation,
@@ -844,6 +900,19 @@ export class OperationDataflow {
     }
     if (operation === 'getFormData' && this.env.formData) {
       state.assume('formData', this.env.formData(state.typeOf('selectedElement')));
+    }
+    const item = operation in ITEM_FIELDS ? itemType(state.typeOf('arrayData') ?? ANY) : ANY;
+    if (item.kind !== 'any') {
+      if (operation === 'findInArray') state.assume('foundItem', item);
+      if (operation === 'filterArray') state.assume('filteredArray', listOf(item));
+      if (operation === 'sortArray') state.assume('sortedArray', listOf(item));
+    }
+    if (operation === 'getAttributesFromElement' && args) {
+      const names = literalStrings(args[0]);
+      if (names) {
+        const fields = names.map(name => [name, { type: ANY, optional: true }]);
+        state.assume('attributeValues', { kind: 'object', fields: Object.fromEntries(fields) });
+      }
     }
     if (operation === 'getQueryParams' && args) {
       const defaults = typeOf(args[0]);
@@ -1024,6 +1093,24 @@ const isParameterAt = (node: AstNode, name: string): boolean =>
     (each): each is ActionDefinition | EventActionDefinition =>
       isActionDefinition(each) || isEventActionDefinition(each)
   )?.parameters.some(parameter => parameter.name === name) ?? false;
+
+/** The parameter that names a field of the items of `arrayData` */
+const ITEM_FIELDS: Readonly<Record<string, string>> = {
+  findInArray: 'findProperty',
+  filterArray: 'filterProperty',
+  sortArray: 'sortProperty',
+};
+
+const isInDocument = (node: AstNode, other: AstNode): boolean =>
+  AstUtils.findRootNode(node) === AstUtils.findRootNode(other);
+
+/** In an `if`, or next to `||` or `&&`: the author can have thought of it being absent */
+const isGuarded = (node: AstNode): boolean =>
+  AstUtils.getContainerOfType(node, isIfStatement) !== undefined ||
+  AstUtils.getContainerOfType(
+    node,
+    (each): each is BinaryExpression => isBinaryExpression(each) && /^(?:\|\||&&)$/.test(each.op)
+  ) !== undefined;
 
 const isGiven = (argument: Expression | undefined): boolean =>
   argument !== undefined && !isNullLiteral(argument);

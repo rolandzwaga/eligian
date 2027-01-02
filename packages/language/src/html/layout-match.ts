@@ -3,7 +3,7 @@
  * program can change is left out of the selector first, so that what stays is about the layout.
  */
 import selectorParser, { type Node, type Selector } from 'postcss-selector-parser';
-import { type Markup, matches } from './markup.js';
+import { type Element, type Markup, matches } from './markup.js';
 
 /** What a program does with the elements of its page */
 export interface PageChanges {
@@ -55,6 +55,52 @@ function positionOf(nodes: readonly Node[]): number | undefined {
   return index === undefined ? undefined : Number(index);
 }
 
+const isUnchanged = ({ adds, moves, removes }: PageChanges) => !adds && !moves && !removes;
+
+/** Whether the program cannot change what this part of a selector asks for */
+const fixedPart =
+  (changes: PageChanges, canCreate: (name: string) => boolean) =>
+  (node: Node): boolean => {
+    switch (node.type) {
+      case 'tag':
+        return !changes.adds || !(MADE_BY_ELIGIUS.has(node.value) || canCreate(node.value));
+      case 'id':
+      case 'class':
+        return !canCreate(node.value);
+      case 'attribute':
+        return !attributeCanChange(node.attribute, canCreate);
+      case 'pseudo':
+        return isUnchanged(changes) && STRUCTURE.test(node.value);
+      default:
+        return false;
+    }
+  };
+
+export const attributeCanChange = (name: string, canCreate: (name: string) => boolean): boolean =>
+  SET_WHILE_PLAYING.test(name) || canCreate(name);
+
+/** The elements that the selector matches whatever the program does; undefined when it can change that */
+export function certainMatches(
+  text: string,
+  layout: Markup,
+  changes: PageChanges,
+  canCreate: (name: string) => boolean
+): readonly Element[] | undefined {
+  const isFixed = fixedPart(changes, canCreate);
+  try {
+    const nodes = selectorParser()
+      .astSync(text)
+      .nodes.flatMap(({ nodes }) => nodes);
+    const isCertain =
+      !changes.moves && nodes.every(node => node.type === 'combinator' || isFixed(node));
+    return isCertain
+      ? layout.elements.filter(element => matches(layout, element, text))
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Whether no element can match any selector of the list `text`, which is searched inside the
  * element that has the layout. `canCreate`: the program can give an element this name.
@@ -65,23 +111,8 @@ export function matchesNothing(
   changes: PageChanges,
   canCreate: (name: string) => boolean
 ): boolean {
-  const isStill = !changes.adds && !changes.moves && !changes.removes;
-
-  const isFixed = (node: Node): boolean => {
-    switch (node.type) {
-      case 'tag':
-        return !changes.adds || !(MADE_BY_ELIGIUS.has(node.value) || canCreate(node.value));
-      case 'id':
-      case 'class':
-        return !canCreate(node.value);
-      case 'attribute':
-        return !SET_WHILE_PLAYING.test(node.attribute) && !canCreate(node.attribute);
-      case 'pseudo':
-        return isStill && STRUCTURE.test(node.value);
-      default:
-        return false;
-    }
-  };
+  const isStill = isUnchanged(changes);
+  const isFixed = fixedPart(changes, canCreate);
 
   const isNowhere = (selector: Selector): boolean => {
     const compounds = compoundsOf(selector);

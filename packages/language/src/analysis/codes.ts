@@ -89,6 +89,8 @@ const SILENCEABLE_ERRORS: ReadonlySet<string> = new Set([
   diagnosticCode('selector_not_in_layout'),
   diagnosticCode('global-data-not-set'),
   diagnosticCode('variable-not-set'),
+  diagnosticCode('element-gone'),
+  diagnosticCode('controller-not-added'),
 ]);
 export const canSilenceError = (code: string): boolean => SILENCEABLE_ERRORS.has(code);
 

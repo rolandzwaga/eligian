@@ -12,4 +12,9 @@ timeline "main" in "#stage" using raf {
     selectElement("#bar")
     removeControllerFromElement("ProgressbarController")
   ]
+  // Added in an event, not in "on enter": the two blocks do not balance
+  at 0s..1s [
+    selectElement("#bar")
+    addController("ProgressbarController")
+  ] []
 }

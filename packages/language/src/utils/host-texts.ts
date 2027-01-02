@@ -4,6 +4,7 @@ import { moduleFileCandidates } from '@eligian/shared-utils';
 import { type AstNode, AstUtils } from 'langium';
 import { extensionsImportOf } from '../compiler/operations/host-operations.js';
 import { isProgram } from '../generated/ast.js';
+import type { Mention } from './mentions.js';
 import { programFiles, readFromDisk } from './program-files.js';
 
 /** The texts of the module and of the files it imports; undefined when it cannot be read */
@@ -27,7 +28,7 @@ function textsOf(modulePath: string, program: string): Texts {
  * Also true when nothing is known: for what stands in a library, whose program can have a host
  * module, and for a module that cannot be read.
  */
-export function hostMentions(at: AstNode, text: RegExp): boolean {
+export function hostMentions(at: AstNode, text: Mention): boolean {
   const { uri, parseResult } = AstUtils.getDocument(at);
   const root = parseResult.value;
   if (!isProgram(root)) return true;

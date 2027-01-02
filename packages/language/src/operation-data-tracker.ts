@@ -267,6 +267,12 @@ export class OperationDataTracker {
     return this.types.get(property);
   }
 
+  /** Whether `property` is set on one of the ways to here, and not on another */
+  isOnlySometimesSet(property: string): boolean {
+    const isKnown = !this.unknown && !this.uncertain && !this.unreachable;
+    return isKnown && this.types.has(property) && !this.availableProperties.has(property);
+  }
+
   /** Every name that is there on at least one path */
   names(): string[] {
     return [...this.types.keys()];

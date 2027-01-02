@@ -4773,6 +4773,14 @@ selectElement("#panel") getFormData()
 - The fields of a form are known: a rule of `validateForm` for a field that is not there, and
   `$operationdata.formData.emial`, are the warning `unknown-field`.
 
+**What an earlier step took away.** Within one block, selecting an element after `removeElement()`,
+or what was in an element after `clearElement()`, is the error `element-gone`; changing a removed
+element is a warning. Steps are followed through the actions that are called; of several ways through
+the program all have to take it away. Another event is not looked at, because a seek back can play it
+again. `controller-not-added` is a controller that is read or removed and that nothing adds,
+`controller-added-twice` the same one with the same settings twice on one element, and an attribute
+in `getAttributesFromElement` that no selected element has is `unknown-field`.
+
 ### 12.3c CSS in Operations
 
 `eligian check` and the editor check the objects of `setStyle`, `animate` and `tween` as they check

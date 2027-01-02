@@ -7,6 +7,7 @@ import { AstUtils, URI } from 'langium';
 import { cssStringsOf } from '../css/css-strings.js';
 import type { EligianServices } from '../eligian-module.js';
 import {
+  isArrayLiteral,
   isDefaultImport,
   isLibrary,
   isObjectProperty,
@@ -17,6 +18,7 @@ import {
   type Program,
 } from '../generated/ast.js';
 import { argumentTextKind } from '../typing/parameter-uses.js';
+import { getOperationCallName } from '../utils/operation-call-utils.js';
 import { resolveImportPathToUri } from '../utils/path-utils.js';
 import { programFiles, readFromDisk } from '../utils/program-files.js';
 
@@ -35,6 +37,11 @@ function stringsOf(root: Program | Library): string[] {
       // `["#a", "#b"]` in a list that is not followed
       if (/^[#.][\w-]+$/.test(node.value)) return [];
       const { $container: call, $containerIndex: index } = node;
+      // `getAttributesFromElement(["title"])` only reads it
+      const list = isArrayLiteral(call) ? call.$container : undefined;
+      if (isOperationCall(list) && getOperationCallName(list) === 'getAttributesFromElement') {
+        return [];
+      }
       const kind =
         isOperationCall(call) && index !== undefined ? argumentTextKind(call, index) : undefined;
       return kind === undefined || kind === 'selector' || kind === 'className' ? [node.value] : [];

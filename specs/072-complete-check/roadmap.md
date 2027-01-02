@@ -144,6 +144,8 @@ Done on 2027-01-02. `html/layout-match.ts` leaves out of a selector what the pro
 4. A field in `filterArray`, `findInArray` or `sortArray` that the items do not have.
 5. A controller that is read or removed and was added nowhere, a name that no controller has, and one that is added twice to an element in one block.
 
+Done on 2027-01-02, in `typing/earlier-steps.ts` (`element-gone`, `controller-not-added`, `controller-added-twice`) and the dataflow. Following the elements is a file of its own now (`typing/follow-elements.ts`), which also keeps what is gone; of several ways only what is gone on all of them counts. A loop over a written list with items always runs, so what it sets is there after it. Out of the table: `extendController` with any name (it sets a property of the controller's object, which can be anything), and a class that the end block removes from another element than the start block added it to (a hint, phase 11). `mapArray` stays `any`: its function is in the host. `check:examples` took 6.7 s after this, mostly because the selector checks of phase 5 read each selector again for every element; each is read once now, and a name is only searched with its expression in a text that has it: 3.5 s.
+
 ### Phase 7: conditions and calculations
 
 1. An `if` that is always or never true, with the facts of spec 071: `n > 5 && n < 3`, a test that an earlier `else if` already did, a `const`. Silent when a parameter decides it and its callers differ.

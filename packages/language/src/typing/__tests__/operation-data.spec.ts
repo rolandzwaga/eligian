@@ -41,12 +41,16 @@ describe('the type of a step', () => {
       'if ($globaldata.a == 1) { setOperationData({n: "x"}) } else { setOperationData({n: 1}) } addClass($operationdata.n)',
     ],
     [
-      'set on one path only',
-      'if ($globaldata.a == 1) { setOperationData({n: "x"}) } addClass($operationdata.n)',
+      'set on one path only, and read in an if',
+      'if ($globaldata.a == 1) { setOperationData({n: "x"}) } if ($globaldata.a == 1) { addClass($operationdata.n) }',
     ],
     [
-      'set in a loop that may not run',
-      'for (i in $globaldata.list) { setOperationData({n: "x"}) } addClass($operationdata.n)',
+      'set on one path only, with another value for when it is absent',
+      'if ($globaldata.a == 1) { setOperationData({n: "x"}) } log($operationdata.n || "none")',
+    ],
+    [
+      'set in a loop over a list with items',
+      'for (i in [1]) { setOperationData({n: "x"}) } addClass($operationdata.n)',
     ],
     [
       'another type in a later round',
@@ -65,6 +69,37 @@ describe('the type of a step', () => {
     ['code of the host', 'customFunction("window.f") log($operationdata.score)'],
   ])('%s', async (_what, operations) => {
     expect(await inBlock(operations)).toEqual([]);
+  });
+
+  test.each([
+    ['one path', 'if ($globaldata.a == 1) { setOperationData({n: "x"}) }'],
+    ['a loop that may not run', 'for (i in $globaldata.list) { setOperationData({n: "x"}) }'],
+  ])('only set on %s', async (_what, before) => {
+    expect(await inBlock(`${before} addClass($operationdata.n)`)).toEqual([
+      "warning n: '$operationdata.n' can have no value here: it is only set in an 'if' or 'for' before this",
+    ]);
+  });
+
+  test('the items of a list', async () => {
+    const list = 'setOperationData({arrayData: [{name: "a", n: 1}, {name: "b"}]})';
+    expect(
+      await inBlock(
+        `${list} sortArray("name") filterArray("n", 1) for (i in $operationdata.filteredArray) { log(@@i.nme) }`
+      )
+    ).toEqual(["warning nme: There is no field 'nme' in this value. Did you mean: name?"]);
+    expect(await inBlock(`${list} findInArray("nme", "a")`)).toEqual([
+      'warning "nme": The items have no field \'nme\'. Did you mean: name?',
+    ]);
+  });
+
+  test('a list of elements has only its elements and a length', async () => {
+    expect(
+      await inBlock(
+        'log($operationdata.selectedElement.length) log($operationdata.selectedElement.offsetWidth)'
+      )
+    ).toEqual([
+      "warning offsetWidth: There is no field 'offsetWidth' in this value (it has: length)",
+    ]);
   });
 
   test('a value of the wrong type', async () => {
