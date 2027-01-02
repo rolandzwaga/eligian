@@ -1,0 +1,114 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\"></div>",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "walk",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "forEach",
+          "operationData": {
+            "collection": [
+              "a",
+              "b",
+              "c"
+            ],
+            "itemName": "item"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$scope.loopIndex == 0"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "continueForEach",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "breakForEach",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "endForEach",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "t",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "walk"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {}
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 1
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

@@ -381,7 +381,7 @@ describe('agent', () => {
         {
           id: 'b',
           systemName: 'animate',
-          operationData: { animationProperties: { opacity: 0.5 }, animationDuration: 100 },
+          operationData: { animationProperties: { opacity: 0.5 }, animationDuration: 400 },
         },
       ];
       configuration.timelines[0].timelineActions = [
@@ -392,12 +392,15 @@ describe('agent', () => {
       record(true);
       const { engine } = await page.addEngine('#root', configuration);
       void engine.start();
-      await vi.waitFor(() => expect(last()?.status).toBe('running'));
-      record(false);
+      // In one go: on a slow machine the animation can be over before the next line
+      await vi.waitFor(() => {
+        expect(last()).toMatchObject({ name: 'animate', status: 'running' });
+        record(false);
+      });
       expect(last()).toMatchObject({ name: 'animate', status: 'unfollowed' });
 
       const stage = document.querySelector('.stage')!;
-      await vi.waitFor(() => expect(stage.getAttribute('style')).toBe('opacity: 0.5;'));
+      await vi.waitFor(() => expect(stage.getAttribute('style')).toBe('opacity: 0.5;'), 5000);
       record(true);
       stage.classList.add('by-a-controller');
       const answer = JSON.parse(agent().request({ type: 'element' }, stage)!);

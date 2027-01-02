@@ -4,6 +4,35 @@ All notable changes to Eligian: the DSL, its compiler, the CLI and the VS Code e
 
 The VS Code extension is on the Visual Studio Marketplace as `rolandzwaga.eligian`, the CLI on npm as `eligian`. The MCP server (`eligian mcp`) is part of the CLI and has its version, so its changes are in the CLI sections. Newest first: a release section names its versions and date; the sections before the first release are grouped by period and were put together from the git history (2025-10-14 to 2026-11-01). Numbers like (#38) are the pull requests merged into `main`, and the spec numbers refer to `specs/<NNN>-*/`.
 
+## CLI 1.20.0 and extension 1.16.0 (2027-01-02)
+
+Uses Eligius 4.17.0 (was 4.16.0).
+
+### Can fail now on code that passed before
+
+- **A `seek` outside the timeline is an error** (`position-out-of-range`), because Eligius ignores it. `navigate … at` a time that the other timeline does not have is a warning: it goes to the start or the end. Also in a library, at the import.
+- **An `if` no longer turns off the check of a value.** `if (mode != "none") { setElementContent(text, mode) }` still takes `"none"`, but `"apend"` is an error now, also through the actions that it calls.
+- **A step that is longer than its event** is a warning (`longer-than-event`): `at 0s..1s show(5000)` when `show` animates for that long, or a `wait` and an `animate` that take longer together. What goes on after its event on purpose gets `// eligian-ignore longer-than-event`.
+- **A number outside its limits** is checked for every operation and controller, also as a sum (`2 - 5`) and through actions: an error when the engine throws or does nothing with it, otherwise a warning.
+- **A parameter that is milliseconds for one operation and seconds for another** is an error (`parameter-two-units`).
+- **An element that an operation or controller cannot work with** is an error (`element-kind`): `selectElement("#panel") getFormData()` when `#panel` is a `<div>` in your layout, also through `target`, `with` and actions.
+- **A selector that nothing matches** is always a warning now (`selector_not_in_layout`), in VS Code too, and for classes as well as ids. What the program creates itself is left alone. The setting `eligian.validation.selectorNotInLayout` is gone; `--selector-not-in-layout`, and `selectorNotInLayout` of `eligian_check`, do nothing any more and go away in a later version. `--no-types` turns it off.
+- **A field that the form does not have** is a warning (`unknown-field`), in the rules of `validateForm` and after `$operationdata.formData`.
+- **The CSS in `setStyle`, `animate` and `tween`** is checked as that of your stylesheets is, also through actions: `setStyle({ colr: "red" })` is `css-unknown-property`, and `opacity: 7` or `setStyle({ fontSize: 20 })`, which jQuery sets without a unit, is `css-invalid-value`. Warnings, which `--no-css` turns off.
+
+### Added
+
+- **Times with a unit as values**: `show(500ms)`, `wait(@beat / 2)` and `tween(null, { x: 5, duration: 500ms })`. The compiler converts them to what the operation counts in. Where no time is asked for, as in `log(2s)`, they stay an error.
+- **In VS Code**:
+  - Hover on a number in a call shows its unit and what fits: `ms: milliseconds, 0 to 1000 in this event`. Hover on an id or class shows its elements in your layout: `#a: <div>`.
+  - Completion of a selector puts the elements that the operation can work with first, and the rules of `validateForm` get the fields of the form.
+  - Quick fixes make a step shorter or its event longer, put a number inside its limits, turn `500` in a `tween` into `500ms`, and correct the CSS of `setStyle`, `animate` and `tween`.
+  - The timeline view draws a line after a bar for what goes on after the end of its event.
+
+### Fixed
+
+- `eligian render`, `look` and `a11y` on a slow computer: an animation at the start of the presentation, or one that began while something was loading, could be over before the first picture.
+
 ## CLI 1.19.0 and extension 1.15.0 (2027-01-02)
 
 Uses Eligius 4.16.0 (was 4.15.0).

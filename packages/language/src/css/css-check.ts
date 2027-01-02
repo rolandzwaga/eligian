@@ -97,6 +97,56 @@ function parsed(text: string, options: NonNullable<Parameters<typeof parse>[1]>)
   }
 }
 
+/** What to say about a name or a value that browsers skip */
+export interface CssProblem {
+  readonly message: string;
+  /** The closest first */
+  readonly suggestions: readonly string[];
+}
+
+/** What is wrong with a value of a property that exists; undefined when it may be right */
+export function valueProblem(property: string, text: string): CssProblem | undefined {
+  // Vendor prefixes
+  if (/(^|[^\w-])-[a-z]+-/i.test(text)) return undefined;
+  if (NEWER_SYNTAX.test(text)) return undefined;
+  const value = parsed(text, { context: 'value' });
+  if (!value) {
+    // What is in a function that css-tree does not know can be newer, or a filter of an old IE
+    const called = [...text.matchAll(/([\w-]+)\(/g)].map(([, name]) => name.toLowerCase());
+    if (/^\s*progid:/i.test(text) || called.some(name => name === 'var' || !functions.has(name))) {
+      return undefined;
+    }
+    return {
+      message: `Invalid value '${text.trim()}' for '${property}': browsers ignore it.`,
+      suggestions: [],
+    };
+  }
+  const called: string[] = [];
+  walk(value, node => {
+    if (node.type === 'Function') called.push(node.name.toLowerCase());
+  });
+  const strange = called.filter(name => !functions.has(name));
+  const suggestions = strange.flatMap(name => meant(name, functions)).map(name => `${name}()`);
+  if (called.includes('var') || (strange.length > 0 && suggestions.length === 0)) return undefined;
+  const { error } = lexer.matchProperty(property, value);
+  if (!error) return undefined;
+  const { syntax } = error as { syntax?: string };
+  const expected = syntax !== undefined && readable(syntax) ? ` It takes: ${syntax}.` : '';
+  return {
+    message: `Invalid value '${generate(value)}' for '${property}': browsers ignore it.${expected}`,
+    suggestions,
+  };
+}
+
+/** The properties that `name` may have been meant to be; undefined when it is one */
+export const unknownProperty = (name: string): readonly string[] | undefined =>
+  properties.has(name) ? undefined : meant(name, properties);
+
+/** Of several names that are just as close, the reader has to choose */
+export const isCertain = (name: string, [first, second]: readonly string[]): boolean =>
+  first !== undefined &&
+  (second === undefined || editDistance(name, first) < editDistance(name, second));
+
 /**
  * What browsers would skip in one stylesheet, and the classes that are `unused` (asked by name;
  * without it they are not checked).
@@ -131,12 +181,8 @@ export function checkCss(
       endLine: to?.line ?? 1,
       endColumn: to?.col ?? 1,
     };
-    const [first, second] = suggestions;
-    // Two names just as close: the reader has to choose
-    const certain =
-      name !== undefined &&
-      first !== undefined &&
-      (second === undefined || editDistance(name, first) < editDistance(name, second));
+    const [first] = suggestions;
+    const certain = name !== undefined && isCertain(name, suggestions);
     found.push({
       file,
       severity: 'warning',
@@ -153,43 +199,9 @@ export function checkCss(
   };
 
   const checkValue = (property: string, text: string, start: number) => {
-    // Vendor prefixes
-    if (/(^|[^\w-])-[a-z]+-/i.test(text)) return;
-    if (NEWER_SYNTAX.test(text)) return;
-    const value = parsed(text, { context: 'value' });
-    if (!value) {
-      // What is in a function that css-tree does not know can be newer, or a filter of an old IE
-      const called = [...text.matchAll(/([\w-]+)\(/g)].map(([, name]) => name.toLowerCase());
-      if (
-        /^\s*progid:/i.test(text) ||
-        called.some(name => name === 'var' || !functions.has(name))
-      ) {
-        return;
-      }
-      report(
-        'css-invalid-value',
-        `Invalid value '${text.trim()}' for '${property}': browsers ignore it.`,
-        [start, text.length]
-      );
-      return;
-    }
-    const called: string[] = [];
-    walk(value, node => {
-      if (node.type === 'Function') called.push(node.name.toLowerCase());
-    });
-    const strange = called.filter(name => !functions.has(name));
-    const suggestions = strange.flatMap(name => meant(name, functions)).map(name => `${name}()`);
-    if (called.includes('var') || (strange.length > 0 && suggestions.length === 0)) return;
-    const { error } = lexer.matchProperty(property, value);
-    if (!error) return;
-    const { syntax } = error as { syntax?: string };
-    const expected = syntax !== undefined && readable(syntax) ? ` It takes: ${syntax}.` : '';
-    report(
-      'css-invalid-value',
-      `Invalid value '${generate(value)}' for '${property}': browsers ignore it.${expected}`,
-      [start, text.length],
-      suggestions
-    );
+    const problem = valueProblem(property, text);
+    if (!problem) return;
+    report('css-invalid-value', problem.message, [start, text.length], problem.suggestions);
   };
 
   const checkDeclaration = (declaration: Declaration, start: number) => {

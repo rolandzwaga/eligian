@@ -205,7 +205,7 @@ export class EligianCompletionProvider extends DefaultCompletionProvider {
     }
 
     // … and the values and the fields that a call takes, in a call of an action too (spec 070)
-    const ofTypes = argumentCompletions(document, offset);
+    const ofTypes = argumentCompletions(document, offset, this.services);
     if (ofTypes) {
       return { items: ofTypes, isIncomplete: false };
     }

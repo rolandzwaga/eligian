@@ -63,10 +63,9 @@ describe('the check of class names and selectors', () => {
     ]);
   });
 
-  test('selectorNotInLayout counts for the scroll container too', async () => {
+  test('a name that is not in the layout, for the scroll container too', async () => {
     const found = await check(
-      `${HEAD}timeline "t" in "#stage" using scroll "#runtime" duration 3s { at 0s..1s target "#text" [ addClass("on") ] [ ] }\n`,
-      { selectorNotInLayout: 'ids' }
+      `${HEAD}timeline "t" in "#stage" using scroll "#runtime" duration 3s { at 0s..1s target "#text" [ addClass("on") ] [ ] }\n`
     );
     expect(found.map(d => [d.code, d.column])).toEqual([['selector_not_in_layout', 39]]);
   });

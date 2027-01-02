@@ -1,0 +1,160 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\"></div>",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "show",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {
+            "strings": [
+              "kept"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "__eligianSavedResult": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "#",
+                "$operationdata.id"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "__eligianConcat0": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "result": "$operationdata.__eligianSavedResult"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.__eligianConcat0"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removePropertiesFromOperationData",
+          "operationData": {
+            "propertyNames": [
+              "__eligianSavedResult",
+              "__eligianConcat0"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "t",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "id": "box"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 1
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

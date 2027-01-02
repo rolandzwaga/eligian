@@ -1,0 +1,225 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\"></div><div id=\"player\"></div>",
+  "cssFiles": [
+    "./routes.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "locales": {
+    "en-US": {
+      "menu": {
+        "chapter3": "Chapter 3",
+        "credits": "Credits"
+      }
+    }
+  },
+  "initActions": [],
+  "actions": [],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "Main",
+      "type": "animation",
+      "duration": 10,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-5-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "two"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#stage"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "two"
+              }
+            }
+          ],
+          "duration": {
+            "start": 5,
+            "end": 10
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "./media/intro.mp4",
+      "type": "mediaplayer",
+      "duration": 4,
+      "loop": false,
+      "selector": "#player",
+      "positionSource": {
+        "selector": "#player",
+        "sources": [
+          {
+            "src": "./media/intro.mp4",
+            "type": "video/mp4"
+          }
+        ]
+      },
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#player"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#player"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "on"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0,
+            "end": 4
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    },
+    "mediaplayer": {
+      "positionSource": {
+        "systemName": "VideoPositionSource",
+        "selector": ""
+      }
+    }
+  },
+  "routes": [
+    {
+      "name": "intro",
+      "timelineUri": "Main",
+      "position": 0
+    },
+    {
+      "name": "chapter-2",
+      "timelineUri": "Main",
+      "position": 5,
+      "label": "Chapter 2"
+    },
+    {
+      "name": "chapter-3",
+      "timelineUri": "Main",
+      "position": 8,
+      "translationKey": "menu.chapter3"
+    },
+    {
+      "name": "credits",
+      "timelineUri": "Main",
+      "position": 10,
+      "menu": false
+    },
+    {
+      "name": "clip",
+      "timelineUri": "./media/intro.mp4",
+      "position": 2
+    }
+  ]
+}

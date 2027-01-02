@@ -12,6 +12,7 @@ import {
   type BaseName,
   base,
   literal,
+  meaning,
   named,
   type TextKind,
   type Type,
@@ -52,13 +53,11 @@ const known = new WeakMap<OperationSignature, readonly Type[]>();
 export function parameterTypes(signature: OperationSignature): readonly Type[] {
   const before = known.get(signature);
   if (before) return before;
-  const types = signature.parameters.map(({ name, type, shape }): Type => {
+  const types = signature.parameters.map(({ name, type, shape, number }): Type => {
     const id = `${signature.systemName}.${name}`;
     if (id === 'navigateToRoute.routeName') return base('string', 'route');
-    if (shape) return shape;
-    return isConstantValueArray(type)
-      ? union(type.map(({ value }) => literal(value as string)))
-      : union(type.map(metadataType));
+    if (isConstantValueArray(type)) return union(type.map(({ value }) => literal(value as string)));
+    return meaning(shape ?? union(type.map(metadataType)), number);
   });
   known.set(signature, types);
   return types;
@@ -68,7 +67,7 @@ export function parameterTypes(signature: OperationSignature): readonly Type[] {
 export function outputType(signature: OperationSignature, output: string): Type {
   const found = signature.outputs.find(({ name }) => name === output);
   if (!found) return ANY;
-  return found.shape ?? union([found.type].flat().map(metadataType));
+  return meaning(found.shape ?? union([found.type].flat().map(metadataType)), found.number);
 }
 
 /** What the arguments of a call are given to */

@@ -6,6 +6,7 @@ import { ConstantValidator } from './validators/constant-validator.js';
 import { ControlFlowValidator } from './validators/control-flow-validator.js';
 import { CssValidator } from './validators/css-validator.js';
 import { DataflowValidator } from './validators/dataflow-validator.js';
+import { ElementValidator } from './validators/element-validator.js';
 import { EventActionValidator } from './validators/event-action-validator.js';
 import { ExpressionValidator } from './validators/expression-validator.js';
 import { ExtensionsValidator } from './validators/extensions-validator.js';
@@ -50,6 +51,7 @@ export class EligianValidator {
   readonly controlFlow: ControlFlowValidator;
   readonly operationSequence: OperationSequenceValidator;
   readonly dataflow: DataflowValidator;
+  readonly element: ElementValidator;
 
   constructor(services: EligianServices) {
     this.program = new ProgramValidator(services);
@@ -72,6 +74,7 @@ export class EligianValidator {
     this.controlFlow = new ControlFlowValidator(services);
     this.operationSequence = new OperationSequenceValidator(services);
     this.dataflow = new DataflowValidator(services);
+    this.element = new ElementValidator(services);
   }
 }
 
@@ -143,6 +146,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.timeline.checkSourceRequired,
       v.timeline.checkTimelineOptions, // Feature 049: scroll / loop / duration header options
       v.timeline.checkEventTimes, // no event that never plays: times and lengths above 0
+      v.timeline.checkStepsWithinEvents, // spec 071: no step that goes on after its event
       v.timeline.checkTimelineLifecycle, // Audit idea #6: one `on enter` / `on leave` each
       v.timeline.checkCaptions, // spec 065: caption files of a video or audio timeline
       v.timeline.checkEventLabels, // Audit idea #10: unique `at … as <label>`
@@ -193,6 +197,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkActionNameCollision, // T039: US2 - Name collision detection
       v.action.checkRecursiveActionCalls, // Detect infinite recursion
       v.action.checkActionParameters, // Duplicate / reserved parameter names
+      v.action.checkParameterUnits, // spec 071: no time that is both ms and seconds
       v.action.checkControlFlowPairing,
       v.action.checkPrivateOnlyInLibraries, // T056: US3 - Validate 'private' only in libraries
     ],
@@ -200,6 +205,7 @@ export function registerValidationChecks(services: EligianServices) {
       v.action.checkActionNameCollision, // T039: US2 - Name collision detection
       v.action.checkRecursiveActionCalls, // Detect infinite recursion
       v.action.checkActionParameters, // Duplicate / reserved parameter names
+      v.action.checkParameterUnits, // spec 071: no time that is both ms and seconds
       v.action.checkControlFlowPairingInStartOps,
       v.action.checkControlFlowPairingInEndOps,
       v.action.checkPrivateOnlyInLibraries, // T056: US3 - Validate 'private' only in libraries
@@ -253,6 +259,9 @@ export function registerValidationChecks(services: EligianServices) {
   };
   registry.register(dataflowChecks, v.dataflow);
 
+  // Spec 071: an element that an operation or controller cannot work with
+  registry.register<EligianAstType>({ Program: v.element.checkElements }, v.element);
+
   // Idea #24: the extensions import (host operations, controllers, functions)
   const extensionsChecks: ValidationChecks<EligianAstType> = {
     Program: v.extensions.checkSingleExtensionsImport,
@@ -266,6 +275,7 @@ export function registerValidationChecks(services: EligianServices) {
   const navigateChecks: ValidationChecks<EligianAstType> = {
     InteractionStatement: [
       v.navigate.checkNavigateTarget, // navigate target must name an existing timeline
+      v.navigate.checkPosition, // seek / navigate … at lies in the timeline
       v.navigate.checkInteractionEvent, // idea #19: a DOM event name
       v.navigate.checkInteractionKeys, // on key: keys the KeyboardController can match
       v.navigate.checkRunCall, // idea #19: run starts an action with compile-time arguments

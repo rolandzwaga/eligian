@@ -1,0 +1,672 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\">\n  <div id=\"languages\">\n    <button type=\"button\" value=\"en-US\" lang=\"en\">English</button>\n    <button type=\"button\" value=\"nl-NL\" lang=\"nl\">Nederlands</button>\n    <button type=\"button\" value=\"de-DE\" lang=\"de\">Deutsch</button>\n    <button type=\"button\" value=\"fr-FR\" lang=\"fr\">Français</button>\n  </div>\n  <div id=\"bubble\"><span id=\"first\"></span> <span id=\"then\"></span></div>\n  <div id=\"ground\"></div>\n  <img id=\"tortoise\" src=\"../cast/tortoise.svg\" alt=\"The tortoise\">\n  <img id=\"tree\" src=\"../cast/tree.svg\" alt=\"\">\n  <img id=\"hare\" src=\"../cast/nap.svg\" alt=\"The hare, asleep\">\n</div>\n<div id=\"controls\"><div id=\"player\"></div></div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "nl-NL",
+      "label": "Nederlands"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "de-DE",
+      "label": "Deutsch"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "fr-FR",
+      "label": "Français"
+    }
+  ],
+  "locales": {
+    "en-US": {
+      "slow": {
+        "first": "I may be slow,",
+        "then": "but I never stop."
+      },
+      "asleep": {
+        "first": "The hare is faster,",
+        "then": "and fast asleep."
+      },
+      "step": {
+        "first": "One step, one more,",
+        "then": "and there is the finish."
+      },
+      "morning": {
+        "first": "Good morning, hare!",
+        "then": "You came second."
+      }
+    },
+    "nl-NL": {
+      "slow": {
+        "first": "Ik ben misschien traag,",
+        "then": "maar ik stop nooit."
+      },
+      "asleep": {
+        "first": "De haas is sneller,",
+        "then": "en diep in slaap."
+      },
+      "step": {
+        "first": "Eén stap, nog een stap,",
+        "then": "en daar is de finish."
+      },
+      "morning": {
+        "first": "Goedemorgen, haas!",
+        "then": "Je bent tweede."
+      }
+    },
+    "de-DE": {
+      "slow": {
+        "first": "Ich bin vielleicht langsam,",
+        "then": "aber ich bleibe nie stehen."
+      },
+      "asleep": {
+        "first": "Der Hase ist schneller,",
+        "then": "und schläft tief und fest."
+      },
+      "step": {
+        "first": "Ein Schritt, noch ein Schritt,",
+        "then": "und da ist das Ziel."
+      },
+      "morning": {
+        "first": "Guten Morgen, Hase!",
+        "then": "Du bist Zweiter."
+      }
+    },
+    "fr-FR": {
+      "slow": {
+        "first": "Je suis peut-être lente,",
+        "then": "mais je ne m’arrête jamais."
+      },
+      "asleep": {
+        "first": "Le lièvre est plus rapide,",
+        "then": "et il dort profondément."
+      },
+      "step": {
+        "first": "Un pas, encore un pas,",
+        "then": "et voilà l’arrivée."
+      },
+      "morning": {
+        "first": "Bonjour, lièvre !",
+        "then": "Tu es deuxième."
+      }
+    }
+  },
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#languages"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LanguageController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "showControls"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "html": "<button type=\"button\" id=\"play\" aria-label=\"Play or pause\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path class=\"i-play\" d=\"M4 2.5v15l13-7.5z\"/><path class=\"i-pause\" d=\"M4 3h4v14H4zM12 3h4v14h-4z\"/></svg></button>\n<input type=\"range\" id=\"bar\" aria-label=\"Position\">\n"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "say",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "translationKey": "$operationdata.key"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeControllerFromElement",
+          "operationData": {
+            "controllerName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent",
+          "operationData": {
+            "template": ""
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "showControls",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#player"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.html"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#play"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PlayToggleController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "ScrubberController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "the tale",
+      "type": "animation",
+      "duration": 21,
+      "loop": true,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0.5-5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "slow.first"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "slow.first"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0.5,
+            "end": 5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-2.5-5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "slow.then"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "slow.then"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 2.5,
+            "end": 5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-5.5-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "asleep.first"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "asleep.first"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 5.5,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7.5-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "asleep.then"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "asleep.then"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 7.5,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-10.5-15",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "step.first"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "step.first"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 10.5,
+            "end": 15
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-12.5-15",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "step.then"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "step.then"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 12.5,
+            "end": 15
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-15.5-20.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "morning.first"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#first",
+                  "key": "morning.first"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 15.5,
+            "end": 20.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-17.5-20.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "morning.then"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "say"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#then",
+                  "key": "morning.then"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 17.5,
+            "end": 20.5
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

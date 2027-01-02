@@ -41,7 +41,7 @@ Tried with small programs, `eligian check` and `eligian smoke`:
 | `at 1s..2s show(5000)` | nothing | goes on after the event |
 | `show(-5)`, `animate(…, -100)` | nothing | no error |
 | `wait(99999)` in an event of 1 second | nothing | holds up the rest of the block |
-| `tween({ opacity: 0, duration: 500 })` in an event of 1 second | nothing | 500 seconds |
+| `tween({ opacity: 0, duration: 500 })` in an event of 1 second | nothing | cut off: the engine takes the tween away when its event ends |
 | `on click "#a" seek 99s`, the timeline ends at 3s | nothing | the engine ignores it |
 | `navigate "two" at 50s`, that timeline ends at 5s | nothing | not tried |
 | `getFormData()` or `validateForm(…)` on a `<div>` | nothing | throws |
@@ -99,7 +99,7 @@ So D4 needs no rules of its own. A parameter keeps its condition until a call gi
 
 Each phase ends with the examples clean, with a recording of all findings over the `.eligian` files of the repository compared with the one before, and with the time of D20 measured.
 
-### Phase 1: the solver
+### Phase 1: the solver (done 2027-01-02)
 
 1. `typing/conditions.ts`: conditions as plain values, and a pure function that answers *possible*, *impossible* or *unknown*. Exact numbers, no floating point: `0.1 + 0.2` is 0.3.
 2. A limit on the number of ways, and what it does to the time.
@@ -108,7 +108,29 @@ Each phase ends with the examples clean, with a recording of all findings over t
 
 Exit: no answer that contradicts Z3, and the table of step 4.
 
-### Phase 2: places, and the checks that exist (G3, G4)
+**Outcome.** `typing/conditions.ts` and `typing/fractions.ts`, about 400 lines together. No check uses them yet, so nothing changes for users.
+
+- It takes away one name after the other (Fourier–Motzkin), and follows each way of an *or* apart. What cannot be worked out (a product of two names) is `unknown`, unless the rest is impossible already.
+- Compared with Z3 on 15,000 random conditions (`phase-1/compare-with-z3.ts`): no wrong answer. With the limits below it gave up on 10 of 9,000. It takes less than 0.1 ms on average, where Z3 takes about 7 ms.
+- It gives up after 100 ways or 100 limits. With 500 and 300 the worst case that was tried took 280 ms, now 15 ms; one random condition took 130 ms. Phase 2 measures it on real programs.
+- It uses BigInt, and esbuild warns about that for the target ES2017 of the language and the extension bundle. Phase 2 raises both to ES2020.
+- The names are real numbers. That a position in a list is a whole number is not used, so a mistake that depends on it is not found.
+- The limits of numbers are in `engine-failures.ts` (`NUMBER_LIMITS`), and `engine-failures.spec.ts` runs the engine against them. Scrolling and long waits were tried in Chromium.
+
+| Outside its limits | What happens |
+|---|---|
+| `animate` or `wait` with a time below 0 | over at once |
+| `wait` longer than 2,147,483,647 ms (24.8 days) | over at once, in a browser too |
+| `substringText` with a position below 0 | taken as 0; an `end` before the `start` swaps the two |
+| `splitString` with a limit below 0 | no limit |
+| `scrollToPosition` with `y` below 0 | the top. `x` below 0 is right on a page from right to left |
+| `validateForm` with `minLength` below 0, or `maxLength` 0 | the rule does nothing |
+| `compareDate` with a number that is no date | throws |
+| `step` and `pageStep` of `ScrubberController`, `maxPixelRatio` of `CanvasController`, 0 or below | throws |
+| `tween` with a `duration`, `delay` or `repeatDelay` below 0 | throws, and is an error in Eligian already |
+| `calc` divided by 0 | `Infinity` or `NaN`, which the next operation gets |
+
+### Phase 2: places, and the checks that exist (G3, G4) (done 2027-01-02)
 
 1. The facts of a place: the length of a timeline (also of a media file, with its margin of 0.1 s), an event, an item of a `sequence` or `stagger`, and a list that is written in the program. An open range, an `on leave` and the verb of an interaction have no event length.
 2. The conditions of the `if`s around a value, in the action and in the actions that it calls.
@@ -117,7 +139,18 @@ Exit: no answer that contradicts Z3, and the table of step 4.
 
 Exit: the recording is the same, apart from step 4. `outsideTimeline` is gone.
 
-### Phase 3: what Eligius describes (G2)
+What came out:
+
+- The places are in `typing/places.ts`, the conditions of the `if`s in `typing/branch-conditions.ts`. `ParameterUse.depends` became `when`, a condition on the parameters of the action; each call fills in its values.
+- The recording of every program in the repository (600 findings) is the same, and nothing in it had a wrong `seek`.
+- By D6, `seek` is an error and `navigate … at` a warning. Tried on the engine: `seek(99)` and `seek(-1)` leave the position alone, `switchTimeline(uri, 50)` goes to the end and `-1` to the start. Both have the code `position-out-of-range`.
+- In an action, a `seek` is about the timeline that plays then, so it has to be wrong in all timelines of the program.
+- A condition on a value that is only known while playing (`if ($globaldata.compact)`) leaves both ways open, so a wrong value inside it is a finding (D4). A condition on a field of a loop item says nothing certain, because each item can be another one.
+- Labels that come later are still found by their order in the file. That is about a name, not about a value, and a condition would only hide the comparison.
+- The facts of an event, an item and a list wait for phase 4, the first that asks for them: a fact that nothing uses is dead code.
+- `eligian check` on the tour: 2.03 s, before and after.
+
+### Phase 3: what Eligius describes (G2) (done 2027-01-02)
 
 1. In Eligius: the unit, the minimum and maximum of a number, and the kind of element that an operation or a controller needs, for all operations and controllers.
 2. The metadata is checked against the engine, so that it cannot say something that is not so.
@@ -127,16 +160,32 @@ Exit: the recording is the same, apart from step 4. `outsideTimeline` is gone.
 
 Exit: every parameter that is a number has a unit, limits, or a note that it has none.
 
-### Phase 4: durations and units (G1, G6)
+What came out:
+
+- In Eligius (branch `dependent-types`, 4.17.0): `number` (`unit`, `minimum`, `maximum`, `above`, and `otherwise`: `throws`, `nothing` or `another value`) and `element` (`selector`, `otherwise`). They are tags in the source, such as `@unit=seconds`. The metadata cannot be made when a number has no unit, or a limit says nothing about what happens outside it.
+- `engine-agrees.spec.ts` in Eligius runs the operations and controllers with a number outside every limit, and with every HTML element for each kind of element. It fails when a limit or a kind has no trial.
+- Ten need a certain element: `getFormData`, `validateForm` (a form), `setFormValue`, `toggleFormElement`, `setFocus`, `setElementContent`, `setElementText`, `getTextContent` (one that can have content), `ScrubberController` (a slider), `LanguageController` (one with buttons).
+- In Eligian a number has its meaning in its type (`Type`, `number`), as a text has its kind. So it goes through fields, lists and parameters by itself. The table `NUMBER_LIMITS` of phase 1 is gone: Eligius has it now.
+
+### Phase 4: durations and units (G1, G6) (done 2027-01-02)
 
 1. Conditions on the numbers of operations, and through the parameters of actions, with the message of D8.
 2. The time that the steps of a block take together. After an `if` the shortest way counts; the steps of a `for` only when the length of its list is known.
 3. `500ms`, `2s` and `@beat` as values (D9). The grammar reads them already, so it is the validators and the compiler that change. `LANGUAGE_SPEC.md`, the formatter and the docs follow.
-4. Relations between settings, such as `delay` and `duration` of a `tween`.
+4. Relations between settings, such as `delay` and `duration` of a `tween`, which is cut off at the end of its event.
 
 Exit: the first three mistakes of the success criterion, and the two calls that should work.
 
-### Phase 5: elements (G5)
+What came out:
+
+- `typing/durations.ts` follows each event from its first step, into the actions that it calls and with what it gives them. `typing/time-values.ts` says which unit a place asks for; the validators and the compiler both ask it, so they agree.
+- New codes: `longer-than-event` (a warning) and `parameter-two-units` (an error). Limits are `parameter_type`.
+- **The count for D7: none** in the examples and the reference solutions. Fourteen in the programs of our own tests, which all do wait for too long: thirteen on purpose, and one in an old demo. So the decision stands.
+- At most one finding per event: the first step that goes on for too long. What comes after it is late because of it.
+- `repeat`, `stagger` and `keyframes` of a `tween` are not counted.
+- A `tween` only works in the event itself, so `parameter-two-units` needs a host operation or a controller that counts in seconds to be more than a second message about the same mistake.
+
+### Phase 5: elements (G5) (done 2027-01-02)
 
 1. The elements of the layout with their kind, attributes and form fields. A selector gets the type of everything that it matches; when that is more than one kind, all of them have to be wrong for a finding.
 2. What a program creates: `createElement`, HTML in `setElementContent`, HTML imports, host modules, controllers. The last three make the check silent only for what they can have created.
@@ -146,7 +195,15 @@ Exit: the first three mistakes of the success criterion, and the two calls that 
 
 Exit: the last mistake of the success criterion, and no finding in the examples for an element that is created while playing.
 
-### Phase 6: values of CSS properties
+What came out:
+
+- `typing/element-kinds.ts` follows each event and action with the selector that was used last; `html/page-elements.ts` says what that can match in the layout. New code: `element-kind`, an error, because Eligius throws or does nothing for every element that it names.
+- **What a program creates is known by its texts**, not by following `createElement` and the others one by one: a name that a string, a JSON or HTML file or a host module mentions, whole or in part (`"row-" + i`), keeps the check silent. That covers controllers and host modules in the same way.
+- `selector_not_in_layout` has no setting any more (D15) and includes classes. The option of the CLI and the argument of `eligian_check` are accepted for one more version, do nothing, and say so (Q2, as proposed).
+- **Nothing new in the examples and the reference solutions.** Two examples in our docs for agents were wrong: a `LanguageController` on an element without buttons, and a `ScrubberController` on a button.
+- The values of form fields have no type: a visitor can write a number, which `calc` takes. Only the names count.
+
+### Phase 6: values of CSS properties (done 2027-01-02)
 
 1. The objects of `setStyle`, `animate` and `tween` with css-tree, which already checks the stylesheets. GSAP and jQuery have names of their own (`x`, `+=20`, `toggle`), which are allowed there.
 2. A number without a unit, as in `width: 5`: what jQuery makes of it decides.
@@ -154,7 +211,15 @@ Exit: the last mistake of the success criterion, and no finding in the examples 
 
 Exit: `colr` and `opacity: 7` are found, and the examples stay clean.
 
-### Phase 7: the editor
+What came out:
+
+- `typing/style-values.ts` collects what a program writes in those objects, through actions and libraries; `css/style-check.ts` is part of the program check `css`, so the codes are those of the stylesheets and `--no-css` turns them off, not `--no-types` (D17).
+- jQuery 4 only makes pixels of a number for widths, heights, margins, paddings, borders and positions. `setStyle({ fontSize: 20 })` does nothing, and is found. `animate` and `tween` keep the unit that the element has, so a number is right there.
+- `animate` also takes the numbers of an element (`scrollTop`, `volume`), so an unknown name is only reported when it looks like a CSS property.
+- Nothing new in the examples and the reference solutions.
+- Not done: `animate({ color: "red" })`, which is right CSS, but jQuery cannot animate a color.
+
+### Phase 7: the editor (done 2027-01-02)
 
 1. Hover: `ms: milliseconds, 0 to 1000 in this event`, and `#a: <div>`.
 2. Completion: the elements that fit the operation first, and the fields of the form.
@@ -163,7 +228,16 @@ Exit: `colr` and `opacity: 7` are found, and the examples stay clean.
 
 Exit: each of the four in a spec. Trying them in a real VS Code is for the user.
 
-### Phase 8: the docs and the release
+What came out:
+
+- `typing/durations.ts` answers all of it: `roomFor` a time (hover, and the shorter time), `neededSeconds` of an event (the longer event) and `busySeconds` (the timeline view). The specs: `typing/__tests__/times-and-elements-in-the-editor.spec.ts`, `lsp/__tests__/timeline-gantt.spec.ts` and `media/__tests__/timeline-view.spec.ts` of the extension.
+- The longer event is the edit that a drag of its end makes, so `at 1s..@beat` becomes `@beat + 0.5s`, and a time keeps its unit. It gives room to every step of the event, not only to the first that is too long.
+- The room for a time counts the steps before it. There is no answer for one that counts more than once in an event (in a `for`, or a parameter that is used twice).
+- The line after a bar lies in the gap under its lane, so nothing moves for it. The view gets how long the steps take, not where they end, so a drag shows the line that is there afterwards.
+- A `tween` ends with its event, so it has no line, but it has the quick fixes.
+- The CSS findings come back from the editor without their data, so their quick fix reads the suggestion in the message.
+
+### Phase 8: the docs and the release (docs done 2027-01-02, the release is the user's)
 
 1. Pages for the new codes, and the pages and patterns for agents that still say that durations are plain numbers.
 2. `typing/README.md` gets the conditions and the solver.
@@ -171,9 +245,15 @@ Exit: each of the four in a spec. Trying them in a real VS Code is for the user.
 
 Exit: the success criterion.
 
+What came out:
+
+- All five mistakes of the success criterion give a finding at the value, and `show(500ms)` and `show(@beat)` work. `show(-5)` is a warning: jQuery makes 0 of it, so the engine does not fail (D6).
+- The pages of the codes were written in the phases that made them. What was left: the pages about timelines and timing still called durations plain numbers, and `unknown-field` said nothing of forms.
+- Eligius 4.17.0 is on npm, and everything passes with the published package. The versions are CLI 1.20.0 and extension 1.16.0. What is left is to merge and to publish.
+
 ## 5. Open questions
 
-- **Q1.** D14 can hardly happen. `tween` is the one operation that takes seconds, and it is not allowed in an action; a host operation has no unit, because of D2. Phase 3 shows whether anything else takes seconds. If not, D14 needs no code.
+- **Q1.** (Answered by phase 1.) D14 needs code: besides `tween`, the `step` and `pageStep` of `ScrubberController` are seconds, and a controller can be added in an action.
 - **Q2.** When the setting goes, what happens with the option `--selector-not-in-layout` and with `selectorNotInLayout` of the MCP tools? `eligian check` and the MCP server have had it on (`ids`) all along; only the editor has it off. Proposed: they stay for one version, do nothing, and say so.
 
 ## 6. Risks

@@ -209,6 +209,17 @@ describe('CSS animations and transitions', () => {
     expect(animations[0].currentTime).toBe(100);
   });
 
+  it('are held while a step waits for something to load', async () => {
+    const { clock, animations } = withAnimations({ end: 300 });
+    const waits = [{}];
+    clock.waitFor(() => waits);
+    const step = clock.step(0);
+    await vi.waitFor(() => expect(animations[0].playbackRate).toBe(0));
+    waits.pop();
+    await step;
+    expect(animations[0].currentTime).toBe(0);
+  });
+
   it('finish at their end, at the speed they had', async () => {
     const { clock, animations } = withAnimations({ end: 300, state: { playbackRate: 2 } });
     await clock.step(0);

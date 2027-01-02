@@ -23,7 +23,7 @@ It also opens the page in the installed Chrome or Edge, at every beat (`npx elig
 
 `eligian_check({ paths: ["main.eligian"] })` (CLI: `npx eligian check main.eligian --max-warnings 0`) parses, validates, type-checks and compiles the program, runs Eligius' configuration lint over the result, then the review pass, a check of the CSS and one of the accessibility. Run it after **every** edit. Each diagnostic carries its code, the source excerpt and the fix (`suggestions`, a `quickFix`, the overlay text); `diagnostics` lists every code. Fix errors first: these last three only run on a program that compiles.
 
-The tool's defaults are the strict ones: `lint: true`, `review: true`, `selectorNotInLayout: 'ids'`, `maxWarnings: 0`. Do not turn them off to get to green.
+The tool's defaults are the strict ones: `lint: true`, `review: true`, `maxWarnings: 0`. Do not turn them off to get to green.
 
 ## 2. Review warnings: 0 warnings
 

@@ -3,6 +3,7 @@
  * taken together. Only for the editor; a call is checked against each use on its own.
  */
 import type { Parameter } from '../generated/ast.js';
+import { follows } from './conditions.js';
 import { declaredType } from './expression-types.js';
 import { type ParameterUse, usesOfParameter } from './parameter-uses.js';
 import {
@@ -100,7 +101,7 @@ function written(type: Type): Type {
   return types.length > 0 ? union(types) : type;
 }
 
-const askedBy = ({ type, depth, depends }: ParameterUse): Type => asked(type, depth, depends);
+const askedBy = ({ type, depth, when }: ParameterUse): Type => asked(type, depth, !follows(when));
 
 /** `any` when the action does nothing with it that says what it is, or two things that differ */
 export const inferredType = (parameter: Parameter): Type =>

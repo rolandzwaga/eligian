@@ -296,6 +296,8 @@ body { overflow-x: hidden; padding: 0 12px 28px; color: var(--vscode-foreground)
 .lanes { position: relative; }
 .bar { position: absolute; height: 18px; min-width: 3px; box-sizing: border-box; border-radius: 3px; padding: 0 4px; overflow: clip; white-space: nowrap; line-height: 18px; font-size: 0.9em; cursor: pointer; color: var(--vscode-button-foreground); background: var(--vscode-button-background); border: 1px solid var(--vscode-editor-background); }
 .bar:hover { background: var(--vscode-button-hoverBackground); }
+/* What goes on after the end of a bar, in the gap under its lane */
+.tail { position: absolute; height: 3px; pointer-events: none; opacity: 0.8; background: var(--vscode-button-background); }
 /* The label of a bar that starts left of what is visible stays in sight */
 .bar span { position: sticky; left: 4px; pointer-events: none; }
 .kind-sequence { background: var(--vscode-charts-blue, #3794ff); }

@@ -15,7 +15,7 @@ styles "./probe.css"
 layout "./probe-layout.html"
 
 init [
-  with "#next" { addController("ScrubberController") }
+  with "#position" { addController("ScrubberController") }
 ]
 
 timeline "Story" in "#stage" using raf {

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"player\"></div>\n<button id=\"play\">Play</button>\n",
+  "cssFiles": [],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "__on__toggle",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "broadcastEvent",
+          "operationData": {
+            "eventName": "timeline-play-toggle-request",
+            "eventArgs": []
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "./media/film.mp4",
+      "type": "mediaplayer",
+      "duration": 2,
+      "loop": false,
+      "selector": "#player",
+      "positionSource": {
+        "selector": "#player",
+        "sources": [
+          {
+            "src": "./media/film.mp4",
+            "type": "video/mp4"
+          }
+        ],
+        "tracks": [
+          {
+            "src": "./media/film.en.vtt",
+            "srclang": "en-US"
+          },
+          {
+            "src": "./media/film.nl.vtt",
+            "srclang": "nl-NL"
+          },
+          {
+            "src": "./media/film.fr.srt",
+            "srclang": "fr-FR"
+          }
+        ]
+      },
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#play"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "getControllerInstance",
+              "operationData": {
+                "systemName": "DOMEventListenerController"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addControllerToElement",
+              "operationData": {
+                "eventName": "click",
+                "actions": [
+                  "__on__toggle"
+                ]
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-1-2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#player"
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 1,
+            "end": 2
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "mediaplayer": {
+      "positionSource": {
+        "systemName": "VideoPositionSource",
+        "selector": ""
+      }
+    }
+  }
+}

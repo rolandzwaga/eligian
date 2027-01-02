@@ -2,6 +2,7 @@
  * The types of spec 070: plain values, and pure functions on them. `any` stands for everything that
  * is not known before the presentation plays; it fits everything, so it never gives a finding.
  */
+import type { TNumberMetadata } from 'eligius/metadata';
 import type { TypeAnnotation } from '../generated/ast.js';
 
 /** What a text stands for. Only inside Eligian: nobody writes it, and every text fits it. */
@@ -17,9 +18,20 @@ export const TEXT_KIND_NAMES: Readonly<Record<TextKind, string>> = {
 
 export type BaseName = 'string' | 'number' | 'boolean';
 
+/**
+ * What a number means, and the limits within which Eligius uses it as it is (spec 071). `otherwise`:
+ * what happens outside them. Like the kind of a text: every number fits every other.
+ */
+export type NumberMeaning = TNumberMetadata;
+
 export type Type =
   | { readonly kind: 'any' }
-  | { readonly kind: 'base'; readonly name: BaseName; readonly text?: TextKind }
+  | {
+      readonly kind: 'base';
+      readonly name: BaseName;
+      readonly text?: TextKind;
+      readonly number?: NumberMeaning;
+    }
   | { readonly kind: 'literal'; readonly value: string | number | boolean }
   /**
    * Without `fields` any object. `open`: it may have more fields than these. `values`: a field can
@@ -34,7 +46,12 @@ export type Type =
   /** `of`: what each item can be. `items`: a written list, of which each item is known. */
   | { readonly kind: 'list'; readonly of?: Type; readonly items?: readonly Type[] }
   /** A value that only exists while the presentation plays, as an element: nothing written is one */
-  | { readonly kind: 'runtime'; readonly name: string }
+  | {
+      readonly kind: 'runtime';
+      readonly name: string;
+      /** Of an element: what it was selected with */
+      readonly selector?: string;
+    }
   | { readonly kind: 'union'; readonly of: readonly Type[] };
 
 export interface Field {
@@ -48,6 +65,21 @@ export const LIST: Type = { kind: 'list' };
 export const listOf = (of: Type): Type => ({ kind: 'list', of });
 export const base = (name: BaseName, text?: TextKind): Type =>
   text ? { kind: 'base', name, text } : { kind: 'base', name };
+/** `type`, in which every number, also as an item of a list, means this */
+export function meaning(type: Type, number: NumberMeaning | undefined): Type {
+  if (!number) return type;
+  switch (type.kind) {
+    case 'base':
+      return type.name === 'number' && !type.number ? { ...type, number } : type;
+    case 'union':
+      return { kind: 'union', of: type.of.map(each => meaning(each, number)) };
+    case 'list':
+      return type.of ? listOf(meaning(type.of, number)) : type;
+    default:
+      return type;
+  }
+}
+
 export const literal = (value: string | number | boolean): Type => ({ kind: 'literal', value });
 
 export const members = (type: Type): readonly Type[] => (type.kind === 'union' ? type.of : [type]);
@@ -124,7 +156,10 @@ export function fieldOf(type: Type, name: string): FieldRead {
     return { found: true, type: types[0].values };
   }
   const objects = types.map(each =>
-    each.kind === 'object' && each.fields && !each.open ? each.fields : undefined
+    // What else an open object has is not known
+    each.kind === 'object' && each.fields && (!each.open || has(each.fields, name))
+      ? each.fields
+      : undefined
   );
   const found = objects.flatMap(fields => (fields && has(fields, name) ? [fields[name].type] : []));
   if (found.length === objects.length) return { found: true, type: union(found) };

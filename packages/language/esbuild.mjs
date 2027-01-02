@@ -14,7 +14,7 @@ const ctxCjs = await esbuild.context({
   entryPoints: ['src/index.ts'],
   outfile: 'dist/index.cjs',
   bundle: true,
-  target: 'ES2017',
+  target: 'ES2020',
   format: 'cjs',
   loader: { '.ts': 'ts', '.json': 'json' },
   // Bundle everything except vscode and problematic ESM packages
@@ -47,8 +47,8 @@ const ctxProgramChecks = await esbuild.context({
   entryPoints: ['src/analysis/program-checks.ts'],
   outfile: 'dist/program-checks/index.cjs',
   bundle: true,
-  // css-tree has lookbehinds and Object.hasOwn of its own
-  target: 'ES2018',
+  // css-tree has lookbehinds and Object.hasOwn of its own; the solver of conditions uses bigint
+  target: 'ES2020',
   format: 'cjs',
   loader: { '.ts': 'ts', '.json': 'json' },
   external: ['vscode'],
@@ -78,7 +78,7 @@ const ctxMcp = await esbuild.context({
   entryPoints: ['src/mcp.ts'],
   outfile: 'dist/mcp/index.cjs',
   bundle: true,
-  target: 'ES2017',
+  target: 'ES2020',
   format: 'cjs',
   loader: { '.ts': 'ts', '.json': 'json' },
   external: ['vscode'],

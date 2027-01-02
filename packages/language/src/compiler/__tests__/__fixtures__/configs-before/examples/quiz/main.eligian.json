@@ -1,0 +1,2005 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"quiz\">\n  <section id=\"bet\">\n    <h1>Who wins the race?</h1>\n    <div class=\"choices\">\n      <button type=\"button\" id=\"hare-wins\"><img src=\"../cast/hare.svg\" alt=\"\">The hare</button>\n      <button type=\"button\" id=\"tortoise-wins\"><img src=\"../cast/tortoise.svg\" alt=\"\">The tortoise</button>\n    </div>\n  </section>\n\n  <section id=\"race\">\n    <h2 id=\"clock\"></h2>\n    <div id=\"field\">\n      <div id=\"hare\"><img class=\"awake\" src=\"../cast/hare.svg\" alt=\"The hare\"><img class=\"asleep\" src=\"../cast/nap.svg\" alt=\"The hare, asleep\"></div>\n      <img id=\"tortoise\" src=\"../cast/tortoise.svg\" alt=\"The tortoise\">\n      <div id=\"post\"></div>\n    </div>\n    <p class=\"verdict\" role=\"status\"></p>\n    <button type=\"button\" id=\"to-nap\" class=\"next\">Next question</button>\n  </section>\n\n  <section id=\"nap\">\n    <h2>How many minutes did the hare sleep?</h2>\n    <form method=\"dialog\">\n      <input type=\"number\" name=\"minutes\" min=\"0\" max=\"10\" value=\"1\" aria-label=\"Minutes\">\n      <button type=\"submit\">That long</button>\n    </form>\n    <p class=\"verdict\" role=\"status\"></p>\n    <button type=\"button\" id=\"to-why\" class=\"next\">Last question</button>\n  </section>\n\n  <section id=\"why\">\n    <h2>Why did the tortoise win?</h2>\n    <div class=\"answers\">\n      <button type=\"button\" id=\"cheated\">It cheated</button>\n      <button type=\"button\" id=\"never-stopped\">It never stopped</button>\n      <button type=\"button\" id=\"lucky\">It was lucky</button>\n    </div>\n    <p class=\"verdict\" role=\"status\"></p>\n    <button type=\"button\" id=\"to-score\" class=\"next\">My score</button>\n  </section>\n\n  <section id=\"score\">\n    <h2><span id=\"points\">0</span> out of 3</h2>\n    <p id=\"best\"></p>\n    <button type=\"button\" id=\"again\">Play again</button>\n  </section>\n</div>\n",
+  "cssFiles": [
+    "./styles.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#hare-wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "bet"
+            ],
+            "actionOperationData": {
+              "animal": "hare"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#hare-wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__race:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tortoise-wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "bet"
+            ],
+            "actionOperationData": {
+              "animal": "tortoise"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#tortoise-wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__race:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#to-nap"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__nap:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#nap form"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "submit",
+            "actions": [
+              "guess"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#to-why"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__why:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#cheated"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "answer"
+            ],
+            "actionOperationData": {
+              "place": "#why",
+              "right": false,
+              "text": "It did not. It just never stopped."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#never-stopped"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "answer"
+            ],
+            "actionOperationData": {
+              "place": "#why",
+              "right": true,
+              "text": "Yes. That is all there is to it."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#lucky"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "answer"
+            ],
+            "actionOperationData": {
+              "place": "#why",
+              "right": false,
+              "text": "No luck needed. It just never stopped."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#to-score"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__score:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#again"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__bet:play"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "show",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement"
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "count",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#clock"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "Minute ",
+                "$operationdata.minute"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#clock"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent",
+          "operationData": {
+            "template": ""
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "answer",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.right"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "calc",
+          "operationData": {
+            "left": "$globaldata.points",
+            "right": 1,
+            "operator": "+"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.points": "$operationdata.calculationResult"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "$operationdata.place",
+                " .verdict"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.result"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.text"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.place"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "answered"
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "ask",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.place"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "answered"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "$operationdata.place",
+                " .verdict"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.result"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent",
+          "operationData": {
+            "template": ""
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "bet",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.points": 0,
+              "$globaldata.bet": "$operationdata.animal"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "settle",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$globaldata.bet == 'tortoise'"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "place": "#race",
+              "right": true,
+              "text": "The tortoise, just as you said. One point!"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "otherwise",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "place": "#race",
+              "right": false,
+              "text": "The tortoise! Your hare has some explaining to do."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "guess",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#nap form"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getFormData"
+        },
+        {
+          "id": "<id>",
+          "systemName": "calc",
+          "operationData": {
+            "left": "$operationdata.formData.minutes",
+            "right": 5,
+            "operator": "-"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "math",
+          "operationData": {
+            "args": [
+              "$operationdata.calculationResult"
+            ],
+            "functionName": "abs"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.mathResult == 0"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "place": "#nap",
+              "right": true,
+              "text": "Five minutes, exactly. You were paying attention!"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "otherwise",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.mathResult == 1"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "place": "#nap",
+              "right": true,
+              "text": "It was five minutes. Close enough for a point."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "otherwise",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "place": "#nap",
+              "right": false,
+              "text": "It was five minutes: from minute three to minute eight."
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "total",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#points"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "",
+                "$globaldata.points"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "loadFromStorage",
+          "operationData": {
+            "key": "race-quiz-best",
+            "storageType": "local"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "math",
+          "operationData": {
+            "args": [
+              "$globaldata.points",
+              "$operationdata.loadedValue"
+            ],
+            "functionName": "max"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "value": "$operationdata.mathResult"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "saveToStorage",
+          "operationData": {
+            "key": "race-quiz-best",
+            "storageType": "local"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#best"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "Your best so far: ",
+                "$operationdata.mathResult"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__race:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "race",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__nap:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "nap",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__why:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "why",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__score:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "score",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__bet:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "bet",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "bet",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#quiz",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "bet"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "animal": "nobody"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#bet"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#bet"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "race",
+      "type": "animation",
+      "duration": 9,
+      "loop": false,
+      "selector": "#quiz",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#race"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#race"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-0-0.5-1.2",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "1"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "1"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0.5,
+            "end": 1.2
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-1-1.2-1.9",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "2"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "2"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 1.2,
+            "end": 1.9
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-2-1.9-2.6",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "3"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "3"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 1.9,
+            "end": 2.6
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-3-2.6-3.3",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "4"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "4"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 2.6,
+            "end": 3.3
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-4-3.3-4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "5"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "5"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 3.3,
+            "end": 4
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-5-4-4.7",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "6"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "6"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 4,
+            "end": 4.7
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-6-4.7-5.4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "7"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "7"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 4.7,
+            "end": 5.4
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-7-5.4-6.1",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "8"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "8"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 5.4,
+            "end": 6.1
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-8-6.1-6.8",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "9"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "9"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 6.1,
+            "end": 6.8
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "stagger-count-9-6.8-7.5",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "10"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "count"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "minute": "10"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 6.8,
+            "end": 7.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0.5-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tortoise"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "walks"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#tortoise"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "walks"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0.5-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "runs"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "runs"
+              }
+            }
+          ],
+          "duration": {
+            "start": 0.5
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-1.9-5.4",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "naps"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "naps"
+              }
+            }
+          ],
+          "duration": {
+            "start": 1.9,
+            "end": 5.4
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-5.4-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "sprints"
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#hare"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "sprints"
+              }
+            }
+          ],
+          "duration": {
+            "start": 5.4
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-7.5-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "settle"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {}
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "place": "#race"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 7.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "nap",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#quiz",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "place": "#nap"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#nap"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#nap"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "why",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#quiz",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "place": "#why"
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#why"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#why"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "score",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#quiz",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "total"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {}
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#score"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "selector": "#score"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  },
+  "routes": [
+    {
+      "name": "bet",
+      "timelineUri": "bet",
+      "position": 0
+    },
+    {
+      "name": "race",
+      "timelineUri": "race",
+      "position": 0
+    },
+    {
+      "name": "nap",
+      "timelineUri": "nap",
+      "position": 0
+    },
+    {
+      "name": "why",
+      "timelineUri": "why",
+      "position": 0
+    },
+    {
+      "name": "score",
+      "timelineUri": "score",
+      "position": 0
+    }
+  ]
+}

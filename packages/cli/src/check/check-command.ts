@@ -19,7 +19,6 @@ import {
   type FindingKind,
   findingKind,
   PROGRAM_CHECKS,
-  type SelectorNotInLayout,
 } from '@eligian/language';
 import { Effect } from 'effect';
 import { inputFiles, isEligianFile, projectOf } from './files.js';
@@ -35,8 +34,6 @@ export interface CheckOptions {
   readonly warningsAsErrors: boolean;
   readonly cwd: string;
   readonly version: string;
-  /** Warn about selector names in the CSS but not in the layout HTML (default: off) */
-  readonly selectorNotInLayout?: SelectorNotInLayout;
   /** Also run Eligius' configuration lint over the compiled programs */
   readonly lint?: boolean;
   /** Also run the review pass (controller balance, classes never removed) over them */
@@ -87,7 +84,6 @@ export async function runCheck(
   if ('error' in input) return { output: '', error: input.error, exitCode: 2 };
 
   const checked = await checkPaths(input.files, {
-    selectorNotInLayout: options.selectorNotInLayout,
     lint: options.lint ?? false,
     review: options.review ?? false,
     css: options.css,
@@ -144,12 +140,11 @@ export interface CompiledChecks {
 export async function checkPaths(
   files: readonly string[],
   options: {
-    readonly selectorNotInLayout?: SelectorNotInLayout;
     readonly types?: boolean;
     readonly analysis?: CheckFilesOptions['analysis'];
   } & CompiledChecks
 ): Promise<readonly CheckFileResult[]> {
-  const { selectorNotInLayout, types, analysis, lint, review, css = true, a11y = true } = options;
+  const { types, analysis, lint, review, css = true, a11y = true } = options;
   const isOn = { lint, review, css, a11y };
   const checks = PROGRAM_CHECKS.filter(check => isOn[check]);
   const checkedCss = new Set<string>();
@@ -162,7 +157,6 @@ export async function checkPaths(
   };
   return Effect.runPromise(
     checkFiles(files, {
-      selectorNotInLayout,
       types,
       analysis,
       programs: checks.length > 0 ? { checks, find } : undefined,

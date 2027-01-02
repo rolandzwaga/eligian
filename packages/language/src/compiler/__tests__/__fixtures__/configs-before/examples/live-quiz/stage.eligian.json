@@ -1,0 +1,629 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"stage\">\n  <h1 id=\"question\"></h1>\n  <dl>\n    <div id=\"a\"><dt class=\"answer\"></dt><dd><span class=\"bar\"></span><span class=\"count\">0</span></dd></div>\n    <div id=\"b\"><dt class=\"answer\"></dt><dd><span class=\"bar\"></span><span class=\"count\">0</span></dd></div>\n  </dl>\n  <div class=\"questions\">\n    <button type=\"button\" id=\"to-race\">Question 1</button>\n    <button type=\"button\" id=\"to-nap\">Question 2</button>\n  </div>\n</div>\n",
+  "cssFiles": [
+    "./quiz.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#to-race"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__race:play"
+            ]
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#to-nap"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "DOMEventListenerController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "eventName": "click",
+            "actions": [
+              "__route__nap:play"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "draw",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#a .count"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$globaldata.a"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#a .bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setStyle",
+          "operationData": {
+            "properties": {
+              "--votes": "$globaldata.a"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#b .count"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$globaldata.b"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#b .bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setStyle",
+          "operationData": {
+            "properties": {
+              "--votes": "$globaldata.b"
+            }
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "ask",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.a": 0,
+              "$globaldata.b": 0,
+              "$globaldata.voters": ""
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "writeQuestion"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {}
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "draw"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {}
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "sendMessage",
+          "operationData": {
+            "messageName": "question",
+            "messageArgs": [
+              "$operationdata.index"
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "writeQuestion",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.index == 1"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "quiz.write"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "text": "Who wins the race?",
+              "a": "The hare",
+              "b": "The tortoise"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "otherwise",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "quiz.write"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "text": "How long does the hare sleep?",
+              "a": "One minute",
+              "b": "Five minutes"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "quiz.write",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#question"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#a .answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$operationdata.a"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#b .answer"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "text": "$operationdata.b"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementText"
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__race:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "race",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    },
+    {
+      "id": "<id>",
+      "name": "__route__nap:play",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "navigateToRoute",
+          "operationData": {
+            "routeName": "nap",
+            "play": true
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [
+    {
+      "id": "<id>",
+      "name": "count",
+      "eventName": "message",
+      "eventTopic": "vote",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "textContent": "$globaldata.voters"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "splitString",
+          "operationData": {
+            "delimiter": " "
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "arrayData": "$operationdata.resultArray",
+              "findValue": "$operationData.eventArgs.1"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "findInArray",
+          "operationData": {
+            "findProperty": "item"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationdata.foundIndex == -1"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "$globaldata.voters",
+                " ",
+                "$operationData.eventArgs.1"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.voters": "$operationdata.result"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationData.eventArgs.0 == 'A'"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "calc",
+          "operationData": {
+            "left": "$globaldata.a",
+            "right": 1,
+            "operator": "+"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.a": "$operationdata.calculationResult"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "when",
+          "operationData": {
+            "expression": "$operationData.eventArgs.0 == 'B'"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "calc",
+          "operationData": {
+            "left": "$globaldata.b",
+            "right": 1,
+            "operator": "+"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setData",
+          "operationData": {
+            "properties": {
+              "$globaldata.b": "$operationdata.calculationResult"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "draw"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {}
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "endWhen",
+          "operationData": {}
+        }
+      ]
+    }
+  ],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "race",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "uri": "nap",
+      "type": "animation",
+      "duration": 1,
+      "loop": false,
+      "selector": "#stage",
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-lifecycle",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "ask"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  },
+  "routes": [
+    {
+      "name": "race",
+      "timelineUri": "race",
+      "position": 0
+    },
+    {
+      "name": "nap",
+      "timelineUri": "nap",
+      "position": 0
+    }
+  ],
+  "messages": {
+    "channel": "live-quiz",
+    "declarations": [
+      {
+        "name": "vote",
+        "argumentTypes": [
+          "string"
+        ]
+      },
+      {
+        "name": "question",
+        "argumentTypes": [
+          "number"
+        ],
+        "kept": true
+      }
+    ]
+  }
+}

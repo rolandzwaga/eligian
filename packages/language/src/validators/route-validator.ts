@@ -8,7 +8,6 @@ import {
 import { mapProviderToTimelineType } from '../compiler/transformers/config-builder.js';
 import { timelineUri } from '../compiler/transformers/navigate-operations.js';
 import {
-  outsideTimeline,
   programRoutes,
   reportedElsewhere,
   resolveRouteTime,
@@ -32,6 +31,7 @@ import {
   type RouteDeclaration,
   type Timeline,
 } from '../generated/ast.js';
+import { outOfPlace } from '../typing/places.js';
 import { getActionScopeRoot } from '../utils/action-scope.js';
 import { type ActionLookup, automaticNavigations } from '../utils/automatic-lists.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
@@ -164,7 +164,7 @@ export class RouteValidator extends BaseValidator {
         }
         positions.set(route, position);
 
-        const outside = outsideTimeline(position, timeline, resolved.duration);
+        const outside = outOfPlace(position, timeline, resolved.duration);
         if (outside) this.reportOutOfRange(route, `Route '${route.name}' ${outside}`, accept);
 
         const earlier = onUri.get(position);

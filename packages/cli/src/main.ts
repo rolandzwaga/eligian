@@ -11,7 +11,6 @@ import * as path from 'node:path';
 import {
   FINDING_KINDS,
   getCompilerVersion,
-  parseSelectorNotInLayout,
   programFileIn,
   STARTERS,
   setHostTypesReader,
@@ -408,8 +407,7 @@ export default function main(): void {
     )
     .option(
       '--selector-not-in-layout <mode>',
-      'in a program that imports a layout, warn about selector ids (ids) or ids and classes (all) that are in the CSS but not in the layout HTML: off, ids, all',
-      'ids'
+      'no longer does anything: a selector that nothing matches is always a warning'
     )
     .action(async (patterns: string[], cmdOptions: Record<string, unknown>) => {
       const format = parseCheckFormat(String(cmdOptions.format));
@@ -430,12 +428,10 @@ export default function main(): void {
         }
       }
 
-      const selectorNotInLayout = parseSelectorNotInLayout(cmdOptions.selectorNotInLayout);
-      if (!selectorNotInLayout) {
+      if (cmdOptions.selectorNotInLayout !== undefined) {
         console.error(
-          `Error: --selector-not-in-layout must be one of off, ids, all (got "${cmdOptions.selectorNotInLayout}")`
+          'Note: --selector-not-in-layout no longer does anything. A selector that nothing matches is always a warning (selector_not_in_layout); the option will be removed.'
         );
-        process.exit(2);
       }
       const only = cmdOptions.only === undefined ? undefined : parseKinds(String(cmdOptions.only));
       if (only === null) {
@@ -446,7 +442,6 @@ export default function main(): void {
       }
       await printBriefWarnings({ patterns });
       const outcome = await runCheck(patterns, {
-        selectorNotInLayout,
         format,
         maxWarnings,
         warningsAsErrors: cmdOptions.warningsAsErrors === true,

@@ -17,9 +17,7 @@ import {
   type Program,
   type RouteDeclaration,
   type TimeExpression,
-  type Timeline,
 } from '../../generated/ast.js';
-import { timelineMediaLength } from '../../utils/media-length.js';
 import { getTimelines } from '../../utils/program-helpers.js';
 import { isOpenEvent, referencedEdge, timeConstantValue } from '../../utils/time-constants.js';
 import {
@@ -28,7 +26,7 @@ import {
   type ResolvedTimes,
   resolveTimelineTimes,
 } from './time-resolver.js';
-import { formatSeconds, nextBase, roundTime } from './time-schedule.js';
+import { nextBase, roundTime } from './time-schedule.js';
 
 /** Every route of the program in program order: timelines in getTimelines order, then source order (FR-013). */
 export function programRoutes(program: Program): readonly RouteDeclaration[] {
@@ -99,32 +97,6 @@ export function reportedElsewhere(time: TimeExpression): boolean {
 }
 
 /** Shared text: the validator and the compiler's TransformError say the same. */
-/** A media file may play a little longer or shorter than it says. */
-const MEDIA_TOLERANCE_SECONDS = 0.1;
-
-/**
- * Why `position` is no position of `timeline` ("lies …"), or undefined when it
- * is one. A video or audio timeline ends with its file, whose length may be
- * unknown; another one ends at `duration`.
- */
-export function outsideTimeline(
-  position: number,
-  timeline: Timeline,
-  duration: number | undefined
-): string | undefined {
-  const at = `at ${formatSeconds(position)}`;
-  if (position < 0) return `${at} lies before the start (0s) of timeline "${timeline.name}"`;
-  if (timeline.provider === 'video' || timeline.provider === 'audio') {
-    const length = timelineMediaLength(timeline);
-    return length !== undefined && position > length + MEDIA_TOLERANCE_SECONDS
-      ? `${at} lies outside timeline "${timeline.name}": "${timeline.source}" is ${Math.round(length * 100) / 100}s long`
-      : undefined;
-  }
-  return duration !== undefined && position > duration
-    ? `${at} lies outside timeline "${timeline.name}" (0s..${formatSeconds(duration)})`
-    : undefined;
-}
-
 export const markTimeUnknownMessage = (name: string): string =>
   `The time of mark '${name}' is not known at compile time: use times, constants, and labels and marks before it`;
 

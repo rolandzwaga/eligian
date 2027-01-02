@@ -5,18 +5,23 @@
  */
 import { type AstNode, CstUtils, GrammarUtils, type LangiumDocument } from 'langium';
 import { type CompletionItem, CompletionItemKind } from 'vscode-languageserver';
+import { pageElementsOf } from '../css/selector-sources.js';
 import type { EligianServices } from '../eligian-module.js';
 import {
   isArrayLiteral,
   isObjectLiteral,
   isObjectProperty,
+  isOperationCall,
+  isProgram,
   isPropertyChainReference,
   type ObjectLiteral,
 } from '../generated/ast.js';
 import { findActiveCall } from '../lsp/eligian-signature-help-provider.js';
 import { isChain, namesOf, operationDataAt, shownType, walkSteps } from '../lsp/value-types.js';
+import { formFieldsAt } from '../typing/element-kinds.js';
 import { parameterType } from '../typing/inferred-types.js';
 import { argumentUses, calledAction, implicitArguments } from '../typing/parameter-uses.js';
+import { receiverOf } from '../typing/signature-types.js';
 import {
   ANY,
   type Field,
@@ -74,6 +79,24 @@ export function memberCompletions(
   return fieldsOf(type)
     .filter(([name]) => /^\w+$/.test(name) && (count > 0 || name !== namesOf(chain)[0]))
     .map(fieldItem);
+}
+
+/** The fields of the form that a `validateForm` checks, as the names of its rules (spec 071) */
+function formFieldItems(
+  { $container: call }: ObjectLiteral,
+  document: LangiumDocument,
+  services: EligianServices
+): CompletionItem[] {
+  const root = document.parseResult.value;
+  if (!isOperationCall(call) || !isProgram(root)) return [];
+  if (receiverOf(call)?.signature.systemName !== 'validateForm') return [];
+  const page = pageElementsOf(services, root, document.uri.toString());
+  return ((page && formFieldsAt(root, page, call)) ?? []).map((label, index) => ({
+    label,
+    kind: CompletionItemKind.Field,
+    detail: 'field of the form',
+    sortText: sortedAs(index),
+  }));
 }
 
 interface Place {
@@ -138,7 +161,8 @@ function placeAt(document: LangiumDocument, offset: number): Place | undefined {
 /** The fields, or the values of a fixed list, that a call takes at the cursor; `null` elsewhere */
 export function argumentCompletions(
   document: LangiumDocument,
-  offset: number
+  offset: number,
+  services: EligianServices
 ): CompletionItem[] | null {
   const place = placeAt(document, offset);
   if (!place) return null;
@@ -148,11 +172,11 @@ export function argumentCompletions(
   if (object) {
     if (!/^\s*[\w-]*$/.test(written)) return null;
     const present = new Set(object.properties.map(({ key }) => key));
-    const items = fieldsOf(type)
-      .filter(([name]) => !present.has(name) || written.trim() === name)
-      .map((field, index) => ({
-        ...fieldItem(field, index),
-        insertText: `${/^\w+$/.test(field[0]) ? field[0] : JSON.stringify(field[0])}: `,
+    const items = [...fieldsOf(type).map(fieldItem), ...formFieldItems(object, document, services)]
+      .filter(({ label }) => !present.has(label) || written.trim() === label)
+      .map(item => ({
+        ...item,
+        insertText: `${/^\w+$/.test(item.label) ? item.label : JSON.stringify(item.label)}: `,
       }));
     return items.length > 0 ? items : null;
   }

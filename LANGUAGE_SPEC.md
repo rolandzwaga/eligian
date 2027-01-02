@@ -1,10 +1,18 @@
 # Eligian Language Specification
 
-**Version**: 1.20.0
-**Last Updated**: 2027-01-01
+**Version**: 1.21.0
+**Last Updated**: 2027-01-02
 **Status**: Living Document - Updated with every language feature change
 
-**Recent Changes** (v1.20.0):
+**Recent Changes** (v1.21.0):
+- **Positions** (section 5): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`
+- **Times as values** (section 6.3): `500ms`, `2s` and `@beat` work as an argument that is a time;
+  `longer-than-event` and `parameter-two-units`
+- **Elements** (sections 12.3a to 12.3c): a selector that nothing matches is always a warning, and
+  an element that an operation cannot work with is `element-kind`; the CSS in `setStyle`, `animate`
+  and `tween` is checked
+
+**Previous Changes** (v1.20.0):
 - The comment `// eligian-ignore <code>` works for every warning, not only for what is unused
   (section 2.1)
 
@@ -2570,7 +2578,9 @@ on key "Escape" in "#dialog" stop                     // … only while the focu
   statement is in (in an action: of the first timeline).
 - **Positions** are constant times (`5s`, `@beat`, `1s + 500ms`). A `seek` may use the marks and
   labels of the timeline it is in, in any order (`seek vscode`, `seek intro.end`); a `navigate`
-  position those of the target timeline (`navigate "Chapter" at vscode`). See
+  position those of the target timeline (`navigate "Chapter" at vscode`). A position
+  that the timeline does not have is `position-out-of-range`: an error for `seek`, which the engine
+  then ignores, and a warning for `navigate`, which goes to the start or the end. See
   "Time Constants, Marks and Event Labels" in §6.3.
 - **`run`** starts an action (not an operation: wrap it in an action). The listener stores the
   arguments, so they must be known at compile time: literals and constants, not parameters,
@@ -3064,8 +3074,17 @@ timeline "Tools" in "#stage" using raf duration closing.end + 1s {
 - **Time constants:** `const beat = 7s` (any unit; arithmetic on times, numbers and other time
   constants is allowed). In a time it is written `@beat`, like every constant reference. A
   number constant used in a time counts in seconds, like a unitless time literal. A time constant only exists
-  at compile time: it cannot be used in operation arguments, and a time like `7s` cannot appear
-  outside a program-level const.
+  at compile time.
+- **Times as values:** a time with a unit, a time constant and arithmetic on them also work as an
+  argument that an operation uses as a time, directly, as a field, or through the parameters of
+  actions. The compiler converts it to the unit that the operation counts in: `wait(500ms)` gives
+  500, `tween(null, { x: 5, duration: 500ms })` gives 0.5. Anywhere else (`log(2s)`, a condition)
+  it is an error. A parameter that one operation counts in milliseconds and another in seconds is
+  `parameter-two-units`, an error.
+- **Longer than the event:** a `wait`, `animate` or `tween` of which the length is written in the
+  program, and that takes longer than its event, alone or with the steps before it, is a warning:
+  `longer-than-event`. After an `if` the shortest way counts. An open range, a lifecycle block and
+  an interaction have no length.
 - **Marks:** `mark <name> at <time>` in a timeline body names one moment. The name stands for its
   time wherever a time of the timeline is written, so a position has a name instead of a number:
 
@@ -4608,10 +4627,38 @@ spotlight("#tok-timelin")
 - A library has no CSS of its own. Each program that uses it checks the literal selectors and class
   names in the actions it reaches: a warning at the `import { … }` entry.
 - Hovering an action and its signature help show the parameters' roles.
-- Optional check `eligian.validation.selectorNotInLayout` (`eligian check --selector-not-in-layout`):
-  `off` (the default in the editor), `ids` (the default of `eligian check`: warn when a selector's id is in the CSS but not in the layout HTML, so it
-  only matches an element an operation creates at runtime) or `all` (classes too; noisier, since
-  classes are often added at runtime). It needs a `layout` import; only string selectors are checked.
+- A selector with an id or class that the CSS has, but that is not in the layout, matches nothing:
+  the warning `selector_not_in_layout`. It stays silent when the program can create the element or
+  set the class: when one of its texts, HTML files or host modules mentions the name, whole or in
+  part. It needs a `layout` import; only string selectors are checked.
+
+### 12.3b The Kind of Element
+
+Some operations and controllers only work with certain elements. When a selector only matches
+others in the layout, that is the error `element-kind`:
+
+```eligian
+selectElement("#panel") getFormData()
+//            ~~~~~~~~ '#panel' is a <div>, but 'getFormData' needs a <form>
+```
+
+- It concerns `getFormData` and `validateForm` (a form), `setFormValue`, `toggleFormElement`,
+  `setFocus`, `getTextContent`, `setElementContent`, `setElementText`, `ScrubberController` and
+  `LanguageController`.
+- The selection is followed through `target`, `with`, `if`, `for` and the actions that are called.
+  When a selector matches several elements, one that fits is enough; of several ways through the
+  program, one that goes wrong is a finding.
+- When the program can create a matching element, or add what is missing, nothing is reported.
+- The fields of a form are known: a rule of `validateForm` for a field that is not there, and
+  `$operationdata.formData.emial`, are the warning `unknown-field`.
+
+### 12.3c CSS in Operations
+
+`eligian check` and the editor check the objects of `setStyle`, `animate` and `tween` as they check
+a stylesheet, also when an action gets a part of them: `css-unknown-property` and
+`css-invalid-value`, with the names and values of jQuery (`"+=20"`, `"toggle"`) and GSAP (`x`,
+`autoAlpha`) allowed where those read them. What jQuery makes of a number counts: `width: 5` is
+`5px`, and `fontSize: 20` in `setStyle` stays `20`, which browsers ignore.
 
 ### 12.4 Hot-Reload Validation
 
@@ -4959,6 +5006,7 @@ Standard scope names (used with `$` prefix):
 
 | Version | Date | Changes |
 |---------|------|---------|
+| 1.21.0 | 2027-01-02 | **Spec 071 - Positions** (section on interactions): a `seek` or `navigate … at` outside the timeline is `position-out-of-range`. **Times as values** (section 6.3): `500ms` and `@beat` as an argument that is a time, `longer-than-event`, `parameter-two-units`. **Elements** (sections 12.3a and 12.3b): `selector_not_in_layout` without a setting, `element-kind`, the fields of a form. **CSS in operations** (section 12.3c). |
 | 1.20.0 | 2027-01-01 | **Spec 069 - One list of checks** (section 2.1): `// eligian-ignore <code>` works for every warning in an `.eligian` file. |
 | 1.19.0 | 2027-01-01 | **Spec 069 - What nothing uses** (section 2.1): the comment `// eligian-ignore <code>` and the codes `unused-import`, `unused-action`, `unused-constant`, `unused-parameter`, `unused-event-label`, `unused-host-declaration`, `unused-locale-key`, `ignore-invalid` and `ignore-unused`. |
 | 1.18.0 | 2026-12-31 | **Spec 067 - Notes for the speaker** (section 6.3): `note "<text>" at <time>` in a timeline body, in the Eligian map only (`notes`). The codes `note-time-out-of-range` and `note-time-unknown`. Keyword `note` (contextual). |

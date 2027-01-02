@@ -1,3 +1,4 @@
+examples/controls/controls.eligian
 examples/eligian-tour/presentation.eligian
 examples/libraries/animations.eligian
 examples/libraries/errors/broken-import.eligian
@@ -10,6 +11,8 @@ examples/libraries/nested/cycle-a.eligian
 examples/libraries/nested/cycle-b.eligian
 examples/libraries/nested/cycle-test.eligian
 examples/libraries/utils.eligian
+examples/live-quiz/quiz.eligian
+examples/race/race.eligian
 packages/language/src/compiler/__tests__/__fixtures__/complex.eligian
 packages/language/src/compiler/__tests__/__fixtures__/event-actions/valid/event-action-with-topics.eligian
 packages/language/src/compiler/__tests__/__fixtures__/event-actions/valid/multiple-event-actions.eligian
@@ -18,6 +21,8 @@ packages/language/src/compiler/__tests__/__fixtures__/event-actions/valid/simple
 packages/language/src/compiler/__tests__/__fixtures__/event-actions/valid/zero-parameters.eligian
 packages/language/src/compiler/__tests__/__fixtures__/loaded-documents/lib/a.eligian
 packages/language/src/compiler/__tests__/__fixtures__/loaded-documents/lib/b.eligian
+packages/language/src/compiler/__tests__/__fixtures__/origins/lib/helpers.eligian
+packages/language/src/compiler/__tests__/__fixtures__/route-navigation/lib.eligian
 packages/language/src/compiler/__tests__/__fixtures__/simple.eligian
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/container-no-layout/main.eligian
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/container-not-in-layout/main.eligian
@@ -30,4 +35,7 @@ packages/language/src/compiler/__tests__/__fixtures__/timeline-review/media-pres
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/single-timeline/a.eligian
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/single-timeline/b.eligian
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/single-timeline/c.eligian
+packages/language/src/compiler/__tests__/__fixtures__/timeline-review/start-gesture-in-library/controls.eligian
+packages/language/src/compiler/__tests__/__fixtures__/timeline-review/start-gesture-in-library/main.eligian
 packages/language/src/compiler/__tests__/__fixtures__/timeline-review/start-gesture-missing/main.eligian
+packages/language/src/compiler/__tests__/__fixtures__/timeline-review/start-gesture-player/main.eligian

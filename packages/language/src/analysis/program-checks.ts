@@ -11,6 +11,7 @@ import { type EligiusLintFinding, lintCompiledConfig } from '../compiler/eligius
 import type { HostModule } from '../compiler/operations/host-operations.js';
 import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { checkProgramCss } from '../css/css-check.js';
+import { checkProgramStyles } from '../css/style-check.js';
 import type { ReadText } from '../utils/program-files.js';
 import { PROGRAM_CHECKS, type ProgramCheck } from './codes.js';
 import { reviewConfig } from './review.js';
@@ -44,8 +45,10 @@ const CHECKS: Readonly<
 > = {
   lint: ({ file, compiled }) => (compiled ? lintProgram(file, compiled) : []),
   review: ({ file, compiled }) => (compiled ? reviewConfig(compiled, file) : []),
-  css: ({ file, cssFiles, read, programs, checkedCss }) =>
-    checkProgramCss(file, cssFiles, { read, programs, checked: checkedCss }),
+  css: ({ file, compiled, cssFiles, read, programs, checkedCss }) => [
+    ...checkProgramCss(file, cssFiles, { read, programs, checked: checkedCss }),
+    ...(compiled ? checkProgramStyles(compiled.program, checkedCss) : []),
+  ],
   a11y: ({ file, compiled }) => (compiled ? checkProgramAccessibility(file, compiled) : []),
 };
 

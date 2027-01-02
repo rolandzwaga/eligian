@@ -265,7 +265,7 @@ describe('telemetry', () => {
     ms: 12,
     chars: 3456,
     ok: true,
-    args: { paths: 1, selectorNotInLayout: 'ids', lint: true, review: true, maxWarnings: 0 },
+    args: { paths: 1, lint: true, review: true, maxWarnings: 0 },
     result: {
       codes: Object.fromEntries(
         Array.from({ length: n }, (_, i) => [`some-diagnostic-code-${i}`, i + 1])

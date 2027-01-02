@@ -9,14 +9,8 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { mentionOf, SET_BY_ELIGIUS } from '../utils/mentions.js';
 import { programFiles, type ReadText } from '../utils/program-files.js';
-
-/** What Eligius puts on its own elements; `current-menu-item` is NavigationController's default */
-const SET_BY_ELIGIUS: ReadonlySet<string> = new Set([
-  'eligius-video',
-  'eligius-canvas',
-  'current-menu-item',
-]);
 
 const SKIPPED_DIRECTORIES: ReadonlySet<string> = new Set(['node_modules', 'dist', 'out']);
 
@@ -37,19 +31,6 @@ function programsBelow(directory: string): string[] {
     }
     return entry.name.endsWith('.eligian') ? [file] : [];
   });
-}
-
-const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/** Matches a name in a text, whole or by the fixed part of a name that is put together. */
-function mentionOf(name: string, separators: string): RegExp {
-  const forms = [`(?<![\\w-])${escaped(name)}(?![\\w-])`];
-  for (let i = 1; i < name.length - 1; i++) {
-    if (!separators.includes(name[i])) continue;
-    forms.push(`(?<![\\w-])${escaped(name.slice(0, i + 1))}(?=["'\`]|\\$\\{)`);
-    forms.push(`(?<=["'\`}])${escaped(name.slice(i))}(?![\\w-])`);
-  }
-  return new RegExp(forms.join('|'));
 }
 
 /**

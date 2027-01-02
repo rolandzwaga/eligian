@@ -18,6 +18,14 @@ import type { CheckDiagnostic } from '../compiler/pipeline/check.js';
 import { CONTROLLERS } from '../completion/metadata/controllers.generated.js';
 import { isInPackage, programStylesheets } from '../css/program-stylesheets.js';
 import type { Program } from '../generated/ast.js';
+import {
+  ancestors,
+  descendants,
+  type Element,
+  type Markup,
+  matches,
+  parseMarkup,
+} from '../html/markup.js';
 import { isDefaultImport } from '../utils/ast-helpers.js';
 import { stripImportQuotes } from '../utils/path-utils.js';
 import { programFiles, type ReadText, readFromDisk } from '../utils/program-files.js';
@@ -30,14 +38,6 @@ import {
   type Stylesheet,
 } from './css-a11y.js';
 import type { A11yFinding } from './finding.js';
-import {
-  ancestors,
-  descendants,
-  type Element,
-  type Markup,
-  matches,
-  parseMarkup,
-} from './markup.js';
 import { isOperable, ROLE_AND_TAB_STOP } from './operable.js';
 import {
   type Effect,

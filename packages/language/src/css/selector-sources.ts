@@ -12,6 +12,9 @@ import {
   readLayoutHtml,
   scanLayoutElements,
 } from '../html/layout-elements.js';
+import { parseMarkup } from '../html/markup.js';
+import { type PageElements, pageElements } from '../html/page-elements.js';
+import { programTexts } from '../html/program-texts.js';
 
 export interface SelectorNames {
   readonly classes: Set<string>;
@@ -23,6 +26,7 @@ export interface SelectorNames {
 
 interface Reading {
   layout?: { readonly elements: LayoutElements | undefined };
+  page?: { readonly elements: PageElements | undefined };
   names?: SelectorNames;
 }
 
@@ -58,6 +62,9 @@ function scan(html: string): LayoutElements {
   return elements;
 }
 
+const layoutHtml = (services: EligianServices, program: Program, documentUri: string) =>
+  readLayoutHtml(program, services.html.HTMLRegistry.getHTMLForDocument(documentUri)?.content);
+
 /** The layout's elements for `program`, or undefined without a (readable) layout import. */
 export function layoutElementsOf(
   services: EligianServices,
@@ -66,12 +73,28 @@ export function layoutElementsOf(
 ): LayoutElements | undefined {
   const reading = readings.get(program);
   if (reading?.layout) return reading.layout.elements;
-  const html = readLayoutHtml(
-    program,
-    services.html.HTMLRegistry.getHTMLForDocument(documentUri)?.content
-  );
+  const html = layoutHtml(services, program, documentUri);
   const elements = html === undefined ? undefined : scan(html);
   if (reading) reading.layout = { elements };
+  return elements;
+}
+
+/** The elements of the page of `program`, or undefined without a (readable) layout import. */
+export function pageElementsOf(
+  services: EligianServices,
+  program: Program,
+  documentUri: string
+): PageElements | undefined {
+  const reading = readings.get(program);
+  if (reading?.page) return reading.page.elements;
+  const html = layoutHtml(services, program, documentUri);
+  const elements =
+    html === undefined
+      ? undefined
+      : pageElements(parseMarkup('', html, true), () =>
+          programTexts(services, program, documentUri)
+        );
+  if (reading) reading.page = { elements };
   return elements;
 }
 
@@ -97,10 +120,9 @@ export function selectorNames(
 }
 
 /**
- * `eligian.validation.selectorNotInLayout` (off by default): the ids (and, with `all`, classes) of a
- * selector that the CSS defines but the imported layout HTML does not contain, so it only matches an
- * element an operation creates at runtime. Names in neither are already errors; without a layout
- * import there is nothing to compare with.
+ * The ids and classes of a selector that the CSS defines, but that are not in the imported layout
+ * and that nothing in the program creates or sets: the selector matches nothing (spec 071). Names in
+ * neither are already errors; without a layout import there is nothing to compare with.
  */
 export function namesNotInLayout(
   { classes, ids }: { readonly classes: readonly string[]; readonly ids: readonly string[] },
@@ -108,19 +130,21 @@ export function namesNotInLayout(
   program: Program,
   documentUri: string
 ): { readonly name: string; readonly layout: string }[] {
-  const mode = services.validation.Settings.selectorNotInLayout;
-  if (mode === 'off') return [];
+  if (!services.validation.Settings.types) return [];
   const elements = layoutElementsOf(services, program, documentUri);
   if (!elements) return [];
   const { cssClasses, cssIds } = selectorNames(services, program, documentUri);
   const missing = (names: readonly string[], css: Set<string>, layout: ReadonlySet<string>) =>
-    names.filter(name => !layout.has(name) && css.has(name));
+    names.filter(
+      name =>
+        !layout.has(name) &&
+        css.has(name) &&
+        !pageElementsOf(services, program, documentUri)?.canCreate(name)
+    );
   const layout = layoutFileName(program);
   return [
     ...missing(ids, cssIds, elements.ids).map(id => `#${id}`),
-    ...(mode === 'all' ? missing(classes, cssClasses, elements.classes) : []).map(
-      name => `.${name}`
-    ),
+    ...missing(classes, cssClasses, elements.classes).map(name => `.${name}`),
   ].map(name => ({ name, layout }));
 }
 

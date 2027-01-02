@@ -75,5 +75,5 @@ export const operationDataAt = (chain: PropertyChainReference): Type => ({
 /** Finds out the types of each step: while somebody types, the document is not validated yet */
 export function walkSteps(services: EligianServices, node: Expression): void {
   const root = AstUtils.getDocument(node).parseResult.value;
-  if (isProgram(root) || isLibrary(root)) createDataflow(services).analyzeDocument(root);
+  if (isProgram(root) || isLibrary(root)) createDataflow(services, root).analyzeDocument(root);
 }

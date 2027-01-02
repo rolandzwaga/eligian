@@ -10,8 +10,9 @@ import {
   type ActionDefinition,
   type Expression,
   isActionDefinition,
+  isArrayLiteral,
   isForStatement,
-  isIfStatement,
+  isObjectProperty,
   isOperationCall,
   isParameterReference,
   isPropertyChainReference,
@@ -22,9 +23,21 @@ import {
   type Parameter,
 } from '../generated/ast.js';
 import { getOperationCallName } from '../utils/operation-call-utils.js';
+import { changedNames, conditionsAround, fillingOf } from './branch-conditions.js';
+import { ALWAYS, all, type Condition, fillIn, sameName, UNKNOWN } from './conditions.js';
 import { readOf, writtenNames } from './expression-types.js';
 import { parameterTypes, receiverOf } from './signature-types.js';
-import { ANY, base, LIST, listOf, members, type TextKind, type Type } from './types.js';
+import {
+  ANY,
+  base,
+  fieldOf,
+  itemType,
+  LIST,
+  listOf,
+  members,
+  type TextKind,
+  type Type,
+} from './types.js';
 
 export interface ParameterUse {
   readonly type: Type;
@@ -33,10 +46,10 @@ export interface ParameterUse {
   /** The parameter of the receiver */
   readonly input: string;
   /**
-   * Under an `if` that looks at a value that is only known while playing, or after the action wrote another value
-   * in its place: the value of a call may never come here.
+   * When the value of a call comes here: the `if`s around it, as a condition on the parameters of
+   * the action. Unknown after the action wrote another value in its place.
    */
-  readonly depends: boolean;
+  readonly when: Condition;
   /** How many fields and items deep in the value of the parameter: 0 is the value itself */
   readonly depth: number;
   /** The receiver does without it too */
@@ -64,7 +77,8 @@ export function argumentUses(
   const action = calledAction(call);
   if (action) {
     const parameter = action.parameters[index + implicitArguments(call)];
-    return (parameter && usesOf(action, visiting).get(parameter.name)) ?? [];
+    const uses = (parameter && usesOf(action, visiting).get(parameter.name)) ?? [];
+    return uses.map(use => ({ ...use, when: whenCalled(use.when, action, call) }));
   }
   const receiver = receiverOf(call);
   const input = receiver?.signature.parameters[index - receiver.from];
@@ -75,30 +89,60 @@ export function argumentUses(
       type,
       receiver: receiver.signature.systemName,
       input: input.name,
-      depends: false,
+      when: ALWAYS,
       depth: 0,
       optional: !input.required,
     },
   ];
 }
 
-const isRuntimeRead = (node: AstNode): boolean =>
-  isParameterReference(node) || isSystemPropertyReference(node) || isPropertyChainReference(node);
-
-/** Whether `node` only runs when a condition on a value holds */
-function underCondition(node: AstNode, action: ActionDefinition): boolean {
-  for (let at: AstNode = node; at !== action && at.$container; at = at.$container) {
-    const container = at.$container;
-    if (
-      isIfStatement(container) &&
-      at.$containerProperty !== 'condition' &&
-      AstUtils.streamAst(container.condition).some(isRuntimeRead)
-    ) {
-      return true;
-    }
+/**
+ * What is asked for where `expression` stands: as an argument, or as a field or an item in one
+ * (`500ms` in `tween({ duration: 500ms })`). Empty when nothing says it.
+ */
+export function askedAt(
+  expression: Expression,
+  visiting?: ReadonlySet<ActionDefinition>
+): readonly ParameterUse[] {
+  const { $container: container } = expression;
+  if (isOperationCall(container)) {
+    return argumentUses(container, expression.$containerIndex ?? 0, visiting);
   }
-  return false;
+  if (isStaggerBlock(container) && container.actionCall) {
+    const uses = argumentUses(container.actionCall, -1, visiting);
+    return uses.map(use => ({ ...use, type: listOf(use.type) }));
+  }
+  if (isArrayLiteral(container)) {
+    return askedAt(container, visiting).map(use => ({ ...use, type: itemType(use.type) }));
+  }
+  if (!isObjectProperty(container)) return [];
+  return askedAt(container.$container, visiting).map(use => {
+    const field = fieldOf(use.type, container.key);
+    return {
+      ...use,
+      input: `${use.input}.${container.key}`,
+      type: field.found ? field.type : ANY,
+    };
+  });
 }
+
+/**
+ * `when`, which is about the parameters of `action`, for the values that `call` gives them. `item`:
+ * what a `stagger` gives the first one.
+ */
+export const whenCalled = (
+  when: Condition,
+  action: ActionDefinition,
+  call: OperationCall,
+  item?: Expression
+): Condition =>
+  fillIn(when, name => {
+    const [parameter, ...fields] = name.split('.');
+    const index = action.parameters.findIndex(each => each.name === parameter);
+    if (index === -1) return sameName(name);
+    const implicit = implicitArguments(call);
+    return fillingOf(index < implicit ? item : call.args[index - implicit], fields);
+  });
 
 /** What `expression` reads of a parameter: the names after it, `null` for an item of a list */
 function partOf(
@@ -134,6 +178,13 @@ const fieldReadsIn = (argument: Expression): readonly Expression[] =>
     .filter(node => (partOf(node)?.path.length ?? 0) > 0)
     .toArray();
 
+/** The parameters that are a field or an item in the argument: `{ duration: ms }` */
+const partsOf = (argument: Expression): readonly Expression[] =>
+  AstUtils.streamAllContents(argument)
+    .filter(isParameterReference)
+    .filter(node => isObjectProperty(node.$container) || isArrayLiteral(node.$container))
+    .toArray();
+
 /** The value itself can be anything there, but the field has to exist */
 const readIn = (call: OperationCall, index: number): readonly ParameterUse[] => [
   {
@@ -143,7 +194,7 @@ const readIn = (call: OperationCall, index: number): readonly ParameterUse[] => 
       receiverOf(call)?.signature.parameters[index]?.name ??
       calledAction(call)?.parameters[index]?.name ??
       '',
-    depends: false,
+    when: ALWAYS,
     depth: 0,
   },
 ];
@@ -186,18 +237,23 @@ export function usesOf(
   const uses = new Map<string, ParameterUse[]>();
   const calls: [OperationCall, ActionDefinition | undefined][] = [];
   const written = new Set<string>();
+  const changed = changedNames(action);
   const note = (node: AstNode, value: Expression | undefined, of: readonly ParameterUse[]) => {
     const part = of.length > 0 && value ? partOf(value) : undefined;
     if (!part || !action.parameters.includes(part.parameter)) return;
     const { parameter, path } = part;
-    const depends = written.has(parameter.name) || underCondition(node, action);
+    const reached = written.has(parameter.name)
+      ? UNKNOWN
+      : fillIn(conditionsAround(node), name =>
+          changed.has(name.split('.')[0]) ? undefined : sameName(name)
+        );
     uses.set(parameter.name, [
       ...(uses.get(parameter.name) ?? []),
       ...of.map(use => ({
         ...use,
         type: around(use.type, path, use.optional),
         depth: use.depth + path.length,
-        depends: depends || use.depends,
+        when: all(reached, use.when),
       })),
     ]);
   };
@@ -206,11 +262,11 @@ export function usesOf(
     if (isWithStatement(node)) {
       const type = base('string', 'selector');
       note(node, node.selector, [
-        { type, receiver: 'selectElement', input: 'selector', depends: false, depth: 0 },
+        { type, receiver: 'selectElement', input: 'selector', when: ALWAYS, depth: 0 },
       ]);
     } else if (isForStatement(node)) {
       note(node, node.collection, [
-        { type: LIST, receiver: 'for', input: 'collection', depends: false, depth: 0 },
+        { type: LIST, receiver: 'for', input: 'collection', when: ALWAYS, depth: 0 },
       ]);
     } else if (isOperationCall(node)) {
       calls.push([node, calledAction(node)]);
@@ -219,6 +275,14 @@ export function usesOf(
           note(node, argument, argumentUses(node, index, inside));
         } else {
           for (const read of fieldReadsIn(argument)) note(node, read, readIn(node, index));
+          for (const part of partsOf(argument)) {
+            // `optional` is about the whole argument
+            note(
+              node,
+              part,
+              askedAt(part, inside).map(use => ({ ...use, optional: false }))
+            );
+          }
         }
       });
       for (const name of writtenNames(node)) written.add(name);

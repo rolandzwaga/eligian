@@ -1,7 +1,7 @@
 {
   "name": "eligian",
   "description": "Language support for Eligian, a concise DSL for Eligius presentations: highlighting, validation, completion, a live preview and compilation to Eligius JSON.",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "displayName": "Eligian",
   "type": "module",
   "publisher": "rolandzwaga",
@@ -74,21 +74,6 @@
     "configuration": {
       "title": "Eligian",
       "properties": {
-        "eligian.validation.selectorNotInLayout": {
-          "type": "string",
-          "enum": [
-            "off",
-            "ids",
-            "all"
-          ],
-          "enumDescriptions": [
-            "Selectors may use any id or class of the imported CSS or the layout HTML",
-            "Warn when a selector's id is defined in the CSS but is not in the imported layout HTML",
-            "Also warn about classes (noisier: classes are often added at runtime)"
-          ],
-          "default": "off",
-          "description": "Warn about selectors that only match elements an operation creates at runtime: ids (and classes) that the CSS defines but the layout HTML does not contain."
-        },
         "eligian.validation.types": {
           "type": "boolean",
           "default": true,

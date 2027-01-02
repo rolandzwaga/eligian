@@ -6,7 +6,6 @@
 import { blankComments } from '@eligian/shared-utils/program-scan';
 import { TextDocument } from 'langium';
 import type { CheckDiagnostic, CheckSeverity } from '../compiler/pipeline/check.js';
-import type { SelectorNotInLayout } from '../validators/validation-settings.js';
 import {
   ANALYSIS_CODES,
   IMPORTER_DRIVEN_CODES,
@@ -86,20 +85,27 @@ export interface Ran {
   readonly checks: readonly ProgramCheck[];
   /** The rules of the analysis, by code */
   readonly rules: ReadonlySet<string>;
-  readonly selectorNotInLayout: SelectorNotInLayout;
   /** The warnings of the type check */
   readonly types: boolean;
 }
 
+/** The codes of the type check that are, or can be, a warning */
+const TYPE_CHECKS: ReadonlySet<string> = new Set([
+  'parameter_type',
+  'unknown-field',
+  'operation-data-not-set',
+  'longer-than-event',
+  'selector_not_in_layout',
+]);
+
 function hasRun(code: string, ran: Ran): boolean {
-  const { isProgram, checks, rules, selectorNotInLayout, types } = ran;
+  const { isProgram, checks, rules, types } = ran;
   const check = programCheckOf(code);
   // What these find in a library, they find through the programs that use it: not all may be here
   if (check) return isProgram && checks.includes(check);
   if (IMPORTER_DRIVEN_CODES.has(code)) return isProgram;
   if (ANALYSIS.has(code)) return rules.has(code);
-  if (code === 'parameter_type') return types;
-  return code !== 'selector_not_in_layout' || selectorNotInLayout !== 'off';
+  return types || !TYPE_CHECKS.has(code);
 }
 
 /** The findings about the comments themselves, given all that was found, also what they silence */

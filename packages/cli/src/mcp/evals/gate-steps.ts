@@ -167,16 +167,7 @@ export function runGateSteps(options: StepOptions): StepsResult {
   }
 
   // Step 1: check, strict.
-  const check = eligian([
-    'check',
-    entry,
-    '--max-warnings',
-    '0',
-    '--selector-not-in-layout',
-    'ids',
-    '--format',
-    'json',
-  ]);
+  const check = eligian(['check', entry, '--max-warnings', '0', '--format', 'json']);
   const checkReport = readJsonText<{
     files: { diagnostics: { code?: string; severity: string }[] }[];
   }>(check.stdout);

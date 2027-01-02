@@ -146,7 +146,6 @@ export function registerAnalysis(
             isProgram: isProgram(document.parseResult.value),
             checks: Settings.programChecks,
             rules,
-            selectorNotInLayout: Settings.selectorNotInLayout,
             types: Settings.types,
           }
         )

@@ -30,5 +30,6 @@ timeline "main" in "#stage" using raf {
 - With both sides, `duration`, `ease` and the other timing keys belong in `to`: `parameter_type`.
 - An open event (`at 5s..`) needs a `duration`.
 - The tween is undone when its event ends; keep a lasting state in a class.
-- `duration` is in seconds here, unlike `animate`.
+- `duration` and `delay` are in seconds here, unlike `animate`. With a unit both read the same: `duration: 500ms`.
+- What is longer than the event is cut off at its end: `longer-than-event`.
 - Install GSAP (`npm install gsap`); see `map-gsap-animations` for this, the allowed vars and the licence.

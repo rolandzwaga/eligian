@@ -1,7 +1,12 @@
 /** Runs the operations of the installed Eligius with wrong values, against the table of them. */
 import { JSDOM } from 'jsdom';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { controllerSignature } from '../../compiler/operations/host-operations.js';
+import { OPERATION_REGISTRY } from '../../compiler/operations/registry.generated.js';
+import { CONTROLLERS } from '../../completion/metadata/controllers.generated.js';
 import { THROWS, type WrongValue } from '../engine-failures.js';
+import { outputType, parameterTypes } from '../signature-types.js';
+import type { NumberMeaning, Type } from '../types.js';
 
 const VALUES: Readonly<Record<WrongValue, unknown>> = {
   string: 'zzz',
@@ -145,4 +150,57 @@ describe('what Eligius does with a wrong value', () => {
       }
     }
   );
+});
+
+// What it does with a number outside its limits is in the metadata, and tried in Eligius itself
+describe('the numbers in the metadata', () => {
+  const meaningsIn = (type: Type): readonly (NumberMeaning | undefined)[] => {
+    switch (type.kind) {
+      case 'base':
+        return type.name === 'number' ? [type.number] : [];
+      case 'union':
+        return type.of.flatMap(meaningsIn);
+      case 'list':
+        return type.of ? meaningsIn(type.of) : [];
+      case 'object':
+        return [
+          ...Object.values(type.fields ?? {}).flatMap(field => meaningsIn(field.type)),
+          ...(type.values ? meaningsIn(type.values) : []),
+        ];
+      default:
+        return [];
+    }
+  };
+  const signatures = [
+    ...Object.values(OPERATION_REGISTRY),
+    ...CONTROLLERS.flatMap(({ name }) => controllerSignature(name, undefined) ?? []),
+  ];
+
+  test('every number that an operation or controller takes or leaves has a meaning', () => {
+    const without = signatures.flatMap(signature => {
+      const inputs = signature.parameters.map(
+        ({ name }, index) => [name, parameterTypes(signature)[index]] as const
+      );
+      const outputs = signature.outputs.map(
+        ({ name }) => [name, outputType(signature, name)] as const
+      );
+      return [...inputs, ...outputs]
+        .filter(([, type]) => meaningsIn(type).includes(undefined))
+        .map(([name]) => `${signature.systemName}.${name}`);
+    });
+    // Any number that an author gives: jQuery writes it as a text
+    expect(without).toEqual(['setElementContent.template']);
+  });
+
+  test('the limits and the kind of element come with it', () => {
+    const wait = signatures.find(({ systemName }) => systemName === 'wait');
+    expect(wait && meaningsIn(parameterTypes(wait)[0])).toEqual([
+      { unit: 'milliseconds', minimum: 0, maximum: 2 ** 31 - 1, otherwise: 'another value' },
+    ]);
+    const elements = signatures.flatMap(({ systemName, element }) =>
+      element ? [`${systemName} ${element.otherwise}`] : []
+    );
+    expect(elements).toContain('getFormData throws');
+    expect(elements).toContain('ScrubberController throws');
+  });
 });

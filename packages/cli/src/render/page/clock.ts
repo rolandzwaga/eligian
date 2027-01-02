@@ -15,6 +15,8 @@ export interface RenderClock {
   readonly now: () => number;
   /** Runs all that is due up to `time`, then the animation frames, and moves the animations along */
   readonly step: (time: number) => Promise<void>;
+  /** Holds the animations that have begun: until then they run in real time */
+  readonly hold: () => void;
   /** The time of the first timer that waits; undefined without one */
   readonly nextTimer: () => number | undefined;
   /** Something keeps time of its own, or did not finish: for the user */
@@ -182,6 +184,8 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
         for (const thing of things) givenUp.add(thing);
         return;
       }
+      // A new one could run to its end in the meantime
+      animations.animate();
       await delay(5);
     }
   };
@@ -254,6 +258,7 @@ export function installClock(page: Page, loadingLimit = LOADING_LIMIT_MS): Rende
 
   return {
     now: () => now,
+    hold: animations.animate,
     nextTimer: () => firstTimer()?.[1].at,
     notes,
     note: text => void notes.add(text),

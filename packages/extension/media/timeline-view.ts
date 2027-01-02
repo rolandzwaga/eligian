@@ -43,6 +43,7 @@ import {
   playheadPercent,
   renderTimelines,
   seconds as secondsText,
+  tailStyle,
   zoomed,
 } from './timeline-view-render.js';
 
@@ -512,6 +513,8 @@ function place(
     element.style.width = left(bar.end - bar.start);
     element.style.top = `${rows[bar.id] * LANE_HEIGHT}px`;
     element.classList.toggle('open', bar.open === true);
+    const tail = lanes.querySelector<HTMLElement>(`[data-tail="${bar.id}"]`);
+    if (tail) Object.assign(tail.style, tailStyle(bar, rows[bar.id], scale));
     const moves = effects?.bars[bar.id];
     element.classList.toggle('along', moves !== undefined && (moves.start || moves.end) !== 0);
   }

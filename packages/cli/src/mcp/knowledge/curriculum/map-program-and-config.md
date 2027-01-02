@@ -60,8 +60,8 @@ compiler fills in by itself (engine, container selector, provider settings, rand
 
 A program-level `const` whose value the compiler can compute (literals, objects, arrays,
 arithmetic and string `+` over other constants, written `@other`) never reaches the JSON:
-every `@name` is replaced by its value. A time constant (`const beat = 2s`) only exists in times
-(`at 0s for @beat`). Only a `const` whose value depends on runtime data becomes a `setData`
+every `@name` is replaced by its value. A time constant (`const beat = 2s`) works in times
+(`at 0s for @beat`) and as an argument that is a time (`wait(@beat)` compiles to 2000). Only a `const` whose value depends on runtime data becomes a `setData`
 in the init action `init-globaldata` (`initActions`), read back as `$globaldata.<name>`.
 Inside an action, a `const` is folded the same way; one that is not constant becomes
 `setVariable`, read as `@name` (`$scope.variables.<name>`).

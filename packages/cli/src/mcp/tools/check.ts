@@ -55,13 +55,14 @@ export const DESCRIPTION =
   'a `quickFix` (replace the 1-based range with `newText`), the source `excerpt`, and the cause + ' +
   'fix text of its `docs` overlay (inlined once per code). `paths` takes files, directories and ' +
   'globs under the project root. The defaults are stricter than the CLI `eligian check`: ' +
-  "`lint: true`, `review: true`, `selectorNotInLayout: 'ids'` (an id in the CSS but not in the " +
-  'layout HTML is reported) and `maxWarnings: 0`. `next`: what to do now. `update`: a newer eligian; tell the user.';
+  '`lint: true`, `review: true` and `maxWarnings: 0`. `selectorNotInLayout` no longer does ' +
+  'anything: a selector that nothing matches is always reported. `next`: what to do now. `update`: a newer eligian; tell the user.';
 
 export const KEYWORDS: readonly string[] = ['check', 'css', 'diagnostic', 'eligian', 'lint'];
 
 export const Parameters = Schema.Struct({
   paths: Schema.Array(Schema.String).check(Schema.isMinLength(1)),
+  /** Without effect since spec 071; kept for one version */
   selectorNotInLayout: Schema.optionalKey(Schema.Literals(['off', 'ids', 'all'])),
   lint: Schema.optionalKey(Schema.Boolean),
   review: Schema.optionalKey(Schema.Boolean),
@@ -89,7 +90,6 @@ export const Success = Schema.Struct({
 
 /** The options with the tool's defaults applied (FR-023). */
 const optionsOf = (params: typeof Parameters.Type) => ({
-  selectorNotInLayout: params.selectorNotInLayout ?? 'ids',
   lint: params.lint ?? true,
   review: params.review ?? true,
   maxWarnings: params.maxWarnings ?? 0,
@@ -167,7 +167,6 @@ export const handle = (
       Effect.tryPromise({
         try: () =>
           checkPaths(files, {
-            selectorNotInLayout: options.selectorNotInLayout,
             lint: options.lint,
             review: options.review,
             analysis: projectOf(params.paths, root.root),

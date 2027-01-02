@@ -7,9 +7,11 @@
 import { Effect } from 'effect';
 import type { TransformError } from '../../errors/index.js';
 import { type Expression, isProgram, isVariableDeclaration } from '../../generated/ast.js';
+import { timeArgument } from '../../typing/time-values.js';
 import { runtimeVariableName } from '../../utils/local-constants.js';
 import {
   isTimeConstant,
+  isTimeExpression,
   TIME_VALUE_PLACEMENT_MESSAGE,
   timeConstantMisuseMessage,
 } from '../../utils/time-constants.js';
@@ -47,6 +49,18 @@ export const transformExpression = (
   scope: ScopeContext = createEmptyScope()
 ): Effect.Effect<JsonValue, TransformError> =>
   Effect.gen(function* () {
+    if (isTimeExpression(expr)) {
+      const { value, error } = timeArgument(expr);
+      if (value !== undefined) return value;
+      if (error !== undefined) {
+        return yield* Effect.fail({
+          _tag: 'TransformError' as const,
+          kind: 'InvalidExpression' as const,
+          message: error,
+          location: getSourceLocation(expr),
+        });
+      }
+    }
     switch (expr.$type) {
       case 'StringLiteral':
         return expr.value;
@@ -247,7 +261,7 @@ export const transformExpression = (
       }
 
       case 'TimeValue':
-        // Idea #10: `7s` only means something as a time constant's value
+        // `7s` means something as a time constant's value, and as an argument that is a time
         return yield* Effect.fail({
           _tag: 'TransformError' as const,
           kind: 'InvalidExpression' as const,

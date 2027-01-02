@@ -8,6 +8,15 @@ action place(text, how) [ selectElement("#a") setElementContent(text, how) ]
 //                         'setElementContent' expects one of: overwrite, append, prepend
 ```
 
+A type can have a condition too, which may depend on where the value ends up ([spec 071](../../../../specs/071-dependent-types/roadmap.md)): a duration is a number of milliseconds of 0 or more, and no longer than what is left of its event.
+
+```eligian
+action fade(ms) [ selectElement("#a") animate({ opacity: 1 }, ms) ]
+// at 0s..1s fade(-5)     → less than 0
+// at 0s..1s fade(1500)   → longer than this event
+// at 0s..1s fade(500ms)  → 500, because 'animate' counts in milliseconds
+```
+
 ## Rules
 
 - **Silent when it is not certain.** `any` is everything that is only known while the presentation plays. It fits everything, so it never gives a finding.
@@ -26,13 +35,32 @@ action place(text, how) [ selectElement("#a") setElementContent(text, how) ]
 | `inferred-types.ts` | All the uses of a parameter as one type, for the editor |
 | `misfits.ts`, `check-arguments.ts` | Where a value does not fit, and what to say about it |
 | `check-control-flow.ts` | Whether a value fits as the condition of an `if`, and as the list of a `for` |
-| `engine-failures.ts` | With which values an operation throws or does nothing |
+| `engine-failures.ts` | With which values an operation throws or does nothing, and the limits of its numbers |
+| `conditions.ts`, `fractions.ts` | Conditions on values, and `canHold`: whether they can be true together ([spec 071](../../../../specs/071-dependent-types/roadmap.md)) |
+| `follow.ts` | The steps of an event, into the actions that it calls: which expression of the program a parameter stands for (`writtenAt`), and which ways of an `if` can be taken (`waysOf`) |
+| `time-values.ts` | In which unit a place asks for a time, and the number that `500ms` is there. The compiler asks it too |
+| `durations.ts` | How long the steps of an event take, against its length: `stepsTooLong`, and for the editor `roomFor` a time and `busySeconds` |
+| `element-kinds.ts` | Which element each operation and controller gets, and whether it can work with that. What is in the page: `../html/page-elements.ts` |
+| `style-values.ts` | What a program writes in the objects of `setStyle`, `animate` and `tween`; `../css/style-check.ts` has the CSS |
+| `places.ts` | What is known of the place of a time: the length of its timeline, and what came before. The checks of events, marks, notes, routes, `seek` and `navigate … at` |
+| `branch-conditions.ts` | The `if`s around a place, as conditions. `parameter-uses.ts` keeps them with each use (`when`), and fills in the values of a call |
 | `step-types.ts` | What `$operationdata.<name>` is at each step. `../dataflow/operation-dataflow.ts` writes it down while it walks through the operations |
 | `tween-vars.ts` | The settings of a `tween`, by Eligius' own rules |
 | `json-type.ts` | The type of a file that `loadJson` reads |
 | `host-types.ts`, `read-host-types.ts` | The types of a host module, read with TypeScript 7. The second is a bundle of its own, for Node only |
 
-Who uses them: `../validators/operation-call/parameter-validator.ts` (arguments), `../validators/dataflow-validator.ts` (`$operationdata`), `../validators/host-types-validator.ts`, `../validators/control-flow-validator.ts` (`if` and `for`), and in the editor `../hover/value-hover.ts`, `../completion/field-completion.ts`, `../lsp/add-type-action.ts` and the inlay hints.
+Who uses them: `../validators/operation-call/parameter-validator.ts` (arguments), `../validators/dataflow-validator.ts` (`$operationdata`), `../validators/host-types-validator.ts`, `../validators/control-flow-validator.ts` (`if` and `for`), and in the editor `../hover/value-hover.ts`, `../completion/field-completion.ts`, `../lsp/add-type-action.ts`, `../lsp/fit-event-fix.ts`, `../lsp/timeline-gantt.ts` and the inlay hints.
+
+## Conditions and the solver
+
+A condition (`conditions.ts`) is a plain value over names: a sum compared with 0 (`ms - 1000 <= 0`), a name that is or is not one of a list of values, or `unknown`. `all`, `any` and `not` make new ones, and `fillIn` puts the values of a call in the place of the parameters.
+
+`canHold` decides whether conditions can be true together: `impossible`, `possible`, or `unknown`. For sums it removes one name after the other (Fourier–Motzkin), with exact fractions (`fractions.ts`), because `0.1 + 0.2` is not `0.3` in a number. It has a limit on the work, and then says `unknown`.
+
+- **`unknown` is silent.** A misfit is reported when its use is `possible` with the values of the call, and a limit when it `breaks`: when it is `impossible` that the value is inside it.
+- **An `if` is a condition** on the parameters of its action (`branch-conditions.ts`). `usesOf` keeps it with each use, so `place(text, "none")` is fine when `"none"` never reaches `setElementContent`.
+- **The facts of a place** (`places.ts`) are the length of its timeline and the events before it. A time has to be inside them.
+- Limits, units and kinds of elements come from the metadata of Eligius (`number`, `element`), next to the operation they are about.
 
 ## Why not Typir
 

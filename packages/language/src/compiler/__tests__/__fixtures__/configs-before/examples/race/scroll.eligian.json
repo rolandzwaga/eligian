@@ -1,0 +1,608 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-US",
+  "layoutTemplate": "<div id=\"scroller\" tabindex=\"0\" role=\"region\" aria-label=\"Scroll to move the race\">\n  <div id=\"track\">\n    <div id=\"race\">\n      <div id=\"picture\"><div id=\"story\"></div><div id=\"scene\"></div></div>\n      <div id=\"controls\"><span>Scroll down, and back up</span><output id=\"clock\"></output></div>\n    </div>\n  </div>\n</div>\n",
+  "cssFiles": [
+    "./race.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-US",
+      "label": "English"
+    }
+  ],
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#scene"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent",
+          "operationData": {
+            "template": "<!-- The hill road, drawn once for the five programs. race.css moves the animals. -->\n<svg class=\"scene\" viewBox=\"0 0 800 520\" preserveAspectRatio=\"xMidYMax slice\" role=\"img\" aria-label=\"A hare and a tortoise race along a hill road at dusk. The hare falls asleep under a tree and the tortoise reaches the finish first.\">\n  <path fill=\"#4640b8\" d=\"M0 330C90 262 180 268 270 316S470 250 580 282 730 330 800 286V520H0Z\"/>\n  <path fill=\"#322d8f\" d=\"M0 392C120 332 230 366 340 372S560 320 660 346 760 372 800 360V520H0Z\"/>\n  <g class=\"tree\" transform=\"translate(-44 0)\">\n    <path fill=\"#17143c\" d=\"M497 432C503 392 500 362 495 330L513 330C513 366 515 398 527 432Z\"/>\n    <path fill=\"#231f66\" d=\"M430 300C418 262 446 232 474 236 480 198 540 192 552 230 588 226 606 268 584 296 594 330 556 348 532 334 512 354 480 350 472 334 448 342 428 324 430 300Z\"/>\n    <path fill=\"#2c2785\" d=\"M474 236C480 198 540 192 552 230 588 226 606 268 584 296 578 268 548 256 524 262 510 238 490 234 474 236Z\"/>\n  </g>\n  <path fill=\"#17143c\" d=\"M0 424C150 408 300 430 460 426S700 414 800 424V520H0Z\"/>\n  <path fill=\"#2a2573\" d=\"M0 424C150 408 300 430 460 426S700 414 800 424V430C700 420 620 432 460 432S150 414 0 430Z\"/>\n  <g class=\"post\" transform=\"translate(-36 0)\">\n    <rect x=\"706\" y=\"262\" width=\"9\" height=\"200\" rx=\"4.5\" fill=\"#fbbf24\"/>\n    <path fill=\"#fff\" d=\"M659 280h48v32h-48z\"/>\n    <path fill=\"#1e1b4b\" d=\"M659 280h12v8h-12zM683 280h12v8h-12zM671 288h12v8h-12zM695 288h12v8h-12zM659 296h12v8h-12zM683 296h12v8h-12zM671 304h12v8h-12zM695 304h12v8h-12z\"/>\n    <circle cx=\"710.5\" cy=\"262\" r=\"14\" fill=\"#fbbf24\"/>\n  </g>\n  <g id=\"hare\">\n    <g class=\"hare-up\">\n      <g class=\"leg back2\"><path d=\"M-34 -38Q-54 -26 -46 -14T-32 -2\"/></g>\n      <g class=\"leg front2\"><path d=\"M30 -40Q38 -22 34 -2h8\"/></g>\n      <path fill=\"#f472b6\" d=\"M44 -78C24 -90 2 -112 -8 -132 -12 -142 2 -144 10 -136 28 -120 48 -98 58 -80Z\"/>\n      <circle cx=\"-62\" cy=\"-50\" r=\"11\" fill=\"#fdf2f8\"/>\n      <path fill=\"#f9a8d4\" d=\"M-62 -40C-66 -70 -34 -84 -4 -74 14 -68 26 -72 38 -84 48 -96 72 -96 82 -80 92 -74 92 -64 80 -61 66 -56 58 -52 52 -42 42 -26 14 -24 -8 -26 -34 -18 -60 -20 -62 -40Z\"/>\n      <path fill=\"#f9a8d4\" d=\"M54 -82C40 -98 28 -122 26 -142 26 -153 39 -151 44 -141 54 -122 64 -100 68 -84Z\"/>\n      <path fill=\"#f472b6\" d=\"M54 -96C46 -108 38 -124 35 -138 44 -128 54 -112 59 -96Z\"/>\n      <circle cx=\"70\" cy=\"-79\" r=\"3.4\" fill=\"#1e1b4b\"/>\n      <g class=\"leg back1\"><path d=\"M-38 -40Q-62 -28 -50 -14T-34 -2h9\"/></g>\n      <g class=\"leg front1\"><path d=\"M36 -40Q46 -22 40 -2h9\"/></g>\n    </g>\n    <g class=\"hare-down\">\n      <circle cx=\"-54\" cy=\"-20\" r=\"11\" fill=\"#fdf2f8\"/>\n      <path fill=\"#f9a8d4\" d=\"M-56 -2C-66 -40 -28 -58 6 -46 26 -40 40 -32 58 -30 78 -28 84 -8 68 -2Z\"/>\n      <path fill=\"#f472b6\" d=\"M50 -26C30 -40 2 -40 -14 -30 -20 -24 -12 -18 -2 -18 18 -16 38 -14 52 -18Z\"/>\n      <path fill=\"none\" stroke=\"#1e1b4b\" stroke-width=\"3\" stroke-linecap=\"round\" d=\"M58 -17q5 4 10 0\"/>\n      <g class=\"zzz\" fill=\"#fdf2f8\"><text x=\"84\" y=\"-34\" font-size=\"24\">z</text><text x=\"102\" y=\"-58\" font-size=\"32\">z</text><text x=\"126\" y=\"-88\" font-size=\"42\">z</text></g>\n    </g>\n  </g>\n  <g id=\"tortoise\">\n    <g class=\"stub a\"><path d=\"M-28 -18V-2\"/></g>\n    <g class=\"stub b\"><path d=\"M24 -18V-2\"/></g>\n    <path fill=\"#a5f3fc\" d=\"M-44 -20C-56 -20 -62 -14 -66 -8 -56 -10 -48 -10 -40 -12Z\"/>\n    <path fill=\"#a5f3fc\" d=\"M34 -26C48 -26 50 -52 64 -56 82 -60 90 -40 78 -34 66 -30 64 -10 40 -12Z\"/>\n    <circle cx=\"73\" cy=\"-47\" r=\"3\" fill=\"#1e1b4b\"/>\n    <path fill=\"#67e8f9\" d=\"M-50 -18C-48 -84 46 -84 48 -18Z\"/>\n    <path fill=\"#22b8cf\" d=\"M-50 -18C-49 -40 -40 -54 -26 -62 -34 -44 -26 -30 48 -24V-18Z\"/>\n    <path fill=\"none\" stroke=\"#1e1b4b\" stroke-opacity=\".5\" stroke-width=\"3\" stroke-linejoin=\"round\" d=\"M-14 -66L-22 -42 -2 -28 20 -42 12 -66M-22 -42L-44 -36M20 -42L43 -36M-2 -28V-19\"/>\n    <rect x=\"-55\" y=\"-23\" width=\"108\" height=\"10\" rx=\"5\" fill=\"#cffafe\"/>\n    <g class=\"stub c\"><path d=\"M-36 -16V-2\"/></g>\n    <g class=\"stub d\"><path d=\"M34 -16V-2\"/></g>\n  </g>\n</svg>\n"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#story"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent",
+          "operationData": {
+            "template": "<!-- The narrator's lines; narrate(\"nap\") in race.eligian shows one -->\n<p data-line=\"once\">A hare once laughed at a tortoise for being slow. The tortoise suggested a race.</p>\n<p data-line=\"gone\">The hare was out of sight in no time.</p>\n<p data-line=\"nap\">So far ahead, it thought, that there was time for a nap.</p>\n<p data-line=\"steady\">The tortoise kept walking.</p>\n<p data-line=\"late\">By the time the hare woke up, the race was over.</p>\n"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#race"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "CssParameterController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "target": "race"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#clock"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PositionTextController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "format": "{{tenths}} s"
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "narrate",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "[data-line='",
+                "$operationdata.line",
+                "']"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.result"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "strings": [
+                "[data-line='",
+                "$operationdata.line",
+                "']"
+              ]
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "concatenateStrings",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.result"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "race",
+      "type": "animation",
+      "duration": 36,
+      "loop": false,
+      "selector": "#race",
+      "positionSource": {
+        "systemName": "ScrollPositionSource",
+        "selector": "#scroller",
+        "duration": 36
+      },
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "hare",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-10-16",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "hare",
+                "from": 0,
+                "to": 232
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 10,
+            "end": 16
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-16-29",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#race"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "addClass",
+              "operationData": {
+                "className": "asleep"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "hare",
+                "value": 232
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "selectElement",
+              "operationData": {
+                "selector": "#race"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "removeClass",
+              "operationData": {
+                "className": "asleep"
+              }
+            }
+          ],
+          "duration": {
+            "start": 16,
+            "end": 29
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-29-33",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "hare",
+                "from": 232,
+                "to": 355
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 29,
+            "end": 33
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-33-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "hare",
+                "value": 355
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 33
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-0-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "tortoise",
+                "value": 0
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 0,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-10-32",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "animateParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "tortoise",
+                "from": 0,
+                "to": 454
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 10,
+            "end": 32
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-32-open",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "setParameter",
+              "operationData": {
+                "target": "race",
+                "parameter": "tortoise",
+                "value": 454
+              }
+            }
+          ],
+          "endOperations": [],
+          "duration": {
+            "start": 32
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-4-10",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "once"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "once"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 4,
+            "end": 10
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-11-16",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "gone"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "gone"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 11,
+            "end": 16
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-17-22",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "nap"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "nap"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 17,
+            "end": 22
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-22-28",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "steady"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "steady"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 22,
+            "end": 28
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-30-35",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "late"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "narrate"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "line": "late"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 30,
+            "end": 35
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "animation": {
+      "positionSource": {
+        "systemName": "RafPositionSource"
+      }
+    }
+  }
+}

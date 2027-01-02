@@ -99,7 +99,7 @@ timeline "t" in "#stage" using raf {
   test('editor errors for misused constants and labels', async () => {
     const { errors } = await check(`const beat = 7s
 const name = "x"
-action show(sel) [ selectElement(sel) wait(@beat) wait(2s) ]
+action show(sel) [ selectElement(sel) log(@beat) log(2s) ]
 timeline "t" in "#stage" using raf {
   at 0s..later.start [ selectElement("#a") ]
   at 1s..2s as later [ selectElement("#a") ]
@@ -122,8 +122,8 @@ timeline "t" in "#stage" using raf {
     expect(messages).toContain(timeConstantMisuseMessage('beat'));
     expect(messages).toContain(TIME_VALUE_PLACEMENT_MESSAGE);
     expect(messages).toContain(laterEventMessage('later'));
-    // One error for `wait(2s)`, not a parameter type error on top
-    expect(messages.filter(m => m.includes("Parameter 'milliseconds'"))).toEqual([]);
+    // One error for `log(2s)`, not a parameter type error on top
+    expect(codes).not.toContain('parameter_type');
   });
 
   test('an event cannot refer to itself', async () => {
@@ -151,7 +151,7 @@ timeline "t" in "#stage" using raf {
     expect(forward?.location.line).toBe(2);
 
     const misuse = await run(`const beat = 7s
-timeline "t" in "#stage" using raf { at 0s..1s [ wait(@beat) ] }`);
+timeline "t" in "#stage" using raf { at 0s..1s [ log(@beat) ] }`);
     expect(misuse?.message).toBe(timeConstantMisuseMessage('beat'));
   });
 

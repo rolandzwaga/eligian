@@ -4,7 +4,14 @@
  */
 import type { GanttBar, GanttTimeline } from '@eligian/language';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { playheadPercent, renderTimelines, tickStep, zoomed } from '../timeline-view-render.js';
+import {
+  lastTime,
+  playheadPercent,
+  renderTimelines,
+  tailStyle,
+  tickStep,
+  zoomed,
+} from '../timeline-view-render.js';
 
 const range = (line: number) => ({
   start: { line, character: 2 },
@@ -51,6 +58,37 @@ const MAIN: GanttTimeline = {
 const HUB: GanttTimeline = { ...MAIN, name: 'Hub', uri: 'Hub', duration: 0, lanes: 0, bars: [] };
 
 describe('timeline view rendering', () => {
+  test('what goes on after the end of a bar (spec 071)', () => {
+    const [intro, item] = MAIN.bars;
+    const timeline = {
+      ...MAIN,
+      bars: [
+        { ...intro, busy: 7.5 },
+        { ...item, busy: 1 },
+      ],
+    };
+    document.body.innerHTML = renderTimelines('main.eligian', [timeline]);
+    const tails = Array.from(document.querySelectorAll<HTMLElement>('.tail'));
+    expect(tails.map(({ style }) => [style.left, style.width, style.top])).toEqual([
+      ['50%', '25%', '18px'],
+      ['100%', '0%', '40px'],
+    ]);
+    const titles = Array.from(document.querySelectorAll<HTMLElement>('.bar')).map(b => b.title);
+    expect(titles[0]).toContain('Its steps take 7.5s: they go on until 7.5s, after its end');
+    expect(titles[1]).not.toContain('go on');
+    // Past the end of the timeline there is room for it
+    const last = { ...MAIN, bars: [{ ...item, busy: 10 }] };
+    expect(lastTime(last)).toBe(12.5);
+  });
+
+  test('a longer bar leaves less of it, and a shorter one more', () => {
+    const [intro] = MAIN.bars;
+    const at = (end: number) => tailStyle({ ...intro, end, busy: 7.5 }, 1, 10);
+    expect(at(6)).toEqual({ left: '60%', width: '15%', top: '40px' });
+    expect(at(2.5)).toMatchObject({ left: '25%', width: '50%' });
+    expect(at(8)).toMatchObject({ width: '0%' });
+  });
+
   test('bars are placed by time and lane, labels escaped', () => {
     document.body.innerHTML = renderTimelines('main.eligian', [MAIN]);
     const bars = Array.from(document.querySelectorAll<HTMLElement>('.bar'));

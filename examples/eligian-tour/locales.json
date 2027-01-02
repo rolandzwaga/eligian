@@ -268,7 +268,7 @@
       },
       "e3": {
         "say": "Every class and selector is checked against your CSS and your layout — even when it travels through an action parameter. Typo one: a squiggle, a suggestion, a one-click fix.",
-        "note": "CSS ∪ layout for selectors; CSS only for class names · eligian.validation.selectorNotInLayout"
+        "note": "CSS ∪ layout for selectors; CSS only for class names · eligian.validation.types"
       },
       "e4": {
         "say": "The dataflow check knows what each block carries. A missing selected element gets a fix: Insert selectElement, or Add target.",
@@ -346,7 +346,7 @@
         "note": "patterns: files, directories, globs, !excludes; node_modules skipped"
       },
       "t7": {
-        "say": "Four output formats: pretty, json, sarif for code scanning, github for pull-request annotations. Eligius' own configuration lint runs too unless --no-lint; --selector-not-in-layout adds the layout check.",
+        "say": "Four output formats: pretty, json, sarif for code scanning, github for pull-request annotations. Eligius' own configuration lint runs too unless --no-lint; --no-types leaves out the warnings about types.",
         "note": "sarif 2.1.0 · github workflow commands"
       },
       "t8": {
@@ -649,7 +649,7 @@
       },
       "e3": {
         "say": "Chaque classe et chaque sélecteur est comparé à votre CSS et à votre layout, même à travers le paramètre d’une action. Une faute de frappe : un soulignement, une suggestion, une correction en un clic.",
-        "note": "CSS ∪ layout pour les sélecteurs ; CSS seul pour les classes · eligian.validation.selectorNotInLayout"
+        "note": "CSS ∪ layout pour les sélecteurs ; CSS seul pour les classes · eligian.validation.types"
       },
       "e4": {
         "say": "L’analyse du flux de données sait ce que contient chaque bloc. S’il manque un élément sélectionné, une correction est proposée : Insert selectElement ou Add target.",
@@ -727,7 +727,7 @@
         "note": "motifs : fichiers, dossiers, globs, !exclusions ; node_modules est ignoré"
       },
       "t7": {
-        "say": "Quatre formats de sortie : pretty, json, sarif pour l’analyse de code, github pour annoter les pull requests. Le lint de configuration d’Eligius passe aussi, sauf avec --no-lint ; --selector-not-in-layout ajoute la vérification du layout.",
+        "say": "Quatre formats de sortie : pretty, json, sarif pour l’analyse de code, github pour annoter les pull requests. Le lint de configuration d’Eligius passe aussi, sauf avec --no-lint ; --no-types laisse de côté les avertissements de types.",
         "note": "sarif 2.1.0 · commandes de workflow github"
       },
       "t8": {
@@ -1030,7 +1030,7 @@
       },
       "e3": {
         "say": "Jede Klasse und jeder Selektor wird mit deinem CSS und deinem Layout verglichen, auch durch einen Aktionsparameter hindurch. Ein Tippfehler: Unterstreichung, Vorschlag, Korrektur mit einem Klick.",
-        "note": "CSS ∪ Layout für Selektoren; nur CSS für Klassennamen · eligian.validation.selectorNotInLayout"
+        "note": "CSS ∪ Layout für Selektoren; nur CSS für Klassennamen · eligian.validation.types"
       },
       "e4": {
         "say": "Die Datenflussprüfung weiß, was jeder Block mitbringt. Fehlt ein ausgewähltes Element, gibt es eine Korrektur: Insert selectElement oder Add target.",
@@ -1108,7 +1108,7 @@
         "note": "Muster: Dateien, Verzeichnisse, Globs, !Ausschlüsse; node_modules wird übersprungen"
       },
       "t7": {
-        "say": "Vier Ausgabeformate: pretty, json, sarif für Code-Scanning, github für Anmerkungen in Pull Requests. Der Konfigurations-Lint von Eligius läuft mit, außer bei --no-lint; --selector-not-in-layout ergänzt die Layout-Prüfung.",
+        "say": "Vier Ausgabeformate: pretty, json, sarif für Code-Scanning, github für Anmerkungen in Pull Requests. Der Konfigurations-Lint von Eligius läuft mit, außer bei --no-lint; --no-types lässt die Warnungen zu Typen weg.",
         "note": "sarif 2.1.0 · github-Workflow-Befehle"
       },
       "t8": {
@@ -1411,7 +1411,7 @@
       },
       "e3": {
         "say": "Elke klasse en selector wordt vergeleken met je CSS en je layout, ook via een parameter van een actie. Eén typefout: een onderstreping, een suggestie, een oplossing in één klik.",
-        "note": "CSS ∪ layout voor selectors; alleen CSS voor klassen · eligian.validation.selectorNotInLayout"
+        "note": "CSS ∪ layout voor selectors; alleen CSS voor klassen · eligian.validation.types"
       },
       "e4": {
         "say": "De dataflowcontrole weet wat elk blok bij zich heeft. Ontbreekt een geselecteerd element, dan is er een oplossing: Insert selectElement of Add target.",
@@ -1489,7 +1489,7 @@
         "note": "patronen: bestanden, mappen, globs, !uitsluitingen; node_modules wordt overgeslagen"
       },
       "t7": {
-        "say": "Vier uitvoerformaten: pretty, json, sarif voor codescanning, github voor notities bij pull requests. De configuratielint van Eligius draait mee, behalve met --no-lint; --selector-not-in-layout voegt de layoutcontrole toe.",
+        "say": "Vier uitvoerformaten: pretty, json, sarif voor codescanning, github voor notities bij pull requests. De configuratielint van Eligius draait mee, behalve met --no-lint; --no-types laat de waarschuwingen over types weg.",
         "note": "sarif 2.1.0 · github-workflowcommando’s"
       },
       "t8": {

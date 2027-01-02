@@ -13,7 +13,8 @@
  */
 
 import type { IEngineConfiguration, metadata } from 'eligius';
-import type { Type } from '../../typing/types.js';
+import type { TElementMetadata } from 'eligius/metadata';
+import type { NumberMeaning, Type } from '../../typing/types.js';
 
 /**
  * Rich parameter types from Eligius metadata.
@@ -74,6 +75,8 @@ export interface OperationParameter {
   type: ParameterType[] | ConstantValue[];
   /** The same, and more exact: the fields of an object, the items of a list (spec 070) */
   shape?: Type;
+  /** What the number, or each number in the list, means, and its limits (spec 071) */
+  number?: NumberMeaning;
   /** Whether this parameter is required */
   required: boolean;
   /** Default value if parameter is optional and not provided */
@@ -118,6 +121,8 @@ export interface OutputInfo {
   type: ParameterType[] | ParameterType;
   /** The same, and more exact: the fields of an object, the items of a list (spec 070) */
   shape?: Type;
+  /** What the number, or each number in the list, means, and its limits (spec 071) */
+  number?: NumberMeaning;
   /** Whether this output is erased from operation scope after execution (Eligius 1.2.1+) */
   erased?: boolean;
 }
@@ -139,6 +144,8 @@ export interface OperationSignature {
   parameters: OperationParameter[];
   /** List of dependencies from previous operations */
   dependencies: DependencyInfo[];
+  /** The kind of element it needs in `$operationdata.selectedElement` (spec 071) */
+  element?: TElementMetadata;
   /** List of outputs produced by this operation */
   outputs: OutputInfo[];
   /** Optional category for grouping (e.g., 'DOM', 'Animation', 'Control Flow') */

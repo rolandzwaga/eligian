@@ -1,0 +1,778 @@
+{
+  "$schema": "https://rolandzwaga.github.io/eligius/jsonschema/eligius-configuration.json",
+  "id": "<id>",
+  "engine": {
+    "systemName": "EligiusEngine"
+  },
+  "containerSelector": "#eligius-container",
+  "language": "en-GB",
+  "layoutTemplate": "<div id=\"race\">\n  <div id=\"picture\">\n    <div id=\"film\"></div>\n    <div id=\"tags\">\n      <span class=\"tag\" id=\"runs\">Running</span>\n      <span class=\"tag\" id=\"naps\">Napping</span>\n      <span class=\"tag\" id=\"sprints\">Too late!</span>\n      <span class=\"tag tortoise\" id=\"walks\">Walking</span>\n      <span class=\"tag tortoise\" id=\"wins\">First!</span>\n    </div>\n    <div id=\"subtitles\"></div>\n  </div>\n  <div id=\"controls\">\n    <div id=\"player\"></div>\n    <div id=\"languages\" role=\"group\" aria-label=\"Subtitles\">\n      <button type=\"button\" value=\"en-GB\" lang=\"en\">EN</button>\n      <button type=\"button\" value=\"fr-FR\" lang=\"fr\">FR</button>\n      <button type=\"button\" value=\"de-DE\" lang=\"de\">DE</button>\n      <button type=\"button\" value=\"nl-NL\" lang=\"nl\">NL</button>\n    </div>\n  </div>\n</div>\n",
+  "cssFiles": [
+    "./race.css"
+  ],
+  "availableLanguages": [
+    {
+      "id": "<id>",
+      "languageCode": "en-GB",
+      "label": "English"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "fr-FR",
+      "label": "Français"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "de-DE",
+      "label": "Deutsch"
+    },
+    {
+      "id": "<id>",
+      "languageCode": "nl-NL",
+      "label": "Nederlands"
+    }
+  ],
+  "locales": {
+    "en-GB": {
+      "tags": {
+        "runs": "Running",
+        "naps": "Napping",
+        "sprints": "Too late!",
+        "walks": "Walking",
+        "wins": "First!"
+      }
+    },
+    "fr-FR": {
+      "tags": {
+        "runs": "Court",
+        "naps": "Dort",
+        "sprints": "Trop tard !",
+        "walks": "Marche",
+        "wins": "Première !"
+      }
+    },
+    "de-DE": {
+      "tags": {
+        "runs": "Rennt",
+        "naps": "Schläft",
+        "sprints": "Zu spät!",
+        "walks": "Geht",
+        "wins": "Erste!"
+      }
+    },
+    "nl-NL": {
+      "tags": {
+        "runs": "Rent",
+        "naps": "Slaapt",
+        "sprints": "Te laat!",
+        "walks": "Loopt",
+        "wins": "Eerste!"
+      }
+    }
+  },
+  "initActions": [
+    {
+      "id": "<id>",
+      "name": "init",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#runs"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "translationKey": "tags.runs"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#naps"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "translationKey": "tags.naps"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#sprints"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "translationKey": "tags.sprints"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#walks"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "translationKey": "tags.walks"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LabelController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "translationKey": "tags.wins"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#languages"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "LanguageController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "requestAction",
+          "operationData": {
+            "systemName": "showControls"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "startAction",
+          "operationData": {
+            "actionOperationData": {
+              "html": "<button type=\"button\" id=\"play\" aria-label=\"Play or pause\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path class=\"i-play\" d=\"M4 2.5v15l13-7.5z\"/><path class=\"i-pause\" d=\"M4 3h4v14H4zM12 3h4v14h-4z\"/></svg></button>\n<input type=\"range\" id=\"bar\" aria-label=\"Position\">\n"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#subtitles"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "SubtitlesController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {
+            "language": "en-GB",
+            "subtitleData": [
+              {
+                "languageCode": "en-GB",
+                "titles": [
+                  {
+                    "id": "once",
+                    "duration": {
+                      "start": 4,
+                      "end": 10
+                    },
+                    "text": "A hare once laughed at a tortoise for being slow. The tortoise suggested a race."
+                  },
+                  {
+                    "id": "gone",
+                    "duration": {
+                      "start": 11,
+                      "end": 16
+                    },
+                    "text": "The hare was out of sight in no time."
+                  },
+                  {
+                    "id": "nap",
+                    "duration": {
+                      "start": 17,
+                      "end": 22
+                    },
+                    "text": "So far ahead, it thought, that there was time for a nap."
+                  },
+                  {
+                    "id": "steady",
+                    "duration": {
+                      "start": 22,
+                      "end": 28
+                    },
+                    "text": "The tortoise kept walking."
+                  },
+                  {
+                    "id": "late",
+                    "duration": {
+                      "start": 30,
+                      "end": 35
+                    },
+                    "text": "By the time the hare woke up, the race was over."
+                  }
+                ]
+              },
+              {
+                "languageCode": "fr-FR",
+                "titles": [
+                  {
+                    "id": "once",
+                    "duration": {
+                      "start": 4,
+                      "end": 10
+                    },
+                    "text": "Un lièvre se moquait d’une tortue, si lente. La tortue lui proposa une course."
+                  },
+                  {
+                    "id": "gone",
+                    "duration": {
+                      "start": 11,
+                      "end": 16
+                    },
+                    "text": "En un clin d’œil, le lièvre avait disparu."
+                  },
+                  {
+                    "id": "nap",
+                    "duration": {
+                      "start": 17,
+                      "end": 22
+                    },
+                    "text": "Avec une telle avance, se dit-il, il avait bien le temps de faire une sieste."
+                  },
+                  {
+                    "id": "steady",
+                    "duration": {
+                      "start": 22,
+                      "end": 28
+                    },
+                    "text": "La tortue, elle, continuait d’avancer."
+                  },
+                  {
+                    "id": "late",
+                    "duration": {
+                      "start": 30,
+                      "end": 35
+                    },
+                    "text": "Quand le lièvre se réveilla, la course était finie."
+                  }
+                ]
+              },
+              {
+                "languageCode": "de-DE",
+                "titles": [
+                  {
+                    "id": "once",
+                    "duration": {
+                      "start": 4,
+                      "end": 10
+                    },
+                    "text": "Ein Hase lachte über eine Schildkröte, weil sie so langsam war. Da schlug sie ein Wettrennen vor."
+                  },
+                  {
+                    "id": "gone",
+                    "duration": {
+                      "start": 11,
+                      "end": 16
+                    },
+                    "text": "Der Hase war im Nu außer Sicht."
+                  },
+                  {
+                    "id": "nap",
+                    "duration": {
+                      "start": 17,
+                      "end": 22
+                    },
+                    "text": "Bei dem Vorsprung, dachte er, ist Zeit für ein Nickerchen."
+                  },
+                  {
+                    "id": "steady",
+                    "duration": {
+                      "start": 22,
+                      "end": 28
+                    },
+                    "text": "Die Schildkröte ging einfach weiter."
+                  },
+                  {
+                    "id": "late",
+                    "duration": {
+                      "start": 30,
+                      "end": 35
+                    },
+                    "text": "Als der Hase aufwachte, war das Rennen vorbei."
+                  }
+                ]
+              },
+              {
+                "languageCode": "nl-NL",
+                "titles": [
+                  {
+                    "id": "once",
+                    "duration": {
+                      "start": 4,
+                      "end": 10
+                    },
+                    "text": "Een haas lachte een schildpad uit omdat ze zo traag was. De schildpad stelde een race voor."
+                  },
+                  {
+                    "id": "gone",
+                    "duration": {
+                      "start": 11,
+                      "end": 16
+                    },
+                    "text": "De haas was in een mum van tijd uit het zicht."
+                  },
+                  {
+                    "id": "nap",
+                    "duration": {
+                      "start": 17,
+                      "end": 22
+                    },
+                    "text": "Met zo’n voorsprong, dacht hij, is er best tijd voor een dutje."
+                  },
+                  {
+                    "id": "steady",
+                    "duration": {
+                      "start": 22,
+                      "end": 28
+                    },
+                    "text": "De schildpad liep rustig door."
+                  },
+                  {
+                    "id": "late",
+                    "duration": {
+                      "start": 30,
+                      "end": 35
+                    },
+                    "text": "Toen de haas wakker werd, was de race voorbij."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "actions": [
+    {
+      "id": "<id>",
+      "name": "show",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.tag"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ],
+      "endOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "$operationdata.tag"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "removeClass",
+          "operationData": {
+            "className": "on"
+          }
+        }
+      ]
+    },
+    {
+      "id": "<id>",
+      "name": "showControls",
+      "startOperations": [
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#player"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setOperationData",
+          "operationData": {
+            "properties": {
+              "template": "$operationdata.html"
+            }
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "setElementContent"
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#play"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "PlayToggleController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        },
+        {
+          "id": "<id>",
+          "systemName": "selectElement",
+          "operationData": {
+            "selector": "#bar"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "getControllerInstance",
+          "operationData": {
+            "systemName": "ScrubberController"
+          }
+        },
+        {
+          "id": "<id>",
+          "systemName": "addControllerToElement",
+          "operationData": {}
+        }
+      ],
+      "endOperations": []
+    }
+  ],
+  "eventActions": [],
+  "timelines": [
+    {
+      "id": "<id>",
+      "uri": "./race.mp4",
+      "type": "mediaplayer",
+      "duration": 36,
+      "loop": false,
+      "selector": "#film",
+      "positionSource": {
+        "selector": "#film",
+        "sources": [
+          {
+            "src": "./race.mp4",
+            "type": "video/mp4"
+          }
+        ]
+      },
+      "timelineActions": [
+        {
+          "id": "<id>",
+          "name": "timeline-action-10-16",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#runs"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#runs"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 10,
+            "end": 16
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-10-32",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#walks"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#walks"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 10,
+            "end": 32
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-16-29",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#naps"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#naps"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 16,
+            "end": 29
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-29-33",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#sprints"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#sprints"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 29,
+            "end": 33
+          }
+        },
+        {
+          "id": "<id>",
+          "name": "timeline-action-32-36",
+          "startOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "startAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#wins"
+                }
+              }
+            }
+          ],
+          "endOperations": [
+            {
+              "id": "<id>",
+              "systemName": "requestAction",
+              "operationData": {
+                "systemName": "show"
+              }
+            },
+            {
+              "id": "<id>",
+              "systemName": "endAction",
+              "operationData": {
+                "actionOperationData": {
+                  "tag": "#wins"
+                }
+              }
+            }
+          ],
+          "duration": {
+            "start": 32,
+            "end": 36
+          }
+        }
+      ]
+    }
+  ],
+  "timelineProviderSettings": {
+    "mediaplayer": {
+      "positionSource": {
+        "systemName": "VideoPositionSource",
+        "selector": ""
+      }
+    }
+  }
+}

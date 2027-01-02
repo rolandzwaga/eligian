@@ -6,7 +6,7 @@
  * is `__fixtures__/diagnostic-codes/`: one fixture per validator site, parser and
  * linker case, each yielding its exact code.
  *
- * `checkFiles` shares one Langium workspace (check.ts: the selectorNotInLayout setting, the added
+ * `checkFiles` shares one Langium workspace (check.ts: the settings, the added
  * and released documents), so every call is awaited before the next: never concurrently.
  */
 

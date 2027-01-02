@@ -476,7 +476,6 @@ describe('the server', () => {
         format: 'json',
         warningsAsErrors: false,
         maxWarnings: 0,
-        selectorNotInLayout: 'ids',
         lint: true,
         review: true,
         cwd: INNER,

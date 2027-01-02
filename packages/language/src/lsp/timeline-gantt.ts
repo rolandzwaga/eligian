@@ -30,6 +30,7 @@ import {
   type Timeline,
   type TimelineEvent,
 } from '../generated/ast.js';
+import { busySeconds } from '../typing/durations.js';
 import { timelineMediaLength } from '../utils/media-length.js';
 import { getTimelines } from '../utils/program-helpers.js';
 import { eventsAndMarks, isOpenEvent } from '../utils/time-constants.js';
@@ -60,6 +61,11 @@ export interface GanttBar {
   readonly end: number;
   /** An open range (`at 5s..`, open stagger items): runs until the timeline is left */
   readonly open?: true;
+  /**
+   * How many seconds its first steps take, when they say so: longer than the bar, they go on after
+   * its end (spec 071)
+   */
+  readonly busy?: number;
   /** Row inside the timeline's swimlane (0 = top); bars of a row never overlap */
   readonly lane: number;
   /** The event's source (an `at` event, a sequence item, a stagger block) */
@@ -205,7 +211,18 @@ function ganttTimeline(timeline: Timeline, range: Range): GanttTimeline {
   const isMedia = timeline.provider === 'video' || timeline.provider === 'audio';
   const length = isMedia ? timelineMediaLength(timeline) : undefined;
   const last = isMedia ? length && Math.floor(length * 1000) / 1000 : duration;
-  const packed = pack(bars.map(({ node: _, ...bar }) => bar));
+  const busyOf = busySeconds(timeline);
+  const items = new Map<AstNode, number>();
+  const packed = pack(
+    bars.map(({ node, ...bar }) => {
+      // The bars of a stagger are in the order of its items
+      const index = items.get(node) ?? 0;
+      items.set(node, index + 1);
+      const times = busyOf.get(node) ?? [];
+      const busy = times[index] ?? times[0] ?? 0;
+      return { ...bar, ...(busy > 0 && { busy }) };
+    })
+  );
   return {
     name: timeline.name,
     uri: timelineUri(timeline),

@@ -524,7 +524,7 @@ export const handle = (
         // clean but does not compile would not get its compile-failed error
         Effect.catch(() =>
           Effect.tryPromise({
-            try: () => checkPaths([file], { selectorNotInLayout: 'ids', lint: true, review: true }),
+            try: () => checkPaths([file], { lint: true, review: true }),
             catch: toToolError('read', file),
           }).pipe(Effect.map((results): Outcome => ({ results })))
         )
